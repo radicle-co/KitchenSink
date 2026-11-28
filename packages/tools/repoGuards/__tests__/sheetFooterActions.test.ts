@@ -61,7 +61,7 @@ describe('sheetFooterActions: shapes that are a hand-built button row', () => {
             'two Buttons each in a renamed YStack',
             wrap(
                 `<Col><Col><Button>a</Button></Col><Col><Button>b</Button></Col></Col>`,
-                `${SHEET}${BUTTON}import { YStack as Col } from '@commise/ui';\n`,
+                `${SHEET}${BUTTON}import { YStack as Col } from 'tamagui';\n`,
             ),
         ],
         ['a JSX comment between two Buttons', wrap(`<div><Button>a</Button>{/* the gap */}<Button>b</Button></div>`)],
@@ -198,10 +198,10 @@ describe('sheetFooterActions: shapes that are a hand-built button row', () => {
             ),
         ],
         [
-            'Buttons inside a namespaced stack wrapper, <UI.XStack>',
+            'Buttons inside a namespaced stack wrapper, <T.XStack>',
             wrap(
-                `<div><UI.XStack><Button>a</Button></UI.XStack><Button>b</Button></div>`,
-                `${SHEET}${BUTTON}import * as UI from '@commise/ui';\n`,
+                `<div><T.XStack><Button>a</Button></T.XStack><Button>b</Button></div>`,
+                `${SHEET}${BUTTON}import * as T from 'tamagui';\n`,
             ),
         ],
         [
@@ -217,7 +217,39 @@ describe('sheetFooterActions: shapes that are a hand-built button row', () => {
         ],
         [
             'a fragment row as a ternary condition, which the parent never reads',
-            wrap(`<div>{<><Button>a</Button><Button>b</Button></> ? null : <Text>x</Text>}</div>`),
+            wrap(`<div>{<><Button>a</Button><Button>b</Button></> ? null : null}</div>`),
+        ],
+        [
+            'Buttons inside a tamagui View wrapper',
+            wrap(
+                `<div><View><Button>a</Button></View><Button>b</Button></div>`,
+                `${SHEET}${BUTTON}import { View } from 'tamagui';\n`,
+            ),
+        ],
+        [
+            'Buttons inside a namespaced tamagui View wrapper, <T.View>',
+            wrap(
+                `<div><T.View><Button>a</Button></T.View><Button>b</Button></div>`,
+                `${SHEET}${BUTTON}import * as T from 'tamagui';\n`,
+            ),
+        ],
+        [
+            'a Fragment row handed to the footer prop',
+            wrap(
+                `<Sheet footer={<Fragment><Button>a</Button><Button>b</Button></Fragment>} />`,
+                `${SHEET}${BUTTON}import { Fragment } from 'react';\n`,
+            ),
+        ],
+        [
+            'a React.Fragment row handed to the footer prop',
+            wrap(
+                `<Sheet footer={<React.Fragment key="k"><Button>a</Button><Button>b</Button></React.Fragment>} />`,
+                `${SHEET}${BUTTON}import * as React from 'react';\n`,
+            ),
+        ],
+        [
+            'a ternary whose longer branch is the false one',
+            wrap(`<div>{cond ? <Button>a</Button> : <><Button>b</Button><Button>c</Button></>}</div>`),
         ],
     ])('flags %s', (_name, source) => {
         expect(sheetFooterRows(source, FEATURE)).toHaveLength(1);
@@ -289,6 +321,52 @@ describe('sheetFooterActions: shapes that are not', () => {
         [
             'a fragment of two Buttons returned from a function (a named limit)',
             wrap(`<><Button>a</Button><Button>b</Button></>`),
+        ],
+        [
+            'a fragment row in a ternary inside DialogActions',
+            wrap(
+                `<DialogActions sideBySideFrom={400}>{busy ? <Spinner /> : <><Button>a</Button><Button>b</Button></>}</DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
+        [
+            'a fragment row after ?? inside DialogActions',
+            wrap(
+                `<DialogActions sideBySideFrom={400}>{extra ?? <><Button>a</Button><Button>b</Button></>}</DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
+        [
+            'a fragment row in (c && <>..</>) || null inside DialogActions',
+            wrap(
+                `<DialogActions sideBySideFrom={400}>{(c && <><Button>a</Button><Button>b</Button></>) || null}</DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
+        [
+            'a fragment row in a ternary inside a namespaced DialogActions',
+            wrap(
+                `<DA.DialogActions sideBySideFrom={400}>{busy ? <Spinner /> : <><Button>a</Button><Button>b</Button></>}</DA.DialogActions>`,
+                `${SHEET}${BUTTON}import * as DA from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
+        [
+            'a Fragment of Buttons inside DialogActions',
+            wrap(
+                `<DialogActions sideBySideFrom={400}><Fragment><Button>a</Button><Button>b</Button></Fragment></DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\nimport { Fragment } from 'react';\n`,
+            ),
+        ],
+        [
+            'a keyed React.Fragment of Buttons inside DialogActions',
+            wrap(
+                `<DialogActions sideBySideFrom={400}><React.Fragment key="k"><Button>a</Button><Button>b</Button></React.Fragment></DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\nimport * as React from 'react';\n`,
+            ),
+        ],
+        [
+            'an array literal of Buttons (a named limit)',
+            wrap(`<div>{[<Button key="a">a</Button>, <Button key="b">b</Button>]}</div>`),
         ],
     ])('passes %s', (_name, source) => {
         expect(sheetFooterRows(source, FEATURE)).toEqual([]);

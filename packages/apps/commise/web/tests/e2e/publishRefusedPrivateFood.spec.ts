@@ -79,4 +79,83 @@ test.describe('publish refused for a private food', () => {
         await page.getByRole('button', { name: 'Publish', exact: true }).first().click();
         await expect(sheet).toBeVisible();
     });
+
+    /**
+     * C2: the refusal sheet's footer is the shared DialogActions row, measured at 1024 and at 390. Its dialog is 448 px
+     * wide (`max-w-md`) and the row threshold is 600 (the longest label pair at +35% text), so it stacks at both: the
+     * main action on top, both buttons the width of the content, one line each. The footer it replaced was a row from
+     * `sm`, so at 1024 its two buttons shared one line inside the 448 px dialog and this test is red against it.
+     */
+    for (const [width, height] of [
+        [1024, 768],
+        [390, 844],
+    ] as const) {
+        test(`the refusal footer stacks at ${width} px, one line per button`, async ({ page }) => {
+            await page.setViewportSize({ width, height });
+            await signInWithTicket(page);
+            const viewerId = await readViewerAppId(page);
+            const recipe = makeRecipeDetail({
+                id: RECIPE_ID,
+                ownerId: viewerId,
+                title: 'Sauce Night',
+                cuisine: 'Italian',
+                status: 'draft',
+                visibility: 'public',
+                currentVersion: 1,
+                ingredients: [
+                    {
+                        ingredientId: 'ec000000-0000-4000-8000-0000000000f4',
+                        name: 'Secret Sauce',
+                        foodId: FOOD_ID,
+                        foodVisibility: 'private',
+                        quantity: { kind: 'exact', value: 1 },
+                        unit: 'tbsp',
+                        isUserEntered: false,
+                    },
+                ],
+            });
+            await mockRecipeApi(page, { viewerId, paidFeatures: 'granted', recipes: [recipe] });
+            await page.route(`**/api/v1/recipes/${RECIPE_ID}`, async (request) => {
+                if (request.request().method() !== 'PATCH') {
+                    return request.fallback();
+                }
+
+                return request.fulfill({
+                    status: 400,
+                    json: {
+                        code: 'PRIVATE_FOODS_ON_PUBLIC_RECIPE',
+                        message: 'A public recipe cannot use a private food',
+                        details: { lines: [{ sortOrder: 0, foodId: FOOD_ID }] },
+                    },
+                });
+            });
+
+            await page.goto(route(`/recipes/${RECIPE_ID}/edit`));
+            await page.getByRole('button', { name: 'Publish', exact: true }).click();
+
+            const sheet = page.getByRole('dialog', { name: 'This recipe can’t be public yet' });
+            await expect(sheet).toBeVisible();
+
+            const back = await sheet.getByRole('button', { name: 'Back to editor' }).boundingBox();
+            const main = await sheet.getByRole('button', { name: 'Publish as private' }).boundingBox();
+            const body = await sheet.boundingBox();
+
+            expect(back).not.toBeNull();
+            expect(main).not.toBeNull();
+            expect(body).not.toBeNull();
+
+            if (back === null || main === null || body === null) {
+                return;
+            }
+
+            // One line each: a wrapped label doubles the height of a button.
+            expect(Math.abs(back.height - main.height)).toBeLessThanOrEqual(1);
+            expect(back.height).toBeLessThan(60);
+
+            // Stacked: the main action on top, both the width of the content.
+            expect(main.y).toBeLessThan(back.y);
+            expect(Math.abs(back.width - main.width)).toBeLessThanOrEqual(1);
+            expect(back.width).toBeGreaterThan(body.width * 0.6);
+        });
+    }
 });

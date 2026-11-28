@@ -18,7 +18,9 @@
  *   `react-native`, or `Stack`, `XStack` and `YStack` from `tamagui` or `@commise/ui`.
  *
  * Named limits, each pinned by a passing fixture: JSX held in a local `const` and placed later, and a row built by
- * `.map`, are not read through; a raw `<button>` that wears no class recipe is not an action; and an element that mixes
+ * `.map`, are not read through (a fragment of buttons held in a const, or returned, is the same limit: only a fragment
+ * handed straight to a prop, or one its parent element does not read, is a row of its own); a raw `<button>` that wears
+ * no class recipe is not an action; and an element that mixes
  * buttons with other content (text, fields) is not a row, so a footer built that way passes.
  *
  * @pattern Specification — one predicate over a parsed module, shared by the guard test and its fixture table
@@ -112,13 +114,14 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
                 ts.isJsxAttribute(property) && ts.isIdentifier(property.name) && property.name.text === name,
         );
 
-    const isButtonRole = (opening: Opening): boolean => {
-        const initializer = attribute(opening, 'accessibilityRole')?.initializer;
-        const value =
-            initializer !== undefined && ts.isJsxExpression(initializer) ? initializer.expression : initializer;
+    const isButtonRole = (opening: Opening): boolean =>
+        ['accessibilityRole', 'role'].some((name) => {
+            const initializer = attribute(opening, name)?.initializer;
+            const value =
+                initializer !== undefined && ts.isJsxExpression(initializer) ? initializer.expression : initializer;
 
-        return value !== undefined && ts.isStringLiteralLike(value) && value.text === 'button';
-    };
+            return value !== undefined && ts.isStringLiteralLike(value) && value.text === 'button';
+        });
 
     const isAction = (opening: Opening): boolean => {
         const tag = opening.tagName;
@@ -215,23 +218,52 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
         return kinds.length >= 2 && kinds.every((kind) => kind === 'action');
     };
 
-    /** Whether a fragment sits where a row's children are read (its parent element counts it), or stands alone. */
-    const isReadByParent = (fragment: ts.JsxFragment): boolean => {
-        let parent: ts.Node = fragment.parent;
+    /**
+     * Where a fragment ends up, climbing through the wrappers around it: `child` of an element or fragment, `attribute`
+     * value, or `elsewhere` (a const, a return, an argument). `readByParent` is true only along the path
+     * `kindsOfExpression` itself follows: through parentheses, `as`, `satisfies` and `!`, the right of `&&`, and a ternary
+     * branch whose other branch holds no `other`. A fragment its parent does not read is a row of its own.
+     */
+    const placementOf = (
+        fragment: ts.JsxFragment,
+    ): { place: 'child' | 'attribute' | 'elsewhere'; readByParent: boolean } => {
+        let node: ts.Node = fragment;
+        let readByParent = true;
 
-        while (
-            ts.isParenthesizedExpression(parent) ||
-            ts.isAsExpression(parent) ||
-            ts.isSatisfiesExpression(parent) ||
-            ts.isNonNullExpression(parent) ||
-            ts.isBinaryExpression(parent) ||
-            ts.isConditionalExpression(parent) ||
-            ts.isJsxExpression(parent)
-        ) {
-            parent = parent.parent;
+        for (;;) {
+            const parent: ts.Node = node.parent;
+
+            if (
+                ts.isParenthesizedExpression(parent) ||
+                ts.isAsExpression(parent) ||
+                ts.isSatisfiesExpression(parent) ||
+                ts.isNonNullExpression(parent)
+            ) {
+                node = parent;
+            } else if (ts.isBinaryExpression(parent)) {
+                readByParent &&=
+                    parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && parent.right === node;
+                node = parent;
+            } else if (ts.isConditionalExpression(parent)) {
+                const other = parent.whenTrue === node ? parent.whenFalse : parent.whenTrue;
+
+                readByParent &&= parent.condition !== node && !kindsOfExpression(other).includes('other');
+                node = parent;
+            } else if (ts.isJsxExpression(parent)) {
+                const holder = parent.parent;
+
+                if (ts.isJsxAttribute(holder)) {
+                    return { place: 'attribute', readByParent };
+                }
+
+                return {
+                    place: ts.isJsxElement(holder) || ts.isJsxFragment(holder) ? 'child' : 'elsewhere',
+                    readByParent,
+                };
+            } else {
+                return { place: 'elsewhere', readByParent };
+            }
         }
-
-        return ts.isJsxElement(parent) || ts.isJsxFragment(parent);
     };
 
     const found: FooterRow[] = [];
@@ -245,8 +277,12 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
             }
         }
 
-        if (ts.isJsxFragment(node) && !isReadByParent(node) && isRowOf(node.children)) {
-            found.push({ line: lineOf(file, node), text: '<>' });
+        if (ts.isJsxFragment(node) && isRowOf(node.children)) {
+            const { place, readByParent } = placementOf(node);
+
+            if (place === 'attribute' || (place === 'child' && !readByParent)) {
+                found.push({ line: lineOf(file, node), text: '<>' });
+            }
         }
 
         ts.forEachChild(node, visit);

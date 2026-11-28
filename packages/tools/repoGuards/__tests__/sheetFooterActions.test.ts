@@ -127,6 +127,55 @@ describe('sheetFooterActions: shapes that are a hand-built button row', () => {
                 `${SHEET}${BUTTON}import { dialogActionSlotClass } from '@commise/ui/dialog-actions';\n`,
             ),
         ],
+        ['a fragment row on the right of ||', wrap(`<div>{cond || <><Button>a</Button><Button>b</Button></>}</div>`)],
+        ['a fragment row on the right of ??', wrap(`<div>{cond ?? <><Button>a</Button><Button>b</Button></>}</div>`)],
+        [
+            'a fragment row inside && that is itself the left of ||',
+            wrap(`<div>{(cond && <><Button>a</Button><Button>b</Button></>) || null}</div>`),
+        ],
+        [
+            'a fragment row beside a text branch of a ternary',
+            wrap(`<div>{cond ? <><Button>a</Button><Button>b</Button></> : <p>x</p>}</div>`),
+        ],
+        [
+            'a fragment row in parentheses, read once by its parent',
+            wrap(`<div>{(<><Button>a</Button><Button>b</Button></>)}</div>`),
+        ],
+        [
+            'a fragment row under an as, read once by its parent',
+            wrap(`<div>{(<><Button>a</Button><Button>b</Button></>) as ReactNode}</div>`),
+        ],
+        [
+            'a fragment row under satisfies, read once by its parent',
+            wrap(`<div>{(<><Button>a</Button><Button>b</Button></>) satisfies ReactNode}</div>`),
+        ],
+        [
+            'a fragment row under a non-null, read once by its parent',
+            wrap(`<div>{(<><Button>a</Button><Button>b</Button></>)!}</div>`),
+        ],
+        [
+            'two Pressables with the button role through the role prop',
+            wrap(
+                `<View><Pressable role="button">a</Pressable><Pressable role="button">b</Pressable></View>`,
+                `${SHEET}${RN('View, Pressable')}`,
+            ),
+        ],
+        [
+            'a fragment row under an as, handed to the footer prop',
+            wrap(`<Sheet footer={(<><Button>a</Button><Button>b</Button></>) as ReactNode} />`),
+        ],
+        [
+            'a fragment row under satisfies, handed to the footer prop',
+            wrap(`<Sheet footer={(<><Button>a</Button><Button>b</Button></>) satisfies ReactNode} />`),
+        ],
+        [
+            'a fragment row under a non-null, handed to the footer prop',
+            wrap(`<Sheet footer={(<><Button>a</Button><Button>b</Button></>)!} />`),
+        ],
+        [
+            'a fragment row on the right of || inside another fragment',
+            wrap(`<>{cond || <><Button>a</Button><Button>b</Button></>}</>`),
+        ],
     ])('flags %s', (_name, source) => {
         expect(sheetFooterRows(source, FEATURE)).toHaveLength(1);
     });
@@ -183,6 +232,14 @@ describe('sheetFooterActions: shapes that are not', () => {
         ],
         ['a fragment of a Button and text', wrap(`<div><><Button>a</Button><p>x</p></></div>`)],
         ['a ternary of two Buttons alone', wrap(`<div>{cond ? <Button>a</Button> : <Button>b</Button>}</div>`)],
+        [
+            'a fragment of two Buttons held in a const and placed in DialogActions',
+            `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\nconst actions = <><Button>a</Button><Button>b</Button></>;\nconst A = () => (<Sheet footer={<DialogActions sideBySideFrom={400}>{actions}</DialogActions>} />);`,
+        ],
+        [
+            'a fragment of two Buttons returned from a function (a named limit)',
+            wrap(`<><Button>a</Button><Button>b</Button></>`),
+        ],
     ])('passes %s', (_name, source) => {
         expect(sheetFooterRows(source, FEATURE)).toEqual([]);
     });

@@ -19,27 +19,26 @@ const CHROME = [['native', NATIVE_CHROME]] as const;
 
 const { sourceStatement: m } = resolveMessages(recipeActionMessages, 'en');
 
-const widthOf = (label: string, growth: number, glyph: boolean, chrome: number): number =>
-    buttonWidth({ label, glyph }, growth, chrome);
-
 describe.each(CHROME)('the statement sheet actions fit one line in a 194 px half (%s chrome)', (_platform, chrome) => {
     it.each([
         ['the editor pair', m.dismissEditor, m.confirmEditor],
         ['the recipe page pair', m.dismissRecipePage, m.confirmRecipePage],
     ] as const)('%s, at +35%', (_pair, dismiss, confirm) => {
-        expect(widthOf(dismiss, GROWTH[0], false, chrome)).toBeLessThanOrEqual(HALF);
-        expect(widthOf(confirm, GROWTH[0], true, chrome)).toBeLessThanOrEqual(HALF);
+        expect(buttonWidth({ label: dismiss, glyph: false }, GROWTH[0], chrome)).toBeLessThanOrEqual(HALF);
+        expect(buttonWidth({ label: confirm, glyph: true }, GROWTH[0], chrome)).toBeLessThanOrEqual(HALF);
     });
 
     it('the editor pair, at +50%', () => {
-        expect(widthOf(m.dismissEditor, GROWTH[1], false, chrome)).toBeLessThanOrEqual(HALF);
-        expect(widthOf(m.confirmEditor, GROWTH[1], true, chrome)).toBeLessThanOrEqual(HALF);
+        expect(buttonWidth({ label: m.dismissEditor, glyph: false }, GROWTH[1], chrome)).toBeLessThanOrEqual(HALF);
+        expect(buttonWidth({ label: m.confirmEditor, glyph: true }, GROWTH[1], chrome)).toBeLessThanOrEqual(HALF);
     });
 
     // "Make public" at +50% is 195.0 px against 194 on native chrome: 1 px over, accepted as the margin (designer D14, option a).
     it('the recipe page pair, at +50%, is within 1 px of the half', () => {
-        expect(widthOf(m.dismissRecipePage, GROWTH[1], false, chrome)).toBeLessThanOrEqual(HALF);
-        expect(Math.round(widthOf(m.confirmRecipePage, GROWTH[1], true, chrome))).toBeLessThanOrEqual(HALF + 1);
+        expect(buttonWidth({ label: m.dismissRecipePage, glyph: false }, GROWTH[1], chrome)).toBeLessThanOrEqual(HALF);
+        expect(
+            Math.round(buttonWidth({ label: m.confirmRecipePage, glyph: true }, GROWTH[1], chrome)),
+        ).toBeLessThanOrEqual(HALF + 1);
     });
 });
 
@@ -51,18 +50,20 @@ describe.each(CHROME)('the statement sheet actions fit one line in a 194 px half
 describe('the statement sheet actions fit one line in a 194 px half (web chrome)', () => {
     it('English labels, every one', () => {
         for (const label of [m.dismissEditor, m.dismissRecipePage]) {
-            expect(widthOf(label, 1, false, WEB_CHROME)).toBeLessThanOrEqual(HALF);
+            expect(buttonWidth({ label: label, glyph: false }, 1, WEB_CHROME)).toBeLessThanOrEqual(HALF);
         }
 
         for (const label of [m.confirmEditor, m.confirmRecipePage]) {
-            expect(widthOf(label, 1, true, WEB_CHROME)).toBeLessThanOrEqual(HALF);
+            expect(buttonWidth({ label: label, glyph: true }, 1, WEB_CHROME)).toBeLessThanOrEqual(HALF);
         }
     });
 
     it('"Make public" to +31%, and the other three labels to +35%', () => {
-        expect(widthOf(m.confirmRecipePage, 1.31, true, WEB_CHROME)).toBeLessThanOrEqual(HALF);
-        expect(widthOf(m.dismissEditor, GROWTH[0], false, WEB_CHROME)).toBeLessThanOrEqual(HALF);
-        expect(widthOf(m.confirmEditor, GROWTH[0], true, WEB_CHROME)).toBeLessThanOrEqual(HALF);
-        expect(widthOf(m.dismissRecipePage, GROWTH[0], false, WEB_CHROME)).toBeLessThanOrEqual(HALF);
+        expect(buttonWidth({ label: m.confirmRecipePage, glyph: true }, 1.31, WEB_CHROME)).toBeLessThanOrEqual(HALF);
+        expect(buttonWidth({ label: m.dismissEditor, glyph: false }, GROWTH[0], WEB_CHROME)).toBeLessThanOrEqual(HALF);
+        expect(buttonWidth({ label: m.confirmEditor, glyph: true }, GROWTH[0], WEB_CHROME)).toBeLessThanOrEqual(HALF);
+        expect(buttonWidth({ label: m.dismissRecipePage, glyph: false }, GROWTH[0], WEB_CHROME)).toBeLessThanOrEqual(
+            HALF,
+        );
     });
 });

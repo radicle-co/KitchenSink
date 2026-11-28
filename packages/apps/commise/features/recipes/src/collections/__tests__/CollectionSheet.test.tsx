@@ -154,8 +154,8 @@ describe('CollectionSheet (web)', () => {
         expect(screen.getByRole('button', { name: 'Create collection' }).getAttribute('aria-busy')).toBe('true');
     });
 
-    // F11 (`evaluateFinal.md`; `buildSpec.md` §5.1): below 840 the primary fills the sheet and there is no Cancel (the
-    // sheet's × closes it); at 840+ the dialog has a ghost Cancel beside a content-width primary.
+    // Below the footer's row threshold the primary fills the sheet and Cancel is hidden (the sheet's × closes it);
+    // from it, a ghost Cancel sits beside a content-width primary. The threshold is the footer container's width (SF13).
     it('fills the primary, and Cancel shows only where the footer is a row (the container, not the window)', () => {
         sheet();
 
@@ -163,7 +163,9 @@ describe('CollectionSheet (web)', () => {
         const cancel = screen.getByRole('button', { name: 'Cancel' });
 
         expect(create.className.split(' ')).toContain('w-full');
-        expect(rowSlotOf(cancel).className).toBe(dialogActionRowOnlyClass(400));
+        expect(rowSlotOf(cancel).className).toBe(
+            dialogActionRowOnlyClass(RECIPE_FOOTERS.collectionSheet.sideBySideFrom),
+        );
     });
 
     it('lays Cancel then Create collection out as DialogActions, both large, Cancel shown only in a row', () => {

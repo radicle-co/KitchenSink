@@ -70,8 +70,8 @@ describe('PasteStepsControl (web)', () => {
         expect(within(dialog).getByRole('button', { name: 'Add 3 steps' })).toBeTruthy();
     });
 
-    // F11 (`evaluateFinal.md`; `buildSpec.md` §5.1): below 840 the primary fills the sheet and the × is the only way out;
-    // at 840+ a ghost Cancel sits beside a content-width primary.
+    // Below the footer's row threshold the primary fills the sheet and Cancel is hidden (the sheet's × closes it);
+    // from it, a ghost Cancel sits beside a content-width primary. The threshold is the footer container's width (SF13).
     it('fills the primary, and Cancel shows only where the footer is a row (the container, not the window)', async () => {
         const user = userEvent.setup();
         render(<PasteStepsControl onAdd={vi.fn()} />);
@@ -81,7 +81,7 @@ describe('PasteStepsControl (web)', () => {
         const cancel = within(dialog).getByRole('button', { name: s.pasteCancel });
 
         expect(add.className.split(' ')).toContain('w-full');
-        expect(rowSlotOf(cancel).className).toBe(dialogActionRowOnlyClass(400));
+        expect(rowSlotOf(cancel).className).toBe(dialogActionRowOnlyClass(RECIPE_FOOTERS.pasteSteps.sideBySideFrom));
     });
 
     it('lays Cancel then Add out as DialogActions, Cancel shown only in a row', async () => {

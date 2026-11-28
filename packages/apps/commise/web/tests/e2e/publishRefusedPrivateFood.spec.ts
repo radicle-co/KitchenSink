@@ -83,8 +83,8 @@ test.describe('publish refused for a private food', () => {
     /**
      * C2: the refusal sheet's footer is the shared DialogActions row, measured at 1024 and at 390. Its dialog is 448 px
      * wide (`max-w-md`) and the row threshold is 600 (the longest label pair at +35% text), so it stacks at both: the
-     * main action on top, both buttons the width of the content, one line each. The footer it replaced was a row from
-     * `sm`, so at 1024 its two buttons shared one line inside the 448 px dialog and this test is red against it.
+     * main action on top, both buttons the full width of the footer, one line each. The footer it replaced was a row
+     * from `sm`, so at 1024 its two buttons shared one line inside the 448 px dialog and this test is red against it.
      */
     for (const [width, height] of [
         [1024, 768],
@@ -156,7 +156,7 @@ test.describe('publish refused for a private food', () => {
             expect(Math.abs(back.height - (oneLine?.height ?? 0))).toBeLessThanOrEqual(1);
             expect(Math.abs(main.height - (oneLine?.height ?? 0))).toBeLessThanOrEqual(1);
 
-            // Stacked: the main action on top, both the width of the content.
+            // Stacked: the main action on top, both buttons the same, full width.
             expect(main.y).toBeLessThan(back.y);
             expect(Math.abs(back.width - main.width)).toBeLessThanOrEqual(1);
             expect(back.width).toBeGreaterThan(body.width * 0.6);

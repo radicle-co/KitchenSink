@@ -20,8 +20,8 @@
  * Named limits, each pinned by a passing fixture: JSX held in a local `const` and placed later, and a row built by
  * `.map`, are not read through (a fragment of buttons held in a const, or returned, is the same limit: only a fragment
  * handed straight to a prop, or one its parent element does not read, is a row of its own); a raw `<button>` that wears
- * no class recipe is not an action; and an element that mixes
- * buttons with other content (text, fields) is not a row, so a footer built that way passes.
+ * no class recipe is not an action; and an element that mixes buttons with other content (text, fields) is not a row,
+ * so a footer built that way passes.
  *
  * @pattern Specification — one predicate over a parsed module, shared by the guard test and its fixture table
  */
@@ -219,10 +219,10 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
     };
 
     /**
-     * Where a fragment ends up, climbing through the wrappers around it: `child` of an element or fragment, `attribute`
-     * value, or `elsewhere` (a const, a return, an argument). `readByParent` is true only along the path
-     * `kindsOfExpression` itself follows: through parentheses, `as`, `satisfies` and `!`, the right of `&&`, and a ternary
-     * branch whose other branch holds no `other`. A fragment its parent does not read is a row of its own.
+     * Where a fragment ends up, climbing through the wrappers around it: `child` of an element or fragment,
+     * `attribute` value, or `elsewhere` (a const, a return, an argument). `readByParent` is true only along the path
+     * `kindsOfExpression` itself follows: through parentheses, `as`, `satisfies` and `!`, the right of `&&`, and a
+     * ternary branch whose other branch holds no `other`. A fragment its parent does not read is a row of its own.
      */
     const placementOf = (
         fragment: ts.JsxFragment,

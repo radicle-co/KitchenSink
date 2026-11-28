@@ -50,11 +50,11 @@ describe.each(CHROME)('the statement sheet actions fit one line in a 194 px half
 describe('the statement sheet actions fit one line in a 194 px half (web chrome)', () => {
     it('English labels, every one', () => {
         for (const label of [m.dismissEditor, m.dismissRecipePage]) {
-            expect(buttonWidth({ label: label, glyph: false }, 1, WEB_CHROME)).toBeLessThanOrEqual(HALF);
+            expect(buttonWidth({ label, glyph: false }, 1, WEB_CHROME)).toBeLessThanOrEqual(HALF);
         }
 
         for (const label of [m.confirmEditor, m.confirmRecipePage]) {
-            expect(buttonWidth({ label: label, glyph: true }, 1, WEB_CHROME)).toBeLessThanOrEqual(HALF);
+            expect(buttonWidth({ label, glyph: true }, 1, WEB_CHROME)).toBeLessThanOrEqual(HALF);
         }
     });
 

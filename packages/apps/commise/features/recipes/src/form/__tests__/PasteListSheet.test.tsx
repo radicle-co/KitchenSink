@@ -111,7 +111,8 @@ describe('PasteListSheet (web)', () => {
     });
 
     // Below the footer's row threshold the primary fills the sheet and Cancel is hidden (the sheet's × closes it);
-    // from it, a ghost Cancel sits beside a content-width primary. The threshold is the footer container's width (SF13).
+    // from it, a ghost Cancel sits beside a content-width primary. The threshold is the footer container's width
+    // (SF13).
     it('fills the primary, and Cancel shows only where the footer is a row (the container, not the window)', () => {
         render(<Host paste={fakePaste()} />);
 

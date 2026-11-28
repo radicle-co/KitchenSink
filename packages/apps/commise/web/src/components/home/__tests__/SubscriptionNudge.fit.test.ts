@@ -12,6 +12,12 @@ import { smallestFit } from '@commise/ui/testing/footer-fit';
 const { nudge } = resolveMessages(homeMessages, 'en');
 
 describe('the upgrade nudge footer', () => {
+    // The shipped layout, pinned as literals: both nudge tests read it from `NUDGE_FOOTER`, so only this test notices
+    // a changed share mode. Mutation: set `shares: 'equal'` and the buttons stop being as wide as their labels.
+    it('keeps each action as wide as its label, from 400', () => {
+        expect(NUDGE_FOOTER).toStrictEqual({ sideBySideFrom: 400, shares: 'content' });
+    });
+
     it('sits on the smallest threshold that fits the pair at +35%', () => {
         expect(
             smallestFit(

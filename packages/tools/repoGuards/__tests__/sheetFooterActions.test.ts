@@ -222,6 +222,13 @@ describe('sheetFooterActions: shapes that are not', () => {
                 `${SHEET}${BUTTON}const first = <Button>a</Button>;\nconst second = <Button>b</Button>;\n`,
             ),
         ],
+        [
+            'Buttons read through a namespace import, `<UI.Button>` (a named limit)',
+            wrap(
+                `<div><UI.Button>a</UI.Button><UI.Button>b</UI.Button></div>`,
+                `${SHEET}import * as UI from '@commise/ui/button';\n`,
+            ),
+        ],
         ['a .map row (a named limit)', wrap(`<div>{items.map((i) => <Button key={i}>{i}</Button>)}</div>`)],
         [
             'a fragment of two Buttons inside DialogActions',

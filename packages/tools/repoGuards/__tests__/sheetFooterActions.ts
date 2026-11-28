@@ -17,7 +17,8 @@
  *   an action, or a layout wrapper whose own content reduces to exactly one action: an intrinsic element, `View` from
  *   `react-native`, or `Stack`, `XStack` and `YStack` from `tamagui` or `@commise/ui`.
  *
- * Named limits, each pinned by a passing fixture: JSX held in a local `const` and placed later, and a row built by
+ * Named limits, each pinned by a passing fixture: a button read through a namespace import (`<UI.Button>`; only named
+ * bindings count), JSX held in a local `const` and placed later, and a row built by
  * `.map`, are not read through (a fragment of buttons held in a const, or returned, is the same limit: only a fragment
  * handed straight to a prop, or one its parent element does not read, is a row of its own); a raw `<button>` that wears
  * no class recipe is not an action; and an element that mixes buttons with other content (text, fields) is not a row,

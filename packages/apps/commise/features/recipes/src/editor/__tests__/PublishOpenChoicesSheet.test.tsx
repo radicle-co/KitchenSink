@@ -154,9 +154,9 @@ describe('PublishOpenChoicesSheet (web)', () => {
     });
 
     // U11: at narrow the two stack with the PRIMARY LAST, nearest the thumb, in visual and Tab order alike; from the
-    // `nav` width they share a row. They were a fixed two-column grid.
-    // Rewritten for C2 (TEST-CHANGE, qse): the footer is `DialogActions`, so it stacks, main action on top, and shares a
-    // row by its OWN measured width, not the viewport's `nav`. Tab order is still source order, the primary last.
+    // `nav` width they share a row. They were a fixed two-column grid. Rewritten for C2 (TEST-CHANGE, qse): the footer
+    // is `DialogActions`, so it stacks, main action on top, and shares a row by its OWN measured width, not the
+    // viewport's `nav`. Tab order is still source order, the primary last.
     it('is DialogActions: Choose now then Publish anyway in the DOM, the primary last', () => {
         renderSheet();
 

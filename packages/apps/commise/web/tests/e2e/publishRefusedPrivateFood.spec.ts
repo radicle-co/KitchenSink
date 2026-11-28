@@ -148,9 +148,13 @@ test.describe('publish refused for a private food', () => {
                 return;
             }
 
-            // One line each: a wrapped label doubles the height of a button.
-            expect(Math.abs(back.height - main.height)).toBeLessThanOrEqual(1);
-            expect(back.height).toBeLessThan(60);
+            // One line each: a wrapped label doubles a button's height, so both match a one-line button of the same
+            // size on the same sheet (the food line's "Open food" button).
+            const oneLine = await sheet.getByRole('button', { name: /^Open food: / }).boundingBox();
+
+            expect(oneLine).not.toBeNull();
+            expect(Math.abs(back.height - (oneLine?.height ?? 0))).toBeLessThanOrEqual(1);
+            expect(Math.abs(main.height - (oneLine?.height ?? 0))).toBeLessThanOrEqual(1);
 
             // Stacked: the main action on top, both the width of the content.
             expect(main.y).toBeLessThan(back.y);

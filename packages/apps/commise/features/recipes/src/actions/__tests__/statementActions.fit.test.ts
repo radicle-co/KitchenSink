@@ -9,23 +9,18 @@ import { describe, expect, it } from 'vitest';
 
 import { resolveMessages } from '@commise/i18n';
 import { nativeTokens } from '@commise/ui/native';
-import { asLoadedFace, measureTextWidth } from '@commise/ui/testing/measure-text';
+import { buttonWidth, NATIVE_CHROME, WEB_CHROME } from '@commise/ui/testing/footer-fit';
 
 import { recipeActionMessages } from '../messages.js';
 
 const HALF = (400 - nativeTokens.spacing[3]) / 2;
-const GLYPH = 20 + nativeTokens.spacing[2];
 const GROWTH = [1.35, 1.5] as const;
-/** Each platform's button chrome: inline padding on both sides (native 12 pt; web `md:px-5`, 20 px) and the two 1 px borders. */
-const CHROME = [['native', 2 * nativeTokens.spacing[3] + 2]] as const;
-/** The web button's chrome: `md:px-5`, 20 px each side, and the two 1 px borders. */
-const WEB_CHROME = 2 * 20 + 2;
+const CHROME = [['native', NATIVE_CHROME]] as const;
 
 const { sourceStatement: m } = resolveMessages(recipeActionMessages, 'en');
-const { fontFamily, fontSize } = nativeTokens.type.cardTitle;
 
 const widthOf = (label: string, growth: number, glyph: boolean, chrome: number): number =>
-    measureTextWidth(label, asLoadedFace(fontFamily), fontSize) * growth + chrome + (glyph ? GLYPH : 0);
+    buttonWidth({ label, glyph }, growth, chrome);
 
 describe.each(CHROME)('the statement sheet actions fit one line in a 194 px half (%s chrome)', (_platform, chrome) => {
     it.each([

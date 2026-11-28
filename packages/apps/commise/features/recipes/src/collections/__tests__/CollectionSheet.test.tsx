@@ -11,7 +11,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
-import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+import { dialogActionRowOnlyClass } from '@commise/ui/dialog-actions';
+import { expectWebFooter, rowSlotOf } from '@commise/ui/testing/dialog-actions-footer';
 
 import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import {
@@ -155,17 +156,17 @@ describe('CollectionSheet (web)', () => {
 
     // F11 (`evaluateFinal.md`; `buildSpec.md` §5.1): below 840 the primary fills the sheet and there is no Cancel (the
     // sheet's × closes it); at 840+ the dialog has a ghost Cancel beside a content-width primary.
-    it('fills the primary and hides Cancel below 840, and shows Cancel at 840+', () => {
+    it('fills the primary, and Cancel shows only where the footer is a row (the container, not the window)', () => {
         sheet();
 
         const create = screen.getByRole('button', { name: 'Create collection' });
         const cancel = screen.getByRole('button', { name: 'Cancel' });
 
         expect(create.className.split(' ')).toContain('w-full');
-        expect((cancel.closest('.hidden') as HTMLElement | null)?.className.split(' ')).toContain('nav:block');
+        expect(rowSlotOf(cancel).className).toBe(dialogActionRowOnlyClass(400));
     });
 
-    it('lays Cancel then Create collection out as DialogActions, both large, Cancel hidden below nav', () => {
+    it('lays Cancel then Create collection out as DialogActions, both large, Cancel shown only in a row', () => {
         sheet();
 
         const cancel = screen.getByRole('button', { name: 'Cancel' });
@@ -174,7 +175,8 @@ describe('CollectionSheet (web)', () => {
         expectWebFooter(cancel, RECIPE_FOOTERS.collectionSheet, ['Cancel', 'Create collection']);
         expect(cancel.className).toContain('min-h-13');
         expect(create.className).toContain('min-h-13');
-        expect(cancel.parentElement?.parentElement?.className).toContain('hidden nav:block');
+        expect(rowSlotOf(cancel).contains(cancel)).toBe(true);
+        expect(rowSlotOf(cancel).className).toContain('hidden');
     });
 
     it('closes at once when nothing was typed', async () => {

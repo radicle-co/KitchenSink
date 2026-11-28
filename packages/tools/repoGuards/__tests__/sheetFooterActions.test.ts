@@ -83,6 +83,50 @@ describe('sheetFooterActions: shapes that are a hand-built button row', () => {
                 `${SHEET}${RN('View, Pressable')}`,
             ),
         ],
+        [
+            'a bare fragment of two Buttons handed to the footer prop',
+            wrap(`<Sheet footer={<><Button>a</Button><Button>b</Button></>} />`),
+        ],
+        [
+            'a conditional fragment of two Buttons handed to the footer prop',
+            wrap(`<Sheet footer={cond && <><Button>a</Button><Button>b</Button></>} />`),
+        ],
+        [
+            'a conditional fragment of two Buttons in a div',
+            wrap(`<div>{cond && <><Button>a</Button><Button>b</Button></>}</div>`),
+        ],
+        [
+            'a ternary of two Buttons beside a third',
+            wrap(`<div>{cond ? <Button>a</Button> : <Button>b</Button>}<Button>c</Button></div>`),
+        ],
+        [
+            'two Pressables with the button role through a react-native namespace',
+            wrap(
+                `<RN.View><RN.Pressable accessibilityRole="button">a</RN.Pressable><RN.Pressable accessibilityRole="button">b</RN.Pressable></RN.View>`,
+                `${SHEET}import * as RN from 'react-native';\n`,
+            ),
+        ],
+        [
+            'a named Radix Close beside a Button',
+            wrap(
+                `<div><Close>a</Close><Button>b</Button></div>`,
+                `${BUTTON}import { Close } from '@radix-ui/react-dialog';\n`,
+            ),
+        ],
+        [
+            'an AlertDialog Cancel and Action',
+            wrap(
+                `<div><AlertDialog.Cancel>a</AlertDialog.Cancel><AlertDialog.Action>b</AlertDialog.Action></div>`,
+                `import * as AlertDialog from '@radix-ui/react-alert-dialog';\n`,
+            ),
+        ],
+        [
+            'a Button beside a raw button that wears dialogActionSlotClass',
+            wrap(
+                `<div><Button>a</Button><button className={dialogActionSlotClass()}>b</button></div>`,
+                `${SHEET}${BUTTON}import { dialogActionSlotClass } from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
     ])('flags %s', (_name, source) => {
         expect(sheetFooterRows(source, FEATURE)).toHaveLength(1);
     });
@@ -130,6 +174,15 @@ describe('sheetFooterActions: shapes that are not', () => {
             ),
         ],
         ['a .map row (a named limit)', wrap(`<div>{items.map((i) => <Button key={i}>{i}</Button>)}</div>`)],
+        [
+            'a fragment of two Buttons inside DialogActions',
+            wrap(
+                `<DialogActions sideBySideFrom={400}><><Button>a</Button><Button>b</Button></></DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
+        ['a fragment of a Button and text', wrap(`<div><><Button>a</Button><p>x</p></></div>`)],
+        ['a ternary of two Buttons alone', wrap(`<div>{cond ? <Button>a</Button> : <Button>b</Button>}</div>`)],
     ])('passes %s', (_name, source) => {
         expect(sheetFooterRows(source, FEATURE)).toEqual([]);
     });
@@ -137,8 +190,13 @@ describe('sheetFooterActions: shapes that are not', () => {
 
 const BASELINE_PATH = 'packages/tools/repoGuards/__tests__/sheetFooterActionsBaseline.json';
 
+interface BaselineEntry {
+    readonly rows: number;
+    readonly reason: string;
+}
+
 interface Baseline {
-    readonly files: Readonly<Record<string, string>>;
+    readonly files: Readonly<Record<string, BaselineEntry>>;
 }
 
 const read = (file: string): string => readFileSync(path.join(repoRoot, file), 'utf8');
@@ -147,7 +205,14 @@ const baseline = JSON.parse(read(BASELINE_PATH)) as Baseline;
 
 const scanned = appSourceModules().filter((file) => file.endsWith('.tsx'));
 
-const flagged = scanned.filter((file) => sheetFooterRows(read(file), file).length > 0);
+/** The rows each flagged file holds. */
+const rowsByFile = new Map(
+    scanned
+        .map((file): [string, number] => [file, sheetFooterRows(read(file), file).length])
+        .filter(([, rows]) => rows > 0),
+);
+
+const flagged = [...rowsByFile.keys()];
 
 const APPS = 'packages/apps/commise';
 const RECIPES = `${APPS}/features/recipes/src`;
@@ -184,8 +249,14 @@ describe('sheetFooterActions: the real tree', () => {
         expect(recorded.filter((file) => !flagged.includes(file))).toEqual([]);
     });
 
+    it('holds each baselined file to the rows it has, so a new row in it is red', () => {
+        expect(Object.fromEntries(Object.entries(baseline.files).map(([file, { rows }]) => [file, rows]))).toEqual(
+            Object.fromEntries(Object.keys(baseline.files).map((file) => [file, rowsByFile.get(file)])),
+        );
+    });
+
     it('gives every baselined file a reason', () => {
-        expect(Object.entries(baseline.files).filter(([, reason]) => reason.trim().length === 0)).toEqual([]);
+        expect(Object.entries(baseline.files).filter(([, { reason }]) => reason.trim().length === 0)).toEqual([]);
     });
 
     it('only removes entries: none is added after the first committed version', () => {

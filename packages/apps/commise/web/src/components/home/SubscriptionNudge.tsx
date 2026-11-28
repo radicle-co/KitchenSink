@@ -17,7 +17,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useState, type JSX } from 'react';
 
-import { homeMessages } from '@commise/features-core/home';
+import { homeMessages, NUDGE_FOOTER } from '@commise/features-core/home';
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
@@ -95,7 +95,7 @@ export function SubscriptionNudge({ open, onDismiss }: SubscriptionNudgeProps): 
                         <Dialog.Title className="text-card-title text-ink">{home.nudge.title}</Dialog.Title>
                         <p className="text-meta text-ink-muted">{home.nudge.body}</p>
                         <div ref={setFoot} className="pb-[calc(2rem+env(safe-area-inset-bottom))]">
-                            <DialogActions sideBySideFrom={400}>
+                            <DialogActions sideBySideFrom={NUDGE_FOOTER.sideBySideFrom} shares={NUDGE_FOOTER.shares}>
                                 <Button variant="secondary" icon="clock" width="fill" onPress={onDismiss}>
                                     {home.nudge.dismiss}
                                 </Button>

@@ -1,8 +1,9 @@
 /**
  * Each recipe sheet footer on `DialogActions` holds one line per label at its measured threshold (KTD-3 of the sheet
- * footer plan, C2): the smallest of 400, 440 and 600 at which the footer's longest real label pair fits at +35%, measured
- * per half under `equal` and per pair under `content`, with the button label role, at the footer's one button size.
- * `smallestFit` must also fail one step lower, so lowering a threshold fails here and so does a label that outgrows it.
+ * footer plan, C2): the smallest of 400, 440 and 600 at which the footer's longest real label pair fits at +35%,
+ * measured per half under `equal` and per pair under `content`, with the button label role, at the footer's one button
+ * size. `smallestFit` must also fail one step lower, so lowering a threshold fails here and so does a label that
+ * outgrows it.
  */
 import { describe, expect, it } from 'vitest';
 

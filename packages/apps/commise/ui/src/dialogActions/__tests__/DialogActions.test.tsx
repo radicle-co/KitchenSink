@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { DialogActions } from '../DialogActions.js';
-import { dialogActionSlotClass } from '../dialogActionsClass.js';
+import { dialogActionRowOnlyClass, dialogActionsRowClass, dialogActionSlotClass } from '../dialogActionsClass.js';
 
 afterEach(cleanup);
 
@@ -104,6 +104,25 @@ describe('dialogActionSlotClass', () => {
     it('fills the stacked row and returns to its own width at the same threshold the row uses', () => {
         expect(dialogActionSlotClass(400)).toBe('w-full @[25rem]/dialog:w-auto');
         expect(dialogActionSlotClass(600)).toBe('w-full @[37.5rem]/dialog:w-auto');
+    });
+});
+
+describe('dialogActionRowOnlyClass', () => {
+    it.each([
+        [400, 'hidden @[25rem]/dialog:block'],
+        [440, 'hidden @[27.5rem]/dialog:block'],
+        [600, 'hidden @[37.5rem]/dialog:block'],
+    ] as const)('shows a slot only from the same container width the row at %i uses', (threshold, expected) => {
+        expect(dialogActionRowOnlyClass(threshold)).toBe(expected);
+    });
+
+    it('names the same container width as the row it belongs to', () => {
+        for (const threshold of [400, 440, 600] as const) {
+            const breakpoint = /@\[[^\]]+\]\/dialog/u.exec(dialogActionsRowClass(threshold))?.[0];
+
+            expect(breakpoint).toBeDefined();
+            expect(dialogActionRowOnlyClass(threshold)).toContain(breakpoint);
+        }
     });
 });
 

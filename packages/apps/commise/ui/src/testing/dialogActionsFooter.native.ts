@@ -8,6 +8,7 @@
 import { act, cleanup, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { DialogActionsShares, DialogActionsSideBySideFrom } from '../dialogActions/props.js';
 import { reportResize, resizeObserver } from './resizeObserver.js';
 import { pressFrameOf, resolvedStyle } from './tamaguiTesting.native.js';
 
@@ -17,7 +18,7 @@ import { pressFrameOf, resolvedStyle } from './tamaguiTesting.native.js';
  * @param frame - The press frame of any button in the footer (`pressFrameOf`).
  * @param shares - How the footer shares its row: `equal` puts each button in a share inside the row.
  */
-export function nativeFooterRow(frame: HTMLElement, shares: 'content' | 'equal'): HTMLElement {
+export function nativeFooterRow(frame: HTMLElement, shares: DialogActionsShares): HTMLElement {
     const row = shares === 'equal' ? frame.parentElement?.parentElement : frame.parentElement;
 
     if (!(row instanceof HTMLElement)) {
@@ -55,7 +56,11 @@ export const footerOrder = (row: HTMLElement): readonly string[] =>
  *
  * @sideEffect Lays the row out twice.
  */
-export function expectNativeFooter(row: HTMLElement, sideBySideFrom: number, order: readonly string[]): void {
+export function expectNativeFooter(
+    row: HTMLElement,
+    sideBySideFrom: DialogActionsSideBySideFrom,
+    order: readonly string[],
+): void {
     layOutFooter(row, sideBySideFrom - 1);
     expect(resolvedStyle(row, 'flexDirection')).toBe('column-reverse');
     layOutFooter(row, sideBySideFrom);
@@ -64,12 +69,15 @@ export function expectNativeFooter(row: HTMLElement, sideBySideFrom: number, ord
 }
 
 /**
- * Assert a footer rendered at font scale 2 still stacks in a box at its threshold, because the threshold scales with the
- * text. The caller renders at scale 2.
+ * Assert a footer rendered at font scale 2 still stacks in a box at its threshold, because the threshold scales with
+ * the text. The caller renders at scale 2.
  *
  * @sideEffect Lays the row out.
  */
-export function expectNativeFooterStacksAtLargestText(row: HTMLElement, sideBySideFrom: number): void {
+export function expectNativeFooterStacksAtLargestText(
+    row: HTMLElement,
+    sideBySideFrom: DialogActionsSideBySideFrom,
+): void {
     layOutFooter(row, sideBySideFrom);
     expect(resolvedStyle(row, 'flexDirection')).toBe('column-reverse');
 }
@@ -79,7 +87,7 @@ interface NativeFooterCase {
     /** The describe title. */
     readonly name: string;
     /** The threshold and shares the footer ships with. */
-    readonly layout: { readonly sideBySideFrom: number; readonly shares: 'content' | 'equal' };
+    readonly layout: { readonly sideBySideFrom: DialogActionsSideBySideFrom; readonly shares: DialogActionsShares };
     /** The buttons in source order. */
     readonly order: readonly string[];
     /** Draw the footer's host at a font scale, with the switches that show the whole pair on. */
@@ -87,8 +95,8 @@ interface NativeFooterCase {
 }
 
 /**
- * The native footer's shared checks: stacked one point below the threshold, a row at it, the buttons in source order, and
- * stacked again at the largest text in a box at the threshold. Turns on fake timers for its own tests.
+ * The native footer's shared checks: stacked one point below the threshold, a row at it, the buttons in source order,
+ * and stacked again at the largest text in a box at the threshold. Turns on fake timers for its own tests.
  *
  * @sideEffect Registers vitest hooks and tests.
  */

@@ -117,7 +117,8 @@ describe('PublishOpenChoicesSheet (native)', () => {
     });
 
     // Rewritten for C2 (TEST-CHANGE, qse): the old fixed `column` is `DialogActions` now. At a phone width the pair
-    // stacks with the primary last in source order; the layout and the order are proved by `describeNativeFooter` below.
+    // stacks with the primary last in source order; the layout and the order are proved by `describeNativeFooter`
+    // below.
     it('is DialogActions: Choose now then Publish anyway in the tree, the primary last', () => {
         renderSheet();
 

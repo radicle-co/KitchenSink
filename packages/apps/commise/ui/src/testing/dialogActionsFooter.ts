@@ -1,8 +1,9 @@
 /**
  * @module @commise/ui/testing/dialog-actions-footer — what a web test asserts about a footer built on `DialogActions`:
- * the row's classes are the recipe for its measured threshold and shares, and the buttons sit in the row in the order the
- * source gave them. jsdom evaluates no container query, so the layout itself is proved by `DialogActions`' own tests and
- * the designer's shots; this proves the footer is that primitive, with the numbers and the order it was designed with.
+ * the row's classes are the recipe for its measured threshold and shares, and the buttons sit in the row in the order
+ * the source gave them. jsdom evaluates no container query, so the layout itself is proved by `DialogActions`' own
+ * tests and the designer's shots; this proves the footer is that primitive, with the numbers and the order it was
+ * designed with.
  *
  * Test-only.
  */
@@ -25,6 +26,23 @@ function footerRowOf(control: HTMLElement): HTMLElement {
     }
 
     return row;
+}
+
+/**
+ * The slot a control occupies in its footer: the row's direct child that holds it.
+ *
+ * @param control - Any control inside the footer.
+ * @throws Error when the control is not inside a `DialogActions`.
+ */
+export function rowSlotOf(control: HTMLElement): HTMLElement {
+    const row = footerRowOf(control);
+    const slot = Array.from(row.children).find((child) => child.contains(control));
+
+    if (!(slot instanceof HTMLElement)) {
+        throw new Error('The control is not in a slot of the footer row.');
+    }
+
+    return slot;
 }
 
 /**

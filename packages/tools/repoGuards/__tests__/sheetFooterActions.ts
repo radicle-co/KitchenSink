@@ -18,7 +18,8 @@
  *   `react-native`, or `Stack`, `XStack` and `YStack` from `tamagui` or `@commise/ui`.
  *
  * Named limits, each pinned by a passing fixture: JSX held in a local `const` and placed later, and a row built by
- * `.map`, are not read through; and an element that mixes buttons with other content (text, fields) is not a row, so a
+ * `.map`, are not read through; a raw `<button>` that wears no class recipe is not an action; and an element that mixes
+ * buttons with other content (text, fields) is not a row, so a
  * footer built that way passes.
  *
  * @pattern Specification — one predicate over a parsed module, shared by the guard test and its fixture table
@@ -66,19 +67,9 @@ const isStackModule = (specifier: string): boolean => specifier === 'tamagui' ||
 
 const isDialogActionsModule = (specifier: string): boolean => specifier === '@commise/ui/dialog-actions';
 
-type Kind = 'action' | 'other' | 'skip';
+type Kind = 'action' | 'other';
 
 type Opening = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
-
-const allOf = (kinds: readonly Kind[]): Kind => {
-    const live = kinds.filter((kind) => kind !== 'skip');
-
-    if (live.length === 0) {
-        return 'skip';
-    }
-
-    return live.every((kind) => kind === 'action') ? 'action' : 'other';
-};
 
 const namesOf = (bindings: ModuleBindings, names: readonly string[]): ReadonlySet<string> =>
     new Set(names.flatMap((name) => [...localsOf(bindings, name)]));
@@ -124,17 +115,10 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
 
     const isButtonRole = (opening: Opening): boolean => {
         const initializer = attribute(opening, 'accessibilityRole')?.initializer;
+        const value =
+            initializer !== undefined && ts.isJsxExpression(initializer) ? initializer.expression : initializer;
 
-        return (
-            initializer !== undefined &&
-            (ts.isStringLiteral(initializer) ||
-                (ts.isJsxExpression(initializer) &&
-                    initializer.expression !== undefined &&
-                    ts.isStringLiteralLike(initializer.expression))) &&
-            (ts.isStringLiteral(initializer)
-                ? initializer.text
-                : ((initializer as ts.JsxExpression).expression as ts.StringLiteralLike).text) === 'button'
-        );
+        return value !== undefined && ts.isStringLiteralLike(value) && value.text === 'button';
     };
 
     const isAction = (opening: Opening): boolean => {
@@ -162,79 +146,108 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
     const isWrapper = (tag: ts.JsxTagNameExpression): boolean =>
         ts.isIdentifier(tag) && (/^[a-z]/u.test(tag.text) || views.has(tag.text) || stacks.has(tag.text));
 
-    /** A JSX child list, flattened through fragments, as one kind per child. */
+    /** A JSX child list, flattened through fragments, expression containers, `&&` and ternaries: one kind per child. */
     const kindsOf = (children: readonly ts.JsxChild[]): readonly Kind[] =>
         children.flatMap((child): readonly Kind[] => {
             if (ts.isJsxText(child)) {
                 return child.containsOnlyTriviaWhiteSpaces ? [] : ['other'];
             }
 
-            if (ts.isJsxFragment(child)) {
-                return kindsOf(child.children);
-            }
-
-            return [kindOf(child)];
+            return ts.isJsxFragment(child) ? kindsOf(child.children) : [...kindsOfNode(child)];
         });
 
-    const kindOfExpression = (expression: ts.Expression): Kind => {
+    function kindsOfExpression(expression: ts.Expression): readonly Kind[] {
         const inner = unwrapBase(expression);
 
         if (inner.kind === ts.SyntaxKind.NullKeyword || inner.kind === ts.SyntaxKind.FalseKeyword) {
-            return 'skip';
+            return [];
         }
 
         if (ts.isBinaryExpression(inner) && inner.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) {
-            return kindOfExpression(inner.right);
+            return kindsOfExpression(inner.right);
         }
 
         if (ts.isConditionalExpression(inner)) {
-            return allOf([kindOfExpression(inner.whenTrue), kindOfExpression(inner.whenFalse)]);
+            const branches = [kindsOfExpression(inner.whenTrue), kindsOfExpression(inner.whenFalse)];
+
+            if (branches.some((kinds) => kinds.includes('other'))) {
+                return ['other'];
+            }
+
+            return branches.reduce((longest, kinds) => (kinds.length > longest.length ? kinds : longest));
         }
 
         if (ts.isJsxFragment(inner)) {
-            return allOf(kindsOf(inner.children).length === 1 ? kindsOf(inner.children) : ['other']);
+            return kindsOf(inner.children);
         }
 
-        return ts.isJsxElement(inner) || ts.isJsxSelfClosingElement(inner) ? kindOf(inner) : 'other';
-    };
+        return ts.isJsxElement(inner) || ts.isJsxSelfClosingElement(inner) ? kindsOfNode(inner) : ['other'];
+    }
 
-    function kindOf(node: ts.JsxChild): Kind {
+    function kindsOfNode(node: ts.JsxChild): readonly Kind[] {
         if (ts.isJsxExpression(node)) {
-            return node.expression === undefined ? 'skip' : kindOfExpression(node.expression);
+            return node.expression === undefined ? [] : kindsOfExpression(node.expression);
         }
 
         if (ts.isJsxSelfClosingElement(node)) {
-            return isAction(node) ? 'action' : 'other';
+            return [isAction(node) ? 'action' : 'other'];
         }
 
         if (!ts.isJsxElement(node)) {
-            return 'other';
+            return ['other'];
         }
 
         if (isAction(node.openingElement)) {
-            return 'action';
+            return ['action'];
         }
 
         if (!isWrapper(node.openingElement.tagName)) {
-            return 'other';
+            return ['other'];
         }
 
-        const inside = kindsOf(node.children).filter((kind) => kind !== 'skip');
+        const inside = kindsOf(node.children);
 
-        return inside.length === 1 && inside[0] === 'action' ? 'action' : 'other';
+        return [inside.length === 1 && inside[0] === 'action' ? 'action' : 'other'];
     }
+
+    const isRowOf = (children: readonly ts.JsxChild[]): boolean => {
+        const kinds = kindsOf(children);
+
+        return kinds.length >= 2 && kinds.every((kind) => kind === 'action');
+    };
+
+    /** Whether a fragment sits where a row's children are read (its parent element counts it), or stands alone. */
+    const isReadByParent = (fragment: ts.JsxFragment): boolean => {
+        let parent: ts.Node = fragment.parent;
+
+        while (
+            ts.isParenthesizedExpression(parent) ||
+            ts.isAsExpression(parent) ||
+            ts.isSatisfiesExpression(parent) ||
+            ts.isNonNullExpression(parent) ||
+            ts.isBinaryExpression(parent) ||
+            ts.isConditionalExpression(parent) ||
+            ts.isJsxExpression(parent)
+        ) {
+            parent = parent.parent;
+        }
+
+        return ts.isJsxElement(parent) || ts.isJsxFragment(parent);
+    };
 
     const found: FooterRow[] = [];
 
     const visit = (node: ts.Node): void => {
         if (ts.isJsxElement(node)) {
             const tag = node.openingElement.tagName;
-            const live = kindsOf(node.children).filter((kind) => kind !== 'skip');
-            const isRow = live.length >= 2 && live.every((kind) => kind === 'action');
 
-            if (isRow && !(ts.isIdentifier(tag) && dialogActions.has(tag.text))) {
+            if (isRowOf(node.children) && !(ts.isIdentifier(tag) && dialogActions.has(tag.text))) {
                 found.push({ line: lineOf(file, node), text: node.openingElement.getText(file) });
             }
+        }
+
+        if (ts.isJsxFragment(node) && !isReadByParent(node) && isRowOf(node.children)) {
+            found.push({ line: lineOf(file, node), text: '<>' });
         }
 
         ts.forEachChild(node, visit);

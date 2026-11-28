@@ -1,10 +1,14 @@
 'use client';
 
 /**
- * @module @commise/features-recipes/filters — the web Discover filter sheet (`docs/design/uiOverhaul/buildSpec.md`
- * §4.4), over the design-system `Sheet`: the title "Filters" with a close ×, the groups in a scrolling body, and a
- * pinned footer with Clear all (secondary) and "Show {count} recipes" (primary) on `DialogActions`: stacked full width
- * with the primary on top below its measured threshold, one row from it.
+ * @module @commise/features-recipes/filters — the Discover filter sheet, web and native
+ * (`docs/design/uiOverhaul/buildSpec.md` §4.4), over the design-system `Sheet`, which resolves to each platform's own
+ * leaf. One file serves both because it holds no platform-specific markup. `'use client'` stays because the web build
+ * imports it from server-rendered pages and it reads the locale context; Metro ignores the directive.
+ *
+ * The sheet is the title "Filters" with a close ×, the groups in a scrolling body, and a pinned footer with Clear all
+ * (secondary) and "Show {count} recipes" (primary) on `DialogActions`: stacked full width with the primary on top below
+ * its measured threshold, one row from it.
  *
  * Filters apply live underneath, so the primary only closes the sheet; its count is the live number of recipes the
  * filters leave. The sheet hands focus back to the Filters button on close (the `Sheet`'s own focus return).

@@ -9,7 +9,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+import { dialogActionRowOnlyClass } from '@commise/ui/dialog-actions';
+import { expectWebFooter, rowSlotOf } from '@commise/ui/testing/dialog-actions-footer';
 
 import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { editorMessages } from '../../editor/messages.js';
@@ -71,7 +72,7 @@ describe('PasteStepsControl (web)', () => {
 
     // F11 (`evaluateFinal.md`; `buildSpec.md` §5.1): below 840 the primary fills the sheet and the × is the only way out;
     // at 840+ a ghost Cancel sits beside a content-width primary.
-    it('fills the primary and shows Cancel only from 840', async () => {
+    it('fills the primary, and Cancel shows only where the footer is a row (the container, not the window)', async () => {
         const user = userEvent.setup();
         render(<PasteStepsControl onAdd={vi.fn()} />);
         const dialog = await open(user);
@@ -80,17 +81,18 @@ describe('PasteStepsControl (web)', () => {
         const cancel = within(dialog).getByRole('button', { name: s.pasteCancel });
 
         expect(add.className.split(' ')).toContain('w-full');
-        expect((cancel.closest('.hidden') as HTMLElement | null)?.className.split(' ')).toContain('nav:block');
+        expect(rowSlotOf(cancel).className).toBe(dialogActionRowOnlyClass(400));
     });
 
-    it('lays Cancel then Add out as DialogActions, Cancel hidden below nav', async () => {
+    it('lays Cancel then Add out as DialogActions, Cancel shown only in a row', async () => {
         const user = userEvent.setup();
         render(<PasteStepsControl onAdd={vi.fn()} />);
         const dialog = await open(user);
         const cancel = within(dialog).getByRole('button', { name: s.pasteCancel });
 
         expectWebFooter(cancel, RECIPE_FOOTERS.pasteSteps, [s.pasteCancel, 'Add 0 steps']);
-        expect(cancel.parentElement?.parentElement?.className).toContain('hidden nav:block');
+        expect(rowSlotOf(cancel).contains(cancel)).toBe(true);
+        expect(rowSlotOf(cancel).className).toContain('hidden');
     });
 
     it('adds the split steps and closes the sheet', async () => {

@@ -454,8 +454,8 @@ describe('the long list', () => {
 });
 
 describe('detailsNoneLeft', () => {
-    // Rewritten for C2 (TEST-CHANGE, qse; designer SF11): Remove cannot be undone and both are secondary, so Close takes
-    // the main place. The footer is `DialogActions`, Remove details first, Close last.
+    // Rewritten for C2 (TEST-CHANGE, qse; designer SF11): Remove cannot be undone and both are secondary, so Close
+    // takes the main place. The footer is `DialogActions`, Remove details first, Close last.
     it('shows the current line and the consequence, with Remove details then Close on DialogActions', () => {
         const details = makeDetailsModel({ read: loadedRead([]), entry: editEntry(RETIRED) });
 

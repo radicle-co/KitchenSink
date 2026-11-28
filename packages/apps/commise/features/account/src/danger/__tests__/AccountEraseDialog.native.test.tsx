@@ -329,10 +329,12 @@ describe.each(['light', 'dark'] as const)('AccountEraseDialog (native) — the %
 
         expect(style(field).color).toBe(rgb(colours.ink));
         expect(style(field).borderTopColor).toBe(rgb(colours.lineControl));
-        // Rewritten for C2 (TEST-CHANGE, qse): Erase is the design-system Button now, so its fill is on the painted pill.
+        // Rewritten for C2 (TEST-CHANGE, qse): Erase is the design-system Button now, so its fill is on the painted
+        // pill.
         expect(style(pillOf(erase)).backgroundColor).toBe(rgb(colours.danger));
         expect(resolvedColour(within(erase).getByText(e.confirm), 'color')).toBe(rgb(colours.onAction));
-        // Cancel is the design-system secondary Button now: its label is `ink`, where the hand-built one was `inkMuted`.
+        // Cancel is the design-system secondary Button now: its label is `ink`, where the hand-built one was
+        // `inkMuted`.
         expect(
             resolvedColour(within(screen.getByRole('button', { name: e.cancel })).getByText(e.cancel), 'color'),
         ).toBe(rgb(colours.ink));

@@ -3,7 +3,8 @@
 /**
  * @module @commise/features-recipes/editor — `PublishBlockedSheet` (web): what Publish says when the cook chose Private and
  * cannot keep it - every private slot is used, or the recipe is an imported public-web one that needs Premium and a change
- * of the cook's own (owner ruling 2026-10-26). A polite dialog with two choices of EQUAL weight, neither preselected: Publish as public
+ * of the cook's own (owner ruling 2026-10-26). A polite dialog with two choices of EQUAL weight, neither preselected:
+ * Publish as public
  * and Keep as draft, on `DialogActions` (stacked or in one row by the row's own width, Keep as draft in the main
  * place because it changes nothing, so the sheet never nudges into making public).
  *

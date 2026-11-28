@@ -1,7 +1,16 @@
 {
     "files": {
-        "packages/apps/commise/features/recipes/src/foodPage/FoodEditSheet.tsx": "A form's Save and Cancel inside the sheet body, not the sheet's footer (po, C2).",
-        "packages/apps/commise/features/recipes/src/form/AuthoredFoodSheet.tsx": "A form's buttons inside the sheet body, not the sheet's footer (po, C2).",
-        "packages/apps/commise/features/recipes/src/form/AuthoredFoodSheet.native.tsx": "A form's buttons inside the sheet body, not the sheet's footer (po, C2)."
+        "packages/apps/commise/features/recipes/src/foodPage/FoodEditSheet.tsx": {
+            "rows": 1,
+            "reason": "A form's Save and Cancel inside the sheet body, not the sheet's footer (po, C2)."
+        },
+        "packages/apps/commise/features/recipes/src/form/AuthoredFoodSheet.tsx": {
+            "rows": 2,
+            "reason": "A form's buttons inside the sheet body, not the sheet's footer (po, C2)."
+        },
+        "packages/apps/commise/features/recipes/src/form/AuthoredFoodSheet.native.tsx": {
+            "rows": 2,
+            "reason": "A form's buttons inside the sheet body, not the sheet's footer (po, C2)."
+        }
     }
 }

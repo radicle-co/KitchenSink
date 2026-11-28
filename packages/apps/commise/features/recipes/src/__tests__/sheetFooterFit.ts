@@ -1,7 +1,7 @@
 /**
- * The recipe sheet footers' measured layout (KTD-3 of the sheet footer plan, C2): per footer, the `DialogActions` shares and
- * threshold it ships with, and the longest real label pair that earned them. `sheetFooters.fit.test.ts` proves each
- * threshold is the smallest that fits at +35%; each sheet's own test reads its numbers from here, so each lives once.
+ * The recipe sheet footers' measured layout (KTD-3 of the sheet footer plan, C2): per footer, the `DialogActions`
+ * shares and threshold it ships with, and the longest real label pair that earned them. A threshold is the smallest of
+ * 400, 440 and 600 at which that pair holds one line each at +35% label growth.
  */
 import { fillTemplate, pluralOf, resolveMessages } from '@commise/i18n';
 import { MAX_RECIPE_INGREDIENTS } from '@kitchensink/recipe-core';
@@ -22,7 +22,7 @@ const collections = resolveMessages(collectionMessages, 'en');
 const recipes = resolveMessages(recipeMessages, 'en');
 const actions = resolveMessages(recipeActionMessages, 'en');
 
-/** The widest count a filter's or a step paste's label can carry. Neither is capped, so this is an assumption, six digits. */
+/** The widest count a filter's or a step paste's label can carry. Neither is capped: an assumption of six digits. */
 const LARGEST_COUNT = 999_999;
 
 const action = (label: string, glyph: boolean): FooterAction => ({ label, glyph });

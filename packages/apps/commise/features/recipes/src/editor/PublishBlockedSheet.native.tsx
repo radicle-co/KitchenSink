@@ -1,9 +1,9 @@
 /**
  * @module @commise/features-recipes/editor — `PublishBlockedSheet` (native): the React Native leaf of
- * `./PublishBlockedSheet.tsx`, on the same props and words. A bottom sheet whose two actions, Publish as public and Keep as
- * draft, are on `DialogActions` with EQUAL weight (both the secondary pill, neither preselected; Keep as draft in the
- * main place because it changes nothing). The platform Back route, a
- * tap on the scrim and Close all mean Keep as draft (`onKeepDraft`): dismissing never publishes.
+ * `./PublishBlockedSheet.tsx`, on the same props and words. A bottom sheet whose two actions, Publish as public and
+ * Keep as draft, are on `DialogActions` with EQUAL weight (both the secondary pill, neither preselected; Keep as draft
+ * in the main place because it changes nothing). The platform Back route, a tap on the scrim and Close all mean Keep as
+ * draft (`onKeepDraft`): dismissing never publishes.
  *
  * @pattern Adapter over the design-system `Sheet` — the platform expression of the web leaf
  */

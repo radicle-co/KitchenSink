@@ -17,7 +17,7 @@
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { ConfirmDialog } from '@commise/ui/confirm-dialog';
-import { DialogActions } from '@commise/ui/dialog-actions';
+import { DialogActions, dialogActionRowOnlyClass } from '@commise/ui/dialog-actions';
 import { FieldLabel, Input, TextArea } from '@commise/ui/input';
 import { Sheet } from '@commise/ui/sheet';
 import { useId, type FC } from 'react';
@@ -29,6 +29,9 @@ import type { CollectionSheetProps } from './sheetModel.js';
 import { useCollectionSheetDraft } from './useCollectionSheetDraft.js';
 
 export type { CollectionCreateSheetProps, CollectionRenameSheetProps, CollectionSheetProps } from './sheetModel.js';
+
+/** Where the footer is a row, in container px; Cancel shows from the same width. */
+const FOOTER_FROM = 400;
 
 export const CollectionSheet: FC<CollectionSheetProps> = (props) => {
     const { open, submitting, failed } = props;
@@ -61,11 +64,11 @@ export const CollectionSheet: FC<CollectionSheetProps> = (props) => {
                                 {renaming ? rename.failed : sheet.createFailed}
                             </p>
                         ) : null}
-                        {/* Below 840 the primary fills the sheet and the × is the only way out; at 840+ a ghost Cancel sits
-                            beside a content-width primary (`buildSpec.md` §5.1, F11). Both sit in `DialogActions`, so the pair
-                            stacks or sits in a row by the footer's own width. */}
-                        <DialogActions sideBySideFrom={400}>
-                            <div className="hidden nav:block">
+                        {/* While the footer stacks the primary fills the sheet and the × is the only way out; where it is a row
+                            a ghost Cancel sits beside a content-width primary (`buildSpec.md` §5.1, F11, SF13). Both are in
+                            `DialogActions`, so the pair stacks or sits in a row by the footer's own width. */}
+                        <DialogActions sideBySideFrom={FOOTER_FROM}>
+                            <div className={dialogActionRowOnlyClass(FOOTER_FROM)}>
                                 <Button variant="ghost" size="lg" width="fill" onPress={requestClose}>
                                     {sheet.cancel}
                                 </Button>

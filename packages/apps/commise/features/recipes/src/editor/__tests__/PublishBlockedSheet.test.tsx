@@ -148,8 +148,8 @@ describe('PublishBlockedSheet (web)', () => {
         expect(onPublishPublic).not.toHaveBeenCalled();
     });
 
-    // Rewritten for C2 (TEST-CHANGE, qse): the two actions are `DialogActions`, so the old "always one row" is no longer
-    // the rule. Equal weight holds in both layouts, and the main place goes to the choice that changes nothing.
+    // Rewritten for C2 (TEST-CHANGE, qse): the two actions are `DialogActions`, so the old "always one row" is no
+    // longer the rule. Equal weight holds in both layouts, and the main place goes to the choice that changes nothing.
     it('⛔ EQUAL weight: the same pill and source order, stacked or side by side, neither the first focus', () => {
         renderSheet();
 

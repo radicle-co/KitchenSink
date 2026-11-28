@@ -157,7 +157,8 @@ describe('PublishBlockedSheet (native)', () => {
     });
 
     // Rewritten for C2 (TEST-CHANGE, qse): the two actions are `DialogActions`, so the old "side by side in one row" is
-    // no longer the rule. Equal weight holds in both layouts, and the main place goes to the choice that changes nothing.
+    // no longer the rule. Equal weight holds in both layouts, and the main place goes to the choice that changes
+    // nothing.
     it('⛔ EQUAL weight: the same pill and source order, stacked or side by side', () => {
         renderSheet();
 

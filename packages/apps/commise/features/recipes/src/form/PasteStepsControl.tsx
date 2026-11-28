@@ -11,7 +11,7 @@
 import { pluralOf } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
-import { DialogActions } from '@commise/ui/dialog-actions';
+import { DialogActions, dialogActionRowOnlyClass } from '@commise/ui/dialog-actions';
 import { FieldLabel, TextArea, fieldHintId } from '@commise/ui/input';
 import { Sheet } from '@commise/ui/sheet';
 import type { SourceLinkExtraction } from '@kitchensink/recipe-core';
@@ -44,6 +44,9 @@ export interface PasteStepsControlProps {
     /** The button took a requested focus. */
     readonly onFocusHandled?: () => void;
 }
+
+/** Where the footer is a row, in container px; Cancel shows from the same width. */
+const FOOTER_FROM = 400;
 
 /** "Paste steps": the button and its sheet. */
 export const PasteStepsControl: FC<PasteStepsControlProps> = ({
@@ -79,8 +82,8 @@ export const PasteStepsControl: FC<PasteStepsControlProps> = ({
                 footer={
                     /* Below 840 the primary fills the sheet and the × is the only way out; at 840+ a ghost Cancel sits beside a
                         content-width primary (`buildSpec.md` §5.1, F11). */
-                    <DialogActions sideBySideFrom={400}>
-                        <div className="hidden nav:block">
+                    <DialogActions sideBySideFrom={FOOTER_FROM}>
+                        <div className={dialogActionRowOnlyClass(FOOTER_FROM)}>
                             <Button variant="ghost" width="fill" onPress={() => paste.setOpen(false)}>
                                 {s.pasteCancel}
                             </Button>

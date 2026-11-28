@@ -29,6 +29,7 @@ import {
     SnackbarProbe,
 } from '@commise/ui/testing/window-snackbar';
 
+import { NUDGE_FOOTER } from '@commise/features-core/home';
 import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
 
 import { SubscriptionNudge } from '../SubscriptionNudge';
@@ -74,11 +75,10 @@ describe('SubscriptionNudge (web) — open', () => {
     it('lays Maybe later then See plans out as DialogActions, so See plans holds the main place', () => {
         render(<SubscriptionNudge open onDismiss={() => undefined} />);
 
-        expectWebFooter(
-            screen.getByRole('button', { name: 'Maybe later' }),
-            { sideBySideFrom: 400, shares: 'content' },
-            ['Maybe later', 'See plans'],
-        );
+        expectWebFooter(screen.getByRole('button', { name: 'Maybe later' }), NUDGE_FOOTER, [
+            'Maybe later',
+            'See plans',
+        ]);
     });
 
     it('reserves the device safe-area inset below the bottom-sheet content, preserving its base padding (U5)', () => {
@@ -93,8 +93,8 @@ describe('SubscriptionNudge (web) — open', () => {
         // action row, because the row and that padding together are the snackbar's foot (it sits 16 above the
         // buttons). The dialog keeps its side and top padding.
         const dialog = screen.getByRole('dialog', { name: 'Unlock Commise Pro' });
-        // Rewritten for C2 (TEST-CHANGE, qse): the foot is the box around the `DialogActions` footer, found by its marker
-        // rather than by a parent walk from the button.
+        // Rewritten for C2 (TEST-CHANGE, qse): the foot is the box around the `DialogActions` footer, found by its
+        // marker rather than by a parent walk from the button.
         const foot = screen
             .getByRole('button', { name: 'Maybe later' })
             .closest('[data-dialog-actions]')?.parentElement;

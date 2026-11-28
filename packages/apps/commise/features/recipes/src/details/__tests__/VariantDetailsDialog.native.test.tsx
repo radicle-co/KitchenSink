@@ -14,8 +14,8 @@ import { editEntry, loadedRead, makeDetailsModel } from '../__fixtures__/details
 import type { DetailsDialogEntry } from '../detailsDialogMachine.js';
 import type { VariantDetailsDialogModel } from '../useVariantDetailsDialog.js';
 import { VariantDetailsDialog } from '../VariantDetailsDialog.native.js';
-import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
-import { render, renderWithTamagui } from '@commise/ui/testing/tamagui';
+import { describeNativeFooter, footerOrder, nativeFooterRow } from '@commise/ui/testing/dialog-actions-footer-native';
+import { pressFrameOf, render, renderWithTamagui } from '@commise/ui/testing/tamagui';
 
 import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 
@@ -175,6 +175,14 @@ describe('the short list', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Remove details' }));
         expect(details.onRemove).toHaveBeenCalledTimes(1);
+    });
+
+    it('edit: Remove details stands alone in the footer', () => {
+        renderDialog(makeDetailsModel({ read: loadedRead(BONELESS_SKINLESS_CHICKEN_THIGHS), entry: editEntry(THIGH) }));
+
+        const row = nativeFooterRow(pressFrameOf(screen.getByRole('button', { name: 'Remove details' })), 'content');
+
+        expect(footerOrder(row)).toStrictEqual(['Remove details']);
     });
 
     it('edit, current variant retired: the cost of a change, and no row marked', () => {
@@ -358,8 +366,8 @@ describe('a row’s parts basis follows the text size', () => {
 });
 
 describe('detailsNoneLeft', () => {
-    // Rewritten for C2 (TEST-CHANGE, qse; designer SF11): Remove cannot be undone and both are secondary, so Close takes
-    // the main place. The footer is `DialogActions`, Remove details first, Close last.
+    // Rewritten for C2 (TEST-CHANGE, qse; designer SF11): Remove cannot be undone and both are secondary, so Close
+    // takes the main place. The footer is `DialogActions`, Remove details first, Close last.
     it('shows the current line and the consequence, with Remove details then Close on DialogActions', () => {
         const details = makeDetailsModel({ read: loadedRead([]), entry: editEntry(RETIRED) });
 

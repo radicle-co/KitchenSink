@@ -279,6 +279,24 @@ describe('sheetFooterActions: shapes that are a hand-built button row', () => {
                 `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\nconst Fragment = ({ children }: { children: unknown }) => children;\n`,
             ),
         ],
+        [
+            'a no-brace attribute fragment row',
+            wrap(`<Sheet footer=<><Button>a</Button><Button>b</Button></> />`, `${SHEET}${BUTTON}`),
+        ],
+        [
+            'a spinner-or-buttons outer fragment built in .map inside DialogActions (a named limit)',
+            wrap(
+                `<DialogActions sideBySideFrom={400}>{xs.map((x) => <>{c ? <Spinner /> : <><Button>a</Button><Button>b</Button></>}</>)}</DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
+        [
+            'a fragment row with a div between it and DialogActions',
+            wrap(
+                `<DialogActions sideBySideFrom={400}><div>{c ? <Spinner /> : <><Button>a</Button><Button>b</Button></>}</div></DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
     ])('flags %s', (_name, source) => {
         expect(sheetFooterRows(source, FEATURE)).toHaveLength(1);
     });
@@ -451,6 +469,20 @@ describe('sheetFooterActions: shapes that are not', () => {
             wrap(
                 `<DialogActions sideBySideFrom={400}><React.Fragment><Button>a</Button><Button>b</Button></React.Fragment></DialogActions>`,
                 `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\nimport React from 'react';\n`,
+            ),
+        ],
+        [
+            'a Fragment of Buttons held in a const (a named limit)',
+            wrap(
+                `<DialogActions sideBySideFrom={400}>{actions}</DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\nimport { Fragment } from 'react';\nconst actions = <Fragment><Button>a</Button><Button>b</Button></Fragment>;\n`,
+            ),
+        ],
+        [
+            'a Fragment of Buttons returned from a function (a named limit)',
+            wrap(
+                `<DialogActions sideBySideFrom={400}>{footer()}</DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\nimport { Fragment } from 'react';\nconst footer = () => { return <Fragment><Button>a</Button><Button>b</Button></Fragment>; };\n`,
             ),
         ],
     ])('passes %s', (_name, source) => {

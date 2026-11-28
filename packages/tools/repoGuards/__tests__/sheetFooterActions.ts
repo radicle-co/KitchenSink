@@ -9,8 +9,8 @@
  *
  * Each name below counts whether it is imported by name or read as a member of a namespace import (`import * as NS`):
  * `Button`, `buttonSurfaceClass`, `dialogActionSlotClass`, `DialogActions`, `Stack`, `XStack`, `YStack`, `View`,
- * `Pressable`, the Radix `Close`, `Cancel` and `Action`, and `Fragment` from `react`. A default import (`import React`)
- * counts as a namespace.
+ * `Pressable`, the Radix `Close`, `Cancel` and `Action`, and `Fragment` from `react`. A default import of `react` or of a
+ * Radix module counts as a namespace.
  *
  * - Scope: a file that imports a value from an overlay module ({@link OVERLAY_MODULES}).
  * - An ACTION builds a button: a `Button` from `@commise/ui/button`; an element whose `className` calls
@@ -27,7 +27,8 @@
  * limit: only a fragment handed straight to a prop, or one its parent element does not read, is a row of its own); a
  * raw `<button>` that wears no class recipe is not an action; and an element that mixes buttons with other content
  * (text, fields) is not a row, so a footer built that way passes. The const, return and `.map` limits hold for
- * `<>` and `Fragment` alike. A fragment row held by `DialogActions` (directly, or through other fragments, a ternary
+ * `<>` and `Fragment` alike, so an outer fragment that is returned, held in a const or built in `.map` is a row even
+ * when it is rendered inside `DialogActions`. A fragment row held by `DialogActions` (directly, or through other fragments, a ternary
  * or `&&`) is the footer itself and is not a row.
  *
  * @pattern Specification — one predicate over a parsed module, shared by the guard test and its fixture table
@@ -114,7 +115,7 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
     const recipes = namesOf(uiModule, CLASS_RECIPES);
     const radix = valueBindingsOf(file, isRadix);
     const radixRoots = new Set([...radix.namespaces, ...radix.defaults.keys()]);
-    const radixSlots = new Set(RADIX_ACTIONS.flatMap((name) => [...localsOf(radix, name)]));
+    const radixSlots = namesOf(radix, RADIX_ACTIONS);
     const native = valueBindingsOf(file, isReactNative);
     const pressables = localsOf(native, 'Pressable');
     const views = localsOf(native, 'View');

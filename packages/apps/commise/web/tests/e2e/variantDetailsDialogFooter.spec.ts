@@ -107,8 +107,8 @@ async function boxes(button: Locator) {
             button: { right: box.right, width: box.width },
             column: column === undefined ? null : { right: column.right, width: column.width },
             dialog: dialog === null ? null : { width: dialog.clientWidth },
-            // The sheet's scroll region reserves a stable scrollbar gutter when it holds a `DialogActions` (`SheetPanel`), so
-            // the footer is that much narrower than the dialog. It is 0 where scrollbars are overlays.
+            // The sheet's scroll region reserves a stable scrollbar gutter when it holds a `DialogActions`
+            // (`SheetPanel`), so the footer is that much narrower than the dialog. It is 0 for overlay scrollbars.
             scrollbar: scrollArea instanceof HTMLElement ? scrollArea.offsetWidth - scrollArea.clientWidth : 0,
         };
     });

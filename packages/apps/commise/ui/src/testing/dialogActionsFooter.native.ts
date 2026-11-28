@@ -14,13 +14,24 @@ import { pressFrameOf, resolvedStyle } from './tamaguiTesting.native.js';
 
 /**
  * The row a footer's buttons sit in: the nearest ancestor above the buttons laid out as `DialogActions` lays its row
- * (`row` side by side, `column-reverse` stacked), so an equal share between a button and the row is passed over.
+ * (`row` side by side, `column-reverse` stacked). The footer's share mode is checked against where the buttons sit:
+ * `equal` puts each button in a share inside the row, `content` puts it directly in the row.
  *
  * @param frame - The press frame of any button in the footer (`pressFrameOf`).
+ * @param shares - How the footer is meant to share its row.
+ * @throws Error when the control is not in a DialogActions footer, or sits at a depth its share mode does not allow.
  */
-export function nativeFooterRow(frame: HTMLElement): HTMLElement {
+export function nativeFooterRow(frame: HTMLElement, shares: DialogActionsShares): HTMLElement {
     for (let at = frame.parentElement; at !== null; at = at.parentElement) {
         if (['row', 'column-reverse'].includes(resolvedStyle(at, 'flexDirection'))) {
+            const expected = shares === 'equal' ? frame.parentElement?.parentElement : frame.parentElement;
+
+            if (at !== expected) {
+                throw new Error(
+                    `The footer is not laid out with ${shares} shares: the buttons sit at the wrong depth.`,
+                );
+            }
+
             return at;
         }
     }
@@ -102,7 +113,7 @@ interface NativeFooterCase {
  */
 export function describeNativeFooter({ name, layout, order, renderAt }: NativeFooterCase): void {
     const rowOf = (): HTMLElement =>
-        nativeFooterRow(pressFrameOf(screen.getByRole('button', { name: order[0] ?? '' })));
+        nativeFooterRow(pressFrameOf(screen.getByRole('button', { name: order[0] ?? '' })), layout.shares);
 
     describe(`${name} footer on DialogActions (native)`, () => {
         beforeEach(() => {

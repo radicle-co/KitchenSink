@@ -115,8 +115,9 @@ describe('PrivateFoodsRefusalSheet (native)', () => {
 });
 
 describe('PrivateFoodsRefusalSheet (native) footer on DialogActions', () => {
-    const { sideBySideFrom } = RECIPE_FOOTERS.privateFoodsRefusal;
-    const rowOf = (name: string): HTMLElement => nativeFooterRow(pressFrameOf(screen.getByRole('button', { name })));
+    const { sideBySideFrom, shares } = RECIPE_FOOTERS.privateFoodsRefusal;
+    const rowOf = (name: string): HTMLElement =>
+        nativeFooterRow(pressFrameOf(screen.getByRole('button', { name })), shares);
 
     beforeEach(() => {
         vi.useFakeTimers();

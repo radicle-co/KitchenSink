@@ -180,7 +180,7 @@ describe('the short list', () => {
     it('edit: Remove details stands alone in the footer', () => {
         renderDialog(makeDetailsModel({ read: loadedRead(BONELESS_SKINLESS_CHICKEN_THIGHS), entry: editEntry(THIGH) }));
 
-        const row = nativeFooterRow(pressFrameOf(screen.getByRole('button', { name: 'Remove details' })), 'content');
+        const row = nativeFooterRow(pressFrameOf(screen.getByRole('button', { name: 'Remove details' })));
 
         expect(footerOrder(row)).toStrictEqual(['Remove details']);
     });

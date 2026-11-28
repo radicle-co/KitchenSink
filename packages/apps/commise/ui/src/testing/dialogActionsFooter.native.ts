@@ -13,19 +13,19 @@ import { reportResize, resizeObserver } from './resizeObserver.js';
 import { pressFrameOf, resolvedStyle } from './tamaguiTesting.native.js';
 
 /**
- * The row a footer's buttons sit in.
+ * The row a footer's buttons sit in: the nearest ancestor above the buttons laid out as `DialogActions` lays its row
+ * (`row` side by side, `column-reverse` stacked), so an equal share between a button and the row is passed over.
  *
  * @param frame - The press frame of any button in the footer (`pressFrameOf`).
- * @param shares - How the footer shares its row: `equal` puts each button in a share inside the row.
  */
-export function nativeFooterRow(frame: HTMLElement, shares: DialogActionsShares): HTMLElement {
-    const row = shares === 'equal' ? frame.parentElement?.parentElement : frame.parentElement;
-
-    if (!(row instanceof HTMLElement)) {
-        throw new Error('The control is not inside a DialogActions footer.');
+export function nativeFooterRow(frame: HTMLElement): HTMLElement {
+    for (let at = frame.parentElement; at !== null; at = at.parentElement) {
+        if (['row', 'column-reverse'].includes(resolvedStyle(at, 'flexDirection'))) {
+            return at;
+        }
     }
 
-    return row;
+    throw new Error('The control is not inside a DialogActions footer.');
 }
 
 /**
@@ -102,7 +102,7 @@ interface NativeFooterCase {
  */
 export function describeNativeFooter({ name, layout, order, renderAt }: NativeFooterCase): void {
     const rowOf = (): HTMLElement =>
-        nativeFooterRow(pressFrameOf(screen.getByRole('button', { name: order[0] ?? '' })), layout.shares);
+        nativeFooterRow(pressFrameOf(screen.getByRole('button', { name: order[0] ?? '' })));
 
     describe(`${name} footer on DialogActions (native)`, () => {
         beforeEach(() => {

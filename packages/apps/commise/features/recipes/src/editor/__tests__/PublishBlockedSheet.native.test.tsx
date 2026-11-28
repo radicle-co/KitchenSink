@@ -165,9 +165,9 @@ describe('PublishBlockedSheet (native)', () => {
         const keep = screen.getByRole('button', { name: 'Keep as draft' });
         const publish = screen.getByRole('button', { name: 'Publish as public' });
         // Each pill sits in its press-scale frame, inside an equal share, in the row.
-        const row = nativeFooterRow(pressFrameOf(keep), RECIPE_FOOTERS.publishBlocked.shares);
+        const row = nativeFooterRow(pressFrameOf(keep));
 
-        expect(nativeFooterRow(pressFrameOf(publish), 'equal')).toBe(row);
+        expect(nativeFooterRow(pressFrameOf(publish))).toBe(row);
         expect(getComputedStyle(keep).backgroundColor).toBe(getComputedStyle(publish).backgroundColor);
         expectNativeFooter(row, RECIPE_FOOTERS.publishBlocked.sideBySideFrom, ['Publish as public', 'Keep as draft']);
     });
@@ -179,7 +179,7 @@ describe('PublishBlockedSheet (native)', () => {
             2,
         );
 
-        const row = nativeFooterRow(pressFrameOf(screen.getByRole('button', { name: 'Keep as draft' })), 'equal');
+        const row = nativeFooterRow(pressFrameOf(screen.getByRole('button', { name: 'Keep as draft' })));
 
         expectNativeFooterStacksAtLargestText(row, RECIPE_FOOTERS.publishBlocked.sideBySideFrom);
     });

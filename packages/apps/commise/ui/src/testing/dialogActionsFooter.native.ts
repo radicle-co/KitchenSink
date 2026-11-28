@@ -32,7 +32,7 @@ export function nativeFooterRow(frame: HTMLElement, shares: 'content' | 'equal')
  *
  * @sideEffect Defines the row's offset sizes and runs the pending fake timers.
  */
-export function layOutFooter(row: HTMLElement, width: number): void {
+function layOutFooter(row: HTMLElement, width: number): void {
     Object.defineProperty(row, 'offsetWidth', { value: width, configurable: true });
     Object.defineProperty(row, 'offsetHeight', { value: 100, configurable: true });
     act(() => {
@@ -75,7 +75,7 @@ export function expectNativeFooterStacksAtLargestText(row: HTMLElement, sideBySi
 }
 
 /** One footer under test: how to draw it, what it holds and the layout it was designed with. */
-export interface NativeFooterCase {
+interface NativeFooterCase {
     /** The describe title. */
     readonly name: string;
     /** The threshold and shares the footer ships with. */

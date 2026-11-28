@@ -17,7 +17,7 @@ import type { DialogActionsShares, DialogActionsSideBySideFrom } from '../dialog
  * @param control - Any control inside the footer.
  * @throws Error when the control is not inside a `DialogActions`.
  */
-export function footerRowOf(control: HTMLElement): HTMLElement {
+function footerRowOf(control: HTMLElement): HTMLElement {
     const row = control.closest('[data-dialog-actions]')?.firstElementChild;
 
     if (!(row instanceof HTMLElement)) {

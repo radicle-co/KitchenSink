@@ -27,6 +27,7 @@ import ts from 'typescript';
 
 import { lineOf, parseModule } from './appSources.js';
 import { isReactNative, localsOf, valueBindingsOf, type ModuleBindings } from './moduleBindings.js';
+import { unwrapBase } from './tamaguiElements.js';
 
 /** One button row: the line its element starts on (1-based) and its opening tag. */
 export interface FooterRow {
@@ -69,9 +70,6 @@ type Kind = 'action' | 'other' | 'skip';
 
 type Opening = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
 
-const unwrap = (expression: ts.Expression): ts.Expression =>
-    ts.isParenthesizedExpression(expression) ? unwrap(expression.expression) : expression;
-
 const allOf = (kinds: readonly Kind[]): Kind => {
     const live = kinds.filter((kind) => kind !== 'skip');
 
@@ -93,6 +91,10 @@ const namesOf = (bindings: ModuleBindings, names: readonly string[]): ReadonlySe
  * @returns One entry per row, in source order; empty when the file imports no overlay module.
  */
 export function sheetFooterRows(source: string, fileName: string): readonly FooterRow[] {
+    if (!OVERLAY_MODULES.some((module) => source.includes(module))) {
+        return [];
+    }
+
     const file = parseModule(fileName, source);
 
     if (!valueBindingsOf(file, isOverlay).imported) {
@@ -175,7 +177,7 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
         });
 
     const kindOfExpression = (expression: ts.Expression): Kind => {
-        const inner = unwrap(expression);
+        const inner = unwrapBase(expression);
 
         if (inner.kind === ts.SyntaxKind.NullKeyword || inner.kind === ts.SyntaxKind.FalseKeyword) {
             return 'skip';

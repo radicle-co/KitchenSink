@@ -201,7 +201,9 @@ describe('sheetFooterActions: the real tree', () => {
     it.each(MIGRATED)('%s is scanned, in scope and builds its footer with DialogActions', (file) => {
         expect(existsSync(path.join(repoRoot, file))).toBe(true);
         expect(scanned).toContain(file);
-        expect(read(file)).toMatch(/<DialogActions\b/u);
-        expect(OVERLAY_MODULES.some((module) => read(file).includes(`'${module}'`))).toBe(true);
+        const text = read(file);
+
+        expect(text).toMatch(/<DialogActions\b/u);
+        expect(OVERLAY_MODULES.some((module) => text.includes(`'${module}'`))).toBe(true);
     });
 });

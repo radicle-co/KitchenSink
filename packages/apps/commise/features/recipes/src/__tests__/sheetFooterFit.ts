@@ -3,7 +3,7 @@
  * threshold it ships with, and the longest real label pair that earned them. `sheetFooters.fit.test.ts` proves each
  * threshold is the smallest that fits at +35%; each sheet's own test reads its numbers from here, so each lives once.
  */
-import { pluralOf, resolveMessages } from '@commise/i18n';
+import { fillTemplate, pluralOf, resolveMessages } from '@commise/i18n';
 import { MAX_RECIPE_INGREDIENTS } from '@kitchensink/recipe-core';
 import type { DialogActionsShares, DialogActionsSideBySideFrom } from '@commise/ui/dialog-actions';
 import type { FooterAction } from '@commise/ui/testing/footer-fit-types';
@@ -14,7 +14,6 @@ import { filterMessages } from '../filters/messages.js';
 import { importMessages } from '../import/messages.js';
 import { recipeMessages } from '../messages.js';
 import { recipeActionMessages } from '../actions/messages.js';
-import { fillTemplate } from '@commise/i18n';
 
 const editor = resolveMessages(editorMessages, 'en');
 const filters = resolveMessages(filterMessages, 'en');
@@ -28,7 +27,7 @@ const LARGEST_COUNT = 999_999;
 
 const action = (label: string, glyph: boolean): FooterAction => ({ label, glyph });
 
-export interface FooterFit {
+interface FooterFit {
     readonly shares: DialogActionsShares;
     readonly sideBySideFrom: DialogActionsSideBySideFrom;
     /** The longest real pair of labels, dismiss first. */

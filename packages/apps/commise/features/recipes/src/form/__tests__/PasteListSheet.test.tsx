@@ -128,8 +128,9 @@ describe('PasteListSheet (web)', () => {
         const cancel = within(dialog()).getByRole('button', { name: t.pasteCancel });
 
         expectWebFooter(cancel, RECIPE_FOOTERS.pasteList, [t.pasteCancel, 'Add 0 ingredients']);
-        expect(rowSlotOf(cancel).contains(cancel)).toBe(true);
-        expect(rowSlotOf(cancel).className).toContain('hidden');
+        // SF14: the slot holds only the Button's own root, so `shares` still splits the row.
+        expect(rowSlotOf(cancel).children).toHaveLength(1);
+        expect(cancel.parentElement).toBe(rowSlotOf(cancel).firstElementChild);
     });
 
     it('adding sends the text to the paste', async () => {

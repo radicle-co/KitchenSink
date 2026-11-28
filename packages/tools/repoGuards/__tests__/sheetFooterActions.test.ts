@@ -9,7 +9,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { appSourceModules } from './appSources.js';
-import { baselineHistory } from './ratchetBaseline.js';
+import { baselineHistory, over, raisedAgainst, stale, type FileCounts } from './ratchetBaseline.js';
 import { repoRoot } from './serviceSources.js';
 import { OVERLAY_MODULES, sheetFooterRows } from './sheetFooterActions.js';
 
@@ -190,13 +190,10 @@ describe('sheetFooterActions: shapes that are not', () => {
 
 const BASELINE_PATH = 'packages/tools/repoGuards/__tests__/sheetFooterActionsBaseline.json';
 
-interface BaselineEntry {
-    readonly rows: number;
-    readonly reason: string;
-}
-
+/** `files` is the row count of each file that still hand-rolls a footer; `reasons` says why, per file. */
 interface Baseline {
-    readonly files: Readonly<Record<string, BaselineEntry>>;
+    readonly files: FileCounts;
+    readonly reasons: Readonly<Record<string, string>>;
 }
 
 const read = (file: string): string => readFileSync(path.join(repoRoot, file), 'utf8');
@@ -206,13 +203,11 @@ const baseline = JSON.parse(read(BASELINE_PATH)) as Baseline;
 const scanned = appSourceModules().filter((file) => file.endsWith('.tsx'));
 
 /** The rows each flagged file holds. */
-const rowsByFile = new Map(
+const counts: FileCounts = Object.fromEntries(
     scanned
         .map((file): [string, number] => [file, sheetFooterRows(read(file), file).length])
         .filter(([, rows]) => rows > 0),
 );
-
-const flagged = [...rowsByFile.keys()];
 
 const APPS = 'packages/apps/commise';
 const RECIPES = `${APPS}/features/recipes/src`;
@@ -242,31 +237,31 @@ describe('sheetFooterActions: the real tree', () => {
         expect(OVERLAY_MODULES.length).toBeGreaterThan(0);
     });
 
-    it('flags only baselined files, and every baselined file is still flagged', () => {
-        const recorded = Object.keys(baseline.files);
-
-        expect(flagged.filter((file) => !recorded.includes(file))).toEqual([]);
-        expect(recorded.filter((file) => !flagged.includes(file))).toEqual([]);
+    it('lets no file hold more rows than recorded, and no unrecorded file hold any', () => {
+        expect(over(counts, baseline.files)).toEqual([]);
     });
 
-    it('holds each baselined file to the rows it has, so a new row in it is red', () => {
-        expect(Object.fromEntries(Object.entries(baseline.files).map(([file, { rows }]) => [file, rows]))).toEqual(
-            Object.fromEntries(Object.keys(baseline.files).map((file) => [file, rowsByFile.get(file)])),
+    it('records no file above its true count; a removed row is written down in the same change', () => {
+        expect(stale(counts, baseline.files)).toEqual([]);
+    });
+
+    it('gives every baselined file a reason, and no reason to an unbaselined file', () => {
+        expect(Object.keys(baseline.reasons).sort()).toEqual(Object.keys(baseline.files).sort());
+        expect(Object.values(baseline.reasons).filter((reason) => reason.trim().length === 0)).toEqual([]);
+    });
+
+    it('only lowers the baseline: no count above the lowest its history recorded, and no path added to it', () => {
+        // The first committed shape held a reason where a count now stands; only versions that count rows are compared.
+        const history = baselineHistory<Baseline>(BASELINE_PATH).filter(({ baseline: version }) =>
+            Object.values(version.files).every((rows) => typeof rows === 'number'),
         );
-    });
 
-    it('gives every baselined file a reason', () => {
-        expect(Object.entries(baseline.files).filter(([, { reason }]) => reason.trim().length === 0)).toEqual([]);
-    });
-
-    it('only removes entries: none is added after the first committed version', () => {
-        const history = baselineHistory<Baseline>(BASELINE_PATH).filter(
-            (version) => version.revision !== 'origin/main',
-        );
-        const first = history.at(-1);
-
-        expect(first, 'the baseline is not committed yet').toBeDefined();
-        expect(Object.keys(baseline.files).filter((file) => !(file in (first?.baseline.files ?? {})))).toEqual([]);
+        expect(history.length, 'no committed baseline found in history').toBeGreaterThan(0);
+        expect(
+            raisedAgainst(history, [
+                [baseline.files, (version) => version.files, (file, source) => sheetFooterRows(source, file).length],
+            ]),
+        ).toEqual([]);
     });
 
     it.each(MIGRATED)('%s is scanned, in scope and builds its footer with DialogActions', (file) => {

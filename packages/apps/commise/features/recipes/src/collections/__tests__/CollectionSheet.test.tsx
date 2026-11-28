@@ -175,8 +175,9 @@ describe('CollectionSheet (web)', () => {
         expectWebFooter(cancel, RECIPE_FOOTERS.collectionSheet, ['Cancel', 'Create collection']);
         expect(cancel.className).toContain('min-h-13');
         expect(create.className).toContain('min-h-13');
-        expect(rowSlotOf(cancel).contains(cancel)).toBe(true);
-        expect(rowSlotOf(cancel).className).toContain('hidden');
+        // SF14: the slot holds only the Button's own root, so `shares` still splits the row.
+        expect(rowSlotOf(cancel).children).toHaveLength(1);
+        expect(cancel.parentElement).toBe(rowSlotOf(cancel).firstElementChild);
     });
 
     it('closes at once when nothing was typed', async () => {

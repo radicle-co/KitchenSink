@@ -119,7 +119,7 @@ export const VariantDetailsDialog: FC<VariantDetailsDialogProps> = ({ open, food
     const footer =
         details.onRemove === undefined ? undefined : (
             <DialogActions sideBySideFrom={400}>
-                {/* Remove cannot be undone, so Close takes the main place: last is the right of the row, the top of the stack. */}
+                {/* Remove cannot be undone, so Close takes the main place (last: right of the row, top of the stack). */}
                 <Button variant="secondary" icon="minus" width="fill" onPress={details.onRemove}>
                     {copy.remove}
                 </Button>

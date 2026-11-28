@@ -1,11 +1,10 @@
 appId: ${APP_ID}
 ---
-# Publish with Private chosen, where the server will refuse Private, opens a bottom sheet and never goes public on its own
-# (owner ruling 2026-10-26). The mobile twin of `web/tests/e2e/publishBlockedAsk.spec.ts`. Case B here: an imported public-web
-# recipe, "This recipe can't be private yet". Publish as public and Keep as draft carry EQUAL weight, stacked or in one
-# row by the footer's own width. Back, the
-# scrim and Close all mean Keep as draft. (Case A, "Your private slots are full", needs a cook holding every slot and is
-# covered by the component suites.)
+# Publish with Private chosen, where the server will refuse Private, opens a bottom sheet and never goes public on its
+# own (owner ruling 2026-10-26). The mobile twin of `web/tests/e2e/publishBlockedAsk.spec.ts`. Case B here: an imported
+# public-web recipe, "This recipe can't be private yet". Publish as public and Keep as draft carry EQUAL weight, stacked
+# or in one row by the footer's own width. Back, the scrim and Close all mean Keep as draft. (Case A, "Your private
+# slots are full", needs a cook holding every slot and is covered by the component suites.)
 #
 # ⚠️ NOT RUN. Written without a device, and it needs a precondition the e2e seed does not provide: a DRAFT recipe of an
 # imported public-web recipe titled 'Maestro Blocked Publish Draft', held public by the server, whose device draft says

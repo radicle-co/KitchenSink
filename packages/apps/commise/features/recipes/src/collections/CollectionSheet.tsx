@@ -64,9 +64,10 @@ export const CollectionSheet: FC<CollectionSheetProps> = (props) => {
                                 {renaming ? rename.failed : sheet.createFailed}
                             </p>
                         ) : null}
-                        {/* While the footer stacks the primary fills the sheet and the × is the only way out; where it is a row
-                            a ghost Cancel sits beside a content-width primary (`buildSpec.md` §5.1, F11, SF13). Both are in
-                            `DialogActions`, so the pair stacks or sits in a row by the footer's own width. */}
+                        {/* While the footer stacks the primary fills the sheet and the × is the only way out; where it
+                            is a row a ghost Cancel sits beside a content-width primary (`buildSpec.md` §5.1, F11,
+                            SF13). Both are in `DialogActions`, so the pair stacks or sits in a row by the footer's own
+                            width. */}
                         <DialogActions sideBySideFrom={FOOTER_FROM}>
                             <div className={dialogActionRowOnlyClass(FOOTER_FROM)}>
                                 <Button variant="ghost" size="lg" width="fill" onPress={requestClose}>

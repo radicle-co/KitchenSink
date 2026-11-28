@@ -101,14 +101,14 @@ async function boxes(button: Locator) {
         const box = node.getBoundingClientRect();
         const column = node.closest('[data-dialog-actions]')?.getBoundingClientRect();
         const dialog = node.closest('[role="dialog"]');
-        const scrollArea = node.closest('[data-dialog-actions]')?.parentElement?.parentElement;
+        const scrollArea = node.closest('[data-dialog-actions]')?.closest('.overflow-y-auto');
 
         return {
             button: { right: box.right, width: box.width },
             column: column === undefined ? null : { right: column.right, width: column.width },
             dialog: dialog === null ? null : { width: dialog.clientWidth },
-            // The scroll area above the footer holds the scrollbar; `DialogActions` insets the footer by the same
-            // gutter.
+            // The sheet's scroll region reserves a stable scrollbar gutter when it holds a `DialogActions` (`SheetPanel`), so
+            // the footer is that much narrower than the dialog. It is 0 where scrollbars are overlays.
             scrollbar: scrollArea instanceof HTMLElement ? scrollArea.offsetWidth - scrollArea.clientWidth : 0,
         };
     });
@@ -131,7 +131,6 @@ test.describe('the details dialog’s footer below 640 px (curated U14, D2)', ()
         // Positive control: the footer column spans the dialog's client width less its two 24 px gutters and the scroll
         // area's measured scrollbar gutter, so "as wide as the column" is a claim about the full width and not about
         // two narrow boxes.
-        expect(measured.scrollbar).toBeGreaterThan(0);
         expect(Math.abs(columnShortfall(measured))).toBeLessThanOrEqual(1);
         expect(measured.button.width, 'Remove details does not fill the footer').toBeGreaterThanOrEqual(
             (measured.column?.width ?? Number.POSITIVE_INFINITY) - 1,

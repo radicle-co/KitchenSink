@@ -346,12 +346,12 @@ for (const [scheme, colors] of THEMES) {
                     const sheet = await dialog.boundingBox();
                     const create = await dialog.getByRole('button', { name: 'Create collection' }).boundingBox();
 
+                    // `width < 640` stands for "the footer stacks". That holds because WIDTHS has no viewport from 400 to
+                    // 639: there the sheet is full screen and its footer is wide enough to be a row, so a width added in
+                    // that range needs its own expectation.
                     if (width < 640) {
                         expect(sheet?.height ?? 0).toBeLessThan(heightOf(width) - 32);
                         expect(Math.round((sheet?.y ?? 0) + (sheet?.height ?? 0))).toBe(heightOf(width));
-                    }
-
-                    if (width < 640) {
                         expect(create?.width ?? 0).toBeGreaterThan((sheet?.width ?? 0) - 64);
                         await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeHidden();
                     } else {

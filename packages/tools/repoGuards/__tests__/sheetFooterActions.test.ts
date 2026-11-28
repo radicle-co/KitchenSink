@@ -1,0 +1,207 @@
+/**
+ * Sheet and dialog footers go through `DialogActions` (board C2). The predicate is proven shape by shape, then run over
+ * the real tree: the files that still hand-roll a button row must be exactly the baselined ones, each with its reason,
+ * and the migrated files must still be read and still hold a `DialogActions`.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { appSourceModules } from './appSources.js';
+import { baselineHistory } from './ratchetBaseline.js';
+import { repoRoot } from './serviceSources.js';
+import { OVERLAY_MODULES, sheetFooterRows } from './sheetFooterActions.js';
+
+const FEATURE = 'packages/apps/commise/features/recipes/src/thing/Thing.tsx';
+
+const lines = (...parts: readonly string[]): string => parts.join('\n');
+
+const SHEET = `import { Sheet } from '@commise/ui/sheet';\n`;
+const BUTTON = `import { Button } from '@commise/ui/button';\n`;
+const RN = (names: string): string => `import { ${names} } from 'react-native';\n`;
+const RADIX = `import * as Dialog from '@radix-ui/react-dialog';\n`;
+const wrap = (body: string, head = `${SHEET}${BUTTON}`): string => `${head}const A = () => (${body});`;
+
+describe('sheetFooterActions: shapes that are a hand-built button row', () => {
+    it.each([
+        ['two Buttons in a flex row', wrap(`<div className="flex"><Button>a</Button><Button>b</Button></div>`)],
+        ['three Buttons', wrap(`<div><Button>a</Button><Button>b</Button><Button>c</Button></div>`)],
+        ['a second Button in a conditional', wrap(`<div><Button>a</Button>{cond && <Button>b</Button>}</div>`)],
+        [
+            'each Button in its own div',
+            wrap(`<div><div className="hidden nav:block"><Button>a</Button></div><div><Button>b</Button></div></div>`),
+        ],
+        [
+            'a file that imports DialogActions but hand-rolls a row beside it',
+            wrap(
+                `<><DialogActions sideBySideFrom={400}><Button>a</Button><Button>b</Button></DialogActions><div><Button>c</Button><Button>d</Button></div></>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
+        [
+            'a renamed Button import',
+            wrap(`<div><B>a</B><B>b</B></div>`, `${SHEET}import { Button as B } from '@commise/ui/button';\n`),
+        ],
+        [
+            'two Buttons each in a View',
+            wrap(
+                `<View><View><Button>a</Button></View><View><Button>b</Button></View></View>`,
+                `${SHEET}${BUTTON}${RN('View')}`,
+            ),
+        ],
+        [
+            'two Buttons each in an XStack',
+            wrap(
+                `<XStack><XStack><Button>a</Button></XStack><XStack><Button>b</Button></XStack></XStack>`,
+                `${SHEET}${BUTTON}import { XStack } from 'tamagui';\n`,
+            ),
+        ],
+        [
+            'two Buttons each in a renamed YStack',
+            wrap(
+                `<Col><Col><Button>a</Button></Col><Col><Button>b</Button></Col></Col>`,
+                `${SHEET}${BUTTON}import { YStack as Col } from '@commise/ui';\n`,
+            ),
+        ],
+        ['a JSX comment between two Buttons', wrap(`<div><Button>a</Button>{/* the gap */}<Button>b</Button></div>`)],
+        [
+            'a Button beside a raw button that wears buttonSurfaceClass',
+            wrap(
+                `<div><Button>a</Button><button className={buttonSurfaceClass('secondary')}>b</button></div>`,
+                `${SHEET}${BUTTON}import { buttonSurfaceClass } from '@commise/ui/button';\n`,
+            ),
+        ],
+        [
+            'a Radix Dialog.Close beside a Button',
+            wrap(`<div><Dialog.Close>a</Dialog.Close><Button>b</Button></div>`, `${RADIX}${BUTTON}`),
+        ],
+        [
+            'two Pressables with the button role',
+            wrap(
+                `<View><Pressable accessibilityRole="button">a</Pressable><Pressable accessibilityRole="button">b</Pressable></View>`,
+                `${SHEET}${RN('View, Pressable')}`,
+            ),
+        ],
+    ])('flags %s', (_name, source) => {
+        expect(sheetFooterRows(source, FEATURE)).toHaveLength(1);
+    });
+});
+
+describe('sheetFooterActions: shapes that are not', () => {
+    it.each([
+        [
+            'the same rows on DialogActions',
+            wrap(
+                `<DialogActions sideBySideFrom={400}><Button>a</Button><Button>b</Button></DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
+        ['one Button', wrap(`<div><Button>a</Button></div>`)],
+        [
+            'a pair in a commented-out block',
+            lines(SHEET, BUTTON, `// const A = () => <div><Button>a</Button><Button>b</Button></div>;`),
+        ],
+        [
+            'two Buttons in a file that imports no overlay module',
+            wrap(`<div><Button>a</Button><Button>b</Button></div>`, BUTTON),
+        ],
+        [
+            'a body of two sections, each a Button among other content',
+            wrap(`<div><div><p>x</p><Button>a</Button></div><div><p>y</p><Button>b</Button></div></div>`),
+        ],
+        [
+            'two Buttons each inside a component outside the wrapper list',
+            wrap(`<div><Card><Button>a</Button></Card><Card><Button>b</Button></Card></div>`),
+        ],
+        [
+            'the FoodEditSheet.native shape: Buttons among fields in a body column',
+            wrap(`<div><Field /><Field /><Button>a</Button><Button>b</Button></div>`),
+        ],
+        [
+            'two Pressables without the button role',
+            wrap(`<View><Pressable>a</Pressable><Pressable>b</Pressable></View>`, `${SHEET}${RN('View, Pressable')}`),
+        ],
+        [
+            'Buttons held in local consts (a named limit)',
+            wrap(
+                `<div>{first}{second}</div>`,
+                `${SHEET}${BUTTON}const first = <Button>a</Button>;\nconst second = <Button>b</Button>;\n`,
+            ),
+        ],
+        ['a .map row (a named limit)', wrap(`<div>{items.map((i) => <Button key={i}>{i}</Button>)}</div>`)],
+    ])('passes %s', (_name, source) => {
+        expect(sheetFooterRows(source, FEATURE)).toEqual([]);
+    });
+});
+
+const BASELINE_PATH = 'packages/tools/repoGuards/__tests__/sheetFooterActionsBaseline.json';
+
+interface Baseline {
+    readonly files: Readonly<Record<string, string>>;
+}
+
+const read = (file: string): string => readFileSync(path.join(repoRoot, file), 'utf8');
+
+const baseline = JSON.parse(read(BASELINE_PATH)) as Baseline;
+
+const scanned = appSourceModules().filter((file) => file.endsWith('.tsx'));
+
+const flagged = scanned.filter((file) => sheetFooterRows(read(file), file).length > 0);
+
+const APPS = 'packages/apps/commise';
+const RECIPES = `${APPS}/features/recipes/src`;
+const both = (stem: string): readonly string[] => [`${stem}.tsx`, `${stem}.native.tsx`];
+
+/** Every file C2 moves onto `DialogActions`: each is scanned, in scope and holds a `DialogActions` element. */
+const MIGRATED: readonly string[] = [
+    ...both(`${RECIPES}/editor/PrivateFoodsRefusalSheet`),
+    ...both(`${RECIPES}/editor/PublishBlockedSheet`),
+    ...both(`${RECIPES}/actions/RecipeUpsellSheet`),
+    ...both(`${RECIPES}/collections/CollectionUpsellSheet`),
+    ...both(`${RECIPES}/import/ImportWizardLeave`),
+    ...both(`${RECIPES}/editor/PublishOpenChoicesSheet`),
+    ...both(`${RECIPES}/filters/FilterSheet`),
+    `${RECIPES}/collections/CollectionSheet.tsx`,
+    `${RECIPES}/form/PasteListSheet.tsx`,
+    `${RECIPES}/form/PasteStepsControl.tsx`,
+    ...both(`${RECIPES}/details/VariantDetailsDialog`),
+    ...both(`${APPS}/features/account/src/danger/AccountEraseDialog`),
+    `${APPS}/mobile/src/components/home/SubscriptionNudge.tsx`,
+    `${APPS}/web/src/components/home/SubscriptionNudge.tsx`,
+];
+
+describe('sheetFooterActions: the real tree', () => {
+    it('reads real files, so an empty scan cannot pass', () => {
+        expect(scanned.length).toBeGreaterThan(100);
+        expect(OVERLAY_MODULES.length).toBeGreaterThan(0);
+    });
+
+    it('flags only baselined files, and every baselined file is still flagged', () => {
+        const recorded = Object.keys(baseline.files);
+
+        expect(flagged.filter((file) => !recorded.includes(file))).toEqual([]);
+        expect(recorded.filter((file) => !flagged.includes(file))).toEqual([]);
+    });
+
+    it('gives every baselined file a reason', () => {
+        expect(Object.entries(baseline.files).filter(([, reason]) => reason.trim().length === 0)).toEqual([]);
+    });
+
+    it('only removes entries: none is added after the first committed version', () => {
+        const history = baselineHistory<Baseline>(BASELINE_PATH).filter(
+            (version) => version.revision !== 'origin/main',
+        );
+        const first = history.at(-1);
+
+        expect(first, 'the baseline is not committed yet').toBeDefined();
+        expect(Object.keys(baseline.files).filter((file) => !(file in (first?.baseline.files ?? {})))).toEqual([]);
+    });
+
+    it.each(MIGRATED)('%s is scanned, in scope and builds its footer with DialogActions', (file) => {
+        expect(existsSync(path.join(repoRoot, file))).toBe(true);
+        expect(scanned).toContain(file);
+        expect(read(file)).toMatch(/<DialogActions\b/u);
+        expect(OVERLAY_MODULES.some((module) => read(file).includes(`'${module}'`))).toBe(true);
+    });
+});

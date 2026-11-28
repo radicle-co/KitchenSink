@@ -251,8 +251,51 @@ describe('sheetFooterActions: shapes that are a hand-built button row', () => {
             'a ternary whose longer branch is the false one',
             wrap(`<div>{cond ? <Button>a</Button> : <><Button>b</Button><Button>c</Button></>}</div>`),
         ],
+        [
+            'a Fragment of Buttons as a child of a div',
+            wrap(
+                `<div><Fragment><Button>a</Button><Button>b</Button></Fragment></div>`,
+                `${SHEET}${BUTTON}import { Fragment } from 'react';\n`,
+            ),
+        ],
+        [
+            'a Fragment of Buttons in a ternary inside a div',
+            wrap(
+                `<div>{c ? <Fragment><Button>a</Button><Button>b</Button></Fragment> : null}</div>`,
+                `${SHEET}${BUTTON}import { Fragment } from 'react';\n`,
+            ),
+        ],
+        [
+            'a React.Fragment row from a default import, handed to the footer prop',
+            wrap(
+                `<Sheet footer={<React.Fragment><Button>a</Button><Button>b</Button></React.Fragment>} />`,
+                `${SHEET}${BUTTON}import React from 'react';\n`,
+            ),
+        ],
+        [
+            'a locally declared Fragment inside DialogActions, which is a component and not a fragment',
+            wrap(
+                `<DialogActions sideBySideFrom={400}><Fragment><Button>a</Button><Button>b</Button></Fragment></DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\nconst Fragment = ({ children }: { children: unknown }) => children;\n`,
+            ),
+        ],
     ])('flags %s', (_name, source) => {
         expect(sheetFooterRows(source, FEATURE)).toHaveLength(1);
+    });
+
+    it('reports a Fragment row by its opening tag and a fragment row as <>', () => {
+        const head = `${SHEET}${BUTTON}import { Fragment } from 'react';\n`;
+
+        expect(
+            sheetFooterRows(
+                wrap(`<Sheet footer={<Fragment><Button>a</Button><Button>b</Button></Fragment>} />`, head),
+                FEATURE,
+            )[0]?.text,
+        ).toBe('<Fragment>');
+        expect(
+            sheetFooterRows(wrap(`<Sheet footer={<><Button>a</Button><Button>b</Button></>} />`, head), FEATURE)[0]
+                ?.text,
+        ).toBe('<>');
     });
 });
 
@@ -367,6 +410,48 @@ describe('sheetFooterActions: shapes that are not', () => {
         [
             'an array literal of Buttons (a named limit)',
             wrap(`<div>{[<Button key="a">a</Button>, <Button key="b">b</Button>]}</div>`),
+        ],
+        [
+            'a fragment row inside a fragment inside DialogActions',
+            wrap(
+                `<DialogActions sideBySideFrom={400}><>{busy ? <Spinner /> : <><Button>a</Button><Button>b</Button></>}</></DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
+        [
+            'a fragment row inside a Fragment inside DialogActions',
+            wrap(
+                `<DialogActions sideBySideFrom={400}><Fragment>{busy ? <Spinner /> : <><Button>a</Button><Button>b</Button></>}</Fragment></DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\nimport { Fragment } from 'react';\n`,
+            ),
+        ],
+        [
+            'an edit-mode group of a fragment row and a Button inside DialogActions',
+            wrap(
+                `<DialogActions sideBySideFrom={400}>{editing && (<>{busy ? <Spinner /> : <><Button>a</Button><Button>b</Button></>}<Button>Delete</Button></>)}</DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
+        [
+            'a keyed Fragment row built in .map (a named limit)',
+            wrap(
+                `<div>{items.map((i) => <Fragment key={i}><Button>a</Button><Button>b</Button></Fragment>)}</div>`,
+                `${SHEET}${BUTTON}import { Fragment } from 'react';\n`,
+            ),
+        ],
+        [
+            'an XStack from @commise/ui, which exports none, so it wraps nothing',
+            wrap(
+                `<div><XStack><Button>a</Button></XStack><Button>b</Button></div>`,
+                `${SHEET}${BUTTON}import { XStack } from '@commise/ui';\n`,
+            ),
+        ],
+        [
+            'a React.Fragment of Buttons inside DialogActions, React from a default import',
+            wrap(
+                `<DialogActions sideBySideFrom={400}><React.Fragment><Button>a</Button><Button>b</Button></React.Fragment></DialogActions>`,
+                `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\nimport React from 'react';\n`,
+            ),
         ],
     ])('passes %s', (_name, source) => {
         expect(sheetFooterRows(source, FEATURE)).toEqual([]);

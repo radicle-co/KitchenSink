@@ -9,7 +9,8 @@
  *
  * Each name below counts whether it is imported by name or read as a member of a namespace import (`import * as NS`):
  * `Button`, `buttonSurfaceClass`, `dialogActionSlotClass`, `DialogActions`, `Stack`, `XStack`, `YStack`, `View`,
- * `Pressable`, the Radix `Close`, `Cancel` and `Action`, and `Fragment` from `react`.
+ * `Pressable`, the Radix `Close`, `Cancel` and `Action`, and `Fragment` from `react`. A default import (`import React`)
+ * counts as a namespace.
  *
  * - Scope: a file that imports a value from an overlay module ({@link OVERLAY_MODULES}).
  * - An ACTION builds a button: a `Button` from `@commise/ui/button`; an element whose `className` calls
@@ -25,7 +26,9 @@
  * `.map` or an array literal, are not read through (a fragment of buttons held in a const, or returned, is the same
  * limit: only a fragment handed straight to a prop, or one its parent element does not read, is a row of its own); a
  * raw `<button>` that wears no class recipe is not an action; and an element that mixes buttons with other content
- * (text, fields) is not a row, so a footer built that way passes.
+ * (text, fields) is not a row, so a footer built that way passes. The const, return and `.map` limits hold for
+ * `<>` and `Fragment` alike. A fragment row held by `DialogActions` (directly, or through other fragments, a ternary
+ * or `&&`) is the footer itself and is not a row.
  *
  * @pattern Specification — one predicate over a parsed module, shared by the guard test and its fixture table
  */
@@ -55,7 +58,7 @@ const RADIX_MODULES: readonly string[] = ['@radix-ui/react-dialog', '@radix-ui/r
 
 const RADIX_ACTIONS = ['Close', 'Cancel', 'Action'] as const;
 
-const STACKS = ['Stack', 'XStack', 'YStack', 'View'] as const;
+const TAMAGUI_WRAPPERS = ['Stack', 'XStack', 'YStack', 'View'] as const;
 
 const CLASS_RECIPES = ['buttonSurfaceClass', 'dialogActionSlotClass'] as const;
 
@@ -75,6 +78,11 @@ const isReact = (specifier: string): boolean => specifier === 'react';
 const isDialogActionsModule = (specifier: string): boolean => specifier === '@commise/ui/dialog-actions';
 
 type Kind = 'action' | 'other';
+
+/** Where a node ends up: handed to an attribute, a child of `holder`, or somewhere else (a const, a return). */
+type Placement =
+    | { readonly place: 'attribute' | 'elsewhere'; readonly readByParent: boolean }
+    | { readonly place: 'child'; readonly holder: ts.JsxElement | ts.JsxFragment; readonly readByParent: boolean };
 
 type Opening = ts.JsxOpeningElement | ts.JsxSelfClosingElement;
 
@@ -106,12 +114,12 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
     const recipes = namesOf(uiModule, CLASS_RECIPES);
     const radix = valueBindingsOf(file, isRadix);
     const radixRoots = new Set([...radix.namespaces, ...radix.defaults.keys()]);
-    const radixSlots = new Set([...RADIX_ACTIONS].flatMap((name) => [...localsOf(radix, name)]));
+    const radixSlots = new Set(RADIX_ACTIONS.flatMap((name) => [...localsOf(radix, name)]));
     const native = valueBindingsOf(file, isReactNative);
     const pressables = localsOf(native, 'Pressable');
     const views = localsOf(native, 'View');
     const tamagui = valueBindingsOf(file, isTamagui);
-    const stacks = namesOf(tamagui, STACKS);
+    const tamaguiWrappers = namesOf(tamagui, TAMAGUI_WRAPPERS);
     const react = valueBindingsOf(file, isReact);
     const reactRoots = new Set([...react.namespaces, ...react.defaults.keys()]);
     const fragments = localsOf(react, 'Fragment');
@@ -173,8 +181,8 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
 
     const isWrapper = (tag: ts.JsxTagNameExpression): boolean =>
         ts.isIdentifier(tag)
-            ? /^[a-z]/u.test(tag.text) || views.has(tag.text) || stacks.has(tag.text)
-            : isMember(tag, tamagui.namespaces, STACKS) || isMember(tag, native.namespaces, ['View']);
+            ? /^[a-z]/u.test(tag.text) || views.has(tag.text) || tamaguiWrappers.has(tag.text)
+            : isMember(tag, tamagui.namespaces, TAMAGUI_WRAPPERS) || isMember(tag, native.namespaces, ['View']);
 
     /** The children of a `<>` or a `<Fragment>` (from react, or `NS.Fragment`); `undefined` for any other node. */
     const fragmentChildren = (node: ts.Node): readonly ts.JsxChild[] | undefined => {
@@ -301,21 +309,14 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
         return undefined;
     };
 
-    type Placement = {
-        readonly place: 'child' | 'attribute' | 'elsewhere';
-        readonly readByParent: boolean;
-        /** The element or fragment the node is a child of, when `place` is `child`. */
-        readonly holder?: ts.Node;
-    };
-
-    const placeOf = (holder: ts.Node): Pick<Placement, 'place' | 'holder'> => {
+    const placeOf = (holder: ts.Node, readByParent: boolean): Placement => {
         if (ts.isJsxAttribute(holder)) {
-            return { place: 'attribute' };
+            return { place: 'attribute', readByParent };
         }
 
         return ts.isJsxElement(holder) || ts.isJsxFragment(holder)
-            ? { place: 'child', holder }
-            : { place: 'elsewhere' };
+            ? { place: 'child', holder, readByParent }
+            : { place: 'elsewhere', readByParent };
     };
 
     /**
@@ -334,35 +335,50 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
             if (next !== undefined) {
                 node = parent;
                 readByParent = next;
+            } else if (ts.isJsxExpression(parent)) {
+                return placeOf(parent.parent, readByParent);
             } else {
-                return {
-                    ...(ts.isJsxExpression(parent) ? placeOf(parent.parent) : { place: 'elsewhere' as const }),
-                    readByParent,
-                };
+                return placeOf(parent, readByParent);
             }
         }
     };
 
-    const isHeldByDialogActions = (holder: ts.Node | undefined): boolean =>
-        holder !== undefined && ts.isJsxElement(holder) && isDialogActions(holder.openingElement.tagName);
+    /** True when the first holder above `placement` that is not itself a fragment is a `DialogActions`. */
+    const isHeldByDialogActions = (placement: Placement): boolean => {
+        let current = placement;
+
+        while (current.place === 'child') {
+            if (fragmentChildren(current.holder) === undefined) {
+                return ts.isJsxElement(current.holder) && isDialogActions(current.holder.openingElement.tagName);
+            }
+
+            current = placementOf(current.holder);
+        }
+
+        return false;
+    };
 
     const found: FooterRow[] = [];
 
     const visit = (node: ts.Node): void => {
         const kids = fragmentChildren(node);
 
-        if (kids === undefined && ts.isJsxElement(node)) {
-            if (isRowOf(node.children) && !isDialogActions(node.openingElement.tagName)) {
-                found.push({ line: lineOf(file, node), text: node.openingElement.getText(file) });
-            }
-        }
+        if (kids !== undefined) {
+            if (isRowOf(kids)) {
+                const placement = placementOf(node);
+                const handedOn =
+                    placement.place === 'attribute' ||
+                    (placement.place === 'child' && !placement.readByParent && !isHeldByDialogActions(placement));
 
-        if (kids !== undefined && isRowOf(kids)) {
-            const { place, readByParent, holder } = placementOf(node);
-
-            if (place === 'attribute' || (place === 'child' && !readByParent && !isHeldByDialogActions(holder))) {
-                found.push({ line: lineOf(file, node), text: '<>' });
+                if (handedOn) {
+                    found.push({
+                        line: lineOf(file, node),
+                        text: ts.isJsxElement(node) ? node.openingElement.getText(file) : '<>',
+                    });
+                }
             }
+        } else if (ts.isJsxElement(node) && isRowOf(node.children) && !isDialogActions(node.openingElement.tagName)) {
+            found.push({ line: lineOf(file, node), text: node.openingElement.getText(file) });
         }
 
         ts.forEachChild(node, visit);

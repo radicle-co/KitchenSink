@@ -38,7 +38,14 @@ export const CollectionUpsellSheet: FC<CollectionUpsellSheetProps> = ({ open, on
                             {dialogs.upsellSee}
                         </Button>
                     ) : null}
-                    <Button variant="secondary" icon="x" width="fill" onPress={() => onOpenChange(false)}>
+                    <Button
+                        variant="secondary"
+                        icon="x"
+                        width="fill"
+                        onPress={() => {
+                            onOpenChange(false);
+                        }}
+                    >
                         {dialogs.upsellNotNow}
                     </Button>
                 </DialogActions>

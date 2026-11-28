@@ -43,7 +43,14 @@ export const RecipeUpsellSheet: FC<RecipeUpsellSheetProps> = ({ open, variant, o
                             {upsell.seePremium}
                         </Button>
                     ) : null}
-                    <Button variant="secondary" icon="x" width="fill" onPress={() => onOpenChange(false)}>
+                    <Button
+                        variant="secondary"
+                        icon="x"
+                        width="fill"
+                        onPress={() => {
+                            onOpenChange(false);
+                        }}
+                    >
                         {upsell.notNow}
                     </Button>
                 </DialogActions>

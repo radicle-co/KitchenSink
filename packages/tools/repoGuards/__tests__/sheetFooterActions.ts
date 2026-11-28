@@ -17,8 +17,7 @@
  *   an action, or a layout wrapper whose own content reduces to exactly one action: an intrinsic element, `View` from
  *   `react-native`, or `Stack`, `XStack` and `YStack` from `tamagui` or `@commise/ui`.
  *
- * Named limits, each pinned by a passing fixture: a button read through a namespace import (`<UI.Button>`; only named
- * bindings count), JSX held in a local `const` and placed later, and a row built by
+ * Named limits, each pinned by a passing fixture: JSX held in a local `const` and placed later, and a row built by
  * `.map`, are not read through (a fragment of buttons held in a const, or returned, is the same limit: only a fragment
  * handed straight to a prop, or one its parent element does not read, is a row of its own); a raw `<button>` that wears
  * no class recipe is not an action; and an element that mixes buttons with other content (text, fields) is not a row,
@@ -55,6 +54,12 @@ const RADIX_ACTIONS: ReadonlySet<string> = new Set(['Close', 'Cancel', 'Action']
 const STACKS = ['Stack', 'XStack', 'YStack'] as const;
 
 const CLASS_RECIPES = ['buttonSurfaceClass', 'dialogActionSlotClass'] as const;
+
+const RECIPE_NAMES: ReadonlySet<string> = new Set(CLASS_RECIPES);
+const STACK_NAMES: ReadonlySet<string> = new Set(STACKS);
+const BUTTON_NAME: ReadonlySet<string> = new Set(['Button']);
+const PRESSABLE_NAME: ReadonlySet<string> = new Set(['Pressable']);
+const VIEW_NAME: ReadonlySet<string> = new Set(['View']);
 
 const isOverlay = (specifier: string): boolean => OVERLAY_MODULES.includes(specifier);
 
@@ -94,19 +99,32 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
         return [];
     }
 
-    const buttons = localsOf(valueBindingsOf(file, isButtonModule), 'Button');
-    const recipes = namesOf(valueBindingsOf(file, isUiModule), CLASS_RECIPES);
+    const buttonModule = valueBindingsOf(file, isButtonModule);
+    const buttons = localsOf(buttonModule, 'Button');
+    const uiModule = valueBindingsOf(file, isUiModule);
+    const dialogActionsModule = valueBindingsOf(file, isDialogActionsModule);
+    const recipes = namesOf(uiModule, CLASS_RECIPES);
     const radix = valueBindingsOf(file, isRadix);
     const radixRoots = new Set([...radix.namespaces, ...radix.defaults.keys()]);
     const radixSlots = new Set([...RADIX_ACTIONS].flatMap((name) => [...localsOf(radix, name)]));
     const native = valueBindingsOf(file, isReactNative);
     const pressables = localsOf(native, 'Pressable');
     const views = localsOf(native, 'View');
-    const stacks = namesOf(valueBindingsOf(file, isStackModule), STACKS);
-    const dialogActions = localsOf(valueBindingsOf(file, isDialogActionsModule), 'DialogActions');
+    const stackModule = valueBindingsOf(file, isStackModule);
+    const stacks = namesOf(stackModule, STACKS);
+    const dialogActions = localsOf(dialogActionsModule, 'DialogActions');
+
+    /** `<NS.name>` where `NS` is one of `namespaces` (`import * as NS`) and `name` is in `names`. */
+    const isMember = (tag: ts.Node, namespaces: ReadonlySet<string>, names: ReadonlySet<string>): boolean =>
+        ts.isPropertyAccessExpression(tag) &&
+        ts.isIdentifier(tag.expression) &&
+        namespaces.has(tag.expression.text) &&
+        names.has(tag.name.text);
 
     const callsRecipe = (node: ts.Node): boolean =>
-        (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && recipes.has(node.expression.text)) ||
+        (ts.isCallExpression(node) &&
+            ((ts.isIdentifier(node.expression) && recipes.has(node.expression.text)) ||
+                isMember(node.expression, uiModule.namespaces, RECIPE_NAMES))) ||
         (ts.forEachChild(node, (child) => callsRecipe(child) || undefined) ?? false);
 
     const attribute = (opening: Opening, name: string): ts.JsxAttribute | undefined =>
@@ -139,15 +157,16 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
         }
 
         return (
-            ts.isPropertyAccessExpression(tag) &&
-            ts.isIdentifier(tag.expression) &&
-            ((radixRoots.has(tag.expression.text) && RADIX_ACTIONS.has(tag.name.text)) ||
-                (native.namespaces.has(tag.expression.text) && tag.name.text === 'Pressable' && isButtonRole(opening)))
+            isMember(tag, buttonModule.namespaces, BUTTON_NAME) ||
+            isMember(tag, radixRoots, RADIX_ACTIONS) ||
+            (isMember(tag, native.namespaces, PRESSABLE_NAME) && isButtonRole(opening))
         );
     };
 
     const isWrapper = (tag: ts.JsxTagNameExpression): boolean =>
-        ts.isIdentifier(tag) && (/^[a-z]/u.test(tag.text) || views.has(tag.text) || stacks.has(tag.text));
+        ts.isIdentifier(tag)
+            ? /^[a-z]/u.test(tag.text) || views.has(tag.text) || stacks.has(tag.text)
+            : isMember(tag, stackModule.namespaces, STACK_NAMES) || isMember(tag, native.namespaces, VIEW_NAME);
 
     /** A JSX child list, flattened through fragments, expression containers, `&&` and ternaries: one kind per child. */
     const kindsOf = (children: readonly ts.JsxChild[]): readonly Kind[] =>
@@ -171,13 +190,14 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
         }
 
         if (ts.isConditionalExpression(inner)) {
-            const branches = [kindsOfExpression(inner.whenTrue), kindsOfExpression(inner.whenFalse)];
+            const whenTrue = kindsOfExpression(inner.whenTrue);
+            const whenFalse = kindsOfExpression(inner.whenFalse);
 
-            if (branches.some((kinds) => kinds.includes('other'))) {
+            if (whenTrue.includes('other') || whenFalse.includes('other')) {
                 return ['other'];
             }
 
-            return branches.reduce((longest, kinds) => (kinds.length > longest.length ? kinds : longest));
+            return whenFalse.length > whenTrue.length ? whenFalse : whenTrue;
         }
 
         if (ts.isJsxFragment(inner)) {
@@ -220,10 +240,50 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
     };
 
     /**
+     * One step of the climb out of a fragment: whether it is still read by `parent`, or `undefined` when `parent` is
+     * not a wrapper. `readByParent` stays true only along the path `kindsOfExpression` itself follows: through
+     * parentheses, `as`, `satisfies` and `!`, the right of `&&`, and a ternary branch whose other branch holds no
+     * `other`.
+     */
+    const readThrough = (parent: ts.Node, node: ts.Node, readByParent: boolean): boolean | undefined => {
+        if (
+            ts.isParenthesizedExpression(parent) ||
+            ts.isAsExpression(parent) ||
+            ts.isSatisfiesExpression(parent) ||
+            ts.isNonNullExpression(parent)
+        ) {
+            return readByParent;
+        }
+
+        if (ts.isBinaryExpression(parent)) {
+            return (
+                readByParent &&
+                parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken &&
+                parent.right === node
+            );
+        }
+
+        if (ts.isConditionalExpression(parent)) {
+            const other = parent.whenTrue === node ? parent.whenFalse : parent.whenTrue;
+
+            return readByParent && parent.condition !== node && !kindsOfExpression(other).includes('other');
+        }
+
+        return undefined;
+    };
+
+    const placeOf = (holder: ts.Node): 'child' | 'attribute' | 'elsewhere' => {
+        if (ts.isJsxAttribute(holder)) {
+            return 'attribute';
+        }
+
+        return ts.isJsxElement(holder) || ts.isJsxFragment(holder) ? 'child' : 'elsewhere';
+    };
+
+    /**
      * Where a fragment ends up, climbing through the wrappers around it: `child` of an element or fragment,
-     * `attribute` value, or `elsewhere` (a const, a return, an argument). `readByParent` is true only along the path
-     * `kindsOfExpression` itself follows: through parentheses, `as`, `satisfies` and `!`, the right of `&&`, and a
-     * ternary branch whose other branch holds no `other`. A fragment its parent does not read is a row of its own.
+     * `attribute` value, or `elsewhere` (a const, a return, an argument). A fragment its parent does not read is a
+     * row of its own.
      */
     const placementOf = (
         fragment: ts.JsxFragment,
@@ -233,36 +293,16 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
 
         for (;;) {
             const parent: ts.Node = node.parent;
+            const next = readThrough(parent, node, readByParent);
 
-            if (
-                ts.isParenthesizedExpression(parent) ||
-                ts.isAsExpression(parent) ||
-                ts.isSatisfiesExpression(parent) ||
-                ts.isNonNullExpression(parent)
-            ) {
+            if (next !== undefined) {
                 node = parent;
-            } else if (ts.isBinaryExpression(parent)) {
-                readByParent &&=
-                    parent.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && parent.right === node;
-                node = parent;
-            } else if (ts.isConditionalExpression(parent)) {
-                const other = parent.whenTrue === node ? parent.whenFalse : parent.whenTrue;
-
-                readByParent &&= parent.condition !== node && !kindsOfExpression(other).includes('other');
-                node = parent;
-            } else if (ts.isJsxExpression(parent)) {
-                const holder = parent.parent;
-
-                if (ts.isJsxAttribute(holder)) {
-                    return { place: 'attribute', readByParent };
-                }
-
+                readByParent = next;
+            } else {
                 return {
-                    place: ts.isJsxElement(holder) || ts.isJsxFragment(holder) ? 'child' : 'elsewhere',
+                    place: ts.isJsxExpression(parent) ? placeOf(parent.parent) : 'elsewhere',
                     readByParent,
                 };
-            } else {
-                return { place: 'elsewhere', readByParent };
             }
         }
     };

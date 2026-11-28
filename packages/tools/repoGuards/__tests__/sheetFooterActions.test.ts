@@ -176,6 +176,49 @@ describe('sheetFooterActions: shapes that are a hand-built button row', () => {
             'a fragment row on the right of || inside another fragment',
             wrap(`<>{cond || <><Button>a</Button><Button>b</Button></>}</>`),
         ],
+        [
+            'Buttons read through a namespace import, <UI.Button>',
+            wrap(
+                `<div><UI.Button>a</UI.Button><UI.Button>b</UI.Button></div>`,
+                `${SHEET}import * as UI from '@commise/ui/button';\n`,
+            ),
+        ],
+        [
+            'a Button beside a raw button that wears a namespaced buttonSurfaceClass',
+            wrap(
+                `<div><Button>a</Button><button className={UI.buttonSurfaceClass('secondary')}>b</button></div>`,
+                `${SHEET}${BUTTON}import * as UI from '@commise/ui/button';\n`,
+            ),
+        ],
+        [
+            'a namespaced dialogActionSlotClass and a Button',
+            wrap(
+                `<div><Button>a</Button><span className={DA.dialogActionSlotClass('content')}>b</span></div>`,
+                `${SHEET}${BUTTON}import * as DA from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
+        [
+            'Buttons inside a namespaced stack wrapper, <UI.XStack>',
+            wrap(
+                `<div><UI.XStack><Button>a</Button></UI.XStack><Button>b</Button></div>`,
+                `${SHEET}${BUTTON}import * as UI from '@commise/ui';\n`,
+            ),
+        ],
+        [
+            'Pressables inside a namespaced View wrapper, <RN.View>',
+            wrap(
+                `<div><RN.View><RN.Pressable role="button">a</RN.Pressable></RN.View><RN.Pressable role="button">b</RN.Pressable></div>`,
+                `${SHEET}import * as RN from 'react-native';\n`,
+            ),
+        ],
+        [
+            'a fragment row on the left of &&, which the parent never reads',
+            wrap(`<div>{<><Button>a</Button><Button>b</Button></> && <Text>x</Text>}</div>`),
+        ],
+        [
+            'a fragment row as a ternary condition, which the parent never reads',
+            wrap(`<div>{<><Button>a</Button><Button>b</Button></> ? null : <Text>x</Text>}</div>`),
+        ],
     ])('flags %s', (_name, source) => {
         expect(sheetFooterRows(source, FEATURE)).toHaveLength(1);
     });
@@ -220,13 +263,6 @@ describe('sheetFooterActions: shapes that are not', () => {
             wrap(
                 `<div>{first}{second}</div>`,
                 `${SHEET}${BUTTON}const first = <Button>a</Button>;\nconst second = <Button>b</Button>;\n`,
-            ),
-        ],
-        [
-            'Buttons read through a namespace import, `<UI.Button>` (a named limit)',
-            wrap(
-                `<div><UI.Button>a</UI.Button><UI.Button>b</UI.Button></div>`,
-                `${SHEET}import * as UI from '@commise/ui/button';\n`,
             ),
         ],
         ['a .map row (a named limit)', wrap(`<div>{items.map((i) => <Button key={i}>{i}</Button>)}</div>`)],
@@ -310,7 +346,7 @@ describe('sheetFooterActions: the real tree', () => {
     });
 
     it('gives every baselined file a reason, and no reason to an unbaselined file', () => {
-        expect(Object.keys(baseline.reasons).sort()).toEqual(Object.keys(baseline.files).sort());
+        expect(new Set(Object.keys(baseline.reasons))).toEqual(new Set(Object.keys(baseline.files)));
         expect(Object.values(baseline.reasons).filter((reason) => reason.trim().length === 0)).toEqual([]);
     });
 

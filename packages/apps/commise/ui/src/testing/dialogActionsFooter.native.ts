@@ -115,7 +115,7 @@ export function describeNativeFooter({ name, layout, order, renderAt }: NativeFo
             resizeObserver.observed.clear();
         });
 
-        it(`stacks below ${layout.sideBySideFrom}, sits in a row at it, and keeps source order`, () => {
+        it(`stacks below ${String(layout.sideBySideFrom)}, sits in a row at it, and keeps source order`, () => {
             renderAt(1);
 
             expectNativeFooter(rowOf(), layout.sideBySideFrom, order);

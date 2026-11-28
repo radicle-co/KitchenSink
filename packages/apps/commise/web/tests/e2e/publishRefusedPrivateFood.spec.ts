@@ -90,7 +90,7 @@ test.describe('publish refused for a private food', () => {
         [1024, 768],
         [390, 844],
     ] as const) {
-        test(`the refusal footer stacks at ${width} px, one line per button`, async ({ page }) => {
+        test(`the refusal footer stacks at ${String(width)} px, one line per button`, async ({ page }) => {
             await page.setViewportSize({ width, height });
             await signInWithTicket(page);
             const viewerId = await readViewerAppId(page);

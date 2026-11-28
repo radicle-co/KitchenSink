@@ -84,7 +84,13 @@ export const PasteStepsControl: FC<PasteStepsControlProps> = ({
                         is a row a ghost Cancel sits beside a content-width primary (`buildSpec.md` §5.1, F11). */
                     <DialogActions sideBySideFrom={FOOTER_FROM}>
                         <div className={dialogActionRowOnlyClass(FOOTER_FROM)}>
-                            <Button variant="ghost" width="fill" onPress={() => paste.setOpen(false)}>
+                            <Button
+                                variant="ghost"
+                                width="fill"
+                                onPress={() => {
+                                    paste.setOpen(false);
+                                }}
+                            >
                                 {s.pasteCancel}
                             </Button>
                         </div>

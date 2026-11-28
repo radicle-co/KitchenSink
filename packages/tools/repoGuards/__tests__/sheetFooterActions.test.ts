@@ -273,6 +273,13 @@ describe('sheetFooterActions: shapes that are not', () => {
                 `${SHEET}${BUTTON}import { DialogActions } from '@commise/ui/dialog-actions';\n`,
             ),
         ],
+        [
+            'Buttons inside a namespaced DialogActions, <DA.DialogActions>',
+            wrap(
+                `<DA.DialogActions sideBySideFrom={400}><Button>a</Button><Button>b</Button></DA.DialogActions>`,
+                `${SHEET}${BUTTON}import * as DA from '@commise/ui/dialog-actions';\n`,
+            ),
+        ],
         ['a fragment of a Button and text', wrap(`<div><><Button>a</Button><p>x</p></></div>`)],
         ['a ternary of two Buttons alone', wrap(`<div>{cond ? <Button>a</Button> : <Button>b</Button>}</div>`)],
         [

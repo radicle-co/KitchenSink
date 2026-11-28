@@ -6,6 +6,8 @@
  *
  * Read from the parsed module, so a commented-out row is trivia and never a node. Every name is identified by its
  * import binding, so a renamed import still counts.
+ * Each name below counts whether it is imported by name or read as a member of a namespace import (`import * as NS`,
+ * then `<NS.Button>`, `NS.buttonSurfaceClass(...)`, `<NS.XStack>`, `<NS.DialogActions>`).
  *
  * - Scope: a file that imports a value from an overlay module ({@link OVERLAY_MODULES}).
  * - An ACTION builds a button: a `Button` from `@commise/ui/button`; an element whose `className` calls
@@ -57,6 +59,7 @@ const CLASS_RECIPES = ['buttonSurfaceClass', 'dialogActionSlotClass'] as const;
 
 const RECIPE_NAMES: ReadonlySet<string> = new Set(CLASS_RECIPES);
 const STACK_NAMES: ReadonlySet<string> = new Set(STACKS);
+const DIALOG_ACTIONS_NAME: ReadonlySet<string> = new Set(['DialogActions']);
 const BUTTON_NAME: ReadonlySet<string> = new Set(['Button']);
 const PRESSABLE_NAME: ReadonlySet<string> = new Set(['Pressable']);
 const VIEW_NAME: ReadonlySet<string> = new Set(['View']);
@@ -113,6 +116,11 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
     const stackModule = valueBindingsOf(file, isStackModule);
     const stacks = namesOf(stackModule, STACKS);
     const dialogActions = localsOf(dialogActionsModule, 'DialogActions');
+
+    const isDialogActions = (tag: ts.JsxTagNameExpression): boolean =>
+        ts.isIdentifier(tag)
+            ? dialogActions.has(tag.text)
+            : isMember(tag, dialogActionsModule.namespaces, DIALOG_ACTIONS_NAME);
 
     /** `<NS.name>` where `NS` is one of `namespaces` (`import * as NS`) and `name` is in `names`. */
     const isMember = (tag: ts.Node, namespaces: ReadonlySet<string>, names: ReadonlySet<string>): boolean =>
@@ -313,7 +321,7 @@ export function sheetFooterRows(source: string, fileName: string): readonly Foot
         if (ts.isJsxElement(node)) {
             const tag = node.openingElement.tagName;
 
-            if (isRowOf(node.children) && !(ts.isIdentifier(tag) && dialogActions.has(tag.text))) {
+            if (isRowOf(node.children) && !isDialogActions(tag)) {
                 found.push({ line: lineOf(file, node), text: node.openingElement.getText(file) });
             }
         }

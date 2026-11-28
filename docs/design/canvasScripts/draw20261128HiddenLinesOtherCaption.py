@@ -4,8 +4,8 @@ After PR 5 (#553) a from-person recipe whose hold staff cleared is still hidden,
 line. The `other` caption on the web 390 and iPhone 390 boards now names that case instead of "a reason this app
 version does not know". The drawing does not change: the chip alone, no line.
 
-Run once from the repository root on its parent commit 98d3d8c9f (branch docs/hiddenLinesCaption):
-python3 docs/design/canvasScripts/edit20261128HiddenLinesOtherCaption.py
+Pull request #562. Run once from the repository root on its parent commit 98d3d8c9f (branch docs/hiddenLinesCaption):
+python3 docs/design/canvasScripts/draw20261128HiddenLinesOtherCaption.py
 """
 
 from pathlib import Path

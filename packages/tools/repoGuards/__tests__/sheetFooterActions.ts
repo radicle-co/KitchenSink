@@ -19,8 +19,7 @@
  *
  * Named limits, each pinned by a passing fixture: JSX held in a local `const` and placed later, and a row built by
  * `.map`, are not read through; a raw `<button>` that wears no class recipe is not an action; and an element that mixes
- * buttons with other content (text, fields) is not a row, so a
- * footer built that way passes.
+ * buttons with other content (text, fields) is not a row, so a footer built that way passes.
  *
  * @pattern Specification — one predicate over a parsed module, shared by the guard test and its fixture table
  */

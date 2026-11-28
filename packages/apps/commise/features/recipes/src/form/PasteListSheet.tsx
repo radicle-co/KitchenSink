@@ -40,8 +40,8 @@ export const PasteListSheet: FC<PasteListSheetProps> = ({ sheet, submitting, fai
             closeLabel={m.pasteListClose}
             size="content"
             footer={
-                /* Below 840 the primary fills the sheet and the × is the only way out; at 840+ a ghost Cancel sits beside a
-                    content-width primary (`buildSpec.md` §5.1, F11). */
+                /* While the footer stacks the primary fills the sheet and the × is the only way out; where it is a row a
+                    ghost Cancel sits beside a content-width primary (`buildSpec.md` §5.1, F11). */
                 <DialogActions sideBySideFrom={FOOTER_FROM}>
                     <div className={dialogActionRowOnlyClass(FOOTER_FROM)}>
                         <Button variant="ghost" width="fill" onPress={() => sheet.setOpen(false)}>

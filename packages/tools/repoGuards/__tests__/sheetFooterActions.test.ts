@@ -251,7 +251,7 @@ describe('sheetFooterActions: the real tree', () => {
     });
 
     it('only lowers the baseline: no count above the lowest its history recorded, and no path added to it', () => {
-        // The first committed shape held a reason where a count now stands; only versions that count rows are compared.
+        // Versions from before the counts were recorded hold reasons, not numbers.
         const history = baselineHistory<Baseline>(BASELINE_PATH).filter(({ baseline: version }) =>
             Object.values(version.files).every((rows) => typeof rows === 'number'),
         );

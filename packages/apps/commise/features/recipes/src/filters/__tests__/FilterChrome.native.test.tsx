@@ -12,12 +12,15 @@ import { LocaleProvider } from '@commise/i18n/react';
 
 import { AppliedFilters } from '../AppliedFilters.native.js';
 import { FilterPanel } from '../FilterPanel.native.js';
-import { FilterSheet } from '../FilterSheet.native.js';
+import { FilterSheet } from '../FilterSheet.js';
 import { FilterTrigger } from '../FilterTrigger.js';
 import { filterBarViewOf } from '../filterBarView.js';
 import { filterMessages } from '../messages.js';
 import type { RecipeFacets, RecipeFilterState, RecipeIngredientSearchState } from '../model.js';
-import { render } from '@commise/ui/testing/tamagui';
+import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
+import { render, renderWithTamagui } from '@commise/ui/testing/tamagui';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 
 afterEach(cleanup);
 
@@ -219,4 +222,27 @@ describe('FilterSheet (native)', () => {
 
         expect(onOpenChange).toHaveBeenCalledWith(false);
     });
+});
+
+describeNativeFooter({
+    name: 'FilterSheet',
+    layout: RECIPE_FOOTERS.filterSheet,
+    order: ['Clear all', 'Show 12 recipes'],
+    renderAt: (textScale) => {
+        renderWithTamagui(
+            inLocale(
+                <FilterSheet
+                    open
+                    onOpenChange={noop}
+                    view={viewOf({ dietaryFlags: ['vegan'] })}
+                    chipOverflow="wrap"
+                    ingredientSearch={idle}
+                    onFilterAction={noop}
+                    resultCount={12}
+                />,
+            ),
+            'light',
+            textScale,
+        );
+    },
 });

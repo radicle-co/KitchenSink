@@ -10,7 +10,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { RecipeUpsellSheetProps } from '../model.js';
 import { RecipeUpsellSheet } from '../RecipeUpsellSheet.native.js';
-import { render } from '@commise/ui/testing/tamagui';
+import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
+import { render, renderWithTamagui } from '@commise/ui/testing/tamagui';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 
 /** The one subscription-entry-point switch (spec 010 T-035), flipped per test: it ships OFF. */
 const entryPoints = vi.hoisted(() => ({ on: false }));
@@ -103,4 +106,25 @@ describe('RecipeUpsellSheet (native)', () => {
 
         expect(screen.queryByText('Not now')).toBeNull();
     });
+});
+
+describeNativeFooter({
+    name: 'RecipeUpsellSheet',
+    layout: RECIPE_FOOTERS.recipeUpsell,
+    order: ['See Pro', 'Not now'],
+    renderAt: (textScale) => {
+        entryPoints.on = true;
+        renderWithTamagui(
+            <LocaleProvider locale="en">
+                <RecipeUpsellSheet
+                    open
+                    variant={{ kind: 'noSlot', total: 50 }}
+                    onOpenChange={vi.fn()}
+                    onSeePremium={vi.fn()}
+                />
+            </LocaleProvider>,
+            'light',
+            textScale,
+        );
+    },
 });

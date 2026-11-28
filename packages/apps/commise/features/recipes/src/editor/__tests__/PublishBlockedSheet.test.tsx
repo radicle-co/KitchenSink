@@ -11,6 +11,9 @@ import userEvent from '@testing-library/user-event';
 import { useState, type FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { PublishBlockedSheet } from '../PublishBlockedSheet.js';
 
 /** The one subscription-entry-point switch (spec 010 T-035), flipped per test: it ships OFF. */
@@ -145,17 +148,16 @@ describe('PublishBlockedSheet (web)', () => {
         expect(onPublishPublic).not.toHaveBeenCalled();
     });
 
-    it('⛔ gives the two actions EQUAL weight: the same pill in one row, neither one the first focus', () => {
+    // Rewritten for C2 (TEST-CHANGE, qse): the two actions are `DialogActions`, so the old "always one row" is no longer
+    // the rule. Equal weight holds in both layouts, and the main place goes to the choice that changes nothing.
+    it('⛔ EQUAL weight: the same pill and source order, stacked or side by side, neither the first focus', () => {
         renderSheet();
 
         const keep = screen.getByRole('button', { name: 'Keep as draft' });
         const publish = screen.getByRole('button', { name: 'Publish as public' });
 
         expect(keep.className).toBe(publish.className);
-        const row = keep.closest('div');
-
-        expect(publish.closest('div')).toBe(row);
-        expect(row?.className.split(' ')).not.toContain('flex-col');
+        expectWebFooter(keep, RECIPE_FOOTERS.publishBlocked, ['Publish as public', 'Keep as draft']);
         expect(document.activeElement).not.toBe(keep);
         expect(document.activeElement).not.toBe(publish);
     });

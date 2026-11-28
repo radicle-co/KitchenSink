@@ -19,6 +19,7 @@
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { Sheet } from '@commise/ui/sheet';
 import { useState, type FC } from 'react';
 
@@ -52,7 +53,7 @@ export const PublishOpenChoicesSheet: FC<PublishOpenChoicesSheetProps> = ({
             size="content"
             presentation="dialog"
             footer={
-                <div className="flex flex-col gap-3 nav:flex-row nav:justify-end">
+                <DialogActions sideBySideFrom={600}>
                     <Button
                         variant="secondary"
                         icon="list"
@@ -67,7 +68,7 @@ export const PublishOpenChoicesSheet: FC<PublishOpenChoicesSheetProps> = ({
                     <Button icon="check" width="fill" onPress={onPublishAnyway}>
                         {copy.publishAnyway}
                     </Button>
-                </div>
+                </DialogActions>
             }
         >
             <div className="flex flex-col gap-3">

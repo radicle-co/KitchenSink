@@ -11,6 +11,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
 import { FIELD_CLASS } from '@commise/ui/input';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import {
@@ -151,6 +152,15 @@ describe('AccountEraseDialog (web) — confirm / cancel', () => {
         await user.click(screen.getByRole('button', { name: 'Erase my data' }));
 
         expect(onConfirm).not.toHaveBeenCalled();
+    });
+
+    it('lays Cancel then Erase out as DialogActions, so Erase is on top when stacked (buildSpec 1.11)', () => {
+        renderDialog({ phrase: PHRASE });
+
+        expectWebFooter(screen.getByRole('button', { name: 'Cancel' }), { sideBySideFrom: 400, shares: 'content' }, [
+            'Cancel',
+            'Erase my data',
+        ]);
     });
 
     it('cancels via the Cancel control', async () => {

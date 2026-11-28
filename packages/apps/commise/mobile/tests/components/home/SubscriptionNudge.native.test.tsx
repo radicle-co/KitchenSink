@@ -13,6 +13,7 @@ import { dialogTitled } from '@commise/test-utils';
 import { homeMessages } from '@commise/features-core/home';
 import { nativeTokens } from '@commise/ui/native';
 import { rgb, rolesFor } from '@commise/ui/testing/system-color-scheme';
+import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
 import { expectWindowIsTheModal } from '@commise/ui/testing/window-modal';
 // The copy draws through the design system's Tamagui `Text` (ADR-0080), so the sheet renders in its provider.
 import { render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
@@ -117,4 +118,13 @@ describe('SubscriptionNudge (mobile) — the copy’s type and colour', () => {
 
         expect(resolvedColour(screen.getByText(body), 'color')).toBe(rgb(rolesFor(scheme).inkMuted));
     });
+});
+
+describeNativeFooter({
+    name: 'SubscriptionNudge',
+    layout: { sideBySideFrom: 400, shares: 'content' },
+    order: ['Maybe later', 'See plans'],
+    renderAt: (textScale) => {
+        renderWithTamagui(<SubscriptionNudge open onDismiss={() => undefined} />, 'light', textScale);
+    },
 });

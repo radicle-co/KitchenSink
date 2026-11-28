@@ -3,8 +3,9 @@
 /**
  * @module @commise/features-recipes/editor — `PublishBlockedSheet` (web): what Publish says when the cook chose Private and
  * cannot keep it - every private slot is used, or the recipe is an imported public-web one that needs Premium and a change
- * of the cook's own (owner ruling 2026-10-26). A polite dialog with two choices of EQUAL weight, side by side, neither
- * preselected: Keep as draft and Publish as public.
+ * of the cook's own (owner ruling 2026-10-26). A polite dialog with two choices of EQUAL weight, neither preselected: Publish as public
+ * and Keep as draft, on `DialogActions` (stacked or in one row by the row's own width, Keep as draft in the main
+ * place because it changes nothing, so the sheet never nudges into making public).
  *
  * Escape, the scrim and Close all mean Keep as draft, so dismissing can never publish (DSA Art. 25: no nudge into making
  * public what the cook asked to keep private). On the design-system `Sheet`, not `ConfirmDialog`, as
@@ -19,6 +20,7 @@
 import { SUBSCRIPTION_ENTRY_POINTS_ON } from '@commise/features-account';
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { Sheet } from '@commise/ui/sheet';
 import type { FC } from 'react';
 
@@ -50,16 +52,16 @@ export const PublishBlockedSheet: FC<PublishBlockedSheetProps> = ({
             size="content"
             presentation="dialog"
             footer={
-                <div className="flex gap-3">
-                    <Button variant="secondary" icon="pencilLine" width="fill" onPress={onKeepDraft}>
-                        {m.keepDraft}
-                    </Button>
+                <DialogActions sideBySideFrom={600} shares="equal">
                     {onPublishPublic === undefined ? null : (
                         <Button variant="secondary" icon="globe" width="fill" onPress={onPublishPublic}>
                             {m.publishPublic}
                         </Button>
                     )}
-                </div>
+                    <Button variant="secondary" icon="pencilLine" width="fill" onPress={onKeepDraft}>
+                        {m.keepDraft}
+                    </Button>
+                </DialogActions>
             }
         >
             <div className="flex flex-col gap-3">

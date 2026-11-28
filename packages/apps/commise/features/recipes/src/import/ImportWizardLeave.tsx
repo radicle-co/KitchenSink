@@ -16,6 +16,7 @@
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { Sheet } from '@commise/ui/sheet';
 import type { FC } from 'react';
 
@@ -50,14 +51,14 @@ export const ImportWizardLeave: FC<ImportWizardLeaveProps> = ({
             size="content"
             presentation="dialog"
             footer={
-                <div className="flex flex-col gap-3 nav:flex-row nav:justify-end">
-                    <Button variant="secondary" icon="chevronLeft" onPress={onKeepReviewing}>
+                <DialogActions sideBySideFrom={600}>
+                    <Button variant="secondary" icon="chevronLeft" width="fill" onPress={onKeepReviewing}>
                         {l.keep}
                     </Button>
-                    <Button icon="save" busy={saving} onPress={onConfirm}>
+                    <Button icon="save" width="fill" busy={saving} onPress={onConfirm}>
                         {l.confirm}
                     </Button>
-                </div>
+                </DialogActions>
             }
         >
             <div className="flex flex-col gap-3 text-body text-ink">

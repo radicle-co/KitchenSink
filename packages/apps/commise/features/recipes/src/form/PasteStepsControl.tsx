@@ -11,6 +11,7 @@
 import { pluralOf } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { FieldLabel, TextArea, fieldHintId } from '@commise/ui/input';
 import { Sheet } from '@commise/ui/sheet';
 import type { SourceLinkExtraction } from '@kitchensink/recipe-core';
@@ -78,18 +79,16 @@ export const PasteStepsControl: FC<PasteStepsControlProps> = ({
                 footer={
                     /* Below 840 the primary fills the sheet and the × is the only way out; at 840+ a ghost Cancel sits beside a
                         content-width primary (`buildSpec.md` §5.1, F11). */
-                    <div className="flex flex-col gap-3 nav:flex-row nav:justify-end">
+                    <DialogActions sideBySideFrom={400}>
                         <div className="hidden nav:block">
-                            <Button variant="ghost" onPress={() => paste.setOpen(false)}>
+                            <Button variant="ghost" width="fill" onPress={() => paste.setOpen(false)}>
                                 {s.pasteCancel}
                             </Button>
                         </div>
-                        <div>
-                            <Button icon="plus" width="fill" disabled={paste.steps.length === 0} onPress={paste.add}>
-                                {pluralOf(s.pasteAdd, paste.steps.length, locale)}
-                            </Button>
-                        </div>
-                    </div>
+                        <Button icon="plus" width="fill" disabled={paste.steps.length === 0} onPress={paste.add}>
+                            {pluralOf(s.pasteAdd, paste.steps.length, locale)}
+                        </Button>
+                    </DialogActions>
                 }
             >
                 <div className="flex flex-col gap-1">

@@ -9,6 +9,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { editorMessages } from '../../editor/messages.js';
 import { PasteStepsControl } from '../PasteStepsControl.js';
 
@@ -78,6 +81,16 @@ describe('PasteStepsControl (web)', () => {
 
         expect(add.className.split(' ')).toContain('w-full');
         expect((cancel.closest('.hidden') as HTMLElement | null)?.className.split(' ')).toContain('nav:block');
+    });
+
+    it('lays Cancel then Add out as DialogActions, Cancel hidden below nav', async () => {
+        const user = userEvent.setup();
+        render(<PasteStepsControl onAdd={vi.fn()} />);
+        const dialog = await open(user);
+        const cancel = within(dialog).getByRole('button', { name: s.pasteCancel });
+
+        expectWebFooter(cancel, RECIPE_FOOTERS.pasteSteps, [s.pasteCancel, 'Add 0 steps']);
+        expect(cancel.parentElement?.parentElement?.className).toContain('hidden nav:block');
     });
 
     it('adds the split steps and closes the sheet', async () => {

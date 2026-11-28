@@ -17,6 +17,7 @@
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { ConfirmDialog } from '@commise/ui/confirm-dialog';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { FieldLabel, Input, TextArea } from '@commise/ui/input';
 import { Sheet } from '@commise/ui/sheet';
 import { useId, type FC } from 'react';
@@ -61,26 +62,24 @@ export const CollectionSheet: FC<CollectionSheetProps> = (props) => {
                             </p>
                         ) : null}
                         {/* Below 840 the primary fills the sheet and the × is the only way out; at 840+ a ghost Cancel sits
-                            beside a content-width primary (`buildSpec.md` §5.1, F11). The primary's wrapper is a flex item:
-                            stretched in the column below 840, its content's width in the row above. */}
-                        <div className="flex flex-col gap-3 nav:flex-row nav:justify-end">
+                            beside a content-width primary (`buildSpec.md` §5.1, F11). Both sit in `DialogActions`, so the pair
+                            stacks or sits in a row by the footer's own width. */}
+                        <DialogActions sideBySideFrom={400}>
                             <div className="hidden nav:block">
-                                <Button variant="ghost" onPress={requestClose}>
+                                <Button variant="ghost" size="lg" width="fill" onPress={requestClose}>
                                     {sheet.cancel}
                                 </Button>
                             </div>
-                            <div>
-                                <Button
-                                    icon={renaming ? 'check' : 'plus'}
-                                    size="lg"
-                                    width="fill"
-                                    busy={submitting}
-                                    onPress={submit}
-                                >
-                                    {renaming ? rename.save : sheet.create}
-                                </Button>
-                            </div>
-                        </div>
+                            <Button
+                                icon={renaming ? 'check' : 'plus'}
+                                size="lg"
+                                width="fill"
+                                busy={submitting}
+                                onPress={submit}
+                            >
+                                {renaming ? rename.save : sheet.create}
+                            </Button>
+                        </DialogActions>
                     </div>
                 }
             >

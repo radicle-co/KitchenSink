@@ -11,6 +11,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import {
     CollectionSheet,
     type CollectionCreateSheetProps,
@@ -160,6 +163,18 @@ describe('CollectionSheet (web)', () => {
 
         expect(create.className.split(' ')).toContain('w-full');
         expect((cancel.closest('.hidden') as HTMLElement | null)?.className.split(' ')).toContain('nav:block');
+    });
+
+    it('lays Cancel then Create collection out as DialogActions, both large, Cancel hidden below nav', () => {
+        sheet();
+
+        const cancel = screen.getByRole('button', { name: 'Cancel' });
+        const create = screen.getByRole('button', { name: 'Create collection' });
+
+        expectWebFooter(cancel, RECIPE_FOOTERS.collectionSheet, ['Cancel', 'Create collection']);
+        expect(cancel.className).toContain('min-h-13');
+        expect(create.className).toContain('min-h-13');
+        expect(cancel.parentElement?.parentElement?.className).toContain('hidden nav:block');
     });
 
     it('closes at once when nothing was typed', async () => {

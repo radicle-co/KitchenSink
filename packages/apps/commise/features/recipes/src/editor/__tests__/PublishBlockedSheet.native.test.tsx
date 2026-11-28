@@ -5,13 +5,21 @@
  * nudge into making public what the cook asked to keep private). Screen-reader focus moves to the title (the Sheet's own contract); returning it belongs to the host.
  * Paid features are hidden everywhere until feature 010 exists, so the Pro line is asserted ABSENT.
  */
+import {
+    expectNativeFooter,
+    expectNativeFooterStacksAtLargestText,
+    nativeFooterRow,
+} from '@commise/ui/testing/dialog-actions-footer-native';
+import { resizeObserver as observer } from '@commise/ui/testing/resize-observer';
 import { cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { PublishBlockedSheet } from '../PublishBlockedSheet.native.js';
-import { pressFrameOf, render } from '@commise/ui/testing/tamagui';
+import { pressFrameOf, render, renderWithTamagui } from '@commise/ui/testing/tamagui';
 
 /** The one subscription-entry-point switch (spec 010 T-035), flipped per test: it ships OFF. */
 const entryPoints = vi.hoisted(() => ({ on: false }));
@@ -22,9 +30,15 @@ vi.mock('@commise/features-account', () => ({
     },
 }));
 
+beforeEach(() => {
+    vi.useFakeTimers();
+});
+
 afterEach(() => {
     cleanup();
     entryPoints.on = false;
+    vi.useRealTimers();
+    observer.observed.clear();
 });
 
 const TITLE = 'Your private slots are full';
@@ -142,16 +156,30 @@ describe('PublishBlockedSheet (native)', () => {
         expect(onPublishPublic).not.toHaveBeenCalled();
     });
 
-    it('⛔ gives the two actions EQUAL weight: the same pill, side by side in one row', () => {
+    // Rewritten for C2 (TEST-CHANGE, qse): the two actions are `DialogActions`, so the old "side by side in one row" is
+    // no longer the rule. Equal weight holds in both layouts, and the main place goes to the choice that changes nothing.
+    it('⛔ EQUAL weight: the same pill and source order, stacked or side by side', () => {
         renderSheet();
 
         const keep = screen.getByRole('button', { name: 'Keep as draft' });
         const publish = screen.getByRole('button', { name: 'Publish as public' });
-        // Each pill sits in its press-scale frame, inside a box of its own, in the row.
-        const row = pressFrameOf(keep).parentElement?.parentElement;
+        // Each pill sits in its press-scale frame, inside an equal share, in the row.
+        const row = nativeFooterRow(pressFrameOf(keep), RECIPE_FOOTERS.publishBlocked.shares);
 
-        expect(pressFrameOf(publish).parentElement?.parentElement).toBe(row);
-        expect(row === null || row === undefined ? undefined : getComputedStyle(row).flexDirection).toBe('row');
+        expect(nativeFooterRow(pressFrameOf(publish), 'equal')).toBe(row);
         expect(getComputedStyle(keep).backgroundColor).toBe(getComputedStyle(publish).backgroundColor);
+        expectNativeFooter(row, RECIPE_FOOTERS.publishBlocked.sideBySideFrom, ['Publish as public', 'Keep as draft']);
+    });
+
+    it('stacks a box below twice the threshold at the largest text (scale 2)', () => {
+        renderWithTamagui(
+            <PublishBlockedSheet open slotTotal={50} onKeepDraft={vi.fn()} onPublishPublic={vi.fn()} />,
+            'light',
+            2,
+        );
+
+        const row = nativeFooterRow(pressFrameOf(screen.getByRole('button', { name: 'Keep as draft' })), 'equal');
+
+        expectNativeFooterStacksAtLargestText(row, RECIPE_FOOTERS.publishBlocked.sideBySideFrom);
     });
 });

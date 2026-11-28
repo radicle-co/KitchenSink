@@ -10,6 +10,9 @@ import { PARSE_JOB_LINE_MAX_CHARS } from '@kitchensink/recipe-core';
 import type { FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { editorMessages } from '../../editor/messages.js';
 import { makePasteIntoIngredients } from '../../__fixtures__/pasteMatching.js';
 import type { PasteIntoIngredients } from '../../editor/usePasteIntoIngredients.js';
@@ -116,6 +119,15 @@ describe('PasteListSheet (web)', () => {
 
         expect(add.className.split(' ')).toContain('w-full');
         expect((cancel.closest('.hidden') as HTMLElement | null)?.className.split(' ')).toContain('nav:block');
+    });
+
+    it('lays Cancel then Add out as DialogActions, Cancel hidden below nav', () => {
+        render(<Host paste={fakePaste()} />);
+
+        const cancel = within(dialog()).getByRole('button', { name: t.pasteCancel });
+
+        expectWebFooter(cancel, RECIPE_FOOTERS.pasteList, [t.pasteCancel, 'Add 0 ingredients']);
+        expect(cancel.parentElement?.parentElement?.className).toContain('hidden nav:block');
     });
 
     it('adding sends the text to the paste', async () => {

@@ -13,6 +13,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { CollectionDeleteDialog } from '../CollectionDeleteDialog.js';
 import { CollectionUpsellSheet } from '../CollectionUpsellSheet.js';
 import type { CollectionDeleteDialogProps, CollectionUpsellSheetProps } from '../detailModel.js';
@@ -136,6 +139,16 @@ describe('CollectionUpsellSheet (web)', () => {
         expect(see.className).toBe(notNow.className);
         // One row: both sit in the same footer, as siblings of equal share.
         expect(see.closest('.gap-3')).toBe(notNow.closest('.gap-3'));
+    });
+
+    it('lays the pair out as DialogActions: See Pro, then Not now, so Not now holds the main place', () => {
+        entryPoints.on = true;
+        upsell();
+
+        expectWebFooter(screen.getByRole('button', { name: 'See Pro' }), RECIPE_FOOTERS.collectionUpsell, [
+            'See Pro',
+            'Not now',
+        ]);
     });
 
     it('reports See Pro, and closes from Not now', async () => {

@@ -23,7 +23,8 @@
  *     behaviour switch: every branch renders the same dialog with the same phrase gate and the same actions, so §11
  *     is satisfied without lifting them to the orchestration layer.
  */
-import { Button, buttonSurfaceClass } from '@commise/ui/button';
+import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { Icon } from '@commise/ui/icon';
 import { FieldLabel, Input } from '@commise/ui/input';
 import { surfaceToneClass } from '@commise/ui/surface-tone';
@@ -104,10 +105,9 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                 <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim" />
                 <Dialog.Content className={CONTENT_CLASS}>
                     {/* The dialog does not scroll itself, so the snackbar's outlet, which is absolute in it, stays
-                        put while this box scrolls. The container query sits here: its content box is what the buttons
-                        fill. */}
+                        put while this box scrolls. */}
                     <WindowScope>
-                        <div className="@container/dialog flex min-h-0 flex-col gap-4 overflow-y-auto p-6">
+                        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-6">
                             <Dialog.Title className="text-section-title text-ink">{erase.title}</Dialog.Title>
                             <div className="flex items-start gap-2">
                                 <span aria-hidden="true" className="mt-0.5 shrink-0 text-danger-text">
@@ -157,17 +157,16 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                 />
                             </div>
 
-                            <div className="flex flex-col-reverse gap-3 @[25rem]/dialog:flex-row @[25rem]/dialog:justify-end">
-                                <Dialog.Close asChild>
-                                    <button
-                                        type="button"
-                                        disabled={submitting}
-                                        className={`${buttonSurfaceClass('secondary')} w-full @[25rem]/dialog:w-auto`}
-                                    >
-                                        <Icon name="x" size={20} />
-                                        <span>{erase.cancel}</span>
-                                    </button>
-                                </Dialog.Close>
+                            <DialogActions sideBySideFrom={400}>
+                                <Button
+                                    variant="secondary"
+                                    icon="x"
+                                    width="fill"
+                                    disabled={submitting}
+                                    onPress={onCancel}
+                                >
+                                    {erase.cancel}
+                                </Button>
                                 <Button
                                     variant="destructive"
                                     tone="confirm"
@@ -179,7 +178,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                 >
                                     {erase.confirm}
                                 </Button>
-                            </div>
+                            </DialogActions>
 
                             {submitting ? <p className="text-meta text-ink-muted">{erase.busyLabel}</p> : null}
                             {submitError && !submitting ? (

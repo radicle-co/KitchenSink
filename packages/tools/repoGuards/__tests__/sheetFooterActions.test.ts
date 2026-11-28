@@ -161,7 +161,7 @@ const MIGRATED: readonly string[] = [
     ...both(`${RECIPES}/collections/CollectionUpsellSheet`),
     ...both(`${RECIPES}/import/ImportWizardLeave`),
     ...both(`${RECIPES}/editor/PublishOpenChoicesSheet`),
-    ...both(`${RECIPES}/filters/FilterSheet`),
+    `${RECIPES}/filters/FilterSheet.tsx`,
     `${RECIPES}/collections/CollectionSheet.tsx`,
     `${RECIPES}/form/PasteListSheet.tsx`,
     `${RECIPES}/form/PasteStepsControl.tsx`,

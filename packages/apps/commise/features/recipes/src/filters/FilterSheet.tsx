@@ -3,8 +3,8 @@
 /**
  * @module @commise/features-recipes/filters — the web Discover filter sheet (`docs/design/uiOverhaul/buildSpec.md`
  * §4.4), over the design-system `Sheet`: the title "Filters" with a close ×, the groups in a scrolling body, and a
- * pinned footer with Clear all (secondary) and "Show {count} recipes" (primary). Below a 600 window the two stack full
- * width with the primary on top.
+ * pinned footer with Clear all (secondary) and "Show {count} recipes" (primary) on `DialogActions`: stacked full width
+ * with the primary on top below its measured threshold, one row from it.
  *
  * Filters apply live underneath, so the primary only closes the sheet; its count is the live number of recipes the
  * filters leave. The sheet hands focus back to the Filters button on close (the `Sheet`'s own focus return).
@@ -15,6 +15,7 @@
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { Sheet } from '@commise/ui/sheet';
 import type { FC } from 'react';
 
@@ -43,11 +44,12 @@ export const FilterSheet: FC<FilterSheetProps> = ({
             closeLabel={m.filtersClose}
             size="content"
             footer={
-                <div className="flex flex-col-reverse gap-3 medium:flex-row medium:justify-end">
+                <DialogActions sideBySideFrom={600}>
                     {view.hasActive ? (
                         <Button
                             variant="secondary"
                             icon="x"
+                            size="lg"
                             width="fill"
                             onPress={() => onFilterAction({ kind: 'clearAll' })}
                         >
@@ -57,7 +59,7 @@ export const FilterSheet: FC<FilterSheetProps> = ({
                     <Button icon="check" size="lg" width="fill" onPress={() => onOpenChange(false)}>
                         {showResultsLabel(resultCount, m, locale)}
                     </Button>
-                </div>
+                </DialogActions>
             }
         >
             <FilterGroups

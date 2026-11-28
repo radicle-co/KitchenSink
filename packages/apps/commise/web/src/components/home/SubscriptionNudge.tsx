@@ -19,9 +19,9 @@ import { useState, type JSX } from 'react';
 
 import { homeMessages } from '@commise/features-core/home';
 import { useMessages } from '@commise/i18n/react';
-import { Button, buttonSurfaceClass } from '@commise/ui/button';
+import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { useReturnFocusOnClose } from '@commise/ui/dialog-focus';
-import { Icon } from '@commise/ui/icon';
 import { useRenderedHeight } from '@commise/ui/rendered-height';
 import { surfaceToneClass } from '@commise/ui/surface-tone';
 import { WindowScope } from '@commise/ui/window-scope';
@@ -95,17 +95,14 @@ export function SubscriptionNudge({ open, onDismiss }: SubscriptionNudgeProps): 
                         <Dialog.Title className="text-card-title text-ink">{home.nudge.title}</Dialog.Title>
                         <p className="text-meta text-ink-muted">{home.nudge.body}</p>
                         <div ref={setFoot} className="pb-[calc(2rem+env(safe-area-inset-bottom))]">
-                            <div className="flex justify-end gap-3">
-                                {/* A Radix slot, so it wears the Button surface rather than being one; `clock` is
-                                    mobile's "later" glyph. */}
-                                <Dialog.Close type="button" className={buttonSurfaceClass('secondary')}>
-                                    <Icon name="clock" size={20} />
+                            <DialogActions sideBySideFrom={400}>
+                                <Button variant="secondary" icon="clock" width="fill" onPress={onDismiss}>
                                     {home.nudge.dismiss}
-                                </Dialog.Close>
-                                <Button icon="chevronRight" onPress={onDismiss}>
+                                </Button>
+                                <Button icon="chevronRight" width="fill" onPress={onDismiss}>
                                     {home.nudge.upgrade}
                                 </Button>
-                            </div>
+                            </DialogActions>
                         </div>
                     </WindowScope>
                 </Dialog.Content>

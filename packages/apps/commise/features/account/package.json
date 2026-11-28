@@ -15,7 +15,7 @@
         "build": "tsc -p tsconfig.build.json",
         "test": "vitest run && vitest run --config vitest.native.config.ts",
         "lint": "eslint .",
-        "typecheck": "tsc --noEmit",
+        "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.fit.json",
         "format": "prettier --write .",
         "format:check": "prettier --check ."
     },

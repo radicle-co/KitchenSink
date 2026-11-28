@@ -11,6 +11,8 @@ import { fireEvent } from '@testing-library/dom';
 import { createElement, type ComponentProps, type ComponentType } from 'react';
 import type { KeyboardAvoidingView as KeyboardAvoidingViewType } from 'react-native';
 import { role, roleDark } from '@commise/ui/colors';
+import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
+import { pillOf } from '@commise/ui/testing/button-pill';
 import { rgb, systemScheme } from '@commise/ui/testing/system-color-scheme';
 
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
@@ -327,11 +329,13 @@ describe.each(['light', 'dark'] as const)('AccountEraseDialog (native) — the %
 
         expect(style(field).color).toBe(rgb(colours.ink));
         expect(style(field).borderTopColor).toBe(rgb(colours.lineControl));
-        expect(style(erase).backgroundColor).toBe(rgb(colours.danger));
-        expect(style(within(erase).getByText(e.confirm)).color).toBe(rgb(colours.onAction));
-        expect(style(within(screen.getByRole('button', { name: e.cancel })).getByText(e.cancel)).color).toBe(
-            rgb(colours.inkMuted),
-        );
+        // Rewritten for C2 (TEST-CHANGE, qse): Erase is the design-system Button now, so its fill is on the painted pill.
+        expect(style(pillOf(erase)).backgroundColor).toBe(rgb(colours.danger));
+        expect(resolvedColour(within(erase).getByText(e.confirm), 'color')).toBe(rgb(colours.onAction));
+        // Cancel is the design-system secondary Button now: its label is `ink`, where the hand-built one was `inkMuted`.
+        expect(
+            resolvedColour(within(screen.getByRole('button', { name: e.cancel })).getByText(e.cancel), 'color'),
+        ).toBe(rgb(colours.ink));
     });
 
     it('lists a donatable recipe in ink, and a failed erase in dangerText', () => {
@@ -370,4 +374,26 @@ describe('AccountEraseDialog (native) — recipes that hold a private food (priv
 
         expect(screen.queryByText('These will be deleted')).toBeNull();
     });
+});
+
+describeNativeFooter({
+    name: 'AccountEraseDialog',
+    layout: { sideBySideFrom: 400, shares: 'content' },
+    order: ['Cancel', 'Erase my data'],
+    renderAt: (textScale) => {
+        renderWithTamagui(
+            <AccountEraseDialog
+                open
+                donatableRecipes={[]}
+                selectedRecipeIds={[]}
+                onToggleRecipe={noop}
+                phrase="ERASE MY DATA"
+                onPhraseChange={noop}
+                onConfirm={noop}
+                onCancel={noop}
+            />,
+            'light',
+            textScale,
+        );
+    },
 });

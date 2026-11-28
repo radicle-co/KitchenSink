@@ -27,9 +27,10 @@
  * limit: only a fragment handed straight to a prop, or one its parent element does not read, is a row of its own); a
  * raw `<button>` that wears no class recipe is not an action; and an element that mixes buttons with other content
  * (text, fields) is not a row, so a footer built that way passes. The const, return and `.map` limits hold for
- * `<>` and `Fragment` alike, so an outer fragment that is returned, held in a const or built in `.map` is a row even
- * when it is rendered inside `DialogActions`. A fragment row held by `DialogActions` (directly, or through other
- * fragments, a ternary or `&&`) is the footer itself and is not a row.
+ * `<>` and `Fragment` alike. A fragment row held by `DialogActions` (directly, or through other fragments, a ternary
+ * or `&&`) is the footer itself and is not a row. A fragment of buttons nested inside an outer fragment that is
+ * returned, held in a const or built in `.map` is a row of its own, even when the result is rendered inside
+ * `DialogActions`, because the climb to its holder stops there.
  *
  * @pattern Specification — one predicate over a parsed module, shared by the guard test and its fixture table
  */

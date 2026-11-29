@@ -1,14 +1,19 @@
 ---
 name: speckit-product-forge-tasks
 description: 'Phase 5B: Generate task breakdown from plan.md with cross-validation
-  against product-spec. Ensures every Must Have story and functional requirement has
-  at least one task. Standalone — run after plan, before implement (or after any custom
-  step). Use: "generate tasks", "task breakdown", "/speckit.product-forge.tasks"'
+    against product-spec. Ensures every Must Have story and functional requirement has
+    at least one task. Standalone — run after plan, before implement (or after any custom
+    step). Use: "generate tasks", "task breakdown", "/speckit.product-forge.tasks"'
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: github-spec-kit
-  source: product-forge:commands/tasks.md
+    author: Valentin Yakovlev
+    source: extension:product-forge
+    version: 1.7.0
+user-invocable: true
+disable-model-invocation: false
 ---
+
+# Product Forge Tasks Skill
 
 # Product Forge — Phase 5B: Task Breakdown
 
@@ -36,9 +41,9 @@ do **not** update `.forge-status.yml`, and emit a `DRY-RUN-REPORT.md`.
 1. Read `.forge-status.yml` — `plan` must be `completed`
 2. Verify `plan.md` exists in FEATURE_DIR
 3. If `tasks.md` already exists with unchecked tasks:
-   > ℹ️ `tasks.md` already exists with {N} pending tasks.
-   > Regenerating will overwrite it. Confirm to proceed, or run
-   > `/speckit.product-forge.implement` to continue with existing tasks.
+    > ℹ️ `tasks.md` already exists with {N} pending tasks.
+    > Regenerating will overwrite it. Confirm to proceed, or run
+    > `/speckit.product-forge.implement` to continue with existing tasks.
 
 ---
 
@@ -64,13 +69,13 @@ Functional requirements: {N}
 
 **Delegate to SpecKit `tasks`** with the enriched context note:
 
-> *"Product Forge context: Decompose `plan.md` into granular, implementation-ready tasks.
+> _"Product Forge context: Decompose `plan.md` into granular, implementation-ready tasks.
 > Reference `product-spec/product-spec.md` for acceptance criteria — each task group
 > should satisfy one or more acceptance criteria explicitly.
 > Group tasks by the feature breakdown sections in `product-spec.md` where possible.
 > Tasks should be sized for safe, incremental implementation — avoid tasks that touch
 > too many layers at once.
-> After returning tasks.md, do NOT begin implementation — stop and return control."*
+> After returning tasks.md, do NOT begin implementation — stop and return control."_
 
 ---
 
@@ -78,15 +83,15 @@ Functional requirements: {N}
 
 After SpecKit tasks returns, read `tasks.md` and check:
 
-| Check | Status | Notes |
-|-------|--------|-------|
-| Every Must Have US-NNN has ≥1 implementation task? | ✅/⚠️/❌ | List missing stories |
-| Every FR-NNN has ≥1 corresponding task? | ✅/⚠️/❌ | |
-| Test / validation tasks included per task group? | ✅/⚠️/❌ | |
-| No orphan tasks (tasks without traceable requirement)? | ✅/⚠️/❌ | |
-| Task granularity appropriate? (not too large, not trivial) | ✅/⚠️/❌ | |
-| Dependency order is sensible? (data model before service before controller) | ✅/⚠️/❌ | |
-| No contradictory tasks / impossible ordering assumed? (v1.6, W5-E1) | ✅/⚠️/❌ | List conflicts |
+| Check                                                                       | Status   | Notes                |
+| --------------------------------------------------------------------------- | -------- | -------------------- |
+| Every Must Have US-NNN has ≥1 implementation task?                          | ✅/⚠️/❌ | List missing stories |
+| Every FR-NNN has ≥1 corresponding task?                                     | ✅/⚠️/❌ |                      |
+| Test / validation tasks included per task group?                            | ✅/⚠️/❌ |                      |
+| No orphan tasks (tasks without traceable requirement)?                      | ✅/⚠️/❌ |                      |
+| Task granularity appropriate? (not too large, not trivial)                  | ✅/⚠️/❌ |                      |
+| Dependency order is sensible? (data model before service before controller) | ✅/⚠️/❌ |                      |
+| No contradictory tasks / impossible ordering assumed? (v1.6, W5-E1)         | ✅/⚠️/❌ | List conflicts       |
 
 For the last row, read the task list adversarially and ask the literal question:
 **"Do any tasks conflict or assume an impossible order?"** Flag a pair when: two tasks
@@ -106,20 +111,20 @@ checks. Failures are hard errors — fix and regenerate, do not gate.
 
 1. **Task ID uniqueness.** Collect every `T-NNN` / `TNNN` identifier in
    `tasks.md`. If any ID appears twice or more, abort with:
-   *"Duplicate task ID {id} on lines {n1}, {n2}. Task IDs must be
-   unique — rename and re-run tasks."* This prevents ambiguous
+   _"Duplicate task ID {id} on lines {n1}, {n2}. Task IDs must be
+   unique — rename and re-run tasks."_ This prevents ambiguous
    `task_log[]` entries downstream.
 
 2. **Workspace-prefix validation (monorepo only).** If the project
    config has a `codebase.paths` block, every `Paths:` line with a
    prefix (`<workspace>:<relative-path>`) MUST use a workspace name
    that appears as a key in `codebase.paths`. On mismatch abort with:
-   *"Unknown workspace '{prefix}' on task {id}. Known workspaces:
+   _"Unknown workspace '{prefix}' on task {id}. Known workspaces:
    {list from config}. Fix the Paths: line or add the workspace to
-   .product-forge/config.yml."* Lines without a prefix are accepted
+   .product-forge/config.yml."_ Lines without a prefix are accepted
    in single-root mode and rejected in monorepo mode with
-   *"Missing workspace prefix on task {id} — monorepo mode requires
-   '<workspace>:<path>' format."* Lines written as `Paths: unknown`
+   _"Missing workspace prefix on task {id} — monorepo mode requires
+   '<workspace>:<path>' format."_ Lines written as `Paths: unknown`
    are always accepted (exploratory tasks).
 
 Both checks are deterministic and cheap. Neither requires an LLM pass.
@@ -182,19 +187,19 @@ Estimated implementation surface:
   Files to modify:  {N}
 ```
 
-Ask: *"Task breakdown ready — {N} tasks across {N} groups.
-All {N} Must Have stories covered. Approve and begin implementation?"*
+Ask: _"Task breakdown ready — {N} tasks across {N} groups.
+All {N} Must Have stories covered. Approve and begin implementation?"_
 
 On approval → update `.forge-status.yml`:
 
 ```yaml
 phases:
-  tasks: completed
+    tasks: completed
 tasks:
-  total: {N}
-  groups: {N}
-  story_coverage: "{N}/{N}"
-last_updated: "{ISO timestamp}"
+    total: { N }
+    groups: { N }
+    story_coverage: '{N}/{N}'
+last_updated: '{ISO timestamp}'
 ```
 
 ---
@@ -202,10 +207,11 @@ last_updated: "{ISO timestamp}"
 ## Step 6: Phase Digest (required)
 
 Before handoff, write `{FEATURE_DIR}/tasks/digest.md` using the template at
-[`docs/templates/phase-digest.md`](../docs/templates/phase-digest.md) and record
+[`.specify/extensions/product-forge/docs/templates/phase-digest.md`](../docs/templates/phase-digest.md) and record
 its path on `.forge-status.yml` under `phases.tasks.digest_path`.
 
 The digest must include:
+
 - **Key decisions** — task count, parallelizable groups, dependency shape, any XL-sized tasks flagged.
 - **Artifacts produced** — `tasks.md`.
 - **Open risks** — tasks that need extra review (mega-tasks, high-risk areas, unfamiliar territory).
@@ -258,7 +264,7 @@ the union of workspaces referenced across all tasks, and sets
 `scope.cross_workspace: true` when more than one workspace is touched.
 
 The orchestrator refuses to mark Phase 5B complete until `digest.md` exists.
-See [`docs/runtime.md §8`](../docs/runtime.md#8-phase-digest-requirement-a4).
+See [`.specify/extensions/product-forge/docs/runtime.md §8`](../docs/runtime.md#8-phase-digest-requirement-a4).
 
 ---
 

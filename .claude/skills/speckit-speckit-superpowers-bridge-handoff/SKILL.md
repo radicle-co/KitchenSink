@@ -3,9 +3,14 @@ name: speckit-speckit-superpowers-bridge-handoff
 description: Create or update the Superpowers implementation handoff state
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: github-spec-kit
-  source: speckit-superpowers-bridge:commands/speckit.speckit-superpowers-bridge.handoff.md
+    author: lihan3238
+    source: extension:speckit-superpowers-bridge
+    version: 1.1.0
+user-invocable: true
+disable-model-invocation: false
 ---
+
+# Speckit Superpowers Bridge Handoff Skill
 
 # Superpowers Handoff
 
@@ -16,17 +21,17 @@ Create `.specify/superpowers-handoff.json` so Spec Kit artifacts explicitly hand
 1. Resolve the active feature directory from `.specify/feature.json`.
 2. Verify the feature has `spec.md`, `plan.md`, and `tasks.md`.
 3. Write `.specify/superpowers-handoff.json` with:
-   - `feature_directory`
-   - `source_of_truth`
-   - `supersedes: ["speckit.implement"]`
-   - `executor: "superpowers"`
-   - Superpowers capabilities for implementation discipline
-   - `status`
-   - `artifact_owner`
-   - `review_only_agents`
+    - `feature_directory`
+    - `source_of_truth`
+    - `supersedes: ["speckit.implement"]`
+    - `executor: "superpowers"`
+    - Superpowers capabilities for implementation discipline
+    - `status`
+    - `artifact_owner`
+    - `review_only_agents`
 4. Tell the implementation agent to invoke the bridge:
-   - Codex: `$speckit-superpowers-bridge`
-   - Claude Code: `/speckit-superpowers-bridge`
+    - Codex: `$speckit-superpowers-bridge`
+    - Claude Code: `/speckit-superpowers-bridge`
 
 ## Execution
 

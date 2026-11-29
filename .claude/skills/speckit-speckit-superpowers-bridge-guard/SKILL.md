@@ -1,18 +1,23 @@
 ---
 name: speckit-speckit-superpowers-bridge-guard
 description: Guard Spec Kit and Superpowers commands from crossing bridge ownership
-  boundaries
+    boundaries
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: github-spec-kit
-  source: speckit-superpowers-bridge:commands/speckit.speckit-superpowers-bridge.guard.md
+    author: lihan3238
+    source: extension:speckit-superpowers-bridge
+    version: 1.1.0
+user-invocable: true
+disable-model-invocation: false
 ---
+
+# Speckit Superpowers Bridge Guard Skill
 
 # Superpowers Bridge Guard
 
 Block commands that would overlap Spec Kit / Superpowers responsibilities. The guard reads `.specify/superpowers-handoff.json` and (when needed) the active feature directory, then evaluates a small fixed rule set.
 
-## Rules (hardcoded; see `.specify/scripts/powershell/guard-command.ps1` and `.specify/scripts/bash/guard-command.sh`)
+## Rules (hardcoded; see `.specify/extensions/speckit-superpowers-bridge/scripts/powershell/guard-command.ps1` and `.specify/extensions/speckit-superpowers-bridge/scripts/bash/guard-command.sh`)
 
 The guard evaluates these 5 rules in order; the first match wins:
 

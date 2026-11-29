@@ -3,8 +3,11 @@ name: speckit-superpowers-bridge
 description: Execute Spec Kit tasks.md through the Superpowers bridge
 compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
-  author: github-spec-kit
-  source: speckit-superpowers-bridge:commands/speckit.speckit-superpowers-bridge.execute.md
+    author: lihan3238
+    source: speckit-superpowers-bridge:commands/speckit.speckit-superpowers-bridge.execute.md
+    version: 1.1.0
+user-invocable: true
+disable-model-invocation: false
 ---
 
 # Bridge Execute

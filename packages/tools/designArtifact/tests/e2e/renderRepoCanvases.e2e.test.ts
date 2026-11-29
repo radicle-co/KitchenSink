@@ -124,7 +124,6 @@ describe('repo canvases', () => {
                 <div id="about" role="dialog" hidden><p>Based on  a recipe
                     shared under a licence.</p></div>
             </div>`;
-        const dialogLines = ['Based on a recipe shared under a licence.'];
 
         const creditOf = async (html: string): Promise<readonly string[]> => {
             const context = await browser.newContext();
@@ -133,13 +132,15 @@ describe('repo canvases', () => {
                 const page = await context.newPage();
                 await page.setContent(html);
 
-                return (await measureBoardLayout(page, dialogLines)).credit;
+                const { lines } = await readAboutDialogs(page);
+
+                return (await measureBoardLayout(page, lines)).credit;
             } finally {
                 await context.close();
             }
         };
 
-        it('finds a details line outside its dialog even when its whitespace differs from the dialog copy', async () => {
+        it('finds a details line outside its dialog when its whitespace differs from the dialog copy', async () => {
             const credit = await creditOf(board('<p>Based on   a recipe\n shared under a licence.</p>'));
 
             expect(credit).toContain('an About dialog line outside a dialog: Based on a recipe shared under a licence');

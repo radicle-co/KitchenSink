@@ -15,7 +15,10 @@ vi.mock('./serviceSources.js', async () => {
     const { execFileSync: run } = await import('node:child_process');
 
     repo.dir = make(join(tmp(), 'ratchetHistory-'));
-    run('git', ['init', '-q'], { cwd: repo.dir });
+    run('git', ['init', '-q'], {
+        cwd: repo.dir,
+        env: { ...process.env, GIT_DIR: undefined, GIT_WORK_TREE: undefined },
+    });
 
     return { repoRoot: repo.dir };
 });

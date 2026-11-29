@@ -12,12 +12,14 @@
  *   deleted branch does not break the rule. A shallow clone, or one without `origin/main`, throws with the command to
  *   fetch, never a silent pass.
  * - One rise is allowed: a RECOUNT. When the current detector finds the higher count in the file as it stood at the
- *   version that holds the lowest count, the detector learned a shape, and no styling was added. That is how a detector
- *   change re-records the code it now sees, with no override to write, review or expire. A recount is bounded three ways,
- *   because CI checks a PR's head and never its intermediate commits, so a version's own source proves nothing: the path
- *   must be LISTED by every version at the lowest count, the count must not exceed what the detector finds in the file on
- *   `origin/main` (a file absent there counts 0), and a path an admission rule does not admit is read from the whole
- *   history. All of it assumes main takes no merge with the repoGuards suite red.
+ *   version that holds the lowest count, the detector learned a shape, and no styling was added. That is how a
+ *   detector change re-records the code it now sees, with no override to write, review or expire. A recount is
+ *   bounded three ways, because CI checks a PR's head and never its intermediate commits, so a version's own source
+ *   proves nothing: the path must be LISTED by every version at the lowest count, the count must not exceed what the
+ *   detector finds in the file on `origin/main` (a file absent there counts 0), and a path an admission rule does not
+ *   admit is read from the whole history. A path the rule DOES admit is gated by the rule's register (ADR-0080
+ *   section 5), not by the cap: a new admitted path enters at any count. All of it assumes main takes no merge with
+ *   the repoGuards suite red.
  */
 import { execFileSync } from 'node:child_process';
 
@@ -174,7 +176,7 @@ export type AdmitNewPath = (file: string) => boolean;
  * out, not the history. Every other path, on any map, is read from the whole history, so a path first listed at HEAD
  * still meets the zero of the versions before it. Pure.
  */
-function sinceFirstRecorded<T>(
+function historyReadFor<T>(
     history: readonly BaselineVersion<T>[],
     pick: (baseline: T) => FileCounts,
     admit: AdmitNewPath | undefined,
@@ -205,13 +207,14 @@ export function raisedAgainst<T>(
         const tracked = Object.keys(committed).filter(
             (file) => admit === undefined || history.some(({ baseline }) => file in pick(baseline)) || !admit(file),
         );
-        const lowest = lowestCounts(sinceFirstRecorded(history, pick, admit), pick, tracked);
+        const lowest = lowestCounts(historyReadFor(history, pick, admit), pick, tracked);
         const recorded = Object.fromEntries([...lowest].map(([file, { count }]) => [file, count]));
 
         return risesOf(Object.fromEntries(tracked.map((file) => [file, committed[file] ?? 0])), recorded).flatMap(
             ([file, count, before]) => {
                 const { revision, unlisted } = lowest.get(file) ?? NO_BASELINE;
-                const head = `${file}: ${count} > ${before} (lowest at ${revision}`;
+                const stem = (at: string): string => `${file}: ${count} > ${before} (lowest at ${at}`;
+                const head = stem(revision);
 
                 if (recount === undefined) {
                     return [`${head})`];
@@ -223,10 +226,10 @@ export function raisedAgainst<T>(
                     return [`${head}, where the file did not exist)`];
                 }
 
+                // In a tie, (a) reads the newest tied version's source: if only that version lacks the file, the
+                // refusal reads "did not exist" in one history order and "does not list it" in the other.
                 if (unlisted !== undefined) {
-                    return [
-                        `${file}: ${count} > ${before} (lowest at ${unlisted}, where the baseline does not list it: fix the code)`,
-                    ];
+                    return [`${stem(unlisted)}, where the baseline does not list it: fix the code)`];
                 }
 
                 const then = recount(file, source);

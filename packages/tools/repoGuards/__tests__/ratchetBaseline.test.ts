@@ -265,6 +265,40 @@ describe('raisedAgainst: a recount re-records only code on main, in a listed pat
         ).toEqual(['q.tsx: 3 > 0 (lowest at v1, where the baseline does not list it: fix the code)']);
     });
 
+    // Only the newest tied version lacks the file. Both orders refuse; the line depends on which version is newest.
+    it.each([
+        ['file absent from the newest tied version', ['r3', 'r2'] as const, 'r3, where the file did not exist)'],
+        [
+            'file absent from the older tied version',
+            ['r2', 'r3'] as const,
+            'r3, where the baseline does not list it: fix the code)',
+        ],
+    ])('refuses a tie in both orders (%s)', (_name, order, tail) => {
+        const byRevision = { r3: version('r3', {}), r2: version('r2', { 't.tsx': 0 }) };
+        const held = { 'r2:t.tsx': code, 'origin/main:t.tsx': code };
+
+        expect(
+            refused(
+                order.map((revision) => byRevision[revision]),
+                { 't.tsx': 3 },
+                held,
+            ),
+        ).toEqual([`t.tsx: 3 > 0 (lowest at ${tail}`]);
+    });
+
+    it('applies the main cap to a rise on an admitted path that is listed', () => {
+        const versions = [version('r2', { 'y.tsx': 2 })];
+        const held: Readonly<Record<string, string>> = { 'r2:y.tsx': code, 'origin/main:y.tsx': 'use\nuse' };
+
+        expect(
+            raisedAgainst(
+                versions,
+                [[{ 'y.tsx': 3 }, (baseline) => baseline.files, recount, () => true]],
+                (revision, file) => held[`${revision}:${file}`],
+            ),
+        ).toEqual(['y.tsx: 3 > 2 (lowest at r2; origin/main holds 2: fix the code)']);
+    });
+
     it('still recounts a path the lowest version lists at 0, when main holds the code', () => {
         expect(
             refused([version('r2', { 'z.tsx': 0 })], { 'z.tsx': 3 }, { 'r2:z.tsx': code, 'origin/main:z.tsx': code }),

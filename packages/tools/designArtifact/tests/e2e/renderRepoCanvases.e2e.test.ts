@@ -40,6 +40,13 @@ const SIGNED_OUT_BOARDS: ReadonlySet<string> = new Set([
     'RecipePublicVersionReportSignInWeb390.dc.html',
 ]);
 
+// The States boards stack signed-out excerpts of the page (a caption over each panel), so none draws Add to plan.
+const SIGNED_OUT_EXCERPTS: ReadonlySet<string> = new Set([
+    'RecipePublicVersionStatesIphone390.dc.html',
+    'RecipePublicVersionStatesWeb1280.dc.html',
+    'RecipePublicVersionStatesWeb390.dc.html',
+]);
+
 const origin = inject('repoCanvasOrigin');
 
 let browser: Browser;
@@ -126,10 +133,17 @@ describe('repo canvases', () => {
                         expect.soft(layout.inset, 'top bar not at the status bar').toEqual([]);
 
                         if (SIGNED_OUT_BOARDS.has(file)) {
-                            expect.soft(layout.startCook, 'signed out: Start cooking').toBe(true);
+                            expect.soft(layout.startCooks, 'signed out: Start cooking').toBeGreaterThan(0);
                             expect.soft(layout.addToPlan, 'signed out: no Add to plan').toBe(0);
+                        } else if (SIGNED_OUT_EXCERPTS.has(file)) {
+                            expect.soft(layout.addToPlan, 'signed-out excerpts: no Add to plan').toBe(0);
                         } else if (layout.hasActions) {
-                            expect.soft(layout.addToPlan, 'one Add to plan in the action area').toBe(1);
+                            expect
+                                .soft(layout.startCooks, 'an action area starts with Start cooking')
+                                .toBeGreaterThan(0);
+                            expect
+                                .soft(layout.addToPlan, 'one Add to plan for each Start cooking')
+                                .toBe(layout.startCooks);
                         }
                     }
                 } finally {

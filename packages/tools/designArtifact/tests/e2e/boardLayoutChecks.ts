@@ -9,8 +9,8 @@
  * - `gaps`: an element whose inline zero gap overrides a class gap (the iPad columns that touch).
  * - `inset`: a device-frame top bar whose content does not start at the status bar (the doubled inset), or a device
  *   frame with no status bar, so the check cannot pass by finding nothing.
- * - `addToPlan`, `startCook`, `hasActions`: whether the board draws an action area, Start cooking, and how many
- *   "Add to plan" controls sit inside the board's box.
+ * - `addToPlan`, `startCooks`, `hasActions`: how many "Add to plan" and Start cooking controls sit inside the
+ *   board's box, and whether it draws an action area at all.
  *
  * The function is serialised into the page by Playwright, so it reads nothing from this module's scope.
  */
@@ -23,7 +23,7 @@ export interface BoardLayout {
     readonly gaps: readonly string[];
     readonly inset: readonly string[];
     readonly addToPlan: number;
-    readonly startCook: boolean;
+    readonly startCooks: number;
     readonly hasActions: boolean;
 }
 
@@ -185,7 +185,7 @@ export function measureBoardLayout(): BoardLayout {
         gaps,
         inset,
         addToPlan,
-        startCook: controls.some((c) => nameOf(c) === 'Start cooking'),
+        startCooks: [...document.querySelectorAll('.rd .startCook')].filter(visible).length,
         hasActions: document.querySelector('.rd .startCook, .rd .quietActs, .rd .quietRow, .rd .btnPair') !== null,
     };
 }

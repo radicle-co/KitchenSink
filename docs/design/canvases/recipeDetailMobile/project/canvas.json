@@ -189,7 +189,7 @@
       "x": 11750,
       "y": 260,
       "w": 390,
-      "h": 1323,
+      "h": 1491,
       "title": "Recipe detail, servings changed (mobile, iPhone 390)"
     },
     "RecipeDetailIngredientNoticesIphone390.dc.html": {
@@ -483,7 +483,7 @@
       "x": 11600,
       "y": 4624,
       "w": 384,
-      "h": 1314,
+      "h": 1482,
       "title": "Recipe detail, servings changed (mobile, Android 384)"
     },
     "RecipeDetailIngredientNoticesAndroid384.dc.html": {
@@ -1218,7 +1218,7 @@
       "x": 2304,
       "y": 60842,
       "w": 320,
-      "h": 747,
+      "h": 847,
       "title": "Recipe detail, the action area at 320 px (mobile, iPhone SE 320)"
     }
   },

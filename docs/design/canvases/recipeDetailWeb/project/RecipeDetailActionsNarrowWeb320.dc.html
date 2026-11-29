@@ -132,13 +132,14 @@
 .rd .quietRow a .ic { width: 16px; height: 16px; color: var(--action-text); }
 .rd .quietRow .sunSwitch { margin-left: auto; width: 44px; justify-content: center; }
 .rd .quietRow .sunSwitch .ic { width: 20px; height: 20px; }
-.rd .big .startCook,.rd .big .planPill,.rd .big .quietRow a { height: auto; min-height: 52px; font-size: 28px; line-height: 36px; }
-.rd .big .quietRow .sunSwitch .ic { width: 28px; height: 28px; }
-.rd .big .planPill .ic,.rd .big .quietRow a .ic { width: 24px; height: 24px; }
+.rd .largeText .rTitle { font-size: 56px; line-height: 64px; }
+.rd .largeText .startCook,.rd .largeText .planPill,.rd .largeText .quietRow a { height: auto; min-height: 52px; font-size: 32px; line-height: 40px; }
+.rd .largeText .quietRow { gap: 12px; }
+.rd .largeText .planPill .ic,.rd .largeText .quietRow a .ic { width: 32px; height: 32px; }
+.rd .largeText .quietRow .sunSwitch { width: 48px; }
+.rd .largeText .quietRow .sunSwitch .ic { width: 40px; height: 40px; }
 </style><style>
 .rd .sCap { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-muted); margin: 0 0 8px; }
-.rd .sPanel { background: var(--paper); border-radius: var(--radius-lg); box-shadow: inset 0 0 0 1px var(--line-divider); padding: 20px; }
-.rd .sPanel .rTitle { margin: 0; }
 .rd .sStack { display: flex; flex-direction: column; gap: 24px; padding: 24px 16px; }
 </style></helmet
             >
@@ -246,9 +247,9 @@
                     </symbol>
                 <symbol id="calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" /><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5" /></symbol><symbol id="eyeOff" viewBox="0 0 24 24"><path d="M3 12s3.3-6 9-6 9 6 9 6-3.3 6-9 6-9-6-9-6z" /><circle cx="12" cy="12" r="2.5" /><path d="M4 4l16 16" /></symbol><symbol id="flag" viewBox="0 0 24 24"><path d="M6 20.5V4.5M6 5h10.5l-2 3.5 2 3.5H6" /></symbol><symbol id="circleHelp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.9.8c0 1.7-2.5 2.4-2.5 2.4M12 16.6h.01" /></symbol></defs>
             </svg>
-            <div data-you-tab="1" class="rd" data-board="RecipeDetailActionsNarrowWeb320" style="width: 320px; height: 708px"><div class="sStack"><div><p class="sCap">320 px, default text</p><div class="sPanel"><h1 class="rTitle dish titleGap">Lemon and thyme roast chicken</h1><a class="btn primary startCook solo" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic sm"><use href="#calendar"></use></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic sm"><use href="#pencil"></use></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic"><use href="#sun"></use></svg></a></div></div></div><div><p class="sCap">320 px, the largest text (28 px, the owner’s cap)</p><div class="sPanel big"><h1 class="rTitle dish titleGap">Lemon and thyme roast chicken</h1><a class="btn primary startCook solo" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic sm"><use href="#calendar"></use></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic sm"><use href="#pencil"></use></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic"><use href="#sun"></use></svg></a></div></div></div></div></div></x-dc
+            <div data-you-tab="1" class="rd" data-board="RecipeDetailActionsNarrowWeb320" style="width: 320px; height: 808px"><div class="sStack"><div><p class="sCap">320 px, default text</p><div class=""><h1 class="rTitle dish titleGap">Lemon and thyme roast chicken</h1><a class="btn primary startCook solo" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic sm"><use href="#calendar"></use></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic sm"><use href="#pencil"></use></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic"><use href="#sun"></use></svg></a></div></div></div><div><p class="sCap">320 px, text at 200 %</p><div class=" largeText"><h1 class="rTitle dish titleGap">Lemon and thyme roast chicken</h1><a class="btn primary startCook solo" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic sm"><use href="#calendar"></use></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic sm"><use href="#pencil"></use></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic"><use href="#sun"></use></svg></a></div></div></div></div></div></x-dc
         >
-        <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":320,"height":708}}'>
+        <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":320,"height":808}}'>
             class Component extends DCLogic { renderVals(){ return {}; } }
         </script>
     </body>

@@ -168,7 +168,7 @@
       "x": 29920,
       "y": 260,
       "w": 1280,
-      "h": 848,
+      "h": 1016,
       "title": "Recipe detail, servings changed (web, 1280)"
     },
     "RecipeDetailIngredientNoticesWeb1280.dc.html": {
@@ -490,7 +490,7 @@
       "x": 11280,
       "y": 9096,
       "w": 390,
-      "h": 1288,
+      "h": 1454,
       "title": "Recipe detail, servings changed (web, 390)"
     },
     "RecipeDetailIngredientNoticesWeb390.dc.html": {
@@ -609,7 +609,7 @@
       "x": 0,
       "y": 12980,
       "w": 2800,
-      "h": 3904,
+      "h": 3884,
       "title": "Recipe detail, S3b exit-from-cooking-mode snackbar (web)"
     },
     "RecipeDetailDockS4bWeb.dc.html": {
@@ -882,7 +882,7 @@
       "x": 3190,
       "y": 54901,
       "w": 320,
-      "h": 708,
+      "h": 808,
       "title": "Recipe detail, the action area at 320 px (web, 320)"
     }
   },

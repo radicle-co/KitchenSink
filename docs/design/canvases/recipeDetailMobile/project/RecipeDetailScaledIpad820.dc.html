@@ -31,6 +31,11 @@ body { margin: 0; }
 .rd .annot { padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line-control); color: var(--ink-muted); font-size: 14px; line-height: 20px; }
 .rd .annot p + p { margin-top: 4px; }
 .rd .rTitle { font-size: 28px; line-height: 32px; margin-top: 4px; }
+.rd .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 999px; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.rd .btn.primary { background: var(--action); color: var(--on-action); }
+.rd .btn.secondary { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line-divider),
+                            var(--shadow-sm); }
+.rd .btn.sm { height: 36px; padding: 0 14px; }
 .rd .chipBtn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; background: var(--surface-muted); font-size: 14px; font-weight: 500; }
 .rd .chipBtn .ic { width: 14px; height: 14px; stroke-width: 1.9; }
 .rd .facts { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
@@ -78,7 +83,26 @@ body { margin: 0; }
 .rd .notice { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius-md); background: var(--surface-muted); }
 .rd .notice .tx { flex: 1; font-size: 16px; line-height: 24px; }
 .rd .notice.warm { background: var(--attention-tint); align-items: flex-start; }
+.rd .notice .btn { flex: none; }
+
+                    .rd .btn { border-radius: 999px; font-size: 16px; font-weight: 600; }
+.rd .btn.sm { border-radius: 999px; }
+.rd .btn.secondary { background: var(--paper); box-shadow: inset 0 0 0 1px var(--line-control); border-radius: 999px; font-size: 16px; font-weight: 600; }
+.rd .startCook.solo { height: 52px; border-radius: 26px; }
 .rd .chipBtn { min-height: 32px; height: auto; padding: 0 12px; border-radius: 16px; background: var(--surface-muted); box-shadow: none; border: 0; font-size: 14px; font-weight: 500; color: var(--ink); }
+
+                    .rd .startCook { margin-top: 16px; width: 100%; height: 48px; }
+
+                    .rd .startCook.solo { margin-top: 16px; width: 100%; height: 48px; }
+.rd .startCook.solo { margin-top: 16px; width: 100%; height: 52px; border-radius: 26px; }
+
+.rd .planPill { margin-top: 8px; width: 100%; }
+.rd .planPill .ic { color: var(--action-text); }
+.rd .quietRow { margin-top: 4px; display: flex; align-items: center; gap: 18px; }
+.rd .quietRow a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 16px; font-weight: 600; color: var(--ink); }
+.rd .quietRow a .ic { width: 16px; height: 16px; color: var(--action-text); }
+.rd .quietRow .sunSwitch { margin-left: auto; width: 44px; justify-content: center; }
+.rd .quietRow .sunSwitch .ic { width: 20px; height: 20px; }
 </style></helmet>
             <svg width="0" height="0" style="position: absolute" aria-hidden="true">
                 <defs>
@@ -211,7 +235,7 @@ body { margin: 0; }
                                 </p>
 <p class="v">Medium</p>
 </div>
-</div>
+</div><a class="btn primary startCook solo" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic sm"><use href="#calendar"></use></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic sm"><use href="#pencil"></use></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic"><use href="#sun"></use></svg></a></div>
 </div>
 <div class="bodyCols c300" style="display: flex; flex-direction: row"><div class="pinCol" style="flex: none; width: 300px"><div class="card ingCard">
 <div class="ingHeadRow">

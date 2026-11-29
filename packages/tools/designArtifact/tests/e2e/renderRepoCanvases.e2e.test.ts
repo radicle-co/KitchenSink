@@ -20,7 +20,7 @@ import { z } from 'zod';
 
 import { measureBoardLayout } from './boardLayoutChecks.js';
 import { openRecordedPage } from './pageProblems.js';
-import { CANVASES_ABS_DIR, selectedRepoCanvases } from './selectedRepoCanvases.js';
+import { CANVASES_ABS_DIR, REPO_ROOT, selectedRepoCanvases } from './selectedRepoCanvases.js';
 
 const THEMES = ['light', 'dark'] as const;
 
@@ -29,23 +29,30 @@ const canvasJsonSchema = z.object({ boards: z.record(z.string(), z.object({ w: z
 const selected = selectedRepoCanvases(process.env['CANVASES']);
 
 // The canvases redrawn to the layout checks (recipeDetailCanvasFixes D14a). A canvas joins this list in the PR that
-// redraws it, so a check never runs on boards nobody has fixed yet.
+// redraws it, so a check never runs on boards nobody has fixed yet. These checks are the lasting contract of the
+// redrawn boards: the record script that drew them runs once, and every later edit must still pass them.
 const LAYOUT_CHECKED_CANVASES: ReadonlySet<string> = new Set(['recipeDetailMobile', 'recipeDetailWeb']);
 
-// Signed out (DD35), a reader can cook but cannot plan, so these boards draw Start cooking and no Add to plan (RD3).
-const SIGNED_OUT_BOARDS: ReadonlySet<string> = new Set([
-    'RecipePublicVersionReportSignInIphone390.dc.html',
-    'RecipePublicVersionReportSignInAndroid384.dc.html',
-    'RecipePublicVersionReportSignInWeb1280.dc.html',
-    'RecipePublicVersionReportSignInWeb390.dc.html',
-]);
+// The one list of the layout checks' exceptions, shared with the record script that drew the boards. Each board name
+// in a record (`noActionArea`, `noDeviceFrame`) carries the reason it is an exception.
+const BOARD_SETS_FILE = join(REPO_ROOT, 'docs/design/canvasScripts/draw20261129RecipeDetailCanvasFixesBoardSets.json');
+const boardSetsSchema = z.object({
+    // Signed out (DD35), a reader can cook but cannot plan: Start cooking and no Add to plan (RD3).
+    signedOut: z.array(z.string()),
+    // Signed-out excerpts of the page, a caption over each panel: no Add to plan.
+    signedOutExcerpts: z.array(z.string()),
+    noActionArea: z.record(z.string(), z.string().min(1)),
+    noDeviceFrame: z.record(z.string(), z.string().min(1)),
+    // Boards that draw the compact top bar, so the inset check has something to measure.
+    topBar: z.array(z.string()),
+});
+const boardSets = boardSetsSchema.parse(JSON.parse(readFileSync(BOARD_SETS_FILE, 'utf8')));
+const SIGNED_OUT_BOARDS: ReadonlySet<string> = new Set(boardSets.signedOut);
+const SIGNED_OUT_EXCERPTS: ReadonlySet<string> = new Set(boardSets.signedOutExcerpts);
+const TOP_BAR_BOARDS: ReadonlySet<string> = new Set(boardSets.topBar);
 
-// The States boards stack signed-out excerpts of the page (a caption over each panel), so none draws Add to plan.
-const SIGNED_OUT_EXCERPTS: ReadonlySet<string> = new Set([
-    'RecipePublicVersionStatesIphone390.dc.html',
-    'RecipePublicVersionStatesWeb1280.dc.html',
-    'RecipePublicVersionStatesWeb390.dc.html',
-]);
+// The mobile canvas draws every screen inside a device frame.
+const DEVICE_FRAME_CANVAS = 'recipeDetailMobile';
 
 const origin = inject('repoCanvasOrigin');
 
@@ -60,6 +67,27 @@ afterAll(async () => {
 });
 
 describe('repo canvases', () => {
+    it('names only boards that exist in a layout-checked canvas', () => {
+        const existing = new Set(
+            [...LAYOUT_CHECKED_CANVASES].flatMap((folder) =>
+                Object.keys(
+                    canvasJsonSchema.parse(
+                        JSON.parse(readFileSync(join(CANVASES_ABS_DIR, folder, 'project', 'canvas.json'), 'utf8')),
+                    ).boards,
+                ).map((file) => file.replace(/\.dc\.html$/, '')),
+            ),
+        );
+        const named = [
+            ...boardSets.signedOut,
+            ...boardSets.signedOutExcerpts,
+            ...Object.keys(boardSets.noActionArea),
+            ...Object.keys(boardSets.noDeviceFrame),
+            ...boardSets.topBar,
+        ];
+
+        expect(named.filter((name) => !existing.has(name))).toEqual([]);
+    });
+
     // With nothing selected the suite would hold no test at all, which reads as a failure of the runner. A skip says
     // so by name. Selection itself is covered by selectCanvases.test.ts.
     if (selected.length === 0) {
@@ -132,10 +160,30 @@ describe('repo canvases', () => {
                         expect.soft(layout.gaps, 'an inline zero gap over a class gap').toEqual([]);
                         expect.soft(layout.inset, 'top bar not at the status bar').toEqual([]);
 
-                        if (SIGNED_OUT_BOARDS.has(file)) {
+                        const name = file.replace(/\.dc\.html$/, '');
+                        const reason = boardSets.noActionArea[name];
+
+                        // Both ways, so an exception that is no longer true fails as well as a board that lost its row.
+                        expect
+                            .soft(layout.hasActions, reason ?? 'every screen draws the action area (RD2)')
+                            .toBe(reason === undefined);
+
+                        if (canvas.id === DEVICE_FRAME_CANVAS) {
+                            expect
+                                .soft(layout.device, boardSets.noDeviceFrame[name] ?? 'a device frame')
+                                .toBe(boardSets.noDeviceFrame[name] === undefined);
+                        }
+
+                        if (TOP_BAR_BOARDS.has(name)) {
+                            expect
+                                .soft(layout.topBars, 'the compact top bar the inset check measures')
+                                .toBeGreaterThan(0);
+                        }
+
+                        if (SIGNED_OUT_BOARDS.has(name)) {
                             expect.soft(layout.startCooks, 'signed out: Start cooking').toBeGreaterThan(0);
                             expect.soft(layout.addToPlan, 'signed out: no Add to plan').toBe(0);
-                        } else if (SIGNED_OUT_EXCERPTS.has(file)) {
+                        } else if (SIGNED_OUT_EXCERPTS.has(name)) {
                             expect.soft(layout.addToPlan, 'signed-out excerpts: no Add to plan').toBe(0);
                         } else if (layout.hasActions) {
                             expect

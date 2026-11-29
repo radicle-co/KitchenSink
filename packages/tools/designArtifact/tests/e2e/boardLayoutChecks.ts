@@ -11,6 +11,12 @@
  *   frame with no status bar, so the check cannot pass by finding nothing.
  * - `addToPlan`, `startCooks`, `hasActions`: how many "Add to plan" and Start cooking controls sit inside the
  *   board's box, and whether it draws an action area at all.
+ * - `device`, `topBars`: whether the board draws a device frame, and how many `.rd .topBar` it draws, so a board that
+ *   loses either cannot pass the `inset` check by finding nothing.
+ *
+ * `overlap` compares controls only within one positioned layer, so it does not see two controls in different
+ * absolute, fixed or sticky layers that cover each other. `labels` reads every text node inside a control as one
+ * label, so a control with two text children is judged on their lines together.
  *
  * The function is serialised into the page by Playwright, so it reads nothing from this module's scope.
  */
@@ -25,6 +31,8 @@ export interface BoardLayout {
     readonly addToPlan: number;
     readonly startCooks: number;
     readonly hasActions: boolean;
+    readonly device: boolean;
+    readonly topBars: number;
 }
 
 /**
@@ -187,5 +195,7 @@ export function measureBoardLayout(): BoardLayout {
         addToPlan,
         startCooks: [...document.querySelectorAll('.rd .startCook')].filter(visible).length,
         hasActions: document.querySelector('.rd .startCook, .rd .quietActs, .rd .quietRow, .rd .btnPair') !== null,
+        device: device !== null,
+        topBars: document.querySelectorAll('.rd .topBar').length,
     };
 }

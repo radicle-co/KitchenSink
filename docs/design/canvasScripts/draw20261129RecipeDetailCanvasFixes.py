@@ -1,4 +1,4 @@
-# ruff: noqa: RUF001, RUF002, E501  # Copy keeps the boards' typographic quotes; CSS rules, HTML and copy strings stay whole lines so each reads as written.
+# ruff: noqa: E501  # Copy keeps the boards' typographic quotes; CSS rules, HTML and copy strings stay whole lines so each reads as written.
 """Redraw the recipe-detail boards to the owner's canvas comments of 2026-11-28 and 2026-11-29 (D14a).
 
 recipeDetailMobile (iPhone 390, Android 384, iPad 820) and recipeDetailWeb (web 1280, 390). Decisions RD1 to RD8 in the
@@ -10,7 +10,7 @@ squad's recipeDetailCanvasFixes-designer.md; the checks are packages/tools/desig
   gain Start cooking and the pill too. Signed out (the ReportSignIn boards and the States panels), the row is the sun
   switch only. On iPad 820 the pill moves to the end of the right column, under Nutrition.
 - Credit (RD7, RD7a, RD7b, RD7c): a public version shows only "Written by Commise" and a question-mark button named
-  "About this recipe’s source". Report a problem and See my copy stay visible. The AI note, the source and the licence
+  "About this recipe". Report a problem and See my copy stay visible. The AI note, the source and the licence
   move into the details, AI note first. New boards draw the details open: the house bottom sheet on iPhone, Android,
   iPad and web 390 (light; iPhone also dark), and the anchored popover on web 1280 (on hover, and on keyboard focus
   with the ring). The States boards draw each state's details in a box under its credit line. The private-import
@@ -18,9 +18,10 @@ squad's recipeDetailCanvasFixes-designer.md; the checks are packages/tools/desig
 - RD1: the scrolled phone bar is one row (back, title, Start cooking, More), and inside a device frame the top bar
   starts at the status bar (padding 0, height 56) instead of padding a second status bar.
 - RD1b: the converter's inline `gap: 0px` on `bodyCols` and `topCols` goes, so the class gap separates the columns.
-- RD4: the S3b snackbar keeps 12 px above it, so page text never runs into it (owner: "we need some bottom padding").
+- RD4: the S3b snackbar keeps 12 px of page above it (owner: "we need some bottom padding"); at the largest text the
+  page still scrolls under it.
 - KTD-7: RecipeDetailActionsNarrow (web 320, iPhone SE 320) draws the action area at the default text size and at the
-  largest (28 px, the owner's cap).
+  largest (2x: 200 % on web, the largest system text on the phone).
 
 Heights (board -> px) come from draw20261129RecipeDetailCanvasFixesHeights.json, measured by a render of the drawn
 boards; a changed board with no entry keeps its height, a new board with no entry stops the run.
@@ -39,7 +40,9 @@ ROOT = Path("docs/design/canvases")
 WEB, MOB = "recipeDetailWeb", "recipeDetailMobile"
 HEIGHTS = Path(__file__).with_name("draw20261129RecipeDetailCanvasFixesHeights.json")
 
-SIGNED_OUT = {f"RecipePublicVersionReportSignIn{s}" for s in ("Iphone390", "Android384", "Web1280", "Web390")}
+# One list of the boards the layout checks treat as exceptions, shared with renderRepoCanvases.e2e.test.ts.
+BOARD_SETS = json.loads(Path(__file__).with_name("draw20261129RecipeDetailCanvasFixesBoardSets.json").read_text())
+SIGNED_OUT = set(BOARD_SETS["signedOut"])
 
 CALENDAR = '<symbol id="calendar" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" /><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5" /></symbol>'
 CIRCLE_HELP = '<symbol id="circleHelp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.9.8c0 1.7-2.5 2.4-2.5 2.4M12 16.6h.01" /></symbol>'
@@ -65,16 +68,19 @@ D14_CSS = """
 .nv-device .rd .topBar { padding-top: 0; height: 56px; }
 .nv-device .rd .vscrim { top: 56px; }
 .nv-ios .rd > .sStack { padding-top: 63px; }
-.rd .big .startCook, .rd .big .planPill, .rd .big .quietRow a { height: auto; min-height: 52px; font-size: 28px; line-height: 36px; }
-.rd .big .quietRow .sunSwitch .ic { width: 28px; height: 28px; }
-.rd .big .planPill .ic, .rd .big .quietRow a .ic { width: 24px; height: 24px; }
+.rd .largeText .rTitle { font-size: 56px; line-height: 64px; }
+.rd .largeText .startCook, .rd .largeText .planPill, .rd .largeText .quietRow a { height: auto; min-height: 52px; font-size: 32px; line-height: 40px; }
+.rd .largeText .quietRow { gap: 12px; }
+.rd .largeText .planPill .ic, .rd .largeText .quietRow a .ic { width: 32px; height: 32px; }
+.rd .largeText .quietRow .sunSwitch { width: 48px; }
+.rd .largeText .quietRow .sunSwitch .ic { width: 40px; height: 40px; }
 """
 
 GLYPH = {"Edit recipe": "pencil", "Save a copy": "copy"}
 START = '<a class="btn primary startCook solo" href="#">Start cooking</a>'
 PLAN = '<a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic sm"><use href="#calendar"></use></svg>Add to plan</a>'
 SUN = '<a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic"><use href="#sun"></use></svg></a>'
-HELP = '<button aria-controls="aboutSource" aria-expanded="{expanded}" aria-label="About this recipe’s source" class="helpBtn{ring}" type="button"><svg aria-hidden="true" class="ic"><use href="#circleHelp"></use></svg></button>'
+HELP = '<button aria-controls="aboutSource" aria-expanded="{expanded}" aria-label="About this recipe" class="helpBtn{ring}" type="button"><svg aria-hidden="true" class="ic"><use href="#circleHelp"></use></svg></button>'
 ABOUT = "About this recipe"
 CLOSE = '<a aria-label="Close about this recipe" class="xBtn" href="#"><svg aria-hidden="true" class="ic"><use href="#x"></use></svg></a>'
 
@@ -110,6 +116,16 @@ def actions(s: str, name: str) -> str:
         return lead + PLAN + quiet_row(own)
 
     return ROW.sub(row, s)
+
+
+def scaled_actions(s: str) -> str:
+    """RD2 on every screen (owner): the scaled excerpt draws the action area under its facts strip."""
+    start = _search(r'<div class="facts tnum"', s).start()
+    end = element_end(s, start, "div")
+    s = s[:end] + START + PLAN + quiet_row(["Edit recipe"]) + s[end:]
+    # The excerpt never drew the header, so it lacks the full page's Start cooking rule.
+    rule = ".rd .startCook.solo { margin-top: 16px; width: 100%; height: 52px; border-radius: 26px; }\n"
+    return _sub1(r"</style>", rule + "</style>", s)
 
 
 def ipad_plan(s: str) -> str:
@@ -187,29 +203,8 @@ def column_gaps(s: str) -> str:
 
 
 def snackbar(s: str) -> str:
-    """RD4: 12 px above the snackbar, and the largest text stops at 28 px (owner ruling).
-
-    At 56 px the title filled the 320 px phone down to the snackbar, so no padding could show.
-    """
-    s = _sub1(r"(\.xb-snack \{ flex: none; margin: )0 12px 8px;", r"\g<1>12px 12px 8px;", s)
-    s = _sub1(
-        r"\.big \.xb-title \{ font-size: 56px; line-height: 64px; \}",
-        ".big .xb-title { font-size: 28px; line-height: 32px; }",
-        s,
-    )
-    s = _sub1(
-        r"(\.big \.xb-start \{ )font-size: 32px; line-height: 40px;", r"\g<1>font-size: 28px; line-height: 36px;", s
-    )
-    s = _sub1(
-        r"(\.big \.xb-step,\s?\.big \.xb-snack \{ )font-size: 32px; line-height: 40px;",
-        r"\g<1>font-size: 28px; line-height: 36px;",
-        s,
-    )
-    return _sub1(
-        r"(the page scrolls under it\. (?:The tab labels keep their own size cap|The tab bar is the house shell['’]s \(buildSpec §3\.1\))\.)",
-        r"\g<1> Text stops at 28 px (owner ruling).",
-        s,
-    )
+    """RD4: 12 px between the page and the snackbar; at the largest text (2x) the page scrolls under it."""
+    return _sub1(r"(\.xb-snack \{ flex: none; margin: )0 12px 8px;", r"\g<1>12px 12px 8px;", s)
 
 
 def with_sprite_and_rules(s: str) -> str:
@@ -279,14 +274,14 @@ def popover_board(page: str, focus: bool) -> str:
     )
 
 
-def narrow_board(host: str, width: int) -> str:
-    """KTD-7: the action area at 320, default text and the largest (28 px)."""
+def narrow_board(host: str, width: int, large: str) -> str:
+    """KTD-7: the action area at 320, at the default text size and at the largest (2x), with the page's 16 px gutters."""
     area = START + PLAN + quiet_row(["Edit recipe"])
-    panel = '<div><p class="sCap">{cap}</p><div class="sPanel{big}"><h1 class="rTitle dish titleGap">Lemon and thyme roast chicken</h1>{area}</div></div>'
+    panel = '<div><p class="sCap">{cap}</p><div class="{big}"><h1 class="rTitle dish titleGap">Lemon and thyme roast chicken</h1>{area}</div></div>'
     stack = (
         '<div class="sStack">'
         + panel.format(cap="320 px, default text", big="", area=area)
-        + panel.format(cap="320 px, the largest text (28 px, the owner’s cap)", big=" big", area=area)
+        + panel.format(cap=f"320 px, {large}", big=" largeText", area=area)
         + "</div>"
     )
     st = _search(r'<div class="sStack">', host)
@@ -429,6 +424,8 @@ def main() -> None:
             s = credit(ipad_plan(actions(old, name)) if name.endswith("Ipad820") else actions(old, name))
             if canvas == MOB and name.startswith("RecipeDetailScrolled"):
                 s = scrolled_bar(s) if 'class="topBar withCook"' in s else s
+            if name.startswith("RecipeDetailScaled"):
+                s = scaled_actions(s)
             if name.startswith("RecipePublicVersionStates"):
                 s = states_captions(s)
             if name.startswith("RecipeDetailExitSnackbarS3b"):
@@ -451,7 +448,9 @@ def main() -> None:
             elif kind in ("hover", "focus"):
                 s = popover_board(page, kind == "focus")
             else:
-                s = narrow_board(drop_details(page), width)
+                s = narrow_board(
+                    drop_details(page), width, "text at 200 %" if canvas == WEB else "the largest system text (2x)"
+                )
             h = heights.get(name)
             if h is None and HEIGHTS.exists():
                 raise ValueError(f"no height for {name}")

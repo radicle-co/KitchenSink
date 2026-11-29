@@ -1,9 +1,8 @@
 {
-    "RecipeDetailActionsNarrowIphone320": 747,
-    "RecipeDetailActionsNarrowWeb320": 708,
+    "RecipeDetailActionsNarrowIphone320": 847,
+    "RecipeDetailActionsNarrowWeb320": 808,
     "RecipeDetailCookingWeb1024": 2047,
     "RecipeDetailCookingWeb390": 3422,
-    "RecipeDetailExitSnackbarS3bWeb": 3904,
     "RecipeDetailHiddenAndroid384": 3701,
     "RecipeDetailHiddenIpad820": 2040,
     "RecipeDetailHiddenIphone390": 3734,
@@ -42,5 +41,9 @@
     "RecipePublicVersionStatesWeb390": 2674,
     "RecipePublicVersionWeb1280": 1728,
     "RecipePublicVersionWeb390": 3095,
-    "RecipeSaveCopyIpad820": 1994
+    "RecipeSaveCopyIpad820": 1994,
+    "RecipeDetailScaledWeb1280": 1016,
+    "RecipeDetailScaledWeb390": 1454,
+    "RecipeDetailScaledIphone390": 1491,
+    "RecipeDetailScaledAndroid384": 1482
 }

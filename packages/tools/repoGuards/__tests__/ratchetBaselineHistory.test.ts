@@ -9,16 +9,16 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 const repo = vi.hoisted(() => ({ dir: '' }));
 
 vi.mock('./serviceSources.js', async () => {
-    const { mkdtempSync: make } = await import('node:fs');
-    const { tmpdir: tmp } = await import('node:os');
-    const { join } = await import('node:path');
-    const { execFileSync: run } = await import('node:child_process');
+    const fs = await import('node:fs');
+    const os = await import('node:os');
+    const path = await import('node:path');
+    const { execFileSync } = await import('node:child_process');
 
-    repo.dir = make(join(tmp(), 'ratchetHistory-'));
-    run('git', ['init', '-q'], {
-        cwd: repo.dir,
-        env: { ...process.env, GIT_DIR: undefined, GIT_WORK_TREE: undefined },
-    });
+    // The subject's own git calls read the environment too, so a hook's GIT_DIR must not reach them either.
+    vi.stubEnv('GIT_DIR', undefined);
+    vi.stubEnv('GIT_WORK_TREE', undefined);
+    repo.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ratchetHistory-'));
+    execFileSync('git', ['init', '-q'], { cwd: repo.dir });
 
     return { repoRoot: repo.dir };
 });
@@ -26,6 +26,7 @@ vi.mock('./serviceSources.js', async () => {
 import { baselineHistory } from './ratchetBaseline.js';
 
 afterAll(() => {
+    vi.unstubAllEnvs();
     rmSync(repo.dir, { recursive: true, force: true });
 });
 

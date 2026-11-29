@@ -149,14 +149,16 @@ function lowestCounts<T>(
     return new Map(
         files.map((file) => {
             const versions = historyOf(file);
+
+            if (versions.length === 0) {
+                return [file, NO_BASELINE];
+            }
+
             const count = Math.min(...versions.map(({ baseline }) => pick(baseline)[file] ?? 0));
             const atLowest = versions.filter(({ baseline }) => (pick(baseline)[file] ?? 0) === count);
             const unlisted = atLowest.find(({ baseline }) => !(file in pick(baseline)))?.revision;
 
-            return [
-                file,
-                atLowest[0] === undefined ? NO_BASELINE : { count, revision: atLowest[0].revision, unlisted },
-            ];
+            return [file, { count, revision: atLowest[0]?.revision ?? NO_BASELINE.revision, unlisted }];
         }),
     );
 }
@@ -213,7 +215,7 @@ export function raisedAgainst<T>(
         return risesOf(Object.fromEntries(tracked.map((file) => [file, committed[file] ?? 0])), recorded).flatMap(
             ([file, count, before]) => {
                 const { revision, unlisted } = lowest.get(file) ?? NO_BASELINE;
-                const stem = (at: string): string => `${file}: ${count} > ${before} (lowest at ${at}`;
+                const stem = (at: string): string => `${file}: ${String(count)} > ${String(before)} (lowest at ${at}`;
                 const head = stem(revision);
 
                 if (recount === undefined) {
@@ -226,8 +228,8 @@ export function raisedAgainst<T>(
                     return [`${head}, where the file did not exist)`];
                 }
 
-                // In a tie, (a) reads the newest tied version's source: if only that version lacks the file, the
-                // refusal reads "did not exist" in one history order and "does not list it" in the other.
+                // In a tie the source read above is the newest tied version's. If only that version lacks the file,
+                // the refusal reads "did not exist" in one history order and "does not list it" in the other.
                 if (unlisted !== undefined) {
                     return [`${stem(unlisted)}, where the baseline does not list it: fix the code)`];
                 }
@@ -235,13 +237,13 @@ export function raisedAgainst<T>(
                 const then = recount(file, source);
 
                 if (count > then) {
-                    return [`${head}, where the current detector counts ${then})`];
+                    return [`${head}, where the current detector counts ${String(then)})`];
                 }
 
                 const onMain = sourceAt(MAIN, file);
                 const held = onMain === undefined ? 0 : recount(file, onMain);
 
-                return count > held ? [`${head}; ${MAIN} holds ${held}: fix the code)`] : [];
+                return count > held ? [`${head}; ${MAIN} holds ${String(held)}: fix the code)`] : [];
             },
         );
     });

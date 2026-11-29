@@ -159,6 +159,7 @@ function lowestCounts<T>(
     );
 }
 
+/** What a file with no committed baseline version reads as. */
 const NO_BASELINE: Lowest = { count: 0, revision: 'no committed baseline' };
 
 /**

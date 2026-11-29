@@ -112,9 +112,8 @@ describe('raisedAgainst', () => {
             ]);
         });
 
-        // Rewritten for ADR-0080's whole-history read: f.tsx is listed in the NEWEST version and absent from an OLDER
-        // one, so only a read of the whole history sees the older zero (the old body had f.tsx absent from the older
-        // versions only, which the oldest-listed slice also reached, so it did not prove its name).
+        // f.tsx is listed in the NEWEST version and absent from an OLDER one, so only a read of the whole history sees
+        // the older zero.
         it('still reads a path the rule does not admit from the whole history, so a sibling lane cannot add it', () => {
             const merged: readonly BaselineVersion<Baseline>[] = [
                 { revision: 'm2', baseline: { files: { 'f.tsx': 1 } } },
@@ -171,7 +170,6 @@ describe('raisedAgainst', () => {
 // must not trust that source alone. `origin/main:<file>` is the source on main.
 describe('raisedAgainst: a recount re-records only code on main, in a listed path', () => {
     const code = 'use\nuse\nuse';
-    const detector = (_file: string, source: string): number => recount(_file, source);
 
     function refused(
         versions: readonly BaselineVersion<Baseline>[],
@@ -180,7 +178,7 @@ describe('raisedAgainst: a recount re-records only code on main, in a listed pat
     ): string[] {
         return raisedAgainst(
             versions,
-            [[committed, (baseline) => baseline.files, detector]],
+            [[committed, (baseline) => baseline.files, recount]],
             (revision, file) => held[`${revision}:${file}`],
         );
     }
@@ -190,7 +188,7 @@ describe('raisedAgainst: a recount re-records only code on main, in a listed pat
         baseline: { files },
     });
 
-    // AE1a: the code is on main and at the older revision (a widened detector found it), so only the listed rule
+    // the code is on main and at the older revision (a widened detector found it), so only the listed rule
     // refuses a path the newest version lists and the older one does not.
     it('refuses a path the lowest version does not list, even when its code is on main', () => {
         const versions = [version('r2', { 'e.tsx': 3 }), version('r1', {})];
@@ -200,7 +198,7 @@ describe('raisedAgainst: a recount re-records only code on main, in a listed pat
         ]);
     });
 
-    // AE1b: listed in r1, fell out of r2, and r2's source still holds the code.
+    // listed in r1, fell out of r2, and r2's source still holds the code.
     it('refuses a path that fell out of the baseline and is raised back', () => {
         const versions = [version('r2', {}), version('r1', { 'e.tsx': 3 })];
 
@@ -209,7 +207,7 @@ describe('raisedAgainst: a recount re-records only code on main, in a listed pat
         ]);
     });
 
-    // AE1c: shape 2. `y.tsx` is listed at 2 in both versions, an unchecked intermediate commit already holds 3, and main
+    // shape 2. `y.tsx` is listed at 2 in both versions, an unchecked intermediate commit already holds 3, and main
     // holds 2.
     it('refuses a listed path raised past what origin/main holds', () => {
         const versions = [version('r2', { 'y.tsx': 2 }), version('r1', { 'y.tsx': 2 })];
@@ -227,37 +225,31 @@ describe('raisedAgainst: a recount re-records only code on main, in a listed pat
         ]);
     });
 
-    // AE1d: two versions hold the lowest count, one without the path and one listing it at 0. The answer must not depend
+    // two versions hold the lowest count, one without the path and one listing it at 0. The answer must not depend
     // on history order, and the line names the version that does not list the path.
     it.each([
-        ['absent version newest', ['r3', 'r2']],
-        ['absent version oldest', ['r2', 'r3']],
+        ['absent version newest', ['r3', 'r2'] as const],
+        ['absent version oldest', ['r2', 'r3'] as const],
     ])('refuses on a tie when any version at the lowest count does not list the path (%s)', (_name, order) => {
-        const byRevision: Record<string, BaselineVersion<Baseline>> = {
-            r3: version('r3', {}),
-            r2: version('r2', { 't.tsx': 0 }),
-        };
+        const byRevision = { r3: version('r3', {}), r2: version('r2', { 't.tsx': 0 }) };
         const held = { 'r3:t.tsx': code, 'r2:t.tsx': code, 'origin/main:t.tsx': code };
 
         expect(
             refused(
-                order.map((revision) => byRevision[revision] as BaselineVersion<Baseline>),
+                order.map((revision) => byRevision[revision]),
                 { 't.tsx': 3 },
                 held,
             ),
         ).toEqual(['t.tsx: 3 > 0 (lowest at r3, where the baseline does not list it: fix the code)']);
     });
 
-    // AE1e: shape 3. On a map with an admission rule, a path the rule does not admit is read from the whole history, so
+    // shape 3. On a map with an admission rule, a path the rule does not admit is read from the whole history, so
     // a path listed first at HEAD enters with no rise to refuse unless the older versions count it 0.
     it.each([
-        ['newest first', ['v2', 'v1']],
-        ['oldest first', ['v1', 'v2']],
+        ['newest first', ['v2', 'v1'] as const],
+        ['oldest first', ['v1', 'v2'] as const],
     ])('reads a path the rule does not admit from the whole history (%s)', (_name, order) => {
-        const byRevision: Record<string, BaselineVersion<Baseline>> = {
-            v2: version('v2', { 'q.tsx': 3 }),
-            v1: version('v1', {}),
-        };
+        const byRevision = { v2: version('v2', { 'q.tsx': 3 }), v1: version('v1', {}) };
         const held: Readonly<Record<string, string>> = {
             'v1:q.tsx': code,
             'v2:q.tsx': code,
@@ -266,8 +258,8 @@ describe('raisedAgainst: a recount re-records only code on main, in a listed pat
 
         expect(
             raisedAgainst(
-                order.map((revision) => byRevision[revision] as BaselineVersion<Baseline>),
-                [[{ 'q.tsx': 3 }, (baseline) => baseline.files, detector, () => false]],
+                order.map((revision) => byRevision[revision]),
+                [[{ 'q.tsx': 3 }, (baseline) => baseline.files, recount, () => false]],
                 (revision, file) => held[`${revision}:${file}`],
             ),
         ).toEqual(['q.tsx: 3 > 0 (lowest at v1, where the baseline does not list it: fix the code)']);

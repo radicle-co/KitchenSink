@@ -26,7 +26,7 @@ squad's recipeDetailCanvasFixes-designer.md; the checks are packages/tools/desig
 Heights (board -> px) come from draw20261129RecipeDetailCanvasFixesHeights.json, measured by a render of the drawn
 boards; a changed board with no entry keeps its height, a new board with no entry stops the run.
 
-Run once from the repository root on its parent commit b96f80e78 (branch docs/d14RecipeDetailCanvasFixes):
+Run once from the repository root on its parent commit b96f80e78 (PR #568):
 python3 docs/design/canvasScripts/draw20261129RecipeDetailCanvasFixes.py
 """
 

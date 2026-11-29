@@ -13,9 +13,7 @@
         <x-dc><helmet><style>
 [data-theme='light'] { --canvas: #eff3f6; --paper: #fcfdff; --ink: #171b20; --ink-muted: #5c646e; --line-control: #80878f; --line-divider: #dfe3e8; --action: #325c7f; --action-text: #325c7f; --here-bar: #325c7f; --attention: #8c5a00; --paper-raised: #ffffff; --paper-overlay: #ffffff; --surface-muted: #e9edf2; --inverse: #171b20; --inverse-ink: #ffffff; --scrim: rgba(10, 16, 24, 0.42); --on-action: #ffffff; --shadow-lg: 0 2px 4px rgba(10, 20, 30, 0.08), 0 8px 22px rgba(10, 20, 30, 0.12); }
 [data-theme='dark'] { --canvas: #0e161e; --paper: #172029; --ink: #ebeff2; --ink-muted: #a3acb6; --line-control: #7d8792; --line-divider: #262f38; --action: #96bcde; --action-text: #96bcde; --here-bar: #96bcde; --attention: #efba64; --paper-raised: #212b36; --paper-overlay: #26313d; --surface-muted: #212b36; --inverse: #ebeff2; --inverse-ink: #171b20; --scrim: rgba(0, 0, 0, 0.66); --on-action: #0e161e; --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 22px rgba(0, 0, 0, 0.4); }
-[data-theme='dark'].osScreen, [data-theme='dark'] .osScreen { --os-wall: linear-gradient(180deg, #2b3440, #11161c); --os-wall-ink: #ffffff; --os-card: rgba(56, 66, 79, 0.94); --os-card-ink: #ebeff2; --os-card-muted: #a3acb6; }
 [data-theme='light'] { --selected-fill: #e4eef7; }
-[data-theme='light'] .alarm .ghost, .alarm .ghost { border: 1px solid currentColor; opacity: 0.85; }
 
 body { margin: 0; background: #e4e8ec; font-family: Inter, system-ui, sans-serif; color: #171b20; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -29,36 +27,7 @@ section { margin-bottom: 56px; }
 figure { display: flex; flex-direction: column; gap: 10px; }
 figcaption { font-size: 14px; line-height: 20px; color: #5c646e; max-width: 420px; }
 figcaption b { color: #171b20; font-weight: 600; }
-.scr { background: var(--canvas); color: var(--ink); position: relative; overflow: hidden; border-radius: 16px;
-  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 12px 32px rgba(0,0,0,.14); display: flex; flex-direction: column; }
-/* The alarm (S17), opened outside cooking mode: the inverse surface. */
-.alarm { background: var(--inverse); color: var(--inverse-ink); flex: 1; display: flex; flex-direction: column;
-  justify-content: safe center; padding: 32px 20px; gap: 16px; overflow: auto; }
-.alarmCol { width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
-.over { font-size: 14px; line-height: 20px; font-weight: 600; opacity: .85; display: flex; align-items: center; gap: 8px; }
-.over svg { flex: none; }
-.headline { font-size: 28px; line-height: 32px; font-weight: 600; }
-.body { font-size: 18px; line-height: 28px; }
-.note { font-size: 16px; line-height: 24px; opacity: .85; }
-.stop { height: 52px; border-radius: 999px; background: var(--inverse-ink); color: var(--inverse); font-size: 16px; font-weight: 600;
-  width: 100%; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px var(--inverse), 0 0 0 5px var(--inverse-ink); }
-.pair { display: flex; gap: 12px; }
-.quiet { flex: 1; height: 52px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--inverse-ink); font-size: 16px; font-weight: 600;
-  display: flex; align-items: center; justify-content: center; }
-.goStep { min-height: 48px; font-size: 16px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px;
-  align-self: center; padding: 0 12px; }
-.big .over { font-size: 28px; line-height: 40px; }
-.big .headline { font-size: 42px; line-height: 48px; }
-.big .body { font-size: 36px; line-height: 48px; }
-.big .note { font-size: 32px; line-height: 40px; }
-.big .stop, .big .quiet { height: auto; min-height: 52px; padding: 8px 12px; font-size: 32px; line-height: 40px; text-align: center; }
-.big .pair { flex-direction: column; }
-/* Largest text: the content scrolls from the top, and Stop alarm stays pinned in view at the foot of the alarm. */
-.big .stop { position: sticky; bottom: 0; z-index: 1;
-  box-shadow: 0 0 0 3px var(--inverse), 0 0 0 5px var(--inverse-ink), 0 0 0 20px var(--inverse); }
-.big .over svg { width: 28px; height: 28px; }
-.big .goStep { font-size: 32px; line-height: 40px; text-align: center; }
-/* The recipe page under an exit snackbar (house tab chrome comes from the linked house stylesheets). */
+
 .xb-scr { background: var(--canvas); color: var(--ink); position: relative; overflow: hidden; border-radius: 16px;
   box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 12px 32px rgba(0,0,0,.14); display: flex; flex-direction: column; }
 .xb-page { flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -66,13 +35,12 @@ figcaption b { color: #171b20; font-weight: 600; }
 .xb-start { height: 52px; border-radius: 999px; background: var(--action); color: var(--on-action); font-weight: 600;
   display: inline-flex; align-items: center; justify-content: center; padding: 0 24px; align-self: flex-start; }
 .xb-step { background: var(--paper); border-radius: 14px; padding: 12px 16px; font-size: 16px; line-height: 24px; }
-/* The house web tab glyph's own svg attributes are not carried by a <use>-less copy, so state the stroke here. */
+
 .rd .tab .ic { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-/* 8 px above the tab bar's top edge: FAB_SNACKBAR_GAP (ui/src/createFab/fabLift.ts). */
-.xb-snack { flex: none; margin: 0 12px 8px; display: flex; align-items: center; min-height: 56px; padding: 12px 16px;
+
+.xb-snack { flex: none; margin: 12px 12px 8px; display: flex; align-items: center; min-height: 56px; padding: 12px 16px;
   border-radius: 14px; background: var(--inverse); color: var(--inverse-ink); font-size: 16px; line-height: 24px; }
-/* Desktop (sidebar at >= 840): the house sidebar. The snackbar is centred over the main column, never over the
-   sidebar, 16 px above the bottom, at most 576 wide (Luna D21). */
+
 .xb-desk { display: grid; grid-template-columns: 232px 1fr; flex: 1; min-height: 0; }
 .xb-main { position: relative; display: flex; flex-direction: column; min-height: 0; }
 .xb-desk .xb-page { padding: 28px 32px; }
@@ -87,10 +55,10 @@ figcaption b { color: #171b20; font-weight: 600; }
 .rd .side .me { height: 64px; margin: -12px 0 12px; color: var(--ink); font-weight: 600; }
 .rd .avatar.sm { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   font-size: 12px; font-weight: 600; flex: none; background: var(--action); color: var(--on-action); }
-/* 200% text: body roles x2 (16 -> 32), the title at its 28 x 2 cap; the tab bar is the house shell (buildSpec §3.1). */
+
 .big .xb-title { font-size: 56px; line-height: 64px; }
 .big .xb-start { font-size: 32px; line-height: 40px; height: auto; min-height: 52px; padding: 6px 24px; }
-.big .xb-step, .big .xb-snack { font-size: 32px; line-height: 40px; }
+.big .xb-step,.big .xb-snack { font-size: 32px; line-height: 40px; }
 .avatar.xs { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   font-size: 10px; font-weight: 600; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-divider); }
 
@@ -102,13 +70,6 @@ figcaption b { color: #171b20; font-weight: 600; }
                         padding: 8px 0 30px;
                         flex: none;
                         margin-top: auto;
-                    }
-.rd .vp .tabbar {
-                        position: absolute;
-                        left: 0;
-                        right: 0;
-                        bottom: 0;
-                        z-index: 3;
                     }
 .rd .tab {
                         display: flex;

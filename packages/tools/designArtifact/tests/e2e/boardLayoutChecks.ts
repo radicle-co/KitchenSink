@@ -23,7 +23,10 @@
  * absolute, fixed or sticky layers that cover each other. `labels` reads every text node inside a control as one
  * label, so a control with two text children is judged on their lines together.
  *
- * The function is serialised into the page by Playwright, so it reads nothing from this module's scope.
+ * The credit check takes its forbidden lines two ways: a pattern over today's wording, and the lines the About
+ * dialogs of the same canvas actually draw ({@link readAboutDialogs}), so a reworded details line is still caught.
+ *
+ * The functions are serialised into the page by Playwright, so they read nothing from this module's scope.
  */
 
 /** What {@link measureBoardLayout} finds on one rendered board. */
@@ -39,6 +42,7 @@ export interface BoardLayout {
     readonly below: readonly string[];
     readonly credit: readonly string[];
     readonly plainAddToPlan: number;
+    readonly helpTargets: readonly string[];
     readonly device: boolean;
     readonly topBars: number;
 }
@@ -49,7 +53,7 @@ export interface BoardLayout {
  * @returns The defects found and the action-area facts.
  * @sideEffect Removes and restores each inline `gap` for a moment, to read the class value under it.
  */
-export function measureBoardLayout(): BoardLayout {
+export function measureBoardLayout(dialogLines: readonly string[]): BoardLayout {
     const box = (e: Element): DOMRect => e.getBoundingClientRect();
 
     const visible = (e: Element): boolean => {
@@ -214,6 +218,20 @@ export function measureBoardLayout(): BoardLayout {
     const credit: string[] = [];
 
     if (document.querySelector('.rd .creditLine') !== null) {
+        if (document.querySelector('.rd .helpBtn') === null) {
+            credit.push('a credit line with no help button');
+        }
+
+        const lines = new Set(dialogLines);
+
+        for (const e of document.querySelectorAll('.rd p, .rd li')) {
+            const line = (e.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+            if (lines.has(line) && visible(e) && e.closest('[role="dialog"]') === null) {
+                credit.push(`an About dialog line outside a dialog: ${line.slice(0, 40)}`);
+            }
+        }
+
         const details = /with AI|Based on a recipe|shared under|Not affiliated/;
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 
@@ -233,11 +251,10 @@ export function measureBoardLayout(): BoardLayout {
         for (const help of document.querySelectorAll('.rd .helpBtn')) {
             const target = document.getElementById(help.getAttribute('aria-controls') ?? '');
             const open = target !== null && visible(target) && target.getAttribute('role') === 'dialog';
+            const expanded = help.getAttribute('aria-expanded');
 
-            if ((help.getAttribute('aria-expanded') === 'true') !== open) {
-                credit.push(
-                    `help button aria-expanded="${String(help.getAttribute('aria-expanded'))}", dialog open: ${String(open)}`,
-                );
+            if ((expanded === 'true') !== open) {
+                credit.push(`help button aria-expanded="${String(expanded)}", dialog open: ${String(open)}`);
             }
         }
     }
@@ -260,8 +277,33 @@ export function measureBoardLayout(): BoardLayout {
         hasActions: document.querySelector('.rd .startCook, .rd .quietActs, .rd .quietRow, .rd .btnPair') !== null,
         below,
         credit,
+        helpTargets: [...document.querySelectorAll('.rd .helpBtn')].map((b) => b.getAttribute('aria-controls') ?? ''),
         plainAddToPlan: controls.filter((c) => nameOf(c) === 'Add to plan' && !c.classList.contains('planPill')).length,
         device: device !== null,
         topBars: document.querySelectorAll('.rd .topBar').length,
+    };
+}
+
+/** The About dialogs one board draws: their ids and their text lines. */
+export interface AboutDialogs {
+    readonly ids: readonly string[];
+    readonly lines: readonly string[];
+}
+
+/**
+ * Reads every dialog a help button on the board opens. Runs in the browser (`page.evaluate`).
+ *
+ * @returns The ids of those dialogs and the text of each paragraph in them.
+ */
+export function readAboutDialogs(): AboutDialogs {
+    const opened = [...document.querySelectorAll('.rd .helpBtn')]
+        .map((b) => document.getElementById(b.getAttribute('aria-controls') ?? ''))
+        .filter((d): d is HTMLElement => d !== null && d.getAttribute('role') === 'dialog');
+
+    return {
+        ids: opened.map((d) => d.id),
+        lines: opened.flatMap((d) =>
+            [...d.querySelectorAll('p, li')].map((p) => (p.textContent ?? '').replace(/\s+/g, ' ').trim()),
+        ),
     };
 }

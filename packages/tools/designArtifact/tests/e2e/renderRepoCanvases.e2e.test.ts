@@ -14,11 +14,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { chromium } from 'playwright-core';
-import type { Browser } from 'playwright-core';
+import type { Browser, Page } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
 
-import { measureBoardLayout } from './boardLayoutChecks.js';
+import { measureBoardLayout, readAboutDialogs } from './boardLayoutChecks.js';
 import { openRecordedPage } from './pageProblems.js';
 import { CANVASES_ABS_DIR, REPO_ROOT, selectedRepoCanvases } from './selectedRepoCanvases.js';
 
@@ -55,6 +55,29 @@ const TOP_BAR_BOARDS: ReadonlySet<string> = new Set(boardSets.topBar);
 const DEVICE_FRAME_CANVAS = 'recipeDetailMobile';
 
 const origin = inject('repoCanvasOrigin');
+
+/**
+ * Loads one board and waits until the runtime has rendered it.
+ *
+ * @sideEffect Navigates the page.
+ */
+async function renderBoard(page: Page, folder: string, file: string, theme: string, problems: string[]): Promise<void> {
+    await page.goto(`${origin}/canvases/${folder}/${file}?theme=${theme}`);
+    await page
+        .waitForFunction(
+            () =>
+                document.querySelector('x-dc') === null &&
+                document.querySelectorAll('x-import').length === 0 &&
+                document.body.innerText.trim().length > 0,
+            undefined,
+            { timeout: 20_000 },
+        )
+        .catch((error: unknown) => {
+            throw new Error(`the board never finished rendering: ${String(error)}\n${problems.join('\n')}`, {
+                cause: error,
+            });
+        });
+}
 
 let browser: Browser;
 
@@ -99,29 +122,44 @@ describe('repo canvases', () => {
             JSON.parse(readFileSync(join(CANVASES_ABS_DIR, canvas.folder, 'project', 'canvas.json'), 'utf8')),
         );
 
+        // The lines and ids of every About dialog this canvas draws, read from the boards that draw one open.
+        const about = { ids: new Set<string>(), lines: [] as string[] };
+
+        beforeAll(async () => {
+            if (!LAYOUT_CHECKED_CANVASES.has(canvas.id)) {
+                return;
+            }
+
+            const openBoards = Object.entries(boards).filter(([file]) =>
+                readFileSync(join(CANVASES_ABS_DIR, canvas.folder, 'project', file), 'utf8').includes('role="dialog"'),
+            );
+
+            for (const [file, { w, h }] of openBoards) {
+                const { page, problems } = await openRecordedPage(browser, 'light', w, h);
+
+                try {
+                    await renderBoard(page, canvas.folder, file, 'light', problems);
+                    const found = await page.evaluate(readAboutDialogs);
+
+                    found.ids.forEach((id) => about.ids.add(id));
+                    about.lines.push(...found.lines);
+                } finally {
+                    await page.context().close();
+                }
+            }
+
+            // With no About dialog read, the line check below could only pass.
+            if (about.lines.length === 0) {
+                throw new Error(`${canvas.id}: no board draws an About dialog a help button opens`);
+            }
+        });
+
         describe.each(Object.entries(boards))('%s', (file, { w, h }) => {
             it.each(THEMES)('renders in %s', async (theme) => {
                 const { page, problems } = await openRecordedPage(browser, theme, w, h);
 
                 try {
-                    await page.goto(`${origin}/canvases/${canvas.folder}/${file}?theme=${theme}`);
-                    await page
-                        .waitForFunction(
-                            () =>
-                                document.querySelector('x-dc') === null &&
-                                document.querySelectorAll('x-import').length === 0 &&
-                                document.body.innerText.trim().length > 0,
-                            undefined,
-                            { timeout: 20_000 },
-                        )
-                        .catch((error: unknown) => {
-                            throw new Error(
-                                `the board never finished rendering: ${String(error)}\n${problems.join('\n')}`,
-                                {
-                                    cause: error,
-                                },
-                            );
-                        });
+                    await renderBoard(page, canvas.folder, file, theme, problems);
 
                     const measured = await page.evaluate(async () => {
                         await document.fonts.ready;
@@ -152,7 +190,7 @@ describe('repo canvases', () => {
                         .toBeLessThanOrEqual(h);
 
                     if (LAYOUT_CHECKED_CANVASES.has(canvas.id)) {
-                        const layout = await page.evaluate(measureBoardLayout);
+                        const layout = await page.evaluate(measureBoardLayout, about.lines);
 
                         expect.soft(layout.overlap, 'controls that overlap').toEqual([]);
                         expect.soft(layout.labels, 'action labels that wrap or clip').toEqual([]);
@@ -161,6 +199,12 @@ describe('repo canvases', () => {
                         expect.soft(layout.inset, 'top bar not at the status bar').toEqual([]);
                         expect.soft(layout.below, 'a blank band under the top bar').toEqual([]);
                         expect.soft(layout.credit, 'the credit details stay in their dialog (C3)').toEqual([]);
+                        expect
+                            .soft(
+                                layout.helpTargets.filter((id) => !about.ids.has(id)),
+                                'help buttons whose dialog no board in the canvas draws',
+                            )
+                            .toEqual([]);
                         expect.soft(layout.plainAddToPlan, 'Add to plan drawn as anything but the pill').toBe(0);
 
                         const name = file.replace(/\.dc\.html$/, '');

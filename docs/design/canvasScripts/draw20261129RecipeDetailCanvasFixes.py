@@ -67,6 +67,8 @@ D14_CSS = """
 .rd .aboutOpen .dlgHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rd .aboutOpen .xBtn { width: 44px; height: 44px; margin: -10px -12px -10px 0; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
 .rd .aboutOpen .xBtn .ic { width: 20px; height: 20px; }
+.rd .aboutOpen.asSheet { border-radius: 16px 16px 0 0; padding-top: 8px; }
+.rd .asSheet .sheetGrab { width: 36px; height: 4px; border-radius: 2px; background: var(--line-control); justify-self: center; }
 .nv-device .rd .topBar { padding-top: 0; height: 56px; }
 .nv-device .rd .vscrim { top: 56px; }
 .nv-ios .rd > .sStack { padding-top: 63px; }
@@ -177,7 +179,7 @@ def credit(s: str) -> str:
     return CREDIT.sub(one, s)
 
 
-def states_captions(s: str) -> str:
+def states_captions(s: str, name: str) -> str:
     """The States boards: the loading credit now reserves one line, and the details sit in the box."""
     s = s.replace("Loading: the credit block reserves 3 lines", "Loading: the credit reserves its one line")
     s = s.replace("Paid site: no “Based on” line", "Paid site: the details have no “Based on” line")
@@ -188,6 +190,14 @@ def states_captions(s: str) -> str:
         s,
         flags=re.S,
     )
+    if not name.endswith("Web1280"):
+        # RD7b, RD7c: below 600 px the details open as the bottom sheet (owner "Sheet from the bottom"), so the
+        # panel draws the sheet's surface: top corners only and the grab handle.
+        s = s.replace('class="aboutPop aboutOpen"', 'class="aboutPop aboutOpen asSheet"')
+        s = re.sub(
+            r'(class="aboutPop aboutOpen asSheet"[^>]*>)', r'\1<div aria-hidden="true" class="sheetGrab"></div>', s
+        )
+        s = s.replace(" (details open)", " (details open, in the bottom sheet)")
     skel = _search(r'(<div class="credit" aria-hidden="true"[^>]*>)(.*?</div>)(\s*</div>)', s, re.S)
     first = _search(r'<div class="skel"[^>]*></div>', skel[2])[0]
     return (
@@ -447,7 +457,7 @@ def main() -> None:
             if name.startswith("RecipeDetailScaled"):
                 s = scaled_actions(s)
             if name.startswith("RecipePublicVersionStates"):
-                s = states_captions(s)
+                s = states_captions(s, name)
             if name.startswith("RecipeDetailExitSnackbarS3b"):
                 s = snackbar(s)
             s = column_gaps(s)

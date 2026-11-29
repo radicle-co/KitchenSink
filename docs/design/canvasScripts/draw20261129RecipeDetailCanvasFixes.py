@@ -187,8 +187,29 @@ def column_gaps(s: str) -> str:
 
 
 def snackbar(s: str) -> str:
-    """RD4: 12 px between the page and the snackbar."""
-    return _sub1(r"(\.xb-snack \{ flex: none; margin: )0 12px 8px;", r"\g<1>12px 12px 8px;", s)
+    """RD4: 12 px above the snackbar, and the largest text stops at 28 px (owner ruling).
+
+    At 56 px the title filled the 320 px phone down to the snackbar, so no padding could show.
+    """
+    s = _sub1(r"(\.xb-snack \{ flex: none; margin: )0 12px 8px;", r"\g<1>12px 12px 8px;", s)
+    s = _sub1(
+        r"\.big \.xb-title \{ font-size: 56px; line-height: 64px; \}",
+        ".big .xb-title { font-size: 28px; line-height: 32px; }",
+        s,
+    )
+    s = _sub1(
+        r"(\.big \.xb-start \{ )font-size: 32px; line-height: 40px;", r"\g<1>font-size: 28px; line-height: 36px;", s
+    )
+    s = _sub1(
+        r"(\.big \.xb-step,\s?\.big \.xb-snack \{ )font-size: 32px; line-height: 40px;",
+        r"\g<1>font-size: 28px; line-height: 36px;",
+        s,
+    )
+    return _sub1(
+        r"(the page scrolls under it\. (?:The tab labels keep their own size cap|The tab bar is the house shell['’]s \(buildSpec §3\.1\))\.)",
+        r"\g<1> Text stops at 28 px (owner ruling).",
+        s,
+    )
 
 
 def with_sprite_and_rules(s: str) -> str:

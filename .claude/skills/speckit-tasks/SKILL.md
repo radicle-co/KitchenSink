@@ -146,7 +146,7 @@ The tasks.md should be immediately executable - each task must be specific enoug
 
 **CRITICAL**: Tasks MUST be organized by user story to enable independent implementation and testing.
 
-**Tests are REQUIRED in every tier**, per `docs/CODING_STANDARDS.md §7.1`: generate test tasks for every story, each written before the code it covers.
+**Tests are REQUIRED in every tier**, per `docs/CODING_STANDARDS.md §7.1`: generate test tasks for every story, each written before the code it covers, except the end-to-end wrap-up (§7.1b).
 
 ### Checklist Format (REQUIRED)
 

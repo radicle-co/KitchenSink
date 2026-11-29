@@ -7,7 +7,7 @@ description: 'Task list template for feature implementation'
 **Input**: Design documents from `/specs/[###-feature-name]/`
 **Prerequisites**: plan.md (required), spec.md (required for user stories), research.md, data-model.md, contracts/
 
-**Tests**: Tests are required in every tier, per `docs/CODING_STANDARDS.md §7.1`. Write them first and watch them fail.
+**Tests**: Tests are required in every tier, per `docs/CODING_STANDARDS.md §7.1`. Write them first and watch them fail, except the end-to-end wrap-up (§7.1b).
 
 **Organization**: Tasks are grouped by user story to enable independent implementation and testing of each story.
 

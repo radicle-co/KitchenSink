@@ -4,7 +4,7 @@ installed:
     - staff-review
 settings:
     auto_execute_hooks: true
-# agent-context hooks are disabled: speckit.agent-context.update would overwrite CLAUDE.md lines 565 to 675.
+# agent-context hooks are disabled: speckit.agent-context.update would overwrite the CLAUDE.md block between SPECKIT START and SPECKIT END.
 # staff-review runs after speckit-converge (feature end), not after every implement run.
 hooks:
     after_specify:

@@ -56,7 +56,7 @@ Any justified deviation MUST be documented in the **Complexity Tracking** table 
 
 ## Architecture
 
-Required section, owned by `staff`.
+Required section, written by the architecture author (the `staff-architect` role).
 
 <!--
   REQUIRED. Do not leave a heading or a subsection empty; write "N/A" with the reason where a subsection does not apply.
@@ -70,10 +70,10 @@ Required section, owned by `staff`.
 
 ## Quality
 
-Required section, owned by `qse`.
+Required section, written by the quality author.
 
 <!--
-  REQUIRED. Tests are required in every tier (docs/CODING_STANDARDS.md §7.1); a tier that does not apply says why.
+  REQUIRED. Tests are required in every tier (docs/CODING_STANDARDS.md §7.1), written first except the end-to-end wrap-up (§7.1b). A tier is N/A only where §7.1 does not require it for that code type (unit and integration for non-UI code; component, Playwright and Maestro for UI; local e2e for schema; k6 for services); say which.
 -->
 
 - **Test matrix**: for each requirement and each state, the unit, component, integration, e2e and (for services) k6 test that proves it.
@@ -83,15 +83,16 @@ Required section, owned by `qse`.
 
 ## Mockups
 
-Required section, owned by `designer`.
+Required section, written by the design author (the `staff-ux-engineer` role).
 
 <!--
-  REQUIRED. The designer's full mockups for every screen and state of the feature, on web and mobile.
+  REQUIRED. The full mockups for every screen and state of the feature, on web and mobile.
 -->
 
 - **Mockups**: a link to or a copy of the full mockups for every screen, on web and mobile, at the sizes the design standard names.
 - **States**: empty, loading, partial, error, offline, permission-denied, success and first-run, each with its copy and localisation key.
-- **Designer approval**: the designer's approval of these mockups, with the date.
+- **Design approval**: the design author's approval of these mockups, with the date.
+- **No user-facing surface**: write "N/A" with the reason.
 
 ## Project Structure
 

@@ -159,6 +159,9 @@ describe('repo canvases', () => {
                         expect.soft(layout.rows, 'action rows that wrap').toEqual([]);
                         expect.soft(layout.gaps, 'an inline zero gap over a class gap').toEqual([]);
                         expect.soft(layout.inset, 'top bar not at the status bar').toEqual([]);
+                        expect.soft(layout.below, 'a blank band under the top bar').toEqual([]);
+                        expect.soft(layout.credit, 'the credit details stay in their dialog (C3)').toEqual([]);
+                        expect.soft(layout.plainAddToPlan, 'Add to plan drawn as anything but the pill').toBe(0);
 
                         const name = file.replace(/\.dc\.html$/, '');
                         const reason = boardSets.noActionArea[name];

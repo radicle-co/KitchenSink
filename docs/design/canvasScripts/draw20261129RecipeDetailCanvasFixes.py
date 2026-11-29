@@ -63,8 +63,10 @@ D14_CSS = """
 .rd .credit.popHost { position: relative; }
 .rd .aboutPop { position: absolute; left: 0; top: 36px; z-index: 6; width: 320px; padding: 12px 16px 16px; border-radius: 16px; background: var(--paper-overlay); box-shadow: var(--shadow-xl); display: grid; gap: 8px; }
 .rd .aboutPop h2 { font: 600 16px/24px var(--font-body); }
-.rd .aboutBox { margin-top: 12px; padding: 12px 16px; border-radius: 14px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line-divider); display: grid; gap: 4px; }
-.rd .aboutBox h3 { font: 600 14px/20px var(--font-body); color: var(--ink); }
+.rd .aboutPop.aboutOpen { position: static; width: auto; margin-top: 8px; }
+.rd .aboutOpen .dlgHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.rd .aboutOpen .xBtn { width: 44px; height: 44px; margin: -10px -12px -10px 0; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
+.rd .aboutOpen .xBtn .ic { width: 20px; height: 20px; }
 .nv-device .rd .topBar { padding-top: 0; height: 56px; }
 .nv-device .rd .vscrim { top: 56px; }
 .nv-ios .rd > .sStack { padding-top: 63px; }
@@ -148,6 +150,7 @@ def details(paras: list[str]) -> str:
 
 def credit(s: str) -> str:
     """RD7: a public credit keeps "Written by Commise", the question mark and its visible rows; the rest is details."""
+    panels: list[re.Match[str]] = []
 
     def one(m: re.Match[str]) -> str:
         paras = PARA.findall(m[3])
@@ -155,10 +158,20 @@ def credit(s: str) -> str:
             return m[0]
         keep = [p for p in paras if text(p) in ("Report a problem", "See my copy")]
         rest = [p for p in paras if p not in keep and text(p) != "Written by Commise"]
-        line = f'<p class="creditLine">Written by Commise{HELP.format(expanded="false", ring="")}</p>'
+        line = (
+            f'<p class="creditLine">Written by Commise{HELP.format(expanded="true" if m[1] else "false", ring="")}</p>'
+        )
         head = f'<div class="credit{m[1] or ""}"{m[2]}>{line}{"".join(keep)}</div>'
         if m[1]:
-            return head + f'<div class="credit aboutBody aboutBox"><h3>{ABOUT}</h3>{details(rest)}</div>'
+            # A States panel draws its details open, in the raised About surface, never as an inline section; each
+            # panel's surface has its own id.
+            panels.append(m)
+            ref = f"aboutSource{len(panels)}"
+            pop = f'<div aria-label="{ABOUT}" class="aboutPop aboutOpen" id="{ref}" role="dialog">'
+            return (
+                head.replace('aria-controls="aboutSource"', f'aria-controls="{ref}"')
+                + f'{pop}<div class="dlgHead"><h2>{ABOUT}</h2>{CLOSE}</div><div class="credit aboutBody">{details(rest)}</div></div>'
+            )
         return head + f"<!--details:{details(rest)}-->"
 
     return CREDIT.sub(one, s)
@@ -168,6 +181,13 @@ def states_captions(s: str) -> str:
     """The States boards: the loading credit now reserves one line, and the details sit in the box."""
     s = s.replace("Loading: the credit block reserves 3 lines", "Loading: the credit reserves its one line")
     s = s.replace("Paid site: no “Based on” line", "Paid site: the details have no “Based on” line")
+    # Each panel that draws its credit says the details are open.
+    s = re.sub(
+        r'(<p class="sCap">)((?:(?!</p>).)*)(</p><div class="sPanel">(?:(?!class="sCap").)*?aria-expanded="true")',
+        r"\g<1>\g<2> (details open)\g<3>",
+        s,
+        flags=re.S,
+    )
     skel = _search(r'(<div class="credit" aria-hidden="true"[^>]*>)(.*?</div>)(\s*</div>)', s, re.S)
     first = _search(r'<div class="skel"[^>]*></div>', skel[2])[0]
     return (
@@ -434,6 +454,19 @@ def main() -> None:
             drawn[f"{canvas}/{name}"] = s
             # RD1: a top bar inside a device frame starts at the status bar, on every board that draws one.
             inset = canvas == MOB and 'class="topBar' in old
+            if inset:
+                # The bar lost 47 px (103 to 56), so the pinned pill and the page under it move up by the same.
+                s = s.replace("position: absolute; top: 111px;", "position: absolute; top: 64px;", 1)
+                s = s.replace(
+                    "position: absolute; left: 0; right: 0; top: 183px;",
+                    "position: absolute; left: 0; right: 0; top: 136px;",
+                    1,
+                )
+                s = s.replace(
+                    "position: absolute; left: 12px; right: 12px; top: 183px;",
+                    "position: absolute; left: 12px; right: 12px; top: 136px;",
+                    1,
+                )
             if s != old or inset:
                 s = with_sprite_and_rules(s)
                 if name in heights:

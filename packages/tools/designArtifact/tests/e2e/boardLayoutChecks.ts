@@ -11,6 +11,11 @@
  *   frame with no status bar, so the check cannot pass by finding nothing.
  * - `addToPlan`, `startCooks`, `hasActions`: how many "Add to plan" and Start cooking controls sit inside the
  *   board's box, and whether it draws an action area at all.
+ * - `below`: in a device frame, a top bar whose next painted content starts more than 24 px under it (the blank
+ *   band of the scrolled phone boards, moved from inside the bar to under it).
+ * - `credit`: on a board with the "Written by Commise" line, a details line (AI, source, licence) visible outside a
+ *   dialog, or a help button whose `aria-expanded` disagrees with whether its dialog is open (the owner's C3).
+ * - `plainAddToPlan`: an "Add to plan" control that is not the pill (RD2's emphasis).
  * - `device`, `topBars`: whether the board draws a device frame, and how many `.rd .topBar` it draws, so a board that
  *   loses either cannot pass the `inset` check by finding nothing.
  *
@@ -31,6 +36,9 @@ export interface BoardLayout {
     readonly addToPlan: number;
     readonly startCooks: number;
     readonly hasActions: boolean;
+    readonly below: readonly string[];
+    readonly credit: readonly string[];
+    readonly plainAddToPlan: number;
     readonly device: boolean;
     readonly topBars: number;
 }
@@ -179,6 +187,61 @@ export function measureBoardLayout(): BoardLayout {
         }
     }
 
+    const below: string[] = [];
+
+    if (device !== null) {
+        for (const bar of [...document.querySelectorAll('.rd .topBar')].filter(visible)) {
+            const bottom = box(bar).bottom;
+            const tops = [...document.querySelectorAll('.rd *')]
+                // A leaf or a control: a control's own text may sit in aria-hidden spans, as the pinned pill's does.
+                .filter(
+                    (e) =>
+                        !bar.contains(e) &&
+                        !e.contains(bar) &&
+                        (e.children.length === 0 || e.matches('a[href], button')) &&
+                        visible(e),
+                )
+                .map((e) => box(e).top)
+                .filter((top) => top >= bottom - 1);
+            const first = Math.min(...tops);
+
+            if (Number.isFinite(first) && first - bottom > 24) {
+                below.push(`content starts ${String(Math.round(first - bottom))} px under the top bar`);
+            }
+        }
+    }
+
+    const credit: string[] = [];
+
+    if (document.querySelector('.rd .creditLine') !== null) {
+        const details = /with AI|Based on a recipe|shared under|Not affiliated/;
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+
+        for (let text = walker.nextNode(); text !== null; text = walker.nextNode()) {
+            const parent = text.parentElement;
+
+            if (
+                parent !== null &&
+                details.test(text.textContent ?? '') &&
+                visible(parent) &&
+                parent.closest('[role="dialog"]') === null
+            ) {
+                credit.push(`details outside a dialog: ${(text.textContent ?? '').trim().slice(0, 40)}`);
+            }
+        }
+
+        for (const help of document.querySelectorAll('.rd .helpBtn')) {
+            const target = document.getElementById(help.getAttribute('aria-controls') ?? '');
+            const open = target !== null && visible(target) && target.getAttribute('role') === 'dialog';
+
+            if ((help.getAttribute('aria-expanded') === 'true') !== open) {
+                credit.push(
+                    `help button aria-expanded="${String(help.getAttribute('aria-expanded'))}", dialog open: ${String(open)}`,
+                );
+            }
+        }
+    }
+
     const page = box(document.querySelector('.rd') ?? document.body);
     const addToPlan = controls.filter((c) => {
         const b = box(c);
@@ -195,6 +258,9 @@ export function measureBoardLayout(): BoardLayout {
         addToPlan,
         startCooks: [...document.querySelectorAll('.rd .startCook')].filter(visible).length,
         hasActions: document.querySelector('.rd .startCook, .rd .quietActs, .rd .quietRow, .rd .btnPair') !== null,
+        below,
+        credit,
+        plainAddToPlan: controls.filter((c) => nameOf(c) === 'Add to plan' && !c.classList.contains('planPill')).length,
         device: device !== null,
         topBars: document.querySelectorAll('.rd .topBar').length,
     };

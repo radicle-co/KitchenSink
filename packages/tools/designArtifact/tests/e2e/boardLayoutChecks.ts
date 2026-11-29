@@ -16,6 +16,7 @@
  * - `credit`: on a board with the "Written by Commise" line, a details line (AI, source, licence) visible outside a
  *   dialog, or a help button whose `aria-expanded` disagrees with whether its dialog is open (the owner's C3).
  * - `plainAddToPlan`: an "Add to plan" control that is not the pill (RD2's emphasis).
+ * - `helpTargets`: the dialog id each help button points at, so the spec can ask whether some board draws it.
  * - `device`, `topBars`: whether the board draws a device frame, and how many `.rd .topBar` it draws, so a board that
  *   loses either cannot pass the `inset` check by finding nothing.
  *
@@ -60,6 +61,8 @@ interface BoardKit {
     readonly box: (e: Element) => DOMRect;
     readonly visible: (e: Element) => boolean;
     readonly nameOf: (e: Element) => string;
+    /** A text with its runs of whitespace folded to single spaces: the one form every comparison uses. */
+    readonly lineOf: (text: string) => string;
     /** The visible controls of the board. */
     readonly controls: () => Element[];
 }
@@ -89,15 +92,16 @@ function installBoardKit(): void {
         );
     };
 
-    const nameOf = (e: Element): string =>
-        (e.getAttribute('aria-label') ?? e.textContent).replace(/\s+/g, ' ').trim().slice(0, 40);
+    const lineOf = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+    const nameOf = (e: Element): string => lineOf(e.getAttribute('aria-label') ?? e.textContent).slice(0, 40);
 
     const controls = (): Element[] =>
         [...document.querySelectorAll('a[href], button, [role="button"], [role="switch"], input, textarea')].filter(
             visible,
         );
 
-    globalThis.boardKit = { box, visible, nameOf, controls };
+    globalThis.boardKit = { box, visible, nameOf, lineOf, controls };
 }
 
 /** Two visible controls of one positioned layer whose boxes intersect. Runs in the browser. */
@@ -313,7 +317,7 @@ function findDetailsOutsideDialog(): string[] {
  * Runs in the browser.
  */
 function findCreditDefects(dialogLines: readonly string[]): string[] {
-    const { visible } = globalThis.boardKit;
+    const { visible, lineOf } = globalThis.boardKit;
     const found: string[] = [];
 
     if (document.querySelector('.rd .creditLine') === null) {
@@ -327,7 +331,7 @@ function findCreditDefects(dialogLines: readonly string[]): string[] {
     const lines = new Set(dialogLines);
 
     for (const e of document.querySelectorAll('.rd p, .rd li')) {
-        const line = e.textContent.replace(/\s+/g, ' ').trim();
+        const line = lineOf(e.textContent);
 
         if (lines.has(line) && visible(e) && e.closest('[role="dialog"]') === null) {
             found.push(`an About dialog line outside a dialog: ${line.slice(0, 40)}`);
@@ -422,19 +426,25 @@ export interface AboutDialogs {
 }
 
 /**
- * Reads every dialog a help button on the board opens. Runs in the browser (`page.evaluate`).
+ * Reads every dialog a help button on the board opens. Installs the shared helpers first, so the lines it returns are
+ * folded by the same `lineOf` the credit check compares them with.
  *
+ * @param page The page with the board rendered.
  * @returns The ids of those dialogs and the text of each paragraph in them.
+ * @sideEffect Runs scripts in the page.
  */
-export function readAboutDialogs(): AboutDialogs {
-    const opened = [...document.querySelectorAll('.rd .helpBtn')]
-        .map((b) => document.getElementById(b.getAttribute('aria-controls') ?? ''))
-        .filter((d): d is HTMLElement => d !== null && d.getAttribute('role') === 'dialog');
+export async function readAboutDialogs(page: Page): Promise<AboutDialogs> {
+    await page.evaluate(installBoardKit);
 
-    return {
-        ids: opened.map((d) => d.id),
-        lines: opened.flatMap((d) =>
-            [...d.querySelectorAll('p, li')].map((p) => p.textContent.replace(/\s+/g, ' ').trim()),
-        ),
-    };
+    return page.evaluate(() => {
+        const { lineOf } = globalThis.boardKit;
+        const opened = [...document.querySelectorAll('.rd .helpBtn')]
+            .map((b) => document.getElementById(b.getAttribute('aria-controls') ?? ''))
+            .filter((d): d is HTMLElement => d !== null && d.getAttribute('role') === 'dialog');
+
+        return {
+            ids: opened.map((d) => d.id),
+            lines: opened.flatMap((d) => [...d.querySelectorAll('p, li')].map((p) => lineOf(p.textContent))),
+        };
+    });
 }

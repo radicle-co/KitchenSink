@@ -114,6 +114,42 @@ describe('repo canvases', () => {
         expect(named.filter((name) => !existing.has(name))).toEqual([]);
     });
 
+    // A fixture board with a known defect, so the credit check is proved to fire (and to stay quiet) on its own.
+    describe('the credit check on a fixture board', () => {
+        const board = (outside: string): string => `
+            <div class="rd">
+                <p class="creditLine">Written by Commise</p>
+                <button class="helpBtn" aria-controls="about" aria-expanded="false" aria-label="About">?</button>
+                ${outside}
+                <div id="about" role="dialog" hidden><p>Based on  a recipe
+                    shared under a licence.</p></div>
+            </div>`;
+        const dialogLines = ['Based on a recipe shared under a licence.'];
+
+        const creditOf = async (html: string): Promise<readonly string[]> => {
+            const context = await browser.newContext();
+
+            try {
+                const page = await context.newPage();
+                await page.setContent(html);
+
+                return (await measureBoardLayout(page, dialogLines)).credit;
+            } finally {
+                await context.close();
+            }
+        };
+
+        it('finds a details line outside its dialog even when its whitespace differs from the dialog copy', async () => {
+            const credit = await creditOf(board('<p>Based on   a recipe\n shared under a licence.</p>'));
+
+            expect(credit).toContain('an About dialog line outside a dialog: Based on a recipe shared under a licence');
+        });
+
+        it('finds nothing on a board that keeps the line in its dialog', async () => {
+            expect(await creditOf(board(''))).toEqual([]);
+        });
+    });
+
     // With nothing selected the suite would hold no test at all, which reads as a failure of the runner. A skip says
     // so by name. Selection itself is covered by selectCanvases.test.ts.
     if (selected.length === 0) {
@@ -142,7 +178,7 @@ describe('repo canvases', () => {
 
                 try {
                     await renderBoard(page, canvas.folder, file, 'light', problems);
-                    const found = await page.evaluate(readAboutDialogs);
+                    const found = await readAboutDialogs(page);
 
                     found.ids.forEach((id) => about.ids.add(id));
                     about.lines.push(...found.lines);

@@ -68,5 +68,9 @@ appId: ${APP_ID}
 - assertVisible: '.*cannot be undone.*'
 - assertVisible: '.*not the same as closing your account.*'
 - assertVisible: 'Confirmation phrase'
-# Stop here — do NOT confirm the irreversible erasure. Dismiss the flow.
+# Stop here — do NOT confirm the irreversible erasure. Dismiss the flow. The dialog is taller than a phone screen and
+# its footer stacks there, so Cancel sits below the fold until the body is scrolled (SF19).
+- scrollUntilVisible:
+      element: 'Cancel'
+      direction: DOWN
 - tapOn: 'Cancel'

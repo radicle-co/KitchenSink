@@ -23,10 +23,10 @@ is the documented process itself.
 goes spec → plan → tasks → implement. Product Forge wraps a full **product
 lifecycle** around that core: it forces problem-validation, parallel research
 (competitors/UX/codebase), an approved product spec, and a revalidation loop
-*before* SpecKit's spec.md, then adds pre-impl review, progressive-verify
+_before_ SpecKit's spec.md, then adds pre-impl review, progressive-verify
 implementation, multi-agent code review, full traceability verification,
 auto-generated Playwright E2E, release-readiness, and a post-launch
-retrospective *after*. The thesis is a single unbroken **traceability chain**:
+retrospective _after_. The thesis is a single unbroken **traceability chain**:
 problem → research → product-spec → spec.md → plan → tasks → code → tests →
 metrics, with a human gate at every transition.
 
@@ -40,8 +40,8 @@ a unified `gate-review.md`, structured journeys, FE↔BE contracts, a 9-layer
 sync-verify, and a first-class `express` track.
 
 **The defining design tension** (and the source of most defects): the product
-is **specification, not code**. Its correctness is *internal consistency across
-~140 documents* that an LLM must parse and execute faithfully. There is no
+is **specification, not code**. Its correctness is _internal consistency across
+~140 documents_ that an LLM must parse and execute faithfully. There is no
 compiler, no type-checker, no test runner that proves the spec coheres — so
 contradictions between two docs are silent runtime bugs (the LLM picks one and
 acts on it). The two prior audits named this the **"callout-deep, not
@@ -51,7 +51,7 @@ step/field/producer that makes it execute was never built.
 **Maturity read.** This is a genuinely sophisticated, self-aware project: it
 ran two multi-agent self-audits (56-finding system audit + Wave-5 roadmap),
 landed a 56-fix consistency pass (`f251b44`), and unified to v1.6.0. The bones
-are excellent. What remains is a *class* of residue the doc-pass missed:
+are excellent. What remains is a _class_ of residue the doc-pass missed:
 behaviour-vs-doc contracts (not doc-vs-doc), and the brand-new runtime
 portability gap that only shows once the plugin is actually installed.
 
@@ -110,7 +110,7 @@ bare `node scripts/…` invocation fails. **This silently disables the entire
 proudest v1.6 capability** — deterministic risk routing and the traceability
 pre-gate (the "callout-deep" antidote) — degrading them back to "script absent".
 test-run.md:301 has the same issue with `require('./scripts/lib-yaml.js')`.
-*Fix:* define a documented resolution rule (a `${PLUGIN_ROOT}` / `specify
+_Fix:_ define a documented resolution rule (a `${PLUGIN_ROOT}` / `specify
 extension path` lookup, or `CLAUDE_PLUGIN_ROOT` for the plugin form) and route
 every script invocation through it; add a "scripts not found → skip with
 WARNING, do not fail the gate" fallback so the LLM path still works.
@@ -123,7 +123,7 @@ axe check based on this key. But `grep a11y_gate commands/` = 0 hits:
 test-plan.md §4 emits the `@axe-core/playwright` test unconditionally and
 test-run.md §4.7 runs it unconditionally. Setting `a11y_gate: none` has zero
 effect. The system audit flagged this as HIGH; the fix pass corrected the
-*counts/enums* but never wired this *behaviour*. *Fix:* either gate
+_counts/enums_ but never wired this _behaviour_. _Fix:_ either gate
 generation/execution on the config key in both commands, or delete the false
 "none suppresses it" claim from config.md + config-template.yml.
 
@@ -133,7 +133,7 @@ generation/execution on the config key in both commands, or delete the false
 OpenAPI diff in sync-verify L8 / verify-full L9. Given F-02's pattern (config
 key with no command-side reader survived the doc pass), the oasdiff branch
 should be verified to actually be read and shelled out by sync-verify.md /
-verify-full.md, not just announced. *Fix:* confirm the read; if absent, wire it
+verify-full.md, not just announced. _Fix:_ confirm the read; if absent, wire it
 or downgrade the doc claim to "planned".
 
 ### P2 — Misleads the executing LLM or the user
@@ -142,14 +142,14 @@ or downgrade the doc claim to "planned".
 The file header is "How Product Forge Works (v1.6)" and §4/§5 are fully v1.6,
 but the one-paragraph summary (L19) still reads "v1.5 adds: a portfolio view …
 and a learning loop" with no v1.6 mention — the exact A-24 defect the pass fixed
-in extension.yml but missed here. *Fix:* update the summary to the v1.6 narrative.
+in extension.yml but missed here. _Fix:_ update the summary to the v1.6 narrative.
 
 **F-05 [NEW] `docs/how-it-works-v2.md` file-tree references `docs/adr/` and
 `docs/reviews/` — neither directory exists.**
 L52-53 of the annotated layout list `docs/adr/   # architecture decision
 records` and `docs/reviews/   # self-review artifacts`. `test -d` confirms both
 are MISSING. A maintainer/LLM reading the architecture doc is pointed at
-phantom dirs. *Fix:* remove the two lines, or create the dirs if they're
+phantom dirs. _Fix:_ remove the two lines, or create the dirs if they're
 intended (ADRs are referenced aspirationally elsewhere too — see F-13).
 
 **F-06 [LIVE, = audit A-14] `default_track_hint` — verify it's now consumed.**
@@ -163,18 +163,18 @@ verify; runtime.md §1 extract should include flow_mode.)
 Re-verify against HEAD — several ID families used by commands still lack a
 registry row in file-structure.md: confirmed candidates from the audit were
 TC-UNIT/TC-INT, REQ-, SEC-, F-. The fix pass added an "ID-system home in
-schema.md §8" (per wave5 roadmap §3.5), so part of this migrated. *Fix:* diff
-the actual emitted ID families (REQ/US/FR/JRN/STEP/EDGE/CMP/API/EVT/TC-*/T*/
+schema.md §8" (per wave5 roadmap §3.5), so part of this migrated. _Fix:_ diff
+the actual emitted ID families (REQ/US/FR/JRN/STEP/EDGE/CMP/API/EVT/TC-_/T_/
 SEC/F/R/D/A/REV) against whichever doc is now canonical (schema.md §8) and close
 any remaining gap; ensure file-structure.md points to it rather than carrying a
 divergent partial copy.
 
 **F-08 [NEW] Two competing task-ID forms still coexist (audit A-28 partially
 open).** validate-traceability.js was hardened to normalize `TASK-/T/-0` →
-canonical `T<int>` (good, A-28's runtime risk is closed), but the *human-facing*
+canonical `T<int>` (good, A-28's runtime risk is closed), but the _human-facing_
 docs still disagree: tasks.md + schema.yml use `T001`; traceability-matrix.md +
 verify-full.md examples use `TASK-012`. The script tolerates both, but authors
-reading the templates get conflicting conventions. *Fix:* pick `T001` as
+reading the templates get conflicting conventions. _Fix:_ pick `T001` as
 canonical in the templates too (or document `TASK-NNN` as an explicit alias).
 
 **F-09 [LIVE, = audit A-37/A-39] sibling-collision + uncodified gate fields.**
@@ -184,7 +184,7 @@ renaming). The schema now recognizes the phase keys (A-30 fixed) and at least
 api_docs uses `api_docs_report` for the metrics block — verify security/tracking
 did the same rename. Also re-verify release-readiness's `gates[].action_items`
 and `release_readiness.supply_chain_paths` (A-39) are now in schema.yml; if not,
-they're writes against an undocumented shape. *Fix:* finish the rename for all
+they're writes against an undocumented shape. _Fix:_ finish the rename for all
 three supporting commands; add any still-missing gate/release fields to schema.yml.
 
 **F-10 [NEW] QA test plan (`docs/qa/plugin-test-plan.md`) is internally
@@ -195,7 +195,7 @@ hard-codes the abort message "Expected one of lite, standard, v-model" (omits
 express). The QA doc is also stamped v1.5.0 in its title and still lists "29
 commands / 4 scripts" (should be 31 / 6, including gate-risk/validate-traceability/
 lib-yaml). A QA agent following it would file false failures and under-test 3
-commands + 3 scripts. *Fix:* re-stamp to v1.6.0; replace hard counts with the
+commands + 3 scripts. _Fix:_ re-stamp to v1.6.0; replace hard counts with the
 dynamic `ls … | wc -l` checks the same doc already prescribes (L243); fix the
 18→20 and the abort-message express omission.
 
@@ -205,7 +205,7 @@ dynamic `ls … | wc -l` checks the same doc already prescribes (L243); fix the
 `git ls-files .serena` returns `.serena/.gitignore` + `.serena/project.yml`.
 `.gitignore` excludes `.claude/`, `*.rvf`, `ruvector.db` but not `.serena/`.
 Since the plugin source is the repo root (`"source": "./"`), this Serena
-agent-runtime config gets copied into every install. *Fix:* `git rm -r --cached
+agent-runtime config gets copied into every install. _Fix:_ `git rm -r --cached
 .serena` and add `.serena/` to `.gitignore` (same treatment as `.claude/`).
 
 **F-12 [NEW] No CI and no smoke/lint harness, despite shipping 4 self-testing
@@ -216,12 +216,12 @@ validate-traceability 16/16) all pass locally but nothing runs them on push;
 plugin.json) are likewise unenforced. For a project whose correctness IS
 cross-document consistency, the absence of an automated consistency gate is the
 single biggest structural risk — it's precisely why the v1.6 doc pass missed
-F-02/F-04/F-10. *Fix:* see Proposal 2, item A.
+F-02/F-04/F-10. _Fix:_ see Proposal 2, item A.
 
 **F-13 [NEW] "ADR" is referenced as a concept (backfill gaps-report "no ADRs",
 how-it-works file-tree) but there is no ADR producer, template, or directory.**
 Same class as the CF-1 "REQ-* has no forward producer" the roadmap flagged. Low
-impact today, but it's a dangling concept. *Fix:* either add a minimal ADR
+impact today, but it's a dangling concept. _Fix:_ either add a minimal ADR
 template + a place to write them, or stop referencing ADRs as a tracked artifact.
 
 **F-14 [NEW] Dual command syntax is a persistent UX trap in the docs.** Every
@@ -229,7 +229,7 @@ command exists as `/speckit.product-forge.X` (extension) AND
 `/speckit-product-forge:X` (plugin). The README documents both, but the 31
 command files' own prose, all cross-links, and every doc example use only the
 dotted extension form. A plugin-form user copy-pasting an in-command example
-hits a command that doesn't exist under their syntax. *Fix:* add a one-line
+hits a command that doesn't exist under their syntax. _Fix:_ add a one-line
 "command syntax" note at the top of forge.md and the README command table, and
 prefer syntax-neutral references ("the research command") in prose.
 
@@ -248,8 +248,8 @@ call site, plus a "missing → WARN + continue on the LLM path" rule. Without
 this, v1.6's whole enforcement spine is dead on installed copies.
 
 **1B. Add a "behaviour contract" layer to the existing self-audit.** The prior
-audits were doc-vs-doc and script-in-isolation; F-02/F-03 are *config-key-vs-
-command-reader* contracts. Add a recurring check: for every documented config
+audits were doc-vs-doc and script-in-isolation; F-02/F-03 are _config-key-vs-
+command-reader_ contracts. Add a recurring check: for every documented config
 key, assert ≥1 command actually greps/reads it (a 30-line node script over
 config-template.yml × commands/). This would have caught a11y_gate and would
 catch the next orphaned switch.
@@ -293,7 +293,7 @@ invariant (`ls commands/*.md` == extension.yml entries == frontmatter names),
 the no-escape-above-root check, and a new "every documented config key has a
 reader" check (1B). Optionally expose the same bundle as a
 `scripts/doctor.js --selftest`-style aggregate so contributors run it locally.
-This is the single change that prevents the whole *class* of defect this review
+This is the single change that prevents the whole _class_ of defect this review
 found. Effort: M. Surface: neutral (CI only, doesn't ship in the plugin).
 
 **2B. A deterministic "consistency-lint" script over the doc corpus itself
@@ -305,7 +305,7 @@ how-it-works §5), enum parity (feature_mode / gate decision / phase status
 identical across schema.yml, schema.md, runtime, forge, config, migration), and
 count parity. This is the missing compiler for a spec-as-product. It's also
 dogfooding — Product Forge preaches deterministic structural validation; it
-should validate *itself* that way. Effort: M. Surface: reducing (replaces manual
+should validate _itself_ that way. Effort: M. Surface: reducing (replaces manual
 multi-agent audits).
 
 **2C. Close the F-01 portability gap structurally with a tiny shared resolver
@@ -329,7 +329,7 @@ add, high test value.
 
 **2F. Resolve the still-open wave5 forks that gate Theme B (living spec).** The
 roadmap claims Track-1/2 shipped, but F-01 and F-02 show "shipped" sometimes
-meant "doc-written, not wired". Specifically re-verify the CF-1 REQ-*/FR-*
+meant "doc-written, not wired". Specifically re-verify the CF-1 REQ-_/FR-_
 producer decision actually has a forward producer in bridge (the roadmap chose
 "FR-* keying"), and that spec-merge's idempotency guard exists in code, not just
 prose — these are the contracts most likely to be callout-deep. Effort: varies.
@@ -351,4 +351,4 @@ A-03, A-04, A-05–A-10, A-11, A-12, A-13, A-18, A-19, A-21, A-24, A-30, A-33,
 A-36, A-38, A-40, A-41, A-43, A-45, A-54, A-55, A-56, and the command-inventory
 / version-sync / README-v1.6 / CHANGELOG-1.6 items are all CLEAN in HEAD. The
 `f251b44` pass + v1.6.0 finalization did real, thorough work; this review is the
-*next* layer (behaviour-vs-doc + runtime-portability + process), not a re-audit.
+_next_ layer (behaviour-vs-doc + runtime-portability + process), not a re-audit.

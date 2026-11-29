@@ -1,10 +1,11 @@
 # Contributing to Product Forge
 
 Thanks for improving Product Forge. This repo is **"spec-as-product"** — its
-deliverable is a process expressed as prompts (31 command files + normative docs
-+ a few zero-dependency Node helpers), not an application. Its correctness is the
-**internal consistency** of ~140 documents, so the contribution workflow is built
-around a deterministic consistency gate.
+deliverable is a process expressed as prompts (33 command files + normative docs
+
+- a few zero-dependency Node helpers), not an application. Its correctness is the
+  **internal consistency** of ~140 documents, so the contribution workflow is built
+  around a deterministic consistency gate.
 
 ## Before you start
 
@@ -43,10 +44,10 @@ node scripts/lint-docs.js          # XREF, CMD-COUNT, VERSION, ENUM, GATE-POLICY
 
 - **Adding a command:** create `commands/<name>.md` AND its `provides.commands`
   entry in `extension.yml`; the frontmatter `name:` must be
-  `speckit.product-forge.<name>`. Keep README / how-it-works / QA counts in sync
+  `speckit.product-forge.<name>`. Keep README / CLAUDE.md / QA counts in sync
   (CMD-COUNT checks this).
 - **Adding a config key:** a command or an orchestrator doc (policy/runtime) must
-  actually *read* it — a documented-but-unread key is a dead switch (CONFIG-READER).
+  actually _read_ it — a documented-but-unread key is a dead switch (CONFIG-READER).
 - **Calling a bundled script from a command:** route through `${PLUGIN_ROOT}`
   (see [runtime.md §1A](docs/runtime.md)), never a bare `node scripts/...`
   (SCRIPT-PATH) — bare paths don't resolve from the installed plugin cache.

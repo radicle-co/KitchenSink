@@ -10,13 +10,14 @@
 # {Project Name} — Portfolio
 
 > Generated: {ISO-8601 timestamp}
+> Source: {catalog.yml (fresh, `--check` passed) | full enumerate() scan (catalog stale or absent)}
 > Feature count: {total} ({in-flight}, {completed}, {archived})
 
 ## 1. Feature table
 
-| Feature | Mode | Current phase | Status | Days in phase | Backfilled | Blocked by |
-|---------|------|---------------|--------|---------------|:----------:|------------|
-| {slug}  | {express|lite|standard|v-model} | {phase} | {pending|in_progress|completed|skipped|completed_with_known_issues|not_applicable} | {N} | {✓/✗} | {slug, slug, ...} |
+| Feature | Mode     | Current phase | Status   | Days in phase | Backfilled | Blocked by |
+| ------- | -------- | ------------- | -------- | ------------- | :--------: | ---------- |
+| {slug}  | {express | lite          | standard | v-model}      |  {phase}   | {pending   | in_progress | completed | skipped | completed_with_known_issues | not_applicable} | {N} | {✓/✗} | {slug, slug, ...} |
 
 ## 2. Conflicts
 
@@ -24,10 +25,10 @@ Conflict detection scope: in-flight features only. Severity legend:
 HIGH = ≥3 path overlaps or any overlap in config/schema/migrations;
 MEDIUM = 1–2 path overlaps; LOW = shared parent module only (not listed).
 
-| Severity | Feature A | Feature B | Overlapping paths |
-|:--------:|-----------|-----------|-------------------|
-| HIGH     | {slug}    | {slug}    | `{path}`, `{path}`, ... |
-| MEDIUM   | {slug}    | {slug}    | `{path}` |
+| Severity | Feature A | Feature B | Overlapping paths       |
+| :------: | --------- | --------- | ----------------------- |
+|   HIGH   | {slug}    | {slug}    | `{path}`, `{path}`, ... |
+|  MEDIUM  | {slug}    | {slug}    | `{path}`                |
 
 If no conflicts: **"No conflicts detected."**
 
@@ -61,34 +62,34 @@ If no ready features: **"No features ready to merge."**
 
 ### By phase
 
-| Phase | Count |
-|-------|------:|
-| research | {N} |
-| product_spec | {N} |
-| plan | {N} |
-| tasks | {N} |
-| implement | {N} |
-| verify | {N} |
-| test_run | {N} |
-| release_readiness | {N} |
+| Phase             | Count |
+| ----------------- | ----: |
+| research          |   {N} |
+| product_spec      |   {N} |
+| plan              |   {N} |
+| tasks             |   {N} |
+| implement         |   {N} |
+| verify            |   {N} |
+| test_run          |   {N} |
+| release_readiness |   {N} |
 
 ### By mode
 
-| Mode | Count |
-|------|------:|
-| express | {N} |
-| lite | {N} |
-| standard | {N} |
-| v-model | {N} |
+| Mode     | Count |
+| -------- | ----: |
+| express  |   {N} |
+| lite     |   {N} |
+| standard |   {N} |
+| v-model  |   {N} |
 
 ## 6. Action items
 
-| # | Severity | Item |
-|--:|:--------:|------|
-| 1 | CRITICAL | {dependency cycle: slug → slug → slug} |
-| 2 | CRITICAL | {feature <slug>: unreadable status file} |
-| 3 | WARNING  | {feature <slug>: no update in {N} days} |
-| 4 | INFO     | {feature <slug>: all tasks complete but verify not run} |
+|   # | Severity | Item                                                    |
+| --: | :------: | ------------------------------------------------------- |
+|   1 | CRITICAL | {dependency cycle: slug → slug → slug}                  |
+|   2 | CRITICAL | {feature <slug>: unreadable status file}                |
+|   3 | WARNING  | {feature <slug>: no update in {N} days}                 |
+|   4 |   INFO   | {feature <slug>: all tasks complete but verify not run} |
 
 If no action items: **"Portfolio is healthy."**
 

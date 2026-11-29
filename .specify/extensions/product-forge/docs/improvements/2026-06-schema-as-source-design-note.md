@@ -5,7 +5,7 @@
 > `docs/schema/phase-map.yml`) are both implemented and enforced by
 > `scripts/lint-docs.js` (ENUM + PHASEMAP rules). This note is retained as the
 > design rationale. Authored alongside the 2026-06 deep-review hardening
-> (see [2026-06-deep-review.md](./2026-06-deep-review.md)).
+> (see [2026-06-deep-review.md](./archive/2026-06-deep-review.md)).
 
 ## Problem
 
@@ -18,8 +18,8 @@ version is updated in one doc and not the six others that restate it. The
 
 The current model is **"docs are truth, schema mirrors"**: each fact is restated
 in prose in several places, and `scripts/lint-docs.js` polices that they agree.
-Linting is a *detective* control — it catches drift after it lands. The deeper
-fix is a *preventive* control: a single machine-readable source the docs derive
+Linting is a _detective_ control — it catches drift after it lands. The deeper
+fix is a _preventive_ control: a single machine-readable source the docs derive
 from, so the facts **cannot** disagree.
 
 ## Proposal
@@ -30,15 +30,15 @@ deriving/asserting the prose against it.
 
 Candidate single-sourced invariants and their home:
 
-| Invariant | Today (restated in…) | Proposed canonical home |
-|-----------|----------------------|--------------------------|
-| `feature_mode` enum | schema.yml, schema.md, runtime, forge, config, migration, phases | a `enums.feature_mode` block in `forge-status-v3.schema.yml` |
-| gate-decision enum | policy, runtime, schema.yml, schema.md, file-structure | `enums.gate_decision` |
-| phase-status enum | schema.yml, schema.md, runtime, file-structure | `enums.phase_status` |
-| phase map (rows + per-mode applicability) | forge.md (2 tables), policy, phases, how-it-works, QA | a `phase_map:` data block (the two forge.md tables render from it) |
-| command catalog (31) | extension.yml, README, how-it-works, claude-plugin, QA | `extension.yml provides.commands` is already the source — make every count a `lint-docs` assertion (done) |
-| cross-artifact ID prefixes | schema.md §8, file-structure, traceability-matrix | `ids:` block in schema.yml; §8 + the two tables render from it |
-| config keys + readers | config-template.yml, config.md | config-template.yml is the source; CONFIG-READER lint enforces a reader exists (done) |
+| Invariant                                 | Before (restated in…)                                            | Canonical home                                                                                            |
+| ----------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `feature_mode` enum                       | schema.yml, schema.md, runtime, forge, config, migration, phases | a `enums.feature_mode` block in `forge-status-v3.schema.yml`                                              |
+| gate-decision enum                        | policy, runtime, schema.yml, schema.md, file-structure           | `enums.gate_decision`                                                                                     |
+| phase-status enum                         | schema.yml, schema.md, runtime, file-structure                   | `enums.phase_status`                                                                                      |
+| phase map (rows + per-mode applicability) | forge.md (2 tables), policy, phases, how-it-works, QA            | a `phase_map:` data block (the two forge.md tables render from it)                                        |
+| command catalog (31)                      | extension.yml, README, how-it-works, claude-plugin, QA           | `extension.yml provides.commands` is already the source — make every count a `lint-docs` assertion (done) |
+| cross-artifact ID prefixes                | schema.md §8, file-structure, traceability-matrix                | `ids:` block in schema.yml; §8 + the two tables render from it                                            |
+| config keys + readers                     | config-template.yml, config.md                                   | config-template.yml is the source; CONFIG-READER lint enforces a reader exists (done)                     |
 
 ## Why staged, not done now
 

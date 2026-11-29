@@ -7,7 +7,7 @@
 # ─── Project Identity ──────────────────────────────────────────────────────────
 
 # Human-readable project name (used in research prompts and report headers)
-project_name: "My Project"
+project_name: 'My Project'
 
 # Brief tech stack description (helps research agents find relevant libraries)
 # Examples:
@@ -18,7 +18,7 @@ project_name: "My Project"
 #   "Ruby on Rails + Sidekiq"
 #   "Spring Boot + Kafka + MySQL"
 #   ".NET 8 + SQL Server + Azure"
-project_tech_stack: ""
+project_tech_stack: ''
 
 # Domain/industry (helps competitor and UX research focus)
 # Examples:
@@ -28,14 +28,14 @@ project_tech_stack: ""
 #   "developer tooling / CLI"
 #   "enterprise workflow automation"
 #   "content platform / social"
-project_domain: ""
+project_domain: ''
 
 # ─── Paths ─────────────────────────────────────────────────────────────────────
 
 # Single-root project (backwards-compatible with pre-v1.5 configs).
 # Use this if your project has ONE codebase at one path. Leave `codebase`
 # block below unset; keep `codebase_path` only.
-codebase_path: "."
+codebase_path: '.'
 
 # Monorepo mode (v1.5+). When `codebase` is set, it takes precedence over
 # `codebase_path` and every command becomes workspace-aware. Features
@@ -59,7 +59,7 @@ codebase_path: "."
 
 # Directory where Product Forge feature artifacts are stored
 # Avoid changing this after features have been created
-features_dir: "features"
+features_dir: 'features'
 
 # Feature-ROOT placement strategy. Controls ONLY where each feature directory
 # sits under features_dir; the internal artifact tree (research/, product-spec/,
@@ -74,7 +74,7 @@ features_dir: "features"
 # today's layout — no disk change).
 # Avoid changing this after features have been created; relocate with `git mv`
 # (the internal tree is self-path-free and moves intact).
-storage_strategy: "flat"
+storage_strategy: 'flat'
 
 # ─── SpecKit Integration ───────────────────────────────────────────────────────
 
@@ -83,7 +83,7 @@ storage_strategy: "flat"
 #   "ask"      — always ask the user (default, recommended)
 #   "classic"  — always use plan → tasks → implement
 #   "v-model"  — always use full V-Model traceability
-default_speckit_mode: "ask"
+default_speckit_mode: 'ask'
 
 # Path to the project architecture constitution file (used in Phase 5 compliance check)
 # The constitution defines mandatory patterns: resilience, EDA rules, code quality, etc.
@@ -95,8 +95,8 @@ default_speckit_mode: "ask"
 # Default competitors to always include in competitor analysis
 # Leave empty to let the agent find them automatically
 default_competitors: []
-  # - "Competitor One"
-  # - "Competitor Two"
+    # - "Competitor One"
+    # - "Competitor Two"
 
 # Whether to run tech stack research by default (can always be overridden per feature)
 default_tech_research: false
@@ -108,11 +108,11 @@ default_metrics_research: false
 
 # Default wireframe detail level
 # Options: "text" | "basic-html" | "detailed-html"
-default_wireframe_detail: "basic-html"
+default_wireframe_detail: 'basic-html'
 
 # Default mockup style when creating mockups
 # Options: "none" | "generic" | "project-styled"
-default_mockup_style: "project-styled"
+default_mockup_style: 'project-styled'
 
 # ─── Lifecycle Behavior ────────────────────────────────────────────────────────
 
@@ -126,7 +126,7 @@ auto_sync_between_phases: true
 
 # Whether Phase 9 (Release Readiness) is required or optional
 # Options: "required" | "optional" | "skip"
-release_readiness: "optional"
+release_readiness: 'optional'
 
 # ─── Feature Mode (v1.5.0) ─────────────────────────────────────────────────────
 
@@ -138,8 +138,9 @@ release_readiness: "optional"
 #   "lite"     — 5 phases: problem-discovery (opt) → product-spec → plan → implement → verify
 #   "standard" — full standard lifecycle: 8 always-on core phases + 12
 #                optional/conditional = 20 phase slots (recommended for most features)
-#   "v-model"  — standard bookends + V1–V13 delegated to the external
-#                V-Model Extension Pack (leocamello/spec-kit-v-model ≥0.5.0).
+#   "v-model"  — the full standard lifecycle plus V1–V13 delegated to the
+#                external V-Model Extension Pack (V1–V11 between bridge and
+#                plan, V12–V13 before release) (leocamello/spec-kit-v-model ≥0.5.0).
 #                REQUIRES that plugin to be installed separately:
 #                  specify extension add v-model \
 #                    --from https://github.com/leocamello/spec-kit-v-model/archive/refs/tags/v0.5.0.zip
@@ -147,7 +148,7 @@ release_readiness: "optional"
 #                command — there is NO silent fallback to standard.
 # See docs/policy.md §4 for escalation and deselection rules, and
 # docs/v-model-integration.md for the full v-model orchestration contract.
-default_feature_mode: "standard"
+default_feature_mode: 'standard'
 
 # Flow mode controls how strictly phases are sequenced (v1.6.0).
 # Options:
@@ -155,14 +156,14 @@ default_feature_mode: "standard"
 #   "fluid"  — "actions, not phases": any phase runnable on demand, dependencies
 #              shown as enablers (what's possible) rather than hard gates.
 #              sync-verify still guards drift. See docs/runtime.md.
-flow_mode: "gated"
+flow_mode: 'gated'
 
 # Express track (v1.6.0) — a track below `lite` for trivial changes:
 # a single combined spec→plan→implement→verify pass with no separate
 # research / revalidate / bridge. The orchestrator's intake step (docs/policy.md
 # §4) recommends a track from the change description; this sets the default it
 # offers when nothing else is specified. Options: "express" | "lite" | "standard".
-default_track_hint: "standard"
+default_track_hint: 'standard'
 
 # ─── E2E Testing (v1.6.0) ──────────────────────────────────────────────────────
 
@@ -170,7 +171,7 @@ default_track_hint: "standard"
 # the structured journey schema (product-spec/journeys/journeys.yml) and executes
 # them with this runner. playwright-cli is the first-class, default implementation.
 # Options: "playwright-cli" | "none"
-e2e_runner: "playwright-cli"
+e2e_runner: 'playwright-cli'
 
 # Accessibility gate (v1.6, W5-B2). Automated WCAG-AA floor woven into the
 # Phase 8A generated journey specs and run by Phase 8B (test-run §4.7) via
@@ -181,7 +182,7 @@ e2e_runner: "playwright-cli"
 #            feature with browser journeys; a no-op for non-browser journeys,
 #            which test-run §4.7 already skips).
 #   "none" — do not generate the automated a11y floor.
-a11y_gate: "axe"
+a11y_gate: 'axe'
 
 # ─── Telemetry Providers (v1.6.0) ──────────────────────────────────────────────
 
@@ -194,9 +195,9 @@ a11y_gate: "axe"
 # the MCP). `newrelic` is NOT MCP-wired — it requires the external
 # newrelic-dashboard-builder skill. Default is "none" (no dashboards built).
 telemetry:
-  product_analytics: "none"
-  error_tracking: "none"
-  dashboards: "none"
+    product_analytics: 'none'
+    error_tracking: 'none'
+    dashboards: 'none'
 
 # ─── Design System (v1.6.0) ────────────────────────────────────────────────────
 
@@ -222,9 +223,11 @@ require_skip_reason: true
 # All default false (the phase stays optional and may be skipped per §3).
 # See docs/policy.md §6.
 #
+#   require_problem_discovery — force Phase 0 problem discovery (lite/standard).
 #   require_pre_impl_review — force the pre-implementation review phase.
 #   require_code_review     — force the code-review phase.
 #   require_testing         — force the test-plan / test-run phases.
+require_problem_discovery: false
 require_pre_impl_review: false
 require_code_review: false
 require_testing: false
@@ -246,10 +249,10 @@ require_testing: false
 #   skill_category    — optional category passed to skill_manage (groups the
 #                       generated skills, e.g. "product-forge-lessons").
 learning:
-  promote_to_skills: false
-  min_recurrence: 2
-  require_confirmation: true
-  skill_category: "product-forge-lessons"
+    promote_to_skills: false
+    min_recurrence: 2
+    require_confirmation: true
+    skill_category: 'product-forge-lessons'
 
 # ─── Cross-Model Review (v1.7) ─────────────────────────────────────────────────
 #
@@ -265,29 +268,36 @@ learning:
 #                 command line. The reviewer runs OUT-OF-BAND; PF never silently
 #                 invokes another paid model.
 review:
-  cross_model: ""
+    cross_model: ''
+
+# ─── Verification ──────────────────────────────────────────────────────────────
+# verify.ac_judge — opt-in LLM judge for subjective ("judgeable") acceptance
+#   criteria in verify-full Layer 3. Off by default; keep it off in CI unless a
+#   reviewer wants it. Executable ACs are always covered by tests, never judged.
+verify:
+    ac_judge: false
 
 # ─── Sync-Verify Drift Budget (v1.5.0) ─────────────────────────────────────────
 
 # Drift budget controls how sync-verify categorizes and reports differences.
 # Values are upper bounds per feature: exceeding cosmetic→warning, structural→gate.
 sync_verify:
-  drift_budget:
-    cosmetic: 20          # whitespace, ordering, date churn — tolerable
-    structural: 0         # field meaning, contract shape — always gated
-  # Whitelist of drift categories that sync-verify may auto-resolve.
-  # Only "cosmetic" is supported; opt-in by setting to true.
-  auto_resolve:
-    cosmetic: false
-  # Executable contract differ (v1.6, W5-B4). Consumed by sync-verify Layer 8 /
-  # verify-full Layer 9. When set to "oasdiff" AND a regen source is configured
-  # AND `oasdiff` is on PATH, FE↔BE OpenAPI drift becomes a deterministic tool
-  # exit code instead of an LLM prose read. Otherwise the prose check is used.
-  # (OpenAPI only — asyncapi.yaml/events stay on the prose path.)
-  contract_differ: none          # none (default) | oasdiff
-  contract_regen:                # only used when contract_differ != none
-    cmd: ""                      # command that emits the code-derived OpenAPI spec to stdout
-    out: ".forge-tmp/openapi.from-code.yaml"   # temp path the cmd writes to (NEVER inside contracts/)
+    drift_budget:
+        cosmetic: 20 # whitespace, ordering, date churn — tolerable
+        structural: 0 # field meaning, contract shape — always gated
+    # Whitelist of drift categories that sync-verify may auto-resolve.
+    # Only "cosmetic" is supported; opt-in by setting to true.
+    auto_resolve:
+        cosmetic: false
+    # Executable contract differ (v1.6, W5-B4). Consumed by sync-verify Layer 8 /
+    # verify-full Layer 9. When set to "oasdiff" AND a regen source is configured
+    # AND `oasdiff` is on PATH, FE↔BE OpenAPI drift becomes a deterministic tool
+    # exit code instead of an LLM prose read. Otherwise the prose check is used.
+    # (OpenAPI only — asyncapi.yaml/events stay on the prose path.)
+    contract_differ: none # none (default) | oasdiff
+    contract_regen: # only used when contract_differ != none
+        cmd: '' # command that emits the code-derived OpenAPI spec to stdout
+        out: '.forge-tmp/openapi.from-code.yaml' # temp path the cmd writes to (NEVER inside contracts/)
 
 # ─── Supply Chain (release-readiness) ──────────────────────────────────────────
 
@@ -297,14 +307,14 @@ sync_verify:
 # Leave the list as-is to use the permissive default, or tailor it to your
 # organization's policy.
 supply_chain:
-  license_allowlist:
-    - "MIT"
-    - "Apache-2.0"
-    - "BSD-2-Clause"
-    - "BSD-3-Clause"
-    - "ISC"
-    - "0BSD"
-    - "Unlicense"
+    license_allowlist:
+        - 'MIT'
+        - 'Apache-2.0'
+        - 'BSD-2-Clause'
+        - 'BSD-3-Clause'
+        - 'ISC'
+        - '0BSD'
+        - 'Unlicense'
 
 # ─── Localization (i18n-harvest) ───────────────────────────────────────────────
 
@@ -316,11 +326,9 @@ supported_locales: []
 
 # ─── Advanced ──────────────────────────────────────────────────────────────────
 
-# Maximum token budget target per generated document (approximate)
-# Larger features will auto-decompose into multiple files
-# Recommended: 3000-6000 tokens per file
+# Size budget per generated Markdown document (approximate tokens; ≈ words × 1.33).
+# Over budget, splittable documents become an index + section files; single-file
+# documents (spec.md, plan.md, tasks.md, …) are tightened instead.
+# See docs/runtime.md §10.1. Recommended: 3000-6000; never above 8000.
+# Generated artifacts are always written in English (no language switch).
 max_tokens_per_doc: 4000
-
-# Language for all generated documents
-# Examples: "en", "ru", "de"
-output_language: "en"

@@ -12,6 +12,212 @@ _Nothing yet._
 
 ---
 
+## [1.9.0] — "Charmander" — 2026-10-24
+
+> **Prompt optimization.** The 33 command files are prompts an LLM executes; this
+> release makes them shorter and more predictable without changing what they do.
+> Design note: [docs/improvements/2026-10-prompt-optimization.md](docs/improvements/2026-10-prompt-optimization.md).
+
+### Changed
+
+- **Command contract** ([docs/runtime.md §0](docs/runtime.md#0-command-contract)) — config
+  loading, feature resolution, prerequisites, dry-run mirror, English + size budget, status
+  writes, digests, gates / `--from-forge`, structured prompts, script location and the
+  `Next step:` line are defined once. Every command links it with one identical line and lists
+  only its deltas (phase key, config keys, writes, contract deltas).
+- **Commands rewritten to one shape** — role line, numbered steps, checkable `## Done when`.
+  Bodies 75.5k → ~49.6k words (forge 7.5k → ~3.9k, test-run 5.2k → ~3.4k, test-plan
+  4.9k → ~2.4k). Output templates longer than ~20 lines moved to `docs/templates/<command>-*.md`;
+  branch-only procedures (per-type test procedures, a11y conformance, oasdiff / judge tiers,
+  dependency vetting, design review, OWASP checks, New Relic queries, sample size) moved to
+  the new `docs/reference/`. Version / wave tags, banners and decorative emoji removed;
+  prohibitions rewritten as positive instructions.
+- **Descriptions** — every frontmatter `description` is ≤ 40 words (total 1746 → ~1180), one
+  trigger per use case.
+- **forge** — one generic phase loop (scope, offer, delegate, confirm, quick sync, gate
+  surface, gate, record, hand off) plus a Phase transitions table with only the per-phase
+  differences, replacing 21 copy-pasted per-phase blocks (closes ROADMAP D13).
+- **Quick sync** ([runtime.md §5.1](docs/runtime.md)) is keyed by the phase just finished, in
+  every mode.
+- **Glossary** ([docs/concept.md §8](docs/concept.md)) and a status-emoji legend
+  ([docs/interaction.md §4](docs/interaction.md)) define the shared vocabulary once.
+- **Normative docs pruned** (−16 %): policy, phases, testing-strategy, config,
+  file-structure, schema, journeys, lessons-format, v-model-integration, interaction,
+  claude-plugin and runtime lose no-ops and restatements of `config-template.yml` /
+  `phase-map.yml`.
+
+### Behaviour changes
+
+- **First-writer commands create the feature folder** — `forge` intake, `problem-discovery`,
+  `research`, `product-spec` (express / lite) and `backfill` create it via `resolve()` when
+  no feature matches, instead of stopping.
+- **Optional phases gate standalone** — `design-system-harvest`, `i18n-harvest`,
+  `migration-plan`, `monitoring-setup` and `experiment-design` show their gate and set status
+  from it when run on their own, and return the outcome under `--from-forge`.
+- **`release_readiness: skip`** records Phase 9 `skipped` with
+  `skip_reason: "release_readiness: skip (config)"` and no prompt; forge's next-phase offer
+  skips config-disabled phases.
+- **Live MCP / PostHog creation happens only after approval** — monitoring-setup
+  (dashboards / alerts) and experiment-design (flag + experiment) create live objects after
+  an approving gate; under `--from-forge` they return the step and forge offers it after the
+  9.5 / 9B gate.
+
+### Added
+
+- **`CMD-SHAPE` lint rule** (on by default) — contract link, `## Done when`, description
+  ≤ 40 words, no version-tag sediment, no decoration. `lint-docs` self-test count 35.
+- **`evals/`** — three `claude plugin eval` cases on scaffolded fixtures (status on a
+  standard feature, tasks refusing a lite feature, plan `--dry-run` in lite);
+  `evals/results/` is gitignored.
+- **`--nested`** — product-spec Step 2E calls design-system-harvest with it: the harvest
+  writes its own status and appends no gate entry.
+
+### Fixed
+
+- forge: `{next phase}` skips 2H, untriggered conditional phases and config-disabled phases;
+  per-mode artifact signals; offers state their Skip consequence; express escalation
+  triggers, the red-gate block and dry-run recording rules restated; the 8B row sits in the
+  transitions table.
+- `--from-forge` writes artifacts, digest and data fields but no phase status or gate entry
+  (sync-verify, verify-full, revalidate, bridge, optional phases).
+- sync-verify appends to sync history instead of replacing it.
+- test-plan / test-run: TC-UNIT / TC-INT cases get a home in `test-cases.md`; resume rebuilds
+  bug / run counters and fix-attempt counts; `--dry-run` files bugs in the mirror and skips
+  the fix loop; under `--from-forge` test-run returns its traceability updates and forge
+  applies them after an approving gate.
+- implement writes `task_log[].size` (the lite escalation trigger) and updates entries in
+  place; the code-review REV heading carries its severity so `gate-risk.js` counts it;
+  pre-impl-review Skip writes `skip_reason`; release-readiness lists api-docs /
+  tracking-plan / security-check in Prior Quality Gates.
+- research PARTIAL mode still asks the scope multiSelect and reads problem-discovery
+  hypotheses; product-spec `## Done when` is mode-aware; bridge EDA status uses words.
+- retrospective's skill-promotion fallback no longer skips the status write; api-docs
+  documents contracts-only / AsyncAPI-only features instead of stopping; spec-merge skips its
+  Merge prompt under forge; backfill's canonical-spec write is defined; commands without a
+  `FEATURE_DIR` print their dry-run report.
+- Docs: Phase 3 uses the structured Gate prompt; 5C is optional in every mode that runs it;
+  standard → v-model escalation needs explicit confirmation; `v2_native` grandfathering
+  stated; the bugs legend gains Deferred.
+
+---
+
+## [1.8.0] — "Venusaur" — 2026-06-22
+
+> **Feature wave (v1.8) — the feature catalog carrier + freshness loop.** A compact,
+> machine-readable index over every feature so agents and `portfolio` read one small file
+> instead of re-walking every folder. Same bar as prior waves: executable, gated by a
+> `doctor`/`--check` check, human gate preserved.
+
+### Added
+
+- **`/speckit.product-forge.catalog`** + **`scripts/build-catalog.js`** — builds and verifies
+  `_portfolio/catalog.yml`, a deterministic carrier (per feature: slug, name, summary, kind,
+  feature_mode, status, phase progress, code path, REQ/FR/US counts, artifact map) generated via the
+  Path-Resolution Contract `enumerate()`. Zero-dependency (shares `lib-paths` / `lib-yaml`),
+  with `--selftest` and a `--check` staleness/quality gate. Folded into `doctor`.
+- **`/speckit.product-forge.retrieve`** + **`scripts/retrieve-catalog.js`** — deterministic
+  retrieval over the catalog: a query / slug / bounded-context / status returns the matching
+  feature(s) and the exact files to open (one index scan + 1–3 reads, no embeddings). Builds
+  the catalog in-memory so results are always fresh; `--json` and `--selftest`.
+- **Data-quality surfacing** — the carrier flags `.forge-status.yml` files with duplicate
+  mapping keys (silent data loss under last-key-wins), duplicate feature numbers / slugs, and
+  features with no extractable summary.
+- **Carrier-refresh contract** ([docs/runtime.md §2.8](docs/runtime.md)) — every site that
+  writes `.forge-status.yml` refreshes the carrier; the `forge` orchestrator does it at each
+  phase transition (§5.2); CI / pre-commit run `--check` as the backstop.
+
+### Changed
+
+- **`portfolio`** now consumes `catalog.yml` as a freshness-gated fast path, falling back to a
+  full `enumerate()` scan when the carrier is stale or absent (conflict detection still reads
+  the live `.forge-status.yml`).
+- **`lint-docs`** registers the `catalog.yml` carrier (producer ↔ consumer) and exempts
+  `CHANGELOG.md` from the command-count claim check — mirroring the existing VERSION-rule
+  exemption, since the changelog records historical counts.
+
+### Changed — documentation overhaul (2026-10)
+
+> Design rationale: [docs/improvements/2026-10-docs-overhaul.md](docs/improvements/2026-10-docs-overhaul.md).
+> Optimised for the LLM executor; no new config keys are required and existing
+> feature folders are untouched.
+
+- **One status-write procedure** ([runtime §2.9](docs/runtime.md#29-status-write-procedure)):
+  lock (via `acquire-lock.sh` / `release-lock.sh`) → read + v3 init or migrate → merge in
+  object form → digest before `completed` → `last_updated` → atomic write → catalog refresh,
+  dry-run aware. Every writing command points at it instead of restating it.
+- **Gate ownership** ([runtime §6.1–§6.3](docs/runtime.md#61-gate-ownership)): forge presents
+  and records the gate when orchestrating; under `--from-forge` a sub-skill shows no gate,
+  sets no status and appends no `gates[]` entry. Status follows the decision (§6.2). One
+  parameterised Gate template computes its options from config.
+- **Skip at a gate** means _approve this phase, skip the next (optional) one_ — two gate
+  entries; Skip is never offered when the next phase is required.
+- **`v-model` keeps every standard phase.** `phase-map.yml` is the authority:
+  product-spec, revalidation, bridge and plan still run; V1–V11 run between bridge
+  and plan, V12 after test-run, V13 gates release-readiness. `policy.md`,
+  `v-model-integration.md` §4, `bridge.md` (V-command order and names) and the config
+  docs no longer say the V-phases replace Phases 2–5.
+- **Mode-keyed prerequisites** (runtime §11.2) and a defined `speckit_mode` ↔ `feature_mode`
+  relationship (policy §4.1; `feature_mode: v-model` forces `speckit_mode: v-model`).
+- **Schema:** v3 initial document (schema §3.1); declared fields for `config_override`,
+  `phases.tasks` / `phases.implement` counters, gate extras (`findings`, `risks_accepted`,
+  `action_items`, …), CI fields, per-command run summaries (`security_check`,
+  `tracking_plan`, `i18n_harvest`, `migration_plan`, `monitoring_setup`,
+  `experiment_design`, `retrospective`), `spec_merge.archived_to` and the
+  `change_requests[]` entry shape.
+- **Catalog:** canonical record shape in [docs/schema/catalog.yml](docs/schema/catalog.yml);
+  `build-catalog.js` reads v3 fields (legacy fallback); record field `mode` → `kind` plus
+  `feature_mode`; `retrieve --mode` → `--kind`; `bounded_context` from `domains.yml` when
+  present; a fixture catalog is verified by `doctor` (`--check`), now 18 checks.
+- **Config wired:** `default_competitors`, `default_tech_research`,
+  `default_metrics_research`, `default_wireframe_detail` pre-fill answers; `require_*`,
+  `require_skip_reason` and `auto_sync_between_phases` drive the Gate template;
+  `require_problem_discovery` and `verify.ac_judge` declared in `config-template.yml`.
+  `max_tokens_per_doc` is now enforced by every document-authoring command through
+  the size-budget procedure in [runtime §10.1](docs/runtime.md#101-document-size-budget-max_tokens_per_doc)
+  (over budget: index + `{doc-stem}/NN-{section}.md` parts after a Split / Keep prompt;
+  `spec.md`, `plan.md`, `tasks.md`, reports, `README.md` indexes and `*.yml` are tightened,
+  never split).
+  `docs/config.md` reorganised by topic, mirroring the template.
+- **`lint-docs`:** CLAUDE.md is linted; stale version pins / title stamps / versions in
+  command descriptions are flagged; new **CONFIG-DECLARED** rule (documented
+  `require_*`/`default_*`/`auto_*` keys must exist); the CONFIG-READER exemption list is
+  gone; SCRIPT-PATH also covers bare `scripts/*.sh` and normative docs. Self-test 23→31.
+- **Docs:** README is a ~200-line landing page; `docs/how-it-works-v2.md` folded into
+  `docs/concept.md` (new end-to-end walkthrough) and removed; `file-structure.md` is one
+  merged tree that points at the canonical schema; `phases.md` lists every phase in forge
+  order; open roadmap items moved to [ROADMAP.md](ROADMAP.md); implemented design notes moved
+  to `docs/improvements/archive/`.
+
+### Removed — documentation overhaul (2026-10)
+
+- **`output_language`** config key. Generated artifacts are always written in English;
+  an `output_language` value left in an existing config is ignored.
+
+### Fixed — documentation overhaul (2026-10)
+
+- `lite` / `express` could not run: plan required `spec.md` and implement required
+  `tasks.md`, both `not_applicable` in those modes (now mode-keyed, runtime §11.2).
+- `forge` recorded every delegated gate twice and sub-skills prompted a second gate.
+- Phase status flipped to `completed` on Revise / Rollback / Abort; it now follows the
+  decision (§6.2).
+- The first writer of a new feature created a **v2** status file, and `problem-discovery`
+  overwrote the v3 file forge had just written; all writers merge into the v3 init block.
+- `revalidate` offered Skip on a required phase; `bridge` rejected a `completed`
+  revalidation.
+- `change-request` rollback left no gate entry and reset `not_applicable` phases; it now
+  writes a `rolled_back` entry, resets only in-scope phases and archives rewound artifacts
+  under `_rewound/`.
+- `spec-merge` wrote status at the old path after archiving; status is written first, and
+  under forge the archive move happens only after an approved gate.
+- `status` hard-coded the standard phase list; it now renders `phase-map.yml` for the
+  feature's mode.
+- `test-run` fix retries were unbounded (now capped at 3 per bug); `release-readiness`
+  post-release ordering and supply-chain paths corrected.
+- `sync-verify` / `verify-full` scanned `.forge-dry-run/` and `_rewound/` as live code.
+- Optional / supporting commands wrote top-level status blocks instead of `phases.<key>`.
+
+---
+
 ## [1.7.0] — "Ivysaur" — 2026-06-13
 
 > **Feature wave (v1.7, 2026-06) — roadmap items P1-B/P1-C/P2-A/P2-C/P3-A/P3-B/P3-C**
@@ -22,9 +228,10 @@ _Nothing yet._
 > review whose findings are folded into the **Fixed** section below.
 
 ### Added — feature wave (v1.7)
+
 - **Cross-model code review (P1-B)** — `code-review --cross-model`: exports the
   consolidated `gate-review.md` + git diff as a portable `review-package.md`,
-  has a *different* model review it out-of-band, and ingests its findings as
+  has a _different_ model review it out-of-band, and ingests its findings as
   `F-NNN` (`source: cross-model`). `reviewed_by_model` stamped on the gate
   (CARRIER-enforced). Config `review.cross_model`.
 - **Constitution↔code standing drift layer (P1-C)** — `sync-verify` **Layer 10**
@@ -46,7 +253,7 @@ _Nothing yet._
   Composes with `--ci`/`--parallel`/`--cross-model`.
 - **Phase-map single source (P3-B)** — `docs/schema/phase-map.yml` is the
   canonical phase set + per-mode applicability; the two forge.md tables now
-  *render* it and `lint-docs` PHASEMAP asserts they agree (kills the phase-map
+  _render_ it and `lint-docs` PHASEMAP asserts they agree (kills the phase-map
   drift class, mirroring the enum single-source). Completes step 3 of the
   schema-as-source design note.
 - **`status --cost` + `scripts/cost-report.js` (P3-C)** — rolls up the
@@ -57,8 +264,10 @@ _Nothing yet._
 - `lint-docs` self-test 9→23; `doctor` 12→15 checks; 12 helper scripts.
 
 ### Fixed — independent code review (post-wave)
+
 > A two-reviewer pass (Node-scripts + doc-contract integrity) on the feature wave.
 > All findings reproduced and fixed; each lint-rule fix carries a regression test.
+
 - **Phase-status scope (HIGH).** `validate-traceability.js readCompletedPhases`
   matched `name: completed` lines anywhere, so a sibling block keyed by phase name
   (e.g. `gate_summary:`) falsely marked phases complete → spurious
@@ -93,15 +302,14 @@ _Nothing yet._
   scoped to standalone sub-skill invocation.
 - `lint-docs` self-test 18→23; `validate-traceability` 20→23.
 
----
-
-> Repo-hardening + tooling pass on top of v1.6.0 — addresses the 2026-06 deep
-> review ([docs/improvements/2026-06-deep-review.md](docs/improvements/2026-06-deep-review.md)).
+> **Repo hardening (pre-wave, on top of v1.6.0)** — addresses the 2026-06 deep
+> review ([docs/improvements/archive/2026-06-deep-review.md](docs/improvements/archive/2026-06-deep-review.md)).
 > No behavioural change to the lifecycle; closes a runtime-portability bug, a
 > dead config switch, and residual doc drift, and adds a deterministic
 > consistency gate so the whole class can't silently return.
 
-### Fixed
+### Fixed — repo hardening (pre-wave)
+
 - **Bundled-script path resolution (P1).** `forge.md`, `verify-full.md`, and
   `test-run.md` invoked `node scripts/…` / `require('./scripts/…')` by bare
   relative path, which does not resolve once the plugin is installed to
@@ -123,20 +331,21 @@ _Nothing yet._
   and `verify-full.md`; added missing `SEC-` / `F-` rows to the ID registry.
 - **`docs/claude-plugin.md`** relative-ref typo (`./config-template.yml`).
 
-### Added
+### Added — repo hardening (pre-wave)
+
 - **`scripts/lint-docs.js`** — deterministic doc-corpus consistency linter
   (zero-dep, `--selftest`, `--json`). Rules: XREF (dangling refs + plugin-root
   escapes + anchors), CMD-COUNT, VERSION (extension.yml == plugin.json + stale
   narrative), ENUM, PHASEMAP, CONFIG-READER (dead-switch detection), SCRIPT-PATH
   (`${PLUGIN_ROOT}` enforcement), ID-FORMAT.
 - **`scripts/doctor.js`** — aggregate self-check (every `--selftest` + lint-docs
-  + a live fixture smoke + release-blocking invariants). One command to gate a
-  change; `node scripts/doctor.js`.
+    - a live fixture smoke + release-blocking invariants). One command to gate a
+      change; `node scripts/doctor.js`.
 - **`.github/workflows/ci.yml`** — runs `doctor` on every push/PR (+ best-effort
   `claude plugin validate`). The repo's first automated consistency gate.
 - **`fixtures/features/demo/`** — a known-good feature state (`.forge-status.yml`
-  + `traceability.yml` + `journeys.yml`) that passes
-  `validate-traceability.js --strict`; real-file test input for `doctor` and CI.
+    - `traceability.yml` + `journeys.yml`) that passes
+      `validate-traceability.js --strict`; real-file test input for `doctor` and CI.
 - **`docs/concept.md`** — 10-minute mental model + the producer→consumer wiring
   map for new contributors.
 - **`docs/improvements/2026-06-schema-as-source-design-note.md`** — staged design
@@ -147,9 +356,10 @@ _Nothing yet._
 - `.gitignore`: ignore `.serena/` and `.remember/` agent-runtime dirs.
 
 ### Added — deeper enforcement (2026-06 follow-up)
+
 - **`docs/schema/enums.yml`** — the single canonical source for the
   `feature_mode` / gate-decision / phase-status / gate-policy-action enums.
-  `lint-docs.js` ENUM now reads it and asserts the curated enumeration *sites*
+  `lint-docs.js` ENUM now reads it and asserts the curated enumeration _sites_
   (schema.yml, schema.md, runtime.md, forge.md) list the full canonical set —
   true single-source enforcement, not a spot-check (step 2 of the schema-as-
   source design note).
@@ -173,7 +383,6 @@ _Nothing yet._
 - `doctor` now also runs the `check-links` self-test + STEP-aware fixture smoke
   (13 checks); lint-docs self-test 14/14, validate-traceability 20/20.
 
-
 ---
 
 ## [1.6.0] — "Bulbasaur" — 2026-05-29
@@ -190,6 +399,7 @@ _Nothing yet._
 > default.
 
 ### Added — Configurable storage strategies + global config
+
 - **`storage_strategy` config key** — selectable feature-root placement, all
   four values **active**: `flat` (default, today's `features/<slug>/`),
   `domain-nested` (`features/<domain>/<slug>/`), `ddd`
@@ -224,8 +434,9 @@ _Nothing yet._
   `supported_locales`, `constitution_path`.
 
 ### Fixed — repo-wide consistency/audit pass (56 findings)
+
 - Repo-wide consistency pass (56 verified findings; see
-  [`docs/improvements/2026-05-system-audit.md`](docs/improvements/2026-05-system-audit.md)):
+  [`docs/improvements/archive/2026-05-system-audit.md`](docs/improvements/archive/2026-05-system-audit.md)):
   command count `29 → 31`; version coherence at `1.6.0` across README / CHANGELOG /
   `extension.yml` / QA plan; `sync-verify` consistently described as **9-layer**;
   status-enum (`completed_with_known_issues`), gate-enum (`rolled_back`), and
@@ -624,77 +835,77 @@ Surfaced by the plugin test plan dry-run and closed before release:
 ### Added — 5 new commands expanding the product lifecycle
 
 - **`speckit.product-forge.sync-verify`** — Cross-cutting 9-layer artifact consistency checker:
-  - Detects forward drift (earlier artifacts not reflected in later) and backward drift (later decisions that should update earlier)
-  - Checks 9 layers: research↔product-spec, product-spec↔spec.md, spec↔plan, plan↔tasks, tasks↔code, spec↔code, cross-links, FE↔BE contract drift, doc↔code
-  - Each drift item: severity (CRITICAL/WARNING/INFO), direction, proposed resolution, human approval
-  - `--quick` mode runs automatically between forge phase transitions (configurable via `auto_sync_between_phases`)
-  - `--fix` mode applies approved resolutions after user confirmation
-  - Outputs: `sync-report.md`, `sync-report.json`
+    - Detects forward drift (earlier artifacts not reflected in later) and backward drift (later decisions that should update earlier)
+    - Checks 9 layers: research↔product-spec, product-spec↔spec.md, spec↔plan, plan↔tasks, tasks↔code, spec↔code, cross-links, FE↔BE contract drift, doc↔code
+    - Each drift item: severity (CRITICAL/WARNING/INFO), direction, proposed resolution, human approval
+    - `--quick` mode runs automatically between forge phase transitions (configurable via `auto_sync_between_phases`)
+    - `--fix` mode applies approved resolutions after user confirmation
+    - Outputs: `sync-report.md`, `sync-report.json`
 
 - **`speckit.product-forge.pre-impl-review`** (Phase 5C) — Combined design, architecture, and risk gate:
-  - Design Review: state completeness (empty/loading/error/partial/offline), UX pattern compliance, accessibility pre-check, component reuse
-  - Architecture Review: structural checks, integration point validation, NFR coverage
-  - Risk Assessment: technical/scope/integration/rollback risks with likelihood×impact matrix
-  - Rollout strategy recommendation based on risk profile
-  - Optional for features with ≤5 tasks and no UI
-  - Outputs: `pre-impl-review.md`
+    - Design Review: state completeness (empty/loading/error/partial/offline), UX pattern compliance, accessibility pre-check, component reuse
+    - Architecture Review: structural checks, integration point validation, NFR coverage
+    - Risk Assessment: technical/scope/integration/rollback risks with likelihood×impact matrix
+    - Rollout strategy recommendation based on risk profile
+    - Optional for features with ≤5 tasks and no UI
+    - Outputs: `pre-impl-review.md`
 
 - **`speckit.product-forge.code-review`** (Phase 6B) — Multi-agent code review:
-  - 4 parallel review dimensions: Quality (SOLID, DRY), Security (OWASP surface scan), Patterns (vs codebase-analysis.md), Tests (coverage vs spec.md)
-  - Enriched with Product Forge context — not a generic linter
-  - Findings with CRITICAL/HIGH/MEDIUM/LOW severity and suggested code fixes
-  - Outputs: `code-review.md`
+    - 4 parallel review dimensions: Quality (SOLID, DRY), Security (OWASP surface scan), Patterns (vs codebase-analysis.md), Tests (coverage vs spec.md)
+    - Enriched with Product Forge context — not a generic linter
+    - Findings with CRITICAL/HIGH/MEDIUM/LOW severity and suggested code fixes
+    - Outputs: `code-review.md`
 
 - **`speckit.product-forge.release-readiness`** (Phase 9) — Pre-ship checklist:
-  - Feature flags & rollout: flag detection, rollout strategy, rollback plan
-  - Documentation: user docs, API docs status, changelog, migration guide
-  - Monitoring: metrics, alerts, dashboard panels, runbook
-  - Analytics: tracking plan status, event instrumentation
-  - Dependencies: environment readiness, infrastructure, security status
-  - Consolidates api-docs, security-check, and tracking-plan status
-  - Outputs: `release-readiness.md` with READY/CONDITIONAL/NOT READY verdict
+    - Feature flags & rollout: flag detection, rollout strategy, rollback plan
+    - Documentation: user docs, API docs status, changelog, migration guide
+    - Monitoring: metrics, alerts, dashboard panels, runbook
+    - Analytics: tracking plan status, event instrumentation
+    - Dependencies: environment readiness, infrastructure, security status
+    - Consolidates api-docs, security-check, and tracking-plan status
+    - Outputs: `release-readiness.md` with READY/CONDITIONAL/NOT READY verdict
 
 - **`speckit.product-forge.change-request`** — Formal scope change management:
-  - Captures change description, rationale, priority
-  - Impact analysis: which artifacts affected, effort delta, risk assessment
-  - Decision gate: Accept/Defer/Reject/Modify
-  - Propagates approved changes with `<!-- CR-NNN -->` markers across all artifacts
-  - Runs sync-verify after application
-  - Deferred changes logged in `backlog.md`
-  - Outputs: `change-log.md` (append-only)
+    - Captures change description, rationale, priority
+    - Impact analysis: which artifacts affected, effort delta, risk assessment
+    - Decision gate: Accept/Defer/Reject/Modify
+    - Propagates approved changes with `<!-- CR-NNN -->` markers across all artifacts
+    - Runs sync-verify after application
+    - Deferred changes logged in `backlog.md`
+    - Outputs: `change-log.md` (append-only)
 
 ### Changed — Lifecycle expansion and quality improvements
 
 - **`forge.md`** (major rewrite) — Now orchestrates 13 phases + 2 cross-cutting commands (was 9 phases):
-  - Phase Map expanded with Phase 5C (Pre-Impl Review), Phase 6B (Code Review), Phase 9 (Release Readiness)
-  - Automatic quick sync-verify between every phase transition
-  - Gate audit trail: every gate decision recorded in `.forge-status.yml` `gates:` array
-  - Schema migration: auto-detects v1 `.forge-status.yml` and migrates to v2
-  - Cross-cutting commands (sync-verify, change-request) surfaced in operating rules
+    - Phase Map expanded with Phase 5C (Pre-Impl Review), Phase 6B (Code Review), Phase 9 (Release Readiness)
+    - Automatic quick sync-verify between every phase transition
+    - Gate audit trail: every gate decision recorded in `.forge-status.yml` `gates:` array
+    - Schema migration: auto-detects v1 `.forge-status.yml` and migrates to v2
+    - Cross-cutting commands (sync-verify, change-request) surfaced in operating rules
 
 - **`implement.md`** (enhanced) — Progressive verification during implementation:
-  - Mini-verify checkpoint every N tasks (configurable via `progressive_verify_interval`)
-  - Checks: task-code correspondence, spec AC alignment, unplanned changes, plan alignment
-  - Results logged in `implementation-log.md`
-  - CRITICAL drift pauses implementation with user options
-  - Handoff now suggests code-review as next step
+    - Mini-verify checkpoint every N tasks (configurable via `progressive_verify_interval`)
+    - Checks: task-code correspondence, spec AC alignment, unplanned changes, plan alignment
+    - Results logged in `implementation-log.md`
+    - CRITICAL drift pauses implementation with user options
+    - Handoff now suggests code-review as next step
 
 - **`status.md`** (enhanced) — Displays new phases, gate audit trail, sync history, change requests
 
 - **`.forge-status.yml` schema v2:**
-  - Added `schema_version: 2` for migration detection
-  - Split `plan_tasks` into separate `plan` and `tasks` fields
-  - Added phase fields: `pre_impl_review`, `code_review`, `release_readiness`, `retrospective`
-  - Added `gates:` array for audit trail
-  - Added `sync_runs:` section for sync-verify history
-  - Added `change_requests:` array for CR tracking
+    - Added `schema_version: 2` for migration detection
+    - Split `plan_tasks` into separate `plan` and `tasks` fields
+    - Added phase fields: `pre_impl_review`, `code_review`, `release_readiness`, `retrospective`
+    - Added `gates:` array for audit trail
+    - Added `sync_runs:` section for sync-verify history
+    - Added `change_requests:` array for CR tracking
 
 - **`extension.yml`** — Version 1.3.0, 5 new command entries, 4 new tags
 
 - **`config-template.yml`** — 3 new config keys:
-  - `progressive_verify_interval` (default: 3) — tasks between progressive verify checkpoints
-  - `auto_sync_between_phases` (default: true) — automatic quick sync at phase transitions
-  - `release_readiness` (default: "optional") — required/optional/skip
+    - `progressive_verify_interval` (default: 3) — tasks between progressive verify checkpoints
+    - `auto_sync_between_phases` (default: true) — automatic quick sync at phase transitions
+    - `release_readiness` (default: "optional") — required/optional/skip
 
 - **`docs/file-structure.md`** — Updated directory layout, schema v2 documentation, new naming conventions (CR-NNN, DRIFT-NNN, D-NNN, A-NNN, R-NNN)
 
@@ -727,42 +938,42 @@ Surfaced by the plugin test plan dry-run and closed before release:
 ### Added
 
 - **`speckit.product-forge.problem-discovery`** (Phase 0) — validate the problem before any research begins:
-  - JTBD analysis (functional / emotional / social job layers)
-  - Competing Forces model (Push + Pull vs Inertia + Anxiety)
-  - Problem Statement Canvas saved to `problem-discovery/problem-statement.md`
-  - User interview script with scoring rubric saved to `problem-discovery/interview-script.md`
-  - Go / Investigate further / No-go decision with confidence score
-  - Hypotheses H1–HN passed forward to Phase 1 research agents
+    - JTBD analysis (functional / emotional / social job layers)
+    - Competing Forces model (Push + Pull vs Inertia + Anxiety)
+    - Problem Statement Canvas saved to `problem-discovery/problem-statement.md`
+    - User interview script with scoring rubric saved to `problem-discovery/interview-script.md`
+    - Go / Investigate further / No-go decision with confidence score
+    - Hypotheses H1–HN passed forward to Phase 1 research agents
 
 - **`speckit.product-forge.api-docs`** — generate production-ready API documentation from `plan.md` contracts:
-  - Auto-detects API framework (NestJS, Express, FastAPI, etc.) and existing OpenAPI setup
-  - Generates OpenAPI 3.1 `openapi.yml` with full request/response schemas and examples
-  - Generates `postman-collection.json` with auto-token-save login request
-  - Consistency check: plan.md contracts vs actual implementation (reports drift)
-  - Outputs: `api-docs/openapi.yml`, `api-docs/postman-collection.json`, `api-docs/consistency-report.md`
+    - Auto-detects API framework (NestJS, Express, FastAPI, etc.) and existing OpenAPI setup
+    - Generates OpenAPI 3.1 `openapi.yml` with full request/response schemas and examples
+    - Generates `postman-collection.json` with auto-token-save login request
+    - Consistency check: plan.md contracts vs actual implementation (reports drift)
+    - Outputs: `api-docs/openapi.yml`, `api-docs/postman-collection.json`, `api-docs/consistency-report.md`
 
 - **`speckit.product-forge.security-check`** — feature-scoped OWASP security audit:
-  - Builds a threat model from `plan.md` — only checks surfaces present in this feature
-  - Covers: A01 Broken Access Control, A02 Crypto Failures, A03 Injection, A04 Insecure Design, A05 Misconfiguration, A07 Auth Failures, A08 Integrity Failures
-  - Scans for hardcoded secrets, missing ownership checks, mass assignment, missing rate limiting
-  - Outputs prioritized findings (Critical / High / Medium / Low) with code evidence and fix patterns
-  - Ship-readiness decision: ✅ Ready / ⚠️ Fix critical first / 🔴 Not ready
+    - Builds a threat model from `plan.md` — only checks surfaces present in this feature
+    - Covers: A01 Broken Access Control, A02 Crypto Failures, A03 Injection, A04 Insecure Design, A05 Misconfiguration, A07 Auth Failures, A08 Integrity Failures
+    - Scans for hardcoded secrets, missing ownership checks, mass assignment, missing rate limiting
+    - Outputs prioritized findings (Critical / High / Medium / Low) with code evidence and fix patterns
+    - Ship-readiness decision: ✅ Ready / ⚠️ Fix critical first / 🔴 Not ready
 
 - **`speckit.product-forge.tracking-plan`** — analytics tracking plan from user journeys:
-  - Auto-detects analytics SDK (Mixpanel, Amplitude, PostHog, Firebase, Segment)
-  - Generates event taxonomy with property schemas, required/optional flags, and examples
-  - Defines conversion funnels and abandonment funnels mapped to product-spec success metrics
-  - Coverage matrix: each user story → key event → success metric
-  - Generates ready-to-paste typed SDK snippets for the detected framework
-  - Outputs: `tracking/tracking-plan.md`, `tracking/snippets.md`
+    - Auto-detects analytics SDK (Mixpanel, Amplitude, PostHog, Firebase, Segment)
+    - Generates event taxonomy with property schemas, required/optional flags, and examples
+    - Defines conversion funnels and abandonment funnels mapped to product-spec success metrics
+    - Coverage matrix: each user story → key event → success metric
+    - Generates ready-to-paste typed SDK snippets for the detected framework
+    - Outputs: `tracking/tracking-plan.md`, `tracking/snippets.md`
 
 - **`speckit.product-forge.retrospective`** — post-launch retrospective (run ≥14 days after ship):
-  - Loads predicted KPIs from `research/metrics-roi.md` as the baseline
-  - Queries NewRelic (via MCP) for real performance data since launch date
-  - Compares predicted vs actual: adoption, completion rate, latency, error rate, business metrics
-  - Research accuracy audit: were Phase 1 predictions correct?
-  - Lessons learned, open issues table, and next-step recommendations
-  - Closes the full lifecycle loop: Idea → Ship → Measure → Learn
+    - Loads predicted KPIs from `research/metrics-roi.md` as the baseline
+    - Queries NewRelic (via MCP) for real performance data since launch date
+    - Compares predicted vs actual: adoption, completion rate, latency, error rate, business metrics
+    - Research accuracy audit: were Phase 1 predictions correct?
+    - Lessons learned, open issues table, and next-step recommendations
+    - Closes the full lifecycle loop: Idea → Ship → Measure → Learn
 
 ### Changed
 
@@ -780,10 +991,10 @@ Surfaced by the plugin test plan dry-run and closed before release:
 ### Changed
 
 - `README.md` Installation section rewritten with proper `specify extension add/update` commands:
-  - Install latest: `specify extension add product-forge --from .../archive/refs/heads/main.zip`
-  - Install pinned version: `specify extension add product-forge --from .../archive/refs/tags/v1.1.3.zip`
-  - Update: `specify extension update product-forge --from ...`
-  - Added post-install config setup instructions with `specify extension path product-forge`
+    - Install latest: `specify extension add product-forge --from .../archive/refs/heads/main.zip`
+    - Install pinned version: `specify extension add product-forge --from .../archive/refs/tags/v1.1.3.zip`
+    - Update: `specify extension update product-forge --from ...`
+    - Added post-install config setup instructions with `specify extension path product-forge`
 
 ---
 
@@ -848,6 +1059,7 @@ Surfaced by the plugin test plan dry-run and closed before release:
 ### Feature File Structure
 
 Introduced the `features/<name>/` directory convention with:
+
 - `research/` — all research artifacts + README index
 - `product-spec/` — all product spec artifacts + README index
 - `.forge-status.yml` — phase tracker

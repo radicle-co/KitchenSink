@@ -22,12 +22,12 @@ where their findings land so the gate presents a single collapse-by-default surf
 `F-NNN` is the single gate-finding id (see [`docs/schema.md` §8](../schema.md#8-cross-artifact-id-system)).
 It supersedes the per-phase id schemes for the gate surface:
 
-| Legacy id | Phase | Now |
-|-----------|-------|-----|
-| `D-NNN` / `A-NNN` / `R-NNN` | pre-impl-review (design / arch / risk) | `F-NNN` with `source: pre-impl-review`, `dimension: design\|architecture\|risk` |
-| `REV-NNN` | code-review | `F-NNN` with `source: code-review`, `dimension: quality\|security\|patterns\|tests\|doc-code` |
-| `REV-NNN` (cross-model) | code-review `--cross-model` (P1-B) | `F-NNN` with `source: cross-model`, `reviewer: <id>` — findings from a different model reviewing the portable package; `reviewed_by_model` is stamped on the `gates[]` entry |
-| `CRITICAL-NNN` / `WARNING-NNN` | verify-full | `F-NNN` with `source: verify-full`, `layer: <N>` |
+| Legacy id                      | Phase                                  | Now                                                                                                                                                                          |
+| ------------------------------ | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `D-NNN` / `A-NNN` / `R-NNN`    | pre-impl-review (design / arch / risk) | `F-NNN` with `source: pre-impl-review`, `dimension: design\|architecture\|risk`                                                                                              |
+| `REV-NNN`                      | code-review                            | `F-NNN` with `source: code-review`, `dimension: quality\|security\|patterns\|tests\|doc-code`                                                                                |
+| `REV-NNN` (cross-model)        | code-review `--cross-model` (P1-B)     | `F-NNN` with `source: cross-model`, `reviewer: <id>` — findings from a different model reviewing the portable package; `reviewed_by_model` is stamped on the `gates[]` entry |
+| `CRITICAL-NNN` / `WARNING-NNN` | verify-full                            | `F-NNN` with `source: verify-full`, `layer: <N>`                                                                                                                             |
 
 Each phase appends to the existing `F-` sequence (read the current max `F-NNN`
 first); ids are stable once assigned.
@@ -40,18 +40,18 @@ first); ids are stable once assigned.
 # Gate Review: {Feature Name}
 
 > Feature: `{slug}` | Updated: {ISO} | Reviewed against: `{git-sha-or-artifact-stamp}`
-> Risk: {🟢 low | 🟡 medium | 🔴 high} (from `node scripts/gate-risk.js`) → routing: {auto-recommend | require-human | block}
+> Risk: {🟢 low | 🟡 medium | 🔴 high} (from `node ${PLUGIN_ROOT}/scripts/gate-risk.js`) → routing: {auto-recommend | require-human | block}
 
 ## Summary (collapse-by-default)
 
-| Severity | Open | Acknowledged | Resolved |
-|----------|:----:|:------------:|:--------:|
-| ❌ CRITICAL | {N} | {N} | {N} |
-| 🔶 HIGH | {N} | {N} | {N} |
-| 🔸 MEDIUM | {N} | {N} | {N} |
-| ▪️ LOW | {N} | {N} | {N} |
+| Severity    | Open | Acknowledged | Resolved |
+| ----------- | :--: | :----------: | :------: |
+| ❌ CRITICAL | {N}  |     {N}      |   {N}    |
+| 🔶 HIGH     | {N}  |     {N}      |   {N}    |
+| 🔸 MEDIUM   | {N}  |     {N}      |   {N}    |
+| ▪️ LOW      | {N}  |     {N}      |   {N}    |
 
-**Gate verdict:** {PASS / PASS WITH CONDITIONS / BLOCKED}  ·  **New since last review:** {N}
+**Gate verdict:** {PASS / PASS WITH CONDITIONS / BLOCKED} · **New since last review:** {N}
 
 ## Findings by cohort
 
@@ -61,32 +61,36 @@ first); ids are stable once assigned.
 > changed since `reviewed against` above.
 
 ### Journey: {JRN-001} — {title}
+
 - **F-001** · ❌ CRITICAL · `code-review/security` · raised@`{sha}` · {one-line} → {fix}
 - **F-002** · 🔸 MEDIUM · `verify-full/L7` · raised@`{sha}` · {one-line}
 
 ### Contract: {API-savePrefs}
+
 - **F-003** · 🔶 HIGH · `verify-full/L9` · raised@`{sha}` · {one-line}
 
 ### General
-- **F-00N** · ... 
+
+- **F-00N** · ...
 
 ## Derived artifacts (review the source, not the output) — A5
 
 These artifacts are **generated**, not hand-authored; review the source spec diff,
 not the file. A machine gate (the two-layer review: `scripts/validate-traceability.js`
-+ lint) confirms they match their source — they are excluded from the human surface.
 
-| Artifact | Generated from | Machine-gate status |
-|----------|----------------|---------------------|
-| `product-spec/mockups/*.html` | `component-map.yml` + `design-system/manifest.yml` | ✅ / ⚠️ |
-| `testing/playwright-tests/*.spec.ts` | `journeys/journeys.yml` | ✅ / ⚠️ |
-| `api-docs/openapi.yml` | `contracts/openapi.yaml` | ✅ / ⚠️ |
+- lint) confirms they match their source — they are excluded from the human surface.
+
+| Artifact                             | Generated from                                     | Machine-gate status |
+| ------------------------------------ | -------------------------------------------------- | ------------------- |
+| `product-spec/mockups/*.html`        | `component-map.yml` + `design-system/manifest.yml` | ✅ / ⚠️             |
+| `testing/playwright-tests/*.spec.ts` | `journeys/journeys.yml`                            | ✅ / ⚠️             |
+| `api-docs/openapi.yml`               | `contracts/openapi.yaml`                           | ✅ / ⚠️             |
 
 ## Suggested canonical-spec updates (Theme G → spec-merge, CF-5)
 
-| FR / domain | Current canonical text | Observed-from-code behavior | Proposed delta |
-|-------------|------------------------|-----------------------------|----------------|
-| {FR-003} | {...} | {...} | {ADDED/MODIFIED/REMOVED ...} |
+| FR / domain | Current canonical text | Observed-from-code behavior | Proposed delta               |
+| ----------- | ---------------------- | --------------------------- | ---------------------------- |
+| {FR-003}    | {...}                  | {...}                       | {ADDED/MODIFIED/REMOVED ...} |
 ```
 
 ---
@@ -95,7 +99,7 @@ not the file. A machine gate (the two-layer review: `scripts/validate-traceabili
 
 1. **Read** the current `gate-review.md` (if any) and the max `F-NNN`.
 2. **Append** new findings under the right cohort with `source` + `dimension`/`layer`
-   + `raised@{sha}` (the reviewed-against stamp). Do not renumber existing `F-NNN`.
+    - `raised@{sha}` (the reviewed-against stamp). Do not renumber existing `F-NNN`.
 3. **Re-raise vs. resolve:** if a prior `F-NNN`'s file changed since its `raised@`
    sha, flag it "may be stale — re-confirm"; if fixed, mark it resolved (see the
    status convention below). Do not delete or renumber the bullet — its id stays
@@ -107,12 +111,12 @@ not the file. A machine gate (the two-layer review: `scripts/validate-traceabili
 Each `F-NNN` bullet carries a leading status marker so the open-count is
 machine-readable:
 
-| Marker | Meaning | Counts as open? |
-|--------|---------|:---------------:|
-| `❌` | open / unaddressed | yes |
-| `🔶` + `acknowledged` | acknowledged (accepted, not blocking) | no |
-| `✅` + `resolved` | fixed and re-confirmed | no |
-| `⚪` + `waived` | waived with a recorded reason | no |
+| Marker                | Meaning                               | Counts as open? |
+| --------------------- | ------------------------------------- | :-------------: |
+| `❌`                  | open / unaddressed                    |       yes       |
+| `🔶` + `acknowledged` | acknowledged (accepted, not blocking) |       no        |
+| `✅` + `resolved`     | fixed and re-confirmed                |       no        |
+| `⚪` + `waived`       | waived with a recorded reason         |       no        |
 
 When you fix or accept a finding, change its leading `❌` to the matching marker
 and add the word (`resolved` / `acknowledged` / `waived`) on the bullet, e.g.
@@ -126,6 +130,7 @@ addressed.
 
 The gate stamps its decision with `reviewed_sha` on `.forge-status.yml gates[]`
 (the git SHA / artifact stamp reviewed). On a **re-run**, present only:
+
 - findings whose artifact changed since `reviewed_sha` (the diff), plus
 - previously-approved findings whose file changed (flagged "review may be stale").
 

@@ -1,9 +1,10 @@
 # Implementation Plan: [FEATURE]
 
 **Branch**: `[###-feature-name]` | **Date**: [DATE] | **Spec**: [link]
+
 **Input**: Feature specification from `/specs/[###-feature-name]/spec.md`
 
-**Note**: This template is filled in by the `/speckit.plan` command. See `.specify/templates/plan-template.md` for the execution workflow.
+**Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
 
 ## Summary
 
@@ -18,13 +19,21 @@
 -->
 
 **Language/Version**: [e.g., Python 3.11, Swift 5.9, Rust 1.75 or NEEDS CLARIFICATION]
+
 **Primary Dependencies**: [e.g., FastAPI, UIKit, LLVM or NEEDS CLARIFICATION]
+
 **Storage**: [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
+
 **Testing**: [e.g., pytest, XCTest, cargo test or NEEDS CLARIFICATION]
+
 **Target Platform**: [e.g., Linux server, iOS 15+, WASM or NEEDS CLARIFICATION]
+
 **Project Type**: [e.g., library/cli/web-service/mobile-app/compiler/desktop-app or NEEDS CLARIFICATION]
+
 **Performance Goals**: [domain-specific, e.g., 1000 req/s, 10k lines/sec, 60 fps or NEEDS CLARIFICATION]
+
 **Constraints**: [domain-specific, e.g., <200ms p95, <100MB memory, offline-capable or NEEDS CLARIFICATION]
+
 **Scale/Scope**: [domain-specific, e.g., 10k users, 1M LOC, 50 screens or NEEDS CLARIFICATION]
 
 ## Constitution Check
@@ -45,18 +54,57 @@ Verify compliance with each KitchenSink Constitution principle before proceeding
 
 Any justified deviation MUST be documented in the **Complexity Tracking** table below.
 
+## Architecture
+
+Required section, owned by `staff`.
+
+<!--
+  REQUIRED. Do not leave a heading or a subsection empty; write "N/A" with the reason where a subsection does not apply.
+-->
+
+- **Code and systems architecture**: modules, layers, services, data flow and the boundaries between them.
+- **Design patterns**: every pattern in use, how several combine (for example statechart + headless hook + adapter), and where a language or library feature already satisfies a pattern's intent.
+- **Seam architecture**: each seam, what crosses it, who owns each side, and the contract (concrete fields, defaults, error shapes, ordering).
+- **Other architectural patterns**: every further pattern to use, such as failure handling, idempotency, caching, data ownership and migration order.
+- **Rejected alternatives**: what was considered and why it lost.
+
+## Quality
+
+Required section, owned by `qse`.
+
+<!--
+  REQUIRED. Tests are required in every tier (docs/CODING_STANDARDS.md §7.1); a tier that does not apply says why.
+-->
+
+- **Test matrix**: for each requirement and each state, the unit, component, integration, e2e and (for services) k6 test that proves it.
+- **Failing-test-first order**: which test is written red first for each task.
+- **Mutation lens**: what would still pass if the logic were broken, and the test that closes it.
+- **Gates and scanners**: what CI and GATE check, and the risks they cannot see.
+
+## Mockups
+
+Required section, owned by `designer`.
+
+<!--
+  REQUIRED. The designer's full mockups for every screen and state of the feature, on web and mobile.
+-->
+
+- **Mockups**: a link to or a copy of the full mockups for every screen, on web and mobile, at the sizes the design standard names.
+- **States**: empty, loading, partial, error, offline, permission-denied, success and first-run, each with its copy and localisation key.
+- **Designer approval**: the designer's approval of these mockups, with the date.
+
 ## Project Structure
 
 ### Documentation (this feature)
 
 ```text
 specs/[###-feature]/
-├── plan.md              # This file (/speckit.plan command output)
-├── research.md          # Phase 0 output (/speckit.plan command)
-├── data-model.md        # Phase 1 output (/speckit.plan command)
-├── quickstart.md        # Phase 1 output (/speckit.plan command)
-├── contracts/           # Phase 1 output (/speckit.plan command)
-└── tasks.md             # Phase 2 output (/speckit.tasks command - NOT created by /speckit.plan)
+├── plan.md              # This file (/speckit-plan command output)
+├── research.md          # Phase 0 output (/speckit-plan command)
+├── data-model.md        # Phase 1 output (/speckit-plan command)
+├── quickstart.md        # Phase 1 output (/speckit-plan command)
+├── contracts/           # Phase 1 output (/speckit-plan command)
+└── tasks.md             # Phase 2 output (/speckit-tasks command - NOT created by /speckit-plan)
 ```
 
 ### Source Code (repository root)

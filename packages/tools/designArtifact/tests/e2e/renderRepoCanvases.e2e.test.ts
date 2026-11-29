@@ -18,6 +18,7 @@ import type { Browser } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { z } from 'zod';
 
+import { measureBoardLayout } from './boardLayoutChecks.js';
 import { openRecordedPage } from './pageProblems.js';
 import { CANVASES_ABS_DIR, selectedRepoCanvases } from './selectedRepoCanvases.js';
 
@@ -26,6 +27,18 @@ const THEMES = ['light', 'dark'] as const;
 const canvasJsonSchema = z.object({ boards: z.record(z.string(), z.object({ w: z.number(), h: z.number() })) });
 
 const selected = selectedRepoCanvases(process.env['CANVASES']);
+
+// The canvases redrawn to the layout checks (recipeDetailCanvasFixes D14a). A canvas joins this list in the PR that
+// redraws it, so a check never runs on boards nobody has fixed yet.
+const LAYOUT_CHECKED_CANVASES: ReadonlySet<string> = new Set(['recipeDetailMobile', 'recipeDetailWeb']);
+
+// Signed out (DD35), a reader can cook but cannot plan, so these boards draw Start cooking and no Add to plan (RD3).
+const SIGNED_OUT_BOARDS: ReadonlySet<string> = new Set([
+    'RecipePublicVersionReportSignInIphone390.dc.html',
+    'RecipePublicVersionReportSignInAndroid384.dc.html',
+    'RecipePublicVersionReportSignInWeb1280.dc.html',
+    'RecipePublicVersionReportSignInWeb390.dc.html',
+]);
 
 const origin = inject('repoCanvasOrigin');
 
@@ -102,6 +115,23 @@ describe('repo canvases', () => {
                             `content is taller than the ${String(h)}px canvas.json places it at`,
                         )
                         .toBeLessThanOrEqual(h);
+
+                    if (LAYOUT_CHECKED_CANVASES.has(canvas.id)) {
+                        const layout = await page.evaluate(measureBoardLayout);
+
+                        expect.soft(layout.overlap, 'controls that overlap').toEqual([]);
+                        expect.soft(layout.labels, 'action labels that wrap or clip').toEqual([]);
+                        expect.soft(layout.rows, 'action rows that wrap').toEqual([]);
+                        expect.soft(layout.gaps, 'an inline zero gap over a class gap').toEqual([]);
+                        expect.soft(layout.inset, 'top bar not at the status bar').toEqual([]);
+
+                        if (SIGNED_OUT_BOARDS.has(file)) {
+                            expect.soft(layout.startCook, 'signed out: Start cooking').toBe(true);
+                            expect.soft(layout.addToPlan, 'signed out: no Add to plan').toBe(0);
+                        } else if (layout.hasActions) {
+                            expect.soft(layout.addToPlan, 'one Add to plan in the action area').toBe(1);
+                        }
+                    }
                 } finally {
                     await page.context().close();
                 }

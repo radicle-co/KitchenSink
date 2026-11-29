@@ -51,7 +51,11 @@ export interface BoardLayout {
     readonly topBars: number;
 }
 
-/** The helpers every check shares. They live on the page, because a serialised function cannot import. */
+/**
+ * The helpers every check shares. They live on the page, because a serialised function cannot import. The checks are
+ * private to this module and {@link measureBoardLayout} installs the kit before it runs any of them, so the global is
+ * always there when a check reads it.
+ */
 interface BoardKit {
     readonly box: (e: Element) => DOMRect;
     readonly visible: (e: Element) => boolean;
@@ -69,7 +73,7 @@ declare global {
  *
  * @sideEffect Sets `globalThis.boardKit`.
  */
-export function installBoardKit(): void {
+function installBoardKit(): void {
     const box = (e: Element): DOMRect => e.getBoundingClientRect();
 
     const visible = (e: Element): boolean => {
@@ -97,7 +101,7 @@ export function installBoardKit(): void {
 }
 
 /** Two visible controls of one positioned layer whose boxes intersect. Runs in the browser. */
-export function findOverlaps(): string[] {
+function findOverlaps(): string[] {
     const { box, nameOf, controls } = globalThis.boardKit;
 
     // Controls are compared only within one positioned layer: a sheet or menu drawn over the page is meant to cover it.
@@ -141,7 +145,7 @@ export function findOverlaps(): string[] {
 }
 
 /** Action-row controls whose label wraps or is clipped. Runs in the browser. */
-export function findWrappedLabels(): string[] {
+function findWrappedLabels(): string[] {
     const { visible, nameOf } = globalThis.boardKit;
     const found: string[] = [];
     const actionControls = document.querySelectorAll(
@@ -172,7 +176,7 @@ export function findWrappedLabels(): string[] {
 }
 
 /** Action rows whose items do not sit on one line. Runs in the browser. */
-export function findWrappedRows(): string[] {
+function findWrappedRows(): string[] {
     const { box, visible, nameOf } = globalThis.boardKit;
     const found: string[] = [];
 
@@ -193,7 +197,7 @@ export function findWrappedRows(): string[] {
  *
  * @sideEffect Removes and restores each inline `gap` for a moment, to read the class value under it.
  */
-export function findInlineZeroGaps(): string[] {
+function findInlineZeroGaps(): string[] {
     const found: string[] = [];
 
     for (const e of document.querySelectorAll<HTMLElement>('[style*="gap"]')) {
@@ -217,7 +221,7 @@ export function findInlineZeroGaps(): string[] {
 }
 
 /** A device-frame top bar whose content does not start at the status bar, or a frame with no status bar. */
-export function findInsetDefects(): string[] {
+function findInsetDefects(): string[] {
     const { box } = globalThis.boardKit;
     const device = document.querySelector('.nv-device');
     const found: string[] = [];
@@ -245,7 +249,7 @@ export function findInsetDefects(): string[] {
 }
 
 /** In a device frame, a top bar whose next painted content starts more than 24 px under it. Runs in the browser. */
-export function findBlankBands(): string[] {
+function findBlankBands(): string[] {
     const { box, visible } = globalThis.boardKit;
     const found: string[] = [];
 
@@ -277,7 +281,7 @@ export function findBlankBands(): string[] {
 }
 
 /** Text of a details line (AI, source, licence) visible outside a dialog, by today's wording. Runs in the browser. */
-export function findDetailsOutsideDialog(): string[] {
+function findDetailsOutsideDialog(): string[] {
     const { visible } = globalThis.boardKit;
     const found: string[] = [];
 
@@ -308,7 +312,7 @@ export function findDetailsOutsideDialog(): string[] {
  * A credit line with no help button, and each line an About dialog of the canvas draws visible outside a dialog.
  * Runs in the browser.
  */
-export function findCreditDefects(dialogLines: readonly string[]): string[] {
+function findCreditDefects(dialogLines: readonly string[]): string[] {
     const { visible } = globalThis.boardKit;
     const found: string[] = [];
 
@@ -334,7 +338,7 @@ export function findCreditDefects(dialogLines: readonly string[]): string[] {
 }
 
 /** A help button whose `aria-expanded` disagrees with whether its dialog is open. Runs in the browser. */
-export function findHelpStateDefects(): string[] {
+function findHelpStateDefects(): string[] {
     const { visible } = globalThis.boardKit;
     const found: string[] = [];
 
@@ -356,13 +360,13 @@ export function findHelpStateDefects(): string[] {
 }
 
 /** The counts and flags of the board that are not defects in themselves. */
-export type BoardFacts = Pick<
+type BoardFacts = Pick<
     BoardLayout,
     'addToPlan' | 'startCooks' | 'hasActions' | 'plainAddToPlan' | 'helpTargets' | 'device' | 'topBars'
 >;
 
 /** Counts the action area's controls and the frame facts the spec compares with. Runs in the browser. */
-export function readBoardFacts(): BoardFacts {
+function readBoardFacts(): BoardFacts {
     const { box, visible, nameOf, controls } = globalThis.boardKit;
     const page = box(document.querySelector('.rd') ?? document.body);
     const all = controls();
@@ -405,7 +409,7 @@ export async function measureBoardLayout(page: Page, dialogLines: readonly strin
         gaps: await page.evaluate(findInlineZeroGaps),
         inset: await page.evaluate(findInsetDefects),
         below: await page.evaluate(findBlankBands),
-        // The credit defects keep the order the one-function check pushed them in.
+        // Lines read from the dialogs first, then the wording pattern, then the help-button state.
         credit: [...creditLines, ...detailsByWording, ...helpState],
         ...(await page.evaluate(readBoardFacts)),
     };

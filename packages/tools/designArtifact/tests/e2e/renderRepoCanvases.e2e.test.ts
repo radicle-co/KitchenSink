@@ -50,6 +50,9 @@ const boardSets = boardSetsSchema.parse(JSON.parse(readFileSync(BOARD_SETS_FILE,
 const SIGNED_OUT_BOARDS: ReadonlySet<string> = new Set(boardSets.signedOut);
 const SIGNED_OUT_EXCERPTS: ReadonlySet<string> = new Set(boardSets.signedOutExcerpts);
 const TOP_BAR_BOARDS: ReadonlySet<string> = new Set(boardSets.topBar);
+// A Map, so a name with no exception reads as undefined in the types as it does at run time.
+const NO_ACTION_AREA: ReadonlyMap<string, string> = new Map(Object.entries(boardSets.noActionArea));
+const NO_DEVICE_FRAME: ReadonlyMap<string, string> = new Map(Object.entries(boardSets.noDeviceFrame));
 
 // The mobile canvas draws every screen inside a device frame.
 const DEVICE_FRAME_CANVAS = 'recipeDetailMobile';
@@ -190,7 +193,7 @@ describe('repo canvases', () => {
                         .toBeLessThanOrEqual(h);
 
                     if (LAYOUT_CHECKED_CANVASES.has(canvas.id)) {
-                        const layout = await page.evaluate(measureBoardLayout, about.lines);
+                        const layout = await measureBoardLayout(page, about.lines);
 
                         expect.soft(layout.overlap, 'controls that overlap').toEqual([]);
                         expect.soft(layout.labels, 'action labels that wrap or clip').toEqual([]);
@@ -208,7 +211,7 @@ describe('repo canvases', () => {
                         expect.soft(layout.plainAddToPlan, 'Add to plan drawn as anything but the pill').toBe(0);
 
                         const name = file.replace(/\.dc\.html$/, '');
-                        const reason = boardSets.noActionArea[name];
+                        const reason = NO_ACTION_AREA.get(name);
 
                         // Both ways, so an exception that is no longer true fails as well as a board that lost its row.
                         expect
@@ -217,8 +220,8 @@ describe('repo canvases', () => {
 
                         if (canvas.id === DEVICE_FRAME_CANVAS) {
                             expect
-                                .soft(layout.device, boardSets.noDeviceFrame[name] ?? 'a device frame')
-                                .toBe(boardSets.noDeviceFrame[name] === undefined);
+                                .soft(layout.device, NO_DEVICE_FRAME.get(name) ?? 'a device frame')
+                                .toBe(!NO_DEVICE_FRAME.has(name));
                         }
 
                         if (TOP_BAR_BOARDS.has(name)) {

@@ -65,7 +65,7 @@ export const MANDATED: readonly Mandate[] = [
         pattern: /^\.specify\//u,
         mandatedBy:
             'Spec Kit — `specify extension add` installs this tree verbatim and its scripts resolve each other by ' +
-            'path (e.g. `extensions/product-forge/scripts/gate-risk.js` does `require("./lib-yaml")`); it is vendored',
+            'path (a vendored extension script `require`s its siblings by file name); it is vendored',
     },
     {
         pattern: /^specs\/[^/]+\/(\.forge-status\.yml|sync-report\.json)$/u,

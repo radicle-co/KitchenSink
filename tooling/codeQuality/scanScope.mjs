@@ -12,8 +12,8 @@ export const NOT_APPLICABLE = 'NOT_APPLICABLE';
 
 /**
  * Per tool: does the change hold anything it can act on? `kinds` counts the changed files of each kind (status.kinds):
- * `code` JS/TS, `jscpdSources` the JS/TS files jscpd can see (see `jscpdSees`), `python`, `codeInTsProject` code under a package with a tsconfig, `manifest` a package.json /
- * turbo.json / workspace file, `moduleSurface` code whose diff adds or removes an export or import, `workflow` a
+ * `code` JS/TS, `jscpdSources` the JS/TS files jscpd can see (see `jscpdSees`), `python`, `codeInTsProject` code
+ * under a package with a tsconfig, `manifest` a package.json / turbo.json / workspace file, `moduleSurface` code whose diff adds or removes an export or import, `workflow` a
  * GitHub workflow or action file.
  */
 const APPLICABLE = {

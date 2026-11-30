@@ -429,6 +429,13 @@ describe('manifestToEnvLines', () => {
         expect(FIXTURE_ENV_KEYS.lambName).toBe('E2E_RECIPE_LAMB_NAME');
     });
 
+    it('refuses to build the lamb row pattern with no lamb, which would match anything and pass every not-visible check', () => {
+        const manifest = deriveFixtureManifest(RUN, PLATFORM, SHARD);
+        const noLamb = { ...manifest, recipes: manifest.recipes.filter((recipe) => recipe.key !== 'lamb') };
+
+        expect(() => manifestToEnvLines(noLamb, provisioned(ERASURE))).toThrow(/lamb/u);
+    });
+
     it('carries the private food’s name, which the flow asserts is never shown', () => {
         expect(manifestToEnvLines(deriveFixtureManifest(RUN, PLATFORM, SHARD), provisioned(ERASURE))).toContain(
             `${FIXTURE_ENV_KEYS.privateFoodName}=${PRIVATE_FOOD_NAME}`,

@@ -889,6 +889,12 @@ export function manifestToEnvLines(
     }
 
     const byKey = new Map(manifest.recipes.map((recipe) => [recipe.key, recipe.title]));
+    const lambTitle = byKey.get('lamb');
+
+    // An empty title would make the row pattern `(, .*)?`, which matches anything, so every not-visible check passes.
+    if (lambTitle === undefined || lambTitle === '') {
+        throw new Error('the manifest has no lamb recipe, so no flow can name its list row');
+    }
 
     return [
         `${FIXTURE_ENV_KEYS.signInEmail}=${manifest.signInEmail}`,
@@ -897,9 +903,9 @@ export function manifestToEnvLines(
         ...(erasureEmail === null ? [] : [`${FIXTURE_ENV_KEYS.erasureEmail}=${erasureEmail}`]),
         `${FIXTURE_ENV_KEYS.probeIngredient}=${manifest.probeIngredient}`,
         `${FIXTURE_ENV_KEYS.runKey}=${manifest.runKey}`,
-        `${FIXTURE_ENV_KEYS.lamb}=${byKey.get('lamb') ?? ''}`,
-        `${FIXTURE_ENV_KEYS.lambRow}=${byKey.get('lamb') ?? ''}(, .*)?`,
-        `${FIXTURE_ENV_KEYS.lambName}=${byKey.get('lamb') ?? ''}, Private`,
+        `${FIXTURE_ENV_KEYS.lamb}=${lambTitle}`,
+        `${FIXTURE_ENV_KEYS.lambRow}=${lambTitle}(, .*)?`,
+        `${FIXTURE_ENV_KEYS.lambName}=${lambTitle}, Private`,
         `${FIXTURE_ENV_KEYS.asparagus}=${byKey.get('asparagus') ?? ''}`,
         `${FIXTURE_ENV_KEYS.salad}=${byKey.get('salad') ?? ''}`,
         `${FIXTURE_ENV_KEYS.risotto}=${byKey.get('risotto') ?? ''}`,

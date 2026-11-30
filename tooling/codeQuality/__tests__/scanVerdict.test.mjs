@@ -23,8 +23,16 @@ const ranTool = (tool) => ({
     durationMs: 1,
     detail: '',
 });
-const KINDS = { code: 2, python: 0, codeInTsProject: 2, manifest: 1, moduleSurface: 1, workflow: 0 };
-const NO_KINDS = { code: 0, python: 0, codeInTsProject: 0, manifest: 0, moduleSurface: 0, workflow: 0 };
+const KINDS = { jscpdSources: 1, code: 2, python: 0, codeInTsProject: 2, manifest: 1, moduleSurface: 1, workflow: 0 };
+const NO_KINDS = {
+    jscpdSources: 0,
+    code: 0,
+    python: 0,
+    codeInTsProject: 0,
+    manifest: 0,
+    moduleSurface: 0,
+    workflow: 0,
+};
 
 /** A scan in which every required tool ran over a diff that holds targets of every kind, and found nothing. */
 const makeStatus = (overrides = {}) => ({
@@ -129,7 +137,7 @@ describe('a scanner that did not run', () => {
 
     for (const [tool, kinds] of [
         ['eslint-overlay', { ...NO_KINDS, code: 1 }],
-        ['jscpd', { ...NO_KINDS, code: 1 }],
+        ['jscpd', { ...NO_KINDS, jscpdSources: 1 }],
         ['semgrep', { ...NO_KINDS, python: 1 }],
         ['depcruise', { ...NO_KINDS, codeInTsProject: 1 }],
         ['knip', { ...NO_KINDS, moduleSurface: 1 }],

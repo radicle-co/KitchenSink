@@ -27,10 +27,10 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_LAMB}'
+          TARGET: '${E2E_RECIPE_LAMB_ROW}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_LAMB}'
+- tapOn: '${E2E_RECIPE_LAMB_ROW}'
 # The edit entry point is in the owner-action block in the detail's title band.
 - runFlow:
       file: common/scrollIntoTapView.yaml

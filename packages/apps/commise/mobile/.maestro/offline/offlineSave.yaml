@@ -27,10 +27,10 @@ tags:
 - runFlow:
       file: ../recipes/common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_LAMB}'
+          TARGET: '${E2E_RECIPE_LAMB_ROW}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_LAMB}'
+- tapOn: '${E2E_RECIPE_LAMB_ROW}'
 # The owner's edit entry point sits in the detail's TITLE BAND, below the hero, so reach it rather than
 # asserting blind.
 - runFlow:

@@ -7,10 +7,10 @@ appId: ${APP_ID}
 - runFlow:
       file: ../recipes/common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_LAMB}'
+          TARGET: '${E2E_RECIPE_LAMB_ROW}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_LAMB}'
+- tapOn: '${E2E_RECIPE_LAMB_ROW}'
 - extendedWaitUntil:
       notVisible: 'My recipes'
       timeout: 20000

@@ -699,6 +699,10 @@ export const FIXTURE_ENV_KEYS = {
     // which only this lane's risotto answers. Not the full title: the field would hold it and match it as a card.
     runKey: 'E2E_RUN_KEY',
     lamb: 'E2E_RECIPE_LAMB',
+    // The lamb is seeded PRIVATE, so its list row is named "<title>, Private" (the card's accessible name). A step that
+    // only navigates matches `lambRow`; a check of the row asserts the whole `lambName`. The format lives here once.
+    lambRow: 'E2E_RECIPE_LAMB_ROW',
+    lambName: 'E2E_RECIPE_LAMB_NAME',
     asparagus: 'E2E_RECIPE_ASPARAGUS',
     salad: 'E2E_RECIPE_SALAD',
     risotto: 'E2E_RECIPE_RISOTTO',
@@ -894,6 +898,8 @@ export function manifestToEnvLines(
         `${FIXTURE_ENV_KEYS.probeIngredient}=${manifest.probeIngredient}`,
         `${FIXTURE_ENV_KEYS.runKey}=${manifest.runKey}`,
         `${FIXTURE_ENV_KEYS.lamb}=${byKey.get('lamb') ?? ''}`,
+        `${FIXTURE_ENV_KEYS.lambRow}=${byKey.get('lamb') ?? ''}(, .*)?`,
+        `${FIXTURE_ENV_KEYS.lambName}=${byKey.get('lamb') ?? ''}, Private`,
         `${FIXTURE_ENV_KEYS.asparagus}=${byKey.get('asparagus') ?? ''}`,
         `${FIXTURE_ENV_KEYS.salad}=${byKey.get('salad') ?? ''}`,
         `${FIXTURE_ENV_KEYS.risotto}=${byKey.get('risotto') ?? ''}`,

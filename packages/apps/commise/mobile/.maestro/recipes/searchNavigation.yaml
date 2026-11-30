@@ -44,7 +44,7 @@ appId: ${APP_ID}
 # The non-match ("Lamb") is GONE from the DOM (assertNotVisible holds regardless of scroll position). The
 # count 4→1 is the falsifiable core — if the filter were a no-op the count would stay "4 recipes".
 - assertVisible: '${E2E_RECIPE_ASPARAGUS}'
-- assertNotVisible: '${E2E_RECIPE_LAMB}'
+- assertNotVisible: '${E2E_RECIPE_LAMB_ROW}'
 - assertVisible:
       text: '^1 recipe$'
 

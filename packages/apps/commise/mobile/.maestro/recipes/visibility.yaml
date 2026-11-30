@@ -93,10 +93,10 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_LAMB}'
+          TARGET: '${E2E_RECIPE_LAMB_ROW}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_LAMB}'
+- tapOn: '${E2E_RECIPE_LAMB_ROW}'
 # Owner-only actions confirm we are the owner — the visibility control renders only for the owner, so without
 # this the assertions below could vacuously pass on a non-owned detail. The visibility control sits behind the ⋯ "More actions
 # for {title}" overflow in the detail's top bar.

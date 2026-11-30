@@ -51,12 +51,12 @@ onFlowComplete:
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_LAMB}'
+          TARGET: '${E2E_RECIPE_LAMB_ROW}'
           DIRECTION: DOWN
           TIMEOUT: 20000
 
 # List → detail → back, on the seeded recipe the search left.
-- tapOn: '${E2E_RECIPE_LAMB}'
+- tapOn: '${E2E_RECIPE_LAMB_ROW}'
 # Sideways, the photo and the stat strip fill the first screen (slice 6), so the description is below the fold.
 - scrollUntilVisible:
       element: 'Herb-marinated grilled lamb.'

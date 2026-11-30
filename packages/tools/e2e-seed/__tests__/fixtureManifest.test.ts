@@ -417,6 +417,18 @@ describe('manifestToEnvLines', () => {
         );
     });
 
+    // A11Y-A (#555): the lamb is seeded PRIVATE, and a private card is named "<title>, Private" (cardAccessibleName), so a
+    // flow that taps or checks the lamb's list row reads these, and the format lives here once.
+    it('carries the lamb row’s name, the pattern a step that only navigates may match and the full name a check asserts', () => {
+        const lines = manifestToEnvLines(deriveFixtureManifest(RUN, PLATFORM, SHARD), provisioned(ERASURE));
+        const title = runScopedTitle('Mediterranean Grilled Lamb', RUN);
+
+        expect(lines).toContain(`${FIXTURE_ENV_KEYS.lambRow}=${title}(, .*)?`);
+        expect(lines).toContain(`${FIXTURE_ENV_KEYS.lambName}=${title}, Private`);
+        expect(FIXTURE_ENV_KEYS.lambRow).toBe('E2E_RECIPE_LAMB_ROW');
+        expect(FIXTURE_ENV_KEYS.lambName).toBe('E2E_RECIPE_LAMB_NAME');
+    });
+
     it('carries the private food’s name, which the flow asserts is never shown', () => {
         expect(manifestToEnvLines(deriveFixtureManifest(RUN, PLATFORM, SHARD), provisioned(ERASURE))).toContain(
             `${FIXTURE_ENV_KEYS.privateFoodName}=${PRIVATE_FOOD_NAME}`,

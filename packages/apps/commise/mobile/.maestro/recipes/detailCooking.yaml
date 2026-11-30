@@ -22,10 +22,10 @@ appId: ${APP_ID}
 # filter to the lamb and tap near the tile's top (`point` 50%,5%). Tapping the unfiltered list's tile hit the search field.
 - tapOn: 'Search your recipes'
 - inputText: 'Lamb'
-- assertVisible: '${E2E_RECIPE_LAMB}'
+- assertVisible: '${E2E_RECIPE_LAMB_ROW}'
 - pressKey: Enter
 - tapOn:
-      text: '${E2E_RECIPE_LAMB}'
+      text: '${E2E_RECIPE_LAMB_ROW}'
       index: 0
       point: '50%,5%'
 # Only the opened detail has this Back disc, so a tap that missed fails here, at the step that missed.

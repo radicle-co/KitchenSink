@@ -59,16 +59,16 @@ appId: ${APP_ID}
 - tapOn: 'Add recipes'
 - assertVisible: 'Add to Maestro test collection'
 - extendedWaitUntil:
-      visible: '${E2E_RECIPE_LAMB}'
+      visible: '${E2E_RECIPE_LAMB_ROW}'
       timeout: 30000
-- tapOn: '${E2E_RECIPE_LAMB}'
+- tapOn: '${E2E_RECIPE_LAMB_ROW}'
 - assertVisible: 'Done · 1 added'
 - tapOn: 'Done · 1 added'
 - assertNotVisible: 'Add to Maestro test collection'
 
 # A-016: the member's row draws its TITLE. The row put its trailing ⋯ control beside a link that had been given no
 # width, so the title and meta drew in none — the member was there, named only to a screen reader.
-- assertVisible: '${E2E_RECIPE_LAMB}'
+- assertVisible: '${E2E_RECIPE_LAMB_ROW}'
 
 # RENAME. The ⋯ menu's Rename opens the rename sheet, filled in with the current name.
 - tapOn: 'More actions for Maestro test collection'

@@ -12,12 +12,21 @@
  *   deleted branch does not break the rule. A shallow clone, or one without `origin/main`, throws with the command to
  *   fetch, never a silent pass.
  * - One rise is allowed: a RECOUNT. When the current detector finds the higher count in the file as it stood at the
- *   version that holds the lowest count, the detector learned a shape, and no styling was added. That is how a detector
- *   change re-records the code it now sees, with no override to write, review or expire.
+ *   version that holds the lowest count, the detector learned a shape, and no styling was added. That is how a
+ *   detector change re-records the code it now sees, with no override to write, review or expire. A recount is
+ *   bounded three ways, because CI checks a PR's head and never its intermediate commits, so a version's own source
+ *   proves nothing: the path must be LISTED by every version at the lowest count, the count must not exceed what the
+ *   detector finds in the file on `origin/main` (a file absent there counts 0), and a path an admission rule does not
+ *   admit is read from the whole history. A path the rule DOES admit is gated by the rule's register (ADR-0080
+ *   section 5), not by the cap: a new admitted path enters at any count. All of it assumes main takes no merge with
+ *   the repoGuards suite red.
  */
 import { execFileSync } from 'node:child_process';
 
 import { repoRoot } from './serviceSources.js';
+
+/** The tree the team merged through review and CI: the baseline's last reference, and the cap on a recount. */
+const MAIN = 'origin/main';
 
 /** A count per repo-relative file. */
 export type FileCounts = Readonly<Record<string, number>>;
@@ -91,7 +100,7 @@ export function baselineHistory<T>(baselinePath: string): readonly BaselineVersi
         throw new Error('This clone is shallow, so the baseline history cannot be read: run git fetch --unshallow.');
     }
 
-    if (git(['rev-parse', '--verify', '--quiet', 'origin/main']) === undefined) {
+    if (git(['rev-parse', '--verify', '--quiet', MAIN]) === undefined) {
         throw new Error(
             'origin/main is not in this clone, so the baseline has no reference: run git fetch origin main.',
         );
@@ -103,7 +112,7 @@ export function baselineHistory<T>(baselinePath: string): readonly BaselineVersi
         .split('\n')
         .filter((line) => line.length > 0);
 
-    return [...revisions, 'origin/main'].flatMap((revision) => {
+    return [...revisions, MAIN].flatMap((revision) => {
         const text = git(['show', `${revision}:${baselinePath}`]);
 
         return text === undefined ? [] : [{ revision, baseline: JSON.parse(text) as T }];
@@ -119,15 +128,18 @@ export type SourceAt = (revision: string, file: string) => string | undefined;
 /** {@link SourceAt} over this repository's history. */
 export const gitSourceAt: SourceAt = (revision, file) => git(['show', `${revision}:${file}`]);
 
-/** A file's lowest recorded count, and the newest version that recorded it. */
+/**
+ * A file's lowest recorded count, the newest version that holds it, and the newest version at that count that does not
+ * list the file (a tie between versions must not depend on history order).
+ */
 interface Lowest {
     readonly count: number;
     readonly revision: string;
+    readonly unlisted?: string;
 }
 
 /**
- * Each file's lowest count across the versions it is read from (a file absent from a version counts 0 there), and the
- * newest version that holds it. Pure.
+ * Each file's lowest count across the versions it is read from (a file absent from a version counts 0 there). Pure.
  */
 function lowestCounts<T>(
     historyOf: (file: string) => readonly BaselineVersion<T>[],
@@ -136,16 +148,23 @@ function lowestCounts<T>(
 ): ReadonlyMap<string, Lowest> {
     return new Map(
         files.map((file) => {
-            const lowest = historyOf(file).reduce<Lowest | undefined>((found, { revision, baseline }) => {
-                const count = pick(baseline)[file] ?? 0;
+            const versions = historyOf(file);
 
-                return found === undefined || count < found.count ? { count, revision } : found;
-            }, undefined);
+            if (versions.length === 0) {
+                return [file, NO_BASELINE];
+            }
 
-            return [file, lowest ?? { count: 0, revision: 'no committed baseline' }];
+            const count = Math.min(...versions.map(({ baseline }) => pick(baseline)[file] ?? 0));
+            const atLowest = versions.filter(({ baseline }) => (pick(baseline)[file] ?? 0) === count);
+            const unlisted = atLowest.find(({ baseline }) => !(file in pick(baseline)))?.revision;
+
+            return [file, { count, revision: atLowest[0]?.revision ?? NO_BASELINE.revision, unlisted }];
         }),
     );
 }
+
+/** What a file with no committed baseline version reads as. */
+const NO_BASELINE: Lowest = { count: 0, revision: 'no committed baseline' };
 
 /**
  * Whether a path no version of the baseline recorded may enter it. A map without one admits no new path.
@@ -153,34 +172,18 @@ function lowestCounts<T>(
 export type AdmitNewPath = (file: string) => boolean;
 
 /**
- * The history a map's lowest counts are read from. With an admission rule:
- *
- * - a path the rule ADMITS is read only from the versions that record it. A merge joins two lanes' histories in one
- *   `git log` list, and a version from the other lane lacks the path without the path having fallen out; the rule
- *   (ADR-0080's register) is what keeps an unregistered path out, not the history.
- * - any other path is read from the versions since the OLDEST one that records it, so a path is not held to the zero of
- *   the versions before it existed; a path that fell out of a later version still reads 0 there and cannot come back.
- *
- * Pure.
+ * The history a map's lowest counts are read from. With an admission rule, a path the rule ADMITS is read only from the
+ * versions that record it. A merge joins two lanes' histories in one `git log` list, and a version from the other lane
+ * lacks the path without the path having fallen out; the rule (ADR-0080's register) is what keeps an unregistered path
+ * out, not the history. Every other path, on any map, is read from the whole history, so a path first listed at HEAD
+ * still meets the zero of the versions before it. Pure.
  */
-function sinceFirstRecorded<T>(
+function historyReadFor<T>(
     history: readonly BaselineVersion<T>[],
     pick: (baseline: T) => FileCounts,
     admit: AdmitNewPath | undefined,
 ): (file: string) => readonly BaselineVersion<T>[] {
-    return (file) => {
-        if (admit === undefined) {
-            return history;
-        }
-
-        if (admit(file)) {
-            return history.filter(({ baseline }) => file in pick(baseline));
-        }
-
-        const oldest = history.findLastIndex(({ baseline }) => file in pick(baseline));
-
-        return oldest === -1 ? history : history.slice(0, oldest + 1);
-    };
+    return (file) => (admit?.(file) === true ? history.filter(({ baseline }) => file in pick(baseline)) : history);
 }
 
 /**
@@ -206,13 +209,14 @@ export function raisedAgainst<T>(
         const tracked = Object.keys(committed).filter(
             (file) => admit === undefined || history.some(({ baseline }) => file in pick(baseline)) || !admit(file),
         );
-        const lowest = lowestCounts(sinceFirstRecorded(history, pick, admit), pick, tracked);
+        const lowest = lowestCounts(historyReadFor(history, pick, admit), pick, tracked);
         const recorded = Object.fromEntries([...lowest].map(([file, { count }]) => [file, count]));
 
         return risesOf(Object.fromEntries(tracked.map((file) => [file, committed[file] ?? 0])), recorded).flatMap(
             ([file, count, before]) => {
-                const { revision } = lowest.get(file) ?? { revision: 'no committed baseline' };
-                const head = `${file}: ${count} > ${before} (lowest at ${revision}`;
+                const { revision, unlisted } = lowest.get(file) ?? NO_BASELINE;
+                const stem = (at: string): string => `${file}: ${String(count)} > ${String(before)} (lowest at ${at}`;
+                const head = stem(revision);
 
                 if (recount === undefined) {
                     return [`${head})`];
@@ -224,9 +228,22 @@ export function raisedAgainst<T>(
                     return [`${head}, where the file did not exist)`];
                 }
 
+                // In a tie the source read above is the newest tied version's. If only that version lacks the file,
+                // the refusal reads "did not exist" in one history order and "does not list it" in the other.
+                if (unlisted !== undefined) {
+                    return [`${stem(unlisted)}, where the baseline does not list it: fix the code)`];
+                }
+
                 const then = recount(file, source);
 
-                return count > then ? [`${head}, where the current detector counts ${then})`] : [];
+                if (count > then) {
+                    return [`${head}, where the current detector counts ${String(then)})`];
+                }
+
+                const onMain = sourceAt(MAIN, file);
+                const held = onMain === undefined ? 0 : recount(file, onMain);
+
+                return count > held ? [`${head}; ${MAIN} holds ${String(held)}: fix the code)`] : [];
             },
         );
     });

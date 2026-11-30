@@ -119,9 +119,12 @@ No single commit has to stay reachable, and no tag is needed. A squash, a rebase
 the rule. A shallow clone, or a clone without `origin/main`, fails with the command to fetch.
 
 One rise is allowed: a recount. When a detector learns a new shape, each file whose count rose is recounted. The
-current detector reads the file as it stood at the version that holds its lowest count. If that old source already
-holds the new count, the rise is a recount of existing code. A file absent there, or a rise beyond what its old source
-holds, is new styling, and the guard refuses it. No override is written, reviewed or expired.
+current detector reads the file as it stood at the version that holds its lowest count, and again as it stands on
+`origin/main`. The rise passes only if the count is at most both, and every version at the lowest count lists the file.
+A file absent from either source, a path a version does not list, or a rise beyond what main holds is new styling or
+unreviewed code, and the guard refuses it: fix the code. A path the admission rule does not admit is read from the whole
+history. No override is written, reviewed or expired. The rule holds while main takes no merge with the repoGuards
+suite red.
 
 The exemption ledger takes one more kind of entry: a new design-system Adapter. A path may enter it only if it is in
 `ui/src` and no committed version of the baseline ever counted a use in it, so a marker cannot relabel styling that

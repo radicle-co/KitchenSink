@@ -20,6 +20,7 @@ import { AccessibilityInfo, Animated } from 'react-native';
 import type { Recipe, RecipeSearchResult } from '@kitchensink/recipe-core';
 import { createElement, type ReactNode } from 'react';
 
+import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipe } from '../../__fixtures__/index.js';
 import type { SaveCopy } from '../../hooks/useSaveCopy.js';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
@@ -58,7 +59,7 @@ const noop = () => undefined;
 const SAVE_COPY: SaveCopy = { stateOf: () => ({ kind: 'idle' }), save: noop };
 
 function result(recipe: Partial<Recipe> = {}): RecipeSearchResult {
-    return { recipe: makeRecipe(recipe) };
+    return { recipe: makeRecipe({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, ...recipe }) };
 }
 
 /** A rail whose body is the settled results leaf over `results`. */

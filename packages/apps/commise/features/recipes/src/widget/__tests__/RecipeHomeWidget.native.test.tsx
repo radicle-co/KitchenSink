@@ -14,6 +14,7 @@ import { role, roleDark } from '@commise/ui/colors';
 import { nativeTokens } from '@commise/ui/native';
 import { rgb, systemScheme } from '@commise/ui/testing/system-color-scheme';
 
+import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipe } from '../../__fixtures__/index.js';
 import { recipeMessages } from '../../messages.js';
 import { RecipeWidgetLoadError } from '../../components/RecipeWidgetLoadError.native.js';
@@ -41,7 +42,9 @@ afterEach(() => {
     env.fontScale = 1;
 });
 
-const recipes = ['r1', 'r2', 'r3', 'r4', 'r5'].map((id) => makeRecipe({ id, title: `Recipe ${id}` }));
+const recipes = ['r1', 'r2', 'r3', 'r4', 'r5'].map((id) =>
+    makeRecipe({ id, title: `Recipe ${id}`, status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC }),
+);
 
 function widget(props: Partial<RecipeHomeWidgetProps> = {}) {
     return render(

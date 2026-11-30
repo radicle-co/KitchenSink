@@ -23,6 +23,7 @@ import { Text } from 'react-native';
 import { nativeTokens } from '@commise/ui/native';
 import { PENDING_BAR_DELAY_MS } from '@commise/ui/pending-bar';
 
+import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipe } from '../../__fixtures__/index.js';
 import { recipeMessages } from '../../messages.js';
 import type { SaveCopy } from '../../hooks/useSaveCopy.js';
@@ -68,7 +69,7 @@ const NO_RESULT: NonNullable<RecipeDiscoveryResultsProps['noResult']> = {
 
 /** Inline factory: wrap a {@link Recipe} in a search-result envelope. */
 function makeSearchResult(recipe: Partial<Recipe> = {}): RecipeSearchResult {
-    return { recipe: makeRecipe(recipe) };
+    return { recipe: makeRecipe({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, ...recipe }) };
 }
 
 const threeResults = [

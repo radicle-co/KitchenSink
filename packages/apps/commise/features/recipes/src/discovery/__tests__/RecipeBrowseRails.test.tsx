@@ -24,6 +24,7 @@ import type { Recipe, RecipeSearchResult } from '@kitchensink/recipe-core';
 import { utilityContrast } from '@commise/test-utils';
 import { semantic } from '@commise/ui';
 
+import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipe } from '../../__fixtures__/index.js';
 import type { SaveCopy } from '../../hooks/useSaveCopy.js';
 import { RecipeBrowseRailResults } from '../RecipeBrowseRailResults.js';
@@ -39,7 +40,7 @@ const noop = () => undefined;
 const SAVE_COPY: SaveCopy = { stateOf: () => ({ kind: 'idle' }), save: noop };
 
 function result(recipe: Partial<Recipe> = {}): RecipeSearchResult {
-    return { recipe: makeRecipe(recipe) };
+    return { recipe: makeRecipe({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, ...recipe }) };
 }
 
 /** A rail whose body is the settled results leaf over `results`. */

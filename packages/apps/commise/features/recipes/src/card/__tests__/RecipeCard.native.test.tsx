@@ -80,7 +80,12 @@ describe.each(VARIANTS)('RecipeCard (native, %s) — what every variant keeps', 
             <RecipeCard
                 headingLevel={3}
                 variant={variant}
-                recipe={model({ id: 'rec_42', title: 'Herb Risotto' })}
+                recipe={model({
+                    id: 'rec_42',
+                    title: 'Herb Risotto',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PUBLIC,
+                })}
                 onSelect={onSelect}
             />,
         );
@@ -352,7 +357,12 @@ describe('RecipeCard (native) — slots for a surface’s own controls', () => {
                 <RecipeCard
                     headingLevel={3}
                     variant={variant}
-                    recipe={model({ id: 'rec_1', title: 'Herb Risotto' })}
+                    recipe={model({
+                        id: 'rec_1',
+                        title: 'Herb Risotto',
+                        status: RecipeStatus.PUBLISHED,
+                        visibility: RecipeVisibility.PUBLIC,
+                    })}
                     onSelect={onSelect}
                     footer={
                         <button type="button" onClick={onCopy}>
@@ -394,7 +404,11 @@ describe('RecipeCard (native) — slots for a surface’s own controls', () => {
             <RecipeCard
                 headingLevel={3}
                 variant="row"
-                recipe={model({ title: 'Herb Risotto' })}
+                recipe={model({
+                    title: 'Herb Risotto',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PUBLIC,
+                })}
                 onSelect={onSelect}
                 note={<span>Added by you</span>}
                 trailing={
@@ -423,7 +437,11 @@ describe('RecipeCard (native, row) — A-016: the member row keeps its text besi
             <RecipeCard
                 headingLevel={3}
                 variant="row"
-                recipe={model({ title: 'Herb Risotto' })}
+                recipe={model({
+                    title: 'Herb Risotto',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PUBLIC,
+                })}
                 onSelect={vi.fn()}
                 note={<span>Added by you</span>}
                 trailing={<button type="button">More actions for Herb Risotto</button>}

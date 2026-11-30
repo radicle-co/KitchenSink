@@ -13,6 +13,7 @@ import { fireEvent } from '@testing-library/dom';
 import { FAB_RESERVED_BOTTOM_PX } from '@commise/ui/create-fab';
 import { LocaleProvider } from '@commise/i18n/react';
 
+import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipe, makeRecipeListItem } from '../../__fixtures__/index.js';
 import { recipeMessages } from '../../messages.js';
 import { RecipeListResults } from '../RecipeListResults.native.js';
@@ -60,9 +61,24 @@ afterEach(() => {
 const noop = () => undefined;
 
 const threeRecipes = [
-    makeRecipeListItem({ id: 'rec_1', title: 'Mediterranean Grilled Lamb' }),
-    makeRecipeListItem({ id: 'rec_2', title: 'Asparagus with Green Sauce' }),
-    makeRecipeListItem({ id: 'rec_3', title: 'Gourmet Garden Salad' }),
+    makeRecipeListItem({
+        id: 'rec_1',
+        title: 'Mediterranean Grilled Lamb',
+        status: RecipeStatus.PUBLISHED,
+        visibility: RecipeVisibility.PUBLIC,
+    }),
+    makeRecipeListItem({
+        id: 'rec_2',
+        title: 'Asparagus with Green Sauce',
+        status: RecipeStatus.PUBLISHED,
+        visibility: RecipeVisibility.PUBLIC,
+    }),
+    makeRecipeListItem({
+        id: 'rec_3',
+        title: 'Gourmet Garden Salad',
+        status: RecipeStatus.PUBLISHED,
+        visibility: RecipeVisibility.PUBLIC,
+    }),
 ];
 
 function results(overrides: Partial<RecipeListResultsProps> = {}) {
@@ -475,12 +491,16 @@ describe('RecipeListResults (native) — the phone grid is the compact tile with
         makeRecipeListItem({
             id: 'rec_1',
             title: 'Mediterranean Grilled Lamb',
+            status: RecipeStatus.PUBLISHED,
+            visibility: RecipeVisibility.PUBLIC,
             createdAt: '2020-01-01T00:00:00.000Z',
             updatedAt: '2020-01-02T00:00:00.000Z',
         }),
         makeRecipeListItem({
             id: 'rec_2',
             title: 'Asparagus with Green Sauce',
+            status: RecipeStatus.PUBLISHED,
+            visibility: RecipeVisibility.PUBLIC,
             createdAt: '2020-01-01T00:00:00.000Z',
             updatedAt: '2020-01-03T00:00:00.000Z',
         }),

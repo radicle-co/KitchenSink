@@ -15,6 +15,7 @@ import userEvent from '@testing-library/user-event';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
+import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipe, makeRecipeListItem } from '../../__fixtures__/index.js';
 import { recipeMessages } from '../../messages.js';
 import { COMPACT_GRID_CLASS } from '../../card/cardGridClass.js';
@@ -33,9 +34,24 @@ if (typeof Element !== 'undefined') {
 const noop = () => undefined;
 
 const threeRecipes = [
-    makeRecipeListItem({ id: 'rec_1', title: 'Mediterranean Grilled Lamb' }),
-    makeRecipeListItem({ id: 'rec_2', title: 'Asparagus with Green Sauce' }),
-    makeRecipeListItem({ id: 'rec_3', title: 'Gourmet Garden Salad' }),
+    makeRecipeListItem({
+        id: 'rec_1',
+        title: 'Mediterranean Grilled Lamb',
+        status: RecipeStatus.PUBLISHED,
+        visibility: RecipeVisibility.PUBLIC,
+    }),
+    makeRecipeListItem({
+        id: 'rec_2',
+        title: 'Asparagus with Green Sauce',
+        status: RecipeStatus.PUBLISHED,
+        visibility: RecipeVisibility.PUBLIC,
+    }),
+    makeRecipeListItem({
+        id: 'rec_3',
+        title: 'Gourmet Garden Salad',
+        status: RecipeStatus.PUBLISHED,
+        visibility: RecipeVisibility.PUBLIC,
+    }),
 ];
 
 function results(overrides: Partial<RecipeListResultsProps> = {}) {

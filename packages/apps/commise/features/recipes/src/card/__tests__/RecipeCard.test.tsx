@@ -85,7 +85,12 @@ describe.each(VARIANTS)('RecipeCard (web, %s) — what every variant keeps', (va
             <RecipeCard
                 headingLevel={3}
                 variant={variant}
-                recipe={model({ id: 'rec_42', title: 'Herb Risotto' })}
+                recipe={model({
+                    id: 'rec_42',
+                    title: 'Herb Risotto',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PUBLIC,
+                })}
                 href="/en/recipes/rec_42"
                 onSelect={onSelect}
             />,
@@ -126,7 +131,12 @@ describe.each(VARIANTS)('RecipeCard (web, %s) — what every variant keeps', (va
             <RecipeCard
                 headingLevel={3}
                 variant={variant}
-                recipe={model({ id: 'rec_7', title: 'Pasta' })}
+                recipe={model({
+                    id: 'rec_7',
+                    title: 'Pasta',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PUBLIC,
+                })}
                 onSelect={onSelect}
             />,
         );
@@ -426,7 +436,12 @@ describe('RecipeCard (web) — slots for a surface’s own controls', () => {
                 <RecipeCard
                     headingLevel={3}
                     variant={variant}
-                    recipe={model({ id: 'rec_1', title: 'Herb Risotto' })}
+                    recipe={model({
+                        id: 'rec_1',
+                        title: 'Herb Risotto',
+                        status: RecipeStatus.PUBLISHED,
+                        visibility: RecipeVisibility.PUBLIC,
+                    })}
                     href="/en/recipes/rec_1"
                     onSelect={onSelect}
                     footer={footerButton(onCopy)}
@@ -693,5 +708,82 @@ describe.each(VARIANTS)('RecipeCard (web, %s) — the Hidden chip (hiddenViews A
         );
         expect(screen.queryByText(recipeMessages.en.card.hiddenBadge)).toBeNull();
         expect(screen.getByText('Private')).toBeTruthy();
+    });
+});
+
+// A11Y1 #555 (AE4): the card's link, or its button, is named "<title>, <status word>"; a public card by its title alone.
+describe.each(VARIANTS)('RecipeCard (web, %s) — the accessible name carries the status (A11Y1 AE4)', (variant) => {
+    const cases = [
+        ['draft', { status: RecipeStatus.DRAFT }, 'Weeknight pad thai, Draft'],
+        [
+            'private',
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE },
+            'Weeknight pad thai, Private',
+        ],
+        [
+            'hidden',
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, hiddenReason: 'heldSource' },
+            'Weeknight pad thai, Hidden',
+        ],
+        ['public', { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC }, 'Weeknight pad thai'],
+    ] as const;
+
+    it.each(cases)("names a %s card's link", (_label, over, name) => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant={variant}
+                href="/recipes/r1"
+                recipe={model({ title: 'Weeknight pad thai', ...over })}
+            />,
+        );
+
+        expect(screen.getByRole('link', { name })).toBeTruthy();
+    });
+
+    it.each(cases)("names a %s card's button", (_label, over, name) => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant={variant}
+                onSelect={vi.fn()}
+                recipe={model({ title: 'Weeknight pad thai', ...over })}
+            />,
+        );
+
+        expect(screen.getByRole('button', { name })).toBeTruthy();
+    });
+
+    it('says the same word the badge draws, for every status', () => {
+        for (const [, over] of cases.slice(0, 3)) {
+            renderCard(
+                <RecipeCard
+                    headingLevel={3}
+                    variant="row"
+                    href="/recipes/r1"
+                    recipe={model({ title: 'Weeknight pad thai', ...over })}
+                />,
+            );
+            const badge = screen
+                .getAllByText(/^(Draft|Private|Hidden)$/u)
+                .find((node) => node.closest('a') === null) as HTMLElement;
+
+            expect(screen.getByRole('link').textContent).toContain(`, ${badge.textContent}`);
+            cleanup();
+        }
+    });
+
+    it('keeps the article named by the title alone and leaves the badge in the tree', () => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant={variant}
+                href="/recipes/r1"
+                recipe={model({ title: 'Weeknight pad thai', status: RecipeStatus.DRAFT })}
+            />,
+        );
+
+        expect(screen.getByRole('article', { name: 'Weeknight pad thai' })).toBeTruthy();
+        expect(screen.getAllByText('Draft').some((node) => node.closest('[aria-hidden="true"]') === null)).toBe(true);
     });
 });

@@ -644,3 +644,58 @@ describe.each(VARIANTS)('RecipeCard (native, %s) — the cover chip glyph per st
         expect(glyphsIn(container)).not.toContain('eye-off');
     });
 });
+
+// A11Y1 #555 (AE3): the row's link is labelled "<title>, <status word>"; a public card by its title alone, and a Pro chip adds nothing.
+describe('RecipeCard (native) — the accessible name carries the status (A11Y1 AE3)', () => {
+    it.each([
+        ['draft', { status: RecipeStatus.DRAFT }, 'Weeknight pad thai, Draft'],
+        [
+            'private',
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE },
+            'Weeknight pad thai, Private',
+        ],
+        [
+            'hidden',
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, hiddenReason: 'heldSource' },
+            'Weeknight pad thai, Hidden',
+        ],
+        ['public', { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC }, 'Weeknight pad thai'],
+    ] as const)('labels a %s row', (_label, over, label) => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                onSelect={vi.fn()}
+                recipe={model({ title: 'Weeknight pad thai', ...over })}
+            />,
+        );
+
+        expect(screen.getByRole('link', { name: label })).toBeTruthy();
+    });
+
+    it('adds nothing for a Pro chip', () => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                onSelect={vi.fn()}
+                recipe={model({ title: 'Weeknight pad thai', status: RecipeStatus.DRAFT, usesPremiumCapability: true })}
+            />,
+        );
+
+        expect(screen.getByRole('link', { name: 'Weeknight pad thai, Draft' })).toBeTruthy();
+    });
+
+    it.each(['grid', 'compact'] as const)("labels the %s tile's link, whose surface sits outside it", (variant) => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant={variant}
+                onSelect={vi.fn()}
+                recipe={model({ title: 'Weeknight pad thai', status: RecipeStatus.DRAFT })}
+            />,
+        );
+
+        expect(screen.getByRole('link', { name: 'Weeknight pad thai, Draft' })).toBeTruthy();
+    });
+});

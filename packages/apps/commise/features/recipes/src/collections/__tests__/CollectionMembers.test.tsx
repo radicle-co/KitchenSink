@@ -14,6 +14,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '@commise/i18n/react';
+import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 
 import { makeCollectionMemberRecipe } from '../../__fixtures__/index.js';
 import { CollectionMembers } from '../CollectionMembers.js';
@@ -30,7 +31,12 @@ if (typeof Element !== 'undefined') {
 
 const members = (count: number) =>
     Array.from({ length: count }, (_, index) =>
-        makeCollectionMemberRecipe({ id: `rec_${String(index)}`, title: `Recipe ${String(index)}` }),
+        makeCollectionMemberRecipe({
+            id: `rec_${String(index)}`,
+            title: `Recipe ${String(index)}`,
+            status: RecipeStatus.PUBLISHED,
+            visibility: RecipeVisibility.PUBLIC,
+        }),
     );
 
 function renderMembers(over: Partial<CollectionMembersProps> = {}) {
@@ -213,6 +219,8 @@ describe('CollectionMembers (web) — a narrow collection tile carries no Edited
                 makeCollectionMemberRecipe({
                     id: 'rec_e',
                     title: 'Herb Risotto',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PUBLIC,
                     createdAt: '2020-01-01T00:00:00.000Z',
                     updatedAt: '2020-01-02T00:00:00.000Z',
                 }),

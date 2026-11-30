@@ -8,7 +8,7 @@
  * ⚠️ REWRITTEN for slice 5. The row used to be a bespoke arrangement with a text "Remove" button beside the title; the
  * remove control is now a menu item, the card is the shared one, and the source label moved to the last line.
  */
-import { RecipeCollectionAddedVia } from '@kitchensink/recipe-core';
+import { RecipeCollectionAddedVia, RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -31,7 +31,12 @@ if (typeof Element !== 'undefined') {
 
 function renderRow(over: Partial<CollectionMemberRowProps> = {}) {
     const props: CollectionMemberRowProps = {
-        member: makeCollectionMemberRecipe({ id: 'rec_1', title: 'Pasta' }),
+        member: makeCollectionMemberRecipe({
+            id: 'rec_1',
+            title: 'Pasta',
+            status: RecipeStatus.PUBLISHED,
+            visibility: RecipeVisibility.PUBLIC,
+        }),
         variant: 'row',
         onSelect: vi.fn(),
         onRemove: vi.fn(),

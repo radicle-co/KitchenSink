@@ -11,6 +11,7 @@
 import { pluralOf } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions, dialogActionRowOnlyClass } from '@commise/ui/dialog-actions';
 import { FieldLabel, TextArea, fieldHintId } from '@commise/ui/input';
 import { Sheet } from '@commise/ui/sheet';
 import type { FC } from 'react';
@@ -19,6 +20,9 @@ import { editorMessages } from '../editor/messages.js';
 import type { PasteListSheetProps } from './pasteListSheetProps.js';
 import { pasteListFieldId } from './fieldIds.js';
 import { recipeFormMessages } from './messages.js';
+
+/** Where the footer is a row, in container px; Cancel shows from the same width. */
+const FOOTER_FROM = 440;
 
 /** The Paste a list sheet. */
 export const PasteListSheet: FC<PasteListSheetProps> = ({ sheet, submitting, failed, offersSource = false }) => {
@@ -36,20 +40,24 @@ export const PasteListSheet: FC<PasteListSheetProps> = ({ sheet, submitting, fai
             closeLabel={m.pasteListClose}
             size="content"
             footer={
-                /* Below 840 the primary fills the sheet and the × is the only way out; at 840+ a ghost Cancel sits beside a
-                    content-width primary (`buildSpec.md` §5.1, F11). */
-                <div className="flex flex-col gap-3 nav:flex-row nav:justify-end">
-                    <div className="hidden nav:block">
-                        <Button variant="ghost" onPress={() => sheet.setOpen(false)}>
+                /* While the footer stacks the primary fills the sheet and the × is the only way out; where it is
+                    a row a ghost Cancel sits beside a content-width primary (`buildSpec.md` §5.1, F11). */
+                <DialogActions sideBySideFrom={FOOTER_FROM}>
+                    <div className={dialogActionRowOnlyClass(FOOTER_FROM)}>
+                        <Button
+                            variant="ghost"
+                            width="fill"
+                            onPress={() => {
+                                sheet.setOpen(false);
+                            }}
+                        >
                             {t.pasteCancel}
                         </Button>
                     </div>
-                    <div>
-                        <Button icon="plus" width="fill" disabled={!canSubmit} busy={submitting} onPress={sheet.add}>
-                            {pluralOf(t.pasteAdd, lineCount, locale)}
-                        </Button>
-                    </div>
-                </div>
+                    <Button icon="plus" width="fill" disabled={!canSubmit} busy={submitting} onPress={sheet.add}>
+                        {pluralOf(t.pasteAdd, lineCount, locale)}
+                    </Button>
+                </DialogActions>
             }
         >
             <div className="flex flex-col gap-1">

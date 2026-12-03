@@ -8,6 +8,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import type { RecipeUpsellSheetProps } from '../model.js';
 import { RecipeUpsellSheet } from '../RecipeUpsellSheet.js';
 
@@ -77,6 +80,16 @@ describe('RecipeUpsellSheet (web)', () => {
 
         expect(see.className).toBe(notNow.className);
         expect(see.closest('.gap-3')).toBe(notNow.closest('.gap-3'));
+    });
+
+    it('lays the pair out as DialogActions: See Pro, then Not now, so Not now holds the main place', () => {
+        entryPoints.on = true;
+        upsell();
+
+        expectWebFooter(screen.getByRole('button', { name: 'See Pro' }), RECIPE_FOOTERS.recipeUpsell, [
+            'See Pro',
+            'Not now',
+        ]);
     });
 
     it('reports See Pro, and closes from Not now', async () => {

@@ -3,15 +3,15 @@
     "generatedBy": "@kitchensink/docgen-components",
     "totals": {
         "components": 492,
-        "implementations": 724,
-        "props": 4471,
+        "implementations": 723,
+        "props": 4464,
         "documentedComponents": 488,
-        "implementationsWithModuleDoc": 700,
+        "implementationsWithModuleDoc": 699,
         "implementationsWithComponentDoc": 557,
-        "documentedProps": 3529,
+        "documentedProps": 3525,
         "classifiedComponents": 396,
         "componentsWithPatternTag": 282,
-        "crossPlatformComponents": 233
+        "crossPlatformComponents": 232
     },
     "groups": [
         {
@@ -41,15 +41,15 @@
             "catalogue": "docs/generated/components/groups/featuresRecipes.json",
             "coverage": {
                 "components": 211,
-                "implementations": 357,
-                "props": 2463,
+                "implementations": 356,
+                "props": 2456,
                 "documentedComponents": 211,
-                "implementationsWithModuleDoc": 357,
+                "implementationsWithModuleDoc": 356,
                 "implementationsWithComponentDoc": 246,
-                "documentedProps": 1893,
+                "documentedProps": 1889,
                 "classifiedComponents": 189,
                 "componentsWithPatternTag": 101,
-                "crossPlatformComponents": 146
+                "crossPlatformComponents": 145
             }
         },
         {

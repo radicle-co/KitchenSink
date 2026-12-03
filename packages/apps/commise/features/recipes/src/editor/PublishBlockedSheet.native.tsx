@@ -1,14 +1,16 @@
 /**
  * @module @commise/features-recipes/editor — `PublishBlockedSheet` (native): the React Native leaf of
- * `./PublishBlockedSheet.tsx`, on the same props and words. A bottom sheet whose two actions, Keep as draft and Publish as
- * public, sit side by side with EQUAL weight (both the secondary pill, neither preselected). The platform Back route, a
- * tap on the scrim and Close all mean Keep as draft (`onKeepDraft`): dismissing never publishes.
+ * `./PublishBlockedSheet.tsx`, on the same props and words. A bottom sheet whose two actions, Publish as public and
+ * Keep as draft, are on `DialogActions` with EQUAL weight (both the secondary pill, neither preselected; Keep as draft
+ * in the main place because it changes nothing). The platform Back route, a tap on the scrim and Close all mean Keep as
+ * draft (`onKeepDraft`): dismissing never publishes.
  *
  * @pattern Adapter over the design-system `Sheet` — the platform expression of the web leaf
  */
 import { SUBSCRIPTION_ENTRY_POINTS_ON } from '@commise/features-account';
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { nativeTokens } from '@commise/ui/native';
 import { Sheet } from '@commise/ui/sheet';
 import { useTheme } from '@commise/ui/theme';
@@ -44,20 +46,16 @@ export const PublishBlockedSheet: FC<PublishBlockedSheetProps> = ({
             size="content"
             presentation="dialog"
             footer={
-                <View style={styles.actions}>
-                    <View style={styles.action}>
-                        <Button variant="secondary" icon="pencilLine" width="fill" onPress={onKeepDraft}>
-                            {m.keepDraft}
-                        </Button>
-                    </View>
+                <DialogActions sideBySideFrom={600} shares="equal">
                     {onPublishPublic === undefined ? null : (
-                        <View style={styles.action}>
-                            <Button variant="secondary" icon="globe" width="fill" onPress={onPublishPublic}>
-                                {m.publishPublic}
-                            </Button>
-                        </View>
+                        <Button variant="secondary" icon="globe" width="fill" onPress={onPublishPublic}>
+                            {m.publishPublic}
+                        </Button>
                     )}
-                </View>
+                    <Button variant="secondary" icon="pencilLine" width="fill" onPress={onKeepDraft}>
+                        {m.keepDraft}
+                    </Button>
+                </DialogActions>
             }
         >
             <View style={styles.body}>
@@ -74,6 +72,4 @@ const styles = StyleSheet.create({
     body: { gap: nativeTokens.spacing[3] },
     lead: { ...nativeTokens.type.body },
     meta: { ...nativeTokens.type.list },
-    actions: { flexDirection: 'row', gap: nativeTokens.spacing[3] },
-    action: { flex: 1 },
 });

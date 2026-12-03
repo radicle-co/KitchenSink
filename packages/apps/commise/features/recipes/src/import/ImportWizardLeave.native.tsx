@@ -7,6 +7,7 @@
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { nativeTokens } from '@commise/ui/native';
 import { Sheet } from '@commise/ui/sheet';
 import { useTheme } from '@commise/ui/theme';
@@ -46,14 +47,14 @@ export const ImportWizardLeave: FC<ImportWizardLeaveProps> = ({
             size="content"
             presentation="dialog"
             footer={
-                <View style={styles.actions}>
+                <DialogActions sideBySideFrom={600}>
                     <Button variant="secondary" icon="chevronLeft" width="fill" onPress={onKeepReviewing}>
                         {l.keep}
                     </Button>
                     <Button icon="save" width="fill" busy={saving} onPress={onConfirm}>
                         {l.confirm}
                     </Button>
-                </View>
+                </DialogActions>
             }
         >
             <View style={styles.copy}>
@@ -69,5 +70,4 @@ export const ImportWizardLeave: FC<ImportWizardLeaveProps> = ({
 const styles = StyleSheet.create({
     copy: { gap: nativeTokens.spacing[3] },
     body: nativeTokens.type.body,
-    actions: { gap: nativeTokens.spacing[3] },
 });

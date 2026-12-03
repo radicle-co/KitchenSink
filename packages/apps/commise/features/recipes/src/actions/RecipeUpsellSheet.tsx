@@ -15,6 +15,7 @@
 import { SUBSCRIPTION_ENTRY_POINTS_ON } from '@commise/features-account';
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { Sheet } from '@commise/ui/sheet';
 import type { FC } from 'react';
 
@@ -36,20 +37,23 @@ export const RecipeUpsellSheet: FC<RecipeUpsellSheetProps> = ({ open, variant, o
             closeLabel={upsell.close}
             size="content"
             footer={
-                <div className="flex gap-3">
+                <DialogActions sideBySideFrom={400} shares="equal">
                     {SUBSCRIPTION_ENTRY_POINTS_ON ? (
-                        <div className="flex-1">
-                            <Button variant="secondary" icon="star" width="fill" onPress={onSeePremium}>
-                                {upsell.seePremium}
-                            </Button>
-                        </div>
-                    ) : null}
-                    <div className="flex-1">
-                        <Button variant="secondary" icon="x" width="fill" onPress={() => onOpenChange(false)}>
-                            {upsell.notNow}
+                        <Button variant="secondary" icon="star" width="fill" onPress={onSeePremium}>
+                            {upsell.seePremium}
                         </Button>
-                    </div>
-                </div>
+                    ) : null}
+                    <Button
+                        variant="secondary"
+                        icon="x"
+                        width="fill"
+                        onPress={() => {
+                            onOpenChange(false);
+                        }}
+                    >
+                        {upsell.notNow}
+                    </Button>
+                </DialogActions>
             }
         >
             <p className="text-body text-ink-muted">{body}</p>

@@ -11,6 +11,7 @@
 import { pluralOf } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions, dialogActionRowOnlyClass } from '@commise/ui/dialog-actions';
 import { FieldLabel, TextArea, fieldHintId } from '@commise/ui/input';
 import { Sheet } from '@commise/ui/sheet';
 import type { SourceLinkExtraction } from '@kitchensink/recipe-core';
@@ -44,6 +45,9 @@ export interface PasteStepsControlProps {
     readonly onFocusHandled?: () => void;
 }
 
+/** Where the footer is a row, in container px; Cancel shows from the same width. */
+const FOOTER_FROM = 400;
+
 /** "Paste steps": the button and its sheet. */
 export const PasteStepsControl: FC<PasteStepsControlProps> = ({
     onAdd,
@@ -76,20 +80,24 @@ export const PasteStepsControl: FC<PasteStepsControlProps> = ({
                 closeLabel={m.pasteStepsClose}
                 size="content"
                 footer={
-                    /* Below 840 the primary fills the sheet and the × is the only way out; at 840+ a ghost Cancel sits beside a
-                        content-width primary (`buildSpec.md` §5.1, F11). */
-                    <div className="flex flex-col gap-3 nav:flex-row nav:justify-end">
-                        <div className="hidden nav:block">
-                            <Button variant="ghost" onPress={() => paste.setOpen(false)}>
+                    /* While the footer stacks the primary fills the sheet and the × is the only way out; where it
+                        is a row a ghost Cancel sits beside a content-width primary (`buildSpec.md` §5.1, F11). */
+                    <DialogActions sideBySideFrom={FOOTER_FROM}>
+                        <div className={dialogActionRowOnlyClass(FOOTER_FROM)}>
+                            <Button
+                                variant="ghost"
+                                width="fill"
+                                onPress={() => {
+                                    paste.setOpen(false);
+                                }}
+                            >
                                 {s.pasteCancel}
                             </Button>
                         </div>
-                        <div>
-                            <Button icon="plus" width="fill" disabled={paste.steps.length === 0} onPress={paste.add}>
-                                {pluralOf(s.pasteAdd, paste.steps.length, locale)}
-                            </Button>
-                        </div>
-                    </div>
+                        <Button icon="plus" width="fill" disabled={paste.steps.length === 0} onPress={paste.add}>
+                            {pluralOf(s.pasteAdd, paste.steps.length, locale)}
+                        </Button>
+                    </DialogActions>
                 }
             >
                 <div className="flex flex-col gap-1">

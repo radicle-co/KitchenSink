@@ -9,6 +9,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { ImportWizardLeave } from '../ImportWizardLeave.js';
 import { importMessages } from '../messages.js';
 import type { ImportWizardLeaveProps } from '../props.js';
@@ -107,16 +110,16 @@ describe('ImportWizardLeave (web)', () => {
 
     // U11: at narrow the two stack with the PRIMARY LAST, nearest the thumb, in the same order the keyboard reaches them;
     // the footer used to reverse its column, so the eye and Tab disagreed.
-    it('stacks Keep reviewing then Save and leave, in visual and Tab order alike, the primary last', () => {
+    // Rewritten for C2 (TEST-CHANGE, qse): the footer is `DialogActions`, which stacks with the main action on top
+    // (`flex-col-reverse` over source order), so the old "no reverse" claim is gone; Tab order is still source order.
+    it('is DialogActions: Keep reviewing then Save and leave in the DOM, the primary last', () => {
         renderLeave();
 
         const keep = screen.getByRole('button', { name: l.keep });
         const confirm = screen.getByRole('button', { name: l.confirm });
-        const footer = keep.closest('div.flex');
 
         expect(keep.compareDocumentPosition(confirm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(footer?.className.split(' ')).toContain('flex-col');
-        expect(footer?.className).not.toContain('reverse');
+        expectWebFooter(keep, RECIPE_FOOTERS.importWizardLeave, [l.keep, l.confirm]);
     });
 
     it('never counts below zero recipes saved now', () => {

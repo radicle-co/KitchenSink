@@ -25,7 +25,6 @@ import { render, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
 import { Sheet } from '../Sheet.native.js';
 
 const WINDOW_HEIGHT = 874;
-const TOP_INSET = 62;
 const BOTTOM_INSET = 34;
 const UNDO_HEIGHT = 44;
 const UNDO_BOTTOM_PAD = 8;
@@ -185,26 +184,20 @@ describe('Sheet (native): the snackbar over a menu sheet that does not scroll', 
         expect(intersects(undo, deleteRow)).toBe(false);
     });
 
-    // G6: at largest text the panel (top 145) cannot hold the 157 tall snackbar above it, so it goes to the window top.
-    // It covers the header (Close included, accepted by the designer), and no row, and no row's touch target is under Undo.
-    it('goes to the window top at largest text and covers no row, with Undo clear of every row', () => {
+    // G6, rewritten to prove HELD (designer's final ruling, rev 2): at largest text the panel (top 145) cannot hold the
+    // 157 tall container above it, and no position clears the first row, so the snackbar is kept mounted and measured
+    // but unseen, out of reach of touch and of assistive tech. Nothing is drawn to intersect a row, Undo included.
+    it('holds the snackbar at largest text: unseen, untappable and hidden from assistive tech', () => {
         render(tree());
         layOutMenu({ panel: WINDOW_HEIGHT - 145, content: 600, viewport: 600 });
+        showSnackbar(157);
 
-        const { snackbar, undo } = showSnackbar(157);
-        const rows: Frame[] = [
-            { top: 214, bottom: 300 },
-            { top: 300, bottom: 471 },
-            { top: 471, bottom: 643 },
-            { top: 652, bottom: 824 },
-        ];
+        const box = present(document.querySelector<HTMLElement>('[name="SnackbarOutletBox"]'), 'snackbar box');
 
-        expect(snackbar).toStrictEqual({ top: TOP_INSET, bottom: TOP_INSET + 157 });
-
-        for (const row of rows) {
-            expect(intersects(snackbar, row)).toBe(false);
-            expect(intersects(undo, row)).toBe(false);
-        }
+        expect(resolvedStyle(box, 'opacity')).toBe('0');
+        expect(resolvedStyle(box, 'pointerEvents')).toBe('none');
+        expect(box.getAttribute('aria-hidden')).toBe('true');
+        expect(box.textContent).toContain('Collection is now private.');
     });
 
     // FINAL (designer and qse): eng14's frame ran at font scale 2.0, the snackbar wrapped Undo onto its own row.
@@ -229,17 +222,6 @@ describe('Sheet (native): the snackbar over a menu sheet that does not scroll', 
             expect(intersects(snackbar, row)).toBe(false);
             expect(intersects(undo, row)).toBe(false);
         }
-    });
-
-    // Designer's G6 addition: Undo must not lie over what the snackbar leaves visible of a header control. Largest text:
-    // Close [354,398] across, the bar [16,386] and Undo [281,370] (eng14's frames), so Close's visible strip is [386,398].
-    it('leaves no header control under Undo: the part of Close the bar leaves visible is clear of Undo', () => {
-        const barRight = 386;
-        const close = { left: 354, right: 398 };
-        const undo = { left: 281, right: 370 };
-        const visibleStrip = { left: barRight, right: close.right };
-
-        expect(undo.right <= visibleStrip.left || undo.left >= visibleStrip.right).toBe(true);
     });
 
     it('keeps the window foot when the content scrolls and there is no footer', () => {

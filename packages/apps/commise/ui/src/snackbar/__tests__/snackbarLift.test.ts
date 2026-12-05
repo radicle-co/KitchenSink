@@ -18,8 +18,8 @@ const TOP_INSET = 62;
 const BOTTOM_INSET = 34;
 const PANEL = 524;
 const ONE_LINE = 60;
-/** The tallest real snackbar, from the largest-text device frame (G6 oracle). */
-const TALL = 124;
+/** The tallest real snackbar: the container at largest text on iOS, [667,824] (eng14), Undo on its own row. */
+const TALL = 157;
 
 const menuSheet: SnackbarLiftInput = {
     footerHeight: 0,
@@ -65,10 +65,40 @@ describe('snackbarLiftOf', () => {
             snackbarLiftOf({ ...menuSheet, footerHeight: 92 }),
             snackbarLiftOf(menuSheet),
             snackbarLiftOf({ ...menuSheet, contentScrolls: true }),
-        ].map((placement) => (placement.kind === 'windowTop' || placement.kind === 'hidden' ? -1 : placement.lift));
+        ].map((placement) => (placement.kind === 'held' || placement.kind === 'hidden' ? -1 : placement.lift));
 
         expect(new Set(lifts).size).toBe(3);
         expect(lifts).toStrictEqual([92 + GAP, PANEL + GAP, BOTTOM_INSET + GAP]);
+    });
+
+    // Device rows (eng14 frames, containers not text). iOS 402x874 at largest text: panel top 145, so 729 tall; the room
+    // above it is 145, and the container needs 157 + 16 + the top inset (54 to 62 proxies): held at either.
+    it.each([54, 62])('holds the largest-text iOS snackbar at a top inset of %d', (topInset) => {
+        expect(
+            snackbarLiftOf({ ...menuSheet, panelHeight: WINDOW - 145, snackbarHeight: 157, topInset }),
+        ).toStrictEqual({
+            kind: 'held',
+        });
+    });
+
+    it('does not hold a short snackbar on the same iOS panel: 145 of room holds 60 + 16 + 62', () => {
+        expect(snackbarLiftOf({ ...menuSheet, panelHeight: WINDOW - 145 })).toStrictEqual({
+            kind: 'abovePanel',
+            lift: WINDOW - 145 + GAP,
+        });
+    });
+
+    // Android at 2.0 (720x1600 px, 2 px per dp): panel top 525.5 dp, container 140 dp, status bar 64 dp: it fits above.
+    it('places the Android largest-text snackbar above the panel', () => {
+        expect(
+            snackbarLiftOf({
+                ...menuSheet,
+                windowHeight: 800,
+                panelHeight: 800 - 525.5,
+                snackbarHeight: 140,
+                topInset: 64,
+            }),
+        ).toStrictEqual({ kind: 'abovePanel', lift: 800 - 525.5 + GAP });
     });
 
     // Q2: where the choice needs the snackbar's height (above the panel or the window top) and it is not measured yet, it
@@ -93,7 +123,7 @@ describe('snackbarLiftOf', () => {
         expect(snackbarLiftOf({ ...menuSheet, bottomInset: 0 })).toStrictEqual(snackbarLiftOf(menuSheet));
     });
 
-    // The boundary: space above the panel = snackbar + gap + top inset fits; one dp less falls back to the window top,
+    // The boundary: space above the panel = snackbar + gap + top inset fits; one dp less is held,
     // never to the window foot (G2).
     describe.each([
         ['one-line', ONE_LINE],
@@ -108,10 +138,10 @@ describe('snackbarLiftOf', () => {
             });
         });
 
-        it('falls back to the top inset itself, with no gap, when the space is one dp short, never the window foot', () => {
+        it('is held when the space is one dp short: no position, never the window foot', () => {
             expect(
                 snackbarLiftOf({ ...menuSheet, snackbarHeight, panelHeight: panelHeightAtBoundary + 1 }),
-            ).toStrictEqual({ kind: 'windowTop', topOffset: TOP_INSET });
+            ).toStrictEqual({ kind: 'held' });
         });
     });
 });

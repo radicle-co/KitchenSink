@@ -18,7 +18,6 @@ import { SnackbarHost } from '../SnackbarHost.native.js';
 import { SnackbarOutlet } from '../SnackbarOutlet.native.js';
 import { useSnackbar } from '../useSnackbar.js';
 
-const WINDOW_HEIGHT = 800;
 const PANEL = 400;
 const FITS = PANEL - 16 - STUB_INSETS.top;
 
@@ -83,22 +82,41 @@ function regionWith(height: number): HTMLElement {
     return region;
 }
 
+/** The box around the snackbar, which the outlet hides when it holds or has not measured. */
+function boxOf(region: HTMLElement): HTMLElement {
+    const box = region.querySelector<HTMLElement>('[name="SnackbarOutletBox"]');
+
+    if (box === null) {
+        throw new Error('The outlet drew no snackbar box.');
+    }
+
+    return box;
+}
+
 describe('SnackbarOutlet: the placement follows the height the outlet measures', () => {
     it('sits one gap above the panel when the measured snackbar fits above it', () => {
         expect(resolvedStyle(regionWith(FITS), 'bottom')).toBe(`${String(PANEL + 16)}px`);
     });
 
     // Same facts, one dp taller: only the measured height differs, so a height read from anywhere else cannot pass both.
-    it('goes to the window top, at the top inset, when the measured snackbar is one dp too tall to fit', () => {
-        const region = regionWith(FITS + 1);
+    it('holds the snackbar, unseen and out of reach, when the measured snackbar is one dp too tall to fit', () => {
+        const box = boxOf(regionWith(FITS + 1));
 
-        expect(resolvedStyle(region, 'top')).toBe(`${String(STUB_INSETS.top)}px`);
-        expect(WINDOW_HEIGHT - PANEL).toBeGreaterThan(0);
+        expect(resolvedStyle(box, 'opacity')).toBe('0');
+        expect(resolvedStyle(box, 'pointerEvents')).toBe('none');
+        expect(box.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    it('shows the snackbar, in reach, when it fits', () => {
+        const box = boxOf(regionWith(FITS));
+
+        expect(resolvedStyle(box, 'opacity')).toBe('1');
+        expect(box.getAttribute('aria-hidden')).not.toBe('true');
     });
 
     it('is hidden before the snackbar has been measured', () => {
-        const region = regionWith(0);
+        const box = boxOf(regionWith(0));
 
-        expect(resolvedStyle(region, 'opacity')).toBe('0');
+        expect(resolvedStyle(box, 'opacity')).toBe('0');
     });
 });

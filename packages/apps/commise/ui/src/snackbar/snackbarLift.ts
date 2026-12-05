@@ -5,8 +5,8 @@
  * - a pinned footer: one gap above the footer's top (D78);
  * - content that does not scroll (a menu sheet): one gap above the panel's top edge, over the scrim;
  * - content that scrolls, no footer: one gap above the window foot (D78, D84);
- * - when the space above a non-scrolling panel cannot hold the snackbar, at the top inset, no gap (G6 re-ruling; never the foot,
- *   so it never covers a row at the foot).
+ * - when the space above a non-scrolling panel cannot hold the snackbar, it is HELD (designer's G6 final ruling): kept
+ *   measured but unseen, with its timer paused, until the sheet closes or room appears. No position clears the rows.
  * Where the choice needs the snackbar's height and it is not measured yet, it is hidden, never drawn at a lift of 0.
  *
  * Pure. Every height is in dp and every lift counts from the window's foot.
@@ -37,7 +37,9 @@ export interface SnackbarLiftInput extends SnackbarSheetFacts {
 /** The placement: a lift from the window's foot, or an offset from its top. */
 export type SnackbarPlacementOf =
     | { readonly kind: 'aboveFooter' | 'abovePanel' | 'windowFoot'; readonly lift: number }
-    | { readonly kind: 'windowTop'; readonly topOffset: number }
+    /** No room above a non-scrolling panel: the snackbar stays mounted and measured, but unseen, and its timer is paused. */
+    | { readonly kind: 'held' }
+    /** Not measured yet: unseen for a frame, and not paused. */
     | { readonly kind: 'hidden' };
 
 /** A sheet that reports nothing (a dialog, a window with no sheet) keeps the window foot. */
@@ -69,5 +71,5 @@ export function snackbarLiftOf(input: SnackbarLiftInput): SnackbarPlacementOf {
         return { kind: 'abovePanel', lift: panelHeight + SNACKBAR_GAP };
     }
 
-    return { kind: 'windowTop', topOffset: topInset };
+    return { kind: 'held' };
 }

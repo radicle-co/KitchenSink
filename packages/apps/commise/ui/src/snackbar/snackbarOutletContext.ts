@@ -14,6 +14,12 @@ export interface SnackbarOutlets {
     readonly top: string | undefined;
     /** The snackbar to draw, or `null` while none shows. */
     readonly snackbar: ReactNode;
+    /**
+     * Hold or release the snackbar for the outlet with this token: a held snackbar stays mounted but unseen, and its
+     * timer is paused. A reason belongs to its outlet's token and is cleared when the outlet unregisters, and only the
+     * top outlet's reason counts. The host composes it with its other pauses (a screen reader).  Absent on the web host, where nothing holds.
+     */
+    readonly hold?: (token: string, held: boolean) => void;
 }
 
 /** The host's outlets, or `null` outside a host. */

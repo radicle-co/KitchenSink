@@ -26,6 +26,8 @@ export interface SnackbarQueue {
      */
     readonly pause: SnackbarStore['pause'];
     readonly resume: SnackbarStore['resume'];
+    /** Commits the snackbar now, with its `onTimeout`, and takes it off the screen; nothing when it is not the one showing. */
+    readonly expire: (id: number) => void;
     /** Closes the snackbar showing when the subject changes (see the store). Stable. */
     readonly observeSubject: SnackbarStore['observeSubject'];
 }
@@ -75,6 +77,7 @@ export function useSnackbarQueue(): SnackbarQueue {
         act: store.act,
         pause: store.pause,
         resume: store.resume,
+        expire: (id) => dispatch({ type: 'expire', id }),
         observeSubject: store.observeSubject,
     };
 }

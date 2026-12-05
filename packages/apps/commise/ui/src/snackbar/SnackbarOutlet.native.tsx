@@ -97,10 +97,6 @@ export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, she
         setSnackbarHeight(0);
     }
 
-    if (outlets === null || !presenting) {
-        return null;
-    }
-
     const placement = snackbarLiftOf({
         ...sheetFacts,
         windowHeight,
@@ -109,23 +105,37 @@ export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, she
         snackbarHeight: snackbarHeight > 0 ? snackbarHeight : undefined,
     });
     const place =
-        placement.kind === 'windowTop'
-            ? { top: placement.topOffset }
-            : { bottom: placement.kind === 'hidden' ? insets.bottom + SNACKBAR_GAP : placement.lift };
+        placement.kind === 'hidden' || placement.kind === 'held'
+            ? { bottom: insets.bottom + SNACKBAR_GAP }
+            : { bottom: placement.lift };
+    const held = placement.kind === 'held';
+    const unseen = held || placement.kind === 'hidden';
+    const hold = outlets?.hold;
+
+    // @sideEffect Tells the host this outlet holds the snackbar, which pauses its timer; the host clears the reason when
+    // the outlet unregisters, so a close that unmounts it cannot leave the timer paused.
+    useEffect(() => {
+        hold?.(token, held);
+    }, [hold, token, held]);
+
+    if (outlets === null || !presenting) {
+        return null;
+    }
 
     return (
         <>
             <WindowAnnouncementSlot isTop={outlets.top === token} />
-            <OutletRegion
-                collapsable={false}
-                role="status"
-                aria-live="polite"
-                {...place}
-                // Hidden until measured, so a first frame at the wrong place is never seen.
-                opacity={placement.kind === 'hidden' ? 0 : 1}
-            >
+            <OutletRegion collapsable={false} role="status" aria-live="polite" {...place}>
                 {drawing ? (
-                    <SnackbarBox onLayout={(event) => setSnackbarHeight(event.nativeEvent.layout.height)}>
+                    <SnackbarBox
+                        // Unmeasured, or held: still mounted so it keeps being measured, but unseen. A held one is
+                        // also out of reach of touch and of assistive tech.
+                        opacity={unseen ? 0 : 1}
+                        pointerEvents={held ? 'none' : 'box-none'}
+                        aria-hidden={held}
+                        importantForAccessibility={held ? 'no-hide-descendants' : 'auto'}
+                        onLayout={(event) => setSnackbarHeight(event.nativeEvent.layout.height)}
+                    >
                         {outlets.snackbar}
                     </SnackbarBox>
                 ) : null}

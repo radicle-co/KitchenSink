@@ -1,1 +1,0 @@
-../../extensions/v-model/scripts/bash/validate-requirement-coverage.sh

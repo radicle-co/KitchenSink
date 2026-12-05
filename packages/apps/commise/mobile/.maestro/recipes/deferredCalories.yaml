@@ -71,10 +71,10 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_LAMB_ROW}'
+          TARGET: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_LAMB_ROW}'
+- tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 - assertVisible: 'Ingredients'
 # The detail's Back is a disc over the hero photo, named for where it goes ("Back to My recipes"), so it is UNIQUE: under
 # three-button navigation Android's system bar publishes a node named exactly `Back`, and a Maestro selector matches the

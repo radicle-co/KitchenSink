@@ -50,10 +50,10 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_LAMB_ROW}'
+          TARGET: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_LAMB_ROW}'
+- tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 - assertVisible: 'Done · 1 added'
 - tapOn: 'Done · 1 added'
 
@@ -95,10 +95,10 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_ASPARAGUS}'
+          TARGET: '${E2E_RECIPE_ASPARAGUS}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_ASPARAGUS}'
+- tapOn: '${E2E_RECIPE_ASPARAGUS}${E2E_ROW_SUFFIX}'
 - assertVisible: 'Done · 1 added'
 - tapOn: 'Done · 1 added'
 
@@ -153,7 +153,7 @@ appId: ${APP_ID}
 # ...and the member itself. The members sit BELOW the header, so the pulled row may be off-fold and must be scrolled to —
 # `assertVisible` only ever sees the current viewport.
 - scrollUntilVisible:
-      element: '${E2E_RECIPE_ASPARAGUS}'
+      element: '${E2E_RECIPE_ASPARAGUS}${E2E_ROW_SUFFIX}'
       direction: DOWN
       timeout: 20000
 

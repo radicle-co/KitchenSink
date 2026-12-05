@@ -423,9 +423,9 @@ describe('manifestToEnvLines', () => {
         const lines = manifestToEnvLines(deriveFixtureManifest(RUN, PLATFORM, SHARD), provisioned(ERASURE));
         const title = runScopedTitle('Mediterranean Grilled Lamb', RUN);
 
-        expect(lines).toContain(`${FIXTURE_ENV_KEYS.lambRow}=${title}(, .*)?`);
+        expect(lines).toContain(`${FIXTURE_ENV_KEYS.rowSuffix}=(, .*)?`);
         expect(lines).toContain(`${FIXTURE_ENV_KEYS.lambName}=${title}, Private`);
-        expect(FIXTURE_ENV_KEYS.lambRow).toBe('E2E_RECIPE_LAMB_ROW');
+        expect(FIXTURE_ENV_KEYS.rowSuffix).toBe('E2E_ROW_SUFFIX');
         expect(FIXTURE_ENV_KEYS.lambName).toBe('E2E_RECIPE_LAMB_NAME');
     });
 

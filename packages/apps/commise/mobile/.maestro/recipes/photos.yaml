@@ -49,10 +49,10 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_LAMB_ROW}'
+          TARGET: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_LAMB_ROW}'
+- tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 # RecipeDetailScreen: the owner's edit entry point sits in the detail's TITLE BAND, beside the recipe name
 # (it used to sit at the foot of the detail); the band is below the hero, so it may still need a scroll.
 - runFlow:

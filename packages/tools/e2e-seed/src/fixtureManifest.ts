@@ -679,6 +679,9 @@ export const DOWNGRADED_OWNER_WORLD: {
     collectionName: 'Secret Dinners',
 });
 
+/** What follows a seeded recipe's title in its card's accessible name, as a regular expression a flow appends. */
+const ROW_NAME_SUFFIX = '(, .*)?';
+
 /**
  * The env contract between this package, `runMaestroFlows.sh` and the flow YAML — ONE registry, so the
  * producer and the consumers cannot drift.
@@ -699,9 +702,10 @@ export const FIXTURE_ENV_KEYS = {
     // which only this lane's risotto answers. Not the full title: the field would hold it and match it as a card.
     runKey: 'E2E_RUN_KEY',
     lamb: 'E2E_RECIPE_LAMB',
-    // The lamb is seeded PRIVATE, so its list row is named "<title>, Private" (the card's accessible name). A step that
-    // only navigates matches `lambRow`; a check of the row asserts the whole `lambName`. The format lives here once.
-    lambRow: 'E2E_RECIPE_LAMB_ROW',
+    // A card is named "<title>, <status word>" (the card's accessible name), and most seeded recipes are private or a
+    // draft. A step that only navigates appends `rowSuffix` to the title; a check of the row asserts the whole `lambName`.
+    // The format lives here once.
+    rowSuffix: 'E2E_ROW_SUFFIX',
     lambName: 'E2E_RECIPE_LAMB_NAME',
     asparagus: 'E2E_RECIPE_ASPARAGUS',
     salad: 'E2E_RECIPE_SALAD',
@@ -891,7 +895,7 @@ export function manifestToEnvLines(
     const byKey = new Map(manifest.recipes.map((recipe) => [recipe.key, recipe.title]));
     const lambTitle = byKey.get('lamb');
 
-    // An empty title would make the row pattern `(, .*)?`, which matches anything, so every not-visible check passes.
+    // An empty title would make a row pattern match anything, so every not-visible check would pass.
     if (lambTitle === undefined || lambTitle === '') {
         throw new Error('the manifest has no lamb recipe, so no flow can name its list row');
     }
@@ -904,7 +908,7 @@ export function manifestToEnvLines(
         `${FIXTURE_ENV_KEYS.probeIngredient}=${manifest.probeIngredient}`,
         `${FIXTURE_ENV_KEYS.runKey}=${manifest.runKey}`,
         `${FIXTURE_ENV_KEYS.lamb}=${lambTitle}`,
-        `${FIXTURE_ENV_KEYS.lambRow}=${lambTitle}(, .*)?`,
+        `${FIXTURE_ENV_KEYS.rowSuffix}=${ROW_NAME_SUFFIX}`,
         `${FIXTURE_ENV_KEYS.lambName}=${lambTitle}, Private`,
         `${FIXTURE_ENV_KEYS.asparagus}=${byKey.get('asparagus') ?? ''}`,
         `${FIXTURE_ENV_KEYS.salad}=${byKey.get('salad') ?? ''}`,

@@ -13,10 +13,10 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_LAMB_ROW}'
+          TARGET: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_LAMB_ROW}'
+- tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 
 # Both discs are on the hero, at the top of the page, before any scroll.
 - assertVisible: 'Back to My recipes'
@@ -27,6 +27,6 @@ appId: ${APP_ID}
 # audit 2026-10-19, A1.15: 'Recipes' is the tab label, also on Home; 'My recipes' is drawn only on the Recipes root.
 - assertVisible: 'My recipes'
 - scrollUntilVisible:
-      element: '${E2E_RECIPE_LAMB_ROW}'
+      element: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
       direction: DOWN
       timeout: 20000

@@ -33,10 +33,10 @@ onFlowComplete:
 - runFlow:
       file: recipes/common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_LAMB_ROW}'
+          TARGET: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_LAMB_ROW}'
+- tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 - assertVisible: 'Ingredients'
 
 # Back to Home WITHOUT relaunching the app, by the app's own controls so it runs on iOS too (audit 2026-10-19: the system
@@ -69,7 +69,7 @@ onFlowComplete:
 
 # audit 2026-10-19, sharedAndShellFlows §2: A's recipe must be absent BEFORE B's own data is waited for. Home's recent
 # recipes read the same cache the list does.
-- assertNotVisible: '${E2E_RECIPE_LAMB_ROW}'
+- assertNotVisible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 - runFlow:
       file: recipes/common/scrollIntoTapView.yaml
       env:
@@ -82,16 +82,16 @@ onFlowComplete:
       timeout: 40000
 
 # First paint of B's list: A's recipe is not there. This runs before the wait for B's rows below.
-- assertNotVisible: '${E2E_RECIPE_LAMB_ROW}'
+- assertNotVisible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 
 # B's own list has rendered (B's public recipe is in it), and A's private recipe is not, now or after a scroll.
 - scrollUntilVisible:
       element: '${E2E_RECIPE_RISOTTO}'
       direction: DOWN
       timeout: 20000
-- assertNotVisible: '${E2E_RECIPE_LAMB_ROW}'
+- assertNotVisible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 - scrollUntilVisible:
       element: 'My recipes'
       direction: UP
       timeout: 20000
-- assertNotVisible: '${E2E_RECIPE_LAMB_ROW}'
+- assertNotVisible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'

@@ -18,11 +18,11 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '^${E2E_RECIPE_TWIN_LINES}$'
+          TARGET: '^${E2E_RECIPE_TWIN_LINES}${E2E_ROW_SUFFIX}$'
           DIRECTION: DOWN
           TIMEOUT: 30000
 - tapOn:
-      text: '^${E2E_RECIPE_TWIN_LINES}$'
+      text: '^${E2E_RECIPE_TWIN_LINES}${E2E_ROW_SUFFIX}$'
 - assertVisible: 'Back to My recipes'
 - runFlow:
       file: common/scrollIntoTapView.yaml
@@ -67,11 +67,11 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '^${E2E_RECIPE_TWIN_LINES}$'
+          TARGET: '^${E2E_RECIPE_TWIN_LINES}${E2E_ROW_SUFFIX}$'
           DIRECTION: DOWN
           TIMEOUT: 30000
 - tapOn:
-      text: '^${E2E_RECIPE_TWIN_LINES}$'
+      text: '^${E2E_RECIPE_TWIN_LINES}${E2E_ROW_SUFFIX}$'
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:

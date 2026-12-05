@@ -201,6 +201,29 @@ describe('Sheet (native): the snackbar over a menu sheet that does not scroll', 
         }
     });
 
+    // Android largest text (eng14, 720x1600 px at 2 px per dp, so dp = px / 2): the panel's top is 525.5, the snackbar
+    // container is 140 tall (the window is 874 here, only the panel top matters), so it FITS above the panel and the fall-back is not reached on this device. Rows (px/2):
+    // Rename [589.5,631.5], Make private [631.5,673.5], Save a copy [673.5,715.5], Delete [723.5,765.5].
+    it('sits above the panel on Android at largest text, clear of every row', () => {
+        render(tree());
+        layOutMenu({ panel: WINDOW_HEIGHT - 525.5, content: 500, viewport: 500 });
+
+        const { snackbar, undo } = showSnackbar(140);
+        const rows: Frame[] = [
+            { top: 589.5, bottom: 631.5 },
+            { top: 631.5, bottom: 673.5 },
+            { top: 673.5, bottom: 715.5 },
+            { top: 723.5, bottom: 765.5 },
+        ];
+
+        expect(snackbar).toStrictEqual({ top: 525.5 - 16 - 140, bottom: 525.5 - 16 });
+
+        for (const row of rows) {
+            expect(intersects(snackbar, row)).toBe(false);
+            expect(intersects(undo, row)).toBe(false);
+        }
+    });
+
     // Designer's G6 addition: Undo must not lie over what the snackbar leaves visible of a header control. Largest text:
     // Close [354,398] across, the bar [16,386] and Undo [281,370] (eng14's frames), so Close's visible strip is [386,398].
     it('leaves no header control under Undo: the part of Close the bar leaves visible is clear of Undo', () => {

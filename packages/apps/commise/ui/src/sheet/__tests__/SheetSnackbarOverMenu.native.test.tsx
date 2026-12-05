@@ -14,7 +14,7 @@
  */
 import { reportResize, resizeObserver as observer } from '../../testing/resizeObserver.js';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { AccessibilityInfo, Pressable, Text } from 'react-native';
+import { AccessibilityInfo, AppState, Pressable, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { JSX } from 'react';
 
@@ -62,12 +62,18 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+/** Run when the snackbar commits: its timer ran out, or the app left the foreground. */
+const onTimeout = vi.fn();
+
 function Menu(): JSX.Element {
     const { show } = useSnackbar();
 
     return (
         <>
-            <Pressable accessibilityRole="button" onPress={() => show({ message: 'Collection is now private.' })}>
+            <Pressable
+                accessibilityRole="button"
+                onPress={() => show({ message: 'Collection is now private.', onTimeout })}
+            >
                 <Text>show</Text>
             </Pressable>
             <Text>Rename</Text>
@@ -243,5 +249,45 @@ describe('Sheet (native): the snackbar over a menu sheet that does not scroll', 
         const { snackbar } = showSnackbar(60);
 
         expect(snackbar.bottom).toBe(WINDOW_HEIGHT - BOTTOM_INSET - 16);
+    });
+});
+
+// po's rule (rev 2, G6 final): while a snackbar is HELD (the sheet leaves no room for it), the app leaving the foreground
+// commits its pending action, so a kill cannot lose an action the cook saw confirmed. Written first, red on this head.
+describe('Sheet (native): a held snackbar and the app leaving the foreground', () => {
+    it('commits the pending action once when the app goes to the background while the snackbar is held', () => {
+        let listener: ((state: string) => void) | undefined;
+
+        onTimeout.mockClear();
+        vi.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+            listener = handler as (state: string) => void;
+
+            return { remove: () => undefined };
+        });
+        render(tree());
+        // The panel's top (145) leaves too little room for the 157 tall container: it is held.
+        layOutMenu({ panel: WINDOW_HEIGHT - 145, content: 600, viewport: 600 });
+        showSnackbar(157);
+
+        // Held, its timer is paused: a minute passes and nothing commits.
+        act(() => {
+            vi.advanceTimersByTime(60_000);
+        });
+
+        expect(onTimeout).not.toHaveBeenCalled();
+
+        // Leaving the foreground commits it at once, and only once.
+        act(() => {
+            listener?.('background');
+        });
+
+        expect(onTimeout).toHaveBeenCalledTimes(1);
+
+        act(() => {
+            listener?.('background');
+            vi.advanceTimersByTime(60_000);
+        });
+
+        expect(onTimeout).toHaveBeenCalledTimes(1);
     });
 });

@@ -317,7 +317,13 @@ describe('SnackbarOutlet footer offset', () => {
     function regionAbove(footHeight?: number): HTMLElement {
         render(
             <SnackbarHost>
-                <SnackbarOutlet presenting depth={1} {...(footHeight === undefined ? {} : { footHeight })} />
+                <SnackbarOutlet
+                    presenting
+                    depth={1}
+                    {...(footHeight === undefined
+                        ? {}
+                        : { sheetFacts: { footerHeight: footHeight, panelHeight: 0, contentScrolls: true } })}
+                />
             </SnackbarHost>,
         );
 

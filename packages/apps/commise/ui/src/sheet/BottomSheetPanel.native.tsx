@@ -53,6 +53,7 @@ import {
 import { PinnedFooterScrollRegion } from '../layout/PinnedFooterScrollRegion.native.js';
 import { usePinnedFooter } from '../layout/usePinnedFooter.native.js';
 import { useKeyboardShown } from '../layout/useKeyboardShown.native.js';
+import type { SheetSnackbarMeasures } from './sheetSnackbarFacts.js';
 import { useSwipeToDismiss } from './useSwipeToDismiss.native.js';
 
 export interface BottomSheetPanelProps extends Pick<
@@ -61,10 +62,10 @@ export interface BottomSheetPanelProps extends Pick<
 > {
     readonly children: ReactNode;
     /**
-     * Called with the footer's height, bottom inset included, each time the footer reports its layout. The sheet keeps
-     * it so the snackbar sits above the footer.
+     * Called with each height the panel measures, so the sheet can tell the snackbar where to sit
+     * (`SheetSnackbarMeasures`): the footer's and the frame's heights include the bottom inset.
      */
-    readonly onFootHeight?: (height: number) => void;
+    readonly onMeasure?: (measure: Partial<SheetSnackbarMeasures>) => void;
     /** Advances each time the Modal shows; the title takes screen-reader focus on each advance. */
     readonly focusSignal: number;
     /** Where the cursor lands on open (`SheetProps.screenReaderLanding`); read once, when the panel mounts for an opening. */
@@ -100,7 +101,7 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     toolbar,
     footer,
     children,
-    onFootHeight,
+    onMeasure,
     focusSignal,
     screenReaderLanding = 'title',
     reduceMotion,
@@ -148,7 +149,7 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
                 style={[styles.footer, endPadding, { borderTopColor: colors.lineDivider }]}
                 onLayout={(event) => {
                     pinning.onFooterLayout(event);
-                    onFootHeight?.(event.nativeEvent.layout.height);
+                    onMeasure?.({ footerHeight: event.nativeEvent.layout.height });
                 }}
             >
                 <DialogActionsWidthContext.Provider value={actionsWidth}>{footer}</DialogActionsWidthContext.Provider>
@@ -173,7 +174,10 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
                         transform: [{ translateY }],
                     },
                 ]}
-                onLayout={pinning.onFrameLayout}
+                onLayout={(event) => {
+                    pinning.onFrameLayout(event);
+                    onMeasure?.({ panelHeight: event.nativeEvent.layout.height });
+                }}
             >
                 {/* Everything pinned above the scroll region, measured as one block. Collapsed, it reports nothing, so
                 the height from before the collapse is kept and the footer comes back where it was. */}
@@ -208,11 +212,17 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
                 <PinnedFooterScrollRegion>
                     <ScrollView
                         ref={scroller}
+                        onLayout={(event) => onMeasure?.({ viewportHeight: event.nativeEvent.layout.height })}
                         keyboardShouldPersistTaps="handled"
                         onScrollEndDrag={(event) => onScrollSettled(event.nativeEvent.contentOffset.y)}
                         onMomentumScrollEnd={(event) => onScrollSettled(event.nativeEvent.contentOffset.y)}
                     >
-                        <View style={[styles.scrollContent, footer === undefined ? endPadding : null]}>{children}</View>
+                        <View
+                            style={[styles.scrollContent, footer === undefined ? endPadding : null]}
+                            onLayout={(event) => onMeasure?.({ contentHeight: event.nativeEvent.layout.height })}
+                        >
+                            {children}
+                        </View>
                         {pinning.unpinned ? footerView : null}
                     </ScrollView>
                 </PinnedFooterScrollRegion>

@@ -20,12 +20,14 @@
  * @pattern Mediator — a drawing slot the snackbar host's Mediator fills; the queue, the timer and the pause stay in the
  *     host
  */
-import { useContext, useEffect, useId, type FC } from 'react';
+import { useContext, useEffect, useId, useState, type FC } from 'react';
+import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styled, View } from 'tamagui';
 
 import { WINDOW_LAYERS } from '../overlay/windowLayers.js';
 import { SNACKBAR_GAP } from './props.js';
+import { NO_SHEET_FACTS, snackbarLiftOf, type SnackbarSheetFacts } from './snackbarLift.js';
 import { SnackbarOutletContext } from './snackbarOutletContext.js';
 import { WindowAnnouncementSlot } from './WindowAnnouncementSlot.js';
 
@@ -43,6 +45,12 @@ const OutletRegion = styled(View, {
     pointerEvents: 'box-none',
 });
 
+/**
+ * Presentational: the box around the snackbar, mounted only while one shows, so its height is the snackbar's and a new
+ * snackbar is measured at mount. It keeps the bar's own width rule (it fills the region and centres the bar).
+ */
+const SnackbarBox = styled(View, { name: 'SnackbarOutletBox', width: '100%', alignItems: 'center' });
+
 /** Props for {@link SnackbarOutlet}. */
 export interface SnackbarOutletProps {
     /** Whether the window is open for the cook now: `false` while it is held or its exit plays. */
@@ -50,10 +58,10 @@ export interface SnackbarOutletProps {
     /** How many windows deep this window is: 1 when opened from the app, 2 inside another window, and so on. */
     readonly depth: number;
     /**
-     * The height of a footer at the window's foot, bottom inset included, or 0 when none is (designer D78). The
-     * snackbar then sits one gap above the footer's top and never covers it.
+     * What the window's sheet reports, so the snackbar clears what sits at the window's foot (`snackbarLiftOf`). Absent
+     * for a window with no sheet, which keeps the window foot.
      */
-    readonly footHeight?: number;
+    readonly sheetFacts?: SnackbarSheetFacts;
 }
 
 /**
@@ -64,11 +72,14 @@ export interface SnackbarOutletProps {
  *     while the window does not present.
  * @sideEffect Registers the outlet with the host while the window presents.
  */
-export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, footHeight = 0 }) => {
+export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, sheetFacts = NO_SHEET_FACTS }) => {
     const outlets = useContext(SnackbarOutletContext);
     const token = useId();
     const insets = useSafeAreaInsets();
     const register = outlets?.register;
+    const { height: windowHeight } = useWindowDimensions();
+    // The snackbar's measured height; 0 while none is drawn here.
+    const [snackbarHeight, setSnackbarHeight] = useState(0);
 
     // Registration is a subscription to the host's outlet stack, held for as long as the window presents.
     useEffect(() => {
@@ -79,9 +90,28 @@ export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, foo
         return register({ token, depth });
     }, [presenting, register, token, depth]);
 
+    // Nothing is drawn here, so no height is known: the next snackbar is measured fresh (set while rendering, no effect).
+    const drawing = outlets?.top === token && outlets.snackbar !== null;
+
+    if (!drawing && snackbarHeight !== 0) {
+        setSnackbarHeight(0);
+    }
+
     if (outlets === null || !presenting) {
         return null;
     }
+
+    const placement = snackbarLiftOf({
+        ...sheetFacts,
+        windowHeight,
+        topInset: insets.top,
+        bottomInset: insets.bottom,
+        snackbarHeight: snackbarHeight > 0 ? snackbarHeight : undefined,
+    });
+    const place =
+        placement.kind === 'windowTop'
+            ? { top: placement.topOffset }
+            : { bottom: placement.kind === 'hidden' ? insets.bottom + SNACKBAR_GAP : placement.lift };
 
     return (
         <>
@@ -90,9 +120,15 @@ export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, foo
                 collapsable={false}
                 role="status"
                 aria-live="polite"
-                bottom={(footHeight > 0 ? footHeight : insets.bottom) + SNACKBAR_GAP}
+                {...place}
+                // Hidden until measured, so a first frame at the wrong place is never seen.
+                opacity={placement.kind === 'hidden' ? 0 : 1}
             >
-                {outlets.top === token ? outlets.snackbar : null}
+                {drawing ? (
+                    <SnackbarBox onLayout={(event) => setSnackbarHeight(event.nativeEvent.layout.height)}>
+                        {outlets.snackbar}
+                    </SnackbarBox>
+                ) : null}
             </OutletRegion>
         </>
     );

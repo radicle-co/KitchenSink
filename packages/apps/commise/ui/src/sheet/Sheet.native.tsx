@@ -50,6 +50,7 @@ import { useTheme } from '../theme/useTheme.native.js';
 import type { SheetProps } from './props.js';
 import { BottomSheetPanel } from './BottomSheetPanel.native.js';
 import { isFinishedClose, SHEET_EXIT_FALLBACK_MS } from './sheetEngineLifecycle.js';
+import { NO_MEASURES, sheetFactsOf } from './sheetSnackbarFacts.js';
 import { sheetAnimationType, sheetIsCentred } from './sheetPresentation.js';
 import { SheetEngine } from './SheetEngine.native.js';
 import { useOpenEdges } from './useOpenEdges.js';
@@ -79,8 +80,8 @@ export const Sheet: FC<SheetProps> = ({
     const insets = useSafeAreaInsets();
     const { colors } = useTheme();
     const [shown, setShown] = useState(0);
-    // The footer's last reported height: the snackbar sits above a footer (designer D78).
-    const [footHeight, setFootHeight] = useState(0);
+    // What the panel last measured: the snackbar sits above a footer (designer D78) or a menu panel that does not scroll.
+    const [measures, setMeasures] = useState(NO_MEASURES);
     // Whether the engine has reported a transition: only an engine that is animating has an exit to wait for. One that
     // never reports (no layout yet, or a lane with no frames) leaves the window at once, as it did before the engine.
     const [engineLive, setEngineLive] = useState(false);
@@ -155,7 +156,7 @@ export const Sheet: FC<SheetProps> = ({
                 busy={busy}
                 toolbar={toolbar}
                 footer={footer}
-                onFootHeight={setFootHeight}
+                onMeasure={(measure) => setMeasures((last) => ({ ...last, ...measure }))}
                 focusSignal={shown}
                 screenReaderLanding={screenReaderLanding}
                 reduceMotion={reduceMotion}
@@ -186,8 +187,10 @@ export const Sheet: FC<SheetProps> = ({
             visible={visible}
             // A closing sheet hands the snackbar back at once, while its exit still plays.
             presenting={windowOpen}
-            // A centred dialog's footer is not at the window's foot.
-            footHeight={centred || footer === undefined ? 0 : footHeight}
+            // A centred dialog is not at the window's foot, so it keeps the window foot.
+            sheetFacts={
+                centred ? undefined : sheetFactsOf(footer === undefined ? { ...measures, footerHeight: 0 } : measures)
+            }
             transparent
             statusBarTranslucent
             navigationBarTranslucent

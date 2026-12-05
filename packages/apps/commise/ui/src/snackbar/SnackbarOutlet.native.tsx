@@ -138,6 +138,9 @@ export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, she
                 {drawing ? (
                     <SnackbarBox
                         key={snackbarId}
+                        // The box flips opacity and pointerEvents when held, so keep its native node: otherwise Fabric
+                        // moves its children between parents, which crashes Android on a closing screen.
+                        collapsable={false}
                         // Unmeasured, or held: still mounted so it keeps being measured, but unseen, out of reach of
                         // touch and hidden from assistive tech.
                         opacity={unseen ? 0 : 1}

@@ -1374,7 +1374,7 @@
             "message": "the web and native leaves declare different prop names",
             "evidence": [
                 "web: depth footHeight",
-                "native: depth footHeight presenting"
+                "native: depth presenting sheetFacts"
             ]
         },
         {

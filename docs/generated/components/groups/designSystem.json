@@ -13396,15 +13396,6 @@
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "footHeight",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The height of a footer at the window's foot, so the snackbar sits above it. 0 when there is none.",
-                            "declaredIn": "packages/apps/commise/ui/src/overlay/OverlayHost.native.tsx"
-                        },
-                        {
                             "name": "onDismissRequest",
                             "type": "DismissRequest",
                             "typeDetail": null,
@@ -13420,6 +13411,15 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "Whether the window is open for the cook now, so the snackbar draws in it. Defaults to `visible`. A sheet whose\nexit plays keeps its window visible, and passes `false` here so the snackbar moves back at once.",
+                            "declaredIn": "packages/apps/commise/ui/src/overlay/OverlayHost.native.tsx"
+                        },
+                        {
+                            "name": "sheetFacts",
+                            "type": "SnackbarSheetFacts",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "What the window's sheet reports, so the snackbar clears what sits at the window's foot.",
                             "declaredIn": "packages/apps/commise/ui/src/overlay/OverlayHost.native.tsx"
                         }
                     ],
@@ -19602,12 +19602,12 @@
                             "declaredIn": "packages/apps/commise/ui/src/sheet/BottomSheetPanel.native.tsx"
                         },
                         {
-                            "name": "onFootHeight",
-                            "type": "((height: number) => void)",
+                            "name": "onMeasure",
+                            "type": "((measure: Partial<SheetSnackbarMeasures>) => void)",
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "Called with the footer's height, bottom inset included, each time the footer reports its layout. The sheet keeps\nit so the snackbar sits above the footer.",
+                            "description": "Called with each height the panel measures, so the sheet can tell the snackbar where to sit\n(`SheetSnackbarMeasures`): the footer's and the frame's heights include the bottom inset.",
                             "declaredIn": "packages/apps/commise/ui/src/sheet/BottomSheetPanel.native.tsx"
                         },
                         {
@@ -20454,7 +20454,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/snackbar/SnackbarHost.native.tsx",
                     "dir": "packages/apps/commise/ui/src/snackbar",
-                    "moduleDoc": "@commise/ui/snackbar — the native {@link SnackbarHost}: mounted once per app (at the native root), it gives\nscreens `useSnackbar` and draws the one snackbar on screen.\n\nThe snackbar sits in a pass-through overlay over the app, 16 pt above the bottom chrome (read from the page's\n`PageFootContext` height while the host renders, so it follows the page it lands on), in a polite `status` region\nthat is always mounted. ⚠️ Native has no hover, and React Native cannot see where the screen-reader cursor is, so\nSC 2.2.1's pause is the stronger rule:\nwhile a screen reader runs, the snackbar does not time out at all, and when it stops the snackbar runs out its own\nremaining time.\n\nIt also publishes the showing snackbar's measured height (`SnackbarClearanceContext`), so the floating create button\nrises above the bar instead of sitting under it.\n\nAn open sheet or dialog is a window of its own, above the app root, so while one is open the host hands the snackbar\nto that window's outlet (`SnackbarOutlet`, mounted by `OverlayHost`) and draws nothing itself. The queue, the timer\nand the pause stay here, so closing the window moves the snackbar back without ending it.",
+                    "moduleDoc": "@commise/ui/snackbar — the native {@link SnackbarHost}: mounted once per app (at the native root), it gives\nscreens `useSnackbar` and draws the one snackbar on screen.\n\nThe snackbar sits in a pass-through overlay over the app, 16 pt above the bottom chrome (read from the page's\n`PageFootContext` height while the host renders, so it follows the page it lands on), in a polite `status` region\nthat is always mounted. ⚠️ Native has no hover, and React Native cannot see where the screen-reader cursor is, so\nSC 2.2.1's pause is the stronger rule:\nwhile a screen reader runs, the snackbar does not time out at all, and when it stops the snackbar runs out its own\nremaining time.\n\nIt also publishes the showing snackbar's measured height (`SnackbarClearanceContext`), so the floating create button\nrises above the bar instead of sitting under it.\n\nA snackbar that cannot fit above a non-scrolling sheet is HELD (`snackbarLiftOf`): its outlet reports it with `hold`,\nkeyed by the outlet's token, and the host pauses the timer while the top outlet holds, alongside the screen reader's\npause. A held snackbar can wait without end behind a tall sheet, so the app leaving the foreground (`inactive` or\n`background`) commits it at once: a kill must not lose an action the cook saw confirmed.\n\nAn open sheet or dialog is a window of its own, above the app root, so while one is open the host hands the snackbar\nto that window's outlet (`SnackbarOutlet`, mounted by `OverlayHost`) and draws nothing itself. The queue, the timer\nand the pause stay here, so closing the window moves the snackbar back without ending it.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -20516,7 +20516,8 @@
             "dir": "packages/apps/commise/ui/src/snackbar",
             "kind": "orchestration",
             "patterns": [
-                "Mediator — a drawing slot the snackbar host's Mediator fills; the queue, the timer and the pause stay in the\n    host"
+                "Mediator — a drawing slot the snackbar host's Mediator fills; the queue, the timer and the pause stay in the\n    host",
+                "Specification — the placement is `snackbarLiftOf`'s pure predicate-and-pick over measured facts"
             ],
             "platforms": [
                 "web",
@@ -20591,7 +20592,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/snackbar/SnackbarOutlet.native.tsx",
                     "dir": "packages/apps/commise/ui/src/snackbar",
-                    "moduleDoc": "@commise/ui/snackbar — the native {@link SnackbarOutlet}: the place an open window offers the snackbar host.\n\nA React Native `Modal` is a window of its own, so a snackbar the host draws at the app root sits under an open sheet\nor dialog, where its Undo cannot be reached. `OverlayHost` mounts one outlet in every window it opens. While the\nwindow presents, the outlet registers with the host and keeps a polite `status` region mounted, empty until the host\nhands it the snackbar. The region exists before any snackbar arrives, which is what lets the change be announced.\nOnly the outlet on top draws, and the host draws in its own place only while no outlet is registered, so the snackbar\nis in one place at a time and is read out once.\n\nIt is an orchestration component: it owns the registration with the host and draws a styled region.\n\nIt sits `SNACKBAR_GAP` above the window's own bottom safe area, not above the page's bottom chrome: inside a window\nthe page's tab bar is not on screen. Over a footer at the window's foot it sits `SNACKBAR_GAP` above the footer's\ntop (designer D78). Its layer is above the sheet engine's frame (`WINDOW_LAYERS`).\n\nshortcut: the offset counts from the window's foot, so with the keyboard open (`KeyboardLift` lifts the panel and its\nfooter) the snackbar can sit under the keyboard; lift it by the keyboard height when a sheet with an input shows one.",
+                    "moduleDoc": "@commise/ui/snackbar — the native {@link SnackbarOutlet}: the place an open window offers the snackbar host.\n\nA React Native `Modal` is a window of its own, so a snackbar the host draws at the app root sits under an open sheet\nor dialog, where its Undo cannot be reached. `OverlayHost` mounts one outlet in every window it opens. While the\nwindow presents, the outlet registers with the host and keeps a polite `status` region mounted, empty until the host\nhands it the snackbar. The region exists before any snackbar arrives, which is what lets the change be announced.\nOnly the outlet on top draws, and the host draws in its own place only while no outlet is registered, so the snackbar\nis in one place at a time and is read out once.\n\nIt is an orchestration component: it owns the registration with the host, measures its own snackbar, asks the pure\npolicy (`snackbarLiftOf`) where it goes from what the window's sheet reports, and draws a styled region. The policy:\n`SNACKBAR_GAP` above a pinned footer's top (designer D78), above the top edge of a menu panel that does not scroll,\nor above the window's own bottom safe area otherwise. When a non-scrolling panel leaves no room above it, the snackbar\nis HELD: it stays mounted and measured but unseen, out of reach of touch and of assistive tech, and the host pauses\nits timer (`hold`). Its layer is above the sheet engine's frame (`WINDOW_LAYERS`).\n\nshortcut: the offset counts from the window's foot, so with the keyboard open (`KeyboardLift` lifts the panel and its\nfooter) a footerless sheet reports no panel facts and keeps the window foot, where the snackbar can sit under the\nkeyboard; lift it by the keyboard height when a sheet with an input shows one.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -20600,6 +20601,10 @@
                         {
                             "name": "pattern",
                             "text": "Mediator — a drawing slot the snackbar host's Mediator fills; the queue, the timer and the pause stay in the\n    host"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Specification — the placement is `snackbarLiftOf`'s pure predicate-and-pick over measured facts"
                         }
                     ],
                     "description": "The snackbar's place in one open window.",
@@ -20630,21 +20635,21 @@
                             "declaredIn": "packages/apps/commise/ui/src/snackbar/SnackbarOutlet.native.tsx"
                         },
                         {
-                            "name": "footHeight",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "0",
-                            "description": "The height of a footer at the window's foot, bottom inset included, or 0 when none is (designer D78). The\nsnackbar then sits one gap above the footer's top and never covers it.",
-                            "declaredIn": "packages/apps/commise/ui/src/snackbar/SnackbarOutlet.native.tsx"
-                        },
-                        {
                             "name": "presenting",
                             "type": "boolean",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
                             "description": "Whether the window is open for the cook now: `false` while it is held or its exit plays.",
+                            "declaredIn": "packages/apps/commise/ui/src/snackbar/SnackbarOutlet.native.tsx"
+                        },
+                        {
+                            "name": "sheetFacts",
+                            "type": "SnackbarSheetFacts",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "{\n    footerHeight: 0,\n    panelHeight: 0,\n    measured: true,\n    contentScrolls: true,\n}",
+                            "description": "What the window's sheet reports, so the snackbar clears what sits at the window's foot (`snackbarLiftOf`). Absent\nfor a window with no sheet, which keeps the window foot.",
                             "declaredIn": "packages/apps/commise/ui/src/snackbar/SnackbarOutlet.native.tsx"
                         }
                     ],

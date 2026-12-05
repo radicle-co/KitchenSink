@@ -201,6 +201,8 @@ describe('Sheet (native): the snackbar over a menu sheet that does not scroll', 
         }
     });
 
+    // PROVISIONAL (designer, qse): eng14's first Android frame may not have run at font scale 2.0 (its rows sit at the
+    // default positions). The numbers may change when the rerun confirms the scale; no branch is promised for Android.
     // Android largest text (eng14, 720x1600 px at 2 px per dp, so dp = px / 2): the panel's top is 525.5, the snackbar
     // container is 140 tall (the window is 874 here, only the panel top matters), so it FITS above the panel and the fall-back is not reached on this device. Rows (px/2):
     // Rename [589.5,631.5], Make private [631.5,673.5], Save a copy [673.5,715.5], Delete [723.5,765.5].

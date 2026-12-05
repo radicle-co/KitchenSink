@@ -84,6 +84,15 @@ describe('snackbarLiftOf', () => {
         );
     });
 
+    // With the bottom inset the only input that changes, the window-foot lift follows it (a dropped inset fails here).
+    it('adds the bottom inset to the window-foot lift, and only there', () => {
+        const scrolling = { ...menuSheet, contentScrolls: true };
+
+        expect(snackbarLiftOf({ ...scrolling, bottomInset: 0 })).toStrictEqual({ kind: 'windowFoot', lift: GAP });
+        expect(snackbarLiftOf({ ...scrolling, bottomInset: 20 })).toStrictEqual({ kind: 'windowFoot', lift: 20 + GAP });
+        expect(snackbarLiftOf({ ...menuSheet, bottomInset: 0 })).toStrictEqual(snackbarLiftOf(menuSheet));
+    });
+
     // The boundary: space above the panel = snackbar + gap + top inset fits; one dp less falls back to the window top,
     // never to the window foot (G2).
     describe.each([

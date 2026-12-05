@@ -67,6 +67,7 @@ appId: ${APP_ID}
 
 # CLEANUP (hermetic): delete the collection.
 - tapOn: 'More actions for Maestro undo collection'
+- assertVisible: 'Removed ${E2E_RECIPE_LAMB} from Maestro undo collection.'
 - tapOn: 'Delete collection'
 - tapOn: 'Delete collection'
 - extendedWaitUntil:

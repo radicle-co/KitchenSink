@@ -1,1 +1,0 @@
-../../extensions/v-model/scripts/bash/validate-hazard-coverage.sh

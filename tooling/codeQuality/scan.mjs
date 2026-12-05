@@ -40,6 +40,7 @@ import {
     cloneTouchesChangedLines,
     cruiseTargets,
     isApplicable,
+    jscpdSees,
     touchesModuleSurface,
 } from './scanScope.mjs';
 import {
@@ -333,8 +334,10 @@ const moduleSurfaceFiles = (() => {
     }).out;
     return codeFiles.length - diffed.length + (touchesModuleSurface(diffText) ? 1 : 0);
 })();
+const jscpdFiles = codeFiles.filter(jscpdSees);
 const kinds = {
     code: codeFiles.length,
+    jscpdSources: jscpdFiles.length,
     python: pyFiles.length,
     codeInTsProject: codeFiles.filter((f) => existsSync(join(repo, packageRoot(f), 'tsconfig.json'))).length,
     manifest: manifestTouched ? 1 : 0,
@@ -618,7 +621,7 @@ await tool('depcruise', () => {
 });
 
 await tool('jscpd', () => {
-    if (codeFiles.length === 0) {
+    if (jscpdFiles.length === 0) {
         return noTargets('no JS/TS files in scope');
     }
     if (!existsSync(BIN('jscpd'))) {
@@ -629,7 +632,7 @@ await tool('jscpd', () => {
     // CI out of heap. That group scans each changed file's own directory instead (a file directly in the repo root
     // scans only itself). Every package keeps its package root.
     const scanDirs = [];
-    for (const [root, group] of groupByPackage(codeFiles)) {
+    for (const [root, group] of groupByPackage(jscpdFiles)) {
         const dirs = root === '' ? group.map((f) => (holdsPackage(dirname(f)) ? f : dirname(f))) : [root];
         scanDirs.push(...new Set(dirs));
     }

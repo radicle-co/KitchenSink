@@ -641,9 +641,12 @@ Four rules that are easy to get wrong here:
 - **Retrieval is user-directed only** — no crawl, batch, address rotation or UA spoofing; the extension gets
   `activeTab` and nothing more.
 
-⚠️ `.specify/feature.json` is a shared singleton and another session is working `016`. Spec Kit resolves
-features from a numeric **branch** prefix, which this repo's single-branch directive defeats — so pass the
-feature directory explicitly, or re-point `feature.json` immediately before each Spec Kit command.
+⚠️ Spec Kit 1.4.6 reads the feature from `SPECIFY_FEATURE` and gitignores `.specify/feature.json` (a per-checkout
+pointer that other sessions overwrite). This repo's single-branch directive defeats the numeric branch prefix, so
+name the feature on every Spec Kit command: `SPECIFY_FEATURE=<NNN>-<name> <command>`, for example
+`SPECIFY_FEATURE=016-legal-compliance-framework bash .specify/scripts/bash/setup-plan.sh --json`. The
+agent-context hooks (`after_specify`, `after_plan`) are disabled in `.specify/extensions.yml` because they rewrite
+this Spec Kit section; do not re-enable them.
 
 ---
 

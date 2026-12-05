@@ -1,28 +1,31 @@
 {
-  "integration": "speckit",
-  "version": "0.10.2.dev0",
-  "installed_at": "2026-04-07T02:47:38.253245+00:00",
-  "files": {
-    ".specify/scripts/bash/setup-plan.sh": "3eec62eb19e00f2c3352bbcc2b1906b4c583c1ebf193fcef7a8fed3f63c7b526",
-    ".specify/scripts/bash/common.sh": "0c87419a2e57fae4bd472e6e49ac10f2a87853343466fde1c57e763ddc6fa7d5",
-    ".specify/scripts/bash/check-prerequisites.sh": "9e494525d24a8a7d99ac012ff9ea8d640fcd3664f4dc2285ea5dad940c6ff797",
-    ".specify/scripts/bash/create-new-feature.sh": "7eabf9584ccc80dbec88df772fbd1cc7d520ec36eea05e7596d5cb40d60eb9b8",
-    ".specify/templates/tasks-template.md": "b3a92aea1cf96d09550969f0901ef717e736abed7347ad12855e0d3ce80ec587",
-    ".specify/templates/checklist-template.md": "0ad704b60af2df817aee1c0a2ecc0e0304b271d2de34047df1c891735967033e",
-    ".specify/templates/constitution-template.md": "ce7549540fa45543cca797a150201d868e64495fdff39dc38246fb17bd4024b3",
-    ".specify/templates/plan-template.md": "e0686cad3db7253f94bf7143086aed2768bd811b09bc4dcd883ef5c8d6536755",
-    ".specify/templates/spec-template.md": "b6366b935b14093f63012059a39dbfc99b7f458110a2050d8b8647886622c5a3",
-    ".specify/scripts/bash/setup-tasks.sh": "cf21ba2212b4dd5b435c5ea8527500cfd27768b86c0bbc7ebc3207759f118d27"
-  },
-  "recovered_files": [
-    ".specify/scripts/bash/check-prerequisites.sh",
-    ".specify/scripts/bash/common.sh",
-    ".specify/scripts/bash/create-new-feature.sh",
-    ".specify/scripts/bash/setup-plan.sh",
-    ".specify/templates/checklist-template.md",
-    ".specify/templates/constitution-template.md",
-    ".specify/templates/plan-template.md",
-    ".specify/templates/spec-template.md",
-    ".specify/templates/tasks-template.md"
-  ]
+    "integration": "speckit",
+    "version": "1.4.6.dev0",
+    "installed_at": "2026-04-07T02:47:38.253245+00:00",
+    "files": {
+        ".specify/scripts/bash/setup-plan.sh": "3eec62eb19e00f2c3352bbcc2b1906b4c583c1ebf193fcef7a8fed3f63c7b526",
+        ".specify/scripts/bash/common.sh": "0c87419a2e57fae4bd472e6e49ac10f2a87853343466fde1c57e763ddc6fa7d5",
+        ".specify/scripts/bash/check-prerequisites.sh": "9e494525d24a8a7d99ac012ff9ea8d640fcd3664f4dc2285ea5dad940c6ff797",
+        ".specify/scripts/bash/create-new-feature.sh": "7eabf9584ccc80dbec88df772fbd1cc7d520ec36eea05e7596d5cb40d60eb9b8",
+        ".specify/templates/tasks-template.md": "b3a92aea1cf96d09550969f0901ef717e736abed7347ad12855e0d3ce80ec587",
+        ".specify/templates/checklist-template.md": "0ad704b60af2df817aee1c0a2ecc0e0304b271d2de34047df1c891735967033e",
+        ".specify/templates/constitution-template.md": "ce7549540fa45543cca797a150201d868e64495fdff39dc38246fb17bd4024b3",
+        ".specify/templates/plan-template.md": "e0686cad3db7253f94bf7143086aed2768bd811b09bc4dcd883ef5c8d6536755",
+        ".specify/templates/spec-template.md": "b6366b935b14093f63012059a39dbfc99b7f458110a2050d8b8647886622c5a3",
+        ".specify/scripts/bash/setup-tasks.sh": "4a33dd1e6c32ddc7d570f4b538572c54069192573eed0ec654d9fb826e31a4fe",
+        ".specify/scripts/bash/resolve-template.sh": "829e227096abc8bf0889889ec9f792f503ca5d395b7836a8a7eb739ee75214e7",
+        ".specify/scripts/bash/markdown_sections.py": "89612d66c3fa77288ec929cc8851ab8c38cc9c001c800af4398715f57f7af4a1",
+        ".specify/.gitignore": "0a61c5378b0bb2e0f85babff99c8b166f2170a2c12378cd17d929aa19296ec88"
+    },
+    "recovered_files": [
+        ".specify/scripts/bash/check-prerequisites.sh",
+        ".specify/scripts/bash/common.sh",
+        ".specify/scripts/bash/create-new-feature.sh",
+        ".specify/scripts/bash/setup-plan.sh",
+        ".specify/templates/checklist-template.md",
+        ".specify/templates/constitution-template.md",
+        ".specify/templates/plan-template.md",
+        ".specify/templates/spec-template.md",
+        ".specify/templates/tasks-template.md"
+    ]
 }

@@ -80,7 +80,12 @@ describe.each(VARIANTS)('RecipeCard (native, %s) — what every variant keeps', 
             <RecipeCard
                 headingLevel={3}
                 variant={variant}
-                recipe={model({ id: 'rec_42', title: 'Herb Risotto' })}
+                recipe={model({
+                    id: 'rec_42',
+                    title: 'Herb Risotto',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PUBLIC,
+                })}
                 onSelect={onSelect}
             />,
         );
@@ -352,7 +357,12 @@ describe('RecipeCard (native) — slots for a surface’s own controls', () => {
                 <RecipeCard
                     headingLevel={3}
                     variant={variant}
-                    recipe={model({ id: 'rec_1', title: 'Herb Risotto' })}
+                    recipe={model({
+                        id: 'rec_1',
+                        title: 'Herb Risotto',
+                        status: RecipeStatus.PUBLISHED,
+                        visibility: RecipeVisibility.PUBLIC,
+                    })}
                     onSelect={onSelect}
                     footer={
                         <button type="button" onClick={onCopy}>
@@ -394,7 +404,11 @@ describe('RecipeCard (native) — slots for a surface’s own controls', () => {
             <RecipeCard
                 headingLevel={3}
                 variant="row"
-                recipe={model({ title: 'Herb Risotto' })}
+                recipe={model({
+                    title: 'Herb Risotto',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PUBLIC,
+                })}
                 onSelect={onSelect}
                 note={<span>Added by you</span>}
                 trailing={
@@ -423,7 +437,11 @@ describe('RecipeCard (native, row) — A-016: the member row keeps its text besi
             <RecipeCard
                 headingLevel={3}
                 variant="row"
-                recipe={model({ title: 'Herb Risotto' })}
+                recipe={model({
+                    title: 'Herb Risotto',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PUBLIC,
+                })}
                 onSelect={vi.fn()}
                 note={<span>Added by you</span>}
                 trailing={<button type="button">More actions for Herb Risotto</button>}
@@ -642,5 +660,82 @@ describe.each(VARIANTS)('RecipeCard (native, %s) — the cover chip glyph per st
 
         expect(glyphsIn(container)).toContain(glyph);
         expect(glyphsIn(container)).not.toContain('eye-off');
+    });
+});
+
+// A11Y1 #555 (AE3): the row's link is labelled "<title>, <status word>"; a public card by its title alone, and a Pro chip adds nothing.
+describe('RecipeCard (native) — the accessible name carries the status (A11Y1 AE3)', () => {
+    it.each([
+        ['draft', { status: RecipeStatus.DRAFT }, 'Weeknight pad thai, Draft'],
+        [
+            'private',
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE },
+            'Weeknight pad thai, Private',
+        ],
+        [
+            'hidden',
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, hiddenReason: 'heldSource' },
+            'Weeknight pad thai, Hidden',
+        ],
+        ['public', { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC }, 'Weeknight pad thai'],
+    ] as const)('labels a %s row', (_label, over, label) => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                onSelect={vi.fn()}
+                recipe={model({ title: 'Weeknight pad thai', ...over })}
+            />,
+        );
+
+        expect(screen.getByRole('link', { name: label })).toBeTruthy();
+    });
+
+    it('says the same word the badge draws, for every status', () => {
+        for (const over of [
+            { status: RecipeStatus.DRAFT },
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE },
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, hiddenReason: 'heldSource' },
+        ]) {
+            renderCard(
+                <RecipeCard
+                    headingLevel={3}
+                    variant="row"
+                    onSelect={vi.fn()}
+                    recipe={model({ title: 'Weeknight pad thai', ...over })}
+                />,
+            );
+            const link = screen.getByRole('link');
+            const badge = screen.getAllByText(/^(Draft|Private|Hidden)$/u)[0];
+
+            expect(link.getAttribute('aria-label')).toBe(`Weeknight pad thai, ${badge.textContent}`);
+            cleanup();
+        }
+    });
+
+    it('adds nothing for a Pro chip', () => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                onSelect={vi.fn()}
+                recipe={model({ title: 'Weeknight pad thai', status: RecipeStatus.DRAFT, usesPremiumCapability: true })}
+            />,
+        );
+
+        expect(screen.getByRole('link', { name: 'Weeknight pad thai, Draft' })).toBeTruthy();
+    });
+
+    it.each(['grid', 'compact'] as const)("labels the %s tile's link, whose surface sits outside it", (variant) => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant={variant}
+                onSelect={vi.fn()}
+                recipe={model({ title: 'Weeknight pad thai', status: RecipeStatus.DRAFT })}
+            />,
+        );
+
+        expect(screen.getByRole('link', { name: 'Weeknight pad thai, Draft' })).toBeTruthy();
     });
 });

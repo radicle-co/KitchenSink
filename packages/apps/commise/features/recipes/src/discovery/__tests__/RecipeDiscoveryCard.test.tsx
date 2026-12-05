@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
+import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipe } from '../../__fixtures__/index.js';
 import { toRecipeCardModel } from '../../card/model.js';
 import { RecipeDiscoveryCard } from '../RecipeDiscoveryCard.js';
@@ -23,7 +24,14 @@ afterEach(cleanup);
 
 function renderCard(over: Partial<RecipeDiscoveryCardProps> = {}) {
     const props: RecipeDiscoveryCardProps = {
-        recipe: toRecipeCardModel(makeRecipe({ id: 'rec_1', title: 'Lamb Shoulder' })),
+        recipe: toRecipeCardModel(
+            makeRecipe({
+                id: 'rec_1',
+                title: 'Lamb Shoulder',
+                status: RecipeStatus.PUBLISHED,
+                visibility: RecipeVisibility.PUBLIC,
+            }),
+        ),
         variant: 'grid',
         headingLevel: 3,
         authorUsername: 'braise',

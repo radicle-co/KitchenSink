@@ -33,7 +33,11 @@ import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-clien
 
 import { useUserProfile } from '../../src/hooks/useUserProfile.js';
 import { CollectionDetailScreen } from '../../src/screens/CollectionDetailScreen.js';
-import { makeCollectionWithRecipes, makeRecipe } from '../__fixtures__/recipes.js';
+import { makeCollectionWithRecipes, makeRecipe as makeBaseRecipe } from '../__fixtures__/recipes.js';
+
+/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
+const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
+    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
 
 // The real ScrollView, wrapped to mark its element with its tap persistence: jsdom has no keyboard to tap through.
 vi.mock('react-native', async (importOriginal) => {

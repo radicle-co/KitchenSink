@@ -24,7 +24,11 @@ import { recipeQueries } from '@kitchensink/recipe-service-client';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 
 import { RecipeListScreen } from '../../src/screens/RecipeListScreen.js';
-import { makeLibraryData, makeRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
+import { makeLibraryData, makeRecipe as makeBaseRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
+
+/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
+const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
+    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
 
 // react-native-web does not implement `sendAccessibilityEvent`; the heading hand-off is asserted as the call it makes.
 vi.mock('react-native', async (importOriginal) => {

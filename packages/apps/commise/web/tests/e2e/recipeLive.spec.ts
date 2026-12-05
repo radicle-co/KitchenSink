@@ -30,6 +30,10 @@ test.describe('recipe live backend (no mocks)', () => {
         // Open a detail: the owner-only Delete action renders ONLY when the live identity `/api/v1/users/me`
         // resolves the viewer id AND it matches the recipe's owner — the end-to-end owner-gating proof. It
         // is the ⋯ menu's destructive action (§6.4).
+        // A11Y-A (#555): the seeded lamb is private, so its link is named "<title>, <status word>" and not by the title alone.
+        await expect(
+            page.getByRole('link', { name: 'Mediterranean Grilled Lamb, Private', exact: true }),
+        ).toBeVisible();
         await page.getByRole('link', { name: 'Mediterranean Grilled Lamb' }).click();
         await expect(page.getByRole('heading', { name: 'Mediterranean Grilled Lamb' })).toBeVisible();
         await page.getByRole('button', { name: /^More actions for /u }).click();

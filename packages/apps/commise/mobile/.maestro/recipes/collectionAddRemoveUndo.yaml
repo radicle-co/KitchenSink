@@ -35,13 +35,13 @@ appId: ${APP_ID}
 - tapOn: 'Add recipes'
 - assertVisible: 'Add to Maestro undo collection'
 - extendedWaitUntil:
-      visible: '${E2E_RECIPE_LAMB}'
+      visible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
       timeout: 30000
-- tapOn: '${E2E_RECIPE_LAMB}'
+- tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 - assertVisible: 'Done · 1 added'
 - tapOn: 'Done · 1 added'
 - extendedWaitUntil:
-      visible: '${E2E_RECIPE_LAMB}'
+      visible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
       timeout: 40000
 - assertNotVisible: 'No recipes here yet'
 
@@ -52,10 +52,10 @@ appId: ${APP_ID}
       visible: 'Removed ${E2E_RECIPE_LAMB} from Maestro undo collection.'
       timeout: 20000
 - assertNotVisible:
-      text: '^${E2E_RECIPE_LAMB}$'
+      text: '^${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}$'
 - tapOn: 'Undo'
 - extendedWaitUntil:
-      visible: '${E2E_RECIPE_LAMB}'
+      visible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
       timeout: 20000
 
 # REMOVE again and let the snackbar run out: the removal is sent, and the empty state is the proof it landed.

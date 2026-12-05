@@ -23,7 +23,11 @@ import { RecipeDiscoveryContainer } from '@/components/recipes/RecipeDiscoveryCo
 
 import { renderWithSnackbar } from './__fixtures__/renderCollectionDetail';
 import { makeSearchFacets, makeSearchResponse, makeSearchResult } from './__fixtures__/discoveryFixtures';
-import { makeRecipe } from './__fixtures__/recipeFixtures';
+import { makeRecipe as makeBaseRecipe } from './__fixtures__/recipeFixtures';
+
+/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
+const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
+    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
 
 const { nav } = vi.hoisted(() => ({ nav: { params: new URLSearchParams(), pathname: '/en/discover' } }));
 

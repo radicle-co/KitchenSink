@@ -36,6 +36,7 @@ import { STATUS_GLYPH, StatusBadge } from '@commise/ui/status-badge';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { createContext, useContext, type CSSProperties, type FC, type ReactNode } from 'react';
 
+import { cardNameSuffix } from './cardAccessibleName.js';
 import { GRID_CELL_CLASS } from './cardGridClass.js';
 import type { CardVariant } from './cardVariant.js';
 import { COVER_CHIP_INSET, COVER_CHIP_PADDING } from './coverChip.js';
@@ -145,13 +146,21 @@ const CardActivationContext = createContext<CardActivation | undefined>(undefine
 
 /** The title, carrying the card's one control when the card is actionable. */
 const CardTitle: FC = () => {
-    const { recipe } = useCardView();
+    const { recipe, badges } = useCardView();
     const activation = useContext(CardActivationContext);
     const level = useContext(HeadingLevelContext);
     const Heading = level === 2 ? 'h2' : 'h3';
     const stretch = 'after:absolute after:inset-0 after:content-[""] focus-visible:outline-none';
 
     let content: ReactNode = recipe.title;
+    // The status after the title, hidden from sight: the name reads "<title>, <word>" and the visible title starts it.
+    const suffix = cardNameSuffix(recipe.title, badges.status);
+    const named = (
+        <>
+            {recipe.title}
+            {suffix === '' ? null : <span className="sr-only">{suffix}</span>}
+        </>
+    );
 
     if (activation?.href !== undefined) {
         const { href, onSelect } = activation;
@@ -167,7 +176,7 @@ const CardTitle: FC = () => {
                     }
                 }}
             >
-                {recipe.title}
+                {named}
             </a>
         );
     } else if (activation?.onSelect !== undefined) {
@@ -175,7 +184,7 @@ const CardTitle: FC = () => {
 
         content = (
             <button type="button" className={`text-start ${stretch}`} onClick={() => onSelect(recipe.id)}>
-                {recipe.title}
+                {named}
             </button>
         );
     }

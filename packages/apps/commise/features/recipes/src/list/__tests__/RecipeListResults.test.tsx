@@ -12,6 +12,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
@@ -33,9 +34,21 @@ if (typeof Element !== 'undefined') {
 const noop = () => undefined;
 
 const threeRecipes = [
-    makeRecipeListItem({ id: 'rec_1', title: 'Mediterranean Grilled Lamb' }),
-    makeRecipeListItem({ id: 'rec_2', title: 'Asparagus with Green Sauce' }),
-    makeRecipeListItem({ id: 'rec_3', title: 'Gourmet Garden Salad' }),
+    makeRecipeListItem({
+        id: 'rec_1',
+        title: 'Mediterranean Grilled Lamb',
+        ...PUBLIC_RECIPE_STATE,
+    }),
+    makeRecipeListItem({
+        id: 'rec_2',
+        title: 'Asparagus with Green Sauce',
+        ...PUBLIC_RECIPE_STATE,
+    }),
+    makeRecipeListItem({
+        id: 'rec_3',
+        title: 'Gourmet Garden Salad',
+        ...PUBLIC_RECIPE_STATE,
+    }),
 ];
 
 function results(overrides: Partial<RecipeListResultsProps> = {}) {

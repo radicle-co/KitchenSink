@@ -11,6 +11,7 @@ import { RecipeCollectionAddedVia } from '@kitchensink/recipe-core';
 import { cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
@@ -24,7 +25,11 @@ afterEach(cleanup);
 
 function renderRow(over: Partial<CollectionMemberRowProps> = {}) {
     const props: CollectionMemberRowProps = {
-        member: makeCollectionMemberRecipe({ id: 'rec_1', title: 'Pasta' }),
+        member: makeCollectionMemberRecipe({
+            id: 'rec_1',
+            title: 'Pasta',
+            ...PUBLIC_RECIPE_STATE,
+        }),
         variant: 'row',
         onSelect: vi.fn(),
         onRemove: vi.fn(),
@@ -137,6 +142,7 @@ describe('CollectionMemberRow (native) — the compact tile’s meta line', () =
             member: makeCollectionMemberRecipe({
                 id: 'rec_1',
                 title: 'Pasta',
+                ...PUBLIC_RECIPE_STATE,
                 totalTimeMinutes: 45,
                 difficulty: 'easy',
                 ratingCount: 0,

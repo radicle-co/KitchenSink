@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '@commise/i18n/react';
 import type { Recipe } from '@kitchensink/recipe-core';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { makeRecipe } from '../../__fixtures__/index.js';
 import { recipeMessages } from '../../messages.js';
@@ -24,7 +25,9 @@ import RecipeHomeWidget, { type RecipeHomeWidgetProps } from '../RecipeHomeWidge
 
 afterEach(cleanup);
 
-const fourRecipes = ['r1', 'r2', 'r3', 'r4', 'r5'].map((id) => makeRecipe({ id, title: `Recipe ${id}` }));
+const fourRecipes = ['r1', 'r2', 'r3', 'r4', 'r5'].map((id) =>
+    makeRecipe({ id, title: `Recipe ${id}`, ...PUBLIC_RECIPE_STATE }),
+);
 
 async function renderWidget(props: Partial<RecipeHomeWidgetProps> = {}) {
     await act(async () => {

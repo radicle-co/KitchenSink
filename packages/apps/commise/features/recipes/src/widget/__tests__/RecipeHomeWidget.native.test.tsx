@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, within } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { LocaleProvider } from '@commise/i18n/react';
 import { role, roleDark } from '@commise/ui/colors';
@@ -41,7 +42,9 @@ afterEach(() => {
     env.fontScale = 1;
 });
 
-const recipes = ['r1', 'r2', 'r3', 'r4', 'r5'].map((id) => makeRecipe({ id, title: `Recipe ${id}` }));
+const recipes = ['r1', 'r2', 'r3', 'r4', 'r5'].map((id) =>
+    makeRecipe({ id, title: `Recipe ${id}`, ...PUBLIC_RECIPE_STATE }),
+);
 
 function widget(props: Partial<RecipeHomeWidgetProps> = {}) {
     return render(

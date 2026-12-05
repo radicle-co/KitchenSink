@@ -24,7 +24,7 @@ import { recipeQueries } from '@kitchensink/recipe-service-client';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 
 import { RecipeListScreen } from '../../src/screens/RecipeListScreen.js';
-import { makeLibraryData, makeRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
+import { makeLibraryData, makePublicRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
 
 // react-native-web does not implement `sendAccessibilityEvent`; the heading hand-off is asserted as the call it makes.
 vi.mock('react-native', async (importOriginal) => {
@@ -134,7 +134,7 @@ describe('RecipeListScreen — the search field survives every read state', () =
         expect(searchInput()).toBe(field);
 
         act(() => {
-            seedLibrary([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
+            seedLibrary([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
         });
         await screen.findByText('Weeknight Pasta');
         expect(searchInput()).toBe(field);
@@ -155,7 +155,7 @@ describe('RecipeListScreen — the floating create button, by the library`s stat
     });
 
     it('warm and populated: present on the first render, and a refetch does not take it away', () => {
-        seedLibrary([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
+        seedLibrary([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
         queryClient
             .getQueryCache()
             .find({ queryKey: recipeQueries(client).library({ sortBy: 'updatedAt' }).queryKey })
@@ -174,7 +174,7 @@ describe('RecipeListScreen — the floating create button, by the library`s stat
     });
 
     it('a focused floating button stays when the library turns empty, and goes once focus leaves it', async () => {
-        seedLibrary([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
+        seedLibrary([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
         render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />);
         const button = screen.getByRole('button', { name: 'New recipe' });
         act(() => button.focus());
@@ -195,7 +195,7 @@ describe('RecipeListScreen — the floating create button, by the library`s stat
         expect(create()).toBeNull();
 
         act(() => {
-            seedLibrary([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
+            seedLibrary([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
         });
 
         expect(await screen.findByRole('button', { name: 'New recipe' })).toBeTruthy();
@@ -211,7 +211,7 @@ describe('RecipeListScreen — a failed load', () => {
         const list = vi
             .spyOn(client, 'listRecipes')
             .mockRejectedValueOnce(new Error('network down'))
-            .mockResolvedValue(makeRecipePage([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
+            .mockResolvedValue(makeRecipePage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
 
         render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />);
 
@@ -241,8 +241,8 @@ describe('RecipeListScreen — a failed load', () => {
             .mockRejectedValueOnce(new Error('network down'))
             .mockResolvedValue(
                 makeRecipePage([
-                    makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
-                    makeRecipe({ id: 'rec_2', title: 'Fish Tacos' }),
+                    makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
+                    makePublicRecipe({ id: 'rec_2', title: 'Fish Tacos' }),
                 ]),
             );
 
@@ -262,11 +262,11 @@ describe('RecipeListScreen — a failed load', () => {
 
 describe('RecipeListScreen — a failed refresh of the rows on screen', () => {
     it('⛔ keeps the rows and says the refresh failed, never the list error, and Try again refetches', async () => {
-        seedLibrary([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
+        seedLibrary([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
         const list = vi
             .spyOn(client, 'listRecipes')
             .mockRejectedValueOnce(new Error('network down'))
-            .mockResolvedValue(makeRecipePage([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
+            .mockResolvedValue(makeRecipePage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
 
         render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />);
         await act(async () => {
@@ -288,10 +288,10 @@ describe('RecipeListScreen — a failed refresh of the rows on screen', () => {
     });
 
     it('⛔ moves the screen-reader cursor to the heading when a retry from the notice succeeds', async () => {
-        seedLibrary([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
+        seedLibrary([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
         vi.spyOn(client, 'listRecipes')
             .mockRejectedValueOnce(new Error('network down'))
-            .mockResolvedValue(makeRecipePage([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
+            .mockResolvedValue(makeRecipePage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
 
         render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />);
         await act(async () => {
@@ -332,8 +332,8 @@ describe('RecipeListScreen — an empty library', () => {
 describe('RecipeListScreen — a populated library', () => {
     beforeEach(() => {
         seedLibrary([
-            makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
-            makeRecipe({ id: 'rec_2', title: 'Fish Tacos' }),
+            makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
+            makePublicRecipe({ id: 'rec_2', title: 'Fish Tacos' }),
         ]);
     });
 
@@ -376,8 +376,13 @@ describe('RecipeListScreen — a populated library', () => {
 describe('RecipeListScreen — quick-filter chips (L4)', () => {
     it('derives chips from the loaded dietary flags + cuisine and filters by an active chip', () => {
         seedLibrary([
-            makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta', dietaryFlags: ['Vegetarian'], cuisine: 'Italian' }),
-            makeRecipe({ id: 'rec_2', title: 'Sunday Roast', dietaryFlags: [], cuisine: 'British' }),
+            makePublicRecipe({
+                id: 'rec_1',
+                title: 'Weeknight Pasta',
+                dietaryFlags: ['Vegetarian'],
+                cuisine: 'Italian',
+            }),
+            makePublicRecipe({ id: 'rec_2', title: 'Sunday Roast', dietaryFlags: [], cuisine: 'British' }),
         ]);
 
         render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />);
@@ -391,8 +396,13 @@ describe('RecipeListScreen — quick-filter chips (L4)', () => {
         // One chip can never empty the list (each is derived from a recipe carrying it); two that no recipe
         // satisfies together can — with no search term involved.
         seedLibrary([
-            makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta', dietaryFlags: ['Vegetarian'], cuisine: 'British' }),
-            makeRecipe({ id: 'rec_2', title: 'Sunday Roast', dietaryFlags: [], cuisine: 'Italian' }),
+            makePublicRecipe({
+                id: 'rec_1',
+                title: 'Weeknight Pasta',
+                dietaryFlags: ['Vegetarian'],
+                cuisine: 'British',
+            }),
+            makePublicRecipe({ id: 'rec_2', title: 'Sunday Roast', dietaryFlags: [], cuisine: 'Italian' }),
         ]);
 
         render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />);
@@ -405,8 +415,8 @@ describe('RecipeListScreen — quick-filter chips (L4)', () => {
 
     it('surfaces an "Under 30 min" chip that filters to recipes under the 30-minute threshold (#4)', () => {
         seedLibrary([
-            makeRecipe({ id: 'rec_1', title: 'Overnight Oats', totalTimeMinutes: 5 }),
-            makeRecipe({ id: 'rec_2', title: "Grandma's Pasta", totalTimeMinutes: 45 }),
+            makePublicRecipe({ id: 'rec_1', title: 'Overnight Oats', totalTimeMinutes: 5 }),
+            makePublicRecipe({ id: 'rec_2', title: "Grandma's Pasta", totalTimeMinutes: 45 }),
         ]);
 
         render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />);
@@ -419,7 +429,9 @@ describe('RecipeListScreen — quick-filter chips (L4)', () => {
     });
 
     it('omits the "Under 30 min" chip when no loaded recipe qualifies (other facets still render)', () => {
-        seedLibrary([makeRecipe({ id: 'rec_1', title: "Grandma's Pasta", totalTimeMinutes: 45, cuisine: 'Italian' })]);
+        seedLibrary([
+            makePublicRecipe({ id: 'rec_1', title: "Grandma's Pasta", totalTimeMinutes: 45, cuisine: 'Italian' }),
+        ]);
 
         render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />);
 
@@ -433,9 +445,9 @@ describe('RecipeListScreen — the whole library (A11)', () => {
     it('⛔ offers and counts a facet held only past the first server page', () => {
         seedLibrary([
             ...Array.from({ length: 120 }, (_unused, index) =>
-                makeRecipe({ id: `rec_${index}`, title: `Recipe ${index}`, cuisine: 'Thai' }),
+                makePublicRecipe({ id: `rec_${String(index)}`, title: `Recipe ${String(index)}`, cuisine: 'Thai' }),
             ),
-            makeRecipe({ id: 'rec_late', title: 'Ceviche', cuisine: 'Peruvian' }),
+            makePublicRecipe({ id: 'rec_late', title: 'Ceviche', cuisine: 'Peruvian' }),
         ]);
 
         render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} />);
@@ -446,7 +458,9 @@ describe('RecipeListScreen — the whole library (A11)', () => {
 });
 
 describe('RecipeListScreen — the list/grid choice is an account setting', () => {
-    beforeEach(() => seedLibrary([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
+    beforeEach(() => {
+        seedLibrary([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
+    });
 
     it.each(['grid', 'list'] as const)('CHOSEN: shows the %s the account holds', async (viewChoice) => {
         useRecipeViewSettingMock.mockReturnValue({ viewChoice, chooseView: vi.fn(), saveFailed: false });

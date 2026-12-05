@@ -9,6 +9,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, within } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { FAB_RESERVED_BOTTOM_PX } from '@commise/ui/create-fab';
 import { LocaleProvider } from '@commise/i18n/react';
@@ -60,9 +61,21 @@ afterEach(() => {
 const noop = () => undefined;
 
 const threeRecipes = [
-    makeRecipeListItem({ id: 'rec_1', title: 'Mediterranean Grilled Lamb' }),
-    makeRecipeListItem({ id: 'rec_2', title: 'Asparagus with Green Sauce' }),
-    makeRecipeListItem({ id: 'rec_3', title: 'Gourmet Garden Salad' }),
+    makeRecipeListItem({
+        id: 'rec_1',
+        title: 'Mediterranean Grilled Lamb',
+        ...PUBLIC_RECIPE_STATE,
+    }),
+    makeRecipeListItem({
+        id: 'rec_2',
+        title: 'Asparagus with Green Sauce',
+        ...PUBLIC_RECIPE_STATE,
+    }),
+    makeRecipeListItem({
+        id: 'rec_3',
+        title: 'Gourmet Garden Salad',
+        ...PUBLIC_RECIPE_STATE,
+    }),
 ];
 
 function results(overrides: Partial<RecipeListResultsProps> = {}) {
@@ -475,12 +488,14 @@ describe('RecipeListResults (native) — the phone grid is the compact tile with
         makeRecipeListItem({
             id: 'rec_1',
             title: 'Mediterranean Grilled Lamb',
+            ...PUBLIC_RECIPE_STATE,
             createdAt: '2020-01-01T00:00:00.000Z',
             updatedAt: '2020-01-02T00:00:00.000Z',
         }),
         makeRecipeListItem({
             id: 'rec_2',
             title: 'Asparagus with Green Sauce',
+            ...PUBLIC_RECIPE_STATE,
             createdAt: '2020-01-01T00:00:00.000Z',
             updatedAt: '2020-01-03T00:00:00.000Z',
         }),

@@ -59,16 +59,16 @@ appId: ${APP_ID}
 - tapOn: 'Add recipes'
 - assertVisible: 'Add to Maestro test collection'
 - extendedWaitUntil:
-      visible: '${E2E_RECIPE_LAMB}'
+      visible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
       timeout: 30000
-- tapOn: '${E2E_RECIPE_LAMB}'
+- tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 - assertVisible: 'Done · 1 added'
 - tapOn: 'Done · 1 added'
 - assertNotVisible: 'Add to Maestro test collection'
 
 # A-016: the member's row draws its TITLE. The row put its trailing ⋯ control beside a link that had been given no
 # width, so the title and meta drew in none — the member was there, named only to a screen reader.
-- assertVisible: '${E2E_RECIPE_LAMB}'
+- assertVisible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 
 # RENAME. The ⋯ menu's Rename opens the rename sheet, filled in with the current name.
 - tapOn: 'More actions for Maestro test collection'
@@ -117,9 +117,9 @@ appId: ${APP_ID}
 # bar's own label, never a bare `Back` (three-button Android publishes a node with that exact name).
 - tapOn: 'Add recipes'
 - extendedWaitUntil:
-      visible: '${E2E_RECIPE_ASPARAGUS}'
+      visible: '${E2E_RECIPE_ASPARAGUS}${E2E_ROW_SUFFIX}'
       timeout: 30000
-- tapOn: '${E2E_RECIPE_ASPARAGUS}'
+- tapOn: '${E2E_RECIPE_ASPARAGUS}${E2E_ROW_SUFFIX}'
 - tapOn: '${E2E_RECIPE_SALAD}'
 - assertVisible: 'Done · 2 added'
 - tapOn: 'Done · 2 added'

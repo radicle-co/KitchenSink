@@ -25,7 +25,7 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { renderWithProviders } from '@commise/test-utils';
 
-import { makeRecipeDetail, makeRecipePage, makeRecipe } from '../__fixtures__/recipes.js';
+import { makeRecipeDetail, makeRecipePage, makePublicRecipe } from '../__fixtures__/recipes.js';
 
 vi.mock('@sentry/react-native', () => ({ captureException: vi.fn() }));
 
@@ -55,9 +55,9 @@ vi.mock('@commise/features-recipes/hooks', async (importOriginal) => ({
     useRecipeNutritionBatches: () => () => null,
 }));
 
-const TAPPED = makeRecipe({ id: 'rec_home_tap', title: 'Weeknight Pasta' });
+const TAPPED = makePublicRecipe({ id: 'rec_home_tap', title: 'Weeknight Pasta' });
 /** A second recipe, so a chain that hardcoded "the first card" cannot pass. */
-const OTHER = makeRecipe({ id: 'rec_other', title: 'Herb Risotto' });
+const OTHER = makePublicRecipe({ id: 'rec_other', title: 'Herb Risotto' });
 
 const { getRecipeByIdMock, listRecipesMock } = vi.hoisted(() => ({
     getRecipeByIdMock: vi.fn(),

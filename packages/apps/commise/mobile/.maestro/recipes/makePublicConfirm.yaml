@@ -44,10 +44,10 @@ onFlowComplete:
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_DOWNGRADED_RECIPE}'
+          TARGET: '${E2E_DOWNGRADED_RECIPE}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_DOWNGRADED_RECIPE}'
+- tapOn: '${E2E_DOWNGRADED_RECIPE}${E2E_ROW_SUFFIX}'
 # The ⋯ is in the detail's TOP BAR and scrolls away with the header, so reach it the way a cook does: scroll back UP
 # (DOWN adds a nudge that would push a visible ⋯ off the top).
 - runFlow:

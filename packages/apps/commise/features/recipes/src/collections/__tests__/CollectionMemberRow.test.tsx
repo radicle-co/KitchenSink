@@ -12,6 +12,7 @@ import { RecipeCollectionAddedVia } from '@kitchensink/recipe-core';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
@@ -31,7 +32,11 @@ if (typeof Element !== 'undefined') {
 
 function renderRow(over: Partial<CollectionMemberRowProps> = {}) {
     const props: CollectionMemberRowProps = {
-        member: makeCollectionMemberRecipe({ id: 'rec_1', title: 'Pasta' }),
+        member: makeCollectionMemberRecipe({
+            id: 'rec_1',
+            title: 'Pasta',
+            ...PUBLIC_RECIPE_STATE,
+        }),
         variant: 'row',
         onSelect: vi.fn(),
         onRemove: vi.fn(),

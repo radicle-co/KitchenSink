@@ -1,1 +1,9 @@
-export { makeCollection, makeIngredient, makeRecipe, makeRecipeDetail, makeRecipeVersion } from './fixtures.js';
+export {
+    makeCollection,
+    makeIngredient,
+    makePublicRecipe,
+    makeRecipe,
+    makeRecipeDetail,
+    makeRecipeVersion,
+    PUBLIC_RECIPE_STATE,
+} from './fixtures.js';

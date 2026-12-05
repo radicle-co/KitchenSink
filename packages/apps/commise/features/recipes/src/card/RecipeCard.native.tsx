@@ -379,7 +379,7 @@ const RecipeCardRoot: FC<RecipeCardProps> = (props) => {
         ) : (
             <PressScale
                 accessibilityRole="link"
-                accessibilityLabel={recipe.title}
+                accessibilityLabel={`${recipe.title}${view.badges.nameSuffix}`}
                 width="fill"
                 onPress={() => onSelect(recipe.id)}
             >

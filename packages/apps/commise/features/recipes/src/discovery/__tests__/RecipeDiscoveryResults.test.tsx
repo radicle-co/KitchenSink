@@ -26,6 +26,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Recipe, RecipeSearchResult } from '@kitchensink/recipe-core';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { makeRecipe } from '../../__fixtures__/index.js';
 import { recipeMessages } from '../../messages.js';
@@ -43,7 +44,7 @@ const SAVE_COPY: SaveCopy = { stateOf: () => ({ kind: 'idle' }), save: noop };
 
 /** Inline factory: wrap a {@link Recipe} in a search-result envelope. */
 function makeSearchResult(recipe: Partial<Recipe> = {}): RecipeSearchResult {
-    return { recipe: makeRecipe(recipe) };
+    return { recipe: makeRecipe({ ...PUBLIC_RECIPE_STATE, ...recipe }) };
 }
 
 const threeResults = [

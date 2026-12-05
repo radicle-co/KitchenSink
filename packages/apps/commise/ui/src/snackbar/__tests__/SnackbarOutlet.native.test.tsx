@@ -322,7 +322,14 @@ describe('SnackbarOutlet footer offset', () => {
                     depth={1}
                     {...(footHeight === undefined
                         ? {}
-                        : { sheetFacts: { footerHeight: footHeight, panelHeight: 0, contentScrolls: true } })}
+                        : {
+                              sheetFacts: {
+                                  footerHeight: footHeight,
+                                  panelHeight: 0,
+                                  measured: true,
+                                  contentScrolls: true,
+                              },
+                          })}
                 />
             </SnackbarHost>,
         );

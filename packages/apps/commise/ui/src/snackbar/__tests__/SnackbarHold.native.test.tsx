@@ -25,7 +25,7 @@ vi.mock('react-native', async (importOriginal) => {
     return { ...actual, useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: 390, height: 800 }) };
 });
 
-const FITS: SnackbarSheetFacts = { footerHeight: 0, panelHeight: 700, contentScrolls: false };
+const FITS: SnackbarSheetFacts = { footerHeight: 0, panelHeight: 700, measured: true, contentScrolls: false };
 const HOLDS: SnackbarSheetFacts = { ...FITS, panelHeight: 701 };
 const DURATION = 6000;
 
@@ -36,6 +36,7 @@ let appListener: ((state: string) => void) | undefined;
 
 beforeEach(() => {
     onTimeout.mockClear();
+    onOtherTimeout.mockClear();
     screenReader = false;
     appListener = undefined;
     restoreRects = stubBoundingRects((element) =>
@@ -57,11 +58,19 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-function Shower({ message = 'Done' }: { readonly message?: string }): JSX.Element {
+const onOtherTimeout = vi.fn();
+
+function Shower({
+    message = 'Done',
+    commit = onTimeout,
+}: {
+    readonly message?: string;
+    readonly commit?: () => void;
+}): JSX.Element {
     const { show } = useSnackbar();
 
     return (
-        <Pressable accessibilityRole="button" onPress={() => show({ message, onTimeout })}>
+        <Pressable accessibilityRole="button" onPress={() => show({ message, onTimeout: commit })}>
             <Text>{`show ${message}`}</Text>
         </Pressable>
     );
@@ -80,6 +89,7 @@ function Windows({
             {outer === null ? null : <SnackbarOutlet presenting depth={1} sheetFacts={outer} />}
             {inner === null ? null : <SnackbarOutlet presenting depth={2} sheetFacts={inner} />}
             <Shower />
+            <Shower message="Other" commit={onOtherTimeout} />
         </SnackbarHost>
     );
 }
@@ -116,20 +126,27 @@ describe('a held snackbar', () => {
         expect(onTimeout).not.toHaveBeenCalled();
     });
 
-    it('is released when room appears, and times out after the time it had left, not a fresh six seconds', () => {
-        const { rerender } = render(<Windows outer={HOLDS} />);
+    // t1 is fixed: shown at 0, held at exactly 2000 ms, released later. A resume with a fresh six seconds, or one that
+    // forgets the time already spent, times out at the wrong tick.
+    it('is released when room appears, and times out after exactly the duration minus t1', () => {
+        const T1 = 2000;
+        const { rerender } = render(<Windows outer={FITS} />);
 
         show();
+        tick(T1 - 500);
+        rerender(<Windows outer={HOLDS} />);
+        tick(0);
+
+        expect(isSeen()).toBe(false);
         tick(60_000);
         rerender(<Windows outer={FITS} />);
         tick(0);
 
         expect(isSeen()).toBe(true);
-        // Held after at most 500 ms of its 6000: at least 5500 are left, at most 6000 in all.
-        tick(DURATION - 500 - 1);
+        tick(DURATION - T1 - 1);
 
         expect(onTimeout).not.toHaveBeenCalled();
-        tick(501);
+        tick(1);
 
         expect(onTimeout).toHaveBeenCalledTimes(1);
     });
@@ -161,13 +178,17 @@ describe('a held snackbar', () => {
         rerender(<Windows outer={HOLDS} />);
         tick(0);
 
+        // Held: the same node, hidden from assistive tech, so the page's own announcement is not spoken twice.
         expect(box()).toBe(before);
         expect(box()?.parentElement).toBe(region);
+        expect(box()?.getAttribute('aria-hidden')).toBe('true');
 
         rerender(<Windows outer={FITS} />);
         tick(0);
 
+        // Released: the same node, no longer hidden, so the live region reports it appearing once.
         expect(box()).toBe(before);
+        expect(box()?.getAttribute('aria-hidden')).not.toBe('true');
     });
 
     // Hold ownership (redteam H2): the reason belongs to the outlet's token and goes when the outlet unregisters.
@@ -255,13 +276,15 @@ describe('the app leaving the foreground', () => {
     it('commits the older snackbar once when a newer replaces it while held, and holds the newer', () => {
         render(<Windows outer={HOLDS} />);
         show();
-        fireEvent.click(screen.getByRole('button', { name: 'show Done' }));
+        fireEvent.click(screen.getByRole('button', { name: 'show Other' }));
         tick(500);
 
         expect(onTimeout).toHaveBeenCalledTimes(1);
+        expect(onOtherTimeout).not.toHaveBeenCalled();
         expect(isSeen()).toBe(false);
         tick(60_000);
 
+        expect(onOtherTimeout).not.toHaveBeenCalled();
         expect(onTimeout).toHaveBeenCalledTimes(1);
     });
 

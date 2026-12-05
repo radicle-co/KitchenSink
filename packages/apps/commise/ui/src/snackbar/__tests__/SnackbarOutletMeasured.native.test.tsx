@@ -63,7 +63,7 @@ function regionWith(height: number): HTMLElement {
             <SnackbarOutlet
                 presenting
                 depth={1}
-                sheetFacts={{ footerHeight: 0, panelHeight: PANEL, contentScrolls: false }}
+                sheetFacts={{ footerHeight: 0, panelHeight: PANEL, measured: true, contentScrolls: false }}
             />
             <Shower />
         </SnackbarHost>,
@@ -118,5 +118,8 @@ describe('SnackbarOutlet: the placement follows the height the outlet measures',
         const box = boxOf(regionWith(0));
 
         expect(resolvedStyle(box, 'opacity')).toBe('0');
+        // Unseen means out of reach too, not only transparent: it cannot be tapped or read for that frame.
+        expect(resolvedStyle(box, 'pointerEvents')).toBe('none');
+        expect(box.getAttribute('aria-hidden')).toBe('true');
     });
 });

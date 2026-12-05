@@ -8,17 +8,20 @@
  * Only the outlet on top draws, and the host draws in its own place only while no outlet is registered, so the snackbar
  * is in one place at a time and is read out once.
  *
- * It is an orchestration component: it owns the registration with the host and draws a styled region.
- *
- * It sits `SNACKBAR_GAP` above the window's own bottom safe area, not above the page's bottom chrome: inside a window
- * the page's tab bar is not on screen. Over a footer at the window's foot it sits `SNACKBAR_GAP` above the footer's
- * top (designer D78). Its layer is above the sheet engine's frame (`WINDOW_LAYERS`).
+ * It is an orchestration component: it owns the registration with the host, measures its own snackbar, asks the pure
+ * policy (`snackbarLiftOf`) where it goes from what the window's sheet reports, and draws a styled region. The policy:
+ * `SNACKBAR_GAP` above a pinned footer's top (designer D78), above the top edge of a menu panel that does not scroll,
+ * or above the window's own bottom safe area otherwise. When a non-scrolling panel leaves no room above it, the snackbar
+ * is HELD: it stays mounted and measured but unseen, out of reach of touch and of assistive tech, and the host pauses
+ * its timer (`hold`). Its layer is above the sheet engine's frame (`WINDOW_LAYERS`).
  *
  * shortcut: the offset counts from the window's foot, so with the keyboard open (`KeyboardLift` lifts the panel and its
- * footer) the snackbar can sit under the keyboard; lift it by the keyboard height when a sheet with an input shows one.
+ * footer) a footerless sheet reports no panel facts and keeps the window foot, where the snackbar can sit under the
+ * keyboard; lift it by the keyboard height when a sheet with an input shows one.
  *
  * @pattern Mediator — a drawing slot the snackbar host's Mediator fills; the queue, the timer and the pause stay in the
  *     host
+ * @pattern Specification — the placement is `snackbarLiftOf`'s pure predicate-and-pick over measured facts
  */
 import { useContext, useEffect, useId, useState, type FC } from 'react';
 import { useWindowDimensions } from 'react-native';
@@ -78,8 +81,11 @@ export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, she
     const insets = useSafeAreaInsets();
     const register = outlets?.register;
     const { height: windowHeight } = useWindowDimensions();
-    // The snackbar's measured height; 0 while none is drawn here.
-    const [snackbarHeight, setSnackbarHeight] = useState(0);
+    // The measured height of one snackbar, by its id: a new snackbar is measured afresh, never at the last one's height.
+    const [measured, setMeasured] = useState<{ readonly id: number | undefined; readonly height: number }>({
+        id: undefined,
+        height: 0,
+    });
 
     // Registration is a subscription to the host's outlet stack, held for as long as the window presents.
     useEffect(() => {
@@ -92,10 +98,13 @@ export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, she
 
     // Nothing is drawn here, so no height is known: the next snackbar is measured fresh (set while rendering, no effect).
     const drawing = outlets?.top === token && outlets.snackbar !== null;
+    const snackbarId = outlets?.snackbarId;
 
-    if (!drawing && snackbarHeight !== 0) {
-        setSnackbarHeight(0);
+    if (!drawing && measured.height !== 0) {
+        setMeasured({ id: undefined, height: 0 });
     }
+
+    const snackbarHeight = drawing && measured.id === snackbarId ? measured.height : 0;
 
     const placement = snackbarLiftOf({
         ...sheetFacts,
@@ -128,13 +137,14 @@ export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, she
             <OutletRegion collapsable={false} role="status" aria-live="polite" {...place}>
                 {drawing ? (
                     <SnackbarBox
-                        // Unmeasured, or held: still mounted so it keeps being measured, but unseen. A held one is
-                        // also out of reach of touch and of assistive tech.
+                        key={snackbarId}
+                        // Unmeasured, or held: still mounted so it keeps being measured, but unseen, out of reach of
+                        // touch and hidden from assistive tech.
                         opacity={unseen ? 0 : 1}
-                        pointerEvents={held ? 'none' : 'box-none'}
-                        aria-hidden={held}
-                        importantForAccessibility={held ? 'no-hide-descendants' : 'auto'}
-                        onLayout={(event) => setSnackbarHeight(event.nativeEvent.layout.height)}
+                        pointerEvents={unseen ? 'none' : 'box-none'}
+                        aria-hidden={unseen}
+                        importantForAccessibility={unseen ? 'no-hide-descendants' : 'auto'}
+                        onLayout={(event) => setMeasured({ id: snackbarId, height: event.nativeEvent.layout.height })}
                     >
                         {outlets.snackbar}
                     </SnackbarBox>

@@ -41,6 +41,7 @@ import { Platform, Pressable, StyleSheet, useWindowDimensions } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardAvoider } from '../keyboardAvoider/KeyboardAvoider.native.js';
+import { useKeyboardShown } from '../layout/useKeyboardShown.native.js';
 import { KeyboardLift } from '../keyboardAvoider/KeyboardLift.native.js';
 import { useReduceMotion } from '../motion/useReduceMotion.native.js';
 import type { DismissRequest } from '../overlay/dismissRoute.js';
@@ -82,6 +83,9 @@ export const Sheet: FC<SheetProps> = ({
     const [shown, setShown] = useState(0);
     // What the panel last measured: the snackbar sits above a footer (designer D78) or a menu panel that does not scroll.
     const [measures, setMeasures] = useState(NO_MEASURES);
+    // `KeyboardLift` pads the panel by the keyboard, so its bottom is no longer the window foot: with the keyboard up the
+    // snackbar keeps the window foot (and any footer), never a place above the panel.
+    const keyboardShown = useKeyboardShown();
     // Whether the engine has reported a transition: only an engine that is animating has an exit to wait for. One that
     // never reports (no layout yet, or a lane with no frames) leaves the window at once, as it did before the engine.
     const [engineLive, setEngineLive] = useState(false);
@@ -189,7 +193,12 @@ export const Sheet: FC<SheetProps> = ({
             presenting={windowOpen}
             // A centred dialog is not at the window's foot, so it keeps the window foot.
             sheetFacts={
-                centred ? undefined : sheetFactsOf(footer === undefined ? { ...measures, footerHeight: 0 } : measures)
+                centred
+                    ? undefined
+                    : sheetFactsOf(
+                          { ...measures, footerHeight: footer === undefined ? 0 : measures.footerHeight },
+                          keyboardShown,
+                      )
             }
             transparent
             statusBarTranslucent

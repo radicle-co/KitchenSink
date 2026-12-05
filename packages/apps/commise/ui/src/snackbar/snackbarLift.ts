@@ -21,6 +21,8 @@ export interface SnackbarSheetFacts {
     readonly footerHeight: number;
     /** The panel's height from the window's foot, bottom inset included. */
     readonly panelHeight: number;
+    /** Whether the sheet has reported its heights. Until it has, no placement beyond a footer's can be told. */
+    readonly measured: boolean;
     /** Whether the content scrolls at the sheet's current size. */
     readonly contentScrolls: boolean;
 }
@@ -35,7 +37,7 @@ export interface SnackbarLiftInput extends SnackbarSheetFacts {
 }
 
 /** The placement: a lift from the window's foot, or an offset from its top. */
-export type SnackbarPlacementOf =
+export type SnackbarLift =
     | { readonly kind: 'aboveFooter' | 'abovePanel' | 'windowFoot'; readonly lift: number }
     /** No room above a non-scrolling panel: the snackbar stays mounted and measured, but unseen, and its timer is paused. */
     | { readonly kind: 'held' }
@@ -43,7 +45,12 @@ export type SnackbarPlacementOf =
     | { readonly kind: 'hidden' };
 
 /** A sheet that reports nothing (a dialog, a window with no sheet) keeps the window foot. */
-export const NO_SHEET_FACTS: SnackbarSheetFacts = { footerHeight: 0, panelHeight: 0, contentScrolls: true };
+export const NO_SHEET_FACTS: SnackbarSheetFacts = {
+    footerHeight: 0,
+    panelHeight: 0,
+    measured: true,
+    contentScrolls: true,
+};
 
 /**
  * Where the snackbar sits.
@@ -51,11 +58,17 @@ export const NO_SHEET_FACTS: SnackbarSheetFacts = { footerHeight: 0, panelHeight
  * @param input - The sheet's facts, the window's size and insets, and the snackbar's measured height.
  * @returns The placement.
  */
-export function snackbarLiftOf(input: SnackbarLiftInput): SnackbarPlacementOf {
-    const { footerHeight, panelHeight, contentScrolls, windowHeight, topInset, bottomInset, snackbarHeight } = input;
+export function snackbarLiftOf(input: SnackbarLiftInput): SnackbarLift {
+    const { footerHeight, panelHeight, measured, contentScrolls, windowHeight, topInset, bottomInset, snackbarHeight } =
+        input;
 
     if (footerHeight > 0) {
         return { kind: 'aboveFooter', lift: footerHeight + SNACKBAR_GAP };
+    }
+
+    // The sheet has not reported: a snackbar already showing waits, unseen, rather than sit over a row at the window foot.
+    if (!measured) {
+        return { kind: 'hidden' };
     }
 
     if (contentScrolls) {

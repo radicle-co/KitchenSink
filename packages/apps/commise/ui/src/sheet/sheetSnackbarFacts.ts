@@ -28,19 +28,27 @@ export const NO_MEASURES: SheetSnackbarMeasures = {
 const SCROLL_TOLERANCE = 1;
 
 /**
- * The facts the lift policy reads. Content counts as scrolling until both heights are known, which keeps the window foot
- * (the placement before this existed) until the panel has been measured.
+ * The facts the lift policy reads. The sheet counts as measured once the panel and the scroll region have both
+ * reported; until then a snackbar waits, unseen.
+ *
+ * With the keyboard shown the panel's bottom is not the window foot, so the sheet reports itself as scrolling and
+ * measured: the snackbar keeps the window foot (or a footer), as before the menu rule existed.
  *
  * @param measures - The panel's measured heights.
+ * @param keyboardShown - Whether the on-screen keyboard is up.
  * @returns The sheet's facts.
  */
-export function sheetFactsOf(measures: SheetSnackbarMeasures): SnackbarSheetFacts {
+export function sheetFactsOf(measures: SheetSnackbarMeasures, keyboardShown = false): SnackbarSheetFacts {
     const { footerHeight, panelHeight, contentHeight, viewportHeight } = measures;
-    const measured = panelHeight > 0 && viewportHeight > 0;
+
+    if (keyboardShown) {
+        return { footerHeight, panelHeight: 0, measured: true, contentScrolls: true };
+    }
 
     return {
         footerHeight,
         panelHeight,
-        contentScrolls: !measured || contentHeight > viewportHeight + SCROLL_TOLERANCE,
+        measured: panelHeight > 0 && viewportHeight > 0,
+        contentScrolls: contentHeight > viewportHeight + SCROLL_TOLERANCE,
     };
 }

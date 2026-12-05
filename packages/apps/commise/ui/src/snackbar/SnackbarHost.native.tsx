@@ -12,6 +12,11 @@
  * It also publishes the showing snackbar's measured height (`SnackbarClearanceContext`), so the floating create button
  * rises above the bar instead of sitting under it.
  *
+ * A snackbar that cannot fit above a non-scrolling sheet is HELD (`snackbarLiftOf`): its outlet reports it with `hold`,
+ * keyed by the outlet's token, and the host pauses the timer while the top outlet holds, alongside the screen reader's
+ * pause. A held snackbar can wait without end behind a tall sheet, so the app leaving the foreground (`inactive` or
+ * `background`) commits it at once: a kill must not lose an action the cook saw confirmed.
+ *
  * An open sheet or dialog is a window of its own, above the app root, so while one is open the host hands the snackbar
  * to that window's outlet (`SnackbarOutlet`, mounted by `OverlayHost`) and draws nothing itself. The queue, the timer
  * and the pause stay here, so closing the window moves the snackbar back without ending it.
@@ -177,7 +182,9 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, subject }) => {
             {/* The measured height, or 0 when nothing shows, so the floating create button can rise above the bar. */}
             <SnackbarClearanceContext value={current === null ? 0 : regionHeight}>
                 {/* An open window draws the snackbar instead, in its own outlet: the app root is under its window. */}
-                <SnackbarOutletContext value={{ register, top, snackbar, hold }}>{children}</SnackbarOutletContext>
+                <SnackbarOutletContext value={{ register, top, snackbar, snackbarId: currentId, hold }}>
+                    {children}
+                </SnackbarOutletContext>
             </SnackbarClearanceContext>
             <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
                 <View

@@ -28,6 +28,7 @@ const menuSheet: SnackbarLiftInput = {
     topInset: TOP_INSET,
     bottomInset: BOTTOM_INSET,
     snackbarHeight: ONE_LINE,
+    measured: true,
     contentScrolls: false,
 };
 
@@ -99,6 +100,14 @@ describe('snackbarLiftOf', () => {
                 topInset: 64,
             }),
         ).toStrictEqual({ kind: 'abovePanel', lift: 800 - 525.5 + GAP });
+    });
+
+    // The sheet has not reported its heights yet: a snackbar already showing waits, unseen, unless a footer decides.
+    it('is hidden while the sheet has not reported, and still decided by a pinned footer', () => {
+        expect(snackbarLiftOf({ ...menuSheet, measured: false, contentScrolls: true })).toStrictEqual({
+            kind: 'hidden',
+        });
+        expect(snackbarLiftOf({ ...menuSheet, measured: false, footerHeight: 92 }).kind).toBe('aboveFooter');
     });
 
     // Q2: where the choice needs the snackbar's height (above the panel or the window top) and it is not measured yet, it

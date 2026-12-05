@@ -56,12 +56,15 @@ vi.mock('../useSwipeToDismiss.native.js', async () => {
         },
     };
 });
-vi.mock('../../layout/useKeyboardShown.native.js', () => ({ useKeyboardShown: () => false }));
+const keyboard = vi.hoisted(() => ({ shown: false }));
+
+vi.mock('../../layout/useKeyboardShown.native.js', () => ({ useKeyboardShown: () => keyboard.shown }));
 vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => false }));
 
 let restoreRects: (() => void) | undefined;
 
 beforeEach(() => {
+    keyboard.shown = false;
     restoreRects = stubBoundingRects((element) =>
         element.getAttribute('name') === 'SnackbarOutletBox' ? { width: 370, height: boxHeight } : undefined,
     );
@@ -238,6 +241,20 @@ describe('Sheet (native): the snackbar over a menu sheet that does not scroll', 
             expect(intersects(snackbar, row)).toBe(false);
             expect(intersects(undo, row)).toBe(false);
         }
+    });
+
+    // staff MUST 1: `KeyboardLift` pads the panel by the keyboard, so the panel's bottom is not the window foot. With the
+    // keyboard up the snackbar keeps the window foot (as on main) and is neither placed above the panel nor held.
+    it('keeps the window foot, and never holds, while the keyboard is up', () => {
+        keyboard.shown = true;
+        render(tree());
+        layOutMenu({ panel: WINDOW_HEIGHT - 145, content: 600, viewport: 600 });
+
+        const { snackbar } = showSnackbar(157);
+        const box = present(document.querySelector<HTMLElement>('[name="SnackbarOutletBox"]'), 'snackbar box');
+
+        expect(snackbar.bottom).toBe(WINDOW_HEIGHT - BOTTOM_INSET - 16);
+        expect(resolvedStyle(box, 'opacity')).toBe('1');
     });
 
     it('keeps the window foot when the content scrolls and there is no footer', () => {

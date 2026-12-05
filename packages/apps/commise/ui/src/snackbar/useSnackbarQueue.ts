@@ -7,7 +7,7 @@
  * handler reads the store's clock; this hook reads `Date.now` only to arm the expiry timer, and the reducer never
  * reads a clock.
  */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import type { SnackbarApi } from './props.js';
 import { msUntilExpiry, type SnackbarEntry } from './snackbarQueue.js';
@@ -44,6 +44,9 @@ export function useSnackbarQueue(): SnackbarQueue {
     const { dispatch } = store;
     const { current, settled } = state;
 
+    // Stable, so a listener that depends on it is not resubscribed on every render.
+    const expire = useCallback((id: number) => dispatch({ type: 'expire', id }), [dispatch]);
+
     // Commit what the queue has settled — a snackbar that timed out or that a newer one replaced — once each.
     useEffect(() => {
         if (settled.length === 0) {
@@ -77,7 +80,7 @@ export function useSnackbarQueue(): SnackbarQueue {
         act: store.act,
         pause: store.pause,
         resume: store.resume,
-        expire: (id) => dispatch({ type: 'expire', id }),
+        expire,
         observeSubject: store.observeSubject,
     };
 }

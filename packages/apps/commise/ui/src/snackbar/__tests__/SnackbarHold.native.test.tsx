@@ -66,16 +66,18 @@ function Shower({ message = 'Done' }: { readonly message?: string }): JSX.Elemen
     );
 }
 
-/** One window per entry, outermost first, each holding the facts given. */
-function Windows({ facts }: { readonly facts: readonly (SnackbarSheetFacts | null)[] }): JSX.Element {
+/** The window opened from the page, and one opened above it; `null` is a window that is not open. */
+function Windows({
+    outer,
+    inner = null,
+}: {
+    readonly outer: SnackbarSheetFacts | null;
+    readonly inner?: SnackbarSheetFacts | null;
+}): JSX.Element {
     return (
         <SnackbarHost>
-            {facts.map((sheetFacts, index) =>
-                sheetFacts === null ? null : (
-                    // eslint-disable-next-line react/no-array-index-key -- a fixed, ordered list of windows in a test
-                    <SnackbarOutlet key={index} presenting depth={index + 1} sheetFacts={sheetFacts} />
-                ),
-            )}
+            {outer === null ? null : <SnackbarOutlet presenting depth={1} sheetFacts={outer} />}
+            {inner === null ? null : <SnackbarOutlet presenting depth={2} sheetFacts={inner} />}
             <Shower />
         </SnackbarHost>
     );
@@ -94,6 +96,7 @@ function show(): void {
 }
 
 const box = (): HTMLElement | null => document.querySelector<HTMLElement>('[name="SnackbarOutletBox"]');
+
 const isSeen = (): boolean => {
     const node = box();
 
@@ -102,7 +105,7 @@ const isSeen = (): boolean => {
 
 describe('a held snackbar', () => {
     it('is unseen and its timer is paused: a minute passes and nothing commits', () => {
-        render(<Windows facts={[HOLDS]} />);
+        render(<Windows outer={HOLDS} />);
         show();
 
         expect(isSeen()).toBe(false);
@@ -113,11 +116,11 @@ describe('a held snackbar', () => {
     });
 
     it('is released when room appears, and times out after the time it had left, not a fresh six seconds', () => {
-        const { rerender } = render(<Windows facts={[HOLDS]} />);
+        const { rerender } = render(<Windows outer={HOLDS} />);
 
         show();
         tick(60_000);
-        rerender(<Windows facts={[FITS]} />);
+        rerender(<Windows outer={FITS} />);
         tick(0);
 
         expect(isSeen()).toBe(true);
@@ -132,7 +135,7 @@ describe('a held snackbar', () => {
 
     it('does not resume a timer the screen reader paused when the hold is released', async () => {
         screenReader = true;
-        const { rerender } = render(<Windows facts={[HOLDS]} />);
+        const { rerender } = render(<Windows outer={HOLDS} />);
 
         // The reader's state arrives as a promise.
         await act(async () => {
@@ -140,7 +143,7 @@ describe('a held snackbar', () => {
         });
 
         show();
-        rerender(<Windows facts={[FITS]} />);
+        rerender(<Windows outer={FITS} />);
         tick(60_000);
 
         expect(isSeen()).toBe(true);
@@ -148,19 +151,19 @@ describe('a held snackbar', () => {
     });
 
     it('keeps the same snackbar node across hold and release, so nothing is announced again', () => {
-        const { rerender } = render(<Windows facts={[FITS]} />);
+        const { rerender } = render(<Windows outer={FITS} />);
 
         show();
         const before = box();
         const region = before?.parentElement;
 
-        rerender(<Windows facts={[HOLDS]} />);
+        rerender(<Windows outer={HOLDS} />);
         tick(0);
 
         expect(box()).toBe(before);
         expect(box()?.parentElement).toBe(region);
 
-        rerender(<Windows facts={[FITS]} />);
+        rerender(<Windows outer={FITS} />);
         tick(0);
 
         expect(box()).toBe(before);
@@ -168,18 +171,31 @@ describe('a held snackbar', () => {
 
     // Hold ownership (redteam H2): the reason belongs to the outlet's token and goes when the outlet unregisters.
     it('releases the timer when the holding window closes, whatever route closed it', () => {
-        const { rerender } = render(<Windows facts={[HOLDS]} />);
+        const { rerender } = render(<Windows outer={HOLDS} />);
 
         show();
-        rerender(<Windows facts={[null]} />);
+        rerender(<Windows outer={null} />);
         tick(DURATION);
 
         expect(onTimeout).toHaveBeenCalledTimes(1);
     });
 
     it('does not let a window underneath keep the timer paused when the one above places the snackbar', () => {
-        render(<Windows facts={[HOLDS, FITS]} />);
+        render(<Windows outer={HOLDS} inner={FITS} />);
         show();
+
+        expect(isSeen()).toBe(true);
+        tick(DURATION);
+
+        expect(onTimeout).toHaveBeenCalledTimes(1);
+    });
+
+    it('releases a snackbar a window held when a window above it opens and places the snackbar', () => {
+        const { rerender } = render(<Windows outer={HOLDS} />);
+
+        show();
+        rerender(<Windows outer={HOLDS} inner={FITS} />);
+        tick(0);
 
         expect(isSeen()).toBe(true);
         tick(DURATION);
@@ -188,10 +204,10 @@ describe('a held snackbar', () => {
     });
 
     it('holds again, and pauses, when the window above closes and the one underneath holds', () => {
-        const { rerender } = render(<Windows facts={[HOLDS, FITS]} />);
+        const { rerender } = render(<Windows outer={HOLDS} inner={FITS} />);
 
         show();
-        rerender(<Windows facts={[HOLDS, null]} />);
+        rerender(<Windows outer={HOLDS} />);
         tick(60_000);
 
         expect(onTimeout).not.toHaveBeenCalled();
@@ -199,12 +215,17 @@ describe('a held snackbar', () => {
 });
 
 describe('the app leaving the foreground', () => {
-    it('commits a held snackbar once, on inactive, and never again', () => {
-        render(<Windows facts={[HOLDS]} />);
+    // The app switcher is `inactive` on iOS, and a kill from it never reaches `background`: `inactive` alone commits.
+    it('commits a held snackbar once, on inactive alone, and never again', () => {
+        render(<Windows outer={HOLDS} />);
         show();
 
         act(() => {
             appListener?.('inactive');
+        });
+
+        expect(onTimeout).toHaveBeenCalledTimes(1);
+        act(() => {
             appListener?.('background');
         });
         tick(60_000);
@@ -214,14 +235,14 @@ describe('the app leaving the foreground', () => {
     });
 
     it('does not commit a snackbar that is not held', () => {
-        render(<Windows facts={[FITS]} />);
+        render(<Windows outer={FITS} />);
         show();
 
         expect(appListener).toBeUndefined();
     });
 
     it('does not commit a held snackbar while the app stays in the foreground', () => {
-        render(<Windows facts={[HOLDS]} />);
+        render(<Windows outer={HOLDS} />);
         show();
         act(() => {
             appListener?.('active');
@@ -231,7 +252,7 @@ describe('the app leaving the foreground', () => {
     });
 
     it('commits the older snackbar once when a newer replaces it while held, and holds the newer', () => {
-        render(<Windows facts={[HOLDS]} />);
+        render(<Windows outer={HOLDS} />);
         show();
         fireEvent.click(screen.getByRole('button', { name: 'show Done' }));
         tick(500);
@@ -249,7 +270,7 @@ describe('the app leaving the foreground', () => {
         ['held', HOLDS],
         ['not held', FITS],
     ])('treats unmount of the host as today when the snackbar is %s: the host commits nothing', (_name, facts) => {
-        const { unmount } = render(<Windows facts={[facts]} />);
+        const { unmount } = render(<Windows outer={facts} />);
 
         show();
         unmount();

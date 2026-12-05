@@ -22,6 +22,8 @@ import { stubBoundingRects } from '../../testing/boundingRects.js';
 import { SnackbarHost } from '../../snackbar/SnackbarHost.native.js';
 import { useSnackbar } from '../../snackbar/useSnackbar.js';
 import { render, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
+import { useState } from 'react';
+
 import { Sheet } from '../Sheet.native.js';
 
 const WINDOW_HEIGHT = 874;
@@ -40,6 +42,20 @@ vi.mock('react-native', async (importOriginal) => {
 vi.mock('react-native-safe-area-context', () => ({
     useSafeAreaInsets: () => ({ top: 62, right: 0, bottom: 34, left: 0 }),
 }));
+const swipe = vi.hoisted(() => ({ dismiss: undefined as (() => void) | undefined }));
+
+// The swipe's gesture cannot be raised in jsdom: the hook is stood in for by one that keeps the callback the panel gave it.
+vi.mock('../useSwipeToDismiss.native.js', async () => {
+    const { Animated } = await import('react-native');
+
+    return {
+        useSwipeToDismiss: (onDismiss: () => void) => {
+            swipe.dismiss = onDismiss;
+
+            return { panHandlers: {}, translateY: new Animated.Value(0) };
+        },
+    };
+});
 vi.mock('../../layout/useKeyboardShown.native.js', () => ({ useKeyboardShown: () => false }));
 vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => false }));
 
@@ -309,3 +325,61 @@ describe.each([
         expect(onTimeout).toHaveBeenCalledTimes(1);
     });
 });
+
+// Hold ownership (redteam H2): the hold ends and the timer runs after the sheet closes, by every route. The reason is
+// keyed by the outlet's token, so a close that unmounts the outlet before any callback cannot leave the timer paused.
+describe.each([
+    ['the scrim', () => fireEvent.click(scrimOfDialog())],
+    ['a drag down', () => act(() => swipe.dismiss?.())],
+    ['Android back', () => fireEvent.keyUp(document, { key: 'Escape' })],
+    ['a programmatic close', () => fireEvent.click(screen.getByRole('button', { name: 'close it' }))],
+])('Sheet (native): a held snackbar after the sheet closes by %s', (_name, close) => {
+    it('returns to the page, unheld, with its timer running', () => {
+        onTimeout.mockClear();
+        render(<ControlledMenu />);
+        layOutMenu({ panel: WINDOW_HEIGHT - 145, content: 600, viewport: 600 });
+        showSnackbar(157);
+        act(() => {
+            vi.advanceTimersByTime(60_000);
+        });
+
+        // Held: a minute passed and nothing committed.
+        expect(onTimeout).not.toHaveBeenCalled();
+
+        close();
+        act(() => {
+            vi.advanceTimersByTime(7000);
+        });
+
+        expect(onTimeout).toHaveBeenCalledTimes(1);
+    });
+});
+
+function scrimOfDialog(): Element {
+    let node: Element | null = present(
+        screen.getByRole('heading', { name: 'Collection' }).closest<HTMLElement>('[role="dialog"]'),
+        'dialog',
+    );
+
+    while (node !== null && node.previousElementSibling === null) {
+        node = node.parentElement;
+    }
+
+    return present(node?.previousElementSibling as HTMLElement | null, 'scrim');
+}
+
+/** A sheet the host controls, as a screen does: every close route asks, and the screen answers by closing it. */
+function ControlledMenu(): JSX.Element {
+    const [open, setOpen] = useState(true);
+
+    return (
+        <SnackbarHost>
+            <Sheet open={open} onOpenChange={setOpen} title="Collection" closeLabel="Close" size="content">
+                <Menu />
+            </Sheet>
+            <Pressable accessibilityRole="button" onPress={() => setOpen(false)}>
+                <Text>close it</Text>
+            </Pressable>
+        </SnackbarHost>
+    );
+}

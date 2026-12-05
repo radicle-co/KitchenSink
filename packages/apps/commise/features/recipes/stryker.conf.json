@@ -1,5 +1,5 @@
 {
-    "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+    "$schema": "../../../../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
     "_comment": "Mutation testing (Stryker) of the web unit lane. Run it on line ranges with `stryker run <config> --mutate <file>:<from>-<to>`; the default `mutate` list is the whole lane. Native specs have their own config (stryker.native.conf.json). A surviving mutant is a bug the tests cannot see.",
     "testRunner": "vitest",
     "vitest": {

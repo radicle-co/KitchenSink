@@ -38,11 +38,7 @@ import { CollectionDetailContainer } from '@/components/recipes/CollectionDetail
 
 import { makeCollectionWithRecipes } from './__fixtures__/collectionFixtures';
 import { renderWithSnackbar } from './__fixtures__/renderCollectionDetail';
-import { makeRecipe as makeBaseRecipe } from './__fixtures__/recipeFixtures';
-
-/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
-const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
-    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
+import { makePublicRecipe } from './__fixtures__/recipeFixtures';
 
 const { pushMock, useAuthMock, useUserProfileMock, useRecipeViewSettingMock } = vi.hoisted(() => ({
     pushMock: vi.fn(),
@@ -536,7 +532,7 @@ function makeCollectionWithPrivateMember(overrides: Parameters<typeof makeCollec
         recipes: [
             ...base.recipes,
             {
-                ...makeRecipe({ id: 'rec_3', title: 'Secret Stew', visibility: 'private' }),
+                ...makePublicRecipe({ id: 'rec_3', title: 'Secret Stew', visibility: 'private' }),
                 addedVia: 'manual' as const,
             },
         ],
@@ -844,15 +840,15 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
 
 describe('CollectionDetailContainer — the add-recipes picker', () => {
     const library = [
-        makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
-        makeRecipe({ id: 'rec_3', title: 'Tomato Soup' }),
+        makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
+        makePublicRecipe({ id: 'rec_3', title: 'Tomato Soup' }),
     ];
 
     function pickerClient() {
         // A server that remembers who is in the collection, so the refetch after the last toggle agrees with the cache.
         const members = [
-            { ...makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }), addedVia: 'manual' as const },
-            { ...makeRecipe({ id: 'rec_2', title: 'Sunday Roast' }), addedVia: 'manual' as const },
+            { ...makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }), addedVia: 'manual' as const },
+            { ...makePublicRecipe({ id: 'rec_2', title: 'Sunday Roast' }), addedVia: 'manual' as const },
         ];
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'getCollectionById').mockImplementation(async () =>

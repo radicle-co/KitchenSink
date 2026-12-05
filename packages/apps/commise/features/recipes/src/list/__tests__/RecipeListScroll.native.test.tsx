@@ -15,8 +15,8 @@ import { act } from '@testing-library/react';
 import type { Animated } from 'react-native';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
-import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipeListItem } from '../../__fixtures__/index.js';
 import type { RecipeListResultsProps } from '../model.js';
 import { RecipeListFrame } from '../RecipeListFrame.native.js';
@@ -51,8 +51,7 @@ const results: RecipeListResultsProps = {
         makeRecipeListItem({
             id: 'rec_1',
             title: 'Gourmet Garden Salad',
-            status: RecipeStatus.PUBLISHED,
-            visibility: RecipeVisibility.PUBLIC,
+            ...PUBLIC_RECIPE_STATE,
         }),
     ],
     state: 'results',

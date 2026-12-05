@@ -683,6 +683,22 @@ export const DOWNGRADED_OWNER_WORLD: {
 const ROW_NAME_SUFFIX = '(, .*)?';
 
 /**
+ * The accessible name of a seeded recipe's card: the run title, then the English status word the app speaks for its
+ * state (a draft says Draft, a private recipe says Private, a public one adds nothing). Derived from the recipe's own
+ * record, so changing what the recipe is seeded as changes the name with it. Pure.
+ *
+ * @param recipe - A seeded recipe.
+ * @returns "<title>, <word>", or the title alone for a public published recipe.
+ */
+function cardNameOf(recipe: FixtureRecipe): string {
+    if (recipe.status === 'draft') {
+        return `${recipe.title}, Draft`;
+    }
+
+    return recipe.visibility === 'private' ? `${recipe.title}, Private` : recipe.title;
+}
+
+/**
  * The env contract between this package, `runMaestroFlows.sh` and the flow YAML — ONE registry, so the
  * producer and the consumers cannot drift.
  *
@@ -703,9 +719,8 @@ export const FIXTURE_ENV_KEYS = {
     runKey: 'E2E_RUN_KEY',
     lamb: 'E2E_RECIPE_LAMB',
     // A card is named "<title>, <status word>" (the card's accessible name), and most seeded recipes are private or a
-    // draft. A step that only navigates appends `rowSuffix` to the title; a check of the row asserts the whole `lambName`.
-    // `cardAccessibleName` builds the same "<title>, <word>" from the localized word, so the English format is held in
-    // two places; `recipes/listDetail.yaml` asserts `lambName` against the rendered app, which fails if they drift.
+    // draft. A step that only navigates appends `rowSuffix` to the title; a check of the row asserts the whole `lambName`,
+    // which `cardNameOf` derives from the lamb's own seeded status and visibility.
     rowSuffix: 'E2E_ROW_SUFFIX',
     lambName: 'E2E_RECIPE_LAMB_NAME',
     asparagus: 'E2E_RECIPE_ASPARAGUS',
@@ -894,10 +909,10 @@ export function manifestToEnvLines(
     }
 
     const byKey = new Map(manifest.recipes.map((recipe) => [recipe.key, recipe.title]));
-    const lambTitle = byKey.get('lamb');
+    const lamb = manifest.recipes.find((recipe) => recipe.key === 'lamb');
 
     // An empty title would make a row pattern match anything, so every not-visible check would pass.
-    if (lambTitle === undefined || lambTitle === '') {
+    if (lamb === undefined || lamb.title === '') {
         throw new Error('the manifest has no lamb recipe, so no flow can name its list row');
     }
 
@@ -908,9 +923,9 @@ export function manifestToEnvLines(
         ...(erasureEmail === null ? [] : [`${FIXTURE_ENV_KEYS.erasureEmail}=${erasureEmail}`]),
         `${FIXTURE_ENV_KEYS.probeIngredient}=${manifest.probeIngredient}`,
         `${FIXTURE_ENV_KEYS.runKey}=${manifest.runKey}`,
-        `${FIXTURE_ENV_KEYS.lamb}=${lambTitle}`,
+        `${FIXTURE_ENV_KEYS.lamb}=${lamb.title}`,
         `${FIXTURE_ENV_KEYS.rowSuffix}=${ROW_NAME_SUFFIX}`,
-        `${FIXTURE_ENV_KEYS.lambName}=${lambTitle}, Private`,
+        `${FIXTURE_ENV_KEYS.lambName}=${cardNameOf(lamb)}`,
         `${FIXTURE_ENV_KEYS.asparagus}=${byKey.get('asparagus') ?? ''}`,
         `${FIXTURE_ENV_KEYS.salad}=${byKey.get('salad') ?? ''}`,
         `${FIXTURE_ENV_KEYS.risotto}=${byKey.get('risotto') ?? ''}`,

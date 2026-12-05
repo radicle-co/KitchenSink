@@ -7,8 +7,8 @@ import { cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import type { Recipe, RecipeSearchResult } from '@kitchensink/recipe-core';
 import { Text } from 'react-native';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
-import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipe } from '../../__fixtures__/index.js';
 import type { SaveCopy } from '../../hooks/useSaveCopy.js';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
@@ -22,7 +22,7 @@ const noop = () => undefined;
 const SAVE_COPY: SaveCopy = { stateOf: () => ({ kind: 'idle' }), save: noop };
 
 function result(recipe: Partial<Recipe> = {}): RecipeSearchResult {
-    return { recipe: makeRecipe({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, ...recipe }) };
+    return { recipe: makeRecipe({ ...PUBLIC_RECIPE_STATE, ...recipe }) };
 }
 
 const twoResults = [result({ id: 'rec_t', title: 'Viral Pad Thai' }), result({ id: 'rec_n', title: 'Fresh Ceviche' })];

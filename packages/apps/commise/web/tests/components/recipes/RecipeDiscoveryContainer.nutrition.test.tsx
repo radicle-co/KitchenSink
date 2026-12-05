@@ -38,11 +38,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecipeDiscoveryContainer } from '@/components/recipes/RecipeDiscoveryContainer';
 
 import { renderWithSnackbar } from './__fixtures__/renderCollectionDetail';
-import { makeRecipe as makeBaseRecipe } from './__fixtures__/recipeFixtures';
-
-/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
-const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
-    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
+import { makePublicRecipe } from './__fixtures__/recipeFixtures';
 
 const { pushMock, replaceStateMock, nav } = vi.hoisted(() => ({
     pushMock: vi.fn(),
@@ -124,7 +120,7 @@ function twoPageClient() {
     vi.spyOn(client, 'searchRecipes').mockImplementation(async (params) =>
         (params?.page ?? 1) === 1
             ? {
-                  results: [{ recipe: makeRecipe({ id: PAGE_ONE, title: 'Weeknight Pasta' }) }],
+                  results: [{ recipe: makePublicRecipe({ id: PAGE_ONE, title: 'Weeknight Pasta' }) }],
                   page: 1,
                   pageSize: 1,
                   total: 2,
@@ -132,7 +128,7 @@ function twoPageClient() {
                   facets: NO_FACETS,
               }
             : {
-                  results: [{ recipe: makeRecipe({ id: PAGE_TWO, title: 'Sunday Roast' }) }],
+                  results: [{ recipe: makePublicRecipe({ id: PAGE_TWO, title: 'Sunday Roast' }) }],
                   page: 2,
                   pageSize: 1,
                   total: 2,
@@ -258,7 +254,7 @@ describe('RecipeDiscoveryContainer — the deferred calorie lookup on the browse
     const onePage = (id: string) => ({
         pages: [
             {
-                results: [{ recipe: makeRecipe({ id, title: `dish ${id.slice(-2)}` }) }],
+                results: [{ recipe: makePublicRecipe({ id, title: `dish ${id.slice(-2)}` }) }],
                 page: 1,
                 pageSize: 12,
                 total: 1,
@@ -328,8 +324,8 @@ describe('RecipeDiscoveryContainer — a typed search never waits on the calorie
     /** A browse-default client whose search narrows on `query`, exactly as the Playwright mock does. */
     function discoveryClient(paellaId: string, pastaId: string) {
         const client = createFakeRecipeServiceClient();
-        const paella = { recipe: makeRecipe({ id: paellaId, title: 'Seafood Paella' }) };
-        const pasta = { recipe: makeRecipe({ id: pastaId, title: 'Weeknight Pasta' }) };
+        const paella = { recipe: makePublicRecipe({ id: paellaId, title: 'Seafood Paella' }) };
+        const pasta = { recipe: makePublicRecipe({ id: pastaId, title: 'Weeknight Pasta' }) };
         vi.spyOn(client, 'searchRecipes').mockImplementation(async (params) => {
             const results = params?.query === 'paella' ? [paella] : [paella, pasta];
 

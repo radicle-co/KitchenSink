@@ -36,7 +36,6 @@ import { STATUS_GLYPH, StatusBadge } from '@commise/ui/status-badge';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { createContext, useContext, type CSSProperties, type FC, type ReactNode } from 'react';
 
-import { cardNameSuffix } from './cardAccessibleName.js';
 import { GRID_CELL_CLASS } from './cardGridClass.js';
 import type { CardVariant } from './cardVariant.js';
 import { COVER_CHIP_INSET, COVER_CHIP_PADDING } from './coverChip.js';
@@ -154,7 +153,7 @@ const CardTitle: FC = () => {
 
     let content: ReactNode = recipe.title;
     // The status after the title, hidden from sight: the name reads "<title>, <word>" and the visible title starts it.
-    const suffix = cardNameSuffix(recipe.title, badges.status);
+    const suffix = badges.nameSuffix;
     const named = (
         <>
             {recipe.title}

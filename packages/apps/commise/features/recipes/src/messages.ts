@@ -478,6 +478,11 @@ export interface RecipeCardMessages {
     readonly draftBadge: string;
     /** Status word for the owner's public recipe that readers cannot see (`chipOf`): replaces Public. */
     readonly hiddenBadge: string;
+    /**
+     * What a card's accessible name adds after its title (contains `{status}`), e.g. ", Private". The title stays
+     * first, so the visible label starts the name (WCAG 2.5.3). A translator can change the separator.
+     */
+    readonly nameStatusSuffix: string;
     /** Relative-timestamp template for a revised recipe (contains `{time}`), e.g. "Edited 2d ago" (CR-002). */
     readonly editedRelative: string;
     /** Relative-timestamp template for a never-revised recipe (contains `{time}`), e.g. "Created 1w ago". */
@@ -1138,6 +1143,7 @@ export const recipeMessages: LocalizedMessages<RecipeMessages> = {
             visibilityPrivate: 'Private',
             draftBadge: 'Draft',
             hiddenBadge: 'Hidden',
+            nameStatusSuffix: ', {status}',
             editedRelative: 'Edited {time}',
             createdRelative: 'Created {time}',
             justNow: 'just now',

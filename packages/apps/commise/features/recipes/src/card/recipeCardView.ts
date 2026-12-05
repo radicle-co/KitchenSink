@@ -47,6 +47,8 @@ export interface RecipeCardView {
         /** Draft, or the visibility: never both, because a free-tier draft is `public` while nobody else sees it. */
         readonly status: { readonly status: RecipeCardStatus; readonly text: string };
         readonly timestamp: string;
+        /** What the card's accessible name adds after the title: ", <status word>", empty for a public card. */
+        readonly nameSuffix: string;
     };
     readonly rating:
         | { readonly kind: 'unrated'; readonly text: string }
@@ -108,6 +110,10 @@ export function recipeCardViewOf(
         badges: {
             status: { status, text: statusText[status] },
             timestamp,
+            nameSuffix:
+                status === 'public' || statusText[status] === ''
+                    ? ''
+                    : card.nameStatusSuffix.replace('{status}', statusText[status]),
         },
         rating:
             recipe.averageRating === undefined || recipe.ratingCount === 0

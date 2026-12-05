@@ -36,7 +36,6 @@ import { useTheme } from '@commise/ui/theme';
 import { createContext, useContext, type FC, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { cardAccessibleName } from './cardAccessibleName.js';
 import type { CardVariant } from './cardVariant.js';
 import { MetaLine } from './metaLine.js';
 import { unbreakable } from './metaRun.js';
@@ -380,7 +379,7 @@ const RecipeCardRoot: FC<RecipeCardProps> = (props) => {
         ) : (
             <PressScale
                 accessibilityRole="link"
-                accessibilityLabel={cardAccessibleName(recipe.title, view.badges.status)}
+                accessibilityLabel={`${recipe.title}${view.badges.nameSuffix}`}
                 width="fill"
                 onPress={() => onSelect(recipe.id)}
             >

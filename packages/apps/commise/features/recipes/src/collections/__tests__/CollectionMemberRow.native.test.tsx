@@ -7,10 +7,11 @@
  * ⚠️ REWRITTEN for slice 5. The row used to be a bespoke arrangement with a text "Remove" button beside the title; the
  * remove control is now a menu item, the card is the shared one, and the source label moved to the last line.
  */
-import { RecipeCollectionAddedVia, RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
+import { RecipeCollectionAddedVia } from '@kitchensink/recipe-core';
 import { cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
@@ -27,8 +28,7 @@ function renderRow(over: Partial<CollectionMemberRowProps> = {}) {
         member: makeCollectionMemberRecipe({
             id: 'rec_1',
             title: 'Pasta',
-            status: RecipeStatus.PUBLISHED,
-            visibility: RecipeVisibility.PUBLIC,
+            ...PUBLIC_RECIPE_STATE,
         }),
         variant: 'row',
         onSelect: vi.fn(),
@@ -142,8 +142,7 @@ describe('CollectionMemberRow (native) — the compact tile’s meta line', () =
             member: makeCollectionMemberRecipe({
                 id: 'rec_1',
                 title: 'Pasta',
-                status: RecipeStatus.PUBLISHED,
-                visibility: RecipeVisibility.PUBLIC,
+                ...PUBLIC_RECIPE_STATE,
                 totalTimeMinutes: 45,
                 difficulty: 'easy',
                 ratingCount: 0,

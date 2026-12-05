@@ -37,11 +37,7 @@ import { RecipeDiscoveryContainer } from '@/components/recipes/RecipeDiscoveryCo
 
 import { renderWithSnackbar } from './__fixtures__/renderCollectionDetail';
 import { makeSearchFacets, makeSearchResponse, makeSearchResult } from './__fixtures__/discoveryFixtures';
-import { makeRecipe as makeBaseRecipe, makeRecipeDetail } from './__fixtures__/recipeFixtures';
-
-/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
-const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
-    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
+import { makePublicRecipe, makeRecipeDetail } from './__fixtures__/recipeFixtures';
 
 const { pushMock, nav } = vi.hoisted(() => ({
     pushMock: vi.fn(),
@@ -174,8 +170,8 @@ describe('RecipeDiscoveryContainer — result list', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(
             makeSearchResponse([
-                makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) }),
-                makeSearchResult({ recipe: makeRecipe({ id: 'rec_2', title: 'Sunday Roast' }) }),
+                makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) }),
+                makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_2', title: 'Sunday Roast' }) }),
             ]),
         );
 
@@ -239,7 +235,9 @@ describe('RecipeDiscoveryContainer — result list', () => {
         const user = userEvent.setup();
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(
-            makeSearchResponse([makeSearchResult({ recipe: makeRecipe({ id: 'rec_42', title: 'Weeknight Pasta' }) })]),
+            makeSearchResponse([
+                makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_42', title: 'Weeknight Pasta' }) }),
+            ]),
         );
 
         renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
@@ -254,7 +252,9 @@ describe('RecipeDiscoveryContainer — result list', () => {
         const user = userEvent.setup();
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(
-            makeSearchResponse([makeSearchResult({ recipe: makeRecipe({ id: 'rec_7', title: 'Sunday Roast' }) })]),
+            makeSearchResponse([
+                makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_7', title: 'Sunday Roast' }) }),
+            ]),
         );
         const cloneSpy = vi.spyOn(client, 'cloneRecipe').mockResolvedValue(makeRecipeDetail({ id: 'rec_clone' }));
 
@@ -276,8 +276,8 @@ describe('RecipeDiscoveryContainer — result list', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(
             makeSearchResponse([
-                makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) }),
-                makeSearchResult({ recipe: makeRecipe({ id: 'rec_2', title: 'Sunday Roast' }) }),
+                makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) }),
+                makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_2', title: 'Sunday Roast' }) }),
             ]),
         );
         vi.spyOn(client, 'cloneRecipe').mockReturnValue(new Promise(() => {}));
@@ -323,9 +323,12 @@ describe('RecipeDiscoveryContainer — URL criteria', () => {
         const client = discoveryClient();
         // The catalogue holds a recipe: over an EMPTY catalogue the frame draws no Filters (buildSpec §4.6).
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(
-            makeSearchResponse([makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Curated Dish' }) })], {
-                facets: makeSearchFacets({ dietaryFlags: [{ value: 'vegan', count: 2 }] }),
-            }),
+            makeSearchResponse(
+                [makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Curated Dish' }) })],
+                {
+                    facets: makeSearchFacets({ dietaryFlags: [{ value: 'vegan', count: 2 }] }),
+                },
+            ),
         );
 
         renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
@@ -379,7 +382,9 @@ describe('RecipeDiscoveryContainer — a failed refresh of the browse rails on s
         const searchRecipes = vi
             .spyOn(client, 'searchRecipes')
             .mockResolvedValue(
-                makeSearchResponse([makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Curated Dish' }) })]),
+                makeSearchResponse([
+                    makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Curated Dish' }) }),
+                ]),
             );
 
         renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client, { queryClient });
@@ -416,7 +421,7 @@ describe('RecipeDiscoveryContainer — ONE rail’s failed refresh', () => {
             }
 
             return makeSearchResponse([
-                makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Curated Dish' }) }),
+                makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Curated Dish' }) }),
             ]);
         });
 
@@ -437,7 +442,9 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
     it('shows the curated rails (not a bare stream) when nothing is active', async () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(
-            makeSearchResponse([makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Curated Dish' }) })]),
+            makeSearchResponse([
+                makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Curated Dish' }) }),
+            ]),
         );
 
         renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
@@ -467,7 +474,7 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
             params?.query === undefined
                 ? Promise.resolve(
                       makeSearchResponse([
-                          makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Curated Dish' }) }),
+                          makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Curated Dish' }) }),
                       ]),
                   )
                 : new Promise(() => {}),
@@ -489,15 +496,18 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
         const client = discoveryClient();
         // Cuisine facets come from recipes, so the catalogue holds one (an EMPTY one draws no rails and no shortcuts).
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(
-            makeSearchResponse([makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Curated Dish' }) })], {
-                facets: makeSearchFacets({
-                    cuisine: [
-                        { value: 'Thai', count: 3 },
-                        { value: 'Italian', count: 4 },
-                        { value: 'Greek', count: 5 },
-                    ],
-                }),
-            }),
+            makeSearchResponse(
+                [makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Curated Dish' }) })],
+                {
+                    facets: makeSearchFacets({
+                        cuisine: [
+                            { value: 'Thai', count: 3 },
+                            { value: 'Italian', count: 4 },
+                            { value: 'Greek', count: 5 },
+                        ],
+                    }),
+                },
+            ),
         );
 
         renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
@@ -514,7 +524,9 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
         const searchSpy = vi
             .spyOn(client, 'searchRecipes')
             .mockResolvedValue(
-                makeSearchResponse([makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Curated Dish' }) })]),
+                makeSearchResponse([
+                    makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Curated Dish' }) }),
+                ]),
             );
 
         renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
@@ -541,7 +553,10 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
 
             return makeSearchResponse([
                 makeSearchResult({
-                    recipe: makeRecipe({ id: `rec_${params?.sortBy ?? 'main'}`, title: `${params?.sortBy} dish` }),
+                    recipe: makePublicRecipe({
+                        id: `rec_${params?.sortBy ?? 'main'}`,
+                        title: `${params?.sortBy} dish`,
+                    }),
                 }),
             ]);
         });
@@ -568,7 +583,9 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
         const user = userEvent.setup();
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(
-            makeSearchResponse([makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Curated Dish' }) })]),
+            makeSearchResponse([
+                makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Curated Dish' }) }),
+            ]),
         );
 
         renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
@@ -635,7 +652,7 @@ describe('RecipeDiscoveryContainer — calories never hold back a rail’s "see 
             Promise.resolve(
                 makeSearchResponse([
                     makeSearchResult({
-                        recipe: makeRecipe({
+                        recipe: makePublicRecipe({
                             id: `rec_${params?.sortBy ?? 'main'}_${params?.pageSize ?? 'all'}`,
                             title:
                                 params?.pageSize === undefined
@@ -815,7 +832,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
         vi.spyOn(client, 'searchRecipes')
             .mockResolvedValueOnce(
                 makeSearchResponse(
-                    [makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) })],
+                    [makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) })],
                     {
                         hasMore: true,
                         total: 2,
@@ -823,11 +840,14 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
                 ),
             )
             .mockResolvedValueOnce(
-                makeSearchResponse([makeSearchResult({ recipe: makeRecipe({ id: 'rec_2', title: 'Sunday Roast' }) })], {
-                    page: 2,
-                    hasMore: false,
-                    total: 2,
-                }),
+                makeSearchResponse(
+                    [makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_2', title: 'Sunday Roast' }) })],
+                    {
+                        page: 2,
+                        hasMore: false,
+                        total: 2,
+                    },
+                ),
             );
 
         renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
@@ -848,7 +868,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
         vi.spyOn(client, 'searchRecipes')
             .mockResolvedValueOnce(
                 makeSearchResponse(
-                    [makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) })],
+                    [makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) })],
                     {
                         hasMore: true,
                         total: 2,
@@ -875,7 +895,7 @@ describe('RecipeDiscoveryContainer — a failed refresh of the results on screen
         const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         const client = discoveryClient();
         const response = makeSearchResponse([
-            makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) }),
+            makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) }),
         ]);
         const searchRecipes = vi
             .spyOn(client, 'searchRecipes')
@@ -925,8 +945,8 @@ function announces(text: string): boolean {
  * new results commit, and only then is the new header announced.
  */
 describe('RecipeDiscoveryContainer — a newer search pending behind the results on screen', () => {
-    const pasta = makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) });
-    const tagine = makeSearchResult({ recipe: makeRecipe({ id: 'rec_2', title: 'Lamb Tagine' }) });
+    const pasta = makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) });
+    const tagine = makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_2', title: 'Lamb Tagine' }) });
 
     function searchBox(): HTMLInputElement {
         return screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search recipes' });
@@ -1108,7 +1128,7 @@ describe('RecipeDiscoveryContainer — across the server render', () => {
             .spyOn(client, 'searchRecipes')
             .mockResolvedValue(
                 makeSearchResponse([
-                    makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) }),
+                    makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) }),
                 ]),
             );
         const queryClient = await prefetched(client);
@@ -1142,7 +1162,7 @@ describe('RecipeDiscoveryContainer — across the server render', () => {
             .spyOn(client, 'searchRecipes')
             .mockResolvedValue(
                 makeSearchResponse([
-                    makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) }),
+                    makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) }),
                 ]),
             );
         const container = document.createElement('div');

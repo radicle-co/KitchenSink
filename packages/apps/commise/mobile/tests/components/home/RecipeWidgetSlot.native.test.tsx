@@ -14,11 +14,7 @@ import type { RecipeServiceClient } from '@kitchensink/recipe-service-client';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 
 import { RecipeWidgetSlot } from '../../../src/components/home/RecipeWidgetSlot.js';
-import { makeRecipe as makeBaseRecipe, makeRecipePage } from '../../__fixtures__/recipes.js';
-
-/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
-const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
-    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
+import { makePublicRecipe, makeRecipePage } from '../../__fixtures__/recipes.js';
 
 // The screens under test now START the deferred calorie batch (ADR-0079 §6) through this shared hook, which
 // reaches the real recipe-service client and query cache. This file is not about nutrition, so the lookup is
@@ -68,7 +64,7 @@ describe('RecipeWidgetSlot (mobile)', () => {
 
     it('renders the recent recipes once the query resolves with data', async () => {
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
-            makeRecipePage([makeRecipe({ id: 'r1', title: 'Weeknight Pasta' })]),
+            makeRecipePage([makePublicRecipe({ id: 'r1', title: 'Weeknight Pasta' })]),
         );
 
         renderSlot();
@@ -108,7 +104,7 @@ describe('RecipeWidgetSlot (mobile)', () => {
         const list = vi
             .spyOn(client, 'listRecipes')
             .mockRejectedValueOnce(new Error('down'))
-            .mockResolvedValue(makeRecipePage([makeRecipe({ id: 'r1', title: 'Weeknight Pasta' })]));
+            .mockResolvedValue(makeRecipePage([makePublicRecipe({ id: 'r1', title: 'Weeknight Pasta' })]));
 
         renderSlot();
         fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
@@ -143,7 +139,7 @@ describe('RecipeWidgetSlot (mobile)', () => {
 
     it('shows NO failure notice while the widget renders normally', async () => {
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
-            makeRecipePage([makeRecipe({ id: 'r1', title: 'Weeknight Pasta' })]),
+            makeRecipePage([makePublicRecipe({ id: 'r1', title: 'Weeknight Pasta' })]),
         );
 
         renderSlot();
@@ -159,7 +155,7 @@ describe('RecipeWidgetSlot (mobile)', () => {
 
     it('renders a "see all recipes" entry and forwards activation to onSeeAllRecipes', async () => {
         // The first run drops "See all", so the library has a recipe.
-        vi.spyOn(client, 'listRecipes').mockResolvedValue(makeRecipePage([makeRecipe({ id: 'r1' })]));
+        vi.spyOn(client, 'listRecipes').mockResolvedValue(makeRecipePage([makePublicRecipe({ id: 'r1' })]));
         const onSeeAllRecipes = vi.fn();
 
         renderSlot(onSeeAllRecipes);
@@ -171,7 +167,7 @@ describe('RecipeWidgetSlot (mobile)', () => {
     });
 
     it('keeps the "see all recipes" label WCAG-AA legible on the Home surface', async () => {
-        vi.spyOn(client, 'listRecipes').mockResolvedValue(makeRecipePage([makeRecipe({ id: 'r1' })]));
+        vi.spyOn(client, 'listRecipes').mockResolvedValue(makeRecipePage([makePublicRecipe({ id: 'r1' })]));
 
         renderSlot();
 
@@ -194,7 +190,7 @@ describe('RecipeWidgetSlot (mobile)', () => {
 describe('RecipeWidgetSlot (mobile) — recipe card activation', () => {
     it('reports the activated recipe id upward', async () => {
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
-            makeRecipePage([makeRecipe({ id: 'r1', title: 'Weeknight Pasta' })]),
+            makeRecipePage([makePublicRecipe({ id: 'r1', title: 'Weeknight Pasta' })]),
         );
         const onSelectRecipe = vi.fn();
 
@@ -208,9 +204,9 @@ describe('RecipeWidgetSlot (mobile) — recipe card activation', () => {
     it('reports the id of the card that was actually tapped, not merely the first', async () => {
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
             makeRecipePage([
-                makeRecipe({ id: 'r1', title: 'Weeknight Pasta' }),
-                makeRecipe({ id: 'r2', title: 'Herb Risotto' }),
-                makeRecipe({ id: 'r3', title: 'Fish Tacos' }),
+                makePublicRecipe({ id: 'r1', title: 'Weeknight Pasta' }),
+                makePublicRecipe({ id: 'r2', title: 'Herb Risotto' }),
+                makePublicRecipe({ id: 'r3', title: 'Fish Tacos' }),
             ]),
         );
         const onSelectRecipe = vi.fn();
@@ -227,7 +223,7 @@ describe('RecipeWidgetSlot (mobile) — recipe card activation', () => {
 
     it('does not confuse a card activation with the "see all recipes" entry', async () => {
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
-            makeRecipePage([makeRecipe({ id: 'r1', title: 'Weeknight Pasta' })]),
+            makeRecipePage([makePublicRecipe({ id: 'r1', title: 'Weeknight Pasta' })]),
         );
         const onSeeAllRecipes = vi.fn();
         const onSelectRecipe = vi.fn();

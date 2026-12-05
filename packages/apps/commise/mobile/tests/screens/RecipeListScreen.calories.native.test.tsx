@@ -16,11 +16,7 @@ import type { RecipeNutritionResponse } from '@kitchensink/schema-recipe';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 
 import { RecipeListScreen } from '../../src/screens/RecipeListScreen.js';
-import { makeRecipe as makeBaseRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
-
-/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
-const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
-    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
+import { makePublicRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
 
 // The grid/list choice is an account setting (ADR-0059) with its own tests; this file is about calories.
 vi.mock('../../src/hooks/useRecipeViewSetting.js', () => ({
@@ -28,8 +24,8 @@ vi.mock('../../src/hooks/useRecipeViewSetting.js', () => ({
 }));
 
 // Real UUIDs: the batch request is validated against the published contract before it leaves the client.
-const PASTA = makeRecipe({ id: '00000000-0000-4000-8000-00000000000a', title: 'Weeknight Pasta' });
-const ROAST = makeRecipe({ id: '00000000-0000-4000-8000-00000000000b', title: 'Sunday Roast' });
+const PASTA = makePublicRecipe({ id: '00000000-0000-4000-8000-00000000000a', title: 'Weeknight Pasta' });
+const ROAST = makePublicRecipe({ id: '00000000-0000-4000-8000-00000000000b', title: 'Sunday Roast' });
 
 let client: ReturnType<typeof createFakeRecipeServiceClient>;
 let queryClient: QueryClient;

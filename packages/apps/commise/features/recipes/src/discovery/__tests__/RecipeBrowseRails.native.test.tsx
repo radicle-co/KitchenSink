@@ -19,8 +19,8 @@ import { fireEvent } from '@testing-library/dom';
 import { AccessibilityInfo, Animated } from 'react-native';
 import type { Recipe, RecipeSearchResult } from '@kitchensink/recipe-core';
 import { createElement, type ReactNode } from 'react';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
-import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipe } from '../../__fixtures__/index.js';
 import type { SaveCopy } from '../../hooks/useSaveCopy.js';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
@@ -28,6 +28,7 @@ import { RecipeBrowseRailResults } from '../RecipeBrowseRailResults.native.js';
 import { RecipeBrowseRails } from '../RecipeBrowseRails.native.js';
 import type { RecipeBrowseRailId, RecipeBrowseRailsProps, RecipeBrowseRailView } from '../model.js';
 import { fireScrollAndSettle, render, resolvedStyle } from '@commise/ui/testing/tamagui';
+
 import { RAIL_LINK_PADDING } from '../railHeading.js';
 
 // react-native-web does not implement `sendAccessibilityEvent`; the focus hand-off is asserted as the call it makes.
@@ -59,7 +60,7 @@ const noop = () => undefined;
 const SAVE_COPY: SaveCopy = { stateOf: () => ({ kind: 'idle' }), save: noop };
 
 function result(recipe: Partial<Recipe> = {}): RecipeSearchResult {
-    return { recipe: makeRecipe({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, ...recipe }) };
+    return { recipe: makeRecipe({ ...PUBLIC_RECIPE_STATE, ...recipe }) };
 }
 
 /** A rail whose body is the settled results leaf over `results`. */

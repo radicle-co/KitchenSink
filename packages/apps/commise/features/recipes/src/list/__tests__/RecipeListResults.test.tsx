@@ -12,10 +12,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
-import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipe, makeRecipeListItem } from '../../__fixtures__/index.js';
 import { recipeMessages } from '../../messages.js';
 import { COMPACT_GRID_CLASS } from '../../card/cardGridClass.js';
@@ -37,20 +37,17 @@ const threeRecipes = [
     makeRecipeListItem({
         id: 'rec_1',
         title: 'Mediterranean Grilled Lamb',
-        status: RecipeStatus.PUBLISHED,
-        visibility: RecipeVisibility.PUBLIC,
+        ...PUBLIC_RECIPE_STATE,
     }),
     makeRecipeListItem({
         id: 'rec_2',
         title: 'Asparagus with Green Sauce',
-        status: RecipeStatus.PUBLISHED,
-        visibility: RecipeVisibility.PUBLIC,
+        ...PUBLIC_RECIPE_STATE,
     }),
     makeRecipeListItem({
         id: 'rec_3',
         title: 'Gourmet Garden Salad',
-        status: RecipeStatus.PUBLISHED,
-        visibility: RecipeVisibility.PUBLIC,
+        ...PUBLIC_RECIPE_STATE,
     }),
 ];
 

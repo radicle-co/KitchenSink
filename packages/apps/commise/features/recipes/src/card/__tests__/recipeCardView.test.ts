@@ -59,6 +59,39 @@ describe('recipeCardViewOf — the meta row', () => {
 });
 
 describe('recipeCardViewOf — the badges', () => {
+    it.each<[string, RecipeStatus, RecipeVisibility, string]>([
+        ['a draft', RecipeStatus.DRAFT, RecipeVisibility.PRIVATE, ', Draft'],
+        ['a published private recipe', RecipeStatus.PUBLISHED, RecipeVisibility.PRIVATE, ', Private'],
+        ['a published public recipe', RecipeStatus.PUBLISHED, RecipeVisibility.PUBLIC, ''],
+    ])('%s adds %j to the card name (A11Y1 #555: the title alone for Public)', (_case, status, visibility, suffix) => {
+        expect(viewOf({ status, visibility }).badges.nameSuffix).toBe(suffix);
+    });
+
+    it('adds the hidden word to the name of a public recipe that readers cannot see', () => {
+        const hidden = viewOf({
+            status: RecipeStatus.PUBLISHED,
+            visibility: RecipeVisibility.PUBLIC,
+            hiddenReason: 'held',
+        });
+
+        expect(hidden.badges.status.status).toBe('hidden');
+        expect(hidden.badges.nameSuffix).toBe(', Hidden');
+    });
+
+    it('builds the suffix from the message template, so a translator owns the separator', () => {
+        const other = { ...copy, card: { ...copy.card, nameStatusSuffix: ' \u2013 {status}' } };
+        const view = recipeCardViewOf(toRecipeCardModel(makeRecipe({ status: RecipeStatus.DRAFT })), other, 'en', NOW);
+
+        expect(view.badges.nameSuffix).toBe(' \u2013 Draft');
+    });
+
+    it('gives an empty status word no suffix', () => {
+        const blank = { ...copy, card: { ...copy.card, draftBadge: '' } };
+        const view = recipeCardViewOf(toRecipeCardModel(makeRecipe({ status: RecipeStatus.DRAFT })), blank, 'en', NOW);
+
+        expect(view.badges.nameSuffix).toBe('');
+    });
+
     it('offers no version badge, tags line or footer, at any version', () => {
         const view = viewOf({ currentVersion: 12, tags: ['vegan'] });
 

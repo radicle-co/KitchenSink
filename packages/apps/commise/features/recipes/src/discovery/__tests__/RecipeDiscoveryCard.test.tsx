@@ -10,10 +10,10 @@
  */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
-import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import { makeRecipe } from '../../__fixtures__/index.js';
 import { toRecipeCardModel } from '../../card/model.js';
 import { RecipeDiscoveryCard } from '../RecipeDiscoveryCard.js';
@@ -28,8 +28,7 @@ function renderCard(over: Partial<RecipeDiscoveryCardProps> = {}) {
             makeRecipe({
                 id: 'rec_1',
                 title: 'Lamb Shoulder',
-                status: RecipeStatus.PUBLISHED,
-                visibility: RecipeVisibility.PUBLIC,
+                ...PUBLIC_RECIPE_STATE,
             }),
         ),
         variant: 'grid',

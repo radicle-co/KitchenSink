@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { Recipe, RecipeSearchResult } from '@kitchensink/recipe-core';
-import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { makeRecipe } from '../../__fixtures__/index.js';
 import type { SaveCopy } from '../../hooks/useSaveCopy.js';
@@ -19,7 +19,7 @@ afterEach(cleanup);
 const noop = () => undefined;
 
 function result(recipe: Partial<Recipe> = {}): RecipeSearchResult {
-    return { recipe: makeRecipe({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, ...recipe }) };
+    return { recipe: makeRecipe({ ...PUBLIC_RECIPE_STATE, ...recipe }) };
 }
 
 const SAVE_COPY: SaveCopy = { stateOf: () => ({ kind: 'idle' }), save: noop };

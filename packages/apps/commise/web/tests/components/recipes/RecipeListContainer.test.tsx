@@ -29,11 +29,7 @@ import { renderWithRecipeClient } from '@commise/test-utils';
 
 import { RecipeListContainer } from '@/components/recipes/RecipeListContainer';
 
-import { makeRecipe as makeBaseRecipe, makeRecipesPage } from './__fixtures__/recipeFixtures';
-
-/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
-const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
-    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
+import { makePublicRecipe, makeRecipesPage } from './__fixtures__/recipeFixtures';
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 
@@ -185,8 +181,8 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
             makeRecipesPage([
-                makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
-                makeRecipe({ id: 'rec_2', title: 'Sunday Roast' }),
+                makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
+                makePublicRecipe({ id: 'rec_2', title: 'Sunday Roast' }),
             ]),
         );
 
@@ -264,8 +260,8 @@ describe('RecipeListContainer', () => {
             .mockRejectedValueOnce(new Error('boom'))
             .mockResolvedValue(
                 makeRecipesPage([
-                    makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
-                    makeRecipe({ id: 'rec_2', title: 'Sunday Roast' }),
+                    makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
+                    makePublicRecipe({ id: 'rec_2', title: 'Sunday Roast' }),
                 ]),
             );
 
@@ -284,7 +280,7 @@ describe('RecipeListContainer', () => {
         const user = userEvent.setup();
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
-            makeRecipesPage([makeRecipe({ id: 'rec_42', title: 'Weeknight Pasta' })]),
+            makeRecipesPage([makePublicRecipe({ id: 'rec_42', title: 'Weeknight Pasta' })]),
         );
 
         renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
@@ -312,7 +308,7 @@ describe('RecipeListContainer', () => {
         const user = userEvent.setup();
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
-            makeRecipesPage([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]),
+            makeRecipesPage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]),
         );
 
         renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
@@ -328,8 +324,8 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
             makeRecipesPage([
-                makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
-                makeRecipe({ id: 'rec_2', title: 'Sunday Roast' }),
+                makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }),
+                makePublicRecipe({ id: 'rec_2', title: 'Sunday Roast' }),
             ]),
         );
 
@@ -348,7 +344,7 @@ describe('RecipeListContainer', () => {
         const user = userEvent.setup();
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
-            makeRecipesPage([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]),
+            makeRecipesPage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]),
         );
 
         renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
@@ -370,8 +366,13 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
             makeRecipesPage([
-                makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta', dietaryFlags: ['Vegetarian'], cuisine: 'British' }),
-                makeRecipe({ id: 'rec_2', title: 'Sunday Roast', dietaryFlags: [], cuisine: 'Italian' }),
+                makePublicRecipe({
+                    id: 'rec_1',
+                    title: 'Weeknight Pasta',
+                    dietaryFlags: ['Vegetarian'],
+                    cuisine: 'British',
+                }),
+                makePublicRecipe({ id: 'rec_2', title: 'Sunday Roast', dietaryFlags: [], cuisine: 'Italian' }),
             ]),
         );
 
@@ -392,7 +393,7 @@ describe('RecipeListContainer', () => {
     it('offers My recipes · Collections as real links, with My recipes current', async () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
-            makeRecipesPage([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]),
+            makeRecipesPage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]),
         );
 
         renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
@@ -409,8 +410,13 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
             makeRecipesPage([
-                makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta', dietaryFlags: ['Vegetarian'], cuisine: 'Italian' }),
-                makeRecipe({ id: 'rec_2', title: 'Sunday Roast', dietaryFlags: [], cuisine: 'British' }),
+                makePublicRecipe({
+                    id: 'rec_1',
+                    title: 'Weeknight Pasta',
+                    dietaryFlags: ['Vegetarian'],
+                    cuisine: 'Italian',
+                }),
+                makePublicRecipe({ id: 'rec_2', title: 'Sunday Roast', dietaryFlags: [], cuisine: 'British' }),
             ]),
         );
 
@@ -439,8 +445,8 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
             makeRecipesPage([
-                makeRecipe({ id: 'rec_1', title: 'Overnight Oats', totalTimeMinutes: 5 }),
-                makeRecipe({ id: 'rec_2', title: "Grandma's Pasta", totalTimeMinutes: 45 }),
+                makePublicRecipe({ id: 'rec_1', title: 'Overnight Oats', totalTimeMinutes: 5 }),
+                makePublicRecipe({ id: 'rec_2', title: "Grandma's Pasta", totalTimeMinutes: 45 }),
             ]),
         );
 
@@ -461,7 +467,7 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(
             makeRecipesPage([
-                makeRecipe({ id: 'rec_1', title: "Grandma's Pasta", totalTimeMinutes: 45, cuisine: 'Italian' }),
+                makePublicRecipe({ id: 'rec_1', title: "Grandma's Pasta", totalTimeMinutes: 45, cuisine: 'Italian' }),
             ]),
         );
 
@@ -479,7 +485,7 @@ describe('RecipeListContainer — a failed refresh of the rows on screen', () =>
         const user = userEvent.setup();
         const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         const client = createFakeRecipeServiceClient();
-        const page = makeRecipesPage([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
+        const page = makeRecipesPage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
         const listRecipes = vi
             .spyOn(client, 'listRecipes')
             .mockResolvedValueOnce(page)
@@ -537,7 +543,7 @@ describe('RecipeListContainer — across the server render', () => {
         const client = createFakeRecipeServiceClient();
         const list = vi
             .spyOn(client, 'listRecipes')
-            .mockResolvedValue(makeRecipesPage([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
+            .mockResolvedValue(makeRecipesPage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
         const queryClient = await prefetched(client);
 
         const html = renderToString(page(client, queryClient));
@@ -564,7 +570,7 @@ describe('RecipeListContainer — across the server render', () => {
         const client = createFakeRecipeServiceClient();
         const list = vi
             .spyOn(client, 'listRecipes')
-            .mockResolvedValue(makeRecipesPage([makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
+            .mockResolvedValue(makeRecipesPage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
         const container = document.createElement('div');
         container.innerHTML = renderToString(page(client, await prefetched(client)));
         document.body.append(container);

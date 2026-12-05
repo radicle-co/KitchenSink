@@ -18,7 +18,11 @@ import { renderWithRecipeClient } from '@commise/test-utils';
 import { RecipeServiceClient } from '@kitchensink/recipe-service-client';
 
 import { RecipeListScreen } from '../../src/screens/RecipeListScreen.js';
-import { makeRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
+import { makeRecipe as makeBaseRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
+
+/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
+const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
+    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
 
 // The grid/list choice is an account setting (ADR-0059) with its own tests (`tests/hooks/useRecipeViewSetting.native.test.tsx`);
 // this file is about the transport seam, so the cook has made no choice and the save has not failed.

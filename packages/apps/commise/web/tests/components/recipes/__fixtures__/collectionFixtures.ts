@@ -26,8 +26,14 @@ export function makeCollectionWithRecipes(overrides: Partial<CollectionWithRecip
     return {
         ...makeCollection(),
         recipes: [
-            { ...makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }), addedVia: 'manual' },
-            { ...makeRecipe({ id: 'rec_2', title: 'Sunday Roast' }), addedVia: 'manual' },
+            {
+                ...makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta', status: 'published', visibility: 'public' }),
+                addedVia: 'manual',
+            },
+            {
+                ...makeRecipe({ id: 'rec_2', title: 'Sunday Roast', status: 'published', visibility: 'public' }),
+                addedVia: 'manual',
+            },
         ],
         ...overrides,
     };

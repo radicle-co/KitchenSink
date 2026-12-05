@@ -38,7 +38,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RecipeDiscoveryContainer } from '@/components/recipes/RecipeDiscoveryContainer';
 
 import { renderWithSnackbar } from './__fixtures__/renderCollectionDetail';
-import { makeRecipe } from './__fixtures__/recipeFixtures';
+import { makeRecipe as makeBaseRecipe } from './__fixtures__/recipeFixtures';
+
+/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
+const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
+    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
 
 const { pushMock, replaceStateMock, nav } = vi.hoisted(() => ({
     pushMock: vi.fn(),

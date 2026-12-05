@@ -21,7 +21,11 @@ import { CollectionDetailContainer } from '@/components/recipes/CollectionDetail
 
 import { makeCollectionWithRecipes } from './__fixtures__/collectionFixtures';
 import { renderWithSnackbar } from './__fixtures__/renderCollectionDetail';
-import { makeRecipe } from './__fixtures__/recipeFixtures';
+import { makeRecipe as makeBaseRecipe } from './__fixtures__/recipeFixtures';
+
+/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
+const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
+    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
 
 const { pushMock, useAuthMock, useUserProfileMock, useRecipeViewSettingMock } = vi.hoisted(() => ({
     pushMock: vi.fn(),

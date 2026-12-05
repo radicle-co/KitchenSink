@@ -29,7 +29,11 @@ import { renderWithRecipeClient } from '@commise/test-utils';
 
 import { RecipeListContainer } from '@/components/recipes/RecipeListContainer';
 
-import { makeRecipe, makeRecipesPage } from './__fixtures__/recipeFixtures';
+import { makeRecipe as makeBaseRecipe, makeRecipesPage } from './__fixtures__/recipeFixtures';
+
+/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
+const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
+    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 

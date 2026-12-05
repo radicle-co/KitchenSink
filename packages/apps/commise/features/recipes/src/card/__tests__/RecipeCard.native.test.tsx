@@ -706,10 +706,9 @@ describe('RecipeCard (native) — the accessible name carries the status (A11Y1 
                 />,
             );
             const link = screen.getByRole('link');
-            const [badge] = screen.getAllByText(/^(Draft|Private|Hidden)$/u);
+            const badge = screen.getAllByText(/^(Draft|Private|Hidden)$/u)[0];
 
-            expect(badge).toBeDefined();
-            expect(link.getAttribute('aria-label')).toBe(`Weeknight pad thai, ${badge?.textContent ?? ''}`);
+            expect(link.getAttribute('aria-label')).toBe(`Weeknight pad thai, ${badge.textContent}`);
             cleanup();
         }
     });

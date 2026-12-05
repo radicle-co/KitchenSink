@@ -25,7 +25,11 @@ import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { renderWithProviders } from '@commise/test-utils';
 
-import { makeRecipeDetail, makeRecipePage, makeRecipe } from '../__fixtures__/recipes.js';
+import { makeRecipeDetail, makeRecipePage, makeRecipe as makeBaseRecipe } from '../__fixtures__/recipes.js';
+
+/** A published public recipe: its card is named by its title alone, so these tests find it by that name. */
+const makeRecipe = (overrides: Parameters<typeof makeBaseRecipe>[0] = {}) =>
+    makeBaseRecipe({ status: 'published', visibility: 'public', ...overrides });
 
 vi.mock('@sentry/react-native', () => ({ captureException: vi.fn() }));
 

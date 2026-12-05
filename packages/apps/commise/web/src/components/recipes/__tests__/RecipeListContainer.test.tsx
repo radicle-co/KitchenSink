@@ -47,7 +47,7 @@ const base = (index: number, over: Partial<Recipe> = {}): Recipe => ({
     cookTimeMinutes: 40,
     totalTimeMinutes: 50,
     servings: 2,
-    visibility: 'private',
+    visibility: 'public',
     status: 'published',
     sourceType: 'user_created',
     hasSubstantiveEdit: false,

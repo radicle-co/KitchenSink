@@ -291,3 +291,39 @@ describe('Sheet (native): a held snackbar and the app leaving the foreground', (
         expect(onTimeout).toHaveBeenCalledTimes(1);
     });
 });
+
+// qse (rev 2 lifecycle row): the app's states arrive in sequences, and a held snackbar commits ONCE in total, not once
+// per state.
+describe.each([
+    ['inactive then background', ['inactive', 'background']],
+    ['inactive, active, then background', ['inactive', 'active', 'background']],
+])('Sheet (native): a held snackbar through %s', (_name, states) => {
+    it('commits exactly once in total', () => {
+        let listener: ((state: string) => void) | undefined;
+
+        onTimeout.mockClear();
+        vi.spyOn(AppState, 'addEventListener').mockImplementation((_type, handler) => {
+            listener = handler as (state: string) => void;
+
+            return { remove: () => undefined };
+        });
+        render(tree());
+        layOutMenu({ panel: WINDOW_HEIGHT - 145, content: 600, viewport: 600 });
+        showSnackbar(157);
+
+        for (const state of states) {
+            act(() => {
+                listener?.(state);
+            });
+        }
+
+        // At once, with no timer run: it is the app leaving that commits it, not the six seconds.
+        expect(onTimeout).toHaveBeenCalledTimes(1);
+
+        act(() => {
+            vi.advanceTimersByTime(60_000);
+        });
+
+        expect(onTimeout).toHaveBeenCalledTimes(1);
+    });
+});

@@ -9,12 +9,13 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo, AppState, Pressable, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { JSX } from 'react';
+import { useContext, useEffect, type JSX } from 'react';
 
 import { stubBoundingRects } from '../../testing/boundingRects.js';
 import { render, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
 import type { SnackbarSheetFacts } from '../snackbarLift.js';
 import { SnackbarHost } from '../SnackbarHost.native.js';
+import { SnackbarOutletContext, type SnackbarOutlets } from '../snackbarOutletContext.js';
 import { SnackbarOutlet } from '../SnackbarOutlet.native.js';
 import { useSnackbar } from '../useSnackbar.js';
 
@@ -274,6 +275,111 @@ describe('the app leaving the foreground', () => {
 
         show();
         unmount();
+        tick(60_000);
+
+        expect(onTimeout).not.toHaveBeenCalled();
+    });
+});
+
+/**
+ * Hold ownership at the HOST (redteam H2). These tests drive the host's outlet seam directly, with no `SnackbarOutlet`,
+ * so the outlet never sends `hold(false)` itself: only the host can clear a reason or ignore a non-top outlet's.
+ */
+describe('the host alone: hold reasons are keyed by outlet token', () => {
+    let seam: SnackbarOutlets | null = null;
+
+    function Probe(): JSX.Element {
+        const context = useContext(SnackbarOutletContext);
+
+        // The seam is read by the test's own calls, after render: a subscription to the context, not render output.
+        useEffect(() => {
+            seam = context;
+        }, [context]);
+
+        return <Shower />;
+    }
+
+    const holdNow = (token: string, held: boolean): void => {
+        const { hold } = seamNow();
+
+        if (hold === undefined) {
+            throw new Error('The native host offers no hold.');
+        }
+
+        hold(token, held);
+    };
+
+    const seamNow = (): SnackbarOutlets => {
+        if (seam === null) {
+            throw new Error('The probe is outside a host.');
+        }
+
+        return seam;
+    };
+
+    function mountAndShow(): void {
+        seam = null;
+        render(
+            <SnackbarHost>
+                <Probe />
+            </SnackbarHost>,
+        );
+        act(() => {
+            fireEvent.click(screen.getByRole('button', { name: 'show Done' }));
+        });
+    }
+
+    it('resumes the timer when the holding outlet unregisters without ever releasing', () => {
+        mountAndShow();
+        let unregister = (): void => undefined;
+
+        act(() => {
+            unregister = seamNow().register({ token: 'a', depth: 1 });
+        });
+        act(() => {
+            holdNow('a', true);
+        });
+        tick(60_000);
+
+        expect(onTimeout).not.toHaveBeenCalled();
+
+        act(() => {
+            unregister();
+        });
+        // The same token comes back (a window reopening reuses nothing, but a stale reason must not outlive its outlet).
+        act(() => {
+            seamNow().register({ token: 'a', depth: 1 });
+        });
+        tick(DURATION);
+
+        expect(onTimeout).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not pause for a lower outlet that holds while the top outlet does not', () => {
+        mountAndShow();
+
+        act(() => {
+            seamNow().register({ token: 'a', depth: 1 });
+            seamNow().register({ token: 'b', depth: 2 });
+        });
+        act(() => {
+            holdNow('a', true);
+        });
+        tick(DURATION);
+
+        expect(onTimeout).toHaveBeenCalledTimes(1);
+    });
+
+    it('pauses for the top outlet that holds', () => {
+        mountAndShow();
+
+        act(() => {
+            seamNow().register({ token: 'a', depth: 1 });
+            seamNow().register({ token: 'b', depth: 2 });
+        });
+        act(() => {
+            holdNow('b', true);
+        });
         tick(60_000);
 
         expect(onTimeout).not.toHaveBeenCalled();

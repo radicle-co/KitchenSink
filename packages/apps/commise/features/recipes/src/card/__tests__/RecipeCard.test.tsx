@@ -764,11 +764,12 @@ describe.each(VARIANTS)('RecipeCard (web, %s) — the accessible name carries th
                     recipe={model({ title: 'Weeknight pad thai', ...over })}
                 />,
             );
-            const badge = screen
+            const [badge] = screen
                 .getAllByText(/^(Draft|Private|Hidden)$/u)
-                .find((node) => node.closest('a') === null) as HTMLElement;
+                .filter((node) => node.closest('a') === null);
 
-            expect(screen.getByRole('link').textContent).toContain(`, ${badge.textContent}`);
+            expect(badge).toBeDefined();
+            expect(screen.getByRole('link').textContent).toContain(`, ${badge?.textContent ?? ''}`);
             cleanup();
         }
     });

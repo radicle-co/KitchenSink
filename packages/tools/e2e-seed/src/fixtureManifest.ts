@@ -704,7 +704,8 @@ export const FIXTURE_ENV_KEYS = {
     lamb: 'E2E_RECIPE_LAMB',
     // A card is named "<title>, <status word>" (the card's accessible name), and most seeded recipes are private or a
     // draft. A step that only navigates appends `rowSuffix` to the title; a check of the row asserts the whole `lambName`.
-    // The format lives here once.
+    // `cardAccessibleName` builds the same "<title>, <word>" from the localized word, so the English format is held in
+    // two places; `recipes/listDetail.yaml` asserts `lambName` against the rendered app, which fails if they drift.
     rowSuffix: 'E2E_ROW_SUFFIX',
     lambName: 'E2E_RECIPE_LAMB_NAME',
     asparagus: 'E2E_RECIPE_ASPARAGUS',

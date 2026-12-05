@@ -691,6 +691,29 @@ describe('RecipeCard (native) — the accessible name carries the status (A11Y1 
         expect(screen.getByRole('link', { name: label })).toBeTruthy();
     });
 
+    it('says the same word the badge draws, for every status', () => {
+        for (const over of [
+            { status: RecipeStatus.DRAFT },
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE },
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, hiddenReason: 'heldSource' },
+        ]) {
+            renderCard(
+                <RecipeCard
+                    headingLevel={3}
+                    variant="row"
+                    onSelect={vi.fn()}
+                    recipe={model({ title: 'Weeknight pad thai', ...over })}
+                />,
+            );
+            const link = screen.getByRole('link');
+            const [badge] = screen.getAllByText(/^(Draft|Private|Hidden)$/u);
+
+            expect(badge).toBeDefined();
+            expect(link.getAttribute('aria-label')).toBe(`Weeknight pad thai, ${badge?.textContent ?? ''}`);
+            cleanup();
+        }
+    });
+
     it('adds nothing for a Pro chip', () => {
         renderCard(
             <RecipeCard

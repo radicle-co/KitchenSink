@@ -532,6 +532,7 @@ function makeCollectionWithPrivateMember(overrides: Parameters<typeof makeCollec
         recipes: [
             ...base.recipes,
             {
+                // Published but private: a private member is what the visibility rule filters, whatever its status.
                 ...makePublicRecipe({ id: 'rec_3', title: 'Secret Stew', visibility: 'private' }),
                 addedVia: 'manual' as const,
             },

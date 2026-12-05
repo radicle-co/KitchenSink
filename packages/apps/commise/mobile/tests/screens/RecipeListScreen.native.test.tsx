@@ -445,7 +445,7 @@ describe('RecipeListScreen — the whole library (A11)', () => {
     it('⛔ offers and counts a facet held only past the first server page', () => {
         seedLibrary([
             ...Array.from({ length: 120 }, (_unused, index) =>
-                makePublicRecipe({ id: `rec_${index}`, title: `Recipe ${index}`, cuisine: 'Thai' }),
+                makePublicRecipe({ id: `rec_${String(index)}`, title: `Recipe ${String(index)}`, cuisine: 'Thai' }),
             ),
             makePublicRecipe({ id: 'rec_late', title: 'Ceviche', cuisine: 'Peruvian' }),
         ]);
@@ -458,7 +458,9 @@ describe('RecipeListScreen — the whole library (A11)', () => {
 });
 
 describe('RecipeListScreen — the list/grid choice is an account setting', () => {
-    beforeEach(() => seedLibrary([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]));
+    beforeEach(() => {
+        seedLibrary([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]);
+    });
 
     it.each(['grid', 'list'] as const)('CHOSEN: shows the %s the account holds', async (viewChoice) => {
         useRecipeViewSettingMock.mockReturnValue({ viewChoice, chooseView: vi.fn(), saveFailed: false });

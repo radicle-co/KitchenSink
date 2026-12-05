@@ -555,7 +555,7 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
                 makeSearchResult({
                     recipe: makePublicRecipe({
                         id: `rec_${params?.sortBy ?? 'main'}`,
-                        title: `${params?.sortBy} dish`,
+                        title: `${params?.sortBy ?? 'main'} dish`,
                     }),
                 }),
             ]);

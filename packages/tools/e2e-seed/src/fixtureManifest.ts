@@ -685,7 +685,8 @@ const ROW_NAME_SUFFIX = '(, .*)?';
 /**
  * The accessible name of a seeded recipe's card: the run title, then the English status word the app speaks for its
  * state (a draft says Draft, a private recipe says Private, a public one adds nothing). Derived from the recipe's own
- * record, so changing what the recipe is seeded as changes the name with it. Pure.
+ * record, so changing what the recipe is seeded as changes the name with it. The English words are deliberately an
+ * independent oracle of the app's messages (the e2e seed does not import the app), so a changed word fails a flow. Pure.
  *
  * @param recipe - A seeded recipe.
  * @returns "<title>, <word>", or the title alone for a public published recipe.

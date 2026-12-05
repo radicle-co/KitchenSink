@@ -323,13 +323,7 @@ describe('the host alone: hold reasons are keyed by outlet token', () => {
     }
 
     const holdNow = (token: string, held: boolean): void => {
-        const { hold } = seamNow();
-
-        if (hold === undefined) {
-            throw new Error('The native host offers no hold.');
-        }
-
-        hold(token, held);
+        seamNow().hold(token, held);
     };
 
     const seamNow = (): SnackbarOutlets => {

@@ -160,7 +160,9 @@ export const Sheet: FC<SheetProps> = ({
                 busy={busy}
                 toolbar={toolbar}
                 footer={footer}
-                onMeasure={(measure) => setMeasures((last) => ({ ...last, ...measure }))}
+                onMeasure={(measure) => {
+                    setMeasures((last) => ({ ...last, ...measure }));
+                }}
                 focusSignal={shown}
                 screenReaderLanding={screenReaderLanding}
                 reduceMotion={reduceMotion}

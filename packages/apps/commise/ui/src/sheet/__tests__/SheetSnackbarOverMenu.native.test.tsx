@@ -27,6 +27,8 @@ import { useState } from 'react';
 import { Sheet } from '../Sheet.native.js';
 
 const WINDOW_HEIGHT = 874;
+/** The Android device of eng14's frames: 1600 px at 2 px per dp. */
+const ANDROID_WINDOW_HEIGHT = 800;
 const BOTTOM_INSET = 34;
 const UNDO_HEIGHT = 44;
 const UNDO_BOTTOM_PAD = 8;
@@ -36,12 +38,14 @@ vi.mock('react-native', async (importOriginal) => {
 
     return {
         ...actual,
-        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: 402, height: 874 }),
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: 402, height: windowNow.height }),
     };
 });
 vi.mock('react-native-safe-area-context', () => ({
     useSafeAreaInsets: () => ({ top: 62, right: 0, bottom: 34, left: 0 }),
 }));
+/** The window the mocked `useWindowDimensions` reports; a row that models another device sets it. */
+const windowNow = vi.hoisted(() => ({ height: 874 }));
 const swipe = vi.hoisted(() => ({ dismiss: undefined as (() => void) | undefined }));
 
 // The swipe's gesture cannot be raised in jsdom: the hook is stood in for by one that keeps the callback the panel gave it.
@@ -65,6 +69,7 @@ let restoreRects: (() => void) | undefined;
 
 beforeEach(() => {
     keyboard.shown = false;
+    windowNow.height = WINDOW_HEIGHT;
     restoreRects = stubBoundingRects((element) =>
         element.getAttribute('name') === 'SnackbarOutletBox' ? { width: 370, height: boxHeight } : undefined,
     );
@@ -172,7 +177,7 @@ function showSnackbar(height: number): { snackbar: Frame; undo: Frame } {
     const bottom = resolvedStyle(region, 'bottom');
     // An edge the outlet does not declare resolves to '' or 'auto', which is not a number.
     const frameTop = Number.isNaN(Number.parseFloat(top))
-        ? WINDOW_HEIGHT - Number.parseFloat(bottom) - height
+        ? windowNow.height - Number.parseFloat(bottom) - height
         : Number.parseFloat(top);
 
     // Undo is on the snackbar's last line (D79 at largest text) or beside the message (one line).
@@ -221,11 +226,12 @@ describe('Sheet (native): the snackbar over a menu sheet that does not scroll', 
 
     // FINAL (designer and qse): eng14's frame ran at font scale 2.0, the snackbar wrapped Undo onto its own row.
     // Android largest text (eng14, 720x1600 px at 2 px per dp, so dp = px / 2): the panel's top is 525.5, the snackbar
-    // container is 140 tall (the window is 874 here, only the panel top matters), so it FITS above the panel and the fall-back is not reached on this device. Rows (px/2):
+    // container is 140 tall and the window is 800 dp, so it FITS above the panel and the fall-back is not reached on this device. Rows (px/2):
     // Rename [589.5,631.5], Make private [631.5,673.5], Save a copy [673.5,715.5], Delete [723.5,765.5].
     it('sits above the panel on Android at largest text, clear of every row', () => {
+        windowNow.height = ANDROID_WINDOW_HEIGHT;
         render(tree());
-        layOutMenu({ panel: WINDOW_HEIGHT - 525.5, content: 500, viewport: 500 });
+        layOutMenu({ panel: ANDROID_WINDOW_HEIGHT - 525.5, content: 500, viewport: 500 });
 
         const { snackbar, undo } = showSnackbar(140);
         const rows: Frame[] = [
@@ -347,7 +353,14 @@ describe.each([
 // keyed by the outlet's token, so a close that unmounts the outlet before any callback cannot leave the timer paused.
 describe.each([
     ['the scrim', () => fireEvent.click(scrimOfDialog())],
-    ['a drag down', () => act(() => swipe.dismiss?.())],
+    [
+        'a drag down',
+        () => {
+            act(() => {
+                swipe.dismiss?.();
+            });
+        },
+    ],
     ['Android back', () => fireEvent.keyUp(document, { key: 'Escape' })],
     ['a programmatic close', () => fireEvent.click(screen.getByRole('button', { name: 'close it' }))],
 ])('Sheet (native): a held snackbar after the sheet closes by %s', (_name, close) => {
@@ -394,7 +407,12 @@ function ControlledMenu(): JSX.Element {
             <Sheet open={open} onOpenChange={setOpen} title="Collection" closeLabel="Close" size="content">
                 <Menu />
             </Sheet>
-            <Pressable accessibilityRole="button" onPress={() => setOpen(false)}>
+            <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                    setOpen(false);
+                }}
+            >
                 <Text>close it</Text>
             </Pressable>
         </SnackbarHost>

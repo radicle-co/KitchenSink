@@ -45,7 +45,12 @@ export function useSnackbarQueue(): SnackbarQueue {
     const { current, settled } = state;
 
     // Stable, so a listener that depends on it is not resubscribed on every render.
-    const expire = useCallback((id: number) => dispatch({ type: 'expire', id }), [dispatch]);
+    const expire = useCallback(
+        (id: number) => {
+            dispatch({ type: 'expire', id });
+        },
+        [dispatch],
+    );
 
     // Commit what the queue has settled — a snackbar that timed out or that a newer one replaced — once each.
     useEffect(() => {

@@ -141,7 +141,9 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, subject }) => {
             }
         });
 
-        return () => subscription.remove();
+        return () => {
+            subscription.remove();
+        };
     }, [held, currentId, expire]);
 
     const actionProps =

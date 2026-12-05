@@ -147,7 +147,9 @@ export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, she
                         pointerEvents={unseen ? 'none' : 'box-none'}
                         aria-hidden={unseen}
                         importantForAccessibility={unseen ? 'no-hide-descendants' : 'auto'}
-                        onLayout={(event) => setMeasured({ id: snackbarId, height: event.nativeEvent.layout.height })}
+                        onLayout={(event) => {
+                            setMeasured({ id: snackbarId, height: event.nativeEvent.layout.height });
+                        }}
                     >
                         {outlets.snackbar}
                     </SnackbarBox>

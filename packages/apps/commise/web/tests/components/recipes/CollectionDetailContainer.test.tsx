@@ -524,13 +524,36 @@ function headerVisibility(word: 'Private' | 'Public'): HTMLElement {
     return own[0] as HTMLElement;
 }
 
+/**
+ * A collection with one PRIVATE member beside the public ones, so the word "Private" is on the page twice again (the
+ * header's and the member tile's pill) and `headerVisibility` has to tell them apart.
+ */
+function makeCollectionWithPrivateMember(overrides: Parameters<typeof makeCollectionWithRecipes>[0] = {}) {
+    const base = makeCollectionWithRecipes(overrides);
+
+    return {
+        ...base,
+        recipes: [
+            ...base.recipes,
+            {
+                ...makeRecipe({ id: 'rec_3', title: 'Secret Stew', visibility: 'private' }),
+                addedVia: 'manual' as const,
+            },
+        ],
+    };
+}
+
 describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet', () => {
     it('makes a public collection private at once, says so, and Undo changes it back', async () => {
         const user = userEvent.setup();
         let server = 'public';
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'getCollectionById').mockImplementation(async () =>
-            makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners', visibility: server as 'public' | 'private' }),
+            makeCollectionWithPrivateMember({
+                id: 'col_9',
+                name: 'Dinners',
+                visibility: server as 'public' | 'private',
+            }),
         );
         const update = vi.spyOn(client, 'updateCollection').mockImplementation(async (_id, request) => {
             server = request.visibility ?? server;
@@ -555,7 +578,7 @@ describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet'
         const user = userEvent.setup();
         useUserProfileMock.mockReturnValue(profileWith('upsell'));
         const client = clientSeededWith(
-            makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners', visibility: 'public' }),
+            makeCollectionWithPrivateMember({ id: 'col_9', name: 'Dinners', visibility: 'public' }),
         );
         const update = vi.spyOn(client, 'updateCollection');
 
@@ -582,7 +605,7 @@ describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet'
         const user = userEvent.setup();
         useUserProfileMock.mockReturnValue(stub);
         const client = clientSeededWith(
-            makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners', visibility: 'public' }),
+            makeCollectionWithPrivateMember({ id: 'col_9', name: 'Dinners', visibility: 'public' }),
         );
 
         renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
@@ -607,7 +630,7 @@ describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet'
             const user = userEvent.setup();
             useUserProfileMock.mockReturnValue(stub);
             const client = clientSeededWith(
-                makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners', visibility: 'private' }),
+                makeCollectionWithPrivateMember({ id: 'col_9', name: 'Dinners', visibility: 'private' }),
             );
             const update = vi.spyOn(client, 'updateCollection');
 
@@ -632,7 +655,7 @@ describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet'
         const user = userEvent.setup();
         useUserProfileMock.mockReturnValue(profileWith('hidden'));
         const client = clientSeededWith(
-            makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners', visibility: 'private' }),
+            makeCollectionWithPrivateMember({ id: 'col_9', name: 'Dinners', visibility: 'private' }),
         );
         const update = vi.spyOn(client, 'updateCollection').mockResolvedValue(makeCollectionWithRecipes());
 
@@ -654,7 +677,7 @@ describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet'
     it('under granted, Make public on a private collection is one tap, with no confirm', async () => {
         const user = userEvent.setup();
         const client = clientSeededWith(
-            makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners', visibility: 'private' }),
+            makeCollectionWithPrivateMember({ id: 'col_9', name: 'Dinners', visibility: 'private' }),
         );
         const update = vi.spyOn(client, 'updateCollection').mockResolvedValue(makeCollectionWithRecipes());
 

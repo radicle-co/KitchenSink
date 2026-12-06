@@ -10,6 +10,9 @@
  * canonical sentences as constants and asserts that every place that must carry them still does, so changing the
  * rule's words is a reviewed test change.
  *
+ * This pins sentences, so it fails when a word drifts between the copies and never because a rule is wrong: it
+ * guards the copies, not the rule.
+ *
  * DESIGN PATTERN: Specification module over pure predicates; the document text is read once and every assertion
  * is a verdict over it.
  */
@@ -81,6 +84,10 @@ describe('CODING_STANDARDS §11.1', () => {
         expect(SECTION_11_1).not.toContain('noBehaviourPropsBaseline');
         expect(SECTION_11_1).not.toContain('noBehaviourPropsExceptions');
         expect(SECTION_11_1).not.toContain('The guard checks');
+        expect(SECTION_11_1).not.toContain('What the gate proves');
+        expect(SECTION_11_1).not.toContain('noBehaviourPropsTree');
+        expect(CLAUDE_MD).not.toContain('noBehaviourPropsTree');
+        expect(CONSTITUTION).not.toContain('noBehaviourPropsTree');
     });
 });
 
@@ -103,6 +110,7 @@ describe('CLAUDE.md rule 3', () => {
 describe('the constitution', () => {
     it.each([
         ['the 3.0.0 version', '**Version**: 3.0.0'],
+        ['the review-only status', 'Enforced in review until the NOPROPS guard lands.'],
         ['the MAJOR sync entry', 'Version change: 2.2.0 → 3.0.0 (MAJOR'],
         ['the owner ruling that triggered it', 'Orchestrational - composition, composition, composition.'],
         [

@@ -1983,4 +1983,122 @@ describe('runLaneRun — the text size option (#578)', () => {
 
         expect(events.some((event) => event.startsWith('log textsize'))).toBe(false);
     });
+
+    it('asks the rerun limit nothing for a run at another size (N6), but still asks for a default run', async () => {
+        const asked: string[] = [];
+
+        const checkRerun = () => {
+            asked.push('asked');
+
+            return [];
+        };
+
+        await runLaneRun(harness({ checkRerun }).deps, request('largest'));
+        expect(asked).toEqual([]);
+
+        await runLaneRun(harness({ checkRerun }).deps, request('default'));
+        expect(asked).toEqual(['asked']);
+    });
+
+    it('moves no stamp for a platform with nothing to run when the run is at another size', async () => {
+        const stamps: string[] = [];
+        const { deps } = harness({
+            settleStamp: (settlement) => {
+                stamps.push(settlement.platform);
+
+                return Promise.resolve();
+            },
+        });
+
+        await runLaneRun(deps, {
+            platforms: ['android', 'ios'],
+            requested: 1,
+            selection: { android: 'all', ios: [] },
+            textSize: 'largest',
+        });
+        expect(stamps).toEqual([]);
+
+        await runLaneRun(harness({ settleStamp: deps.settleStamp }).deps, {
+            platforms: ['android', 'ios'],
+            requested: 1,
+            selection: { android: 'all', ios: [] },
+        });
+        expect(stamps).toContain('ios');
+    });
+
+    describe('a tunnel lost during the flows', () => {
+        /** A run whose tunnel is lost once the lane has started; `unreachable` makes every later device read fail. */
+        function lostRun(options: { readonly unreachable: boolean }) {
+            let lose: (error: Error) => void = () => undefined;
+            const lost = new Promise<Error>((resolve) => {
+                lose = resolve;
+            });
+            const reruns: unknown[] = [];
+            const sizes: FakeSizes = new Map();
+            const net = { down: false };
+            const { events, deps } = harness({
+                stopGraceMs: 10,
+                stopKillWaitMs: 10,
+                recordRerun: (outcomes) => {
+                    reruns.push(outcomes);
+                },
+            });
+
+            const adapterFor = (platform: LanePlatform): DeviceAdapter => {
+                const base = fakeAdapter(events, platform, lost, sizes);
+
+                return {
+                    ...base,
+                    textSize: {
+                        ...base.textSize,
+                        read: (target) =>
+                            net.down ? Promise.reject(new Error('ssh is gone')) : base.textSize.read(target),
+                    },
+                };
+            };
+
+            return {
+                events,
+                reruns,
+                run: () =>
+                    runLaneRun(
+                        {
+                            ...deps,
+                            adapterFor,
+                            spawnLane: () => {
+                                void setImmediate().then(() => {
+                                    net.down = options.unreachable;
+                                    lose(new Error('tunnel lost'));
+                                });
+
+                                return fakeLaneChild({});
+                            },
+                        },
+                        request('default'),
+                    ),
+            };
+        }
+
+        it('resets the size before the lock is released (M2)', async () => {
+            const { events, run } = lostRun({ unreachable: false });
+
+            await expect(run()).rejects.toThrow('tunnel lost');
+            expect(events.indexOf('log textsize write emulator-5556 default')).toBeGreaterThan(-1);
+            expect(events.indexOf('log textsize write emulator-5556 default')).toBeLessThan(events.indexOf('unlock'));
+        });
+
+        it('records no rerun outcome when the end of the flows could not be read (2b)', async () => {
+            const { reruns, run } = lostRun({ unreachable: true });
+
+            await expect(run()).rejects.toThrow('tunnel lost');
+            expect(reruns).toEqual([]);
+        });
+
+        it('still records every flow as failed when the end was read and held (the rerun limit keeps its crash rule)', async () => {
+            const { reruns, run } = lostRun({ unreachable: false });
+
+            await expect(run()).rejects.toThrow('tunnel lost');
+            expect(reruns).toHaveLength(1);
+        });
+    });
 });

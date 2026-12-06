@@ -1,5 +1,5 @@
 /**
- * Which screenshot files a run wrote: the PNGs in a folder whose file time falls between two instants, read on the clock
+ * Which screenshot files a run wrote: the PNGs under a folder (flows write into subfolders such as `baselines/`) whose file time falls between two instants, read on the clock
  * of the machine that wrote them. A shot already there before the window opens is never listed, because a flow that
  * failed before its `takeScreenshot` leaves the earlier run's file under the same name.
  *
@@ -26,7 +26,7 @@ export function createLocalShotLister(folders: readonly string[]): ShotLister {
                     let names: string[];
 
                     try {
-                        names = readdirSync(folder);
+                        names = readdirSync(folder, { recursive: true, encoding: 'utf8' });
                     } catch {
                         return [];
                     }
@@ -61,7 +61,7 @@ export function createMacShotLister(options: MacShotListerOptions): ShotLister {
         nowMs: async () => Number((await options.ssh('date +%s')).trim()) * 1000,
         between: async (fromMs, toMs) => {
             const out = await options.ssh(
-                `${remote('find', options.folder(), '-maxdepth', '1', '-name', '*.png', '-exec', 'stat', '-f', '%m %N')} {} +`,
+                `${remote('find', options.folder(), '-name', '*.png', '-exec', 'stat', '-f', '%m %N')} {} +`,
             );
 
             return out

@@ -43,7 +43,7 @@ tree is gone, or on a detached HEAD, the run does the full suite. An explicit `-
 in CI, keep the old rule: the merge base with that ref, where an empty set runs everything. A run moves the stamp only
 when all four hold. The selector chose the set (`FULL_SUITE=1` counts; an `E2E_TEST_LIST`, Playwright arguments or a
 flow override do not). Every selected test passed, with no failure and no skip. The recorder checks found nothing wrong.
-The tree did not change while the run went on. The stamp then names the tree at plan time. One kind of skip does not
+The tree did not change while the run went on. A Maestro lane run at a text size other than the default, or whose size did not hold to the end of the flows, moves no stamp and records no rerun outcome, because neither carries a size. The stamp then names the tree at plan time. One kind of skip does not
 count against the run: a spec or flow the suite declares as unable to run here. On web, `paidFeatureRoles.spec.ts` reads
 the deployed identity service and `recipeLive.spec.ts` needs a live local backend, and both are listed in
 `DEPLOYED_ONLY_SPECS`; on mobile, flows that need the sandbox are dropped by the selector. Such an item is OWED: every run

@@ -61,6 +61,28 @@ export function textSizeViolation(file: string, source: string): string | undefi
 }
 
 /** The two drivers, and the tests that assert their commands: named, so a new test file is not exempt by accident. */
+/** Whether a TypeScript file asserts a value to be a `GuardedTarget`, which would mint a proof the guard never gave. */
+export function castsGuardedTarget(file: string, source: string): boolean {
+    const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
+    let found = false;
+
+    const visit = (node: ts.Node): void => {
+        if (
+            (ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) &&
+            ts.isTypeReferenceNode(node.type) &&
+            node.type.typeName.getText(parsed) === 'GuardedTarget'
+        ) {
+            found = true;
+        }
+
+        ts.forEachChild(node, visit);
+    };
+
+    visit(parsed);
+
+    return found;
+}
+
 const ALLOWED = new Set([
     'src/maestroLanes/iosTextSize.ts',
     'src/maestroLanes/androidTextSize.ts',
@@ -96,6 +118,21 @@ describe('the text-size source scan', () => {
             .filter((file) => !ALLOWED.has(file))
             .map((file) => [file, textSizeViolation(file, readFileSync(path.join(root, file), 'utf8'))] as const)
             .filter(([, why]) => why !== undefined);
+
+        expect(offenders).toEqual([]);
+    });
+
+    it('flags an assertion to GuardedTarget, and finds none outside the guard (the brand is a convention, not a wall)', () => {
+        expect(castsGuardedTarget('x.ts', "const t = { platform: 'ios', id: 'u' } as GuardedTarget;")).toBe(true);
+        expect(castsGuardedTarget('x.ts', "const t = <GuardedTarget>{ id: 'u' };")).toBe(true);
+        expect(castsGuardedTarget('x.ts', 'const t: GuardedTarget = made();')).toBe(false);
+
+        const root = path.join(import.meta.dirname, '../../..');
+        const offenders = globSync(['src/**/*.ts', 'bin/**/*.ts', 'tests/**/*.ts'], { cwd: root }).filter(
+            (file) =>
+                file !== 'src/maestroLanes/textSizeGuard.ts' &&
+                castsGuardedTarget(file, readFileSync(path.join(root, file), 'utf8')),
+        );
 
         expect(offenders).toEqual([]);
     });

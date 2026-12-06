@@ -17,7 +17,16 @@
  */
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+    appendFileSync,
+    closeSync,
+    existsSync,
+    mkdirSync,
+    openSync,
+    readFileSync,
+    renameSync,
+    writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -621,7 +630,10 @@ async function main(argv: readonly string[]): Promise<number> {
         checkRerun: rerun.checkRerun,
         recordRerun: rerun.recordRerun,
         recordTextSize: (lane, record) => {
-            writeFileSync(path.join(lane.stateDir, 'textSize.json'), `${JSON.stringify(record, null, 2)}\n`);
+            // Written beside and renamed over, so a crash mid-write never leaves truncated JSON in the lane's authority file.
+            const file = path.join(lane.stateDir, 'textSize.json');
+            writeFileSync(`${file}.tmp`, `${JSON.stringify(record, null, 2)}\n`);
+            renameSync(`${file}.tmp`, file);
         },
         ...oneOffStaging({ oneOffs: args.oneOffs, maestroDir: path.join(REPO_ROOT, MAESTRO_DIR), runId: runStamp }),
         staggerMs: args.staggerSeconds * 1000,

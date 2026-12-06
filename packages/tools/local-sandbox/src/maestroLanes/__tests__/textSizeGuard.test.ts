@@ -347,6 +347,200 @@ describe('the shot window (K3, N7)', () => {
 
         expect(log).toContain('lane android-1 shots not listed: ssh dropped');
         expect(records.get(lane1)).toMatchObject({ resetStatus: 'ok' });
-        expect(records.get(lane1)?.shots).toBeUndefined();
+        expect(records.get(lane1)?.shots).toBe('not-collected');
+    });
+});
+
+describe('failures of the bookkeeping never stop the reset (H1)', () => {
+    it('a record that cannot be written marks the run failed but the device is still reset', async () => {
+        const fake = fakeDriver('1.0');
+        const log: string[] = [];
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => fake.driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: (line) => log.push(line),
+            record: () => {
+                throw new Error('ENOSPC');
+            },
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 50,
+        });
+
+        await session.prepare(lane1);
+        await expect(session.finish(lane1)).resolves.toBeUndefined();
+
+        expect(fake.calls).toContain('write emulator-5560 default');
+        expect(session.failed()).toBe(true);
+        expect(log.some((line) => line.includes('TEXT-SIZE RECORD FAILED') && line.includes('ENOSPC'))).toBe(true);
+    });
+
+    it('a write that throws in prepare still counts as attempted, so finish resets', async () => {
+        const fake = fakeDriver('1.0');
+        const driver: TextSizeDriver = { ...fake.driver, write: () => Promise.reject(new Error('boom')) };
+        const writes: string[] = [];
+        const recovering: TextSizeDriver = {
+            ...driver,
+            write: (target, size) => {
+                writes.push(size);
+
+                return writes.length === 1 ? Promise.reject(new Error('boom')) : fake.driver.write(target, size);
+            },
+        };
+        const records = new Map<FakeLane, TextSizeLaneRecord>();
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => recovering,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: (lane, record) => records.set(lane, record),
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 50,
+        });
+
+        await expect(session.prepare(lane1)).rejects.toThrow('boom');
+        await session.finish(lane1);
+
+        expect(writes).toEqual(['largest', 'default']);
+        expect(records.get(lane1)?.written).toBeUndefined();
+    });
+});
+
+describe('the guard holds for every driver call (M3, M4)', () => {
+    it('refuses the write when the lock is lost after the read', async () => {
+        let asked = 0;
+        const { session, calls } = setup('1.0', { held: () => (asked += 1) <= 1 });
+
+        await expect(session.prepare(lane1)).rejects.toSatisfy(isTextSizeRefusedError);
+        expect(calls).toEqual(['read emulator-5560']);
+    });
+
+    it('refuses a lane whose platform is not the driver platform', async () => {
+        const fake = fakeDriver('1.0');
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [{ platform: 'ios', index: 1, device: 'sim' }],
+            driverOf: () => fake.driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: () => undefined,
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 50,
+        });
+
+        await expect(session.prepare({ platform: 'ios', index: 1, device: 'sim' })).rejects.toSatisfy(
+            isTextSizeRefusedError,
+        );
+        expect(fake.calls).toEqual([]);
+    });
+
+    it('a prepare that hangs times out instead of holding the lock for good', async () => {
+        const fake = fakeDriver('1.0');
+        const hanging: TextSizeDriver = { ...fake.driver, read: () => new Promise<string | null>(() => undefined) };
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => hanging,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: () => undefined,
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        await expect(session.prepare(lane1)).rejects.toThrow(/timed out/u);
+    });
+
+    it('finish after the lock is lost makes no driver call and reports the failed reset', async () => {
+        let held = true;
+        const { session, calls, log } = setup('1.0', { held: () => held });
+
+        await session.prepare(lane1);
+        held = false;
+        calls.length = 0;
+        await session.finish(lane1);
+
+        expect(calls).toEqual([]);
+        expect(log.some((line) => line.startsWith('TEXT-SIZE RESET FAILED lane=android-1'))).toBe(true);
+        expect(session.failed()).toBe(true);
+    });
+});
+
+describe('what the run prints (H3, N7)', () => {
+    it('logs how long prepare and finish took, per lane', async () => {
+        const { session, log } = setup('1.0');
+
+        await session.prepare(lane1);
+        await session.finish(lane1);
+
+        expect(log.some((line) => /^lane android-1 text size prepare took \d+ ms$/u.test(line))).toBe(true);
+        expect(log.some((line) => /^lane android-1 text size finish took \d+ ms$/u.test(line))).toBe(true);
+    });
+
+    it('a missing end names the device and the requested value', async () => {
+        const fake = fakeDriver('1.0');
+        let reads = 0;
+        const flaky: TextSizeDriver = {
+            ...fake.driver,
+            read: (target) => {
+                reads += 1;
+
+                return reads <= 2 ? fake.driver.read(target) : Promise.reject(new Error('gone'));
+            },
+        };
+        const log: string[] = [];
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => flaky,
+            requested: 'largest',
+            runStamp: 's',
+            log: (line) => log.push(line),
+            record: () => undefined,
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 50,
+        });
+
+        await session.prepare(lane1);
+        await session.readEnd(lane1);
+
+        expect(log).toContain(
+            'TEXT-SIZE FAILED lane=android-1 device=emulator-5560 phase=end requested=2.0 read=missing',
+        );
+    });
+
+    it('endsAsRequested is false when ANY lane ends wrong (two lanes)', async () => {
+        const fake = fakeDriver('1.0');
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1, lane2],
+            driverOf: () => fake.driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: () => undefined,
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 50,
+        });
+
+        await session.prepare(lane1);
+        await session.prepare(lane2);
+        await session.readEnd(lane1);
+        fake.set('1.0');
+        await session.readEnd(lane2);
+
+        expect(session.endsAsRequested()).toBe(false);
     });
 });

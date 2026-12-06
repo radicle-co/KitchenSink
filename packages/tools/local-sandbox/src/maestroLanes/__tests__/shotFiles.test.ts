@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -39,6 +39,19 @@ describe('the local shot lister', () => {
     });
 });
 
+describe('the local shot lister, nested folders', () => {
+    it('finds a shot a flow wrote into a subfolder', async () => {
+        const dir = mkdtempSync(path.join(tmpdir(), 'shots-'));
+        dirs.push(dir);
+        mkdirSync(path.join(dir, 'baselines'));
+        shot(path.join(dir, 'baselines'), 'deep.png', 5_000);
+
+        await expect(createLocalShotLister([dir]).between(2_000, 6_000)).resolves.toEqual([
+            path.join(dir, 'baselines', 'deep.png'),
+        ]);
+    });
+});
+
 describe('the Mac shot lister', () => {
     it('reads the Mac clock and lists the PNGs in the tree folder whose Mac file time is in the window', async () => {
         const commands: string[] = [];
@@ -60,7 +73,7 @@ describe('the Mac shot lister', () => {
             '/tree/mobile/inside.png',
         ]);
         expect(commands[0]).toBe('date +%s');
-        expect(commands[1]).toBe("find /tree/mobile -maxdepth 1 -name \\*.png -exec stat -f '%m %N' {} +");
+        expect(commands[1]).toBe("find /tree/mobile -name \\*.png -exec stat -f '%m %N' {} +");
     });
 
     it('lists nothing from output it cannot read', async () => {

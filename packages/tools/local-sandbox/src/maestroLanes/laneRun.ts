@@ -287,8 +287,9 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
 
         const lanes = plans.flatMap((plan) => plan.lanes);
         const planned = plans.filter((plan) => plan.flows.length > 0);
+        // No rerun limit for a run at another size (N6): its flows are evidence work, and the limit's key carries no size.
         const refusals =
-            planned.length === 0
+            planned.length === 0 || (request.textSize ?? 'default') !== 'default'
                 ? []
                 : (deps.checkRerun?.(planned.map((plan) => ({ platform: plan.adapter.platform, flows: plan.flows }))) ??
                   []);
@@ -645,6 +646,10 @@ async function runPlanned(
     } catch (error) {
         // Lanes that ran and ended without a result (a crash, a kill, a lost tunnel) failed every flow they were given.
         if (attempt.laneStarted && !deps.aborted()) {
+            // The lanes ended without a result, so their size is read now: a run whose end is missing or wrong (a lost
+            // tunnel reaches no device) records no outcome (2b).
+            await Promise.all(started.map((lane) => sizes.readEnd(lane)));
+            outcomes.allowed &&= sizes.endsAsRequested();
             recordRerun(() => true);
         }
 

@@ -800,25 +800,60 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
             read: (target) =>
                 target.id === 'UDID-1' && records.size === 0 ? new Promise(() => undefined) : fake.driver.read(target),
         };
-        const open = (d: TextSizeDriver) =>
-            openTextSizeSession<FakeLane>({
-                lock: { holds: () => true },
-                lanes: [lane1],
-                driverOf: () => d,
-                requested: 'largest',
-                runStamp: 's',
-                log: () => undefined,
-                record: (lane, record) => records.set(lane, record),
-                clockMs: () => Promise.resolve(0),
-                shotsBetween: () => Promise.resolve([]),
-                callTimeoutMs: 20,
-            });
-
-        const session = open(driver);
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: (lane, record) => records.set(lane, record),
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
         await session.prepare(lane1).catch(() => undefined);
         await session.finish(lane1);
 
         expect(records.get(lane1)?.device).toBe('UDID-1');
+    });
+
+    it('a deviceIdOf that throws at finish still gets the baseline record and a failed reset (S4)', async () => {
+        const fake = fakeDriver('1.0');
+        const records = new Map<FakeLane, TextSizeLaneRecord>();
+        let asked = 0;
+        const driver: TextSizeDriver = {
+            ...fake.driver,
+            // The guard for the first read succeeds; the device then goes away.
+            deviceIdOf: (lane) => {
+                asked += 1;
+
+                if (asked > 1) {
+                    throw new Error('device gone');
+                }
+
+                return (lane as FakeLane).device;
+            },
+            read: () => new Promise(() => undefined),
+        };
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: (lane, record) => records.set(lane, record),
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        await session.prepare(lane1).catch(() => undefined);
+        await session.finish(lane1);
+
+        expect(records.get(lane1)?.device).toBe('emulator-5560');
+        expect(records.get(lane1)?.resetStatus).toBe('failed');
     });
 
     it('a hung write that returns after finish leaves the finished record unchanged (P1)', async () => {

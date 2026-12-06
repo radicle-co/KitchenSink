@@ -425,7 +425,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             try {
                 await withTimeout(body, deps.callTimeoutMs, 'the text size prepare');
             } catch (error) {
-                // The body may still be running (a hung call): from now on it cannot send another write, and finish waits for it.
+                // The body may still be running (a hung call): it cannot send another write, and finish waits for it.
                 abandoned.add(lane);
                 throw error;
             } finally {

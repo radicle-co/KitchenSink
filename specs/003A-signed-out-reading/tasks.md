@@ -14,7 +14,8 @@ no page opens until 016 and 020 ship (owner ruling 2026-11-09). Do not turn it o
 
 **Tests**: test-first in every tier (CLAUDE.md, TEST-FIRST IS LAW. `docs/CODING_STANDARDS.md` §7.1). In each unit, write
 the failing tests, watch them fail, then write the code. Story flows (Playwright and Maestro) run once, in U14 (§7.1b).
-The U6 Playwright specs T053 and T073 are not story flows. They check only what no lower tier can prove. No deployed tier can prove an open page while the feature is dark (plan.md, Test Matrix).
+The U6 Playwright specs T053 and T073 are not story flows. They check only what no lower tier can prove. No deployed
+tier can prove an open page while the feature is dark (plan.md, Test Matrix).
 
 **Component rules**: every component follows `docs/CODING_STANDARDS.md` §11.1 (no prop selects a behaviour, no prop
 carries a component) and declares `@componentKind render` or `@componentKind orchestration`. Every user-facing string
@@ -168,7 +169,7 @@ and needs every other unit.
     - Every `api/v1/internal/*` controller in recipe and food carries a token guard or a named caller-secret guard.
     - Each secret route accepts only its named caller.
     - One fixture with an internal controller and no guard must be flagged.
-    - The test asserts the scanned controllers by name. An empty scan fails.
+    - The test asserts the scanned controllers by name. An empty scan fails. In U2 the list holds food's controllers, and T047a adds recipe's three in U13.
     - It lands in U2 with the food routes, and T047a extends it to U13's three routes and `callerSecret.guard.ts`.
 
 ---
@@ -215,10 +216,12 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 - [ ] T046a {U13} [P] [US1] Unit tests for the Value Object and the web link builder, in `FR/__tests__/publicRecipePath.test.ts` and `WEB/tests/lib/appLinks.test.ts`.
     - Build then parse returns the same locale, id and slug. A wrong slug still parses to the id.
     - An unshipped locale and a malformed id do not parse.
-    - The path prefix the association files use is the one the Value Object exports.
     - A link never carries a row id.
+- [ ] T047b {U13} [P] [US1] Change `RS/src/__tests__/app.module.test.ts` first: the exact `AuthMiddleware` exclusion set gains the three lookup routes in both spellings.
 - [ ] T047 {U13} [US1] Implement the lookups:
     - the routes in `contracts/publicAddressAndAppLinks.md`, in `RS/src/internalLookups/publicIdLookups.controller.ts` and `internalLookups.module.ts`
+    - register `InternalLookupsModule` in `RS/src/app.module.ts`. Exclude its three routes from `AuthMiddleware` in both the `api/v1/` and the `v1/` spelling, with the reason in the comment. The caller sends a secret, not a Clerk token, so without the exclusion every call answers `401`.
+    - the lookups read `recipe_public_ids`, the retired table and the erasure marker through U4's `publicRead` DAL (T040). They keep no second DAL for those tables. The direction is one way: `internalLookups` imports from `publicRead`, and `publicRead` never imports the guard.
     - `publicId` on every in-app recipe response, inside the closure plan U3b snapshot in `getById`
     - the same field joined into the one statement at `search.dal.ts:445-457`
     - the caller-secret guard, `RS/src/internalLookups/callerSecret.guard.ts`, and each caller's secret (`contracts/publicAddressAndAppLinks.md`, internal lookups). The web server and identity's notice intake each get one secret. The guard compares in constant time and accepts two values during a rotation. Add each secret to `RS/src/config/env.schema.ts`, Secrets Manager in `RS/infra/lib/RecipeServiceStack.ts`, the web host's environment and identity's configuration.
@@ -262,7 +265,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
     - `WEB/src/components/publicRecipe/SignedInLayer.tsx` (`React.lazy`)
     - the `appDocument.tsx` variant without ClerkProvider
     - the `middleware.ts` and `next.config.ts` changes
-    - `WEB/src/app/[locale]/recipes/[id]/page.tsx`: signed out, a public recipe redirects to `/{locale}/recipe/{id}/{slug}`, and anything else goes to sign-in (T051)
+    - `WEB/src/app/[locale]/recipes/[id]/page.tsx`: signed out, a public recipe redirects to `/{locale}/recipe/{publicId}/{slug}`, and anything else goes to sign-in (T051)
     - the shared `FR/publicDetailModel.ts` (`FR/publicRecipePath.ts` comes from U13, T047)
     - the shared `FR/PublicRecipeBody.tsx` and `FR/PublicNotAvailable.tsx`
     - the `publicRecipe.*` i18n keys
@@ -279,9 +282,9 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 normal screen. Without the app, the link opens the web page.
 **Independent test**: component tests of the gate and every screen state. Maestro flows run in U14.
 
-- [ ] T055 {U6} [P] [US2] Unit test for the association files, in `WEB/tests/wellKnown.test.ts`. The expected bundle id and package come from `MOB/app.config.ts`, and the signing fingerprint from its named source.
+- [ ] T055 {U6} [P] [US2] Unit test for the association files, in `WEB/tests/wellKnown.test.ts`. The path prefix the files declare is the one `FR/publicRecipePath.ts` exports. The expected bundle id and package come from `MOB/app.config.ts`, and the signing fingerprint from its named source.
 - [ ] T055a {U6} [US2] Implement `WEB/src/app/.well-known/apple-app-site-association/route.ts` and `assetlinks.json/route.ts`.
-- [ ] T056 {U7} [US2] At the start of U7, check the mobile `screens/` layout. T047 adds the `features-recipes` `./public` export in U13. BLUEPRINT did not check them (plan.md, Structure Decision). If they differ, correct the paths below.
+- [ ] T056 {U7} [US2] At the start of U7, check the mobile `screens/` layout. BLUEPRINT did not check it (plan.md, Structure Decision). If it differs, correct the paths below. T047 adds the `features-recipes` `./public` export in U13.
 - [ ] T057 {U7} [P] [US2] Component tests: the gate's transitions and every screen state, including `410 {code:'GONE'}` showing the not-available view with no retry. A signed-out native read sends `en-US` in the path. The parser is shared with web, in the existing `MOB/tests/components/AuthGate.native.test.tsx` (still no landing member. `publicRecipe` exists only from a link) and `MOB/tests/screens/PublicRecipeScreen.native.test.tsx`.
     - Signed out, a link opens `publicRecipe`. Signed in, a link opens the in-app detail by `publicId`.
     - A pending link survives sign-in, through the `RootNavigator` hand-off.
@@ -430,7 +433,7 @@ pre-integration.
 - U5 and U8 (T064, T066): `EdgeStack.test.ts`.
 - U6 (T049, T072): `middleware.test.ts` and `nextConfig.test.ts`.
 - U7 (T057): `AuthGate.native.test.tsx` and `appConfig.test.ts`.
-- U13 (T047): the existing in-app recipe response and search tests that pin the response shape, because `publicId` joins every response.
+- U13 (T047, T047b): the existing in-app recipe response and search tests that pin the response shape, because `publicId` joins every response, and `app.module.test.ts`.
 
 ## Dependencies
 

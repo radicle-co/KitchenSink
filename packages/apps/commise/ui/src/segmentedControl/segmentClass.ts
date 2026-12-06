@@ -31,10 +31,10 @@ const MUTED = surfaceToneClass('muted');
  * The track, per width. `adaptive` WRAPS (#588): a flex item's automatic minimum is its longest word, so at large text
  * the two links stack once those words no longer fit, with no script and no breakpoint. Its radius is half its own
  * `min-h-11` (5.5 spacing units): a pill at the 44 px default height (22 px), and 44 px when stacked at 200 percent,
- * where the corner gap is about 2 px against 8 px at the sides. It is the same corner as Button `md`, and a rem value
- * on the radius scale cannot be both a pill at 1x and a gentle corner when stacked. `content` takes `ms-auto`, so a
- * wrapped icon switch lands at the END of its line. It is the icon-only view switch's width and the Design System
- * card also draws it; the route form also accepts `content`, where `ms-auto` has no effect in a block `nav`.
+ * where the corner gap is about 2 px against 8 px at the sides. A rem value on the radius scale cannot be both a pill
+ * at 1x and a gentle corner when stacked. `content` takes `ms-auto`, so a wrapped icon switch lands at the END of its
+ * line. It is the icon-only view switch's width and the Design System card also draws it; the route form also accepts
+ * `content`, where `ms-auto` has no effect in a block `nav`.
  */
 const TRACK: Readonly<Record<SegmentWidth, string>> = {
     share: `flex min-h-11 w-full items-stretch gap-1 rounded-full ${MUTED} p-1`,

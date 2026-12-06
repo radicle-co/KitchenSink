@@ -25,7 +25,8 @@ describe('a segment’s tap overlay', () => {
 
 /**
  * #588: at large text the route track wraps its links and stacks them, the icon-only track goes to the end of its own
- * line, and the adaptive track draws a rounded rectangle (half its min-h-11: a pill at the 44 px default height) instead of a
+ * line, and the adaptive track draws a rounded rectangle (half its min-h-11: a pill at the 44 px default height)
+ * instead of a
  * stadium. These prove the tokens exist; `toolbarReflow.spec.ts` proves the layout. Mutation lens: put `rounded-full`
  * back on the adaptive track, or drop `flex-wrap` or `ms-auto`, and a row fails.
  */

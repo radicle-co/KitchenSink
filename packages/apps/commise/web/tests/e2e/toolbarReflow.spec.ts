@@ -157,7 +157,7 @@ async function overflowOf(page: Page): Promise<string> {
 
             if (rect.right > edge + 0.5 && rect.width > 0) {
                 names.push(
-                    `${element.tagName.toLowerCase()}[${element.getAttribute('aria-label') ?? element.getAttribute('class')?.slice(0, 40)}] right=${String(Math.round(rect.right))}`,
+                    `${element.tagName.toLowerCase()}[${element.getAttribute('aria-label') ?? (element.getAttribute('class') ?? '').slice(0, 40)}] right=${String(Math.round(rect.right))}`,
                 );
             }
         }
@@ -277,7 +277,8 @@ test.describe('#588 the route switch at 200 percent text', () => {
                     expect(reached, 'a tap at the centre reaches the link').toBe(true);
                 }
 
-                // The designer's shape: a track rounded to half its min height (44 px at 200 percent), each segment inside it with room.
+                // The designer's shape: a track rounded to half its min height (44 px at 200 percent), each
+                // segment inside it with room.
                 expect(await routeSwitch(page).track.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe(
                     '44px',
                 );

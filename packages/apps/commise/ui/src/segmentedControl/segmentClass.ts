@@ -33,7 +33,8 @@ const MUTED = surfaceToneClass('muted');
  * `min-h-11` (5.5 spacing units): a pill at the 44 px default height (22 px), and 44 px when stacked at 200 percent,
  * where the corner gap is about 2 px against 8 px at the sides. It is the same corner as Button `md`, and a rem value
  * on the radius scale cannot be both a pill at 1x and a gentle corner when stacked. `content` takes `ms-auto`, so a
- * wrapped icon switch lands at the END of its line. It is the icon-only view switch's width and the Design System card also draws it; the route form also accepts
+ * wrapped icon switch lands at the END of its line. It is the icon-only view switch's width and the Design System
+ * card also draws it; the route form also accepts
  * `content`, where `ms-auto` has no effect in a block `nav`.
  */
 const TRACK: Readonly<Record<SegmentWidth, string>> = {

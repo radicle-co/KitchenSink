@@ -149,8 +149,6 @@ export interface LaneRunDeps {
     stageOneOffs?(): StagedOneOffs;
     /** Persist one lane's text-size record (`<lane.stateDir>/textSize.json`). Called after every phase. */
     recordTextSize(lane: LaneSpec, record: TextSizeLaneRecord): void;
-    /** The longest one device call may take while the size is read or reset. Defaults to {@link FINISH_CALL_TIMEOUT_MS}. */
-    readonly textSizeCallTimeoutMs?: number;
     readonly staggerMs: number;
     /** How long a stopped lane has to exit before it is killed. Defaults to {@link STOP_GRACE_MS}. */
     readonly stopGraceMs?: number;
@@ -160,7 +158,7 @@ export interface LaneRunDeps {
 }
 
 /** The longest the end-of-run size reads and the reset may take per call, so a hung session cannot hold the lock. */
-export const FINISH_CALL_TIMEOUT_MS = 30_000;
+const FINISH_CALL_TIMEOUT_MS = 30_000;
 
 /** The exit code of a run the operator stopped. */
 const ABORTED = 130;
@@ -455,7 +453,7 @@ async function runPlanned(
         },
         clockMs: (lane) => adapterFor(lane).shots.nowMs(),
         shotsBetween: (lane, from, to) => adapterFor(lane).shots.between(from, to),
-        callTimeoutMs: deps.textSizeCallTimeoutMs ?? FINISH_CALL_TIMEOUT_MS,
+        callTimeoutMs: FINISH_CALL_TIMEOUT_MS,
     });
 
     const runLanes = async (): Promise<number> => {

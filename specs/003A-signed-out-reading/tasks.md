@@ -25,8 +25,9 @@ goes through `@commise/i18n` (`publicRecipe.*` keys).
 
 - `{Unit}`: the Build Order unit, which is the PR the task ships in. A test and the code it proves ship in one PR.
 - `[P]`: a different file with no open dependency.
-- Write first: a test task listed in a later phase under an earlier unit's tag (T053, T059, T071, T072, T073) is written
-  and seen to fail before that unit's implementation task, like the test tasks in the unit's own section.
+- Write first: every test task is written and seen to fail before its unit's implementation task, wherever it is listed.
+  Some test tasks are listed in a later phase under an earlier unit's tag. Examples are T053, T055, T057, T059, T060,
+  T071, T072 and T073.
 - `[USn]`: the spec user story. Setup and foundational tasks carry none.
 - Path prefixes: `RS` = `packages/services/recipe-service`, `FS` = `packages/services/food-service`, `RC` =
   `packages/shared/recipe-core`, `WEB` = `packages/apps/commise/web`, `MOB` = `packages/apps/commise/mobile`, `FR` =
@@ -88,7 +89,7 @@ and needs every other unit.
 - [ ] T007 {U12} [P] Unit test: `resolveLocale` returns `en-US` for every device list, in `MOB/tests/i18n/resolveLocale.test.ts`.
 - [ ] T008 {U12} Implement `RC/src/locales/shippedLocales.ts` and its subpath export in `RC/package.json`. Declare recipe-core in `packages/apps/commise/i18n/package.json`. Re-export from `packages/apps/commise/i18n/src/locales.ts`. Change `matcher.ts`.
 - [ ] T009 {U12} Change `WEB/src/lib/i18n.ts` and `WEB/src/middleware.ts` for T006.
-- [ ] T010a {U12} [P] New guard first, in `RG/noBareEnLocalePath.test.ts`: no source or test file under `WEB/` holds a `/en/` path literal. One fixture with `/en/recipes` must be flagged, and the test asserts the scanned file count is not zero. It covers the files below that have no test of their own.
+- [ ] T010a {U12} [P] New guard first, in `RG/noBareEnLocalePath.test.ts`: no non-test source file under `WEB/` (and `packages/tools/designArtifact/src/shims/`) holds a `/en/` path literal. Test files are out of scope, because T006, T049 and T072 use `/en/` as the unshipped-locale input. One fixture with `/en/recipes` must be flagged, and the test asserts the scanned file count is not zero. It covers the files below that have no test of their own.
 - [ ] T010 {U12} Move every hard-coded `/en/` to `en-US`, in these files:
     - `WEB/src/app/global-not-found.tsx` and `global-error.tsx`
     - `WEB/src/components/app/RouteNotFoundState.tsx`
@@ -170,7 +171,7 @@ and needs every other unit.
     - No file under `RS/src/publicRead/**` imports from `RS/src/internalLookups/**`. One fixture that does must be flagged.
 - [ ] T033 {U4} [P] Change `RS/src/__tests__/app.module.test.ts`: the exact `AuthMiddleware` exclusion set gains the public GET, and its doc comment says why.
 - [ ] T034 {U2} [P] New guard in `RG/internalRouteGuards.test.ts`.
-    - Every `api/v1/internal/*` controller in recipe and food carries one of the accepted guards: `ServiceErasureGuard` (recipe), `FoodServiceErasureGuard` (food), `PublicReaderGuard` (food, this unit) or `CallerSecretGuard` (recipe, U13). Both existing `ServiceErasureController`s must pass.
+    - Every `api/v1/internal/*` controller in recipe and food carries one of the accepted guards: `ServiceErasureGuard` (recipe), `FoodServiceErasureGuard` (food), `PublicReaderGuard` (food, this unit) or `CallerSecretGuard` (recipe, U13). Both existing `ServiceErasureController`s must pass. The list is an allowlist of class names, so U2's test does not need `CallerSecretGuard` to exist yet.
     - Each secret route accepts only its named caller.
     - One fixture with an internal controller and no guard must be flagged.
     - The test asserts the scanned controllers by name. An empty scan fails. In U2 the list holds food's controllers, and T047a adds recipe's three in U13.
@@ -243,7 +244,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 
 ### U6: Web public page, redirects, association files, middleware
 
-- [ ] T048a {U6} [US1] First test, a build (plan.md, Structure Decision): `next build` of the web app passes with `(public)/[locale]/recipe/` beside `[locale]/`. If Next rejects the two `[locale]` folders side by side, move the existing tree under `(app)/` unchanged, and the build then passes. `requireSignedIn.ts` does not change.
+- [ ] T048a {U6} [US1] First test, a build (plan.md, Structure Decision): `next build` of the web app passes with `(public)/[locale]/recipe/` beside `[locale]/`. If Next rejects the two `[locale]` folders side by side, move the existing tree under `(app)/` unchanged, and the build then passes. Make that move its own commit, with no U6 logic in it. `requireSignedIn.ts` does not change.
 - [ ] T048 {U6} [P] [US1] Component tests: every FR-023 state from fixtures, including `full`, for `FR/PublicRecipeBody.tsx` and `FR/PublicNotAvailable.tsx`, from the committed SPECIFY.
     - Unit test for the Adapter `FR/publicDetailModel.ts`, in `FR/__tests__/publicDetailModel.test.ts`: a full answer maps every field by value, and a `former` author maps to the former-member byline.
 - [ ] T049 {U6} [US1] Unit tests in `WEB/tests/middleware.test.ts` and the existing `WEB/tests/nextConfig.test.ts`.
@@ -341,11 +342,12 @@ without credentials.
 **Independent test**: component tests of the sheet. The return flows run in U14.
 
 - [ ] T061 {U9} [P] [US4] Unit test: `FR/publicReturnAction.ts` parses `save`, `saveCopy` and `rate`, and a forged `then` does nothing, in `FR/__tests__/publicReturnAction.test.ts`.
+    - One row in the existing `WEB/src/lib/__tests__/signInReturn.test.ts` pins that `safeReturnPath` keeps `/{locale}/recipes/{publicId}?then=save`. It is a pin and passes from the start, because `signInReturn.ts` does not change.
 - [ ] T062 {U9} [P] [US4] Component tests: the sheet's contents, its focus order and closing. The returned action is offered once, in `FR/__tests__/PublicSignUpSheet.test.tsx` and `FR/__tests__/PublicSignUpSheet.native.test.tsx`.
 - [ ] T062a {U9} [P] [US4] Integration test in `packages/apps/commise/features/recipes/tests/__integration__/publicReturnAction.integration.test.tsx`: after sign-in, the `then` value reaches the recipe screen and the action is offered once, on web and native, with the recipe client mocked.
 - [ ] T063 {U9} [US4] Implement `FR/publicReturnAction.ts`, `FR/PublicSignUpSheet.tsx` and `FR/PublicSignUpSheet.native.tsx`, from the committed SPECIFY.
     - Mount the sheet in the web public page (T052) and `PublicRecipeScreen` (T058), the two orchestration components.
-    - The sign-up return goes to `/{locale}/recipes/{publicId}?then=…`. `WEB/src/lib/signInReturn.ts` already accepts it (research.md), so it does not change, and T061 adds a row to the existing `WEB/src/lib/__tests__/signInReturn.test.ts` that pins it.
+    - The sign-up return goes to `/{locale}/recipes/{publicId}?then=…`. `WEB/src/lib/signInReturn.ts` already accepts it (research.md), so it does not change, and T061 pins it in the existing `WEB/src/lib/__tests__/signInReturn.test.ts`.
     - Native: the `RootNavigator` pending-link hand-off (T058) carries `then` to the in-app detail, which offers the action once.
 
 ---
@@ -491,4 +493,9 @@ pre-integration.
 - Source Code: the plan names no files for the internal lookups. These tasks place them in `RS/src/internalLookups/`
   (T044, T047), outside the credential-free `publicRead/**`, and add the `features-recipes` `./public` export (T047).
   The plan owes both.
+- These tasks make four decisions that plan.md and the contract do not state yet. The plan and the contract owe them:
+    - duplicate share marks keep the first, with a `308` (T049, owed by `contracts/publicAddressAndAppLinks.md`)
+    - the closed guard allowlist (T034, owed by plan.md's guard row)
+    - the new guard T010a (owed by plan.md's guard table)
+    - recipe-service reads its configuration in `config.types.ts` and `loadConfig.ts`, not `env.schema.ts` (plan.md, Source Code)
 - Migration numbers: U4, U15 and 003B all take the next free recipe-service number. The second PR to merge renumbers.

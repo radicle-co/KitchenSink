@@ -6,15 +6,8 @@
  * is guarded by `tests/generatedOutput.integration.test.ts`, which runs in the ordinary `npm test` sweep.
  */
 export { buildEntries } from './catalog.js';
-export { ComponentKindTagError, componentKindOf, isComponentKindTagError, patternsFrom } from './classify.js';
-export {
-    COMPONENTS_OUT_DIR,
-    COMPONENT_GROUPS,
-    DESIGN_OUT_DIR,
-    DESIGN_SCHEMA_VERSION,
-    REPO_ROOT,
-    SCHEMA_VERSION,
-} from './config.js';
+export { componentKindOf, patternsFrom } from './classify.js';
+export { COMPONENTS_OUT_DIR, COMPONENT_GROUPS, DESIGN_OUT_DIR, REPO_ROOT, SCHEMA_VERSION } from './config.js';
 export type { ComponentGroup, GroupLayer, Platform } from './config.js';
 export { discoverComponentFiles, isDocumentedComponentFile, isDocumentedDirectory } from './discovery.js';
 export { parseDocblock, readDeclarationDocs, readLeadingDocblock, readModuleDocblock } from './docblock.js';
@@ -29,7 +22,7 @@ export {
     resolveTrimmedPath,
 } from './extract.js';
 export type { ComponentExport } from './extract.js';
-export { collectFindings, leafKey } from './findings.js';
+export { collectFindings } from './findings.js';
 export { buildArtifacts, readCommittedArtifacts, readGroup, writeArtifacts } from './generate.js';
 export type { Coverage, GroupCatalogue } from './generate.js';
 export type {

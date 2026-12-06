@@ -1036,9 +1036,8 @@ This rule applies to all testing layers: unit tests (Testing Library), E2E tests
   library feature is declared the same way, naming the feature that satisfies it. Put it LAST in the block —
   the JSDoc grammar gives every line after a tag opener to that tag, so a `@pattern` written mid-block
   swallows the prose below it. ⛔ The tag NEVER restates the orchestration/render layer:
-  `@pattern Presentational Component` is a second copy of what `@componentKind` already says, it is
-  the near-duplicate this section forbids, and the gate rejects it. The `@componentKind` tag is the layer statement; a
-  docblock line or `@pattern` that restates it is that near-duplicate. Scope and enforcement: §11.2.
+  `@pattern Presentational Component` restates what `@componentKind` already says, it is the
+  near-duplicate this section forbids, and the gate rejects it. Scope and enforcement: §11.2.
 - Inline comments explain _why_, never _what_.
 
 ### Function Comments
@@ -1426,8 +1425,8 @@ main are counted by the census, which only falls: one key per leaf, held equal t
 findings, so the number is read from `docs/generated/components/` and quoted nowhere else. Module-local components are
 checked from NOPROPS T4. This supersedes the ruling of 2026-09-03 that the silent components are a census and not a
 backlog, whose premise was that no rule could say which one should have spoken. The failure message names the exact tag
-to add. The generator reads the tag and never infers a kind from prose or from code shape. Until the NOPROPS guard lands,
-review checks the tag against the code (§11.1). ⛔ Do not teach the register to read a layer out of `@pattern` text:
+to add. The generator reads the tag and never infers a kind from prose or from code shape.
+Until the NOPROPS guard lands, review checks the tag against the code (§11.1). ⛔ Do not teach the register to read a layer out of `@pattern` text:
 `Humble Object — the pure render half of the orchestration/render split` sits on a render leaf and contains the word
 "orchestration". The ONE part of the undeclared set that is enforced at 100% with no ceiling is a leaf whose `@pattern`
 tag names a layer while it declares no kind.

@@ -3,7 +3,7 @@
 /**
  * @module @commise/features-recipes — web version preview modal (W6 Task 3 / FR-007b).
  *
- * Render (pure props → JSX) render of the wireframe's "Version Preview Modal": a past version's
+ * Render (pure props → JSX) version of the wireframe's "Version Preview Modal": a past version's
  * full content plus a "changed from current" summary. Built on the house **Radix `Dialog`**, MIRRORING
  * `PullUpdatesDialog.tsx` (W5 Task 10, C2 / FR-011) structurally and behaviourally — Radix owns the focus
  * trap, Escape-to-dismiss, and background inert; `open` is driven entirely by the caller and `onOpenChange`

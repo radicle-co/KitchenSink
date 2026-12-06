@@ -30,7 +30,7 @@
  * Back is named for where it goes ("Back to Discover"), read from the navigator's stack read-only: the tab stacks
  * and their routes are the navigator's, and this screen only looks at the route below it.
  *
- * @pattern Facade — one route over the shared detail view and its controller, under a Suspense selector
+ * @pattern Suspense selector — the loading, error and settled outcomes of the recipe read
  */
 import {
     type LineAddress,

@@ -1755,7 +1755,8 @@
             "layer": "app",
             "dir": "packages/apps/commise/mobile/src/components/home",
             "patterns": [
-                "Proxy — React.lazy code-splits the widget module, and a Suspense selector owns the loading and failure outcomes"
+                "Proxy — React.lazy code-splits the widget module",
+                "Suspense selector — the boundary owns the loading and failure outcomes"
             ],
             "platforms": [
                 "web"
@@ -1777,7 +1778,11 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Proxy — React.lazy code-splits the widget module, and a Suspense selector owns the loading and failure outcomes"
+                            "text": "Proxy — React.lazy code-splits the widget module"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Suspense selector — the boundary owns the loading and failure outcomes"
                         }
                     ],
                     "description": "",
@@ -3719,7 +3724,7 @@
             "layer": "app",
             "dir": "packages/apps/commise/mobile/src/screens",
             "patterns": [
-                "Facade — one route over the shared detail view and its controller, under a Suspense selector"
+                "Suspense selector — the loading, error and settled outcomes of the recipe read"
             ],
             "platforms": [
                 "web"
@@ -3737,7 +3742,7 @@
                     "moduleTags": [
                         {
                             "name": "pattern",
-                            "text": "Facade — one route over the shared detail view and its controller, under a Suspense selector"
+                            "text": "Suspense selector — the loading, error and settled outcomes of the recipe read"
                         }
                     ],
                     "description": "The recipe-detail screen: the read boundary around the settled detail.",

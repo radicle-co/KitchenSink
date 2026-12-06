@@ -1,6 +1,6 @@
 /**
  * @module @commise/features-recipes/form — `RecipeSourceField` (web): the Source row in Photos & publish (ADR-0089), the web
- * page a recipe was copied from. A render render of the row's state (`sourceRowOf`): the editor's session owns the text, the
+ * page a recipe was copied from. A render view of the row's state (`sourceRowOf`): the editor's session owns the text, the
  * paste's caption and the focus request, and this leaf holds none.
  *
  * A single-line URL field under its label, with the hint or status under it (the hint when empty, "Copied from a public web

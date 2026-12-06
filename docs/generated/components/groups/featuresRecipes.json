@@ -23614,7 +23614,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/form/RecipeSourceField.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/form",
-                    "moduleDoc": "@commise/features-recipes/form — `RecipeSourceField` (web): the Source row in Photos & publish (ADR-0089), the web\npage a recipe was copied from. A render render of the row's state (`sourceRowOf`): the editor's session owns the text, the\npaste's caption and the focus request, and this leaf holds none.\n\nA single-line URL field under its label, with the hint or status under it (the hint when empty, \"Copied from a public web\npage · {site}\" when filled) and a \"Remove source\" text button once there is text. A locked source\n(ADR-0023 section 1b): the site is then a link that opens in a new tab, with the address and the reason, and no field.\nThe status, the paste's caption and the error are all named by the field's `aria-describedby`.\n\nThe native leaf is `./RecipeSourceField.native.tsx`.",
+                    "moduleDoc": "@commise/features-recipes/form — `RecipeSourceField` (web): the Source row in Photos & publish (ADR-0089), the web\npage a recipe was copied from. A render view of the row's state (`sourceRowOf`): the editor's session owns the text, the\npaste's caption and the focus request, and this leaf holds none.\n\nA single-line URL field under its label, with the hint or status under it (the hint when empty, \"Copied from a public web\npage · {site}\" when filled) and a \"Remove source\" text button once there is text. A locked source\n(ADR-0023 section 1b): the site is then a link that opens in a new tab, with the address and the reason, and no field.\nThe status, the paste's caption and the error are all named by the field's `aria-describedby`.\n\nThe native leaf is `./RecipeSourceField.native.tsx`.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -35141,7 +35141,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -35168,7 +35168,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "RecipeRatingDisplay",
@@ -35198,7 +35198,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -35225,7 +35225,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -36816,7 +36816,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/versions/VersionPreviewModal.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/versions",
-                    "moduleDoc": "@commise/features-recipes — web version preview modal (W6 Task 3 / FR-007b).\n\nRender (pure props → JSX) render of the wireframe's \"Version Preview Modal\": a past version's\nfull content plus a \"changed from current\" summary. Built on the house **Radix `Dialog`**, MIRRORING\n`PullUpdatesDialog.tsx` (W5 Task 10, C2 / FR-011) structurally and behaviourally — Radix owns the focus\ntrap, Escape-to-dismiss, and background inert; `open` is driven entirely by the caller and `onOpenChange`\nmaps every Radix close path onto the same `onCancel` the explicit \"Keep current version\" control uses, so\nthere is exactly ONE exit path, not two.\n\nFocus-return is handled explicitly, NOT left to Radix's default, for the SAME reason `PullUpdatesDialog`\ndoes it: this dialog is opened by a sibling control (the version list's \"Preview\" row action, W6 Task 5),\nnot an owned `Dialog.Trigger`, so Radix's built-in `onCloseAutoFocus` (which only restores an OWNED\ntrigger — see `DialogContentModal` in `@radix-ui/react-dialog`) would silently focus nothing.\n`triggerRef` captures `document.activeElement` at the render where `open` flips true — BEFORE\n`Dialog.Content` (and its autofocus-on-mount) ever commits — and `onCloseAutoFocus` restores it,\n`preventDefault()`ing Radix's own no-op default.\n\nThe order, top to bottom: the title; the load state or load error, then the restore error (an error about the cook's\nlast press comes first); the \"Changed from current\" line, pinned; the recipe body, the ONLY part that scrolls; the\ntwo actions, pinned under it through the design-system `DialogActions`, which stacks them full width on a narrow\ndialog. The native leaf has the same order.\n\nPast half the dialog (large text on a short phone) the pinned top and the actions would leave the body a sliver, so the\nactions become the last item of the scroller (`usePinnedFooter`); the title, errors and summary stay pinned.\n\nA discriminated three-way state (mutually exclusive, matching {@link VersionPreviewModalProps}'s JSDoc):\n(1) a `role=\"status\"` progress affordance while `isLoading`; (2) a `role=\"alert\"` for a failed lookup —\neither an explicit `error` or, per B21, nothing pending and still no `version` — deliberately NOT a dead\nend: \"Keep current version\" still closes the modal, so the composing container (W6 Task 5) can retry;\n(3) the loaded `version` — the snapshot's title,\ndescription, servings, prep/cook/total time, and ingredient lines (calorie chip only when the line carries\na `userCalories` override — never fabricated), plus the \"Changed from current\" summary when\n`diffFromCurrent` was supplied, and the count-templated Restore action.\n\nA snackbar shown while it is open is drawn inside it (`WindowScope`), 16 above the pinned actions: the actions' box\ncarries the dialog's bottom padding, so its height is the whole foot.",
+                    "moduleDoc": "@commise/features-recipes — web version preview modal (W6 Task 3 / FR-007b).\n\nRender (pure props → JSX) version of the wireframe's \"Version Preview Modal\": a past version's\nfull content plus a \"changed from current\" summary. Built on the house **Radix `Dialog`**, MIRRORING\n`PullUpdatesDialog.tsx` (W5 Task 10, C2 / FR-011) structurally and behaviourally — Radix owns the focus\ntrap, Escape-to-dismiss, and background inert; `open` is driven entirely by the caller and `onOpenChange`\nmaps every Radix close path onto the same `onCancel` the explicit \"Keep current version\" control uses, so\nthere is exactly ONE exit path, not two.\n\nFocus-return is handled explicitly, NOT left to Radix's default, for the SAME reason `PullUpdatesDialog`\ndoes it: this dialog is opened by a sibling control (the version list's \"Preview\" row action, W6 Task 5),\nnot an owned `Dialog.Trigger`, so Radix's built-in `onCloseAutoFocus` (which only restores an OWNED\ntrigger — see `DialogContentModal` in `@radix-ui/react-dialog`) would silently focus nothing.\n`triggerRef` captures `document.activeElement` at the render where `open` flips true — BEFORE\n`Dialog.Content` (and its autofocus-on-mount) ever commits — and `onCloseAutoFocus` restores it,\n`preventDefault()`ing Radix's own no-op default.\n\nThe order, top to bottom: the title; the load state or load error, then the restore error (an error about the cook's\nlast press comes first); the \"Changed from current\" line, pinned; the recipe body, the ONLY part that scrolls; the\ntwo actions, pinned under it through the design-system `DialogActions`, which stacks them full width on a narrow\ndialog. The native leaf has the same order.\n\nPast half the dialog (large text on a short phone) the pinned top and the actions would leave the body a sliver, so the\nactions become the last item of the scroller (`usePinnedFooter`); the title, errors and summary stay pinned.\n\nA discriminated three-way state (mutually exclusive, matching {@link VersionPreviewModalProps}'s JSDoc):\n(1) a `role=\"status\"` progress affordance while `isLoading`; (2) a `role=\"alert\"` for a failed lookup —\neither an explicit `error` or, per B21, nothing pending and still no `version` — deliberately NOT a dead\nend: \"Keep current version\" still closes the modal, so the composing container (W6 Task 5) can retry;\n(3) the loaded `version` — the snapshot's title,\ndescription, servings, prep/cook/total time, and ingredient lines (calorie chip only when the line carries\na `userCalories` override — never fabricated), plus the \"Changed from current\" summary when\n`diffFromCurrent` was supplied, and the count-templated Restore action.\n\nA snackbar shown while it is open is drawn inside it (`WindowScope`), 16 above the pinned actions: the actions' box\ncarries the dialog's bottom padding, so its height is the whole foot.",
                     "moduleTags": [
                         {
                             "name": "module",

@@ -248,6 +248,23 @@ describe('extractImplementations', () => {
         expect(() => extractFixtures(['BadKind.tsx'])).toThrow(/BadKind\.tsx.*presentational/su);
     });
 
+    it('refuses two kind tags in one block, naming the file', () => {
+        expect(() => extractFixtures(['TwoKindTags.tsx'])).toThrow(/TwoKindTags\.tsx.*one tag/su);
+    });
+
+    it('refuses prose after the kind value, naming the file', () => {
+        expect(() => extractFixtures(['KindWithProse.tsx'])).toThrow(/KindWithProse\.tsx.*nothing after/su);
+    });
+
+    it('keeps each component its own kind when one file declares two', () => {
+        const leaves = extractFixtures(['TwoKindsOneFile.tsx']);
+
+        expect(leaves.map((leaf) => [leaf.name, leaf.kind])).toEqual([
+            ['DecidesRow', 'orchestration'],
+            ['DrawsRow', 'render'],
+        ]);
+    });
+
     it('refuses a kind tag in the module docblock', () => {
         expect(() => extractFixtures(['ModuleKind.tsx'])).toThrow(/ModuleKind\.tsx.*module docblock/su);
     });

@@ -80,7 +80,7 @@
  * ⛔ WHAT A WORTHLESS VERSION OF THIS GATE WOULD STILL PASS ON — and therefore what the fakes and the
  * working-tree assertions below are aimed at. A "the tag count did not decrease" guard is green while every
  * tag says `Presentational Component`; while a new `useRef` lands in a component nobody triaged; while an
- * author deletes "orchestration" from a docblock to shed the obligation; while one `CheckIcon`'s record
+ * author changes `@componentKind orchestration` to `render` to shed the obligation; while one `CheckIcon`'s record
  * covers another's; and while the catalogue failed to load and every assertion is vacuous. Each of those
  * five is asserted against explicitly, and each was run as a real mutation before this landed.
  *
@@ -345,6 +345,9 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
  */
 const LAYER_UNSTATED_CENSUS = 177;
 
+// TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
+// children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
+// their bodies, none performs an orchestration act, so each is now `@componentKind render`.
 /**
  * Every component obliged under {@link owesPatternEntry}'s clause 4.
  *
@@ -355,8 +358,8 @@ const LAYER_UNSTATED_CENSUS = 177;
  * ⚠️ It is asserted one-way (`recorded ⊆ still-declaring`) on purpose. Growth needs no edit here — a new
  * orchestration component is already caught by the pattern gate — so the only thing this file has to be
  * kept in step with is a DELIBERATE removal, which is a decision and should cost a line in a diff. A
- * genuine deletion or reclassification means deleting the id in the same commit and saying why in the
- * message.
+ * genuine deletion or reclassification means deleting the id in the same commit and recording a
+ * `TEST-CHANGE (KINDS)` note beside this list that names the id and says why, as the three notes below do.
  */
 const DECLARED_ORCHESTRATION: readonly string[] = [
     'designSystem/backIntercept/BackInterceptProvider',
@@ -368,6 +371,7 @@ const DECLARED_ORCHESTRATION: readonly string[] = [
     'featuresRecipes/collections/CollectionPickerBody',
     'featuresRecipes/collections/CollectionPickerToggleRow',
     'featuresRecipes/form/RecipeIngredientsFields',
+    'featuresRecipes/rating/RecipeRatingDisplay',
     'featuresRecipes/versions/RecipeVersionsView',
     'web/components/app/AppShell',
     'web/components/app/RouteErrorBoundary',
@@ -451,7 +455,7 @@ describe('the scope predicate — which components owe a named pattern', () => {
         expect(owesPatternEntry(makeComponent({ ...paired, leafKinds: ['render', null] }))).toBe(false);
     });
 
-    it('exempts a pure presentational leaf, whose only pattern is the layer its docblock already states', () => {
+    it('exempts a pure render leaf, whose only pattern is the layer its tag already states', () => {
         expect(owesPatternEntry(makeComponent({ leafKinds: ['render'] }))).toBe(false);
     });
 
@@ -666,7 +670,10 @@ describe('the committed catalogue', () => {
             mkdirSync(join(root, 'docs/generated/components/groups'), { recursive: true });
             writeFileSync(
                 join(root, 'docs/generated/components/index.json'),
-                JSON.stringify({ groups: [{ catalogue: 'docs/generated/components/groups/g.json' }] }),
+                JSON.stringify({
+                    schemaVersion: 2,
+                    groups: [{ catalogue: 'docs/generated/components/groups/g.json' }],
+                }),
             );
             writeFileSync(
                 join(root, 'docs/generated/components/groups/g.json'),
@@ -703,6 +710,19 @@ describe('the committed catalogue', () => {
             ['an undefined-looking string', { kind: 'undefined' }],
         ])('%s', (_label, leaf) => {
             expect(() => readComponentCatalogue(catalogueWith(leaf))).toThrow(/kind/u);
+        });
+
+        it('refuses a catalogue whose schema version is not the one this gate reads', () => {
+            const root = catalogueWith({ kind: null });
+            writeFileSync(
+                join(root, 'docs/generated/components/index.json'),
+                JSON.stringify({
+                    schemaVersion: 1,
+                    groups: [{ catalogue: 'docs/generated/components/groups/g.json' }],
+                }),
+            );
+
+            expect(() => readComponentCatalogue(root)).toThrow(/schema 1/u);
         });
 
         it.each([
@@ -1016,10 +1036,10 @@ describe('the layer census — a count, argued as a count rather than reported a
         ).toEqual(['a/Hidden0.tsx#Hidden', 'a/Render0.tsx#Render', 'a/Mixed1.tsx#Mixed']);
     });
 
-    // ⛔ THE PART OF THE CENSUS THAT IS A DEFECT, AND THE ONLY PART A GUARD CAN NAME. `classify.ts` derives
-    // `kind` from the module docblock's PROSE and deliberately never from code shape, so no predicate can
-    // pick out which silent component ought to have spoken — except this one, where the component ALREADY
-    // said which layer it is, in a tag the classifier does not read. That component is outside clause 4 of
+    // ⛔ THE PART OF THE CENSUS THAT IS A DEFECT, AND THE ONLY PART A GUARD CAN NAME. `classify.ts` reads `kind`
+    // only from the `@componentKind` tag and never from prose or code shape, so no predicate can pick out which
+    // silent component ought to have spoken — except this one, where the component ALREADY said which layer it
+    // is, in a `@pattern` tag the classifier does not read. That component is outside clause 4 of
     // `owesPatternEntry` and outside `DECLARED_ORCHESTRATION` while its own documentation calls itself an
     // orchestration container. Enforced at 100%, with no ceiling: it is a contradiction, not a backlog.
     it('leaves no component whose layer is stated only where the classifier cannot read it', () => {

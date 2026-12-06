@@ -38,6 +38,9 @@ import { repoRoot } from './serviceSources.js';
 /** The catalogue's own index — the ONE place group catalogues are enumerated, so this gate enumerates none. */
 export const CATALOGUE_INDEX = 'docs/generated/components/index.json';
 
+/** The catalogue contract version this gate reads; docgen's `SCHEMA_VERSION` is the other end of it. */
+const CATALOGUE_SCHEMA_VERSION = 2;
+
 /**
  * The two kinds a component may declare. A deliberate copy of docgen's `ComponentKind`: this guard reads the
  * catalogue as data and does not depend on docgen-components, and `leafKindOf` throws on any other value.
@@ -64,7 +67,7 @@ export interface RegisteredComponent {
     readonly layer: string;
     /** The component's name, which with a leaf's source path makes that leaf's key. */
     readonly name: string;
-    /** The kind each leaf declares with `@componentKind`, or `null` for a leaf that declares none; paired with `sourcePaths`. */
+    /** The kind each leaf declares with `@componentKind`, or `null` for none; paired with `sourcePaths`. */
     readonly leafKinds: readonly (LeafKind | null)[];
     /** The `@pattern` texts each leaf's own docblocks name; paired with `sourcePaths`. */
     readonly leafPatterns: readonly (readonly string[])[];
@@ -97,6 +100,7 @@ interface CatalogueEntry {
 
 /** The shape of the catalogue index this module reads. */
 interface CatalogueIndex {
+    readonly schemaVersion?: unknown;
     readonly groups: readonly { readonly catalogue: string }[];
 }
 
@@ -155,6 +159,13 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
         throw new CatalogueUnreadableError(
             `cannot read the component catalogue index at ${CATALOGUE_INDEX} (${String(cause)}). Regenerate ` +
                 'it with `npm run docs:generate --workspace=packages/tools/docgen-components`.',
+        );
+    }
+
+    if (index.schemaVersion !== CATALOGUE_SCHEMA_VERSION) {
+        throw new CatalogueUnreadableError(
+            `${CATALOGUE_INDEX} is schema ${String(index.schemaVersion)}, and this gate reads schema ` +
+                `${String(CATALOGUE_SCHEMA_VERSION)}. Regenerate it with \`npm run docs:generate\`.`,
         );
     }
 
@@ -239,9 +250,10 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
  *
  * ⛔ CLAUSE 4 READS A DECLARED TAG, NOT PROSE. A leaf's kind is what its own `@componentKind` states (rev 3 D11),
  * so deleting a layer word from a docblock no longer sheds the obligation; deleting the tag leaves the leaf
- * undeclared, which {@link layerUnstated} counts and the census holds exact. Clauses 2 and 3 are not "simplified" into kind-based ones: they miss
- * every composition point in the tree (`RecipeDetailView`, the nutrition boundaries, the sign-out commands, the
- * route error boundary), which is where a pattern name is worth the most.
+ * undeclared, which {@link layerUnstated} counts and the census holds exact. Clauses 2 and 3 are not
+ * "simplified" into kind-based ones: they miss every composition point in the tree (`RecipeDetailView`, the
+ * nutrition boundaries, the sign-out commands, the route error boundary), which is where a pattern name is worth
+ * the most.
  *
  * A pure render leaf owes nothing, and that is deliberate rather than
  * lenient: its only pattern is the layer, its docblock already states the layer, and

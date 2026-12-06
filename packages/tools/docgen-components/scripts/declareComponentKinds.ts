@@ -34,9 +34,9 @@ export const HAND_RESOLVED: Readonly<Record<string, ComponentKind>> = {
     'packages/apps/commise/features/recipes/src/collections/CollectionPickerToggleRow.tsx#CollectionPickerToggleRow':
         'orchestration',
     'packages/apps/commise/features/recipes/src/form/ShortlistPanel.tsx#ShortlistPanel': 'orchestration',
-    // Its docblock says "Controlled + presentational: owns no remote state" and only mentions the orchestrating
-    // container that mounts it, so the old regex's "orchestration wins" misfiled it.
-    'packages/apps/commise/features/recipes/src/rating/RecipeRatingDisplay.tsx#RecipeRatingDisplay': 'render',
+    // Its docblock names both layers, and its body nests `RatingSection`, one of ours that takes children, with
+    // element children, so it is orchestration (staff ruling, review round 2).
+    'packages/apps/commise/features/recipes/src/rating/RecipeRatingDisplay.tsx#RecipeRatingDisplay': 'orchestration',
     'packages/apps/commise/web/src/components/app/RouteErrorBoundary.tsx#RouteErrorBoundary': 'orchestration',
     'packages/apps/commise/web/src/components/recipes/RecipePhotoUploaderContainer.tsx#RecipePhotoUploaderContainer':
         'orchestration',

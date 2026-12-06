@@ -18,7 +18,7 @@
  * The sidebar's collapse comes from `useSidebarPreference`, which holds it above every page.
  *
  * ⚠️ RENDER about data: the profile arrives from `AppShell`, which is where data enters the chrome.
- * @pattern Composite — the shell layout composing sidebar, tab bar and the main landmark, and a Context Provider for the main element and the pinned-bar slot
+ * @pattern Context Provider — supplies the main element and the pinned-bar slot to the pages under the shell
  */
 import type { HomeNavItemId } from '@commise/features-core';
 import { PopupInsetsProvider, useResizeWatchAll } from '@commise/ui/popup-insets';

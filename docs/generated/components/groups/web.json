@@ -2699,7 +2699,7 @@
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home/chrome",
             "patterns": [
-                "Composite — the shell layout composing sidebar, tab bar and the main landmark, and a Context Provider for the main element and the pinned-bar slot"
+                "Context Provider — supplies the main element and the pinned-bar slot to the pages under the shell"
             ],
             "platforms": [
                 "web"
@@ -2721,7 +2721,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Composite — the shell layout composing sidebar, tab bar and the main landmark, and a Context Provider for the main element and the pinned-bar slot"
+                            "text": "Context Provider — supplies the main element and the pinned-bar slot to the pages under the shell"
                         }
                     ],
                     "description": "The web app shell.",
@@ -4091,7 +4091,7 @@
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
             "patterns": [
-                "Facade — one route over the shared detail view and its controller, under a Suspense selector"
+                "Suspense selector — the loading, error and settled outcomes of the recipe read"
             ],
             "platforms": [
                 "web"
@@ -4109,7 +4109,7 @@
                     "moduleTags": [
                         {
                             "name": "pattern",
-                            "text": "Facade — one route over the shared detail view and its controller, under a Suspense selector"
+                            "text": "Suspense selector — the loading, error and settled outcomes of the recipe read"
                         }
                     ],
                     "description": "The live recipe-detail container: the read boundary around the settled view.",

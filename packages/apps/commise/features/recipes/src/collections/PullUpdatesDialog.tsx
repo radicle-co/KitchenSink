@@ -3,7 +3,7 @@
 /**
  * @module @commise/features-recipes — web Pull-Updates preview dialog (W5 Task 10, C2 / FR-011).
  *
- * Render (pure props → JSX) render of the collection-view wireframe's "Pull Updates Preview
+ * Render (pure props → JSX) version of the collection-view wireframe's "Pull Updates Preview
  * Dialog". Built on the house **Radix `Dialog`** (mirrors `PhotoCarousel`'s lightbox usage, B6/CR-003):
  * Radix owns the focus trap, Escape-to-dismiss, and background inert, so this component hand-rolls none of
  * that (no `role="dialog"` div). `open` is driven entirely by the caller — `onOpenChange` maps Radix's own

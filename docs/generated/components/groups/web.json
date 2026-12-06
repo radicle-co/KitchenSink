@@ -12,7 +12,7 @@
         "implementationsWithComponentDoc": 63,
         "documentedProps": 63,
         "implementationsWithKind": 39,
-        "componentsWithPatternTag": 34,
+        "componentsWithPatternTag": 36,
         "crossPlatformComponents": 0
     },
     "components": [
@@ -1915,7 +1915,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -1923,7 +1923,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 }
             ]
         },
@@ -2698,7 +2698,9 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home/chrome",
-            "patterns": [],
+            "patterns": [
+                "Composite — the shell layout composing sidebar, tab bar and the main landmark, and a Context Provider for the main element and the pinned-bar slot"
+            ],
             "platforms": [
                 "web"
             ],
@@ -2716,6 +2718,10 @@
                         {
                             "name": "module",
                             "text": "home/chrome/HomeChrome — the web app shell's layout (`docs/design/uiOverhaul/buildSpec.md` §3.2): the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Composite — the shell layout composing sidebar, tab bar and the main landmark, and a Context Provider for the main element and the pinned-bar slot"
                         }
                     ],
                     "description": "The web app shell.",
@@ -2730,7 +2736,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2811,7 +2817,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3853,7 +3859,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3880,7 +3886,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 }
             ]
         },
@@ -4084,7 +4090,9 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "patterns": [],
+            "patterns": [
+                "Facade — one route over the shared detail view and its controller, under a Suspense selector"
+            ],
             "platforms": [
                 "web"
             ],
@@ -4098,7 +4106,12 @@
                     "sourcePath": "packages/apps/commise/web/src/components/recipes/RecipeDetailContainer.tsx",
                     "dir": "packages/apps/commise/web/src/components/recipes",
                     "moduleDoc": "Container for the recipe-detail route: reads a single recipe under a suspense boundary and renders the\nshared, render `RecipeDetailView` once it settles, plus the recipe-action building blocks below it —\nowner-only delete (T068) and visibility (T074), and a public-recipe clone (T075). The fetch-state\naffordances belong to the boundary, not the building blocks: `Suspense` renders the loading status, the error\nboundary renders a distinct not-found message (no retry) or the generic error with a retry that refetches, and\nboth are localized through the web dictionary (`useMessages`).\n\n`/recipes/[id]` is server-prefetched, so the boundary is `ClientQueryBoundary` with the prefetched detail key: a\nsuccessful prefetch ships the recipe in the server HTML, a failed one ships the loading status and the browser\nreads after hydration (B19). The settled view is keyed on the id, so a `/recipes/A` → `/recipes/B` navigation\n(which the App Router serves from the SAME mounted container) remounts it — every mutation, the delete dialog and\nthe cooking progress start fresh for B, and nothing of A's can leak onto it.\n\nRemote state stays in TanStack Query — this component derives its view from the query, never copying the\nrecipe into local state. The mutations are owned by the recipe-service hooks, which invalidate the relevant caches;\nthe controller wires them and this container hands it the navigation after a clone or a delete.\n\nEvery DECISION the page makes — who the viewer is, the ownership and clone gates, the Private gate, the visibility\nnotice, the ⋯ menu, the rating block and the owner dialogs — is `useRecipeDetailController`\n(`@commise/features-recipes/detail`), the SAME hook the mobile screen runs, so the two platforms cannot diverge on a\ngate (this closes D7). The viewer is the session's `external_id` claim (the recipe service's owner key) and, when the\nclaim is absent, the profile's `user.id` (owner ruling 2026-10-16). This file keeps what is the web's own: the read,\nthe layout, the router and the address that carries a finished editor's refusal.\n\nThe recipe page (build spec §6): the action row's primary — Edit recipe for the owner, Save a copy for another cook\nwho may clone; Back and the ⋯ menu, whose entries come from the shared `detailMenuOf` (Version history, Make\nprivate/public, Clear checks, then Delete); and the rating block in the view's `rating` slot, under the nutrition.\nBelow 840 (where the tab bar replaces the sidebar) Back and ⋯ are discs over the hero photo; from 840 Back is the\neyebrow link above the meta line and ⋯ sits in the action row. Both placements are drawn and one is hidden by a\nVIEWPORT query (`nav:`), the same pairing the view uses for Screen on. The cook's marks, the serving scale and\nScreen on are bound by the view itself; this container reads the marks only to offer Clear checks.",
-                    "moduleTags": [],
+                    "moduleTags": [
+                        {
+                            "name": "pattern",
+                            "text": "Facade — one route over the shared detail view and its controller, under a Suspense selector"
+                        }
+                    ],
                     "description": "The live recipe-detail container: the read boundary around the settled view.",
                     "tags": [
                         {
@@ -4111,7 +4124,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4129,7 +4142,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4743,7 +4756,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4770,7 +4783,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },

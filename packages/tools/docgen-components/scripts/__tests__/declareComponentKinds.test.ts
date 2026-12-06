@@ -31,6 +31,15 @@ describe('proseKindOf', () => {
         expect(proseKindOf({ moduleDoc, description: '' })).toBe(expected);
     });
 
+    // A word that merely CONTAINS a layer term is not that layer ("does not fire on a word that merely contains the
+    // term", moved here from the deleted classifier test).
+    it.each(['it is orchestrated by the route', 'many orchestrations exist', 'a presentationalism of sorts'])(
+        'does not read %j as a layer',
+        (moduleDoc) => {
+            expect(proseKindOf({ moduleDoc, description: '' })).toBeNull();
+        },
+    );
+
     it('reads the component description as well as the module docblock', () => {
         expect(proseKindOf({ moduleDoc: '', description: 'Orchestration: reads the route.' })).toBe('orchestration');
     });
@@ -106,6 +115,15 @@ describe('declareKindsIn', () => {
 
         expect(after).toContain(`import a from 'a';\n/**\n * @componentKind orchestration\n */\nexport function Row()`);
         expect(after).not.toContain('@module m — x.\n *\n * @componentKind');
+    });
+
+    it("puts the tag in the component's own block when the module docblock and that block both lead the first statement", () => {
+        const before = `/**\n * @module m — x.\n */\n/**\n * Draws a row.\n */\nexport function Row() {\n    return <a />;\n}\n`;
+        const after = declareKindsIn(before, [{ name: 'Row', kind: 'render' }]);
+
+        expect(after).toBe(
+            `/**\n * @module m — x.\n */\n/**\n * Draws a row.\n *\n * @componentKind render\n */\nexport function Row() {\n    return <a />;\n}\n`,
+        );
     });
 
     // QR3-6: each tag goes above ITS OWN declaration, and only on the leaves it was asked for.

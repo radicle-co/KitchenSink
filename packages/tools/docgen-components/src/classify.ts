@@ -1,8 +1,7 @@
 /**
  * @module @kitchensink/docgen-components/classify — pure derivations over documentation TAGS.
  *
- * The kind of a component is read from its `@componentKind` tag; the NOPROPS guard verifies that tag against the
- * code, and this module never infers it. Nothing here reads a component's layer out of prose or out of its code
+ * The kind of a component is read from its `@componentKind` tag, and this module never infers it. Nothing here reads a component's layer out of prose or out of its code
  * shape: a guess presented as a fact in generated documentation is worse than an admitted gap.
  */
 import { DocgenError } from './errors.js';
@@ -28,7 +27,7 @@ export function isComponentKindTagError(error: unknown): error is ComponentKindT
 }
 
 /** The tag that declares a component's kind. */
-const KIND_TAG = 'componentKind';
+export const KIND_TAG = 'componentKind';
 
 /** The closed set of values the tag may carry. */
 const KINDS: readonly ComponentKind[] = ['render', 'orchestration'];
@@ -36,7 +35,7 @@ const KINDS: readonly ComponentKind[] = ['render', 'orchestration'];
 /**
  * The kind a component declares, read from the tags of the JSDoc directly above it.
  *
- * ONE reader: docgen's extractor and the NOPROPS detector both call it, so neither parses the tag another way.
+ * ONE reader of the tag, so no caller parses it another way.
  *
  * @param tags - The tags of one component's own docblock, in source order.
  * @returns `render` or `orchestration`, or `null` when the block carries no kind tag.

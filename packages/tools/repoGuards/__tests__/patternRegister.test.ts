@@ -367,12 +367,9 @@ const DECLARED_ORCHESTRATION: readonly string[] = [
     'featuresRecipes/collections/CollectionDetailBody',
     'featuresRecipes/collections/CollectionPickerBody',
     'featuresRecipes/collections/CollectionPickerToggleRow',
-    'featuresRecipes/detail/RecipeHero',
     'featuresRecipes/form/RecipeIngredientsFields',
-    'featuresRecipes/nutrition/RecipeNutritionSlot',
     'featuresRecipes/versions/RecipeVersionsView',
     'web/components/app/AppShell',
-    'web/components/app/RedactedAnalytics',
     'web/components/app/RouteErrorBoundary',
     'web/components/auth/AccountCloseForm',
     'web/components/auth/AccountEraseForm',
@@ -462,10 +459,10 @@ describe('the scope predicate — which components owe a named pattern', () => {
         expect(owesPatternEntry(makeComponent({ leafKinds: [null] }))).toBe(false);
     });
 
-    // ⛔ THE MUTANT THAT PROVES THE HAZARD IS REAL. Clause 4 reads prose, so an author could try to leave the
-    // obligation set by deleting the layer word. Here that works — which is exactly why DECLARED_ORCHESTRATION
+    // ⛔ THE MUTANT THAT PROVES THE HAZARD IS REAL. Clause 4 reads a declared tag, so an author could try to leave
+    // the obligation set by changing the tag. Here that works — which is exactly why DECLARED_ORCHESTRATION
     // exists and is asserted against the working tree below. Losing THAT assertion re-opens this hole.
-    it('DOES lose a clause-4 component when its docblock stops saying orchestration — hence the pin', () => {
+    it('DOES lose a clause-4 component when its tag stops declaring orchestration — hence the pin', () => {
         const declared = makeComponent({ id: 'g/d/Shell', leafKinds: ['orchestration'] });
         const worsened = { ...declared, leafKinds: [null] };
 
@@ -753,8 +750,8 @@ describe('CLAUDE.md rule 2, as amended — every in-scope component names the pa
 
         expect(
             DECLARED_ORCHESTRATION.filter((id) => !declaring.has(id)),
-            'These components no longer say "orchestration" in their docblock, so they have silently left ' +
-                'the obligation set. Either restore the word, or — if the component was genuinely deleted or ' +
+            'These components no longer declare `@componentKind orchestration`, so they have silently left ' +
+                'the obligation set. Either restore the tag, or — if the component was genuinely deleted or ' +
                 'reclassified — remove the id from DECLARED_ORCHESTRATION in the same commit and say why.',
         ).toEqual([]);
     });

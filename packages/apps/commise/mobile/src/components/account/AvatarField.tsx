@@ -14,6 +14,7 @@
  *
  * `expo-image-picker` is imported lazily on first use (it pulls `expo-modules-core`, which only evaluates in
  * the native runtime) — mirroring the recipe uploader.
+ * @pattern Adapter over expo-image-picker — a pick becomes a validated upload and a durable URL
  */
 import { AVATAR_MAX_BYTES, isAllowedAvatarType, type AvatarCopy } from '@commise/features-account/profile';
 import { nativeTokens } from '@commise/ui/native';
@@ -46,7 +47,7 @@ export interface AvatarFieldProps {
 /**
  * The avatar and its change-photo control.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const AvatarField: FC<AvatarFieldProps> = ({ value, initials, onChange, onError, messages }) => {
     const { colors } = useTheme();

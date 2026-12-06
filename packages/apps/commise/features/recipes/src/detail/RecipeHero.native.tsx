@@ -25,7 +25,7 @@ export type { RecipeHeroProps };
 /**
  * The recipe-detail hero (native): the photo carousel, or its deliberate compact no-photo fallback.
  *
- * @componentKind orchestration
+ * @componentKind render
  */
 export const RecipeHero: FC<RecipeHeroProps> = ({ title, photos, overlay }) => {
     if (overlay === undefined) {

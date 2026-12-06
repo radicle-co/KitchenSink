@@ -32,6 +32,8 @@
  * eyebrow link above the meta line and ⋯ sits in the action row. Both placements are drawn and one is hidden by a
  * VIEWPORT query (`nav:`), the same pairing the view uses for Screen on. The cook's marks, the serving scale and
  * Screen on are bound by the view itself; this container reads the marks only to offer Clear checks.
+ *
+ * @pattern Facade — one route over the shared detail view and its controller, under a Suspense selector
  */
 import { useAuth } from '@clerk/nextjs';
 import {
@@ -79,7 +81,7 @@ export interface RecipeDetailContainerProps {
  *
  * @param props - The recipe id to load.
  * @returns The boundary rendering the loading status, a not-found or retrying error, or the settled detail.
- * @componentKind render
+ * @componentKind orchestration
  */
 export const RecipeDetailContainer: FC<RecipeDetailContainerProps> = ({ id }) => {
     const client = useRecipeServiceClient();

@@ -7,7 +7,14 @@
  */
 export { buildEntries } from './catalog.js';
 export { ComponentKindTagError, componentKindOf, isComponentKindTagError, patternsFrom } from './classify.js';
-export { COMPONENTS_OUT_DIR, COMPONENT_GROUPS, DESIGN_OUT_DIR, REPO_ROOT, SCHEMA_VERSION } from './config.js';
+export {
+    COMPONENTS_OUT_DIR,
+    COMPONENT_GROUPS,
+    DESIGN_OUT_DIR,
+    DESIGN_SCHEMA_VERSION,
+    REPO_ROOT,
+    SCHEMA_VERSION,
+} from './config.js';
 export type { ComponentGroup, GroupLayer, Platform } from './config.js';
 export { discoverComponentFiles, isDocumentedComponentFile, isDocumentedDirectory } from './discovery.js';
 export { parseDocblock, readDeclarationDocs, readLeadingDocblock, readModuleDocblock } from './docblock.js';

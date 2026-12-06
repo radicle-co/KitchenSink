@@ -4808,7 +4808,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/collections/PullUpdatesDialog.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/collections",
-                    "moduleDoc": "@commise/features-recipes — web Pull-Updates preview dialog (W5 Task 10, C2 / FR-011).\n\nRender (pure props → JSX) render of the collection-view wireframe's \"Pull Updates Preview\nDialog\". Built on the house **Radix `Dialog`** (mirrors `PhotoCarousel`'s lightbox usage, B6/CR-003):\nRadix owns the focus trap, Escape-to-dismiss, and background inert, so this component hand-rolls none of\nthat (no `role=\"dialog\"` div). `open` is driven entirely by the caller — `onOpenChange` maps Radix's own\nclose paths (Escape, backdrop click) onto the same `onCancel` the explicit Cancel control uses, so there\nis exactly ONE exit path, not two.\n\nFocus-return is handled explicitly, NOT left to Radix's default: `Dialog.Content`'s built-in\n`onCloseAutoFocus` only restores focus to an OWNED `Dialog.Trigger` (`DialogContentModal` unconditionally\n`preventDefault()`s FocusScope's own restore-to-previous-element behavior and focuses\n`context.triggerRef.current` instead — see `@radix-ui/react-dialog`'s `DialogContentModal`). This dialog\nis opened by a sibling control (the collection-actions \"Pull Updates\" button, wired in W5 Task 12), not\nan owned `Dialog.Trigger`, so that default silently focuses nothing. `useReturnFocusOnClose`\n(`@commise/ui/dialog-focus`) owns the repair for every surface in this position: it snapshots\n`document.activeElement` at the render where `open` flips true — BEFORE `Dialog.Content` (and its\nautofocus-on-mount) ever commits — and returns the `onCloseAutoFocus` handler that restores it,\n`preventDefault()`ing Radix's own no-op default so there is one focus-restore path, not a silently-losing\nsecond one. Its module doc carries the rest, including why the edge latch must not be a ref.\n\nA snackbar shown while it is open is drawn inside it (`WindowScope`), 16 above the action row.\n\nThe Cancel and Pull actions sit in the design-system `DialogActions`, which stacks them full width on a phone, Pull on\ntop, so the pair cannot overflow a 320 px dialog.\n\nA discriminated three-way state (mutually exclusive, matching {@link PullUpdatesDialogProps}'s JSDoc):\n(1) a `role=\"status\"` progress affordance while `isLoadingPreview`, or before any `diff` has arrived; (2)\na `role=\"alert\"` for a failed preview/commit — `'drift'` (409, the previewed diff went stale) is\ndeliberately NOT a dead end: the counts are hidden (they're no longer trustworthy) but Cancel/Escape\nstill close the dialog, so the composing container (W5 Task 12) can re-run the preview; (3) the loaded\n`diff` — added/removed/unchanged COUNTS only (this block never resolves recipe titles, it only received\nids), the \"not overwritten\" note, and the count-templated Pull action, disabled while `isCommitting` or\nwhen there is nothing to add.",
+                    "moduleDoc": "@commise/features-recipes — web Pull-Updates preview dialog (W5 Task 10, C2 / FR-011).\n\nRender (pure props → JSX) version of the collection-view wireframe's \"Pull Updates Preview\nDialog\". Built on the house **Radix `Dialog`** (mirrors `PhotoCarousel`'s lightbox usage, B6/CR-003):\nRadix owns the focus trap, Escape-to-dismiss, and background inert, so this component hand-rolls none of\nthat (no `role=\"dialog\"` div). `open` is driven entirely by the caller — `onOpenChange` maps Radix's own\nclose paths (Escape, backdrop click) onto the same `onCancel` the explicit Cancel control uses, so there\nis exactly ONE exit path, not two.\n\nFocus-return is handled explicitly, NOT left to Radix's default: `Dialog.Content`'s built-in\n`onCloseAutoFocus` only restores focus to an OWNED `Dialog.Trigger` (`DialogContentModal` unconditionally\n`preventDefault()`s FocusScope's own restore-to-previous-element behavior and focuses\n`context.triggerRef.current` instead — see `@radix-ui/react-dialog`'s `DialogContentModal`). This dialog\nis opened by a sibling control (the collection-actions \"Pull Updates\" button, wired in W5 Task 12), not\nan owned `Dialog.Trigger`, so that default silently focuses nothing. `useReturnFocusOnClose`\n(`@commise/ui/dialog-focus`) owns the repair for every surface in this position: it snapshots\n`document.activeElement` at the render where `open` flips true — BEFORE `Dialog.Content` (and its\nautofocus-on-mount) ever commits — and returns the `onCloseAutoFocus` handler that restores it,\n`preventDefault()`ing Radix's own no-op default so there is one focus-restore path, not a silently-losing\nsecond one. Its module doc carries the rest, including why the edge latch must not be a ref.\n\nA snackbar shown while it is open is drawn inside it (`WindowScope`), 16 above the action row.\n\nThe Cancel and Pull actions sit in the design-system `DialogActions`, which stacks them full width on a phone, Pull on\ntop, so the pair cannot overflow a 320 px dialog.\n\nA discriminated three-way state (mutually exclusive, matching {@link PullUpdatesDialogProps}'s JSDoc):\n(1) a `role=\"status\"` progress affordance while `isLoadingPreview`, or before any `diff` has arrived; (2)\na `role=\"alert\"` for a failed preview/commit — `'drift'` (409, the previewed diff went stale) is\ndeliberately NOT a dead end: the counts are hidden (they're no longer trustworthy) but Cancel/Escape\nstill close the dialog, so the composing container (W5 Task 12) can re-run the preview; (3) the loaded\n`diff` — added/removed/unchanged COUNTS only (this block never resolves recipe titles, it only received\nids), the \"not overwritten\" note, and the count-templated Pull action, disabled while `isCommitting` or\nwhen there is nothing to add.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -9788,7 +9788,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -9824,7 +9824,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 },
                 {
                     "name": "RecipeHero",
@@ -9846,7 +9846,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -9882,7 +9882,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 }
             ]
         },
@@ -9986,7 +9986,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/detail/RecipeSourceLine.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/detail",
-                    "moduleDoc": "@commise/features-recipes — WEB recipe-source (provenance) line.\n\nPattern: **pure render (render) component** — `props → JSX`, one responsibility (say where this\nrecipe came from), no state, no fetching, no ref, and on this platform no side effect at all: the browser's\nown `<a href>` IS the link adapter, so nothing is injected.\n\nIt renders for EVERY viewer. Provenance is a property of the recipe, not of who is looking — which is the\ndefect this component exists to close: attribution used to reach the screen only through\nthe old clone action, mounted only for a viewer who could clone, so the OWNER of an imported recipe could\nnever see where it came from and `sourceUrl` reached nobody.\n\nSAFETY: `sourceUrl` is untrusted (an import pipeline wrote it, and the wire's `z.string().url()` happily\nadmits `javascript:`/`data:` — see `safeHttpUrl`). Two rules follow, and both are load-bearing:\n 1. A URL becomes a link ONLY if `safeHttpUrl` admits it; a rejected URL is dropped entirely and never\n    shown as raw text either.\n 2. The LINK's visible text is the verified HOST, never `sourceAttribution`. Attribution is untrusted free\n    text: a recipe claiming \"Serious Eats\" while pointing at `evil.example` must not be able to borrow\n    that name as the label of the thing you click. Attribution renders beside the link, as text.",
+                    "moduleDoc": "@commise/features-recipes — WEB recipe-source (provenance) line.\n\nPattern: **pure render component** — `props → JSX`, one responsibility (say where this\nrecipe came from), no state, no fetching, no ref, and on this platform no side effect at all: the browser's\nown `<a href>` IS the link adapter, so nothing is injected.\n\nIt renders for EVERY viewer. Provenance is a property of the recipe, not of who is looking — which is the\ndefect this component exists to close: attribution used to reach the screen only through\nthe old clone action, mounted only for a viewer who could clone, so the OWNER of an imported recipe could\nnever see where it came from and `sourceUrl` reached nobody.\n\nSAFETY: `sourceUrl` is untrusted (an import pipeline wrote it, and the wire's `z.string().url()` happily\nadmits `javascript:`/`data:` — see `safeHttpUrl`). Two rules follow, and both are load-bearing:\n 1. A URL becomes a link ONLY if `safeHttpUrl` admits it; a rejected URL is dropped entirely and never\n    shown as raw text either.\n 2. The LINK's visible text is the verified HOST, never `sourceAttribution`. Attribution is untrusted free\n    text: a recipe claiming \"Serious Eats\" while pointing at `evil.example` must not be able to borrow\n    that name as the label of the thing you click. Attribution renders beside the link, as text.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -34605,7 +34605,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -34632,7 +34632,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 }
             ]
         },
@@ -35198,7 +35198,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -35225,7 +35225,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 }
             ]
         },

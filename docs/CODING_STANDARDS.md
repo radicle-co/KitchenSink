@@ -1380,7 +1380,7 @@ why it extracts only the explicit tag.
 3. any of its platform leaves has a **boolean prop selecting between two rendered subtrees** — §11.1's
    composition failure, whose resolution is a named shape (or whose "this is display derivation" defence is
    argued in the tag);
-4. its docblock states that it is an **orchestration** component — it decides something, and what it decides
+4. it declares `@componentKind orchestration` — it decides something, and what it decides
    with is a design choice a reader would otherwise have to re-derive.
 
 ⛔ **Clause 2 binds a ref-using MODULE too, not only a component (added 2026-09-03).** Every word of its
@@ -1404,12 +1404,13 @@ register is satisfiable by stamping, which would carry no information while repo
 this section exists to prevent, delivered by the gate meant to prevent it. The check still covers the tag of
 every design-system component, owed or not (`stampIsChecked`), and no other component that owes no entry.
 
-⛔ **Clauses 2 and 3 are derived from CODE; clause 4 is the only one read out of prose, and that is a hazard.**
-An obligation resting on the docblock can be escaped by deleting a word from the docblock — the gate goes
-green because the documentation got worse, silently, at the hand of the author who did not want to write the
-tag. Clause 4 is kept because clauses 2 and 3 miss every composition point in the tree, and the escape is closed
-by pinning its members (`DECLARED_ORCHESTRATION`), so a component that stops declaring orchestration fails
-by name. **Do not add a fifth prose-derived clause without pinning it the same way.**
+⛔ **Clauses 2 and 3 are derived from CODE; clause 4 is read from a declared tag, and a tag can be edited.**
+An obligation resting on a tag can be escaped by changing the tag to `render` — the gate goes green because the
+claim got weaker. Clause 4 is kept because clauses 2 and 3 miss every composition point in the tree. Deleting the tag
+leaves the leaf undeclared, which the census counts. Changing it to `render` is caught only for the components pinned
+in `DECLARED_ORCHESTRATION`, so a pinned component that stops declaring orchestration fails by name. Components that
+are not pinned stay unpinned until NOPROPS T4 checks each tag against the code. **Do not add another clause read from
+a tag or from prose without pinning it the same way.**
 
 **What the gate proves and what it cannot.** It proves a claim was made and is not a restatement of the
 layer. It cannot prove the claim is TRUE — a `@pattern Adapter` on a component that stopped adapting
@@ -1425,8 +1426,8 @@ main are counted by the census, which only falls: one key per leaf, held equal t
 findings, so the number is read from `docs/generated/components/` and quoted nowhere else. Module-local components are
 checked from NOPROPS T4. This supersedes the ruling of 2026-09-03 that the silent components are a census and not a
 backlog, whose premise was that no rule could say which one should have spoken. The failure message names the exact tag
-to add. The generator reads the tag and never infers a kind from prose or from code shape; the NOPROPS guard verifies
-the tag against the code (§11.1). ⛔ Do not teach the register to read a layer out of `@pattern` text:
+to add. The generator reads the tag and never infers a kind from prose or from code shape. Until the NOPROPS guard lands,
+review checks the tag against the code (§11.1). ⛔ Do not teach the register to read a layer out of `@pattern` text:
 `Humble Object — the pure render half of the orchestration/render split` sits on a render leaf and contains the word
 "orchestration". The ONE part of the undeclared set that is enforced at 100% with no ceiling is a leaf whose `@pattern`
 tag names a layer while it declares no kind.

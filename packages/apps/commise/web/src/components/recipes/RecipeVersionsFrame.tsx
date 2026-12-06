@@ -55,7 +55,7 @@ export interface RecipeVersionsFrameProps {
  *
  * @param props - The recipe, the parent's name once known, and the state's content.
  * @returns The content in the frame.
- * @componentKind render
+ * @componentKind orchestration
  */
 export const RecipeVersionsFrame: FC<RecipeVersionsFrameProps> = ({ recipeId, parent, children }) => {
     const { versionList } = useMessages(recipeVersionMessages);

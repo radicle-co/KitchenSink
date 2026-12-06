@@ -1,7 +1,7 @@
 /**
  * @module @commise/features-recipes — WEB recipe-source (provenance) line.
  *
- * Pattern: **pure render (render) component** — `props → JSX`, one responsibility (say where this
+ * Pattern: **pure render component** — `props → JSX`, one responsibility (say where this
  * recipe came from), no state, no fetching, no ref, and on this platform no side effect at all: the browser's
  * own `<a href>` IS the link adapter, so nothing is injected.
  *

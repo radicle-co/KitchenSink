@@ -20,6 +20,7 @@
  * variant from the container class (compact below 960, full from 960), puts "See all" in the block's heading row —
  * and keeps it on a failure — offers the first run's three ways in when the host wires them, and a failed READ shows
  * Try again, which refetches.
+ * @pattern Proxy — React.lazy code-splits the widget module, and a Suspense selector owns the loading and failure outcomes
  */
 import {
     RecipeWidgetLoadError,
@@ -97,7 +98,7 @@ function firstRunOf({
 }
 
 /**
- * @componentKind render
+ * @componentKind orchestration
  */
 export function RecipeWidgetSlot(props: RecipeWidgetSlotProps): JSX.Element {
     const { onSeeAllRecipes, onWidgetError } = props;

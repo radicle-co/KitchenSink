@@ -20,6 +20,7 @@ import {
     DESIGN_OUT_DIR,
     GENERATED_OUTPUT_DIRS,
     REPO_ROOT,
+    DESIGN_SCHEMA_VERSION,
     SCHEMA_VERSION,
 } from './config.js';
 import type { ComponentGroup } from './config.js';
@@ -208,7 +209,7 @@ export function buildArtifacts(repoRoot: string = REPO_ROOT): ReadonlyMap<string
     artifacts.set(
         `${DESIGN_OUT_DIR}/index.json`,
         toJsonText({
-            schemaVersion: SCHEMA_VERSION,
+            schemaVersion: DESIGN_SCHEMA_VERSION,
             generatedBy: '@kitchensink/docgen-components',
             source: tokens.source,
             tokens: `${DESIGN_OUT_DIR}/tokens.json`,

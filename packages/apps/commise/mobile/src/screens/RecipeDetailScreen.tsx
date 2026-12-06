@@ -29,6 +29,8 @@
  *
  * Back is named for where it goes ("Back to Discover"), read from the navigator's stack read-only: the tab stacks
  * and their routes are the navigator's, and this screen only looks at the route below it.
+ *
+ * @pattern Facade — one route over the shared detail view and its controller, under a Suspense selector
  */
 import {
     type LineAddress,
@@ -108,7 +110,7 @@ export interface RecipeDetailScreenProps {
  *
  * @param props - The recipe id plus optional navigation and lifecycle callbacks.
  * @returns The loading state, a not-found or retrying error, or the populated detail view with its actions.
- * @componentKind render
+ * @componentKind orchestration
  */
 export function RecipeDetailScreen(props: RecipeDetailScreenProps): JSX.Element {
     useScreenTrace('RecipeDetailScreen');

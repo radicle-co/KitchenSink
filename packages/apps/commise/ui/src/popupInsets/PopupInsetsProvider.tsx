@@ -34,7 +34,7 @@ export interface PopupInsetsProviderProps {
 /**
  * Provides a page's chrome reader down to its popups and up to the snackbar host.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const PopupInsetsProvider: FC<PopupInsetsProviderProps> = ({ reader, watch, column, children }) => {
     const registry = useContext(PopupInsetsRegistryContext);

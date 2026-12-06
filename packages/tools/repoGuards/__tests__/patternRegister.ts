@@ -38,7 +38,10 @@ import { repoRoot } from './serviceSources.js';
 /** The catalogue's own index — the ONE place group catalogues are enumerated, so this gate enumerates none. */
 export const CATALOGUE_INDEX = 'docs/generated/components/index.json';
 
-/** The two kinds a component may declare. */
+/**
+ * The two kinds a component may declare. A deliberate copy of docgen's `ComponentKind`: this guard reads the
+ * catalogue as data and does not depend on docgen-components, and `leafKindOf` throws on any other value.
+ */
 export type LeafKind = 'render' | 'orchestration';
 
 /** Whether a catalogue `kind` value is one this gate reads: a declared kind, or `null` for a leaf declaring none. */
@@ -236,8 +239,7 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
  *
  * ⛔ CLAUSE 4 READS A DECLARED TAG, NOT PROSE. A leaf's kind is what its own `@componentKind` states (rev 3 D11),
  * so deleting a layer word from a docblock no longer sheds the obligation; deleting the tag leaves the leaf
- * undeclared, which {@link layerUnstated} counts and the census holds exact. What the tag claims is checked
- * against the code by the NOPROPS guard (§11.1). Clauses 2 and 3 are not "simplified" into kind-based ones: they miss
+ * undeclared, which {@link layerUnstated} counts and the census holds exact. Clauses 2 and 3 are not "simplified" into kind-based ones: they miss
  * every composition point in the tree (`RecipeDetailView`, the nutrition boundaries, the sign-out commands, the
  * route error boundary), which is where a pattern name is worth the most.
  *

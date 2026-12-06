@@ -128,3 +128,6 @@ export const GENERATED_OUTPUT_DIRS = [COMPONENTS_OUT_DIR, DESIGN_OUT_DIR] as con
  * changes incompatibly — never when the CONTENT changes, which happens on every source edit.
  */
 export const SCHEMA_VERSION = 2;
+
+/** The contract version of the design-token output (`docs/generated/design/`), which a kind change does not touch. */
+export const DESIGN_SCHEMA_VERSION = 1;

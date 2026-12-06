@@ -14,7 +14,7 @@ import { BottomEdgeContext } from './bottomEdgeContext.native.js';
 /**
  * Publishes `value` as the bottom edge for everything below.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const BottomEdgeProvider: FC<{ readonly value: number; readonly children: ReactNode }> = ({
     value,

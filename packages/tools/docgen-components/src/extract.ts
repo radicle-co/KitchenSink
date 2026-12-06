@@ -50,7 +50,7 @@ import ts from 'typescript';
 
 import { DocgenError } from './errors.js';
 import { readLeadingDocblock, readModuleDocblock } from './docblock.js';
-import { ComponentKindTagError, componentKindOf, isComponentKindTagError } from './classify.js';
+import { ComponentKindTagError, KIND_TAG, componentKindOf, isComponentKindTagError } from './classify.js';
 import type { ComponentImplementation, ComponentKind, DocTag, DocumentedProp } from './model.js';
 import type { Platform } from './config.js';
 
@@ -687,7 +687,7 @@ export function extractImplementations(input: ExtractionInput): readonly Compone
 
         const moduleDocblock = readModuleDocblock(source);
 
-        if (moduleDocblock.tags.some((tag) => tag.name === 'componentKind')) {
+        if (moduleDocblock.tags.some((tag) => tag.name === KIND_TAG)) {
             throw new ComponentKindTagError(
                 `${repoRelative(repoRoot, file)}: @componentKind is in the module docblock; it goes in the JSDoc ` +
                     'directly above the component it declares, because one file can hold several components',

@@ -1,5 +1,5 @@
 {
-    "schemaVersion": 2,
+    "schemaVersion": 1,
     "generatedBy": "@kitchensink/docgen-components",
     "source": "@commise/ui",
     "tokens": "docs/generated/design/tokens.json",

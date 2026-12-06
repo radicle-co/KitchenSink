@@ -199,7 +199,7 @@ export interface CollectionRecipePickerLoadErrorProps {
 }
 
 /**
- * Props for the Pull-Updates preview dialog (W5 Task 10, C2 / FR-011) — a controlled, render render
+ * Props for the Pull-Updates preview dialog (W5 Task 10, C2 / FR-011) — a controlled, render dialog
  * of the collection-view wireframe's "Pull Updates Preview Dialog": the source `@owner / name` attribution,
  * the three-way {@link PullDiff} counts (added/removed/unchanged — id-count only, this block never resolves
  * recipe titles), the "recipes you added directly will not be overwritten" note, and the count-templated

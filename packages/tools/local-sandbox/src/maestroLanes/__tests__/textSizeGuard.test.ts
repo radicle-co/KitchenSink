@@ -24,7 +24,7 @@ function fakeDriver(initial: string | null, options: { onWrite?: (size: TextSize
     let current = initial;
     const driver: TextSizeDriver = {
         platform: 'android',
-        deviceIdOf: (lane) => (lane as FakeLane).device,
+        deviceIdOf: (lane) => lane.device,
         read: (target: GuardedTarget) => {
             calls.push(`read ${target.id}`);
 
@@ -832,7 +832,7 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
                     throw new Error('device gone');
                 }
 
-                return (lane as FakeLane).device;
+                return lane.device;
             },
             read: () => new Promise(() => undefined),
         };

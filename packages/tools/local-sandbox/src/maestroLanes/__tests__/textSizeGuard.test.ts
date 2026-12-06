@@ -733,13 +733,65 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
     it('a write sent before the timeout that is still in flight at the reset fails the lane closed', async () => {
         const { session, records } = slowFirstRead(120, { sendWrite: true });
 
-        // The read returns inside the wait; the first write is sent, then hangs past the timeout.
+        // The first read returns at once; the first write is sent, then hangs well past the 20 ms timeout and the wait.
         await session.prepare(lane1).catch(() => undefined);
         await session.finish(lane1);
 
         expect(records.get(lane1)?.resetStatus).toBe('failed');
         expect(session.failed()).toBe(true);
-        await new Promise((resolve) => setTimeout(resolve, 100));
+        await new Promise((resolve) => setTimeout(resolve, 150));
+    });
+
+    it('a hung write that returns after finish leaves the finished record unchanged (P1)', async () => {
+        const { session, records, calls } = slowFirstRead(120, { sendWrite: true });
+
+        await session.prepare(lane1).catch(() => undefined);
+        await session.finish(lane1);
+        const finished = records.get(lane1);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+
+        expect(calls).toContain('write largest landed');
+        expect(records.get(lane1)).toBe(finished);
+        expect(finished?.written).toBeUndefined();
+    });
+
+    it('a hung start read that returns after finish leaves the finished record unchanged (P1)', async () => {
+        const fake = fakeDriver('1.0');
+        let reads = 0;
+        const driver: TextSizeDriver = {
+            ...fake.driver,
+            read: (target) => {
+                reads += 1;
+
+                if (reads === 2) {
+                    return new Promise((resolve) => setTimeout(() => resolve('2.0'), 120));
+                }
+
+                return fake.driver.read(target);
+            },
+        };
+        const records = new Map<FakeLane, TextSizeLaneRecord>();
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: (lane, record) => records.set(lane, record),
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        // Read 1 and the write return at once; read 2 (the start read) hangs past the timeout and the finish wait.
+        await session.prepare(lane1).catch(() => undefined);
+        await session.finish(lane1);
+        const finished = records.get(lane1);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+
+        expect(records.get(lane1)).toBe(finished);
+        expect(finished?.start).not.toBe('2.0');
     });
 
     it('a write that lands inside the finish wait is reset after it lands, and the reset is ok', async () => {

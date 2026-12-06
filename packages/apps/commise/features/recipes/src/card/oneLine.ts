@@ -56,6 +56,6 @@ const ROW_TEXT_MIN_TITLES = 7;
  * @param fontScale - The OS font scale (`useWindowDimensions().fontScale`).
  * @returns The width, in points.
  */
-export function rowTextMinWidthOf(fontScale: number): number {
+export function rowTextBasisOf(fontScale: number): number {
     return ROW_TEXT_MIN_TITLES * scaledTypeSize('cardTitle', fontScale).fontSize;
 }

@@ -14,7 +14,7 @@ import { StyleSheet, useWindowDimensions, View, type DimensionValue } from 'reac
 
 import type { CardVariant } from './cardVariant.js';
 import { RECIPE_CARD_SKELETON_COUNT } from './model.js';
-import { ROW_THUMBNAIL_SIZE, rowTextMinWidthOf } from './oneLine.js';
+import { ROW_THUMBNAIL_SIZE, rowTextBasisOf } from './oneLine.js';
 
 /** Which grid the skeleton sits in: the library's (grid or list by variant) or Home's. */
 export type SkeletonLayout = 'library' | 'home';
@@ -57,7 +57,7 @@ const Cover: FC<{ readonly thumbnail?: boolean }> = ({ thumbnail = false }) => {
 /** The card row's shape: the text column keeps the card row's minimum (7 x the scaled card title), so loading does not jump. */
 const RowShape: FC = () => {
     const { fontScale } = useWindowDimensions();
-    const flexBasis = rowTextMinWidthOf(fontScale);
+    const flexBasis = rowTextBasisOf(fontScale);
 
     return (
         <View style={styles.row}>

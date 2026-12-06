@@ -40,7 +40,7 @@ import type { CardVariant } from './cardVariant.js';
 import { MetaLine } from './metaLine.js';
 import { unbreakable } from './metaRun.js';
 import { COVER_CHIP_INSET, COVER_CHIP_PADDING, COVER_CHIP_PADDING_V } from './coverChip.js';
-import { badgeLineHeightOf, metaLineHeightOf, ROW_THUMBNAIL_SIZE, rowTextMinWidthOf } from './oneLine.js';
+import { badgeLineHeightOf, metaLineHeightOf, ROW_THUMBNAIL_SIZE, rowTextBasisOf } from './oneLine.js';
 import {
     RecipeCardNutritionContext,
     RecipeCardViewContext,
@@ -292,7 +292,7 @@ const RowArrangement: FC<ArrangementSlots> = ({ link, note, trailing }) => {
     const fontScale = useContext(FontScaleContext);
     // The column's flex basis is its minimum: the row wraps it under the thumbnail when the basis does not fit, and a column
     // alone on its line then shrinks to the line (a basis, unlike a `minWidth`, yields to a narrow line, so nothing is measured).
-    const flexBasis = rowTextMinWidthOf(fontScale);
+    const flexBasis = rowTextBasisOf(fontScale);
 
     return (
         <View style={styles.row}>

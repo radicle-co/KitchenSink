@@ -84,9 +84,13 @@ async function readRow(page: Page, title: string, word: string | undefined): Pro
             const wordEl = [...article.querySelectorAll('span')].find(
                 (s) => s.children.length === 0 && s.textContent === status,
             );
-            const stamp = [...article.querySelectorAll('span')].find((s) =>
-                /^(Created|Edited) /u.test(s.textContent ?? ''),
-            );
+            // Found by position, so it holds in any language: the badge's wrapper is followed by the timestamp, and a
+            // public row's status line is the column's last child.
+            const stamp = (
+                wordEl === undefined
+                    ? column.lastElementChild?.firstElementChild
+                    : wordEl.parentElement?.parentElement?.nextElementSibling
+            ) as HTMLElement | null | undefined;
             // The one-line row is the nearest clipping ancestor of the badge. A public row has no badge and no clipping box:
             // its timestamp sits in a plain line.
             let line = ((wordEl ?? stamp) as HTMLElement).parentElement as HTMLElement;
@@ -104,7 +108,7 @@ async function readRow(page: Page, title: string, word: string | undefined): Pro
             let timestamp: RowFacts['timestamp'] = 'absent';
             let timestampBoxes = '';
 
-            if (stamp !== undefined) {
+            if (stamp !== undefined && stamp !== null) {
                 const rect = stamp.getBoundingClientRect();
                 const dropped = rect.top >= lineBox.bottom - 0.5;
                 const whole =
@@ -275,6 +279,11 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
                 expect(row.titleWidthEm, `${label}: the title column is squeezed`).toBeGreaterThanOrEqual(5);
                 expect(row.timestamp, `${label}: the timestamp is cut ${row.timestampBoxes}`).not.toBe('cut');
 
+                if (state.word === undefined) {
+                    // The public row has no clipping box, so its timestamp is whole (it may wrap, never cut).
+                    expect(row.timestamp, `${label}: ${row.timestampBoxes}`).toBe('whole');
+                }
+
                 if (width === 1280 && state.title.length < 20) {
                     // A wide row with a short title sits side by side: the column does not drop under the thumbnail.
                     expect(row.text.top, `${label}: a wide row stacked`).toBeLessThan(row.thumbnail.bottom - 1);
@@ -402,10 +411,24 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
         await showRows(page);
         await applyTextScale(page, 2);
 
-        for (const state of STATES.filter((entry) => entry.word !== undefined)) {
-            const row = await readRow(page, state.title, pseudoString(state.word ?? ''));
+        for (const state of STATES) {
+            const row = await readRow(
+                page,
+                state.title,
+                state.word === undefined ? undefined : pseudoString(state.word),
+            );
 
-            expect(row.badge?.wordRects, `${state.word}: its pseudo-localised word breaks inside the badge`).toBe(1);
+            if (state.word !== undefined) {
+                expect(row.badge?.wordRects, `${state.word}: its pseudo-localised word breaks inside the badge`).toBe(
+                    1,
+                );
+            }
+
+            expect(row.timestamp, `${state.title}: the timestamp is cut ${row.timestampBoxes}`).not.toBe('cut');
+
+            if (state.word === undefined) {
+                expect(row.timestamp, `${state.title}: ${row.timestampBoxes}`).toBe('whole');
+            }
         }
     });
 });

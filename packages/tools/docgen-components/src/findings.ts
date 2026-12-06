@@ -31,6 +31,25 @@ function at(
     return { rule, severity, component: entry.id, sourcePath: leaf.sourcePath, message, evidence };
 }
 
+/**
+ * The key of one leaf: `<file>#<Name>`, unique even when one file holds several components. The one string every
+ * reader of the undeclared set uses, so the guards and the findings cannot count different things.
+ *
+ * @param leaf - One leaf.
+ * @returns Its key.
+ */
+export function leafKey(leaf: ComponentImplementation): string {
+    return `${leaf.sourcePath}#${leaf.name}`;
+}
+
+/** What an author must do about an undeclared leaf, exactly. Pure. */
+function undeclaredKindMessage(leaf: ComponentImplementation): string {
+    return (
+        'Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above ' +
+        `\`${leaf.name}\` in ${leaf.sourcePath} (docs/CODING_STANDARDS.md §11.2)`
+    );
+}
+
 /** CLAUDE.md: a component's JSDoc names what it is. A file with no module docblock states nothing. */
 const missingModuleDoc: Rule = (entry) =>
     entry.implementations
@@ -54,38 +73,15 @@ const undocumentedProps: Rule = (entry) =>
             at(leaf, entry, 'undocumented-prop', 'gap', 'props carry no JSDoc description', names),
         );
 
-/** CLAUDE.md's orchestration/render split, which the docblock is supposed to state. */
-const unclassifiedLayer: Rule = (entry) =>
-    entry.kind !== 'unclassified'
-        ? []
-        : [
-              at(
-                  entry.implementations[0] as ComponentImplementation,
-                  entry,
-                  'unclassified-layer',
-                  'gap',
-                  'no docblock says whether this is a presentational or an orchestration component',
-                  [],
-              ),
-          ];
-
-/** Both layer words present — see `classify.ts` for why the collapse can over-classify, and who resolves it. */
-const ambiguousLayerSignal: Rule = (entry) => {
-    const ambiguous = entry.implementations.filter(
-        (leaf) => leaf.docSignals.presentational && leaf.docSignals.orchestration,
-    );
-
-    return ambiguous.map((leaf) =>
-        at(
-            leaf,
-            entry,
-            'ambiguous-layer-signal',
-            'review',
-            'the docblock names BOTH layers; the catalogue resolved it to orchestration',
-            [],
-        ),
-    );
-};
+/**
+ * Every component declares `render` or `orchestration` (owner ruling 2026-12-06), so a leaf without the tag is a gap.
+ * One finding per LEAF: the two leaves of one component can differ. The evidence is the leaf key, `<file>#<Name>`,
+ * which is the one string every reader of the undeclared set uses.
+ */
+const undeclaredKind: Rule = (entry) =>
+    entry.implementations
+        .filter((leaf) => leaf.kind === null)
+        .map((leaf) => at(leaf, entry, 'undeclared-kind', 'gap', undeclaredKindMessage(leaf), [leafKey(leaf)]));
 
 /** CLAUDE.md: refs are near-forbidden — permitted only to wrap a genuinely external, non-declarative system. */
 const refApi: Rule = (entry) =>
@@ -165,8 +161,7 @@ const UNIVERSAL_RULES: readonly Rule[] = [
     missingModuleDoc,
     missingComponentDoc,
     undocumentedProps,
-    unclassifiedLayer,
-    ambiguousLayerSignal,
+    undeclaredKind,
     refApi,
     booleanSubtreeSwitch,
     divergentContract,

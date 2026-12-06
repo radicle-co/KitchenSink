@@ -50,8 +50,8 @@ import ts from 'typescript';
 
 import { DocgenError } from './errors.js';
 import { readLeadingDocblock, readModuleDocblock } from './docblock.js';
-import { layerSignalsOf } from './classify.js';
-import type { ComponentImplementation, DocTag, DocumentedProp } from './model.js';
+import { ComponentKindTagError, componentKindOf, isComponentKindTagError } from './classify.js';
+import type { ComponentImplementation, ComponentKind, DocTag, DocumentedProp } from './model.js';
 import type { Platform } from './config.js';
 
 /** The ref APIs CLAUDE.md calls near-forbidden. Their presence is evidence a reviewer should see. */
@@ -297,6 +297,8 @@ interface ExportedComponent {
     readonly declaration: ts.Node;
     readonly tags: readonly DocTag[];
     readonly description: string;
+    /** The kind its own docblock declares; `render` for a Tamagui `styled()` binding, which takes no tag. */
+    readonly kind: ComponentKind | null;
 }
 
 /** `tamagui` itself, or one of its `@tamagui/*` packages. */
@@ -602,16 +604,41 @@ function exportedComponents(source: ts.SourceFile, libraryNames: ReadonlySet<str
         }
 
         const docblock = readLeadingDocblock(source, local.docHost);
+        // Read from the compiler's own tag list, never the library's: that one is a record keyed by tag name and
+        // would fold a second `@componentKind` into the first.
+        const declared = kindDeclaredBy(source, name, docblock.tags);
         found.push({
             name,
             exportKind,
             declaration: local.declaration,
             tags: docblock.tags,
             description: docblock.text,
+            kind: declared ?? (isTamaguiStyledCall(local.declaration, styledNames) ? 'render' : null),
         });
     }
 
     return found;
+}
+
+/**
+ * A component's declared kind, with the file and component named when the tag is refused.
+ *
+ * @param source - The file the component is declared in.
+ * @param name - The component's name.
+ * @param tags - The tags of its own docblock.
+ * @returns The kind, or `null` when none is declared.
+ * @throws {ComponentKindTagError} When the tag is malformed, naming the file and component.
+ */
+function kindDeclaredBy(source: ts.SourceFile, name: string, tags: readonly DocTag[]): ComponentKind | null {
+    try {
+        return componentKindOf(tags);
+    } catch (error) {
+        if (isComponentKindTagError(error)) {
+            throw new ComponentKindTagError(`${source.fileName}: ${name}: ${error.message}`);
+        }
+
+        throw error;
+    }
 }
 
 /**
@@ -659,6 +686,14 @@ export function extractImplementations(input: ExtractionInput): readonly Compone
         }
 
         const moduleDocblock = readModuleDocblock(source);
+
+        if (moduleDocblock.tags.some((tag) => tag.name === 'componentKind')) {
+            throw new ComponentKindTagError(
+                `${repoRelative(repoRoot, file)}: @componentKind is in the module docblock; it goes in the JSDoc ` +
+                    'directly above the component it declares, because one file can hold several components',
+            );
+        }
+
         const usesRefApi = refApisIn(source);
         const documented = byFile.get(file) ?? [];
         const declarations = exportedComponents(source, new Set(documented.map((doc) => doc.displayName)));
@@ -700,7 +735,7 @@ export function extractImplementations(input: ExtractionInput): readonly Compone
                 props,
                 usesRefApi,
                 booleanPropsSelectingSubtree: booleanPropsSelectingSubtree(declaration.declaration, booleanProps),
-                docSignals: layerSignalsOf(`${moduleDocblock.text}\n${description}`),
+                kind: declaration.kind,
             });
         }
     }

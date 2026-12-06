@@ -591,7 +591,7 @@ items in `reactNative.md`. All sources opened 2026-09-13.
 - **Severity:** major when modes switch behaviour (data fetching, mutations); minor for cosmetic variants.
 - **Remediation:** _Replace Conditional with Polymorphism_ → compound components / separate components per mode
   selected by an orchestrating parent; discriminated-union props (`{ mode: 'edit', onSave } | { mode: 'view' }`);
-  container/presentational split; headless hook + render components. Trap: a single `variant` string that still
+  orchestration/render split; headless hook + render components. Trap: a single `variant` string that still
   hides behaviour branches inside.
 - **Not a finding when:** booleans are purely presentational tokens of a design-system primitive (`disabled`,
   `fullWidth`) mapping 1:1 to styles.

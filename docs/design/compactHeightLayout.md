@@ -386,7 +386,7 @@ spacing[2]`. Collapsed: the slot renders `null`.
 | Create dial (`RecipeListResults.native.tsx`)        | shown                                                                | shown                                                                                                         | not rendered                                                    | deferred while typing                                                                                                                          |
 | TabBar (`RecipesScreen`)                            | shown                                                                | shown                                                                                                         | not rendered                                                    | deferred while typing                                                                                                                          |
 
-`RecipeListResults` reads `useFrameCollapsed()` itself. It stays presentational: it reads device state only, the
+`RecipeListResults` reads `useFrameCollapsed()` itself. It stays a render component: it reads device state only, the
 precedent that `BottomSheetPanel` sets.
 
 ### 5.4 `features/recipes/src/discovery/RecipeDiscoveryFrame.native.tsx`

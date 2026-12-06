@@ -1036,8 +1036,9 @@ This rule applies to all testing layers: unit tests (Testing Library), E2E tests
   library feature is declared the same way, naming the feature that satisfies it. Put it LAST in the block —
   the JSDoc grammar gives every line after a tag opener to that tag, so a `@pattern` written mid-block
   swallows the prose below it. ⛔ The tag NEVER restates the orchestration/render layer:
-  `@pattern Presentational Component` is a second copy of what the docblock's layer words already say, it is
-  the near-duplicate this section forbids, and the gate rejects it. Scope and enforcement: §11.2.
+  `@pattern Presentational Component` is a second copy of what `@componentKind` already says, it is
+  the near-duplicate this section forbids, and the gate rejects it. The `@componentKind` tag is the layer statement; a
+  docblock line or `@pattern` that restates it is that near-duplicate. Scope and enforcement: §11.2.
 - Inline comments explain _why_, never _what_.
 
 ### Function Comments
@@ -1310,7 +1311,7 @@ Owner rulings, 2026-12-06: "we should NEVER be passing a Boolean or any other pr
 
 **What a component is.** A function, `memo` / `forwardRef` wrapper or Tamagui `styled()` bound to a capitalised name that renders. A hook, an element factory (a lowercase function returning JSX) and a design-artifact card render are not components.
 
-**Every component has one of two kinds.** Every component declares its kind with `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above it. Until the KINDS PR lands, its docblock also states the layer in words (orchestration or presentational), which is what the current census reads. A render component holds no data, route or auth hook and chooses no subtree from its own state; it may hold presentation state (focus, measurement, animation) but never chooses a subtree or a behaviour from it. An orchestration component does at least one of: nests our components with element children, reads data, chooses from its own state, provides a context. A `styled()` binding is render by construction and takes no tag.
+**Every component has one of two kinds.** Every component declares its kind with `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above it. A render component holds no data, route or auth hook and chooses no subtree from its own state; it may hold presentation state (focus, measurement, animation) but never chooses a subtree or a behaviour from it. An orchestration component does at least one of: nests our components with element children, reads data, chooses from its own state, provides a context. A `styled()` binding is render by construction and takes no tag.
 
 **Allowed — these kinds of prop and branch, and only these:**
 
@@ -1418,19 +1419,17 @@ anything is a lie with a machine-readable veneer, and only review catches that.
 components, not a coverage target.** It reads 49/224 today and will look like a failing coverage metric; the
 target is the gate's empty finding list, not that fraction.
 
-⚠️ **So is `classifiedComponents` — and its complement, the 129 components stating no layer, is a CENSUS and
-NOT a backlog (ruled 2026-09-03).** Measured: 33 of them are Next.js route segments and 16 are icon glyphs —
-the two shapes this section already names as "simply not in scope" — and 15 more declare no props at all.
-Appending "presentational" to `CheckIcon` or `loading.tsx` is the near-duplicate §8's owner ruling forbids.
-No rule can partition the rest either, and that is by design rather than by omission: `classify.ts` derives
-the layer from the docblock's PROSE and refuses to infer one from code shape, so the only evidence for "this
-one should have spoken" is the sentence that is missing. The count is asserted exactly, in both directions,
-so the silence cannot grow unnoticed — but 0 is not the goal, and driving it there would empty the register.
-The ONE part of that population a guard can call a defect is enforced at 100% with no ceiling: a component
-whose `@pattern` tag names a layer its prose does not, which sits outside clause 4 while its own
-documentation contradicts that. ⛔ Do not "fix" that by teaching the classifier to read tags —
-`Humble Object — the pure render half of the orchestration/render split` sits on a presentational leaf and
-contains the word "orchestration", so a tag-reading classifier manufactures the wrong answer.
+⛔ **Every component declares its kind** (owner ruling 2026-12-06): `@componentKind render` or
+`@componentKind orchestration`, except a `styled()` binding, which is render by construction. Undeclared components on
+main are counted by the census, which only falls: one key per leaf, held equal to the generator's `undeclared-kind`
+findings, so the number is read from `docs/generated/components/` and quoted nowhere else. Module-local components are
+checked from NOPROPS T4. This supersedes the ruling of 2026-09-03 that the silent components are a census and not a
+backlog, whose premise was that no rule could say which one should have spoken. The failure message names the exact tag
+to add. The generator reads the tag and never infers a kind from prose or from code shape; the NOPROPS guard verifies
+the tag against the code (§11.1). ⛔ Do not teach the register to read a layer out of `@pattern` text:
+`Humble Object — the pure render half of the orchestration/render split` sits on a render leaf and contains the word
+"orchestration". The ONE part of the undeclared set that is enforced at 100% with no ceiling is a leaf whose `@pattern`
+tag names a layer while it declares no kind.
 
 Enforced by `packages/tools/repoGuards/__tests__/patternRegister.test.ts`, over the pure predicates in
 `patternRegister.ts`. The same guard carries the triage of every ref site in the tree — CLAUDE.md's
@@ -1544,8 +1543,7 @@ src/recipes/
   the config, do not rename the file.
 - A bare `.tsx` file that serves both platforms, because every import it makes resolves per platform, has no
   `.native.tsx` twin. Its docblock carries `@platform shared`, and the component docs then list it for both platforms
-  instead of as a web-only singleton. Write it as the LAST tag of the docblock, after the layer line (`Presentational:`
-  or `Orchestration:`), because text after a block tag belongs to the tag. The tag is a claim the docs read, not one
+  instead of as a web-only singleton. Write it as the LAST tag of the module docblock, because text after a block tag belongs to the tag. The tag is a claim the docs read, not one
   they infer from imports. The generator refuses a claim it can disprove (the refusals are in
   `packages/tools/docgen-components/src/catalog.ts`). A shared file that draws DOM elements is caught only by review.
 - Both files MUST export the **same public API** (identical exported names and

@@ -93,17 +93,30 @@ describe('buildEntries', () => {
         expect(buildEntries(GROUP, [webLeaf])[0]?.propsDiverge).toBe(false);
     });
 
-    it('collects @pattern tags from every leaf and classifies from the union of their signals', () => {
+    it('collects @pattern tags from every leaf', () => {
         const tagged = makeImplementation({
             platform: 'native',
             sourcePath: 'packages/apps/commise/ui/src/button/Button.native.tsx',
             moduleTags: [{ name: 'pattern', text: 'Adapter' }],
-            docSignals: { presentational: false, orchestration: true },
         });
         const [entry] = buildEntries(GROUP, [webLeaf, tagged]);
 
         expect(entry?.patterns).toEqual(['Adapter']);
-        expect(entry?.kind).toBe('orchestration');
+    });
+
+    // TEST-CHANGE (KINDS): the entry no longer carries a kind, and the leaves are NOT OR-merged. A web leaf must
+    // never gain a kind (and with it a permission) through its native twin, so each leaf keeps its own.
+    it('keeps each leaf its own kind and gives the entry none', () => {
+        const orchestrating = makeImplementation({
+            platform: 'native',
+            sourcePath: 'packages/apps/commise/ui/src/button/Button.native.tsx',
+            kind: 'orchestration',
+        });
+        const undeclared = makeImplementation({ kind: null });
+        const [entry] = buildEntries(GROUP, [undeclared, orchestrating]);
+
+        expect(entry?.implementations.map((leaf) => leaf.kind)).toEqual([null, 'orchestration']);
+        expect(entry).not.toHaveProperty('kind');
     });
 
     it('drops the shared `src/` prefix from the id but keeps the path within the package', () => {

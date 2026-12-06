@@ -127,4 +127,4 @@ export const GENERATED_OUTPUT_DIRS = [COMPONENTS_OUT_DIR, DESIGN_OUT_DIR] as con
  * The contract version of the emitted JSON. Consumers (the docs site) branch on it. Bump it when the shape
  * changes incompatibly — never when the CONTENT changes, which happens on every source edit.
  */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;

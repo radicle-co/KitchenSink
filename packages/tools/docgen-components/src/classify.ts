@@ -1,51 +1,65 @@
 /**
- * @module @kitchensink/docgen-components/classify — pure derivations over documentation TEXT.
+ * @module @kitchensink/docgen-components/classify — pure derivations over documentation TAGS.
  *
- * ⛔ Nothing here infers a component's layer from its CODE SHAPE. "It calls `useState`, so it must be
- * orchestration" is a guess that would be presented as a fact, and a wrong guess in generated documentation
- * is worse than an admitted gap — it is a second source of truth that contradicts the docblock beside it.
- * What these functions do is READ what the docblock says, and record `unclassified` when it says nothing.
- * That silence is the coverage number the findings layer reports.
+ * The kind of a component is read from its `@componentKind` tag; the NOPROPS guard verifies that tag against the
+ * code, and this module never infers it. Nothing here reads a component's layer out of prose or out of its code
+ * shape: a guess presented as a fact in generated documentation is worse than an admitted gap.
  */
-import type { ComponentKind, DocTag, LayerSignals } from './model.js';
+import { DocgenError } from './errors.js';
+import type { ComponentKind, DocTag } from './model.js';
 
-/** Words a docblock uses for the orchestration half of the orchestration/render split. */
-const ORCHESTRATION_WORDS = /\borchestrat(?:ion|ional|ing|es|or)\b/i;
-
-/** Words a docblock uses for the render half. */
-const PRESENTATIONAL_WORDS = /\bpresentational\b/i;
-
-/**
- * The raw layer words present in a piece of documentation.
- *
- * @param documentation - Concatenated module docblock and component description.
- * @returns Which layer words appear.
- */
-export function layerSignalsOf(documentation: string): LayerSignals {
-    return {
-        presentational: PRESENTATIONAL_WORDS.test(documentation),
-        orchestration: ORCHESTRATION_WORDS.test(documentation),
-    };
+/** Raised when a component's `@componentKind` tag is not exactly one of the two allowed values. */
+export class ComponentKindTagError extends DocgenError {
+    public constructor(message: string) {
+        super(message);
+        this.name = 'ComponentKindTagError';
+        Object.setPrototypeOf(this, ComponentKindTagError.prototype);
+    }
 }
 
 /**
- * Collapse layer signals into the kind a reader navigates by.
+ * Type guard for {@link ComponentKindTagError}.
  *
- * ORCHESTRATION WINS when both words appear, and the reason is asymmetric: an orchestrator's docblock names
- * the presentational leaf it delegates to (that IS the split it is describing), while a presentational leaf
- * has no reason to name an orchestrator. The residual error — a render component whose docblock mentions the
- * orchestration layer above it — is not hidden: {@link LayerSignals} travels with the entry, and the findings
- * layer raises `ambiguous-layer-signal` on exactly those, so a human resolves them instead of a regex.
- *
- * @param signals - The raw signals.
- * @returns The component kind.
+ * @param error - Any thrown value.
+ * @returns Whether it is a {@link ComponentKindTagError}.
  */
-export function kindFromSignals(signals: LayerSignals): ComponentKind {
-    if (signals.orchestration) {
-        return 'orchestration';
+export function isComponentKindTagError(error: unknown): error is ComponentKindTagError {
+    return error instanceof ComponentKindTagError;
+}
+
+/** The tag that declares a component's kind. */
+const KIND_TAG = 'componentKind';
+
+/** The closed set of values the tag may carry. */
+const KINDS: readonly ComponentKind[] = ['render', 'orchestration'];
+
+/**
+ * The kind a component declares, read from the tags of the JSDoc directly above it.
+ *
+ * ONE reader: docgen's extractor and the NOPROPS detector both call it, so neither parses the tag another way.
+ *
+ * @param tags - The tags of one component's own docblock, in source order.
+ * @returns `render` or `orchestration`, or `null` when the block carries no kind tag.
+ * @throws {ComponentKindTagError} For an unknown value, text after the value, or more than one kind tag.
+ */
+export function componentKindOf(tags: readonly DocTag[]): ComponentKind | null {
+    const kindTags = tags.filter((tag) => tag.name === KIND_TAG);
+    const [only, ...rest] = kindTags;
+
+    if (only === undefined) {
+        return null;
     }
 
-    return signals.presentational ? 'presentational' : 'unclassified';
+    const kind = KINDS.find((candidate) => candidate === only.text);
+
+    if (rest.length > 0 || kind === undefined) {
+        throw new ComponentKindTagError(
+            `@${KIND_TAG} takes exactly one of ${KINDS.map((value) => `\`${value}\``).join(' or ')} and nothing after ` +
+                `it, and a component carries one tag; found ${kindTags.map((tag) => JSON.stringify(tag.text)).join(', ')}`,
+        );
+    }
+
+    return kind;
 }
 
 /**

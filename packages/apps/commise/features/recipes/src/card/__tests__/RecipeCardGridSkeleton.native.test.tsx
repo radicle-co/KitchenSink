@@ -61,8 +61,6 @@ describe('RecipeCardGridSkeleton (native)', () => {
         expect(three.querySelectorAll(ARIA_HIDDEN_CONTENT).length).toBe(3);
     });
 
-    // The label names the wait ONCE; the cards themselves say nothing, so a six-card grid does not announce
-    // six times. Asserted on the accessible NAME of each placeholder, not on a role it never had.
     // #558: the row skeleton keeps the card row's text-column minimum, 7 x the scaled card title, so loading does not jump.
     it.each([
         [1, 1],
@@ -86,6 +84,8 @@ describe('RecipeCardGridSkeleton (native)', () => {
         },
     );
 
+    // The label names the wait ONCE; the cards themselves say nothing, so a six-card grid does not announce
+    // six times. Asserted on the accessible NAME of each placeholder, not on a role it never had.
     it('gives the region the only accessible name — every placeholder card is nameless', () => {
         const { container } = render(<RecipeCardGridSkeleton label="Loading recipes" />);
 

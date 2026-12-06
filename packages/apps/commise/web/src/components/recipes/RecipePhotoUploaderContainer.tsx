@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The upload orchestration the shared `RecipePhotoManager` block deliberately omits (it is presentational
+ * The upload orchestration the shared `RecipePhotoManager` block deliberately omits (it is render
  * and holds no fetching or DOM/file APIs). This container owns the recipe-photo lifecycle for the web app:
  * it reads the photos via `useRecipePhotos`, supplies the block's `addControl` (a secondary "Add photos" button
  * that opens a hidden, `multiple` `<input type="file">`), and on a file selection ENQUEUES every picked file onto
@@ -32,7 +32,7 @@
  * never became queue items, so the ledger below would never see them — and the session says how many would fit.
  *
  * @pattern Orchestration container over the `useRecipePhotoUploadQueue` hook — it owns the DOM file-input Facade and
- *     the Object-URL lifecycle ledger that the presentational `RecipePhotoManager` deliberately omits.
+ *     the Object-URL lifecycle ledger that the render `RecipePhotoManager` deliberately omits.
  */
 import { RecipePhotoManager, photoMessages } from '@commise/features-recipes';
 import type { PhotoUploaderTarget } from '@commise/features-recipes/editor';
@@ -52,6 +52,7 @@ export type RecipePhotoUploaderContainerProps = PhotoUploaderTarget;
  *
  * @param props - The recipe (its id is `null` on a new recipe not created yet) and the editor's photo session.
  * @returns The shared photo-manager block wired to the presign → PUT → confirm upload queue + delete mutation.
+ * @componentKind orchestration
  */
 export const RecipePhotoUploaderContainer: FC<RecipePhotoUploaderContainerProps> = ({
     recipeId,

@@ -73,6 +73,7 @@ export interface RecipeListScreenProps {
  *
  * @param props - Selection and create callbacks the composing screen wires to navigation.
  * @returns The frame around the read boundary.
+ * @componentKind orchestration
  */
 export function RecipeListScreen({
     onSelectRecipe,

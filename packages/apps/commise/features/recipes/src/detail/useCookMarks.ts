@@ -5,7 +5,7 @@
  * (blueprint A13). It reads through `useSyncExternalStore`, whose server snapshot is "no marks", so the server render
  * and the first client render agree and the stored marks appear right after hydration.
  *
- * The presentational detail receives the checked lines, the current step and the commands as props; the marks live
+ * The render detail receives the checked lines, the current step and the commands as props; the marks live
  * here, in the orchestration layer.
  *
  * The store holds opaque tick keys (a line's content digest and ordinal, ADR-0096). This hook is the one place that

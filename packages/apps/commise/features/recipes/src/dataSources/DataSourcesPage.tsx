@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes/dataSources — web Data sources PAGE frame (presentational; plan R55, design §S16).
+ * @module @commise/features-recipes/dataSources — web Data sources PAGE frame (render; plan R55, design §S16).
  *
  * The page's heading and its two intro sentences, rendered OUTSIDE the read's boundary, which the composing route
  * passes as `children`. So a loading, failed or offline read swaps only what is under the intro, and the page never
@@ -25,6 +25,7 @@ import type { DataSourcesPageWebProps } from './model.js';
  *
  * @param props - The read's state, rendered below the intro, and when the heading takes focus.
  * @returns The page frame.
+ * @componentKind render
  */
 export const DataSourcesPage: FC<DataSourcesPageWebProps> = ({ children, headingFocusSignal, back }) => {
     const messages = useMessages(dataSourcesMessages);

@@ -19,7 +19,11 @@ import { useId, type FC } from 'react';
 import { withBasePath } from '@/lib/basePath';
 import { foodHref } from '@/components/foods/foodHref';
 
-/** The list route’s content. */
+/**
+ * The list route’s content.
+ *
+ * @componentKind orchestration
+ */
 export const YourFoodsContainer: FC<{ readonly locale: string }> = ({ locale }) => {
     const m = useMessages(foodPageMessages);
     const profile = useMessages(profileMessages);

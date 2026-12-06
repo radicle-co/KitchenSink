@@ -10,7 +10,7 @@
  * never over the photo (Cover / Removing… / Queued / Uploading… / Upload failed, via a role and visible text, never
  * colour alone; designer ruling 2026-11-11), plus Retry under it (only where the queue reports the failure as
  * `retryable`) and a ⋯ menu, the one thing drawn on the photo, and the caller-supplied `addControl` (the native picker
- * button), hidden at the photo cap. Presentational only.
+ * button), hidden at the photo cap. Render only.
  *
  * A failed cell's ACTIONS follow the queue's `retryable` discriminator, never `status === 'failed'`: retry
  * re-validates by design, so a client-rejected file (too large / wrong type) can never succeed on a
@@ -52,6 +52,9 @@ import {
     type RecipePhotoManagerProps,
 } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipePhotoManager: FC<RecipePhotoManagerProps> = ({
     photos,
     onRemovePhoto,

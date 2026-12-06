@@ -4,7 +4,7 @@
  * @module details/VariantOption — one row of the details dialog's list, web (curated U14;
  * `docs/design/ingredientSpecialization.md` §S8.2 "Row", §S8.4).
  *
- * A presentational leaf, pure `props → JSX`: the parts, the `Current` word under them, and the calories at the end. Its accessible name
+ * A render leaf, pure `props → JSX`: the parts, the `Current` word under them, and the calories at the end. Its accessible name
  * starts with that visible text (SC 2.5.3) and is built by the caller (`variantOptionName`), so the two platforms say
  * the same words.
  */
@@ -40,6 +40,9 @@ export interface VariantOptionProps {
     readonly onFocus?: () => void;
 }
 
+/**
+ * @componentKind render
+ */
 export const VariantOption: FC<VariantOptionProps> = ({
     id,
     parts,

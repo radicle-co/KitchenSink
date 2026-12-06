@@ -6,8 +6,6 @@
  * The way back is the SCREEN's pinned bar, which is there in every state, so the header draws none and the props carry no
  * way back (`onBack` and `backHref` are the web leaf's, `RecipeVersionListErrorWebProps`), as the native skeleton does. The
  * copy arrives as props from the app's boundary dictionary.
- *
- * Presentational: props → JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -23,6 +21,7 @@ import type { RecipeVersionListErrorProps } from './RecipeVersionListError.js';
 /**
  * @param props - The words, the retry and, when given, the way back.
  * @returns The title, an alert, and a quiet Try again button.
+ * @componentKind render
  */
 export const RecipeVersionListError: FC<RecipeVersionListErrorProps> = ({ title, retryLabel, onRetry }) => {
     const { versionList } = useMessages(recipeVersionMessages);

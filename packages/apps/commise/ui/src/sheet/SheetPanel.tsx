@@ -15,7 +15,7 @@
  *
  * Mounted once per open (inside `Dialog.Content`), so its focus and measurement state start fresh each time.
  *
- * A presentational component: its only state is whether focus is in the toolbar, and the measured heights.
+ * A render component: its only state is whether focus is in the toolbar, and the measured heights.
  *
  * @pattern Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)
  */
@@ -46,6 +46,9 @@ export interface SheetPanelProps {
     readonly onClose: () => void;
 }
 
+/**
+ * @componentKind render
+ */
 export const SheetPanel: FC<SheetPanelProps> = ({
     title,
     titleId,

@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native collection-list RESULTS (presentational): what renders inside the list's suspense boundary
+ * @module @commise/features-recipes — native collection-list RESULTS (render): what renders inside the list's suspense boundary
  * once the read has settled.
  *
  * The React Native leaf of `CollectionListResults`: the refresh notice, then the empty state or the rows, with the
@@ -36,6 +36,9 @@ import { bylineMessages } from '../byline/messages.js';
 import { sourceOwnerBylineText } from './sourceOwnerByline.js';
 import { cardCoverOf, type CollectionCardSource, type CollectionListResultsProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionListResults: FC<CollectionListResultsProps> = ({
     collections,
     total,

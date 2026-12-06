@@ -3,7 +3,7 @@
 /**
  * @module @commise/ui/button — the web design-system {@link Button}.
  *
- * A presentational, labelled action control: the Registry glyph for its meaning beside its label, on the surface its
+ * A render, labelled action control: the Registry glyph for its meaning beside its label, on the surface its
  * tier and size select (`buttonSurfaceClass`, `docs/design/uiOverhaul/buildSpec.md` §1.10). Consumes the shared
  * {@link ButtonProps} contract; the native leaf (`Button.native.tsx`) mirrors it.
  *
@@ -38,7 +38,11 @@ import { busyControlProps } from './busyControlProps.js';
 import { BUTTON_LABEL_ROLE, glyphToneOf, surfaceOf, type ButtonProps } from './props.js';
 import { buttonGlyphClass, buttonSurfaceClass } from './surfaceClass.js';
 
-/** The Commise design-system button — the meaning's glyph + label, one surface per tier and size. */
+/**
+ * The Commise design-system button — the meaning's glyph + label, one surface per tier and size.
+ *
+ * @componentKind render
+ */
 export const Button: FC<ButtonProps> = (props) => {
     const {
         icon,

@@ -7,7 +7,7 @@
  *
  * Props are the shared contract's `CookingNavProps` plus native's `narrow`, read once by the screen, because a leaf never reads the device.
  *
- * Presentational: props → JSX. The labels and accessible names are resolved by the screen.
+ * The labels and accessible names are resolved by the screen.
  *
  * @pattern Variant — `narrow` selects the under-360 layout (no chevrons); display only, no behaviour
  */
@@ -27,7 +27,11 @@ export type NativeCookingNavProps = CookingNavProps & {
     readonly onFocusHandled?: () => void;
 };
 
-/** The native nav pair. */
+/**
+ * The native nav pair.
+ *
+ * @componentKind render
+ */
 export const CookingNav: FC<NativeCookingNavProps> = ({
     back,
     forward,

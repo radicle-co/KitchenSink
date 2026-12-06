@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes/dataSources — native Data sources LOADING state (presentational; design §S16).
+ * @module @commise/features-recipes/dataSources — native Data sources LOADING state (render; design §S16).
  *
  * The React Native twin of `DataSourcesSkeleton.tsx`: the caption, shown and spoken politely through `LiveRegion`
  * (React Native has no live region of its own on iOS), and three inert placeholder cards kept out of the accessibility
@@ -21,6 +21,7 @@ const PLACEHOLDER_CARDS = [0, 1, 2] as const;
  * The read's pending state (native): the caption, spoken politely, and three inert placeholder cards.
  *
  * @returns The loading state.
+ * @componentKind render
  */
 export const DataSourcesSkeleton: FC = () => {
     const messages = useMessages(dataSourcesMessages);

@@ -5,8 +5,6 @@
  * ONE group in every layout. In compact height it is a single wrapping row, in the same reading order; otherwise a
  * column with the button and the sort side by side. While `collapsed` it steps aside for the keyboard, and with no
  * control to hold it is not drawn either, so an empty group opens no gap in the frame.
- *
- * Presentational: props → JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -31,7 +29,11 @@ export interface DiscoveryControlsProps {
     readonly onExitToBrowse: (() => void) | undefined;
 }
 
-/** The native discovery controls. */
+/**
+ * The native discovery controls.
+ *
+ * @componentKind render
+ */
 export const DiscoveryControls: FC<DiscoveryControlsProps> = ({ compact, collapsed, sheet, sort, onExitToBrowse }) => {
     const discovery = useMessages(discoveryMessages);
     const hasSort = sort !== null && sort !== undefined;

@@ -1,7 +1,7 @@
 /**
  * @module @commise/features-recipes/form — `NutritionPanelBody` (web): the body of a matched or declared row's status
  * panel — every sub-state of `ingredientStatusExplanation.md` §6b and SPECIFY.4 — rendered from `nutritionPanelOf`
- * (`./nutritionPanel.ts`). Presentational, pure `props → JSX`: the read and its retry belong to the editor
+ * (`./nutritionPanel.ts`). Render, pure `props → JSX`: the read and its retry belong to the editor
  * (`useLineNutrition`).
  *
  * - An unpublished figure is an em dash with ONE footnote, never `0` and never a hidden row.
@@ -46,7 +46,11 @@ const FigureList: FC<{
     );
 };
 
-/** The nutrition panel's body. */
+/**
+ * The nutrition panel's body.
+ *
+ * @componentKind render
+ */
 export const NutritionPanelBody: FC<NutritionPanelBodyProps> = ({ state, onRetry }): ReactElement => {
     const m = useMessages(recipeFormMessages);
 

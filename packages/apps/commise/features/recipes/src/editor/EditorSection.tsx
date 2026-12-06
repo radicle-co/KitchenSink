@@ -10,15 +10,17 @@
  * §7.10) and `scrollIntoView` adds this heading's `scroll-margin-top` to it, so the margin is the 16 px alone.
  *
  * It tells the leaves inside whether it is the section the cook is in (`sectionPresence.ts`).
- *
- * Presentational: props → JSX.
  */
 import type { FC } from 'react';
 
 import type { EditorSectionProps } from './frameProps.js';
 import { SectionPresenceContext } from './sectionPresence.js';
 
-/** One section of the web editor. */
+/**
+ * One section of the web editor.
+ *
+ * @componentKind render
+ */
 export const EditorSection: FC<EditorSectionProps> = ({ id, title, action, current, children }) => (
     <section aria-labelledby={id} className="flex flex-col gap-4">
         <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1">

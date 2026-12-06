@@ -15,6 +15,7 @@
  */
 import ts from 'typescript';
 
+import { leafKey } from '../src/findings.js';
 import type { ComponentKind, ComponentImplementation } from '../src/model.js';
 
 /** Words a docblock uses for the orchestration half of the split. A copy of the reader the generator dropped. */
@@ -43,11 +44,6 @@ export const HAND_RESOLVED: Readonly<Record<string, ComponentKind>> = {
     'packages/apps/commise/mobile/src/navigation/AppTabBar.tsx#AppTabBar': 'orchestration',
     'packages/apps/commise/mobile/src/navigation/TabsNavigator.tsx#TabsNavigator': 'orchestration',
 };
-
-/** The key of one leaf: the same `<file>#<Name>` form the findings use. */
-function keyOf(leaf: Pick<ComponentImplementation, 'sourcePath' | 'name'>): string {
-    return `${leaf.sourcePath}#${leaf.name}`;
-}
 
 /** What one leaf is to be tagged with. */
 export interface KindDeclaration {
@@ -101,10 +97,10 @@ export function planKindDeclarations(
         }
 
         const prose = proseKindOf(leaf);
-        const verdict = resolved[keyOf(leaf)];
+        const verdict = resolved[leafKey(leaf)];
 
         if (prose === 'both' && verdict === undefined) {
-            unresolved.push(keyOf(leaf));
+            unresolved.push(leafKey(leaf));
             continue;
         }
 

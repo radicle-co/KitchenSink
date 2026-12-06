@@ -8,7 +8,7 @@
  * In the icon form the label leaves the face; the CONTROL keeps it as its accessible name. A hidden twin of the label
  * reports its natural width through `onLayout`, for the "fits in half the window" rule.
  *
- * Presentational: props → JSX; the twin's `onLayout` is its one measurement.
+ * Props → JSX; the twin's `onLayout` is its one measurement.
  *
  * @pattern Adapter over `expo-glass-effect`, with a solid fallback where the platform has no glass
  */
@@ -26,7 +26,11 @@ import { FAB_HEIGHT_PX, fabHeightAt } from './createFabPolicy.js';
 import { useTextScale } from '../text/useTextScale.native.js';
 import type { FabFaceProps } from './props.js';
 
-/** The native face of a floating create control. */
+/**
+ * The native face of a floating create control.
+ *
+ * @componentKind render
+ */
 export const FabFace: FC<FabFaceProps> = ({ label, icon, presentation, onLabelWidth }) => {
     const { colors } = useTheme();
     const glass = hasLiquidGlass();

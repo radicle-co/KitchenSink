@@ -22,6 +22,7 @@ import type { RecipeRatingDisplayProps } from './model.js';
  *
  * @param props - The community aggregate values.
  * @returns The rating section with the own-recipe note.
+ * @componentKind orchestration
  */
 export const RecipeRatingDisplay: FC<RecipeRatingDisplayProps> = ({ average, ratingCount }) => {
     const { rating } = useMessages(recipeRatingMessages);

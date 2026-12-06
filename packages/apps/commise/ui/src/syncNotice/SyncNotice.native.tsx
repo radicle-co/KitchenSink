@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/sync-notice — the native sync notice.
  *
- * A presentational leaf: it renders the caller's strings and nothing else.
+ * A render leaf: it renders the caller's strings and nothing else.
  *
  * ⛔ NO LIVE REGION, matching the offline read slot and for the same reason: React Native's only equivalent
  * (`accessibilityLiveRegion="assertive"`) INTERRUPTS, which is wrong for reassurance the cook did not ask
@@ -19,7 +19,11 @@ import { useTheme } from '../theme/useTheme.native.js';
 import { nativeTokens } from '../tokens/native.js';
 import type { SyncNoticeProps } from './props.js';
 
-/** The app-wide connectivity + unsynced-work notice. */
+/**
+ * The app-wide connectivity + unsynced-work notice.
+ *
+ * @componentKind render
+ */
 export const SyncNotice: FC<SyncNoticeProps> = ({ state, regionLabel }) => {
     const theme = useTheme();
     const { colors } = theme;

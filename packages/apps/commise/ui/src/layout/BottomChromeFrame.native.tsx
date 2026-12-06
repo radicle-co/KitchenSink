@@ -10,7 +10,7 @@
  * depends on the text size.
  *
  * The content is always the frame's first child, so it keeps its node (and a focused field its keyboard) when the
- * footer comes and goes. Presentational: the only state it holds is the footer's measured height. Native only, like
+ * footer comes and goes. The only state it holds is the footer's measured height. Native only, like
  * the rest of this export.
  *
  * @pattern Slot — the caller hands the footer in; the frame decides where it sits and who owns the inset.
@@ -44,7 +44,11 @@ export interface BottomChromeFrameProps {
     readonly footer?: ReactElement;
 }
 
-/** A screen frame that owns the bottom edge: the content, then an optional footer. */
+/**
+ * A screen frame that owns the bottom edge: the content, then an optional footer.
+ *
+ * @componentKind render
+ */
 export const BottomChromeFrame: FC<BottomChromeFrameProps> = ({ children, footer }) => {
     const insets = useSafeAreaInsets();
     const inset = insets.bottom;

@@ -2,8 +2,6 @@
  * @module @commise/features-account/profile/ProfileGroup — a grouped list of Profile rows (web): the settings-list
  * pattern (`docs/design/uiOverhaul/buildSpec.md` §9.1). A `region` named by its H2, or by `label` when it has no
  * visible heading, so a screen reader can jump between the groups.
- *
- * Presentational: props → JSX.
  */
 import { useId, type FC } from 'react';
 
@@ -15,7 +13,11 @@ import type { ProfileGroupProps } from './props.js';
  */
 const CARD = '@container/rows flex flex-col divide-y divide-line-divider overflow-hidden rounded-xl bg-paper';
 
-/** A grouped list of rows. */
+/**
+ * A grouped list of rows.
+ *
+ * @componentKind render
+ */
 export const ProfileGroup: FC<ProfileGroupProps> = ({ heading, label, children }) => {
     const headingId = useId();
 

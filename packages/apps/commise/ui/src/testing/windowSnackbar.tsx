@@ -28,6 +28,7 @@ export const probeUndo: Mock<() => void> = vi.fn<() => void>();
  *
  * @returns The button.
  * @sideEffect Shows a snackbar through the nearest host when pressed.
+ * @componentKind orchestration
  */
 export function SnackbarProbe(): JSX.Element {
     const { show } = useSnackbar();

@@ -2,7 +2,7 @@
  * @module @commise/ui/chrome-surface — the native design-system {@link ChromeSurface}: real Liquid Glass on iOS 26, a
  * solid `paperRaised` surface everywhere else (see `props.ts`). It fills its parent and takes no touches.
  *
- * Presentational: props → JSX. Which device it is on is read, not decided.
+ * Which device it is on is read, not decided.
  *
  * @pattern Adapter over `expo-glass-effect`, with a solid fallback where the platform has no glass
  */
@@ -14,7 +14,11 @@ import { useTheme } from '../theme/useTheme.native.js';
 import { hasLiquidGlass } from './liquidGlass.native.js';
 import type { ChromeSurfaceProps } from './props.js';
 
-/** The native design-system bar material. */
+/**
+ * The native design-system bar material.
+ *
+ * @componentKind render
+ */
 export const ChromeSurface: FC<ChromeSurfaceProps> = ({ edge, visible = true }) => {
     const { colors } = useTheme();
 

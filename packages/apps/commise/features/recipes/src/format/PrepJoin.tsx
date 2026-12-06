@@ -5,7 +5,7 @@
  * melted" (UI Designer). Native has no markup to share: its rows put `PREP_JOINER` in the text and name the row with a
  * comma in the `accessibilityLabel`.
  *
- * Presentational: props to text.
+ * Props to text.
  */
 import type { FC } from 'react';
 
@@ -16,6 +16,9 @@ export interface PrepJoinProps {
     readonly children: string;
 }
 
+/**
+ * @componentKind render
+ */
 export const PrepJoin: FC<PrepJoinProps> = ({ children }) => (
     <span className="text-ink-muted">
         <span aria-hidden="true">{PREP_JOINER}</span>

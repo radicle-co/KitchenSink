@@ -56,7 +56,11 @@ import { editorPageStays, useEditorPage } from './useEditorPage.js';
 /** How far below the scroller's top the scroll spy's activation line sits, pt. */
 const ACTIVATION_OFFSET_PT = 96;
 
-/** The native one-page recipe editor. */
+/**
+ * The native one-page recipe editor.
+ *
+ * @componentKind orchestration
+ */
 export const RecipeEditorView: FC<RecipeEditorViewProps> = (props) => {
     const { editor } = props;
 

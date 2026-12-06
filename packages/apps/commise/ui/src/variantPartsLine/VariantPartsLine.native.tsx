@@ -9,7 +9,7 @@
  * - React Native has no per-span language, so the parts are not marked English. Recorded, not solved.
  * - ⛔ No `numberOfLines` and no `ellipsizeMode`: the line wraps and is never truncated.
  *
- * A presentational leaf: the caller maps the wire parts to their text and places the line.
+ * A render leaf: the caller maps the wire parts to their text and places the line.
  *
  * @pattern Value Object contract (`VariantPartsLineProps`) rendered as a pure `props → JSX` leaf, over the
  *   `isMeasurementToken` Specification it shares with the web leaf
@@ -40,7 +40,11 @@ const TONE: Readonly<Record<VariantPartsTone, { readonly typeRole: TypeRole; rea
         primary: { typeRole: 'body', color: '$ink' },
     };
 
-/** The dotted line, in one wrapping `Text`. */
+/**
+ * The dotted line, in one wrapping `Text`.
+ *
+ * @componentKind render
+ */
 export const VariantPartsLine: FC<VariantPartsLineProps> = ({ parts, tone }) => (
     <Text aria-label={spokenVariantParts(parts)} {...TONE[tone]}>
         {parts.map(shownPart).join(`${PART_SEPARATOR} `)}

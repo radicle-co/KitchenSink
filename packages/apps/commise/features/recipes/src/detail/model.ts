@@ -898,7 +898,7 @@ export interface RecipeHeroProps {
 }
 
 /**
- * Props for the recipe-detail view — a presentational render of an already-loaded {@link RecipeDetail}.
+ * Props for the recipe-detail view — a render render of an already-loaded {@link RecipeDetail}.
  *
  * The cooking-progress sets + toggle callbacks and the tag-filter callback are OPTIONAL: the view is a pure
  * `props → JSX` render, and the interaction/state lives in the orchestration container (which passes them

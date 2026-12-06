@@ -30,7 +30,11 @@ export interface ShortcutSwitchRowProps {
     readonly onChange: (next: boolean) => void;
 }
 
-/** The keyboard-shortcuts switch row. */
+/**
+ * The keyboard-shortcuts switch row.
+ *
+ * @componentKind orchestration
+ */
 export const ShortcutSwitchRow: FC<ShortcutSwitchRowProps> = ({ checked, onChange }) => {
     const t = useMessages(profileMessages);
 

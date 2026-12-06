@@ -1,6 +1,6 @@
 /**
  * @module @commise/ui/combobox — the native `Combobox`: a text field with its suggestions listed below it, chosen by a
- * tap (`docs/design/ingredientStatusExplanation.md` §2a, §3, §8e). A presentational design-system primitive with the
+ * tap (`docs/design/ingredientStatusExplanation.md` §2a, §3, §8e). A render design-system primitive with the
  * web leaf's contract: the host owns the text and the suggestions, and this leaf holds only whether the list shows.
  *
  * - ⛔ Typing never selects (3.2.2); a tap on an option is the only choice.
@@ -155,7 +155,11 @@ const OptionRow: FC<{
     );
 };
 
-/** The combobox. */
+/**
+ * The combobox.
+ *
+ * @componentKind render
+ */
 export const Combobox: FC<ComboboxProps> = ({
     id,
     label,

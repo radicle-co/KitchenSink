@@ -1,5 +1,5 @@
 {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "group": "featuresAccount",
     "packageName": "@commise/features-account",
     "layer": "feature",
@@ -9,9 +9,9 @@
         "props": 97,
         "documentedComponents": 10,
         "implementationsWithModuleDoc": 18,
-        "implementationsWithComponentDoc": 16,
+        "implementationsWithComponentDoc": 17,
         "documentedProps": 74,
-        "classifiedComponents": 8,
+        "implementationsWithKind": 13,
         "componentsWithPatternTag": 4,
         "crossPlatformComponents": 8
     },
@@ -23,7 +23,6 @@
             "packageName": "@commise/features-account",
             "layer": "feature",
             "dir": "packages/apps/commise/features/account/src/danger",
-            "kind": "presentational",
             "patterns": [
                 "Adapter over `@commise/ui/dialog-frame` around the same `confirmsErasurePhrase` Specification, so the phrase\n    gate is one rule rather than one per platform.",
                 "Adapter over `@radix-ui/react-dialog` for the modal semantics, around a Specification —\n    `confirmsErasurePhrase` — that is the whole gate on the destructive confirm.",
@@ -58,8 +57,13 @@
                             "text": "The `recipesLoading` / `recipesError` booleans are DISPLAY DERIVATION of one donate-election slot, not a\n    behaviour switch: every branch renders the same dialog with the same phrase gate and the same actions, so §11\n    is satisfied without lifting them to the orchestration layer."
                         }
                     ],
-                    "description": "",
-                    "tags": [],
+                    "description": "The account-erasure dialog, web leaf.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -186,17 +190,14 @@
                         "recipesError",
                         "recipesLoading"
                     ],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "AccountEraseDialog",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog\n(CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the\nSAME controlled, presentational contract, phrase gate, and donate election as the web leaf, so the two\nplatforms can never drift on behaviour or on which inputs enable the destructive confirm.\n\nRenders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because\nunder `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.\n\nThe window, the scrim, the safe area, the keyboard and the card are the design system's `DialogFrame`\n(`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,\nwith nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it.",
+                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog\n(CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the\nSAME controlled, render contract, phrase gate, and donate election as the web leaf, so the two\nplatforms can never drift on behaviour or on which inputs enable the destructive confirm.\n\nRenders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because\nunder `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.\n\nThe window, the scrim, the safe area, the keyboard and the card are the design system's `DialogFrame`\n(`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,\nwith nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -212,7 +213,12 @@
                         }
                     ],
                     "description": "",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -339,10 +345,7 @@
                         "recipesError",
                         "recipesLoading"
                     ],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -353,7 +356,6 @@
             "packageName": "@commise/features-account",
             "layer": "feature",
             "dir": "packages/apps/commise/features/account/src/danger",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "native"
@@ -367,7 +369,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/ErasePrivateFoodsNotice.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `ErasePrivateFoodsNotice` (native): the \"These will be deleted\" block of the\nerasure dialog (private foods spec section 8): owner-only recipes that use a food only the owner can see, which the\nerasure deletes whatever is elected. Plain text, nothing focusable, stated before the phrase is typed. Its own file\nand Tamagui only, because `AccountEraseDialog.native.tsx` is still React Native `StyleSheet` styling that only falls.\n\nPresentational: `props → JSX`. Draws nothing for an empty list.",
+                    "moduleDoc": "@commise/features-account/danger — `ErasePrivateFoodsNotice` (native): the \"These will be deleted\" block of the\nerasure dialog (private foods spec section 8): owner-only recipes that use a food only the owner can see, which the\nerasure deletes whatever is elected. Plain text, nothing focusable, stated before the phrase is typed. Its own file\nand Tamagui only, because `AccountEraseDialog.native.tsx` is still React Native `StyleSheet` styling that only falls.\n\nDraws nothing for an empty list.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -375,7 +377,12 @@
                         }
                     ],
                     "description": "The block.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -391,10 +398,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -405,7 +409,6 @@
             "packageName": "@commise/features-account",
             "layer": "feature",
             "dir": "packages/apps/commise/features/account/src/profile",
-            "kind": "unclassified",
             "patterns": [
                 "Adapter over the design-system `Sheet`, `Input` and `FieldLabel`",
                 "Adapter over the design-system `Sheet`, `Input` and `FieldLabel` — the caption and the failure are the\n    field's `describedBy`"
@@ -514,10 +517,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 },
                 {
                     "name": "DisplayNameSheet",
@@ -615,10 +615,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -629,7 +626,6 @@
             "packageName": "@commise/features-account",
             "layer": "feature",
             "dir": "packages/apps/commise/features/account/src/profile",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -644,7 +640,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/profile/LabelValuePair.tsx",
                     "dir": "packages/apps/commise/features/account/src/profile",
-                    "moduleDoc": "@commise/features-account/profile/LabelValuePair — a label with its value (web): beside it, the value at the\nend of the line, or under it at the start, 4 px below, when the group's column (its `rows` container, `ProfileGroup`)\nhas less than 17.5 rem of room (designer rulings 2026-11-01, `nativeBoards/designAnswers.md`). 17.5 rem is native's\n280 at the default text size, and a rem follows the browser's text size. `ProfileFactRow` and `ProfileRow` draw their\nlabel and value through it. A pair with no `rows` container above it never stacks.\n\nThe label is the caller's own element and a direct flex child, so its minimum width is its longest word and it never\nbreaks inside one. The value wraps anywhere and never truncates. Each variant is written out whole, because Tailwind\ngenerates only the class names it finds.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/features-account/profile/LabelValuePair — a label with its value (web): beside it, the value at the\nend of the line, or under it at the start, 4 px below, when the group's column (its `rows` container, `ProfileGroup`)\nhas less than 17.5 rem of room (designer rulings 2026-11-01, `nativeBoards/designAnswers.md`). 17.5 rem is native's\n280 at the default text size, and a rem follows the browser's text size. `ProfileFactRow` and `ProfileRow` draw their\nlabel and value through it. A pair with no `rows` container above it never stacks.\n\nThe label is the caller's own element and a direct flex child, so its minimum width is its longest word and it never\nbreaks inside one. The value wraps anywhere and never truncates. Each variant is written out whole, because Tailwind\ngenerates only the class names it finds.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -652,7 +648,12 @@
                         }
                     ],
                     "description": "The label and its value.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -686,17 +687,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "LabelValuePair",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/profile/LabelValuePair.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/profile",
-                    "moduleDoc": "@commise/features-account/profile/LabelValuePair — a label with its value (native): beside it, the value at the\nEND of the line, or under it at the start when the column has too little room for the text size (designer rulings\n2026-11-01, `nativeBoards/designAnswers.md`). `ProfileFactRow` and `ProfileRow` draw their label and value through it.\n\nThe room is `labelValueStacksAt(contentWidthOf(width), cappedFontScale(fontScale))`, read from the window here and\nnowhere else in the Profile rows: the content width is the house's (`contentWidthOf`, as the recipe page and the list\nresults read it), and the scale is the one the text is drawn at (`cappedFontScale`).\n\nBeside the value the label does not shrink, so it never breaks inside a word, and the value takes what is left and\nwraps; it never truncates. Stacked, the two sit `$1` apart, one group. React Native's `textAlign: 'right'` is the\nline's end: React Native 0.86 swaps 'right' and 'left' when the text's layout direction is right to left (iOS\n`RCTAttributedTextUtils.mm`, Android `TextLayoutManager.getTextAlignment`), so 'left' is the start by the same swap.\n\nPresentational: props → JSX, with the window's size read as the design system's `Text` reads it.",
+                    "moduleDoc": "@commise/features-account/profile/LabelValuePair — a label with its value (native): beside it, the value at the\nEND of the line, or under it at the start when the column has too little room for the text size (designer rulings\n2026-11-01, `nativeBoards/designAnswers.md`). `ProfileFactRow` and `ProfileRow` draw their label and value through it.\n\nThe room is `labelValueStacksAt(contentWidthOf(width), cappedFontScale(fontScale))`, read from the window here and\nnowhere else in the Profile rows: the content width is the house's (`contentWidthOf`, as the recipe page and the list\nresults read it), and the scale is the one the text is drawn at (`cappedFontScale`).\n\nBeside the value the label does not shrink, so it never breaks inside a word, and the value takes what is left and\nwraps; it never truncates. Stacked, the two sit `$1` apart, one group. React Native's `textAlign: 'right'` is the\nline's end: React Native 0.86 swaps 'right' and 'left' when the text's layout direction is right to left (iOS\n`RCTAttributedTextUtils.mm`, Android `TextLayoutManager.getTextAlignment`), so 'left' is the start by the same swap.\n\nProps → JSX, with the window's size read as the design system's `Text` reads it.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -704,7 +702,12 @@
                         }
                     ],
                     "description": "The label and its value.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -738,10 +741,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -752,7 +752,6 @@
             "packageName": "@commise/features-account",
             "layer": "feature",
             "dir": "packages/apps/commise/features/account/src/profile",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web"
@@ -766,7 +765,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/profile/ProfileAccountGroup.tsx",
                     "dir": "packages/apps/commise/features/account/src/profile",
-                    "moduleDoc": "@commise/features-account/profile/ProfileAccountGroup — the Profile page's \"Account\" group, once for both apps:\nthe display-name row that opens the editor sheet.\n\nBoth pages draw the same row with the same value rule (the name, or \"Add your name\" when none is saved). After it come\nthe read-only Username (only when the cook has one — never a \"Not set\" they cannot act on) and Email rows. They show\nhere once and not in the header (owner ruling S2, 2026-10-27, replacing the 2026-10-16 ruling that read them there).\n\nPresentational: props → JSX. The leaves it composes (`ProfileGroup`, `ProfileRow`) resolve to their web or native file at bundle time, so this one\nmodule serves both platforms.",
+                    "moduleDoc": "@commise/features-account/profile/ProfileAccountGroup — the Profile page's \"Account\" group, once for both apps:\nthe display-name row that opens the editor sheet.\n\nBoth pages draw the same row with the same value rule (the name, or \"Add your name\" when none is saved). After it come\nthe read-only Username (only when the cook has one — never a \"Not set\" they cannot act on) and Email rows. They show\nhere once and not in the header (owner ruling S2, 2026-10-27, replacing the 2026-10-16 ruling that read them there).\n\nThe leaves it composes (`ProfileGroup`, `ProfileRow`) resolve to their web or native file at bundle time, so this one\nmodule serves both platforms.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -774,7 +773,12 @@
                         }
                     ],
                     "description": "The \"Account\" group.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -817,10 +821,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -831,7 +832,6 @@
             "packageName": "@commise/features-account",
             "layer": "feature",
             "dir": "packages/apps/commise/features/account/src/profile",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -846,7 +846,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/profile/ProfileFactRow.tsx",
                     "dir": "packages/apps/commise/features/account/src/profile",
-                    "moduleDoc": "@commise/features-account/profile/ProfileFactRow — a read-only Profile row (web): the label and a value the\ncook cannot change here (their username and email, which Clerk owns). It is text, not a control: no button role, no\nchevron, no press fill, so nothing invites a press that does nothing. A long value wraps anywhere rather than\noverflowing 320 px.\n\nThe label and the value are a `LabelValuePair`: the value at the end of the line, or under the label when the group's\ncolumn has too little room (designer ruling 2026-11-01, `nativeBoards/designAnswers.md`).\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/features-account/profile/ProfileFactRow — a read-only Profile row (web): the label and a value the\ncook cannot change here (their username and email, which Clerk owns). It is text, not a control: no button role, no\nchevron, no press fill, so nothing invites a press that does nothing. A long value wraps anywhere rather than\noverflowing 320 px.\n\nThe label and the value are a `LabelValuePair`: the value at the end of the line, or under the label when the group's\ncolumn has too little room (designer ruling 2026-11-01, `nativeBoards/designAnswers.md`).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -854,7 +854,12 @@
                         }
                     ],
                     "description": "The read-only row.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -879,17 +884,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "ProfileFactRow",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/profile/ProfileFactRow.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/profile",
-                    "moduleDoc": "@commise/features-account/profile/ProfileFactRow — a read-only Profile row (native): the label and a value the\ncook cannot change here (their username and email, which Clerk owns). It is text, not a control: no button role, no\nchevron, no press fill. It is ONE accessibility element, so a screen reader reads the label and the value together in a\nsingle swipe. The value takes the room the label leaves and wraps, so a long email never runs off the screen.\n\nThe label and the value are a `LabelValuePair`: the value at the END of the line, as the web's `text-end` does, or\nunder the label when the row has too little room for the text size (designer rulings 2026-11-01,\n`nativeBoards/designAnswers.md`). The pair owns that rule and its right-to-left reading.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/features-account/profile/ProfileFactRow — a read-only Profile row (native): the label and a value the\ncook cannot change here (their username and email, which Clerk owns). It is text, not a control: no button role, no\nchevron, no press fill. It is ONE accessibility element, so a screen reader reads the label and the value together in a\nsingle swipe. The value takes the room the label leaves and wraps, so a long email never runs off the screen.\n\nThe label and the value are a `LabelValuePair`: the value at the END of the line, as the web's `text-end` does, or\nunder the label when the row has too little room for the text size (designer rulings 2026-11-01,\n`nativeBoards/designAnswers.md`). The pair owns that rule and its right-to-left reading.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -897,7 +899,12 @@
                         }
                     ],
                     "description": "The read-only row.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -922,10 +929,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -936,7 +940,6 @@
             "packageName": "@commise/features-account",
             "layer": "feature",
             "dir": "packages/apps/commise/features/account/src/profile",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -951,7 +954,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/profile/ProfileGroup.tsx",
                     "dir": "packages/apps/commise/features/account/src/profile",
-                    "moduleDoc": "@commise/features-account/profile/ProfileGroup — a grouped list of Profile rows (web): the settings-list\npattern (`docs/design/uiOverhaul/buildSpec.md` §9.1). A `region` named by its H2, or by `label` when it has no\nvisible heading, so a screen reader can jump between the groups.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/features-account/profile/ProfileGroup — a grouped list of Profile rows (web): the settings-list\npattern (`docs/design/uiOverhaul/buildSpec.md` §9.1). A `region` named by its H2, or by `label` when it has no\nvisible heading, so a screen reader can jump between the groups.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -959,7 +962,12 @@
                         }
                     ],
                     "description": "A grouped list of rows.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -993,17 +1001,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "ProfileGroup",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/profile/ProfileGroup.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/profile",
-                    "moduleDoc": "@commise/features-account/profile/ProfileGroup — a grouped list of Profile rows (native): the settings-list\npattern (`docs/design/uiOverhaul/buildSpec.md` §9.1). The heading is the design system's capped `Text` with the\nheading role (ADR-0080); the card clips its rows to the radius and draws a hairline between them, its fill and its\nhairlines coloured from the theme at render.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/features-account/profile/ProfileGroup — a grouped list of Profile rows (native): the settings-list\npattern (`docs/design/uiOverhaul/buildSpec.md` §9.1). The heading is the design system's capped `Text` with the\nheading role (ADR-0080); the card clips its rows to the radius and draws a hairline between them, its fill and its\nhairlines coloured from the theme at render.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1011,7 +1016,12 @@
                         }
                     ],
                     "description": "A grouped list of rows.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1045,10 +1055,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -1059,7 +1066,6 @@
             "packageName": "@commise/features-account",
             "layer": "feature",
             "dir": "packages/apps/commise/features/account/src/profile",
-            "kind": "unclassified",
             "patterns": [
                 "Visitor — an exhaustive switch over the profile read's three states"
             ],
@@ -1131,10 +1137,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 },
                 {
                     "name": "ProfileHeader",
@@ -1196,10 +1199,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1210,7 +1210,6 @@
             "packageName": "@commise/features-account",
             "layer": "feature",
             "dir": "packages/apps/commise/features/account/src/profile",
-            "kind": "presentational",
             "patterns": [
                 "Adapter over React Native's accessibility focus API — the row takes the reading cursor back when the host's\n    `focusSignal` advances (`useScreenReaderFocusOnSignal`), because React Native cannot read where the cursor was",
                 "Visitor — an exhaustive pick of the element by whether the row has a destination"
@@ -1340,17 +1339,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 },
                 {
                     "name": "ProfileRow",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/profile/ProfileRow.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/profile",
-                    "moduleDoc": "@commise/features-account/profile/ProfileRow — a pressable Profile row (native): 56 pt, the label, its value,\nan optional hint, and a chevron when it opens something (`buildSpec.md` §9.1). A row with a value draws the label and\nthe value as a `LabelValuePair`: the value wraps and never truncates, and it stacks under the label when the row has too\nlittle room for the text size (designer ruling 2026-11-01, `nativeBoards/designAnswers.md`). The chevron stays at the\nrow's end either way.\n\nOne control: the whole row is the button, its hint inside it. The danger tone changes the TEXT colour only, and sign\nout is `ink`. Busy disables the row and exposes `busy` to a screen reader. Inert (its action is done) ignores the press and reads as\ndisabled, with no busy state and no dimming. The row keeps its React Native press frame; its text is the design\nsystem's capped `Text` in theme colour keys (ADR-0080).\nThe web `href` is ignored: native has no URL for a row.\n\nPresentational: props → JSX, apart from one accessibility-focus adapter.",
+                    "moduleDoc": "@commise/features-account/profile/ProfileRow — a pressable Profile row (native): 56 pt, the label, its value,\nan optional hint, and a chevron when it opens something (`buildSpec.md` §9.1). A row with a value draws the label and\nthe value as a `LabelValuePair`: the value wraps and never truncates, and it stacks under the label when the row has too\nlittle room for the text size (designer ruling 2026-11-01, `nativeBoards/designAnswers.md`). The chevron stays at the\nrow's end either way.\n\nOne control: the whole row is the button, its hint inside it. The danger tone changes the TEXT colour only, and sign\nout is `ink`. Busy disables the row and exposes `busy` to a screen reader. Inert (its action is done) ignores the press and reads as\ndisabled, with no busy state and no dimming. The row keeps its React Native press frame; its text is the design\nsystem's capped `Text` in theme colour keys (ADR-0080).\nThe web `href` is ignored: native has no URL for a row.\n\nProps → JSX, apart from one accessibility-focus adapter.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1362,7 +1358,12 @@
                         }
                     ],
                     "description": "The pressable row.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1462,10 +1463,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -1476,7 +1474,6 @@
             "packageName": "@commise/features-account",
             "layer": "feature",
             "dir": "packages/apps/commise/features/account/src/profile",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -1491,7 +1488,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/profile/SignOutRow.tsx",
                     "dir": "packages/apps/commise/features/account/src/profile",
-                    "moduleDoc": "@commise/features-account/profile/SignOutRow — the Profile page's sign-out row (web): an `ink` {@link ProfileRow}\nnamed by its state, with the localized failure beneath it as an alert. Signing out is not destructive, so it is never\nred (`buildSpec.md` §9.1).\n\nPresentational: props → JSX. It draws; it does not sign out. The app's control feeds it `useSignOutControl`'s state and its one verified sign-out\ncommand (ADR-0009), so the same leaf serves the Profile page's sign-out group and the danger zone's recovery after an\nerasure that was accepted but whose exit failed.",
+                    "moduleDoc": "@commise/features-account/profile/SignOutRow — the Profile page's sign-out row (web): an `ink` {@link ProfileRow}\nnamed by its state, with the localized failure beneath it as an alert. Signing out is not destructive, so it is never\nred (`buildSpec.md` §9.1).\n\nIt draws; it does not sign out. The app's control feeds it `useSignOutControl`'s state and its one verified sign-out\ncommand (ADR-0009), so the same leaf serves the Profile page's sign-out group and the danger zone's recovery after an\nerasure that was accepted but whose exit failed.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1499,7 +1496,12 @@
                         }
                     ],
                     "description": "The sign-out row and its failure alert.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1533,17 +1535,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "SignOutRow",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/profile/SignOutRow.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/profile",
-                    "moduleDoc": "@commise/features-account/profile/SignOutRow — the Profile page's sign-out row (native): an `ink`\n{@link ProfileRow} named by its state, with the localized failure beneath it as an alert. Signing out is not\ndestructive, so it is never red (`buildSpec.md` §9.1). The failure is the design system's capped `Text` in the\n`dangerText` theme key (ADR-0080).\n\nPresentational: props → JSX. It draws; it does not sign out. The app's control feeds it `useSignOutControl`'s state and its one verified sign-out\ncommand (ADR-0009), so the same leaf serves the Profile page's sign-out group and the danger zone's recovery after an\nerasure that was accepted but whose exit failed.",
+                    "moduleDoc": "@commise/features-account/profile/SignOutRow — the Profile page's sign-out row (native): an `ink`\n{@link ProfileRow} named by its state, with the localized failure beneath it as an alert. Signing out is not\ndestructive, so it is never red (`buildSpec.md` §9.1). The failure is the design system's capped `Text` in the\n`dangerText` theme key (ADR-0080).\n\nIt draws; it does not sign out. The app's control feeds it `useSignOutControl`'s state and its one verified sign-out\ncommand (ADR-0009), so the same leaf serves the Profile page's sign-out group and the danger zone's recovery after an\nerasure that was accepted but whose exit failed.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1551,7 +1550,12 @@
                         }
                     ],
                     "description": "The sign-out row and its failure alert.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1585,10 +1589,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         }

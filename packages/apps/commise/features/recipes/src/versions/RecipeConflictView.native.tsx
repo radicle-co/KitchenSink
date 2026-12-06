@@ -3,7 +3,7 @@
  * block).
  *
  * The React Native leaf of `RecipeConflictView` — same FULLY
- * controlled, presentational contract for FR-007c. Mirrors the web leaf's W7 rebuild of the DEFAULT (options)
+ * controlled, render contract for FR-007c. Mirrors the web leaf's W7 rebuild of the DEFAULT (options)
  * view (Task 3): two per-side cards (theirs ALWAYS first — X7), three option cards (X2, T5: Compare, Keep mine, Use theirs), and the
  * changed-only diff panel (W7 Task 4 / X1) driven by the precomputed `ConflictDiff` (W7 Task 1) — one row
  * per changed-or-conflicting field/element, each with a word badge ("Changed" / "Both changed": text, never colour or a glyph alone)
@@ -208,6 +208,9 @@ const StaleBaseWarning: FC<StaleBaseWarningProps> = ({ warning, confirmLabel, co
     );
 };
 
+/**
+ * @componentKind render
+ */
 export const RecipeConflictView: FC<RecipeConflictViewProps> = ({
     server,
     base,

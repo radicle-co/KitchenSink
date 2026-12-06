@@ -28,6 +28,7 @@ export interface WindowAnnouncementSlotProps {
  *
  * @param props - Whether the window is on top.
  * @returns A polite status region, empty until there is news.
+ * @componentKind orchestration
  */
 export const WindowAnnouncementSlot: FC<WindowAnnouncementSlotProps> = ({ isTop }) => {
     const text = useWindowAnnouncement(isTop);

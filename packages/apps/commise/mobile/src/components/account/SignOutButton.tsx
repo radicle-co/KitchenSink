@@ -25,7 +25,11 @@ import type { JSX } from 'react';
 
 import { useSignOutAndVerify } from '../../hooks/useSignOutAndVerify.js';
 
-/** The mobile sign-out control: issues the sign-out command and surfaces its failure. */
+/**
+ * The mobile sign-out control: issues the sign-out command and surfaces its failure.
+ *
+ * @componentKind orchestration
+ */
 export function SignOutButton(): JSX.Element {
     const { signOutAndVerify } = useSignOutAndVerify();
     // The busy state is deliberately NOT released on success: the session is gone, so the auth gate replaces this tree

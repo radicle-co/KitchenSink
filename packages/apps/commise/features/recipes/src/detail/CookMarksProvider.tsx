@@ -24,7 +24,11 @@ export interface CookMarksProviderProps {
     readonly children: ReactNode;
 }
 
-/** The session's cook-marks store, scoped to the signed-in cook. */
+/**
+ * The session's cook-marks store, scoped to the signed-in cook.
+ *
+ * @componentKind orchestration
+ */
 export const CookMarksProvider: FC<CookMarksProviderProps> = ({ subject, backend, children }) => {
     const [store] = useState(() => createCookMarksStore(backend ?? defaultCookMarksBackend()));
     const scope = useMemo(() => ({ store, subject }), [store, subject]);

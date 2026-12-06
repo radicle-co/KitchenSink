@@ -5,7 +5,7 @@
  * add; a wrapper would only be one more element between the landmark and its regions. The native twin
  * (`SyncNoticeStack.native.tsx`) owns the top safe-area inset while a notice shows.
  *
- * A presentational leaf: it renders its children and nothing else.
+ * A render leaf: it renders its children and nothing else.
  *
  * @pattern Adapter — the same contract as the native column, satisfied here by the document's own flow
  */
@@ -13,5 +13,9 @@ import type { FC } from 'react';
 
 import type { SyncNoticeStackProps } from './props.js';
 
-/** The notices, in flow. */
+/**
+ * The notices, in flow.
+ *
+ * @componentKind render
+ */
 export const SyncNoticeStack: FC<SyncNoticeStackProps> = ({ children }) => <>{children}</>;

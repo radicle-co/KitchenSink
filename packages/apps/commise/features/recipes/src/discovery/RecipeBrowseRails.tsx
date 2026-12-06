@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — web curated browse-rails block (presentational, U7; slice 5 of the UI overhaul).
+ * @module @commise/features-recipes — web curated browse-rails block (render, U7; slice 5 of the UI overhaul).
  *
  * The default discovery surface when nothing is searched: three fixed-sort rails (Trending/New/Quick), each an H2 with
  * "See all" over the rail's BODY, then "Browse by cuisine" as a scrolling row of chips, plus ONE notice for a failed
@@ -129,6 +129,7 @@ const Rail: FC<{
  * The curated browse rails + cuisine shortcuts (web).
  *
  * @param props - The rails with their bodies, the cuisine shortcuts, and the block's refresh notice.
+ * @componentKind render
  */
 export const RecipeBrowseRails: FC<RecipeBrowseRailsProps> = ({ rails, cuisines, refreshNotice }) => {
     const discovery = useMessages(discoveryMessages);

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — web recipe-list LOADING fallback (presentational): what the list's `Suspense`
+ * @module @commise/features-recipes — web recipe-list LOADING fallback (render): what the list's `Suspense`
  * renders while the library is pending.
  *
  * The ONE authoritative web recipe-grid skeleton, shared with `RecipeDiscoveryLoading` so the two card-grid surfaces
@@ -17,7 +17,11 @@ import { RecipeCardGridSkeleton } from '../card/RecipeCardGridSkeleton.js';
 import { recipeMessages } from '../messages.js';
 import type { RecipeListLoadingProps } from './model.js';
 
-/** Six skeletons of the variant the cards will use (`docs/design/uiOverhaul/buildSpec.md` §4.3 Loading). */
+/**
+ * Six skeletons of the variant the cards will use (`docs/design/uiOverhaul/buildSpec.md` §4.3 Loading).
+ *
+ * @componentKind render
+ */
 export const RecipeListLoading: FC<RecipeListLoadingProps> = ({ variant }) => {
     const { list } = useMessages(recipeMessages);
 

@@ -46,7 +46,11 @@ export interface CookingSessionScreenProps {
     readonly width: number;
 }
 
-/** The native cooking session. */
+/**
+ * The native cooking session.
+ *
+ * @componentKind orchestration
+ */
 export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
     recipe,
     onLeave,

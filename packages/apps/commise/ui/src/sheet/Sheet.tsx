@@ -19,7 +19,7 @@
  * - the snackbar's outlet inside the content (`SheetPanel` mounts a `WindowScope`), so a snackbar shown while the
  *   sheet is open can be reached.
  *
- * A presentational component: controlled by `open`, it fetches nothing and holds no domain state.
+ * A render component: controlled by `open`, it fetches nothing and holds no domain state.
  *
  * @pattern Adapter over `@radix-ui/react-dialog` — the skeleton and the collapse are `SheetPanel`'s Template Method.
  */
@@ -97,6 +97,9 @@ const DIALOG_FROM_SM =
     'sm:-translate-x-1/2 sm:-translate-y-1/2 sm:bottom-auto sm:rounded-xl sm:shadow-lg sm:h-auto ' +
     'sm:max-h-[min(85vh,var(--sheet-visible-height,85vh))] sm:max-w-md';
 
+/**
+ * @componentKind render
+ */
 export const Sheet: FC<SheetProps> = ({
     open,
     onOpenChange,

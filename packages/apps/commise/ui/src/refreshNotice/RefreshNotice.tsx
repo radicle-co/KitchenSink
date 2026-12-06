@@ -16,7 +16,7 @@
  * fill is a chip's (`componentFixes.md` §4), so the control draws none. The row IS `surfaceMuted`, so it states that
  * surface (`surfaceToneClass('muted')`) and the button reads it: its press is the muted row's press, not the page's.
  *
- * A presentational leaf: the caller derives `failed` and `refreshing` from its query.
+ * A render leaf: the caller derives `failed` and `refreshing` from its query.
  *
  * @pattern Facade over the design system's quiet `Button` and a polite `status` region, with the busy half and the
  *     failure reason's description delegated to `Button`
@@ -27,7 +27,11 @@ import { Button } from '../button/Button.js';
 import { Surface } from '../surfaceTone/Surface.js';
 import type { RefreshNoticeProps } from './props.js';
 
-/** The failed-refresh notice: a silent region until a refresh fails, then the message and its retry. */
+/**
+ * The failed-refresh notice: a silent region until a refresh fails, then the message and its retry.
+ *
+ * @componentKind render
+ */
 export const RefreshNotice: FC<RefreshNoticeProps> = ({ failed, refreshing, onRetry, labels }) => {
     return (
         <>

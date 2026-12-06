@@ -22,7 +22,7 @@
  * `onDismissed`, after the sheet has gone AND after it has handed focus back to the bar — a jump made earlier would
  * have its heading focus taken back to the bar (§7.10: focus moves to the H2 after a jump).
  *
- * Presentational about data: props → JSX. Its one piece of state is the open sheet and the jump it is waiting to make.
+ * Render about data: props → JSX. Its one piece of state is the open sheet and the jump it is waiting to make.
  *
  * @pattern Strategy — one item list, three presentations chosen by container width in CSS
  * @pattern Mediator client — a choice is handed to the screen's `ScrollHost`, which performs the jump
@@ -204,7 +204,11 @@ const StripItem: FC<StripItemProps> = ({ item, current, reasonId, onChoose }) =>
     );
 };
 
-/** The web section index. */
+/**
+ * The web section index.
+ *
+ * @componentKind render
+ */
 export const SectionIndex: FC<SectionIndexProps> = ({
     label,
     sheetTitle,

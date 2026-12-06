@@ -1,6 +1,6 @@
 /**
  * Recipe photo uploader (mobile, T067, wireframe step 4; w3/e4 per-file queue grid). The container that turns
- * the shared, presentational {@link RecipePhotoManager} block (its native leaf) into a working photo surface:
+ * the shared, render {@link RecipePhotoManager} block (its native leaf) into a working photo surface:
  * it reads the recipe's photos from the query cache, supplies the native image-picker button as the block's
  * `addControl`, and ENQUEUES every picked asset onto `useRecipePhotoUploadQueue` (w3/e4) — the layer that
  * drives the shared, single-flight `useRecipePhotoUpload` headless hook (CP-6/P3, B24) once per file,
@@ -86,6 +86,7 @@ function SourceRow({
  *
  * @param props - The id of the recipe whose photos are managed.
  * @returns The photo manager block wired to the native picker and the upload-queue/remove mutations.
+ * @componentKind render
  */
 export function RecipePhotoUploader({
     recipeId,

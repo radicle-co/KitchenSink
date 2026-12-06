@@ -1,6 +1,6 @@
 /**
  * @module @commise/ui/dialog-actions — the native design-system {@link DialogActions}: the action row of a dialog or
- * sheet. A presentational component: its one piece of state is the width it measured of itself.
+ * sheet. A render component: its one piece of state is the width it measured of itself.
  *
  * It measures its OWN width from layout, because the window's width is not the width of a dialog card or a sheet's
  * content box. Before the first layout it stacks (unless a frame's width memento seeds it, below), the safe shape for
@@ -28,6 +28,9 @@ import { EqualShare } from './EqualShare.native.js';
 import { isSideBySide } from './isSideBySide.js';
 import type { DialogActionsProps } from './props.js';
 
+/**
+ * @componentKind render
+ */
 export const DialogActions: FC<DialogActionsProps> = ({ sideBySideFrom, shares = 'content', children }) => {
     const memento = useContext(DialogActionsWidthContext);
     const [width, setWidth] = useState<number | null>(memento?.width ?? null);

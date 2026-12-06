@@ -23,7 +23,7 @@
  * footer by the bottom inset, or, with no footer, the end of the scroll region. The top inset is the backdrop's. A downward swipe on the title row or the toolbar's
  * heading row dismisses it; the scroll region keeps its own scrolling.
  *
- * A presentational component: it reads the device's insets, width and keyboard, and holds no domain state.
+ * A render component: it reads the device's insets, width and keyboard, and holds no domain state.
  *
  * @pattern Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)
  */
@@ -92,6 +92,9 @@ const GrabHandle: FC<{ readonly centred: boolean; readonly fill: string }> = ({ 
         />
     );
 
+/**
+ * @componentKind render
+ */
 export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     title,
     closeLabel,

@@ -6,13 +6,17 @@
  * on the page, not a fill card. Not live: the matched lines' list says what changes (`lineAnnouncement.ts`), and the
  * editor's paste announcement says when the lines arrive.
  *
- * Presentational: props in, markup out. The native leaf is `./PasteMatchSummary.native.tsx`.
+ * The native leaf is `./PasteMatchSummary.native.tsx`.
  */
 import type { FC } from 'react';
 
 import type { PasteMatchSummaryProps } from './pasteMatchSummaryProps.js';
 
-/** The summary above the pasted lines. */
+/**
+ * The summary above the pasted lines.
+ *
+ * @componentKind render
+ */
 export const PasteMatchSummary: FC<PasteMatchSummaryProps> = ({ view }) => (
     <div className="flex flex-col gap-1">
         <p className="text-body text-ink">{view.added}</p>

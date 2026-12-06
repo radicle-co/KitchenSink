@@ -12,7 +12,7 @@
  * line's end: React Native 0.86 swaps 'right' and 'left' when the text's layout direction is right to left (iOS
  * `RCTAttributedTextUtils.mm`, Android `TextLayoutManager.getTextAlignment`), so 'left' is the start by the same swap.
  *
- * Presentational: props → JSX, with the window's size read as the design system's `Text` reads it.
+ * Props → JSX, with the window's size read as the design system's `Text` reads it.
  */
 import { contentWidthOf } from '@commise/ui/container-class';
 import { cappedFontScale } from '@commise/ui/font-scale-cap';
@@ -24,7 +24,11 @@ import { View } from 'tamagui';
 import { labelValueStacksAt } from './model.js';
 import type { LabelValuePairProps } from './props.js';
 
-/** The label and its value. */
+/**
+ * The label and its value.
+ *
+ * @componentKind render
+ */
 export const LabelValuePair: FC<LabelValuePairProps> = ({ label, value }) => {
     const { width, fontScale } = useWindowDimensions();
     const stacked = labelValueStacksAt(contentWidthOf(width), cappedFontScale(fontScale));

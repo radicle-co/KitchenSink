@@ -27,7 +27,11 @@ export interface RecipeLoadErrorProps {
     readonly back?: StateNoticeAction;
 }
 
-/** A recipe read failed: presentational, props → JSX. */
+/**
+ * A recipe read failed: render, props → JSX.
+ *
+ * @componentKind render
+ */
 export const RecipeLoadError: FC<RecipeLoadErrorProps> = ({ error, onRetry, back }) => {
     const copy = useMessages(recipeLoadMessages);
     const { recipeUnavailable } = useMessages(commonMessages);

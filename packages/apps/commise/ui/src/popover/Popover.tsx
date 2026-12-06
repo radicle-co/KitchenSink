@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/ui/popover — the web `Popover`: a non-modal dialog anchored to its trigger. A presentational
+ * @module @commise/ui/popover — the web `Popover`: a non-modal dialog anchored to its trigger. A render
  * design-system primitive: it holds only its own open state, and its content and actions come from the caller.
  *
  * Radix Popover owns the APG behaviour: the trigger carries `aria-haspopup="dialog"`, `aria-expanded` and
@@ -45,7 +45,11 @@ const Spinner: FC = () => (
     </svg>
 );
 
-/** The popover: a named trigger and the panel it opens. */
+/**
+ * The popover: a named trigger and the panel it opens.
+ *
+ * @componentKind render
+ */
 export const Popover: FC<PopoverProps> = ({
     triggerLabel,
     triggerIcon,

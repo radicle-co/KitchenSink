@@ -46,6 +46,7 @@ export interface RecipeVersionsScreenProps {
  *
  * @param props - The recipe id and the back callback.
  * @returns The read boundary, each of whose branches — loading, failed and settled — sits in the pinned-page frame.
+ * @componentKind orchestration
  */
 export function RecipeVersionsScreen({ recipeId, onBack, onOpenFood }: RecipeVersionsScreenProps): JSX.Element {
     useScreenTrace('RecipeVersionsScreen');

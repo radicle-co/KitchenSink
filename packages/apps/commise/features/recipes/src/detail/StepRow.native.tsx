@@ -11,8 +11,6 @@
  * The instruction and the timer are set by the design-system `Text` (ADR-0080), which turns system scaling off and draws
  * the size and leading itself. This is the migration only: it did NOT change the iOS clip of step 11 (QA batch 4, device
  * check at 08ae6ba75), whose cause is still open.
- *
- * Presentational: props → JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Icon } from '@commise/ui/icon';
@@ -29,7 +27,11 @@ import { recipeMessages } from '../messages.js';
 import type { StepRowProps } from './cookRowProps.js';
 import { stepTimerLabel } from './model.js';
 
-/** The native step row. */
+/**
+ * The native step row.
+ *
+ * @componentKind render
+ */
 export const StepRow: FC<StepRowProps> = ({ step, current, onToggle }) => {
     const { detail, duration } = useMessages(recipeMessages);
     const { colors } = useTheme();

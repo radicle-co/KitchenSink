@@ -1,5 +1,5 @@
 /**
- * Recipe-detail screen (mobile). Drives the shared, presentational native `RecipeDetailView` building block from a
+ * Recipe-detail screen (mobile). Drives the shared, render native `RecipeDetailView` building block from a
  * suspense read under `QueryBoundary`, which owns the localized loading state and the failure: a distinct not-found
  * message with no retry, or the generic error with a retry that refetches — the same three outcomes as the web
  * container. The settled view is keyed on `recipeId`, so a `replace`/deep-link that reuses this screen with a new id
@@ -108,6 +108,7 @@ export interface RecipeDetailScreenProps {
  *
  * @param props - The recipe id plus optional navigation and lifecycle callbacks.
  * @returns The loading state, a not-found or retrying error, or the populated detail view with its actions.
+ * @componentKind render
  */
 export function RecipeDetailScreen(props: RecipeDetailScreenProps): JSX.Element {
     useScreenTrace('RecipeDetailScreen');

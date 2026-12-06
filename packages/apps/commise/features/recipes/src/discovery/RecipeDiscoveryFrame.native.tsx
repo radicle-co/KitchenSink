@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native discovery FRAME (presentational, T076 / US2; slice 5 of the UI overhaul).
+ * @module @commise/features-recipes — native discovery FRAME (render, T076 / US2; slice 5 of the UI overhaul).
  *
  * The React Native twin of `RecipeDiscoveryFrame`: the same chrome, pinned above the discovery suspense boundary that
  * arrives as `children`, so a pending or failed search never unmounts the field a viewer is typing in
@@ -50,6 +50,9 @@ import { DiscoveryTitle } from './DiscoveryTitle.native.js';
 import { discoveryMessages } from './messages.js';
 import { DISCOVER_SEARCH_ID, formatDiscoveryResultsSummary, type RecipeDiscoveryFrameProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeDiscoveryFrame: FC<RecipeDiscoveryFrameProps> = ({
     searchValue,
     onSearchChange,

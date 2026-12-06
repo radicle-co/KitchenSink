@@ -43,6 +43,7 @@ export interface RecipeNutritionSlotProps {
  *
  * @param props - The page's batch reading and the recipe this slot speaks for.
  * @returns Exactly one of the four outcomes.
+ * @componentKind orchestration
  */
 export const RecipeNutritionSlot: FC<RecipeNutritionSlotProps> = ({ reading, recipeId }) => {
     const { loadingLabel } = useMessages(recipeNutritionMessages);

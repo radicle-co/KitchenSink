@@ -26,6 +26,7 @@ export interface DiscoveryPlatformProviderProps {
  *
  * @param props - The platform and the subtree.
  * @returns The subtree under the platform.
+ * @componentKind orchestration
  */
 export const DiscoveryPlatformProvider: FC<DiscoveryPlatformProviderProps> = ({ platform, children }) => (
     <DiscoveryPlatformContext value={platform}>{children}</DiscoveryPlatformContext>

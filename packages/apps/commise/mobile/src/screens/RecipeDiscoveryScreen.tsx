@@ -42,6 +42,7 @@ export interface RecipeDiscoveryScreenProps {
  *
  * @param props - The selection callback the navigator wires to detail navigation, plus optional preset filters.
  * @returns The shared discovery screen over component-state criteria and the mobile platform.
+ * @componentKind orchestration
  */
 export function RecipeDiscoveryScreen({
     onSelectRecipe,

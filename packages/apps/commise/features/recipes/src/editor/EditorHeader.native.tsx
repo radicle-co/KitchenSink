@@ -8,8 +8,6 @@
  *
  * Both texts are bar chrome, capped at 1.5x like `CondensedTitleBar`'s (`chromeCap`), so the status is never larger than
  * the title. Only the title truncates (the H1 repeats it); the save status shows nowhere else, so it wraps.
- *
- * Presentational: props → JSX.
  */
 import { ActionMenu } from '@commise/ui/action-menu';
 import { IconButton } from '@commise/ui/icon-button';
@@ -22,7 +20,11 @@ import { StyleSheet, View } from 'react-native';
 
 import type { EditorHeaderProps } from './frameProps.js';
 
-/** The native editor header. */
+/**
+ * The native editor header.
+ *
+ * @componentKind render
+ */
 export const EditorHeader: FC<EditorHeaderProps> = ({ title, status, closeLabel, onClose, menu }) => {
     const { colors } = useTheme();
 

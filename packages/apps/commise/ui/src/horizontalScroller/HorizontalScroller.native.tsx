@@ -15,7 +15,7 @@
  *
  * The chevron changes opacity over 150 ms, instantly while the OS reduce-motion preference is on or not yet known.
  *
- * Presentational: props → JSX; the position is read by {@link useScrollHint}.
+ * Props → JSX; the position is read by {@link useScrollHint}.
  *
  * The animated chevron and the gradient are the two parts Tamagui cannot draw yet; they live in `ScrollChevron.native` and `ScrollFade.native`.
  *
@@ -78,7 +78,11 @@ const ChevronColumn = styled(YStack, {
     } as const,
 });
 
-/** The native horizontal scroller. */
+/**
+ * The native horizontal scroller.
+ *
+ * @componentKind render
+ */
 export const HorizontalScroller: FC<HorizontalScrollerProps> = ({
     children,
     surface = 'canvas',

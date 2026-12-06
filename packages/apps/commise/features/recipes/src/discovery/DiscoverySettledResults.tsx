@@ -30,6 +30,7 @@ export interface DiscoverySettledResultsProps extends Omit<
  *
  * @param props - The read, the recovery hand-off, and the view's own props.
  * @returns The results view over the read's pages.
+ * @componentKind orchestration
  */
 export const DiscoverySettledResults: FC<DiscoverySettledResultsProps> = ({ read, onRecovered, ...results }) => {
     const { useRefreshNotice } = useDiscoveryPlatform();

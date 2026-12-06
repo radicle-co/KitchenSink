@@ -6,8 +6,6 @@
  *
  * Under the SAME header the settled list draws, so the page does not move when the history lands. The pinned-back-bar frame
  * is the container's (`RecipeVersionsRouteLoading`). The copy arrives as props from the app's boundary dictionary.
- *
- * Presentational: props → JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import type { FC } from 'react';
@@ -36,6 +34,7 @@ export interface RecipeVersionListSkeletonWebProps extends RecipeVersionListSkel
 /**
  * @param props - The status's name and the way back.
  * @returns The header, one polite status, and three decorative rows.
+ * @componentKind render
  */
 export const RecipeVersionListSkeleton: FC<RecipeVersionListSkeletonWebProps> = ({ label, onBack, backHref }) => {
     const { versionList } = useMessages(recipeVersionMessages);

@@ -5,7 +5,7 @@
  * Renders NOTHING interactive — the own-recipe gate is structural here, and the orchestrating container never
  * mounts this on a rateable recipe (see `ratingModeFor`). The backend guard is the real enforcement.
  *
- * Controlled + presentational: owns no remote state and fetches nothing. The read-only stars the viewer sees
+ * Controlled + render: owns no remote state and fetches nothing. The read-only stars the viewer sees
  * are the COMMUNITY `average` by design, not "your rating".
  *
  * @pattern Null Object for the rating input — the read-only variant the orchestrating container substitutes on the
@@ -23,6 +23,7 @@ import type { RecipeRatingDisplayProps } from './model.js';
  *
  * @param props - The community aggregate values.
  * @returns The rating section with the own-recipe note.
+ * @componentKind render
  */
 export const RecipeRatingDisplay: FC<RecipeRatingDisplayProps> = ({ average, ratingCount }) => {
     const { rating } = useMessages(recipeRatingMessages);

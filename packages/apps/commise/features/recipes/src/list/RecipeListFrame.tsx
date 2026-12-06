@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — the web My recipes FRAME (presentational,
+ * @module @commise/features-recipes — the web My recipes FRAME (render,
  * `docs/design/uiOverhaul/buildSpec.md` §4.3).
  *
  * The chrome of the library — the heading, the My recipes · Collections segments and the search field — rendered
@@ -37,6 +37,9 @@ function isRecipesSegment(id: string): id is RecipesSegment {
     return (RECIPES_SEGMENTS as readonly string[]).includes(id);
 }
 
+/**
+ * @componentKind render
+ */
 export const RecipeListFrame: FC<RecipeListFrameProps> = ({
     searchValue,
     onSearchChange,

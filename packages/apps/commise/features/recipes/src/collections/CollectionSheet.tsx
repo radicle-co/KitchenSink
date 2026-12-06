@@ -10,7 +10,7 @@
  * focus on the field (SC 3.3.1); a server failure is an inline alert above the button, and the input is kept. Closing
  * with a typed name asks first.
  *
- * Presentational: it holds only what the cook is typing (the draft is UI state); the host runs the request.
+ * It holds only what the cook is typing (the draft is UI state); the host runs the request.
  *
  * @pattern Adapter over the design-system `Sheet`, holding the form's own transient state
  */
@@ -29,6 +29,9 @@ import { useCollectionSheetDraft } from './useCollectionSheetDraft.js';
 
 export type { CollectionCreateSheetProps, CollectionRenameSheetProps, CollectionSheetProps } from './sheetModel.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionSheet: FC<CollectionSheetProps> = (props) => {
     const { open, submitting, failed } = props;
     const { sheet, rename } = useMessages(collectionMessages);

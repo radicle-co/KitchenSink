@@ -5,7 +5,7 @@
  *
  * Headless hook binding the recipe-detail render to the session-scoped serving-scale store
  * (`./servingScale.ts`) via `useSyncExternalStore` — the same shape as `useCookingProgress`. It exposes the
- * chosen serving count plus a stable setter; the presentational body stays a pure `props → JSX` render,
+ * chosen serving count plus a stable setter; the render body stays a pure `props → JSX` render,
  * receiving the count and the callback as props.
  *
  * It is consumed by `RecipeDetailView`'s own orchestration shell rather than by the two app containers, so

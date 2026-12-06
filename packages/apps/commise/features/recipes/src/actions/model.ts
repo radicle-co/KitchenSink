@@ -4,12 +4,12 @@
  * Pure, platform-agnostic prop contracts shared by the web (`*.tsx`) and native (`*.native.tsx`) leaves of
  * the recipe-action building blocks (the T068 delete dialog), so the two platform renders can never drift on
  * shape. No React, no platform APIs — just the controlled,
- * presentational prop types. Each component fetches nothing and derives no remote state; the composing app
+ * render prop types. Each component fetches nothing and derives no remote state; the composing app
  * owns the mutations and feeds these props.
  */
 
 /**
- * Props for the delete-confirmation dialog (T068) — a controlled, presentational modal. Visibility is owned
+ * Props for the delete-confirmation dialog (T068) — a controlled, render modal. Visibility is owned
  * by the parent via `open`; the component renders nothing while closed. `deleting` reflects the in-flight
  * delete mutation and disables the confirm action so it cannot be double-submitted.
  */
@@ -31,7 +31,7 @@ export interface RecipeDeleteDialogProps {
 }
 
 /**
- * Props for the make-public confirm (UX SPECIFY 2026-10-15) — controlled and presentational. The editor applies Public
+ * Props for the make-public confirm (UX SPECIFY 2026-10-15) — controlled and render. The editor applies Public
  * to the draft and closes it at once; the recipe page keeps it up, busy, while its change is in flight, and shows a
  * failure inside it.
  */
@@ -62,7 +62,7 @@ export type RecipeUpsellVariant = { readonly kind: 'noSlot'; readonly total: num
 
 /**
  * Props for the Premium sheet a free-tier cook gets for "Private" in the recipe editor (build spec §6.4, §7.7 item 2):
- * controlled and presentational, like the collection twin (`CollectionUpsellSheetProps`).
+ * controlled and render, like the collection twin (`CollectionUpsellSheetProps`).
  */
 export interface RecipeUpsellSheetProps {
     readonly open: boolean;

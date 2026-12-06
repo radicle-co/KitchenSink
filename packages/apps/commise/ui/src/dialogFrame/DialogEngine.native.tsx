@@ -17,7 +17,7 @@
  * `border-color` key, a `borderRadius` of `'4'`, `elevate`) log warnings on a device that this card's own styling overrides
  * too late to prevent.
  *
- * A presentational component: controlled by `open`, it holds no state and fetches nothing.
+ * A render component: controlled by `open`, it holds no state and fetches nothing.
  *
  * @pattern Adapter over Tamagui's `Dialog` — its engine props and close, in this design system's terms
  */
@@ -43,6 +43,9 @@ export interface DialogEngineProps {
     readonly actions?: ReactNode;
 }
 
+/**
+ * @componentKind render
+ */
 export const DialogEngine: FC<DialogEngineProps> = ({ role, heading, onEngineClose, children, actions }) => (
     <Dialog
         modal={false}

@@ -4,8 +4,6 @@
  * @module @commise/features-recipes/foodPage — `YourFoodsList` (web): the cook's own foods, each row a name with its status
  * badges (the ones the food page shows, from `badgesOf`) and a link to the food page. A plain list in the Collections
  * list's rows style. Loading, empty and failed are states of it, not other screens.
- *
- * Presentational: `props → JSX`.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -19,7 +17,11 @@ import { badgesOf } from './foodPageCopy.js';
 import { foodPageMessages } from './messages.js';
 import type { YourFoodsListProps } from './yourFoodsViewProps.js';
 
-/** The list. */
+/**
+ * The list.
+ *
+ * @componentKind render
+ */
 export const YourFoodsList: FC<YourFoodsListProps> = ({
     phase,
     items,

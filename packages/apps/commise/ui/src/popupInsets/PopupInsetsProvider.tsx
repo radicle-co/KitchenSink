@@ -10,7 +10,7 @@
  * chrome resizes passes a `watch`, which rides in the entry so the host re-places a snackbar that is showing; a new
  * `watch`, like a new reader, re-registers.
  *
- * Presentational glue: props → context providers, plus the one registration effect.
+ * Render glue: props → context providers, plus the one registration effect.
  *
  * @pattern Observer — publishes the page's reader to the host's registry while mounted, and withdraws it
  */
@@ -31,7 +31,11 @@ export interface PopupInsetsProviderProps {
     readonly children: ReactNode;
 }
 
-/** Provides a page's chrome reader down to its popups and up to the snackbar host. */
+/**
+ * Provides a page's chrome reader down to its popups and up to the snackbar host.
+ *
+ * @componentKind render
+ */
 export const PopupInsetsProvider: FC<PopupInsetsProviderProps> = ({ reader, watch, column, children }) => {
     const registry = useContext(PopupInsetsRegistryContext);
     const depth = useContext(PopupInsetsDepthContext) + 1;

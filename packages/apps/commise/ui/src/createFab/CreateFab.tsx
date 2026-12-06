@@ -7,7 +7,7 @@
  * would take more than half the window. While a snackbar shows it rises above it by the snackbar's height plus 8
  * (`fabLiftOver`), read from the host's `SnackbarClearanceContext`. Place it right after the page's H1 (`LargeTitleHeader.afterTitle`).
  *
- * Presentational about data — it fetches and mutates nothing — though its presentation reads the screen's scroll,
+ * Render about data — it fetches and mutates nothing — though its presentation reads the screen's scroll,
  * keyboard and window.
  *
  * @pattern Policy — `createFabPolicy` decides, the leaf draws
@@ -25,7 +25,11 @@ import { fabLiftOver } from './fabLift.js';
 import { fabBottomOf, fabSurfaceClass } from './fabSurfaceClass.js';
 import { useFabPresentation } from './useFabPresentation.js';
 
-/** The web design-system floating create button. */
+/**
+ * The web design-system floating create button.
+ *
+ * @componentKind render
+ */
 export const CreateFab: FC<CreateFabProps> = ({
     label,
     icon,

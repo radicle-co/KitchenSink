@@ -57,6 +57,7 @@ import { RECIPE_SERVICE_BASE_URL } from '@/lib/recipeServiceConfig';
  *
  * @param props - The subtree to wrap.
  * @returns The provider tree wrapping `children`.
+ * @componentKind orchestration
  */
 export function RecipeProviders({ children }: { readonly children: ReactNode }): ReactElement {
     const offline = useMessages(offlineNoticeMessages);

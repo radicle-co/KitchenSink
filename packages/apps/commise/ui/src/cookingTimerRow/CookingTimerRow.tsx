@@ -5,7 +5,7 @@
  *
  * The frame has no role and no name of its own, and it is not a live region: the controls and the body name themselves.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Slot — `body` is filled by the caller
  */
@@ -15,7 +15,11 @@ import { IconButton } from '../iconButton/IconButton.js';
 import type { CookingTimerRowProps } from './props.js';
 import { timerRowActions } from './timerRowActions.js';
 
-/** The cooking timer row frame. */
+/**
+ * The cooking timer row frame.
+ *
+ * @componentKind render
+ */
 export const CookingTimerRow: FC<CookingTimerRowProps> = ({ state, body }) => (
     <div className="flex items-center gap-2">
         {body}

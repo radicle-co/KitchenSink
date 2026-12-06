@@ -14,7 +14,7 @@
  * - It renders nothing while closed, the house `Modal` shape.
  * - It fades in only when reduce motion is known to be off, the Sheet's rule (`dialogAnimationType`).
  *
- * A presentational component: controlled by `open`, it fetches nothing and holds no domain state; its one state is the
+ * A render component: controlled by `open`, it fetches nothing and holds no domain state; its one state is the
  * count of shows that moves the reading cursor.
  *
  * @pattern Template Method — the fixed chrome (window, scrim, insets, keyboard, card, scroll, title), with the host's
@@ -37,7 +37,11 @@ import { DialogEngine } from './DialogEngine.native.js';
 import { dialogAnimationType, dialogScrimPadding } from './dialogFrameLayout.js';
 import type { DialogFrameProps } from './props.js';
 
-/** The centred dialog frame. */
+/**
+ * The centred dialog frame.
+ *
+ * @componentKind render
+ */
 export const DialogFrame: FC<DialogFrameProps> = ({ open, onRequestClose, title, role, children, actions }) => {
     const insets = useSafeAreaInsets();
     const [shown, setShown] = useState(0);

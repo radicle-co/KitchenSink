@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { PressScale } from '../PressScale.js';
 
 /**
- * PressScale (web) — the presentational press-feedback wrapper. jsdom does not evaluate `:active` or the
+ * PressScale (web) — the render press-feedback wrapper. jsdom does not evaluate `:active` or the
  * reduced-motion media query, so — as with the Button variant tests — we assert the utility CONTRACT: the
  * wrapper renders its child and carries the design-system press-scale utility, gated behind `motion-safe:`
  * so reduce-motion users get no press motion at all.
@@ -122,7 +122,7 @@ describe('PressScale (web) — width', () => {
 
 /**
  * A checkbox child (the cooking line row is a checkbox that presses like a button). On web the wrapped child owns its
- * role and `aria-checked`; `PressScale` is a presentational span around it, so these cases prove the wrapper neither
+ * role and `aria-checked`; `PressScale` is a render span around it, so these cases prove the wrapper neither
  * hides the child nor rewrites its role or state, for both values of the state.
  */
 describe('PressScale (web) — around a checkbox child', () => {

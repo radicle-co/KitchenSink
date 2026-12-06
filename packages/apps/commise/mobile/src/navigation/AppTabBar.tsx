@@ -11,9 +11,9 @@
  * there it draws none (`isFrameCollapsed`), so a phone held sideways keeps room for the field the cook is typing in.
  *
  * ORCHESTRATION: it drives the navigator (emit, navigate) and reads the profile for the You tab's disc; the bar it draws is
- * presentational.
+ * render.
  *
- * @pattern Adapter from `BottomTabBarProps` to the presentational `HomeTabBar`
+ * @pattern Adapter from `BottomTabBarProps` to the render `HomeTabBar`
  */
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import type { HomeNavItemId } from '@commise/features-core';
@@ -31,6 +31,7 @@ import { isTabRoute } from './routes.js';
 /**
  * @param props - The tab navigator's state, descriptors, navigation and safe-area insets.
  * @returns The app's tab bar.
+ * @componentKind orchestration
  */
 export function AppTabBar({ state, navigation, insets }: BottomTabBarProps): JSX.Element | null {
     const home = useMessages(homeMessages);

@@ -8,7 +8,7 @@
  * so without the directive `next build` fails the React Server Component boundary check (tsc/vitest do not
  * enforce it — only the production build does). No-op for the mobile `.native.tsx` variant (Metro ignores it).
  *
- * FULLY controlled, presentational conflict resolver for FR-007c. This is the W7 rebuild of the DEFAULT
+ * FULLY controlled, render conflict resolver for FR-007c. This is the W7 rebuild of the DEFAULT
  * (options) view (Task 3): two per-side cards (theirs ALWAYS first — X7), three option cards (X2)
  * — Compare (field by field), Keep mine, Use theirs — and the changed-only diff panel
  * (W7 Task 4 / X1) below the cards, driven by the precomputed `ConflictDiff` (W7 Task 1): one row PER
@@ -173,6 +173,9 @@ const StaleBaseWarning: FC<StaleBaseWarningProps> = ({ warning, confirmLabel, co
     </div>
 );
 
+/**
+ * @componentKind render
+ */
 export const RecipeConflictView: FC<RecipeConflictViewProps> = ({
     server,
     base,

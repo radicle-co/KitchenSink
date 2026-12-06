@@ -9,7 +9,7 @@
  *
  * Each line is set in its `LINE_TYPE` entry.
  *
- * Presentational: props → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).
+ * Props → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).
  *
  * @pattern Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form
  */
@@ -32,7 +32,11 @@ export type NativeCookingLineRowProps = CookingLineRowProps & {
     readonly onFocusHandled?: () => void;
 };
 
-/** The native cooking line row. */
+/**
+ * The native cooking line row.
+ *
+ * @componentKind render
+ */
 export const CookingLineRow: FC<NativeCookingLineRowProps> = ({
     line: { text, checked, onToggle },
     emphasis,

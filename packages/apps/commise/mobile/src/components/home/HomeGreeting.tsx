@@ -8,7 +8,7 @@
  * clock via the SHARED `useHomeGreeting` in `@commise/features-core/home`, so web and mobile greet identically
  * (FR-044). The surface is client-rendered on device, so (unlike web) there is no hydration concern.
  *
- * Presentational once the greeting is read: the layout is Tamagui stacks, the colours are theme keys.
+ * Render once the greeting is read: the layout is Tamagui stacks, the colours are theme keys.
  */
 import { useHomeGreeting } from '@commise/features-core/home';
 import { nativeTokens } from '@commise/ui/native';
@@ -37,6 +37,7 @@ export interface HomeGreetingProps {
  *
  * @param props - The cook's name.
  * @returns The greeting over the date.
+ * @componentKind render
  */
 export function HomeGreeting({ name }: HomeGreetingProps = {}): JSX.Element {
     const { title, subtitle } = useHomeGreeting(name);

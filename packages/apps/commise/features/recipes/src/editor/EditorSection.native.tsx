@@ -6,7 +6,7 @@
  * layout to the `ScrollHost`; this leaf is that section's content. A jump moves the screen-reader cursor to the heading
  * when `focusSignal` advances — the host holds no heading refs, so the heading takes the cursor itself.
  *
- * Presentational: props → JSX; the focus move is the design system's `useScreenReaderFocusOnSignal`.
+ * Props → JSX; the focus move is the design system's `useScreenReaderFocusOnSignal`.
  *
  * @pattern Adapter over the screen-reader focus move — its ref is the hook's, attached to the heading it moves to
  */
@@ -20,7 +20,11 @@ import { StyleSheet, View } from 'react-native';
 import type { EditorSectionProps } from './frameProps.js';
 import { SectionPresenceContext } from './sectionPresence.js';
 
-/** One section of the native editor. */
+/**
+ * One section of the native editor.
+ *
+ * @componentKind render
+ */
 export const EditorSection: FC<EditorSectionProps> = ({ title, action, focusSignal = 0, current, children }) => {
     const heading = useScreenReaderFocusOnSignal<ComponentRef<typeof Text>>(focusSignal);
 

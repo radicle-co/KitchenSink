@@ -2,7 +2,7 @@
  * @module details/VariantOption — one row of the details dialog's list, native (curated U14;
  * `docs/design/ingredientSpecialization.md` §S8.2 "Row", §S8.4, §S10).
  *
- * A presentational leaf, pure `props → JSX`: a `Pressable` with the button role, whose `selected` state marks the line's current
+ * A render leaf, pure `props → JSX`: a `Pressable` with the button role, whose `selected` state marks the line's current
  * variant (React Native has no listbox option). It shows the parts, the `Current` word under them, and the calories
  * at the end, which wrap under the parts below 12rem of room, scaled by the text size. A tap commits.
  */
@@ -35,6 +35,9 @@ export interface VariantOptionProps {
 /** The parts' flex basis in body text sizes: the web row's `12rem` (§S8.2 "Row"). */
 const PARTS_BASIS_IN_BODY_SIZES = 12;
 
+/**
+ * @componentKind render
+ */
 export const VariantOption: FC<VariantOptionProps> = ({
     parts,
     name,

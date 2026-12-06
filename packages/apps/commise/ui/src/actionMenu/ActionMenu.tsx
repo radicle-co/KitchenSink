@@ -1,8 +1,8 @@
 'use client';
 
 /**
- * @module @commise/ui/action-menu — the web `ActionMenu`: a `⋯` menu button over Radix DropdownMenu. Presentational:
- * the caller supplies every item and what it does.
+ * @module @commise/ui/action-menu — the web `ActionMenu`: a `⋯` menu button over Radix DropdownMenu.
+ * The caller supplies every item and what it does.
  *
  * Radix owns the APG Menu Button model §3a requires: Enter / Space / Down open on the first item and Up on the last;
  * Down / Up / Home / End move item focus; Escape and an outside press close the menu and return focus to the trigger.
@@ -99,7 +99,11 @@ const MenuItem: FC<{
     );
 };
 
-/** The row-actions menu. */
+/**
+ * The row-actions menu.
+ *
+ * @componentKind render
+ */
 export const ActionMenu: FC<ActionMenuProps> = ({
     triggerLabel,
     items,

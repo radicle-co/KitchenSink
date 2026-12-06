@@ -27,6 +27,7 @@ export interface DiscoverySettledRailProps extends DiscoveryCardActions {
  *
  * @param props - The rail's read and the card actions.
  * @returns The rail's cards.
+ * @componentKind orchestration
  */
 export const DiscoverySettledRail: FC<DiscoverySettledRailProps> = ({ read, ...actions }) => {
     const rail = useSuspenseInfiniteQuery(read);

@@ -6,7 +6,7 @@
  * all draw this one body, so a state cannot read one way in one place and another way in the next. Calories live here,
  * never on the row (R30).
  *
- * Presentational: it draws the row view it is given; its actions are the row's.
+ * It draws the row view it is given; its actions are the row's.
  *
  * @pattern Visitor — an exhaustive `switch` over the panel body's discriminated union
  */
@@ -31,7 +31,11 @@ export interface IngredientRowPanelBodyProps {
     readonly close: () => void;
 }
 
-/** What a row's panel says. */
+/**
+ * What a row's panel says.
+ *
+ * @componentKind render
+ */
 export const IngredientRowPanelBody: FC<IngredientRowPanelBodyProps> = ({ row, m, nutrition, close }): ReactElement => {
     const { body } = row;
 

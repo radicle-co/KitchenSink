@@ -2,8 +2,6 @@
  * @module @commise/features-recipes/foodPage — `YourFoodsRow` (native): the React Native leaf of `./YourFoodsRow.tsx`. The
  * same 56 pt row with an 8 pt steel dot when a staff decision is waiting; the row's accessible name is "Your foods, 1 new
  * decision". Styled with Tamagui only.
- *
- * Presentational: `props → JSX`.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Icon } from '@commise/ui/icon';
@@ -16,7 +14,11 @@ import { pluralOf } from '@commise/i18n';
 import { foodPageMessages } from './messages.js';
 import type { YourFoodsRowProps } from './yourFoodsViewProps.js';
 
-/** The Profile row. */
+/**
+ * The Profile row.
+ *
+ * @componentKind render
+ */
 export const YourFoodsRow: FC<YourFoodsRowProps> = ({ unseenDecisions, onPress }) => {
     const { yourFoods: m } = useMessages(foodPageMessages);
     const locale = useLocale();

@@ -15,7 +15,7 @@
  * cook pressed unmounts on every ingredient add and removal, so focus moves to whatever then holds the search slot once
  * the press lands (`useIngredientPressLanding`); a filter a URL fills moves nothing.
  *
- * Presentational: it draws the facet groups from the view and reports every change.
+ * It draws the facet groups from the view and reports every change.
  *
  * @pattern Visitor — an exhaustive switch over the group view's kinds
  * @pattern Adapter over the DOM focus API — `focusIfLost` and `useFocusOnSignal`, driven by presses
@@ -53,6 +53,9 @@ const GroupFrame: FC<{ readonly name: string; readonly children: ReactNode }> = 
     </div>
 );
 
+/**
+ * @componentKind render
+ */
 export const FilterGroups: FC<FilterGroupsProps> = ({ view, chipOverflow, ingredientSearch, onFilterAction }) => {
     const m = useMessages(filterMessages);
     const locale = useLocale();

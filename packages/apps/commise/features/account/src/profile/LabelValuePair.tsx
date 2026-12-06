@@ -8,8 +8,6 @@
  * The label is the caller's own element and a direct flex child, so its minimum width is its longest word and it never
  * breaks inside one. The value wraps anywhere and never truncates. Each variant is written out whole, because Tailwind
  * generates only the class names it finds.
- *
- * Presentational: props → JSX.
  */
 import type { FC } from 'react';
 
@@ -23,7 +21,11 @@ const PAIR =
 /** The value: at the end with room, at the start stacked; it wraps anywhere. */
 const VALUE = 'min-w-0 text-end text-body text-ink-muted [overflow-wrap:anywhere] @max-[17.5rem]/rows:text-start';
 
-/** The label and its value. */
+/**
+ * The label and its value.
+ *
+ * @componentKind render
+ */
 export const LabelValuePair: FC<LabelValuePairProps> = ({ label, value, valueId }) => (
     <span className={PAIR}>
         {label}

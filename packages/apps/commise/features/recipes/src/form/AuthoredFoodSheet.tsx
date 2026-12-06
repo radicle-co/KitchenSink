@@ -5,7 +5,7 @@
  * (`docs/design/rowEditorOpenDecisions.md` item 1; `docs/design/rowEditorBlueprint.md` decision 2). A Radix dialog,
  * full screen below 640 px, which the row's `⋮ → Create my own food` opens.
  *
- * A presentational leaf: it renders `useAuthoredFoodCreate`'s state, which the field group passes in, and reports every
+ * A render leaf: it renders `useAuthoredFoodCreate`'s state, which the field group passes in, and reports every
  * action. Its states are the authoring form's own (`docs/design/ingredientStatusExplanation.md` §4): open, a field
  * error, a failed submit (`statusAuthorFailed`, the draft kept), submitting, the duplicate and its reuse.
  *
@@ -171,7 +171,11 @@ const DuplicateBody: FC<{
     );
 };
 
-/** The authored-food Sheet. */
+/**
+ * The authored-food Sheet.
+ *
+ * @componentKind render
+ */
 export const AuthoredFoodSheet: FC<AuthoredFoodSheetProps> = (props) => {
     const { state } = props;
     const { ingredientCreateFood: copy } = useMessages(recipeMessages);

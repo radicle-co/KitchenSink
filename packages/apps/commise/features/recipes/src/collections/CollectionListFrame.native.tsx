@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native collection-list FRAME (presentational).
+ * @module @commise/features-recipes — native collection-list FRAME (render).
  *
  * The React Native leaf of `CollectionListFrame`: the large title (slice 3) and the floating "New collection", around
  * whatever the list's suspense boundary renders as `children`, so a pending or failed read never unmounts them. It
@@ -29,6 +29,9 @@ import { recipeMessages } from '../messages.js';
 import { collectionMessages } from './messages.js';
 import type { CollectionListFrameProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionListFrame: FC<CollectionListFrameProps> = ({
     onCreate,
     segments,

@@ -31,7 +31,7 @@
  *   (`docs/design/rowEditorOpenDecisions.md` item 8).
  * - The panel is keyed on the sheet's opening, so each opening starts it fresh.
  *
- * A presentational component: controlled by `open`, it fetches nothing and holds no domain state.
+ * A render component: controlled by `open`, it fetches nothing and holds no domain state.
  *
  * @pattern Adapter over the design-system `OverlayHost` and Tamagui's `Sheet` — the skeleton and the collapse are
  *     `BottomSheetPanel`'s Template Method.
@@ -57,6 +57,9 @@ import { SheetEngine } from './SheetEngine.native.js';
 import { useOpenEdges } from './useOpenEdges.js';
 import { useSheetExit } from './useSheetExit.js';
 
+/**
+ * @componentKind render
+ */
 export const Sheet: FC<SheetProps> = ({
     open,
     held = false,

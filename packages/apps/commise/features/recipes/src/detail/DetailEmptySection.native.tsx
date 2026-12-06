@@ -1,7 +1,7 @@
 /**
  * @module @commise/features-recipes — an empty section of the native recipe page (build spec §6.7): the mirror of
  * `DetailEmptySection.tsx`. Its line, and for the owner the ghost action that opens the editor at that section.
- * Presentational; colours are theme keys, so the section follows the scheme with no hook.
+ * Render; colours are theme keys, so the section follows the scheme with no hook.
  */
 import { Button } from '@commise/ui/button';
 import { Text } from '@commise/ui/text';
@@ -18,7 +18,11 @@ export interface DetailEmptySectionProps {
     readonly onAction: (() => void) | undefined;
 }
 
-/** The native empty section. */
+/**
+ * The native empty section.
+ *
+ * @componentKind render
+ */
 export const DetailEmptySection: FC<DetailEmptySectionProps> = ({ text, actionLabel, onAction }) => (
     <YStack alignItems="flex-start" gap="$2" paddingVertical="$2">
         <Text typeRole="body" color="$inkMuted">

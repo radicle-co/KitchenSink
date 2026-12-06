@@ -14,7 +14,7 @@
  * it for focus, and the sheet's own close then returns focus to its opener (Publish). Handing off on the press lost that
  * race and left the cook on Publish. The state is only the intent to hand off, so the component still renders props.
  *
- * Presentational: props in, markup out; the words are `openChoicesCopyOf`'s. The native leaf is
+ * Props in, markup out; the words are `openChoicesCopyOf`'s. The native leaf is
  * `./PublishOpenChoicesSheet.native.tsx`.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -26,7 +26,11 @@ import { editorMessages } from './messages.js';
 import { openChoicesCopyOf } from './openChoicesCopy.js';
 import type { PublishOpenChoicesSheetProps } from './publishOpenChoicesSheetProps.js';
 
-/** The publish-with-open-choices sheet. */
+/**
+ * The publish-with-open-choices sheet.
+ *
+ * @componentKind render
+ */
 export const PublishOpenChoicesSheet: FC<PublishOpenChoicesSheetProps> = ({
     open,
     facts,

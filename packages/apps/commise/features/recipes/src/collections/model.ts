@@ -3,7 +3,7 @@
  *
  * Pure, platform-agnostic types + props shared by the web (`*.tsx`) and native (`*.native.tsx`) collection
  * building blocks, so the two renders can never drift on shape. No React, no platform APIs. These are
- * controlled, presentational components: they fetch nothing and delegate every interaction upward.
+ * controlled, render components: they fetch nothing and delegate every interaction upward.
  */
 import type { ScrollBind } from '@commise/ui/scroll-host';
 import type { Locale } from '@commise/i18n';
@@ -24,7 +24,7 @@ import type { RefreshNoticeControl } from '../refresh/model.js';
  * will be refreshed by a future Pull Updates (the `[ ]` state).
  *
  * The declaration this replaced (`Recipe & { addedVia }`, in `@kitchensink/recipe-core` domain types) argued
- * it kept this presentational feature off the HTTP client. That argument did not hold in either direction:
+ * it kept this render feature off the HTTP client. That argument did not hold in either direction:
  * this package already depends on `@kitchensink/schema-recipe`, which is the CONTRACT and not the client (no
  * transport, no fetch — the same import `filters/model.ts` uses for `RecipeSearchFacets`), and it already
  * imports {@link PullDiff} from the client proper a few lines above. So the twin bought no decoupling and cost
@@ -199,7 +199,7 @@ export interface CollectionRecipePickerLoadErrorProps {
 }
 
 /**
- * Props for the Pull-Updates preview dialog (W5 Task 10, C2 / FR-011) — a controlled, presentational render
+ * Props for the Pull-Updates preview dialog (W5 Task 10, C2 / FR-011) — a controlled, render render
  * of the collection-view wireframe's "Pull Updates Preview Dialog": the source `@owner / name` attribution,
  * the three-way {@link PullDiff} counts (added/removed/unchanged — id-count only, this block never resolves
  * recipe titles), the "recipes you added directly will not be overwritten" note, and the count-templated

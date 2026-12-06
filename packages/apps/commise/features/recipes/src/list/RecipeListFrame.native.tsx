@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native recipe-list FRAME (presentational).
+ * @module @commise/features-recipes — native recipe-list FRAME (render).
  *
  * The React Native leaf of `RecipeListFrame`: the title, the source switcher and the search field,
  * pinned above whatever the list's suspense boundary renders as `children`, so a pending or failed read never
@@ -56,6 +56,9 @@ function isRecipesSegment(id: string): id is RecipesSegment {
     return (RECIPES_SEGMENTS as readonly string[]).includes(id);
 }
 
+/**
+ * @componentKind render
+ */
 export const RecipeListFrame: FC<RecipeListFrameProps> = ({
     searchValue,
     onSearchChange,

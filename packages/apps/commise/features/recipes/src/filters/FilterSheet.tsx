@@ -9,7 +9,7 @@
  * Filters apply live underneath, so the primary only closes the sheet; its count is the live number of recipes the
  * filters leave. The sheet hands focus back to the Filters button on close (the `Sheet`'s own focus return).
  *
- * Presentational: it draws the facet groups in a sheet and reports every change.
+ * It draws the facet groups in a sheet and reports every change.
  *
  * @pattern Adapter over the design-system `Sheet`
  */
@@ -23,6 +23,9 @@ import { showResultsLabel } from './filterCopy.js';
 import type { FilterSheetProps } from './filtersModel.js';
 import { filterMessages } from './messages.js';
 
+/**
+ * @componentKind render
+ */
 export const FilterSheet: FC<FilterSheetProps> = ({
     open,
     onOpenChange,

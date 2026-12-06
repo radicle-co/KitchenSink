@@ -100,6 +100,9 @@ function AccountEraseFlow({
     return <AccountEraseDialog {...flow} />;
 }
 
+/**
+ * @componentKind orchestration
+ */
 export function AccountEraseForm() {
     const { erase } = useMessages(accountDangerMessages);
     const control = useAccountEraseControl();

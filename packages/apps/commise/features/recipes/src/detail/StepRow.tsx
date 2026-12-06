@@ -3,13 +3,11 @@
 /**
  * @module @commise/features-recipes — the web step row (build spec §6.1, §6.3).
  *
- * The step text stays plain content: a whole-step button would make it presentational and hide it from a screen
+ * The step text stays plain content: a whole-step button would make it render and hide it from a screen
  * reader (Settled 33). Its numeral is its own 44 px toggle, a `button` with `aria-pressed` named "Mark step {n} as
  * current"; the toggle's `::after` stretches over the whole step, so a tap anywhere on it moves the marker for pointer
  * users, and the timer chip sits above that overlay. The current step shows the 3 px `hereBar` at its start edge and
  * fills its numeral with `action`.
- *
- * Presentational: props → JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Icon } from '@commise/ui/icon';
@@ -22,7 +20,11 @@ import { recipeMessages } from '../messages.js';
 import type { StepRowProps } from './cookRowProps.js';
 import { stepTimerLabel } from './model.js';
 
-/** The web step row. */
+/**
+ * The web step row.
+ *
+ * @componentKind render
+ */
 export const StepRow: FC<StepRowProps> = ({ step, current, onToggle }) => {
     const { detail, duration } = useMessages(recipeMessages);
     const timer = stepTimerLabel(step.timerSeconds, detail.stepTimer, duration);

@@ -4,7 +4,7 @@
  * A focused task's `<main>` carries no gutter (the editor frame runs edge to edge and owns its own, F15), so a state
  * drawn before the frame exists would sit against the window's edge. This gives those states the frame's gutter.
  *
- * Presentational: `children → JSX`.
+ * `children → JSX`.
  */
 import { EDITOR_GUTTER } from '@commise/features-recipes';
 import type { FC, ReactNode } from 'react';
@@ -15,7 +15,11 @@ export interface EditorStateFrameProps {
     readonly children: ReactNode;
 }
 
-/** The editor's page gutter around a state drawn before the editor itself. */
+/**
+ * The editor's page gutter around a state drawn before the editor itself.
+ *
+ * @componentKind render
+ */
 export const EditorStateFrame: FC<EditorStateFrameProps> = ({ children }) => (
     <div className={EDITOR_GUTTER}>{children}</div>
 );

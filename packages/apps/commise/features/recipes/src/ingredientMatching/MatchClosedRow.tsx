@@ -16,7 +16,7 @@
  * - While the line's choice is being sent it refuses to open: focusable, the press cancelled (M1, 2.4.3).
  * - A rule sits above it, as above every line (U3).
  *
- * Presentational: props in, markup out. The native leaf is `./MatchClosedRow.native.tsx`.
+ * The native leaf is `./MatchClosedRow.native.tsx`.
  */
 import { BUSY_CONTROL_CLASS, refusedPressProps } from '@commise/ui/button';
 import { Icon } from '@commise/ui/icon';
@@ -29,7 +29,11 @@ import type { MatchClosedRowProps } from './matchClosedRowProps.js';
 /** The row's button: the whole line, 48 px at least. */
 const ROW_CLASS = `flex min-h-12 w-full items-center gap-2 rounded-xl px-1 py-3 text-start ${PRESS_FILL_CLASS.pointer} focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-focus-ring aria-[current=true]:bg-selected-fill aria-[current=true]:ring-2 aria-[current=true]:ring-inset aria-[current=true]:ring-selected-edge ${BUSY_CONTROL_CLASS}`;
 
-/** One collapsed open line. */
+/**
+ * One collapsed open line.
+ *
+ * @componentKind render
+ */
 export const MatchClosedRow: FC<MatchClosedRowProps> = ({ line, need, current, refusing, failure, onOpen }) => (
     <li className="border-t border-line-divider">
         <button

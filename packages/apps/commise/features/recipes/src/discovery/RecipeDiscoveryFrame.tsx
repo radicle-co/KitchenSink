@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — web discovery FRAME (presentational, T076 / US2; slice 5 of the UI overhaul).
+ * @module @commise/features-recipes — web discovery FRAME (render, T076 / US2; slice 5 of the UI overhaul).
  *
  * The chrome of public discovery, rendered OUTSIDE the discovery suspense boundary, which the composing container passes as
  * `children`: the large title, the search field with its recent-search panel, the filters, back-to-browse, the sort, and
@@ -51,6 +51,9 @@ import {
     type RecipeDiscoveryFrameProps,
 } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeDiscoveryFrame: FC<RecipeDiscoveryFrameProps> = ({
     searchValue,
     onSearchChange,

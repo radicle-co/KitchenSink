@@ -11,7 +11,7 @@
  * `spacing[4]` gap; the negative top centres the bar in that gap. Hidden from assistive tech on iOS, Android and the
  * web build.
  *
- * A presentational leaf apart from the one timer, which waits on an external clock and lives in an effect.
+ * A render leaf apart from the one timer, which waits on an external clock and lives in an effect.
  *
  * @pattern Delayed reveal — CSS animation-delay on web, a timer child on native
  */
@@ -23,7 +23,11 @@ import { nativeTokens } from '../tokens/native.js';
 import { PENDING_BAR_DELAY_MS } from './pendingDelay.js';
 import type { PendingBarProps } from './props.js';
 
-/** The pending-results bar: nothing while nothing is pending, then the delayed still bar. */
+/**
+ * The pending-results bar: nothing while nothing is pending, then the delayed still bar.
+ *
+ * @componentKind render
+ */
 export const PendingBar: FC<PendingBarProps> = ({ pending }) => (pending ? <DelayedBar /> : null);
 
 /** The bar, shown once it has been mounted for the delay. Mounted only while pending. */

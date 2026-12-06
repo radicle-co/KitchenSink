@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/field-reveal — the blank space at the end of a scroller's content that gives a field reveal room
  * to scroll (`docs/design/rowEditorOpenDecisions.md` E1). Its host sizes it and reads its layout; it shows nothing and
- * is hidden from screen readers. A presentational component.
+ * is hidden from screen readers. A render component.
  *
  * @pattern Strut — an invisible box of a set height that reserves room, as Swing's `Box.createVerticalStrut`
  */
@@ -16,7 +16,11 @@ export interface RevealSpacerProps {
     readonly onLayout: (event: LayoutChangeEvent) => void;
 }
 
-/** The space. */
+/**
+ * The space.
+ *
+ * @componentKind render
+ */
 export const RevealSpacer: FC<RevealSpacerProps> = ({ height, onLayout }) => (
     <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ height }} onLayout={onLayout} />
 );

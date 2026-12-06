@@ -51,6 +51,7 @@ export interface DiscoveryBrowseRailsProps extends DiscoveryCardActions {
  *
  * @param props - The cuisine shortcuts, the "see all" intent, the one rail to draw (if any) and the card actions.
  * @returns The rails block.
+ * @componentKind orchestration
  */
 export const DiscoveryBrowseRails: FC<DiscoveryBrowseRailsProps> = ({
     cuisines,

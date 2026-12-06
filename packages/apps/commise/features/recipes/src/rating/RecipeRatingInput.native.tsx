@@ -6,7 +6,7 @@
  * 5-option star radiogroup that submits the viewer's own rating (idempotent upsert, replaces on re-rate —
  * Sc7) with a remove affordance (idempotent — Sc10).
  *
- * Controlled + presentational: it owns no remote state. Accessibility mirrors the web leaf — a real
+ * Controlled + render: it owns no remote state. Accessibility mirrors the web leaf — a real
  * `radiogroup` of `radio`s (each with an accessible name + `aria-checked`), state on checked/disabled + text
  * not colour. No animation, so there is nothing to gate on `prefers-reduced-motion`. Like the web leaf,
  * `selectedStars` is fed from the detail's `viewerRating`, so a returning viewer's stars are pre-selected and
@@ -31,6 +31,7 @@ const RATE_STAR_SIZE = 24;
  *
  * @param props - The community aggregate, the viewer's own selection, and the rate/remove callbacks.
  * @returns The rating section with the star radiogroup.
+ * @componentKind render
  */
 export const RecipeRatingInput: FC<RecipeRatingInputProps> = ({
     average,

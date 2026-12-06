@@ -22,7 +22,11 @@ import { PhotoCarousel } from './PhotoCarousel.native.js';
 
 export type { RecipeHeroProps };
 
-/** The recipe-detail hero (native): the photo carousel, or its deliberate compact no-photo fallback. */
+/**
+ * The recipe-detail hero (native): the photo carousel, or its deliberate compact no-photo fallback.
+ *
+ * @componentKind orchestration
+ */
 export const RecipeHero: FC<RecipeHeroProps> = ({ title, photos, overlay }) => {
     if (overlay === undefined) {
         return <HeroMedia title={title} photos={photos} />;

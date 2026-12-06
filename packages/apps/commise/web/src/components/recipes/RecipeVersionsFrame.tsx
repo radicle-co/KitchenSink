@@ -5,7 +5,7 @@
  * (loading, failed, settled) so each draws the SAME bar over the SAME page
  * (`docs/design/uiRefreshWorkshop5/pinnedBackBar.md` §6), and the route's way back.
  *
- * The frame belongs to the ROUTE, not to the presentational leaves: `RecipeVersionsRouteLoading` and
+ * The frame belongs to the ROUTE, not to the render leaves: `RecipeVersionsRouteLoading` and
  * `RecipeVersionsContainer` mount it around the leaves, which draw the header's eyebrow (from 840) and no bar. The bar's
  * title is "Version history" in every state. Its parent is "Recipe" while loading and failed, and the recipe's own title
  * once settled (`parent`): only the label text changes when the page settles, the chevron does not move.
@@ -55,6 +55,7 @@ export interface RecipeVersionsFrameProps {
  *
  * @param props - The recipe, the parent's name once known, and the state's content.
  * @returns The content in the frame.
+ * @componentKind render
  */
 export const RecipeVersionsFrame: FC<RecipeVersionsFrameProps> = ({ recipeId, parent, children }) => {
     const { versionList } = useMessages(recipeVersionMessages);

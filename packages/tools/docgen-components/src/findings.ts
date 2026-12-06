@@ -38,7 +38,7 @@ function at(
  * @param leaf - One leaf.
  * @returns Its key.
  */
-export function leafKey(leaf: ComponentImplementation): string {
+export function leafKey(leaf: Pick<ComponentImplementation, 'sourcePath' | 'name'>): string {
     return `${leaf.sourcePath}#${leaf.name}`;
 }
 

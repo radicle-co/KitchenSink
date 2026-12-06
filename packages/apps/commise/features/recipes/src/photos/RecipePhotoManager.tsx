@@ -6,7 +6,7 @@
  * `disc` look, 44 px) holding Set as cover, Move earlier, Move later, Replace and Remove (`photoMenu.ts`); a queue tile
  * holds Remove in the same menu, and a failed, retryable one keeps a visible Retry `Button`.
  *
- * Presentational: renders the recipe's confirmed photos MERGED with any in-flight queue items in a grid of 3 columns (4
+ * Renders the recipe's confirmed photos MERGED with any in-flight queue items in a grid of 3 columns (4
  * from 600 px of the grid's own container, buildSpec §7.7). Each cell carries a short status line UNDER the tile, never
  * over the photo (Cover / Removing… / Queued / Uploading… / Upload failed, via role + text, never colour alone, WCAG
  * 1.4.1; designer ruling 2026-11-11), plus Retry under it (only where the queue reports the failure as `retryable`) and
@@ -58,6 +58,9 @@ import {
     type RecipePhotoManagerProps,
 } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipePhotoManager: FC<RecipePhotoManagerProps> = ({
     photos,
     onRemovePhoto,

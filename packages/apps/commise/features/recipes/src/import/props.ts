@@ -2,7 +2,7 @@
  * @module @commise/features-recipes/import — the prop contracts of bulk import's matching components, shared by each
  * web leaf and its `.native.tsx` sibling so the two platforms implement one surface (`docs/CODING_STANDARDS.md` §14).
  *
- * Every component here is presentational and controlled: what is open, what is chosen and what a press does are the
+ * Every component here is render and controlled: what is open, what is chosen and what a press does are the
  * host's (the wiring phase's orchestration, after the server contract lands). No prop here is a wire type.
  */
 import type { ReactNode } from 'react';

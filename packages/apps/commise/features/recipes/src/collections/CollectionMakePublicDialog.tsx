@@ -10,7 +10,7 @@
  * against "Keep private", where focus opens. The body says the cost plainly, per reason (`makePublicConsequence`).
  * ⛔ Nothing here sells: no Premium button and no third choice (DSA Art. 25).
  *
- * Presentational: props → JSX, no data, no mutation, no effect of its own.
+ * Props → JSX, no data, no mutation, no effect of its own.
  *
  * @pattern Adapter over the design-system `ConfirmDialog` — the collection's make-public copy on the house confirmation
  */
@@ -21,7 +21,11 @@ import type { FC } from 'react';
 import type { CollectionMakePublicDialogProps } from './detailModel.js';
 import { collectionMessages } from './messages.js';
 
-/** "Make this collection public?": the cost, said plainly, then Keep private or Make public. */
+/**
+ * "Make this collection public?": the cost, said plainly, then Keep private or Make public.
+ *
+ * @componentKind render
+ */
 export const CollectionMakePublicDialog: FC<CollectionMakePublicDialogProps> = ({
     open,
     consequence,

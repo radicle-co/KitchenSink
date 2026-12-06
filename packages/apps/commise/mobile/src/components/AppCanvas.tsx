@@ -4,7 +4,7 @@
  * ## Pattern
  *
  * Decorator over the shared {@link GradientSurface} surface-treatment adapter: it adds the app's canvas
- * treatment to an arbitrary subtree without knowing anything about it. Pure and presentational — `props →
+ * treatment to an arbitrary subtree without knowing anything about it. Pure and render — `props →
  * JSX`, no state, no effects, no data.
  *
  * ## Why it exists, and why it is mounted ONCE at the root
@@ -37,6 +37,7 @@ export interface AppCanvasProps {
  *
  * @param props - The app subtree to paint over the canvas.
  * @returns The subtree on the brand gradient background.
+ * @componentKind render
  */
 export const AppCanvas: FC<AppCanvasProps> = ({ children }) => (
     <GradientSurface gradient="hero" style={styles.canvas}>

@@ -40,7 +40,7 @@ import type { CardVariant } from './cardVariant.js';
 import { MetaLine } from './metaLine.js';
 import { unbreakable } from './metaRun.js';
 import { COVER_CHIP_INSET, COVER_CHIP_PADDING, COVER_CHIP_PADDING_V } from './coverChip.js';
-import { badgeLineHeightOf, metaLineHeightOf } from './oneLine.js';
+import { badgeLineHeightOf, metaLineHeightOf, ROW_THUMBNAIL_SIZE, rowTextBasisOf } from './oneLine.js';
 import {
     RecipeCardNutritionContext,
     RecipeCardViewContext,
@@ -288,26 +288,33 @@ const GridArrangement: FC<ArrangementSlots> = ({ link, footer }) => (
     </>
 );
 
-const RowArrangement: FC<ArrangementSlots> = ({ link, note, trailing }) => (
-    <View style={styles.row}>
-        {/* The link's `PressScale fill` is `alignSelf: stretch`, which in a ROW stretches height and not width: without
+const RowArrangement: FC<ArrangementSlots> = ({ link, note, trailing }) => {
+    const fontScale = useContext(FontScaleContext);
+    // The column's flex basis is its minimum: the row wraps it under the thumbnail when the basis does not fit, and a column
+    // alone on its line then shrinks to the line (a basis, unlike a `minWidth`, yields to a narrow line, so nothing is measured).
+    const flexBasis = rowTextBasisOf(fontScale);
+
+    return (
+        <View style={styles.row}>
+            {/* The link's `PressScale fill` is `alignSelf: stretch`, which in a ROW stretches height and not width: without
             this box a card with its own trailing control gave the link no width, and the title and meta drew in none. */}
-        <View style={styles.rowLinkBox}>
-            {link(
-                <View style={styles.rowLink}>
-                    <CardCover thumbnail />
-                    <View style={styles.rowText}>
-                        <CardTitle />
-                        <CardMeta />
-                        <RowStatus />
-                        {note === undefined ? null : <NoteLine>{note}</NoteLine>}
-                    </View>
-                </View>,
-            )}
+            <View style={styles.rowLinkBox}>
+                {link(
+                    <View style={styles.rowLink}>
+                        <CardCover thumbnail />
+                        <View style={[styles.rowText, { flexBasis }]}>
+                            <CardTitle />
+                            <CardMeta />
+                            <RowStatus />
+                            {note === undefined ? null : <NoteLine>{note}</NoteLine>}
+                        </View>
+                    </View>,
+                )}
+            </View>
+            {trailing === undefined ? null : <View style={styles.trailingBox}>{trailing}</View>}
         </View>
-        {trailing === undefined ? null : <View style={styles.trailingBox}>{trailing}</View>}
-    </View>
-);
+    );
+};
 
 const CompactArrangement: FC<ArrangementSlots> = ({ link, footer, showEdited, fullMeta }) => (
     <>
@@ -329,11 +336,7 @@ const CompactArrangement: FC<ArrangementSlots> = ({ link, footer, showEdited, fu
 const NoteLine: FC<{ readonly children: ReactNode }> = ({ children }) => {
     const { colors } = useTheme();
 
-    return (
-        <Text numberOfLines={1} style={[styles.caption, { color: colors.inkMuted }]}>
-            {children}
-        </Text>
-    );
+    return <Text style={[styles.caption, { color: colors.inkMuted }]}>{children}</Text>;
 };
 
 /**
@@ -435,8 +438,8 @@ const styles = StyleSheet.create({
     cover: { position: 'relative', width: '100%' },
     thumbnail: {
         position: 'relative',
-        width: 80,
-        height: 80,
+        width: ROW_THUMBNAIL_SIZE,
+        height: ROW_THUMBNAIL_SIZE,
         borderRadius: nativeTokens.radius.md,
         overflow: 'hidden',
     },
@@ -487,14 +490,14 @@ const styles = StyleSheet.create({
     compactBody: { padding: nativeTokens.spacing[3] },
     compactFooterBox: { paddingHorizontal: nativeTokens.spacing[3], paddingBottom: nativeTokens.spacing[3] },
     row: { flexDirection: 'row', gap: nativeTokens.spacing[3], padding: nativeTokens.spacing[3], minHeight: 96 },
-    rowLink: { flexDirection: 'row', gap: nativeTokens.spacing[3], flex: 1, minWidth: 0 },
+    rowLink: { flexDirection: 'row', flexWrap: 'wrap', gap: nativeTokens.spacing[3], flex: 1, minWidth: 0 },
     rowLinkBox: { flex: 1, minWidth: 0 },
     trailingBox: {
         alignItems: 'flex-start',
         marginVertical: -nativeTokens.spacing[1],
         marginEnd: -nativeTokens.spacing[1],
     },
-    rowText: { flex: 1, minWidth: 0, gap: nativeTokens.spacing[1] },
+    rowText: { flexGrow: 1, flexShrink: 1, gap: nativeTokens.spacing[1] },
     title: { ...nativeTokens.type.cardTitle },
     meta: { ...nativeTokens.type.meta },
     caption: { ...nativeTokens.type.caption },

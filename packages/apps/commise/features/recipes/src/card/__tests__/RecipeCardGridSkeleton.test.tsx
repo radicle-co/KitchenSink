@@ -74,6 +74,19 @@ describe('RecipeCardGridSkeleton (web)', () => {
         expect(first?.querySelectorAll('.animate-pulse')).toHaveLength(parts);
     });
 
+    // #558: the row skeleton is the row's own shape at the row's own sizes, so loading does not jump at large text.
+    it('draws the row skeleton with the card row’s fixed 80 px thumbnail and its 7em text column', () => {
+        const { container } = render(<RecipeCardGridSkeleton label="L" variant="row" count={1} />);
+        const row = container.querySelector('[data-skeleton-variant="row"]') as HTMLElement;
+        const thumbnail = row.querySelector('.animate-pulse') as HTMLElement;
+        const column = row.querySelector('.min-w-\\[min\\(7em\\,100\\%\\)\\]');
+
+        expect(thumbnail.className).toContain('size-[80px]');
+        expect(thumbnail.className).not.toContain('size-20');
+        expect(column).not.toBeNull();
+        expect(column?.parentElement?.className).toContain('flex-wrap');
+    });
+
     it('lays a library grid skeleton out as subgrid cells, a list as one column, and Home as its fixed grid', () => {
         const grid = render(<RecipeCardGridSkeleton label="L" variant="grid" />).container;
         expect(grid.querySelector('[aria-hidden="true"]')?.className).toContain('minmax(15rem,1fr)');

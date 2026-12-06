@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '@commise/i18n/react';
 import { role, roleDark } from '@commise/ui/colors';
+import { nativeTokens } from '@commise/ui/native';
 import { rgb, systemScheme } from '@commise/ui/testing/system-color-scheme';
 import { RecipeDifficulty, RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 
@@ -564,6 +565,99 @@ describe("RecipeCard (native, compact) — the Edited line is the surface's choi
 
         expect(screen.queryByText(/Edited/u)).toBeNull();
         expect(screen.getByText('@braise.club')).toBeTruthy();
+    });
+});
+
+// #558 (A11Y1 PR-B): at the largest system text size the row keeps its whole status badge. The thumbnail is fixed, the text
+// column keeps 7 x the scaled card title as its minimum, and the row link wraps when the column cannot have it.
+describe('RecipeCard (native, row) — the row at the largest text size (#558)', () => {
+    const rowOf = (over: Parameters<typeof model>[0] = {}) => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                recipe={model({
+                    title: 'Herb Risotto',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PRIVATE,
+                    ...over,
+                })}
+                onSelect={vi.fn()}
+                trailing={<button type="button">More actions for Herb Risotto</button>}
+            />,
+        );
+        const column = screen.getByText('Herb Risotto').parentElement as HTMLElement;
+
+        return { column, link: column.parentElement as HTMLElement };
+    };
+
+    it.each([
+        [1, 1],
+        [1.5, 1.5],
+        [2, 2],
+        [3, 2],
+    ])(
+        'asks for 7 x the card title size as its text column’s flex basis at font scale %s (grown %sx, capped at 2x)',
+        (scale, grown) => {
+            fontScale.current = scale;
+            const { column } = rowOf();
+
+            expect(getComputedStyle(column).flexBasis).toBe(
+                `${String(7 * nativeTokens.type.cardTitle.fontSize * grown)}px`,
+            );
+            // It grows into a wide line and shrinks into a narrow one: a column alone on its line yields to the line.
+            expect(getComputedStyle(column).flexGrow).toBe('1');
+            expect(getComputedStyle(column).flexShrink).toBe('1');
+            expect(getComputedStyle(column).minWidth).not.toMatch(/^[1-9]/u);
+        },
+    );
+
+    it('wraps a row note and never cuts it to one line, so "Added by you" is read whole at any size', () => {
+        fontScale.current = 2;
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                recipe={model({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC })}
+                note={<span>Added by you</span>}
+            />,
+        );
+        const note = screen.getByText('Added by you').parentElement as HTMLElement;
+
+        expect(getComputedStyle(note).textOverflow).not.toBe('ellipsis');
+        expect(getComputedStyle(note).whiteSpace).not.toBe('nowrap');
+    });
+
+    it('lets the row link wrap, so the column drops below the thumbnail only when its minimum does not fit', () => {
+        const { link } = rowOf();
+
+        expect(getComputedStyle(link).flexWrap).toBe('wrap');
+        expect(getComputedStyle(link).flexDirection).toBe('row');
+    });
+
+    it('keeps a trailing control outside the wrapping link, so it stays at the top end', () => {
+        const { link } = rowOf();
+        const trailing = screen.getByRole('button', { name: 'More actions for Herb Risotto' });
+
+        expect(link.contains(trailing)).toBe(false);
+    });
+
+    // True on main (React Native's default `flexShrink` is 0, and the badge's box sets none): a guard against a design
+    // system change that would let the badge shrink inside its row, which is what clipped it on web.
+    it.each([
+        ['Private', { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE }],
+        ['Draft', { status: RecipeStatus.DRAFT, visibility: RecipeVisibility.PUBLIC }],
+        ['Hidden', { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, hiddenReason: 'heldSource' }],
+    ])('draws the %s badge whole: its word is not cut to a line count and its box does not shrink', (word, over) => {
+        fontScale.current = 2;
+        rowOf(over);
+        const label = screen.getByText(word);
+        // The badge's own box is the label's parent (a Tamagui `XStack`).
+        const box = label.parentElement as HTMLElement;
+
+        expect(getComputedStyle(label).textOverflow).not.toBe('ellipsis');
+        expect(getComputedStyle(label).whiteSpace).not.toBe('nowrap');
+        expect(getComputedStyle(box).flexShrink).toBe('0');
     });
 });
 

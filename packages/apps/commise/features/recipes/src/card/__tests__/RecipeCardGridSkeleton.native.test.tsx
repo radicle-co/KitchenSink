@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 
 import { role, roleDark } from '@commise/ui/colors';
+import { nativeTokens } from '@commise/ui/native';
 import { rgb, systemScheme } from '@commise/ui/testing/system-color-scheme';
 
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
@@ -24,15 +25,23 @@ import { RecipeCardGridSkeleton } from '../RecipeCardGridSkeleton.native.js';
 import { RECIPE_CARD_SKELETON_COUNT } from '../model.js';
 import { ARIA_HIDDEN_CONTENT, render } from '@commise/ui/testing/tamagui';
 
+/** The OS font scale the skeleton reads through `useWindowDimensions`. */
+const fontScale = vi.hoisted(() => ({ current: 1 }));
+
 vi.mock('react-native', async (importOriginal) => {
     const { withSystemScheme } = await import('@commise/ui/testing/system-color-scheme');
+    const actual = await importOriginal<typeof import('react-native')>();
 
-    return withSystemScheme(await importOriginal<typeof import('react-native')>());
+    return {
+        ...withSystemScheme(actual),
+        useWindowDimensions: () => ({ ...actual.useWindowDimensions(), fontScale: fontScale.current }),
+    };
 });
 
 afterEach(() => {
     cleanup();
     systemScheme.current = null;
+    fontScale.current = 1;
 });
 
 describe('RecipeCardGridSkeleton (native)', () => {
@@ -51,6 +60,29 @@ describe('RecipeCardGridSkeleton (native)', () => {
         const { container: three } = render(<RecipeCardGridSkeleton label="Loading recipes" count={3} />);
         expect(three.querySelectorAll(ARIA_HIDDEN_CONTENT).length).toBe(3);
     });
+
+    // #558: the row skeleton keeps the card row's text-column minimum, 7 x the scaled card title, so loading does not jump.
+    it.each([
+        [1, 1],
+        [2, 2],
+        [3, 2],
+    ])(
+        'gives the row skeleton’s text column a flex basis of 7 x the card title size at font scale %s (grown %sx)',
+        (scale, grown) => {
+            fontScale.current = scale;
+            const { container } = render(<RecipeCardGridSkeleton label="L" variant="row" count={1} />);
+            // The bars are the thumbnail, then the two text bars: the second bar's parent is the text column.
+            const column = container.querySelectorAll('[data-skeleton-bar]').item(1).parentElement;
+
+            if (column === null) {
+                throw new Error('the row skeleton has no text column');
+            }
+
+            expect(getComputedStyle(column).flexBasis).toBe(
+                `${String(7 * nativeTokens.type.cardTitle.fontSize * grown)}px`,
+            );
+        },
+    );
 
     // The label names the wait ONCE; the cards themselves say nothing, so a six-card grid does not announce
     // six times. Asserted on the accessible NAME of each placeholder, not on a role it never had.

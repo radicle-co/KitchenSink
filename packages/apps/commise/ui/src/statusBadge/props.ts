@@ -56,3 +56,11 @@ export interface StatusBadgeProps {
 
 /** The type role of a status badge's label. Its label and its glyph (`Icon`'s `scaleWith`) both read it. */
 export const STATUS_BADGE_LABEL_ROLE = 'caption' satisfies TypeRole;
+
+/**
+ * The height of a one-line box that holds a web status badge whole, at any root text size (#558): the badge's 24 px floor,
+ * or its caption line plus its `py-0.5` and the neutral tone's two 1 px edges (PRO and attention have none, so theirs is 2 px
+ * of slack). Stated here, beside the classes it measures, and held to them by a test in `StatusBadge.test.tsx`. `lh` needs
+ * Safari 16.4 and Firefox 120.
+ */
+export const STATUS_BADGE_LINE_HEIGHT_CLASS = 'h-[max(1.5rem,calc(1lh+0.25rem+2px))]';

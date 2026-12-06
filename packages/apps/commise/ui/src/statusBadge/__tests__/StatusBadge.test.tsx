@@ -22,7 +22,7 @@ import { palette, role } from '../../tokens/colors.js';
 import { kebab } from '../../tokens/emit.js';
 import { proTone } from '../../tokens/tones.js';
 import { StatusBadge } from '../StatusBadge.js';
-import { BADGE_STATUSES, type BadgeStatus } from '../props.js';
+import { BADGE_STATUSES, STATUS_BADGE_LINE_HEIGHT_CLASS, type BadgeStatus } from '../props.js';
 
 afterEach(cleanup);
 
@@ -206,5 +206,23 @@ describe('StatusBadge (web)', () => {
         expect(className).toContain('rounded-sm');
         expect(className).toContain('min-h-6');
         expect(className).not.toContain('rounded-full');
+    });
+});
+
+/**
+ * The one-line box a caller draws round a badge (#558) restates the badge's box: a 24 px floor, `py-0.5` and the neutral
+ * tone's 1 px edges. If the badge's padding, floor or border changes, this fails until the exported height follows.
+ */
+describe('STATUS_BADGE_LINE_HEIGHT_CLASS', () => {
+    it('states the height of the badge it sits round: the floor, the padding and the neutral edges', () => {
+        render(<StatusBadge status="private">Private</StatusBadge>);
+        const badge = screen.getByText('Private').parentElement;
+
+        expect(badge).toBeInstanceOf(HTMLElement);
+        expect(badge?.className).toMatch(/\bmin-h-6\b/u);
+        expect(badge?.className).toMatch(/\bpy-0\.5\b/u);
+        expect(badge?.className).toMatch(/\bborder\b/u);
+        expect(badge?.className).toMatch(/\btext-caption\b/u);
+        expect(STATUS_BADGE_LINE_HEIGHT_CLASS).toBe('h-[max(1.5rem,calc(1lh+0.25rem+2px))]');
     });
 });

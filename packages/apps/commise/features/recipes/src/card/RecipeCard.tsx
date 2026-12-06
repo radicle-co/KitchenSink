@@ -32,11 +32,11 @@
 import { Icon } from '@commise/ui/icon';
 import { RecipeCover } from '@commise/ui/recipe-cover';
 import { isModifiedClick } from '@commise/ui/route-link';
-import { STATUS_GLYPH, StatusBadge } from '@commise/ui/status-badge';
+import { STATUS_BADGE_LINE_HEIGHT_CLASS, STATUS_GLYPH, StatusBadge } from '@commise/ui/status-badge';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { createContext, useContext, type CSSProperties, type FC, type ReactNode } from 'react';
 
-import { GRID_CELL_CLASS } from './cardGridClass.js';
+import { GRID_CELL_CLASS, ROW_TEXT_COLUMN_CLASS, ROW_THUMBNAIL_CLASS, ROW_WRAP_CLASS } from './cardGridClass.js';
 import type { CardVariant } from './cardVariant.js';
 import { COVER_CHIP_INSET, COVER_CHIP_PADDING } from './coverChip.js';
 import { MetaLine } from './metaLine.js';
@@ -62,8 +62,8 @@ const ONE_LINE = 'flex flex-wrap content-start items-center gap-x-1 overflow-hid
  */
 const TEXT_LINE = 'text-meta text-ink-muted';
 
-/** A one-line row that holds a badge, whose own 24 px (`min-h-6`) is the line. */
-const BADGE_LINE = `${ONE_LINE} h-6`;
+/** A one-line row that holds a badge: exactly the badge's own height, so the box hides a wrapped item and not the badge's last pixels. */
+const BADGE_LINE = `${ONE_LINE} ${STATUS_BADGE_LINE_HEIGHT_CLASS} text-caption`;
 
 /**
  * The status chip (designer ruling 2026-11-03, reversing W-08's half-cover cap): it takes its content width, up to the
@@ -79,6 +79,9 @@ const COVER_TOP_STYLE: CSSProperties = { top: COVER_CHIP_INSET, left: COVER_CHIP
 /** The status chip's padding, from `coverChip.ts`, so the number is stated once. */
 const STATUS_CHIP_STYLE: CSSProperties = { paddingLeft: COVER_CHIP_PADDING, paddingRight: COVER_CHIP_PADDING };
 
+/** The row cover's box: the fixed thumbnail with the card's radius. */
+const ROW_COVER_CLASS = `${ROW_THUMBNAIL_CLASS} rounded-md`;
+
 /** The cover: the photo or its monogram, with the status chip and PRO over it. */
 const CardCover: FC<{ readonly aspect?: '4:3' | '1:1'; readonly chips?: 'all' | 'pro' }> = ({
     aspect = '4:3',
@@ -87,9 +90,7 @@ const CardCover: FC<{ readonly aspect?: '4:3' | '1:1'; readonly chips?: 'all' | 
     const { recipe, cover } = useCardView();
 
     return (
-        <div
-            className={`relative overflow-hidden ${aspect === '4:3' ? 'rounded-t-md' : 'size-20 shrink-0 rounded-md'}`}
-        >
+        <div className={`relative overflow-hidden ${aspect === '4:3' ? 'rounded-t-md' : ROW_COVER_CLASS}`}>
             <RecipeCover
                 recipeId={recipe.id}
                 title={recipe.title}
@@ -257,13 +258,24 @@ const CardFooter: FC = () => {
 const RowStatus: FC = () => {
     const { badges } = useCardView();
 
+    if (badges.status.status === 'public') {
+        // No badge to protect, so no clipping one-line box: a timestamp wider than the column (320 px at 200 percent) wraps
+        // whole instead of being cut, and the row grows by a line rather than hiding half of it.
+        return (
+            <div className="flex">
+                <span className="ms-auto text-caption text-ink-muted">{badges.timestamp}</span>
+            </div>
+        );
+    }
+
     return (
         <div className={BADGE_LINE}>
-            {badges.status.status === 'public' ? null : (
+            {/* Never shrinks, so its word is not broken inside it and the one-line box hides nothing of it. */}
+            <span className="flex shrink-0">
                 <StatusBadge status={badges.status.status}>{badges.status.text}</StatusBadge>
-            )}
-            {/* Last, so it is the first to drop when the line runs out of room. */}
-            <span className="ms-auto truncate ps-2 text-caption text-ink-muted">{badges.timestamp}</span>
+            </span>
+            {/* Last, so it is the first to drop, whole, when the line runs out of room: a flex line breaks on an item's whole width, so one that does not fit moves to the second line, which the box hides. */}
+            <span className="ms-auto ps-2 text-caption text-ink-muted">{badges.timestamp}</span>
         </div>
     );
 };
@@ -319,12 +331,16 @@ const GridArrangement: FC<ArrangementSlots> = ({ footer }) => (
 /** The list row: the thumbnail, then the title and two lines, a note, and a control at the end. */
 const RowArrangement: FC<ArrangementSlots> = ({ note, trailing }) => (
     <div className="flex min-h-24 gap-3 p-3">
-        <CardCover aspect="1:1" chips="pro" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <CardTitle />
-            <CardMeta />
-            <RowStatus />
-            {note === undefined ? null : <p className="truncate text-caption text-ink-muted">{note}</p>}
+        {/* The wrap lives on this box alone, so a trailing control stays at the top end beside the thumbnail. The text
+            column keeps 7em (never more than the row), and drops below the thumbnail only when that does not fit. */}
+        <div className={ROW_WRAP_CLASS}>
+            <CardCover aspect="1:1" chips="pro" />
+            <div className={`${ROW_TEXT_COLUMN_CLASS} gap-1`}>
+                <CardTitle />
+                <CardMeta />
+                <RowStatus />
+                {note === undefined ? null : <p className="text-caption text-ink-muted">{note}</p>}
+            </div>
         </div>
         {trailing === undefined ? null : (
             <SlotBox kind="trailing" className="-my-1 -me-1 flex shrink-0 items-start">

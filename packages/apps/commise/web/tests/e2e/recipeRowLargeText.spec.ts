@@ -376,7 +376,11 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
 
         // The note ("Added by you") wraps and is never cut with an ellipsis (designer ruling 2026-12-05).
         const note = await page.getByRole('article', { name: STATES[0].title }).evaluate((card) => {
-            const el = [...card.querySelectorAll('p')].find((p) => p.textContent === 'Added by you') as HTMLElement;
+            const el = [...card.querySelectorAll('p')].find((p) => p.textContent === 'Added by you');
+
+            if (el === undefined) {
+                throw new Error('the row has no "Added by you" note');
+            }
 
             return {
                 cut: el.scrollWidth > el.clientWidth,

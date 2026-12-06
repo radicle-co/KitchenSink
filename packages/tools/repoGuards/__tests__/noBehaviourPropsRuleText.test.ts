@@ -10,13 +10,6 @@
  * canonical sentences as constants and asserts that every place that must carry them still does, so changing the
  * rule's words is a reviewed test change.
  *
- * ## What it pins, and what it does not
- *
- * It pins only text that is true at the head that merges it: the law, the kind sentence, the exception procedure
- * that exists today, the constitution's 3.0.0 entry and `ENGINEERING_EXCELLENCE.md`'s composition line. It pins no
- * sentence that a later NOPROPS pull request adds or replaces, because a pin that asserts a claim before it is true
- * is a false statement the gate defends.
- *
  * DESIGN PATTERN: Specification module over pure predicates; the document text is read once and every assertion
  * is a verdict over it.
  */
@@ -27,39 +20,33 @@ import { describe, expect, it } from 'vitest';
 
 import { repoRoot } from './serviceSources.js';
 
-/** A document's text with every whitespace run collapsed, so a re-wrapped line does not change a verdict. */
-function collapsed(relativePath: string): string {
+/** @sideEffect Reads one repository file from disk. */
+function readWithWhitespaceCollapsed(relativePath: string): string {
     return readFileSync(path.join(repoRoot, relativePath), 'utf8').replace(/\s+/gu, ' ');
 }
 
-/** The canonical law sentence. Both `CLAUDE.md` rule 3 and §11.1 carry it verbatim. */
 const LAW =
     'No component takes a prop that selects a behaviour or a subtree, and no component takes an element, a component ' +
     'or a render function through a prop: behaviour varies only by composition, in which an orchestration component ' +
     'chooses the right components and nests them as plain `children`.';
 
-/** The kind sentence. Its second sentence is removed by the KINDS pull request, under a recorded test change. */
 const KIND =
     'Every component declares its kind with `@componentKind render` or `@componentKind orchestration` as the last tag ' +
     'of the JSDoc directly above it. Until the KINDS PR lands, its docblock also states the layer in words ' +
     '(orchestration or presentational), which is what the current census reads.';
 
-/** The honest status of the law at this head. */
 const STATUS = 'Owner law 2026-12-06. Enforced in review until the NOPROPS guard lands.';
 
-/** The exception procedure that exists at this head. The exceptions register arrives later. */
 const EXCEPTION =
     'An exception is approved by the owner and recorded in the PR description until the exceptions register lands.';
 
-/** The closed state list, by name. */
 const STATE_LIST = '`checked`, `disabled`, `expanded`, `pressed`, `selected`, `busy`, `invalid`, `hidden`';
 
-const CLAUDE_MD = collapsed('CLAUDE.md');
-const STANDARDS = collapsed('docs/CODING_STANDARDS.md');
-const CONSTITUTION = collapsed('.specify/memory/constitution.md');
-const EXCELLENCE = collapsed('docs/engineering/ENGINEERING_EXCELLENCE.md');
+const CLAUDE_MD = readWithWhitespaceCollapsed('CLAUDE.md');
+const STANDARDS = readWithWhitespaceCollapsed('docs/CODING_STANDARDS.md');
+const CONSTITUTION = readWithWhitespaceCollapsed('.specify/memory/constitution.md');
+const EXCELLENCE = readWithWhitespaceCollapsed('docs/engineering/ENGINEERING_EXCELLENCE.md');
 
-/** §11.1 alone, from its heading to the next subsection, so a sentence elsewhere in the file cannot satisfy it. */
 const SECTION_11_1 = ((): string => {
     const start = STANDARDS.indexOf('### ⛔ 11.1 No prop selects a behaviour');
     const end = STANDARDS.indexOf('### 11.2 ');

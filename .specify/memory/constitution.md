@@ -1,6 +1,16 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 2.2.0 → 3.0.0 (MAJOR, because a mode prop that Principle IX(c) allowed in the orchestration layer
+is now banned in every layer, an incompatible redefinition inside the principle; the 1.3.0 → 2.0.0 entry classed
+changes of that kind as MAJOR)
+  - Principle IX(c): no prop selects behaviour, in any layer, and no prop carries a component; behaviour varies
+    only by composition, and every component declares its kind, render or orchestration (CODING_STANDARDS §11.1).
+    Owner rulings 2026-12-06, quoted in the PR, among them: "Orchestrational - composition, composition,
+    composition. And inversion of control of we are prop drilling as well as observable data managers or injected
+    streams with projections."
+  - Enforced in review until the NOPROPS guard lands. Migration plan: the rework issue filed with the rules PR.
+
 Version change: 2.1.0 → 2.2.0 (MINOR, because the principle stays and one obligation inside it narrows;
 the 2.0.0 → 2.1.0 removal of a whole section is the precedent)
   - Principle IX: the `@pattern` tag is no longer required of a design-system component for being
@@ -462,9 +472,11 @@ deadline waives it; only a dated owner ruling can.
 - **Orchestration / render split.** Orchestration components decide (data, mutations, effects,
   which subtree to show); render components are pure `props → JSX` with ONE responsibility, no
   data fetching, no mutations and no side effects.
-- **A boolean or mode prop that switches BEHAVIOUR belongs in the orchestration layer**, which
-  selects the right render component (CODING_STANDARDS §11.1). A prop that only derives display
-  is not a switch.
+- **No prop selects behaviour, in any layer, and no prop carries a component** (absolute law, owner rulings
+  2026-12-06; CODING_STANDARDS §11.1). An orchestration component chooses the right render components from its OWN
+  data and state and nests them as plain children; a prop passed in never makes that choice. State props on the
+  closed state list, token-only appearance unions and data shown when present are not switches. Every component
+  declares its kind, render or orchestration.
 - **Refs are near-forbidden**: permitted only to wrap a genuinely external, non-declarative
   system with no alternative.
 - **Effects only synchronise with an external system.** Derive, do not store: a value
@@ -540,4 +552,4 @@ All agents and reviewers MUST check this constitution before beginning any
 implementation. The plan template's **Constitution Check** gate MUST be completed
 before Phase 0 research and re-checked after Phase 1 design.
 
-**Version**: 2.2.0 | **Ratified**: 2026-04-06 | **Last Amended**: 2026-12-06
+**Version**: 3.0.0 | **Ratified**: 2026-04-06 | **Last Amended**: 2026-12-06

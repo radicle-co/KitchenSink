@@ -1272,40 +1272,53 @@ list, which blocks on ANY `isError` on purpose, because erasure destroys every r
 
 ⛔ **`useErrorBoundary().showBoundary` escalates ONE kind of failure**: an async failure that starts in an event handler or effect, is not returned into a query or mutation promise (those already reach the boundary, or their designed inline state), and has no designed inline state of its own. Reaching for it anywhere else throws away context — a form, a dialog, loaded rows — that the failure did not destroy.
 
-### 11.1 No Boolean Flag Props
+### ⛔ 11.1 No prop selects a behaviour, and no prop carries a component (absolute law)
 
-Never use boolean props to switch between fundamentally different component behaviors
-or render trees. A boolean flag that causes a component to render entirely different
-content is a composition failure.
+Owner rulings, 2026-12-06: "we should NEVER be passing a Boolean or any other prop that changes a component's behavior - we MUST use composition for that"; "Props like disabled doesn’t change the component behavior - it changes how the HTML element appears and its interactivity"; "We shouldn't be passing in components to other components either ... unless absolutely necessary"; on `children`: "Children allowed, props banned". Owner law 2026-12-06. Enforced in review until the NOPROPS guard lands.
+
+**The rule.** No component takes a prop that selects a behaviour or a subtree, and no component takes an element, a component or a render function through a prop: behaviour varies only by composition, in which an orchestration component chooses the right components and nests them as plain `children`. It binds every component in every package and every layer, orchestration included.
+
+**What a component is.** A function, `memo` / `forwardRef` wrapper or Tamagui `styled()` bound to a capitalised name that renders. A hook, an element factory (a lowercase function returning JSX) and a design-artifact card render are not components.
+
+**Every component has one of two kinds.** Every component declares its kind with `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above it. Until the KINDS PR lands, its docblock also states the layer in words (orchestration or presentational), which is what the current census reads. A render component holds no data, route or auth hook and chooses no subtree from its own state; it may hold presentation state (focus, measurement, animation) but never chooses a subtree or a behaviour from it. An orchestration component does at least one of: nests our components with element children, reads data, chooses from its own state, provides a context. A `styled()` binding is render by construction and takes no tag.
+
+**Allowed — these kinds of prop and branch, and only these:**
+
+1. **State** — a prop on the closed state list, by name AND type: `checked`, `disabled`, `expanded`, `pressed`, `selected`, `busy`, `invalid`, `hidden` (boolean; `checked` may be `'mixed'`), `open` with `onOpenChange`, `value` with its change handler. A state prop may be forwarded, may gate our own handler (`onPress={busy ? undefined : save}`), and may show its state in a subtree (`busy ? <Spinner/> : <Label/>`, `open && <Content/>`). It may not choose a component type (`const C = open ? A : B`), feed a hook's arguments, or be a `key`.
+2. **Appearance** — a closed union mapped to design tokens, with the SAME element tree, handlers, role, accessible name, focus order and motion for every value. A "variant" that adds or removes an element, or changes the role, layout arrangement, focus, dismissal or what a press does, is behaviour.
+3. **Data shown** — values the component shows. A nullable data prop may render its own element only as `x != null && <X x={x}/>`, where the element receives the data. A collection prop may show its empty state as `xs.length === 0 ? <Empty/> : <List xs={xs}/>`. Those are the only branches a render component takes on a prop.
+4. **Callbacks** — an event handler prop (`onPress`, `onSave`, `onChange`) the component calls in its own handler, `onSave?.(draft)` included, or forwards unchanged. Its presence never switches the tree.
+5. **Data not shown** — identity and inputs: an id passed to a query (`useRecipe(recipeId)`), a list `key` taken from each item (`items.map((item) => <Row key={item.id} …/>)`), a memo, callback or effect dependency. Allowed for data props. A prop's kind is fixed where it is declared, and a value derived from it keeps that kind: a state prop, a boolean, a literal union or an optional callback may not feed a hook's arguments or be a `key`. Dependency arrays are never a use.
+6. **Orchestration branching** (owner ruling 2026-12-06, "Orchestration may branch") — an orchestration component picks its pure children from its OWN data and state: a query result, loading, error or empty, a statechart, the route. It never picks them from a prop passed in.
+7. **`children`** — typed `ReactNode` (never a function), rendered exactly once as `{children}`, never tested, mapped, counted, cloned or inspected, and nested by an orchestration parent. A component may pass its own `children` on, once and unchanged, as the children of another component.
+
+**Banned:** `kind`, `mode`, `isOwner`, `isEditing` or any other prop not on the state list that reaches a condition choosing a subtree or a handler; an optional callback whose presence switches the tree (`onSave && <SaveBar/>`); a data prop whose derived test selects a subtree, other than the display forms in item 3; a component chosen from a prop (`MAP[kind]`, `as=`, `component=`); an element, component or render function in a prop, at any depth of its type (`footer: ReactNode`, `filters: { panel: ReactNode }`); a render prop; function-as-children; `Children.*`, `cloneElement`, `isValidElement`; a slot in any form, `slot ?? <Default/>` included. A `role` or `accessibilityRole` computed from any prop, state props included, is also banned, because state belongs in `accessibilityState`.
 
 ```tsx
-// Bad — flag switches between entirely different components
-function RecipeView({ isOwner, ...rest }: Props): ReactElement {
-    if (isOwner) {
-        return <RecipeEditor {...rest} />;
-    }
-
-    return <RecipeReadOnly {...rest} />;
+// Banned — a mode prop selects the subtree, and the selection comes from props even in a "container"
+function RecipeContainer({ recipe, viewerId }: Props): ReactElement {
+    return recipe.ownerId === viewerId ? <RecipeEditor recipe={recipe} /> : <RecipeReadOnly recipe={recipe} />;
 }
+// Banned — an element passed through a named prop
+<SheetPanel footer={<SaveBar onSave={save} />}>{body}</SheetPanel>
 
-// Good — parent composes the correct child directly
-function RecipeContainer({ recipe, currentUserId }: Props): ReactElement {
-    if (recipe.ownerId === currentUserId) {
-        return <RecipeEditor recipe={recipe} />;
-    }
+// Allowed — the orchestration component selects from what it owns (a query, a statechart, the route), not from a prop
+function RecipeScreen(): ReactElement {
+    const recipe = useRecipe(useRecipeIdParam());
+    const viewer = useViewer();
 
-    return <RecipeReadOnly recipe={recipe} />;
+    return isOwnedBy(recipe, viewer) ? <RecipeEditor recipe={recipe} /> : <RecipeReadOnly recipe={recipe} />;
 }
+// Allowed — state forwarded and shown; token-only tone; data rendered when present; children from orchestration
+<Button disabled={busy} tone="danger" icon={icon} onPress={remove}>{label}</Button>
+<SheetWindow open={open} onOpenChange={setOpen}><DecisionSheet onDecide={decide} /></SheetWindow>
 ```
 
-**Legitimate boolean props** (NOT violations):
+**Exceptions (element props only).** A third-party API that requires an element or a component (`FlashList` `renderItem`, navigator screens) is necessary by definition, and its callback is stable (module-level or memoised, rows memoised). An element prop on one of OUR components is allowed only when absolutely necessary. An exception is approved by the owner and recorded in the PR description until the exceptions register lands. A prop that selects behaviour has no exception.
 
-- `isLoading` — toggles a skeleton/spinner within the same component layout
-- `disabled` — standard HTML semantics
-- `isOpen` / `isExpanded` — toggle visibility of content within a single component
+**How to remediate (owner, 2026-12-06, verbatim):** "Orchestrational - composition, composition, composition. And inversion of control of we are prop drilling as well as observable data managers or injected streams with projections. These are common react app architecture, which is why reactive functional architecture is a huge thing in react, as is composition." So an orchestration component composes pure children; where data would be drilled through layers, control is inverted (the orchestrator composes the consumer directly), or the consumer reads an observable data manager or an injected stream through a projection (a selector), never a prop chain.
 
-The test: if removing the boolean would split the component into two, it should be
-two components composed by the parent.
+✅ **The fix for a failure:** split the component per behaviour and let the orchestration component that owns the deciding state choose between them; replace an element prop with a compound part nested as `children`.
 
 ### 11.2 Naming the pattern — the `@pattern` tag
 

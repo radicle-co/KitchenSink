@@ -49,16 +49,13 @@ export const ROW_THUMBNAIL_SIZE = 80;
 const ROW_TEXT_MIN_TITLES = 7;
 
 /**
- * The least width a native row's text column keeps before the row wraps it under the thumbnail: 7 times the title's size as
- * drawn at the OS font scale (grown at most 2x, as the title is), and never more than the width of the line it sits in.
+ * The width a native row's text column asks for before the row wraps it under the thumbnail: 7 times the title's size as
+ * drawn at the OS font scale (grown at most 2x, as the title is). A flex basis, so a line narrower than it shrinks the column.
  * Beyond 2x (iOS accessibility sizes) the title is drawn larger than this counts; the minimum stays at 2x on purpose. Pure.
  *
  * @param fontScale - The OS font scale (`useWindowDimensions().fontScale`).
- * @param availableWidth - The measured width of the line the column sits in, once known: the clamp Yoga cannot do for a `minWidth`.
- * @returns The minimum width, in points.
+ * @returns The width, in points.
  */
-export function rowTextMinWidthOf(fontScale: number, availableWidth?: number): number {
-    const minimum = ROW_TEXT_MIN_TITLES * scaledTypeSize('cardTitle', fontScale).fontSize;
-
-    return availableWidth === undefined ? minimum : Math.min(minimum, availableWidth);
+export function rowTextMinWidthOf(fontScale: number): number {
+    return ROW_TEXT_MIN_TITLES * scaledTypeSize('cardTitle', fontScale).fontSize;
 }

@@ -54,8 +54,8 @@ describe('badgeLineHeightOf', () => {
 });
 
 /**
- * The native row's text column keeps 7 times its title's drawn size (#558), never more than the line it sits in: a minimum
- * wider than its line would run the column past the card, and Yoga lets a `minWidth` win over a `maxWidth`.
+ * The native row's text column asks for 7 times its title's drawn size (#558) as its flex basis: a line narrower than that
+ * shrinks it, because a basis yields to the line where a `minWidth` would not.
  */
 describe('rowTextMinWidthOf', () => {
     const title = nativeTokens.type.cardTitle.fontSize;
@@ -67,11 +67,6 @@ describe('rowTextMinWidthOf', () => {
         [3, 2],
     ])('is 7 x the card title size at font scale %s (grown %sx, capped at 2x)', (fontScale, grown) => {
         expect(rowTextMinWidthOf(fontScale)).toBe(7 * title * grown);
-    });
-
-    it('is clamped to the measured width of the line: a 320 pt phone at 2x with a trailing control leaves about 212 pt', () => {
-        expect(rowTextMinWidthOf(2, 212)).toBe(212);
-        expect(rowTextMinWidthOf(2, 400)).toBe(7 * title * 2);
     });
 
     it('keeps the thumbnail at 80', () => {

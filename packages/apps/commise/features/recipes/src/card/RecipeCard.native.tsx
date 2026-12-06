@@ -33,7 +33,7 @@ import { PressScale } from '@commise/ui/press-scale';
 import { RecipeCover } from '@commise/ui/recipe-cover';
 import { STATUS_GLYPH, StatusBadge } from '@commise/ui/status-badge';
 import { useTheme } from '@commise/ui/theme';
-import { createContext, useContext, useState, type FC, type ReactNode } from 'react';
+import { createContext, useContext, type FC, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { CardVariant } from './cardVariant.js';
@@ -290,10 +290,9 @@ const GridArrangement: FC<ArrangementSlots> = ({ link, footer }) => (
 
 const RowArrangement: FC<ArrangementSlots> = ({ link, note, trailing }) => {
     const fontScale = useContext(FontScaleContext);
-    // The row link's own width, once laid out: the text column's minimum may not exceed it, and Yoga lets a `minWidth` win
-    // over a `maxWidth`, so the clamp is measured here.
-    const [lineWidth, setLineWidth] = useState<number | undefined>(undefined);
-    const minWidth = rowTextMinWidthOf(fontScale, lineWidth);
+    // The column's flex basis is its minimum: the row wraps it under the thumbnail when the basis does not fit, and a column
+    // alone on its line then shrinks to the line (a basis, unlike a `minWidth`, yields to a narrow line, so nothing is measured).
+    const flexBasis = rowTextMinWidthOf(fontScale);
 
     return (
         <View style={styles.row}>
@@ -301,14 +300,9 @@ const RowArrangement: FC<ArrangementSlots> = ({ link, note, trailing }) => {
             this box a card with its own trailing control gave the link no width, and the title and meta drew in none. */}
             <View style={styles.rowLinkBox}>
                 {link(
-                    <View
-                        style={styles.rowLink}
-                        onLayout={(event) => {
-                            setLineWidth(event.nativeEvent.layout.width);
-                        }}
-                    >
+                    <View style={styles.rowLink}>
                         <CardCover thumbnail />
-                        <View style={[styles.rowText, { minWidth }]}>
+                        <View style={[styles.rowText, { flexBasis }]}>
                             <CardTitle />
                             <CardMeta />
                             <RowStatus />
@@ -503,7 +497,7 @@ const styles = StyleSheet.create({
         marginVertical: -nativeTokens.spacing[1],
         marginEnd: -nativeTokens.spacing[1],
     },
-    rowText: { flex: 1, gap: nativeTokens.spacing[1] },
+    rowText: { flexGrow: 1, flexShrink: 1, gap: nativeTokens.spacing[1] },
     title: { ...nativeTokens.type.cardTitle },
     meta: { ...nativeTokens.type.meta },
     caption: { ...nativeTokens.type.caption },

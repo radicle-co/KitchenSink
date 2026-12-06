@@ -32,7 +32,7 @@
 import { Icon } from '@commise/ui/icon';
 import { RecipeCover } from '@commise/ui/recipe-cover';
 import { isModifiedClick } from '@commise/ui/route-link';
-import { STATUS_GLYPH, StatusBadge } from '@commise/ui/status-badge';
+import { STATUS_BADGE_LINE_HEIGHT_CLASS, STATUS_GLYPH, StatusBadge } from '@commise/ui/status-badge';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { createContext, useContext, type CSSProperties, type FC, type ReactNode } from 'react';
 
@@ -62,14 +62,8 @@ const ONE_LINE = 'flex flex-wrap content-start items-center gap-x-1 overflow-hid
  */
 const TEXT_LINE = 'text-meta text-ink-muted';
 
-/**
- * A one-line row that holds a badge: exactly the badge's own height (its 24 px floor, or its caption line plus its
- * `py-0.5` and two 1 px edges, which grow with the root text size), so the box hides a wrapped item and not the badge's
- * last pixels. It is a caption row, so its `lh` is the badge's line. The `2px` is the neutral tone's two edges (PRO and
- * attention have none, so theirs is 2 px of harmless slack). `lh` needs Safari 16.4 and Firefox 120. The badge's own
- * height belongs in `@commise/ui/status-badge`, as native's is in `badge-box` (follow-up).
- */
-const BADGE_LINE = `${ONE_LINE} h-[max(1.5rem,calc(1lh+0.25rem+2px))] text-caption`;
+/** A one-line row that holds a badge: exactly the badge's own height, so the box hides a wrapped item and not the badge's last pixels. */
+const BADGE_LINE = `${ONE_LINE} ${STATUS_BADGE_LINE_HEIGHT_CLASS} text-caption`;
 
 /**
  * The status chip (designer ruling 2026-11-03, reversing W-08's half-cover cap): it takes its content width, up to the
@@ -85,6 +79,9 @@ const COVER_TOP_STYLE: CSSProperties = { top: COVER_CHIP_INSET, left: COVER_CHIP
 /** The status chip's padding, from `coverChip.ts`, so the number is stated once. */
 const STATUS_CHIP_STYLE: CSSProperties = { paddingLeft: COVER_CHIP_PADDING, paddingRight: COVER_CHIP_PADDING };
 
+/** The row cover's box: the fixed thumbnail with the card's radius. */
+const ROW_COVER_CLASS = `${ROW_THUMBNAIL_CLASS} rounded-md`;
+
 /** The cover: the photo or its monogram, with the status chip and PRO over it. */
 const CardCover: FC<{ readonly aspect?: '4:3' | '1:1'; readonly chips?: 'all' | 'pro' }> = ({
     aspect = '4:3',
@@ -93,9 +90,7 @@ const CardCover: FC<{ readonly aspect?: '4:3' | '1:1'; readonly chips?: 'all' | 
     const { recipe, cover } = useCardView();
 
     return (
-        <div
-            className={`relative overflow-hidden ${aspect === '4:3' ? 'rounded-t-md' : `${ROW_THUMBNAIL_CLASS} rounded-md`}`}
-        >
+        <div className={`relative overflow-hidden ${aspect === '4:3' ? 'rounded-t-md' : ROW_COVER_CLASS}`}>
             <RecipeCover
                 recipeId={recipe.id}
                 title={recipe.title}

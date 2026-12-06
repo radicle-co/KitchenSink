@@ -597,14 +597,18 @@ describe('RecipeCard (native, row) — the row at the largest text size (#558)',
         [2, 2],
         [3, 2],
     ])(
-        'keeps the text column at least 7 x the card title size at font scale %s (grown %sx, capped at 2x)',
+        'asks for 7 x the card title size as its text column’s flex basis at font scale %s (grown %sx, capped at 2x)',
         (scale, grown) => {
             fontScale.current = scale;
             const { column } = rowOf();
 
-            expect(getComputedStyle(column).minWidth).toBe(
+            expect(getComputedStyle(column).flexBasis).toBe(
                 `${String(7 * nativeTokens.type.cardTitle.fontSize * grown)}px`,
             );
+            // It grows into a wide line and shrinks into a narrow one: a column alone on its line yields to the line.
+            expect(getComputedStyle(column).flexGrow).toBe('1');
+            expect(getComputedStyle(column).flexShrink).toBe('1');
+            expect(getComputedStyle(column).minWidth).not.toMatch(/^[1-9]/u);
         },
     );
 

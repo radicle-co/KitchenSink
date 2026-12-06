@@ -43,6 +43,9 @@ const STATES = [
     { id: ID(5804), title: 'Public Soup', status: 'published', visibility: 'public', word: undefined },
 ] as const;
 
+/** A path under the pseudo-locale, whatever locale the rest of the run uses. */
+const pseudoRoute = (path: string): string => `${BASE_PATH}/${PSEUDO_LOCALE}${path}`;
+
 /** The geometry of one row's parts, read in the page. */
 interface RowFacts {
     /** Absent on a public row, which draws no status badge. */
@@ -117,7 +120,16 @@ async function readRow(page: Page, title: string, word: string | undefined): Pro
                     rect.right <= article.getBoundingClientRect().right + 0.5 &&
                     rect.bottom <= lineBox.bottom + 0.5;
 
-                timestamp = dropped ? 'absent' : whole ? 'whole' : 'cut';
+                timestamp = 'cut';
+
+                if (whole) {
+                    timestamp = 'whole';
+                }
+
+                if (dropped) {
+                    timestamp = 'absent';
+                }
+
                 timestampBoxes = JSON.stringify({
                     sw: stamp.scrollWidth,
                     cw: stamp.clientWidth,
@@ -268,7 +280,9 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
 
                 if (state.word !== undefined) {
                     expect(row.badge?.wordRects, `${label}: its word breaks inside the badge`).toBe(1);
-                    expect(row.badge?.insideLine, `${label}: the badge leaves its line ${row.badge?.boxes}`).toBe(true);
+                    expect(row.badge?.insideLine, `${label}: the badge leaves its line ${row.badge?.boxes ?? ''}`).toBe(
+                        true,
+                    );
                     expect(row.badge?.fontPx, `${label}: the badge shrank its text`).toBe(row.captionFontPx);
                 }
 
@@ -294,7 +308,7 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
             // its list or runs past the right edge of the page. The list toolbar above the rows overflows the page here.
             const pastEdge = await page.evaluate(() =>
                 [...document.querySelectorAll('article')].flatMap((card) => {
-                    const list = card.closest('ul, ol') ?? (card.parentElement as HTMLElement);
+                    const list = card.closest('ul, ol') ?? card.parentElement ?? card;
                     const limit =
                         Math.min(list.getBoundingClientRect().right, document.documentElement.clientWidth) + 0.5;
 
@@ -318,7 +332,7 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
                         .slice(0, 2)
                         .map(
                             (el) =>
-                                `${card.getAttribute('aria-label') ?? ''}: ${el.tagName.toLowerCase()}.${String(el.className).slice(0, 40)}`,
+                                `${card.getAttribute('aria-label') ?? ''}: ${el.tagName.toLowerCase()}.${(el.getAttribute('class') ?? '').slice(0, 40)}`,
                         );
                 }),
             );
@@ -341,7 +355,9 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
                 const lastTitle = extra === 0 ? STATES[1].title : `Filler recipe ${String(extra)}`;
                 const last = page.getByRole('article', { name: lastTitle });
 
-                await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+                await page.evaluate(() => {
+                    window.scrollTo(0, document.documentElement.scrollHeight);
+                });
                 await expect(last).toBeVisible();
 
                 // The badge is not a role: its box is read in the page (the spec's one measured exception to role selectors).
@@ -353,12 +369,13 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
                 });
                 const buttonBox = await button.boundingBox();
 
-                expect(buttonBox).not.toBeNull();
-                expect(boxesMeet(badge, buttonBox as Box), `extra ${String(extra)}: the button covers a badge`).toBe(
-                    false,
-                );
+                if (buttonBox === null) {
+                    throw new Error('the New recipe button has no box');
+                }
 
-                await page.getByRole('link', { name: new RegExp(`^${lastTitle.slice(0, 20)}`, 'u') }).focus();
+                expect(boxesMeet(badge, buttonBox), `extra ${String(extra)}: the button covers a badge`).toBe(false);
+
+                await page.getByRole('link', { name: lastTitle.slice(0, 20) }).focus();
                 expect(await meet(last, button), `extra ${String(extra)}: a focused row is under the button`).toBe(
                     false,
                 );
@@ -407,7 +424,7 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
     // right edge clips inside the one-line box. The word is not broken, which is what this test holds (it kills dropping `shrink-0`).
     test('keeps each status word whole in the en-XA pseudo-locale (+35 percent) at 320 px', async ({ page }) => {
         await arrange(page, await signedIn(page, 320), 0);
-        await page.goto(`${BASE_PATH}/${PSEUDO_LOCALE}/recipes`);
+        await page.goto(pseudoRoute('/recipes'));
         await showRows(page);
         await applyTextScale(page, 2);
 

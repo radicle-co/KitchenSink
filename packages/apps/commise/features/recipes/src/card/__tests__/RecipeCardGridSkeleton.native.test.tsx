@@ -68,14 +68,23 @@ describe('RecipeCardGridSkeleton (native)', () => {
         [1, 1],
         [2, 2],
         [3, 2],
-    ])('gives the row skeleton’s text column 7 x the card title size at font scale %s (grown %sx)', (scale, grown) => {
-        fontScale.current = scale;
-        const { container } = render(<RecipeCardGridSkeleton label="L" variant="row" count={1} />);
-        // The bars are the thumbnail, then the two text bars: the second bar's parent is the text column.
-        const column = container.querySelectorAll('[data-skeleton-bar]')[1]?.parentElement as HTMLElement;
+    ])(
+        'gives the row skeleton’s text column a flex basis of 7 x the card title size at font scale %s (grown %sx)',
+        (scale, grown) => {
+            fontScale.current = scale;
+            const { container } = render(<RecipeCardGridSkeleton label="L" variant="row" count={1} />);
+            // The bars are the thumbnail, then the two text bars: the second bar's parent is the text column.
+            const column = container.querySelectorAll('[data-skeleton-bar]').item(1).parentElement;
 
-        expect(getComputedStyle(column).minWidth).toBe(`${String(7 * nativeTokens.type.cardTitle.fontSize * grown)}px`);
-    });
+            if (column === null) {
+                throw new Error('the row skeleton has no text column');
+            }
+
+            expect(getComputedStyle(column).flexBasis).toBe(
+                `${String(7 * nativeTokens.type.cardTitle.fontSize * grown)}px`,
+            );
+        },
+    );
 
     it('gives the region the only accessible name — every placeholder card is nameless', () => {
         const { container } = render(<RecipeCardGridSkeleton label="Loading recipes" />);

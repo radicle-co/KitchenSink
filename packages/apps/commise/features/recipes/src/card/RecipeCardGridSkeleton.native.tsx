@@ -57,12 +57,12 @@ const Cover: FC<{ readonly thumbnail?: boolean }> = ({ thumbnail = false }) => {
 /** The card row's shape: the text column keeps the card row's minimum (7 x the scaled card title), so loading does not jump. */
 const RowShape: FC = () => {
     const { fontScale } = useWindowDimensions();
-    const minWidth = rowTextMinWidthOf(fontScale);
+    const flexBasis = rowTextMinWidthOf(fontScale);
 
     return (
         <View style={styles.row}>
             <Cover thumbnail />
-            <View style={[styles.rowText, { minWidth }]}>
+            <View style={[styles.rowText, { flexBasis }]}>
                 <Bar width="75%" tall />
                 <Bar width="50%" />
             </View>
@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
         padding: nativeTokens.spacing[3],
         minHeight: 96,
     },
-    rowText: { flex: 1, gap: nativeTokens.spacing[2], paddingTop: nativeTokens.spacing[1] },
+    rowText: { flexGrow: 1, flexShrink: 1, gap: nativeTokens.spacing[2], paddingTop: nativeTokens.spacing[1] },
     bar: { height: 12, borderRadius: nativeTokens.radius.sm },
     barTall: { height: 16, borderRadius: nativeTokens.radius.sm },
 });

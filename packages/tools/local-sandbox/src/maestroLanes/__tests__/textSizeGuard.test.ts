@@ -216,6 +216,38 @@ describe('end readback and finish (R4, R9, R12)', () => {
         expect(session.endsAsRequested()).toBe(false);
     });
 
+    it('a reset whose write succeeds but whose readback is still largest is failed (M5)', async () => {
+        const fake = fakeDriver('1.0');
+        const log: string[] = [];
+        const records = new Map<FakeLane, TextSizeLaneRecord>();
+        const driver: TextSizeDriver = {
+            ...fake.driver,
+            // The default write resolves and changes nothing: the device stays large.
+            write: (target, size) => (size === 'default' ? Promise.resolve() : fake.driver.write(target, size)),
+        };
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: (line) => log.push(line),
+            record: (lane, record) => records.set(lane, record),
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 50,
+        });
+
+        await session.prepare(lane1);
+        await session.readEnd(lane1);
+        await session.finish(lane1);
+
+        expect(records.get(lane1)?.resetStatus).toBe('failed');
+        expect(records.get(lane1)?.afterReset).toBe('2.0');
+        expect(session.failed()).toBe(true);
+        expect(log.some((line) => line.startsWith('TEXT-SIZE RESET FAILED lane=android-1'))).toBe(true);
+    });
+
     it('a failed reset is RESET FAILED, not thrown (AE8)', async () => {
         const fake = fakeDriver('1.0');
         const log: string[] = [];

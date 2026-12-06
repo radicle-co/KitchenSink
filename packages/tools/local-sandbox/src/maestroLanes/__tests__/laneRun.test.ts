@@ -1883,6 +1883,28 @@ describe('runLaneRun — the text size option (#578)', () => {
         expect(events.at(-1)).toBe('unlock');
     });
 
+    it('a reset whose readback is still largest exits 1 with every flow green and prints RESET FAILED (M5)', async () => {
+        const { events, deps } = harness();
+
+        const adapterFor = (platform: LanePlatform): DeviceAdapter => {
+            const base = deps.adapterFor(platform);
+
+            return {
+                ...base,
+                textSize: {
+                    ...base.textSize,
+                    // The default write resolves and changes nothing, so the device stays at the largest size.
+                    write: (target, size) =>
+                        size === 'default' ? Promise.resolve() : base.textSize.write(target, size),
+                },
+            };
+        };
+
+        expect(await runLaneRun({ ...deps, adapterFor }, request('largest'))).toBe(1);
+        expect(lines(events, 'TEXT-SIZE RESET FAILED lane=android-1')).toHaveLength(1);
+        expect(events.at(-1)).toBe('unlock');
+    });
+
     it('a largest run settles no stamp and records no rerun outcome, but a default run does (stamp key carries no size)', async () => {
         const stamps: string[] = [];
         const reruns: unknown[] = [];

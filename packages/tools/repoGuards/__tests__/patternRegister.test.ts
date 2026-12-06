@@ -99,13 +99,13 @@ import {
     moduleRegisterFindings,
     normalizePattern,
     owesPatternEntry,
-    stampIsChecked,
     readComponentCatalogue,
     readModuleSources,
     refUsingComponents,
     refUsingFiles,
     refUsingModulesOutsideComponents,
     registerFindings,
+    stampIsChecked,
     type RegisteredComponent,
 } from './patternRegister.js';
 

@@ -257,6 +257,37 @@ async function uploadRecipePhoto(recipeId: string, file: Buffer): Promise<string
 Push side effects to the boundary of the call stack (handlers, controllers, entry points).
 Compose pure functions for all transformations and business logic.
 
+### ⛔ Every style keeps its own rules (absolute law)
+
+Owner ruling, 2026-12-06: "We can mix styles - I.e. have functional and OO in a module or package, if that's what you're asking? We just can't have it where if something should have been functional but instead it's a dirty function that violates pure functional programming. The same goes for any architectural style."
+
+**The rule.** Mixing styles is allowed: one module or package may hold functional and object-oriented code. Code that breaks the style it belongs to is banned.
+
+- **Functional.** A function that is meant to be pure (not tagged `@sideEffect`: a selector, reducer, policy, mapper, formatter, render component, the pure part of a hook) has no side effect. It does no I/O, mutates neither its inputs nor module or global state, and reads no hidden changing input (clock, random, environment, a mutable module variable). The same inputs give the same output. A function that must do any of these is impure by design and says so with `@sideEffect`. A "dirty" function presented as pure is the violation.
+- **Object-oriented.** A class owns its state. Its state changes only through its own methods; no outside code writes its fields; no class is a mutable bag that callers reach into.
+- **Reactive (React).** Render is pure (no effect, fetch, mutation or subscription during render); state is replaced, never mutated in place; side effects live in handlers or effects.
+- **Any other architectural style** the code uses is held to that style's own rules in the same way.
+
+A row names a tool only for what that tool checks. `react-hooks/purity` flags known impure calls (`Date.now`, `Math.random`, `performance.now`) and `react-hooks/globals` flags writes to globals. Neither sees a read of `process.env` or of a mutable module variable, and no rule sees a subscription made during render.
+
+| Rule                                                                                          | Checked by                                                                              |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Render and hooks call no clock or random source                                               | `react-hooks/purity` (components and hooks only)                                        |
+| Render and hooks write no global                                                              | `react-hooks/globals` (components and hooks only)                                       |
+| Render and hooks read no other hidden changing input (environment, a mutable module variable) | review item                                                                             |
+| Components and hooks do not mutate props, state or hook arguments                             | `react-hooks/immutability`                                                              |
+| No state write during render                                                                  | `react-hooks/set-state-in-render`                                                       |
+| No ref read or write during render                                                            | `react-hooks/refs`                                                                      |
+| No component defined inside render                                                            | `react-hooks/static-components`                                                         |
+| No subscription, fetch or mutation during render                                              | review item                                                                             |
+| State replaced, never mutated                                                                 | `react-hooks/immutability`                                                              |
+| A non-React pure function does no I/O and reads no hidden input                               | review item (`@sideEffect` is a declaration nothing checks mechanically)                |
+| A non-React function does not mutate its inputs                                               | TypeScript `readonly` where declared; otherwise a review item                           |
+| A class's fields are written only by its own methods                                          | TypeScript `private` / `#` / `readonly` where declared; declaring them is a review item |
+| Side effects live in handlers or effects                                                      | review item (§11.0 for fetches)                                                         |
+
+Owner law 2026-12-06. Checked by the tools in the table; every other row is enforced in review.
+
 ---
 
 ## 3. Folder Structure
@@ -1149,8 +1180,7 @@ return result;
 
 - Named exports exclusively.
 - Default exports only where framework-mandated: Next.js `page.tsx`/`layout.tsx`, Expo entry.
-- React components MUST NOT use boolean flag props to switch between fundamentally
-  different render trees. Use composition via parent instead.
+- React components follow §11.1: no prop selects a behaviour, and no prop carries a component.
 
 ```typescript
 // Good — named export
@@ -1272,40 +1302,53 @@ list, which blocks on ANY `isError` on purpose, because erasure destroys every r
 
 ⛔ **`useErrorBoundary().showBoundary` escalates ONE kind of failure**: an async failure that starts in an event handler or effect, is not returned into a query or mutation promise (those already reach the boundary, or their designed inline state), and has no designed inline state of its own. Reaching for it anywhere else throws away context — a form, a dialog, loaded rows — that the failure did not destroy.
 
-### 11.1 No Boolean Flag Props
+### ⛔ 11.1 No prop selects a behaviour, and no prop carries a component (absolute law)
 
-Never use boolean props to switch between fundamentally different component behaviors
-or render trees. A boolean flag that causes a component to render entirely different
-content is a composition failure.
+Owner rulings, 2026-12-06: "we should NEVER be passing a Boolean or any other prop that changes a component's behavior - we MUST use composition for that"; "Props like disabled doesn’t change the component behavior - it changes how the HTML element appears and its interactivity"; "We shouldn't be passing in components to other components either ... unless absolutely necessary"; on `children`: "Children allowed, props banned". Owner law 2026-12-06. Enforced in review until the NOPROPS guard lands.
+
+**The rule.** No component takes a prop that selects a behaviour or a subtree, and no component takes an element, a component or a render function through a prop: behaviour varies only by composition, in which an orchestration component chooses the right components and nests them as plain `children`. It binds every component in every package and every layer, orchestration included.
+
+**What a component is.** A function, `memo` / `forwardRef` wrapper or Tamagui `styled()` bound to a capitalised name that renders. A hook, an element factory (a lowercase function returning JSX) and a design-artifact card render are not components.
+
+**Every component has one of two kinds.** Every component declares its kind with `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above it. Until the KINDS PR lands, its docblock also states the layer in words (orchestration or presentational), which is what the current census reads. A render component holds no data, route or auth hook and chooses no subtree from its own state; it may hold presentation state (focus, measurement, animation) but never chooses a subtree or a behaviour from it. An orchestration component does at least one of: nests our components with element children, reads data, chooses from its own state, provides a context. A `styled()` binding is render by construction and takes no tag.
+
+**Allowed — these kinds of prop and branch, and only these:**
+
+1. **State** — a prop on the closed state list, by name AND type: `checked`, `disabled`, `expanded`, `pressed`, `selected`, `busy`, `invalid`, `hidden` (boolean; `checked` may be `'mixed'`), `open` with `onOpenChange`, `value` with its change handler. A state prop may be forwarded, may gate our own handler (`onPress={busy ? undefined : save}`), and may show its state in a subtree (`busy ? <Spinner/> : <Label/>`, `open && <Content/>`). It may not choose a component type (`const C = open ? A : B`), feed a hook's arguments, or be a `key`.
+2. **Appearance** — a closed union mapped to design tokens, with the SAME element tree, handlers, role, accessible name, focus order and motion for every value. A "variant" that adds or removes an element, or changes the role, layout arrangement, focus, dismissal or what a press does, is behaviour.
+3. **Data shown** — values the component shows. A nullable data prop may render its own element only as `x != null && <X x={x}/>`, where the element receives the data. A collection prop may show its empty state as `xs.length === 0 ? <Empty/> : <List xs={xs}/>`. Those are the only branches a render component takes on a data prop.
+4. **Callbacks** — an event handler prop (`onPress`, `onSave`, `onChange`) the component calls in its own handler, `onSave?.(draft)` included, or forwards unchanged. Its presence never switches the tree.
+5. **Data not shown** — identity and inputs: an id passed to a query (`useRecipe(recipeId)`), a list `key` taken from each item (`items.map((item) => <Row key={item.id} …/>)`), a memo, callback or effect dependency. Allowed for data props. A prop's kind is fixed where it is declared, and a value derived from it keeps that kind: a state prop, a boolean, a literal union or an optional callback may not feed a hook's arguments or be a `key`. Dependency arrays are never a use.
+6. **Orchestration branching** (owner ruling 2026-12-06, "Orchestration may branch") — an orchestration component picks its pure children from its OWN data and state: a query result, loading, error or empty, a statechart, the route. It never picks them from a prop passed in.
+7. **`children`** — typed `ReactNode` (never a function), rendered exactly once as `{children}`, never tested, mapped, counted, cloned or inspected, and nested by an orchestration parent. A component may pass its own `children` on, once and unchanged, as the children of another component.
+
+**Banned:** `kind`, `mode`, `isOwner`, `isEditing` or any other prop not on the state list that reaches a condition choosing a subtree or a handler; an optional callback whose presence switches the tree (`onSave && <SaveBar/>`); a data prop whose derived test selects a subtree, other than the display forms in item 3; a component chosen from a prop (`MAP[kind]`, `as=`, `component=`); an element, component or render function in a prop, at any depth of its type (`footer: ReactNode`, `filters: { panel: ReactNode }`); a render prop; function-as-children; `Children.*`, `cloneElement`, `isValidElement`; a slot in any form, `slot ?? <Default/>` included. A `role` or `accessibilityRole` computed from any prop, state props included, is also banned, because state belongs in `accessibilityState`; that rule is the quality engineer's (2026-12-06), stricter than the owner's "state props allowed", and is not an owner ruling.
 
 ```tsx
-// Bad — flag switches between entirely different components
-function RecipeView({ isOwner, ...rest }: Props): ReactElement {
-    if (isOwner) {
-        return <RecipeEditor {...rest} />;
-    }
-
-    return <RecipeReadOnly {...rest} />;
+// Banned — a mode prop selects the subtree, and the selection comes from props even in a "container"
+function RecipeContainer({ recipe, viewerId }: Props): ReactElement {
+    return recipe.ownerId === viewerId ? <RecipeEditor recipe={recipe} /> : <RecipeReadOnly recipe={recipe} />;
 }
+// Banned — an element passed through a named prop
+<SheetPanel footer={<SaveBar onSave={save} />}>{body}</SheetPanel>
 
-// Good — parent composes the correct child directly
-function RecipeContainer({ recipe, currentUserId }: Props): ReactElement {
-    if (recipe.ownerId === currentUserId) {
-        return <RecipeEditor recipe={recipe} />;
-    }
+// Allowed — the orchestration component selects from what it owns (a query, a statechart, the route), not from a prop
+function RecipeScreen(): ReactElement {
+    const recipe = useRecipe(useRecipeIdParam());
+    const viewer = useViewer();
 
-    return <RecipeReadOnly recipe={recipe} />;
+    return isOwnedBy(recipe, viewer) ? <RecipeEditor recipe={recipe} /> : <RecipeReadOnly recipe={recipe} />;
 }
+// Allowed — state forwarded and shown; token-only tone; data rendered when present; children from orchestration
+<Button disabled={busy} tone="danger" icon={icon} onPress={remove}>{label}</Button>
+<Sheet open={open} onOpenChange={setOpen} title={title} closeLabel={closeLabel} size="content">{form}</Sheet>
 ```
 
-**Legitimate boolean props** (NOT violations):
+**Exceptions (element props only).** A third-party API that requires an element or a component (`FlashList` `renderItem`, navigator screens) is necessary by definition, and its callback is stable (module-level or memoised, rows memoised). An element prop on one of OUR components is allowed only when absolutely necessary. An exception is approved by the owner and recorded in the PR description until the exceptions register lands. A prop that selects behaviour has no exception.
 
-- `isLoading` — toggles a skeleton/spinner within the same component layout
-- `disabled` — standard HTML semantics
-- `isOpen` / `isExpanded` — toggle visibility of content within a single component
+**How to remediate (owner, 2026-12-06, verbatim):** "Orchestrational - composition, composition, composition. And inversion of control of we are prop drilling as well as observable data managers or injected streams with projections. These are common react app architecture, which is why reactive functional architecture is a huge thing in react, as is composition." So an orchestration component composes pure children; where data would be drilled through layers, control is inverted (the orchestrator composes the consumer directly), or the consumer reads an observable data manager or an injected stream through a projection (a selector), never a prop chain.
 
-The test: if removing the boolean would split the component into two, it should be
-two components composed by the parent.
+✅ **The fix for a failure:** split the component per behaviour and let the orchestration component that owns the deciding state choose between them; replace an element prop with a compound part nested as `children`.
 
 ### 11.2 Naming the pattern — the `@pattern` tag
 

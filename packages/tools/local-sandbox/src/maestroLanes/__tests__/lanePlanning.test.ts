@@ -139,6 +139,20 @@ describe('parseLaneArgs — the maestro:lanes command line', () => {
         expect(parseLaneArgs([...ios, '--ios-device', 'ipad'], { E2E_IOS_DEVICE: 'iphone' }).iosDevice).toBe('ipad');
     });
 
+    it('reads --text-size default|largest, and leaves it absent when the run does not ask', () => {
+        const android = ['--platform', 'android'];
+
+        expect(parseLaneArgs(android, {}).textSize).toBeUndefined();
+        expect(parseLaneArgs([...android, '--text-size', 'largest'], {}).textSize).toBe('largest');
+        expect(parseLaneArgs([...android, '--text-size', 'default'], {}).textSize).toBe('default');
+    });
+
+    it.each(['huge', '', 'Largest', '2.0'])('refuses the text size %j and names the flag', (raw) => {
+        expect(() => parseLaneArgs(['--platform', 'android', '--text-size', raw], {})).toThrow(
+            /--text-size .* default\|largest/u,
+        );
+    });
+
     it.each(['banana', '', 'iPad'])('refuses the device %j and names the flag and the variable', (raw) => {
         const ios = ['--platform', 'ios'];
 

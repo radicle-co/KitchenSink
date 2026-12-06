@@ -17,6 +17,7 @@ import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
 import { createLocalAndroidHost, type AndroidHost } from './androidHost.js';
 import { ANDROID_LANE_SERIALS } from './androidSerials.js';
+import { createAndroidTextSizeDriver } from './androidTextSize.js';
 import type { CommandPort, DeviceAdapter, LaneSpec, RunContext } from './laneTypes.js';
 
 /** What one Android lane costs the host at its peak; the measurement is recorded beside the figure in `laneCosts.ts`. */
@@ -89,6 +90,8 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): DeviceAdap
     return {
         platform: 'android',
         laneCost: host.laneCost,
+        textSize: createAndroidTextSizeDriver(host.adb),
+        shots: host.shots,
         maxLanes: ANDROID_LANE_SERIALS.length,
         hostFacts: () => host.hostFacts(),
         prepareHost: async (run: RunContext) => {

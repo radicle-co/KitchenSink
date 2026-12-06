@@ -40,15 +40,15 @@ follow, in any order. U14 is last and needs every other unit.
 
 ## Phase 1: Setup (gates owed before build)
 
-- [ ] T001 Record in plan.md's Owed list who closes each gate. The gates are these:
-    - the `staff-ux-engineer` SPECIFY of every FR-023 state, on phone, tablet and desktop, web and native
+- [ ] T001 Ask the lead to name who closes each gate in plan.md's Owed list. The plan is signed, so the change is a delta. The gates are these:
+    - the `staff-ux-engineer` SPECIFY of every FR-023 state, on phone, tablet and desktop, web and native, including the not-available and unavailable states
     - the price of the WAF, the Firewall and the rendering (`021-FR-066`)
     - the U10 tracking plan
     - the security review of the tokens, the WAF, cookies and the U13 caller secrets
     - The plan names `cfo-1`, `ts-1` and `sec-aud-1`. They are not in this squad, so the lead assigns them.
     - No UI unit (U6, U7, U9) starts before the SPECIFY is committed.
 - [ ] T002 Write the owed ADR "Signed-out recipe reads" in `docs/architecture/decisions/`, from plan.md's "The ADR owed".
-    - It takes the next free number. That is 0107 today, because #511 reserves 0101 and 0102.
+    - It takes the next free number at merge. #511 reserves 0101 and 0102.
     - It amends ADR-0020 and ADR-0040 and does not edit them (`adrHygiene`).
     - Run `staff-architect` on Opus on it, because it records one-way doors.
     - It lands with U4, the first unit that ships what it decides.
@@ -104,7 +104,7 @@ follow, in any order. U14 is last and needs every other unit.
     - Every media key and object id made is a version 4 UUID, never v7.
 - [ ] T019 {U15} [P] Synth test: `MediaResponseHeadersPolicy`'s `RemoveHeadersConfig.Items` is exactly `[{ Header: 'Last-Modified' }, { Header: 'x-amz-version-id' }]`, and the nosniff and `Cache-Control` assertions still hold, in `IG/test/mediaDelivery.test.ts`.
 - [ ] T020 {U15} [P] Integration test (mocked): presign answers under the recipe's media key, in `RS/tests/photos.integration.test.ts`.
-- [ ] T021 {U15} [P] LOCAL e2e: the migrated `recipes.media_key` and `owner_media_keys` columns, `UNIQUE`, defaults that make version 4 UUIDs, no time column on `owner_media_keys`. A finished upload lands under the two media keys. The test reset and the orphan sweeper empty the owner media prefix, in `RS/tests/e2e/database/mediaKeys.e2e.test.ts`.
+- [ ] T021 {U15} [P] LOCAL e2e: the migrated `recipes.media_key` and `owner_media_keys` columns, `UNIQUE`, defaults that make version 4 UUIDs, no time column on `owner_media_keys`. After the `confirm` call, the upload is under the two media keys. The test reset and the orphan sweeper empty the owner media prefix, in `RS/tests/e2e/database/mediaKeys.e2e.test.ts`.
 - [ ] T022 {U15} Write the migration for `recipes.media_key` and `owner_media_keys` in `RS/src/database/migrations/`, and the schema files.
     - Defaults use `gen_random_uuid()`. `owner_media_keys` has no time column.
     - Take the next free recipe-service number at the time you cut the PR.
@@ -365,3 +365,11 @@ stored on the visitor's device.
 3. US1 and US3 (U4, U13, U6): the read, dark. Then US2 (U7).
 4. US4, US5, US6 and US8 in any order. US7 after its plan delta.
 5. U14 wrap-up. The feature stays dark until 016 and 020 ship, and turning it on is not part of these tasks.
+
+## Plan gaps to route
+
+- US7 has no unit (T075).
+- U1 and U8 add non-UI code, but their plan cells name only unit and synth tests. CLAUDE.md requires an integration
+  test for all non-UI code. U1 needs a signer-to-verifier round trip in its own PR, because T036 lands later, in U4.
+  U8 needs an integration test that `publicRecipeLoader` sends the header. The plan owes both cells.
+- Migration numbers: U4, U15 and 003B all take the next free recipe-service number. The second PR to merge renumbers.

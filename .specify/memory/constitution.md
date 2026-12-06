@@ -1,6 +1,13 @@
 <!--
 SYNC IMPACT REPORT
 ==================
+Version change: 2.1.0 → 2.2.0 (MINOR, because the principle stays and one obligation inside it narrows;
+the 2.0.0 → 2.1.0 removal of a whole section is the precedent)
+  - Principle IX: the `@pattern` tag is no longer required of a design-system component for being
+    in the design system (CODING_STANDARDS §11.2 clause 1 removed; numbers kept). The ref, boolean
+    subtree and orchestration classes still bind. Nothing becomes a violation, so no migration.
+    Owner ruling 2026-12-06 (quoted in the PR).
+
 Version change: 2.0.0 → 2.1.0 (MINOR)
   - The "Release Readiness Gate" section is REMOVED. It governed the V-Model release audit
     report, and the owner removed the V-Model extension and its artifacts on 2026-11-13.
@@ -409,13 +416,13 @@ deadline waives it; only a dated owner ruling can.
 - Pull requests and reviews lead with the patterns involved, in pattern vocabulary. A feature's
   plan carries its pattern register.
 - A unit's JSDoc names its pattern with a `@pattern` tag. The tag is REQUIRED, at 100 %, on the
-  four component classes of CODING_STANDARDS §11.2 (design system; any ref use; a boolean prop
-  selecting a subtree; a declared orchestration component) and on every ref-using module under
+  component classes of CODING_STANDARDS §11.2 (any ref use; a boolean prop selecting a subtree;
+  a declared orchestration component) and on every ref-using module under
   `packages/apps/commise`. A tag that only restates the layer is rejected.
 - Enforced by: `packages/tools/repoGuards/__tests__/patternRegister.test.ts` (the `@pattern`
   register and the ref register); the `staff-architect` agent at PLANNING, BLUEPRINT and REVIEW;
   the `staff-code-quality` GATE, which a user-level hook requires before `git push` (CLAUDE.md).
-  Not mechanical: whether a claimed pattern is TRUE, and pattern use outside the four classes.
+  Not mechanical: whether a claimed pattern is TRUE, and pattern use outside those classes.
   Review is the only check (CODING_STANDARDS §11.2).
 
 **(b) Seam-and-module architecture MUST be used.**
@@ -533,4 +540,4 @@ All agents and reviewers MUST check this constitution before beginning any
 implementation. The plan template's **Constitution Check** gate MUST be completed
 before Phase 0 research and re-checked after Phase 1 design.
 
-**Version**: 2.1.0 | **Ratified**: 2026-04-06 | **Last Amended**: 2026-11-15
+**Version**: 2.2.0 | **Ratified**: 2026-04-06 | **Last Amended**: 2026-12-06

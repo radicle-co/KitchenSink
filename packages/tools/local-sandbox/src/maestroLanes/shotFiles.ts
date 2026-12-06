@@ -66,7 +66,11 @@ export function createMacShotLister(options: MacShotListerOptions): ShotLister {
             const parsed = lines.flatMap((line) => {
                 const match = /^(\d+) (.+\.png)$/u.exec(line.trim());
 
-                return match === null ? [] : [{ startMs: Number(match[1]) * 1000, file: match[2] }];
+                const file = match?.[2];
+
+                // The group is mandatory in the pattern, but an index read can be undefined at runtime (DD19): a missing
+                // one is a malformed line, which the length check below reports.
+                return match === null || file === undefined ? [] : [{ startMs: Number(match[1]) * 1000, file }];
             });
 
             if (parsed.length !== lines.length) {

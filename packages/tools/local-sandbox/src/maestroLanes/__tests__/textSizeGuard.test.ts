@@ -316,7 +316,11 @@ describe('the shot window (K3, N7)', () => {
             runStamp: 's',
             log: (line) => log.push(line),
             record: (lane, record) => records.set(lane, record),
-            clockMs: () => Promise.resolve((ticks += 100)),
+            clockMs: () => {
+                ticks += 100;
+
+                return Promise.resolve(ticks);
+            },
             shotsBetween: (_lane, from, to) => listing(from, to),
             callTimeoutMs: 50,
         });
@@ -558,7 +562,9 @@ describe('an abandoned prepare cannot write after the reset (N1)', () => {
                 if (first) {
                     first = false;
 
-                    return new Promise((resolve) => setTimeout(() => resolve('1.0'), 60));
+                    return new Promise((resolve) => {
+                        setTimeout(() => resolve('1.0'), 60);
+                    });
                 }
 
                 return fake.driver.read(target);
@@ -662,7 +668,7 @@ describe('an abandoned prepare cannot write after the reset (N1)', () => {
         const reads = calls.filter((call) => call.startsWith('read')).length;
         await session.finish(lane1);
 
-        expect(calls.filter((call) => call.startsWith('read')).length).toBe(reads + 1);
+        expect(calls.filter((call) => call.startsWith('read'))).toHaveLength(reads + 1);
     });
 });
 
@@ -677,7 +683,7 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
             ...fake.driver,
             read: (target) => {
                 reads += 1;
-                calls.push(`read ${reads}`);
+                calls.push(`read ${String(reads)}`);
 
                 if (reads === 1) {
                     return new Promise((resolve) => setTimeout(() => resolve('1.0'), readDelay));

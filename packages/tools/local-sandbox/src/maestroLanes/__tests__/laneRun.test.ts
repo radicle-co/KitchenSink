@@ -184,7 +184,7 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
         adapterFor: (platform) => fakeAdapter(events, platform, NEVER_LOST, sizes),
         aborted: () => false,
         recordTextSize: (lane, record) => {
-            records.set(`${lane.platform}-${lane.index}`, record);
+            records.set(`${lane.platform}-${String(lane.index)}`, record);
         },
         stateDir: state,
         runStamp: 'run1',
@@ -1840,7 +1840,7 @@ describe('runLaneRun — the text size option (#578)', () => {
 
     it('a size changed during the flows fails the run, even with every flow green (AE9)', async () => {
         const { events, sizes, deps } = harness({}, {});
-        const spawn = deps.spawnLane;
+        const spawn: LaneRunDeps['spawnLane'] = (lane, env) => deps.spawnLane(lane, env);
         const strayed: LaneRunDeps = {
             ...deps,
             spawnLane: (lane, env) => {
@@ -1917,7 +1917,7 @@ describe('runLaneRun — the text size option (#578)', () => {
                 reruns.push(outcomes);
             },
         });
-        const spawn = deps.spawnLane;
+        const spawn: LaneRunDeps['spawnLane'] = (lane, env) => deps.spawnLane(lane, env);
 
         const code = await runLaneRun(
             {
@@ -2021,7 +2021,7 @@ describe('runLaneRun — the text size option (#578)', () => {
         });
         expect(stamps).toEqual([]);
 
-        await runLaneRun(harness({ settleStamp: deps.settleStamp }).deps, {
+        await runLaneRun(harness({ settleStamp: (settlement) => deps.settleStamp(settlement) }).deps, {
             platforms: ['android', 'ios'],
             requested: 1,
             selection: { android: 'all', ios: [] },
@@ -2032,7 +2032,7 @@ describe('runLaneRun — the text size option (#578)', () => {
     describe('a tunnel lost during the flows', () => {
         /** A run whose tunnel is lost once the lane has started; `unreachable` makes every later device read fail. */
         function lostRun(options: { readonly unreachable: boolean }) {
-            let lose: (error: Error) => void = () => undefined;
+            let lose!: (error: Error) => void;
             const lost = new Promise<Error>((resolve) => {
                 lose = resolve;
             });
@@ -2069,10 +2069,11 @@ describe('runLaneRun — the text size option (#578)', () => {
                             ...deps,
                             adapterFor,
                             spawnLane: () => {
-                                void setImmediate().then(() => {
+                                void (async () => {
+                                    await setImmediate();
                                     net.down = options.unreachable;
                                     lose(new Error('tunnel lost'));
-                                });
+                                })();
 
                                 return fakeLaneChild({});
                             },

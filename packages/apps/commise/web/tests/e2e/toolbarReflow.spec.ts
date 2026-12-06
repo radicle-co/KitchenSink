@@ -157,7 +157,7 @@ async function overflowOf(page: Page): Promise<string> {
 
             if (rect.right > edge + 0.5 && rect.width > 0) {
                 names.push(
-                    `${element.tagName.toLowerCase()}[${element.getAttribute('aria-label') ?? element.className.toString().slice(0, 40)}] right=${String(Math.round(rect.right))}`,
+                    `${element.tagName.toLowerCase()}[${element.getAttribute('aria-label') ?? element.getAttribute('class')?.slice(0, 40)}] right=${String(Math.round(rect.right))}`,
                 );
             }
         }
@@ -277,9 +277,9 @@ test.describe('#588 the route switch at 200 percent text', () => {
                     expect(reached, 'a tap at the centre reaches the link').toBe(true);
                 }
 
-                // The designer's shape: a 28 px rounded track, each segment inside it with room.
+                // The designer's shape: a track rounded to half its min height (44 px at 200 percent), each segment inside it with room.
                 expect(await routeSwitch(page).track.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe(
-                    '28px',
+                    '44px',
                 );
                 expect(first.top - track.top, 'room above the first link').toBeGreaterThanOrEqual(4);
                 expect(track.bottom - second.bottom, 'room below the second link').toBeGreaterThanOrEqual(4);
@@ -324,6 +324,10 @@ test.describe('#588 the route switch at 200 percent text', () => {
 
                 expect(Math.abs(first.top - second.top), 'the same top').toBeLessThanOrEqual(1);
                 expect(second.left, 'in order').toBeGreaterThan(first.left);
+                // At the 44 px default height the half-height radius is a pill, so the one-line look is unchanged.
+                expect(await routeSwitch(page).track.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe(
+                    '22px',
+                );
             });
         }
     }

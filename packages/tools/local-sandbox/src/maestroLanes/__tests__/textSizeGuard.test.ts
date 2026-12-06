@@ -944,6 +944,39 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
         expect('start' in (records.get(lane1) ?? {})).toBe(false);
     });
 
+    it('a prepare that times out leaves the session failed even when the end and reset read fine (GATE)', async () => {
+        const fake = fakeDriver('1.0');
+        let reads = 0;
+        const driver: TextSizeDriver = {
+            ...fake.driver,
+            // The start read (the second read) hangs; the end and reset reads answer.
+            read: (target) => {
+                reads += 1;
+
+                return reads === 2 ? new Promise(() => undefined) : fake.driver.read(target);
+            },
+        };
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: () => undefined,
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        await session.prepare(lane1).catch(() => undefined);
+        await session.readEnd(lane1);
+        await session.finish(lane1);
+
+        expect(session.failed()).toBe(true);
+        expect(session.endsAsRequested()).toBe(false);
+    });
+
     it('a hung write that returns after finish leaves the finished record unchanged (P1)', async () => {
         const { session, records, calls } = slowFirstRead(120, { sendWrite: true });
 

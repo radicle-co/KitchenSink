@@ -114,7 +114,10 @@ export interface TextSizeSession<L extends GuardLane> {
     readEnd(lane: L): Promise<void>;
     /** Read `end` if not yet read, write the default, read it back. Never throws. */
     finish(lane: L): Promise<void>;
-    /** Whether any lane had a start or end size other than the requested one, a failed reset or an unwritable record. */
+    /**
+     * Whether any lane had a failed or timed-out prepare, a start or end size other than the requested one, a failed
+     * reset or an unwritable record.
+     */
     failed(): boolean;
     /** True when no part of the session failed and every prepared lane ended as requested. */
     endsAsRequested(): boolean;
@@ -426,6 +429,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             } catch (error) {
                 // The body may still be running (a hung call): it cannot send another write, and finish waits for it.
                 abandoned.add(lane);
+                state.failed = true;
                 throw error;
             } finally {
                 safeLog(

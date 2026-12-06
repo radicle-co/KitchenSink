@@ -10,7 +10,7 @@ import { setImmediate } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec } from '../laneTypes.js';
+import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec, type ShotLister } from '../laneTypes.js';
 import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
 import { textSizeValue, type TextSize } from '../textSizeValues.js';
 import { RERUN_REFUSED_EXIT, runLaneRun, type LaneRunDeps } from '../laneRun.js';
@@ -66,6 +66,9 @@ function fakeTextSize(events: string[], platform: LanePlatform, sizes: FakeSizes
     };
 }
 
+/** A host whose clock is a counter and which wrote no shots. */
+const fakeShots: ShotLister = { nowMs: () => Promise.resolve(0), between: () => Promise.resolve([]) };
+
 function fakeAdapter(
     events: string[],
     platform: LanePlatform = 'android',
@@ -75,6 +78,7 @@ function fakeAdapter(
     return {
         platform,
         textSize: fakeTextSize(events, platform, sizes),
+        shots: fakeShots,
         lost: () => lost,
         laneCost: { cpus: 1, memBytes: 1 },
         maxLanes: 8,
@@ -179,7 +183,6 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
         recordTextSize: (lane, record) => {
             records.set(`${lane.platform}-${lane.index}`, record);
         },
-        shotsBetween: () => [],
         stateDir: state,
         runStamp: 'run1',
         repoRoot: state,
@@ -492,6 +495,7 @@ describe('runLaneRun — a lane run over fakes', () => {
             readonly laneCost = { cpus: 1, memBytes: 1 };
             readonly maxLanes = 8;
             readonly textSize = fakeTextSize(events, 'android', new Map());
+            readonly shots = fakeShots;
             constructor(private readonly prefix: string) {}
             hostFacts = () => Promise.resolve({ cpus: 64, load1: 0, memAvailable: 1024 });
             prepareHost = () => Promise.resolve();

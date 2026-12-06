@@ -16,6 +16,7 @@ import type { LaneCost } from '@kitchensink/e2e-plan';
 import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 
 import { createIosTextSizeDriver } from './iosTextSize.js';
+import { createMacShotLister } from './shotFiles.js';
 import { IOS_MAX_LANES, laneSimulatorName, tunnelsFromManifest, type IosDevice } from './iosLane.js';
 import type { DeviceAdapter, HostFacts, LaneSpec, RunContext } from './laneTypes.js';
 import type { HostPorts } from './stackFacts.js';
@@ -44,6 +45,10 @@ export class IosAdapter implements DeviceAdapter {
     readonly platform = 'ios' as const;
     readonly laneCost: LaneCost;
     readonly maxLanes = IOS_MAX_LANES;
+    readonly shots = createMacShotLister({
+        ssh: (command) => this.session.ssh(command),
+        folder: () => `${this.session.shimEnv(1)['KS_MAC_TREE'] ?? ''}/mobile`,
+    });
     readonly textSize = createIosTextSizeDriver({
         ssh: (command) => this.session.ssh(command),
         udidOf: (lane) => this.udids.get(lane.index),

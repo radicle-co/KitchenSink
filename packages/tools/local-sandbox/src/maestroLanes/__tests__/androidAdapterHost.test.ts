@@ -32,6 +32,7 @@ function rig(abi: 'x86_64' | 'arm64-v8a', manifest = 'contentKey=k1\n', lost: Pr
     const host: AndroidHost = {
         abi,
         laneCost: { cpus: 5.5, memBytes: 5.5 * 1024 ** 3 },
+        shots: { nowMs: () => Promise.resolve(0), between: () => Promise.resolve([]) },
         hostFacts: () => Promise.resolve({ cpus: 10, load1: 0, memAvailable: 1 }),
         prepare: (run, apk, key) => {
             hostCalls.push(`prepare ${run.runId} ${apk} ${key}`);

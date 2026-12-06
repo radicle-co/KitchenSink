@@ -149,8 +149,6 @@ export interface LaneRunDeps {
     stageOneOffs?(): StagedOneOffs;
     /** Persist one lane's text-size record (`<lane.stateDir>/textSize.json`). Called after every phase. */
     recordTextSize(lane: LaneSpec, record: TextSizeLaneRecord): void;
-    /** The shot files a lane's flows wrote between two instants, read on the clock of the machine that wrote them. */
-    shotsBetween(lane: LaneSpec, fromMs: number, toMs: number): readonly string[];
     /** The longest one device call may take while the size is read or reset. Defaults to {@link FINISH_CALL_TIMEOUT_MS}. */
     readonly textSizeCallTimeoutMs?: number;
     readonly staggerMs: number;
@@ -423,25 +421,29 @@ async function runPlanned(
     const started: LaneSpec[] = [];
     const prepared: DeviceAdapter[] = [];
     const adapterOf = new Map(plans.map((plan) => [plan.adapter.platform, plan.adapter] as const));
+
+    const adapterOfPlatform = (platform: LanePlatform): DeviceAdapter => {
+        const adapter = adapterOf.get(platform);
+
+        if (adapter === undefined) {
+            throw new Error(`text size: no ${platform} adapter in this run`);
+        }
+
+        return adapter;
+    };
+
+    const adapterFor = (lane: LaneSpec): DeviceAdapter => adapterOfPlatform(lane.platform);
     const sizes = openTextSizeSession<LaneSpec>({
         lock,
         lanes,
-        driverOf: (platform) => {
-            const adapter = adapterOf.get(platform);
-
-            if (adapter === undefined) {
-                throw new Error(`text size: no ${platform} adapter in this run`);
-            }
-
-            return adapter.textSize;
-        },
+        driverOf: (platform) => adapterOfPlatform(platform).textSize,
         requested: textSize,
         runStamp: deps.runStamp,
         log: (line) => deps.log(line),
         record: (lane, record) => deps.recordTextSize(lane, record),
-        shotsBetween: (lane, from, to) => deps.shotsBetween(lane, from, to),
+        clockMs: (lane) => adapterFor(lane).shots.nowMs(),
+        shotsBetween: (lane, from, to) => adapterFor(lane).shots.between(from, to),
         callTimeoutMs: deps.textSizeCallTimeoutMs ?? FINISH_CALL_TIMEOUT_MS,
-        now: () => Date.now(),
     });
 
     const runLanes = async (): Promise<number> => {

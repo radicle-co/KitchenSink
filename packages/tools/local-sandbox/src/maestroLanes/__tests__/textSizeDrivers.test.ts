@@ -30,9 +30,9 @@ async function throughGuard(
         runStamp: 's',
         log: () => undefined,
         record: () => undefined,
-        shotsBetween: () => [],
+        shotsBetween: () => Promise.resolve([]),
         callTimeoutMs: 50,
-        now: () => 0,
+        clockMs: () => Promise.resolve(0),
     });
 
     await session.prepare(lane).catch(() => undefined);
@@ -106,9 +106,9 @@ describe('the Android driver', () => {
             runStamp: 's',
             log: () => undefined,
             record: () => undefined,
-            shotsBetween: () => [],
+            shotsBetween: () => Promise.resolve([]),
             callTimeoutMs: 50,
-            now: () => 0,
+            clockMs: () => Promise.resolve(0),
         });
 
         await session.prepare(android);
@@ -135,9 +135,9 @@ describe('the Android driver', () => {
             runStamp: 's',
             log: () => undefined,
             record: () => undefined,
-            shotsBetween: () => [],
+            shotsBetween: () => Promise.resolve([]),
             callTimeoutMs: 50,
-            now: () => 0,
+            clockMs: () => Promise.resolve(0),
         });
 
         await expect(session.prepare(android)).rejects.toThrow(/font_scale/u);

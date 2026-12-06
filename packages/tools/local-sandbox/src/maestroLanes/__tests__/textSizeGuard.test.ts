@@ -57,9 +57,9 @@ function setup(
         runStamp: 'stamp-1',
         log: (line) => log.push(line),
         record: (lane, record) => records.set(lane, record),
-        shotsBetween: () => ['a.png'],
+        shotsBetween: () => Promise.resolve(['a.png']),
         callTimeoutMs: 50,
-        now: () => 1000,
+        clockMs: () => Promise.resolve(1000),
     });
 
     return { ...fake, log, records, session };
@@ -92,9 +92,9 @@ describe('the guard refuses before any driver call (R2, R6)', () => {
             runStamp: 's',
             log: () => undefined,
             record: () => undefined,
-            shotsBetween: () => [],
+            shotsBetween: () => Promise.resolve([]),
             callTimeoutMs: 50,
-            now: () => 0,
+            clockMs: () => Promise.resolve(0),
         });
 
         await expect(session.prepare(lane1)).rejects.toSatisfy(isTextSizeRefusedError);
@@ -141,9 +141,9 @@ describe('prepare (R3, R7, R8)', () => {
             runStamp: 's',
             log: (line) => log.push(line),
             record: () => undefined,
-            shotsBetween: () => [],
+            shotsBetween: () => Promise.resolve([]),
             callTimeoutMs: 50,
-            now: () => 0,
+            clockMs: () => Promise.resolve(0),
         });
 
         await expect(session.prepare(lane1)).rejects.toThrow(/start/u);
@@ -164,9 +164,9 @@ describe('prepare (R3, R7, R8)', () => {
             runStamp: 's',
             log: () => undefined,
             record: () => undefined,
-            shotsBetween: () => [],
+            shotsBetween: () => Promise.resolve([]),
             callTimeoutMs: 50,
-            now: () => 0,
+            clockMs: () => Promise.resolve(0),
         });
 
         await expect(session.prepare(lane1)).resolves.toBeUndefined();
@@ -237,9 +237,9 @@ describe('end readback and finish (R4, R9, R12)', () => {
             runStamp: 's',
             log: (line) => log.push(line),
             record: (lane, record) => records.set(lane, record),
-            shotsBetween: () => [],
+            shotsBetween: () => Promise.resolve([]),
             callTimeoutMs: 50,
-            now: () => 0,
+            clockMs: () => Promise.resolve(0),
         });
 
         await session.prepare(lane1);
@@ -273,9 +273,9 @@ describe('end readback and finish (R4, R9, R12)', () => {
             runStamp: 's',
             log: () => undefined,
             record: (lane, record) => records.set(lane, record),
-            shotsBetween: () => [],
+            shotsBetween: () => Promise.resolve([]),
             callTimeoutMs: 20,
-            now: () => 0,
+            clockMs: () => Promise.resolve(0),
         });
 
         await session.prepare(lane1);
@@ -299,5 +299,54 @@ describe('end readback and finish (R4, R9, R12)', () => {
 
         expect(records.get(lane1)?.end).toBeUndefined();
         expect(session.endsAsRequested()).toBe(false);
+    });
+});
+
+describe('the shot window (K3, N7)', () => {
+    function withClock(listing: (from: number, to: number) => Promise<readonly string[]>) {
+        const fake = fakeDriver('1.0');
+        const log: string[] = [];
+        const records = new Map<FakeLane, TextSizeLaneRecord>();
+        let ticks = 100;
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => fake.driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: (line) => log.push(line),
+            record: (lane, record) => records.set(lane, record),
+            clockMs: () => Promise.resolve((ticks += 100)),
+            shotsBetween: (_lane, from, to) => listing(from, to),
+            callTimeoutMs: 50,
+        });
+
+        return { session, log, records };
+    }
+
+    it('lists shots between the host clock at PREPARE and at FINISH, both read from the lane host', async () => {
+        const windows: [number, number][] = [];
+        const { session, records } = withClock((from, to) => {
+            windows.push([from, to]);
+
+            return Promise.resolve(['inside.png']);
+        });
+
+        await session.prepare(lane1);
+        await session.finish(lane1);
+
+        expect(windows).toEqual([[200, 300]]);
+        expect(records.get(lane1)?.shots).toEqual(['inside.png']);
+    });
+
+    it('a listing that fails is logged and never blocks the reset', async () => {
+        const { session, log, records } = withClock(() => Promise.reject(new Error('ssh dropped')));
+
+        await session.prepare(lane1);
+        await session.finish(lane1);
+
+        expect(log).toContain('lane android-1 shots not listed: ssh dropped');
+        expect(records.get(lane1)).toMatchObject({ resetStatus: 'ok' });
+        expect(records.get(lane1)?.shots).toBeUndefined();
     });
 });

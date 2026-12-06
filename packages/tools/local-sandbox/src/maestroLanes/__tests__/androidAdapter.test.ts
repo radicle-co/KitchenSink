@@ -188,9 +188,9 @@ describe('textSize — the lane serial through the host adb', () => {
             runStamp: 's',
             log: () => undefined,
             record: () => undefined,
-            shotsBetween: () => [],
+            shotsBetween: () => Promise.resolve([]),
             callTimeoutMs: 50,
-            now: () => 0,
+            clockMs: () => Promise.resolve(0),
         }).prepare(lane2);
 
         expect(calls.filter((call) => call.includes('font_scale'))).toEqual([

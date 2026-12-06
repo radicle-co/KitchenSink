@@ -51,14 +51,23 @@ export function textSizeViolation(file: string, source: string): string | undefi
         return 'writes or reads a device text size';
     }
 
-    const simctlOnBooted = file.endsWith('.sh')
-        ? pieces.some((line) => /simctl\b.*\bbooted\b/u.test(line))
-        : pieces.some((piece) => piece === 'simctl') && pieces.some((piece) => piece === 'booted');
+    const simctlOnBooted =
+        pieces.some((piece) => /simctl\b.*\bbooted\b/u.test(piece)) ||
+        (!file.endsWith('.sh') &&
+            pieces.some((piece) => piece === 'simctl') &&
+            pieces.some((piece) => piece === 'booted'));
 
     return simctlOnBooted ? 'names the booted device in a simctl command' : undefined;
 }
 
-const ALLOWED = new Set(['src/maestroLanes/iosTextSize.ts', 'src/maestroLanes/androidTextSize.ts']);
+/** The two drivers, and the tests that assert their commands: named, so a new test file is not exempt by accident. */
+const ALLOWED = new Set([
+    'src/maestroLanes/iosTextSize.ts',
+    'src/maestroLanes/androidTextSize.ts',
+    'src/maestroLanes/__tests__/textSizeDrivers.test.ts',
+    'src/maestroLanes/__tests__/androidAdapter.test.ts',
+    'src/maestroLanes/__tests__/textSizeScan.test.ts',
+]);
 
 describe('the text-size source scan', () => {
     it('flags a misplaced simctl ui line, a font_scale write and a simctl on booted (the scan can fail)', () => {
@@ -69,6 +78,7 @@ describe('the text-size source scan', () => {
         expect(textSizeViolation('x.ts', "run('xcrun', 'simctl', 'status_bar', 'booted');")).toBeDefined();
         expect(textSizeViolation('x.sh', 'xcrun simctl ui booted content_size large')).toBeDefined();
         expect(textSizeViolation('x.sh', 'xcrun simctl shutdown booted')).toBeDefined();
+        expect(textSizeViolation('x.ts', "run('xcrun simctl shutdown booted');")).toBeDefined();
     });
 
     it('ignores a comment that names the command', () => {
@@ -76,11 +86,11 @@ describe('the text-size source scan', () => {
         expect(textSizeViolation('x.sh', '# xcrun simctl ui booted content_size')).toBeUndefined();
     });
 
-    it('finds no violation in local-sandbox source and bin outside the two drivers and the tests', () => {
+    it('finds no violation in local-sandbox source, bin and tests outside the two drivers and the named tests', () => {
         const root = path.join(import.meta.dirname, '../../..');
-        const files = globSync(['src/**/*.ts', 'bin/**/*.{ts,sh}'], {
+        const files = globSync(['src/**/*.ts', 'bin/**/*.{ts,sh}', 'tests/**/*.ts'], {
             cwd: root,
-            ignore: ['**/__tests__/**', '**/*.test.ts'],
+            ignore: [],
         });
         const offenders = files
             .filter((file) => !ALLOWED.has(file))

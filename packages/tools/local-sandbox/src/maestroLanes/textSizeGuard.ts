@@ -85,11 +85,12 @@ export interface TextSizeSessionDeps<L extends GuardLane> {
     log(line: string): void;
     /** Persist the lane's record. Called after every phase, so a killed run leaves a record with no `end`. */
     record(lane: L, record: TextSizeLaneRecord): void;
-    /** The shot files written between two instants, read on the clock of the machine that wrote them. */
-    shotsBetween(lane: L, fromMs: number, toMs: number): readonly string[];
+    /** The lane host's own clock in milliseconds: the window of a lane's shots is never read across two machines. */
+    clockMs(lane: L): Promise<number>;
+    /** The shot files written between two instants of that clock. */
+    shotsBetween(lane: L, fromMs: number, toMs: number): Promise<readonly string[]>;
     /** The longest a read or write of `finish` may take. */
     readonly callTimeoutMs: number;
-    now(): number;
 }
 
 export interface TextSizeSession<L extends GuardLane> {
@@ -208,7 +209,6 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
     return {
         async prepare(lane) {
             const { target, driver } = guard(lane);
-            preparedAt.set(lane, deps.now());
             const found = await driver.read(target);
             records.set(lane, {
                 runStamp: deps.runStamp,
@@ -219,6 +219,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
                 start: null,
             });
             attempted.add(lane);
+            preparedAt.set(lane, await deps.clockMs(lane));
             await driver.write(target, deps.requested);
             const start = await driver.read(target);
             put(lane, { start });
@@ -271,12 +272,27 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
                 problem = `error: ${message(error)}`;
             }
 
+            let shots: readonly string[] | undefined;
+
+            try {
+                const from = preparedAt.get(lane);
+                shots =
+                    from === undefined
+                        ? undefined
+                        : await withTimeout(
+                              deps.clockMs(lane).then((to) => deps.shotsBetween(lane, from, to)),
+                              deps.callTimeoutMs,
+                              'the shot listing',
+                          );
+            } catch (error) {
+                deps.log(`lane ${laneName(lane)} shots not listed: ${message(error)}`);
+            }
+
             const ok = problem === undefined && classifyTextSize(lane.platform, afterReset ?? null) === 'default';
-            const from = preparedAt.get(lane) ?? deps.now();
             const record = put(lane, {
                 ...(afterReset === undefined ? {} : { afterReset }),
                 resetStatus: ok ? 'ok' : 'failed',
-                shots: deps.shotsBetween(lane, from, deps.now()),
+                ...(shots === undefined ? {} : { shots }),
             });
 
             if (!ok) {

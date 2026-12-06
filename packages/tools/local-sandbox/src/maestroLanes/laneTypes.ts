@@ -63,6 +63,14 @@ export interface RunContext {
     readonly repoRoot: string;
 }
 
+/** Where a lane host's passing screenshots land, and the clock of the machine that wrote them (see `shotFiles.ts`). */
+export interface ShotLister {
+    /** The host's own clock, in milliseconds. */
+    nowMs(): Promise<number>;
+    /** The PNG files the host's flows wrote between two of its own instants. */
+    between(fromMs: number, toMs: number): Promise<readonly string[]>;
+}
+
 /**
  * The `lost()` of an adapter that holds no tunnel: it never resolves. Exported once so each adapter states its choice
  * and the type holds it, and so no two adapters carry two copies of "never".
@@ -84,6 +92,8 @@ export interface DeviceAdapter {
      * so. Only the text-size guard may call it (it takes a target only the guard mints).
      */
     readonly textSize: TextSizeDriver;
+    /** Where this host's flows write their screenshots; a host that cannot say would leave a run's shots unattributed. */
+    readonly shots: ShotLister;
     hostFacts(): Promise<HostFacts>;
     /**
      * Optional. Refuse the run for a cause no lane can fix (the app for this tree is not built), before the

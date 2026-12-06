@@ -50,9 +50,9 @@ function setup() {
         runStamp: 's',
         log: () => undefined,
         record: () => undefined,
-        shotsBetween: () => [],
+        shotsBetween: () => Promise.resolve([]),
         callTimeoutMs: 100,
-        now: () => 0,
+        clockMs: () => Promise.resolve(0),
     });
 
     return { file, alive, lock, session, calls };

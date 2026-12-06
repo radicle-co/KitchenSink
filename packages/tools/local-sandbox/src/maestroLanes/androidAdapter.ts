@@ -63,6 +63,7 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): DeviceAdap
             environment: options.environment,
             apk,
             laneCost: ANDROID_LANE_COST,
+            shotFolders: [options.repoRoot, mobileDir],
         });
     const buildEnv: Env = {
         ...options.environment,
@@ -91,6 +92,7 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): DeviceAdap
         platform: 'android',
         laneCost: host.laneCost,
         textSize: createAndroidTextSizeDriver(host.adb),
+        shots: host.shots,
         maxLanes: ANDROID_LANE_SERIALS.length,
         hostFacts: () => host.hostFacts(),
         prepareHost: async (run: RunContext) => {

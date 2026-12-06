@@ -86,11 +86,11 @@ async function readRow(page: Page, title: string, word: string | undefined): Pro
             );
             // Found by position, so it holds in any language: the badge's wrapper is followed by the timestamp, and a
             // public row's status line is the column's last child.
-            const stamp = (
+            const found =
                 wordEl === undefined
                     ? column.lastElementChild?.firstElementChild
-                    : wordEl.parentElement?.parentElement?.nextElementSibling
-            ) as HTMLElement | null | undefined;
+                    : wordEl.parentElement?.parentElement?.nextElementSibling;
+            const stamp = found instanceof HTMLElement ? found : undefined;
             // The one-line row is the nearest clipping ancestor of the badge. A public row has no badge and no clipping box:
             // its timestamp sits in a plain line.
             let line = ((wordEl ?? stamp) as HTMLElement).parentElement as HTMLElement;
@@ -108,7 +108,7 @@ async function readRow(page: Page, title: string, word: string | undefined): Pro
             let timestamp: RowFacts['timestamp'] = 'absent';
             let timestampBoxes = '';
 
-            if (stamp !== undefined && stamp !== null) {
+            if (stamp !== undefined) {
                 const rect = stamp.getBoundingClientRect();
                 const dropped = rect.top >= lineBox.bottom - 0.5;
                 const whole =

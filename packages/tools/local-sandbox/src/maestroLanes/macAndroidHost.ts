@@ -16,7 +16,7 @@ import { tunnelsFromManifest, type Tunnel } from './iosLane.js';
 import type { LaneSpec, RunContext } from './laneTypes.js';
 import type { LocalSettings } from './localSettings.js';
 import { HOST_PORT_VARIABLES, type HostPorts } from './stackFacts.js';
-import { createMacShotLister } from './shotFiles.js';
+import { createMacShotLister, macShotFolder } from './shotFiles.js';
 import { MacSession, macPathsOf, remote, type MacShell } from './macSession.js';
 
 const HEX = /^[0-9a-f]+$/u;
@@ -66,7 +66,7 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
         laneCost: laneCosts.macAndroid,
         shots: createMacShotLister({
             ssh: (command) => session.ssh(command),
-            folder: () => `${session.shimEnv(1)['KS_MAC_TREE'] ?? ''}/mobile`,
+            folder: () => macShotFolder(session.shimEnv(1)['KS_MAC_TREE'] ?? ''),
         }),
         hostFacts: () => session.facts(),
         prepare: async (run: RunContext, apk: string, key: string) => {

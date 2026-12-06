@@ -62,7 +62,10 @@ export interface TextSizeLaneRecord {
     readonly end?: string | null;
     readonly afterReset?: string | null;
     readonly resetStatus?: 'ok' | 'failed';
-    /** Shot files this run wrote: file time after PREPARE and before FINISH. */
+    /**
+     * Shot files this run wrote (file time after PREPARE and before FINISH, by the lane host's clock), or
+     * `'not-collected'` when they could not be listed. Absent until FINISH. A consumer reads it with `Array.isArray`.
+     */
     readonly shots?: readonly string[] | 'not-collected';
 }
 
@@ -91,8 +94,8 @@ export interface TextSizeSessionDeps<L extends GuardLane> {
     /** The lane host's own clock in milliseconds: the window of a lane's shots is never read across two machines. */
     clockMs(lane: L): Promise<number>;
     /** The shot files written between two instants of that clock. */
-    shotsBetween(lane: L, fromMs: number, toMs: number): Promise<readonly string[]>;
-    /** The longest a read or write of `finish` may take. */
+    shotsBetween(lane: L, fromMs: number, toMs: number): Promise<readonly string[] | 'not-collected'>;
+    /** The longest one device call of `finish` may take, and the longest the whole of `prepare` may take. */
     readonly callTimeoutMs: number;
 }
 
@@ -145,11 +148,19 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
     const attempted = new Set<L>();
     const endRead = new Set<L>();
     const preparedAt = new Map<L, number>();
+    const begun = new Set<L>();
+    /** Lanes whose prepare timed out or failed while its body may still be running: they may no longer write. */
+    const abandoned = new Set<L>();
+    const bodies = new Map<L, Promise<void>>();
     const state = { failed: false };
 
     /** A fresh proof for ONE driver call: the lock is re-read from disk each time (never reused across calls). */
-    const guard = (lane: L): { target: GuardedTarget; driver: TextSizeDriver } => {
+    const guard = (lane: L, finishing = false): { target: GuardedTarget; driver: TextSizeDriver } => {
         const driver = deps.driverOf(lane.platform);
+
+        if (!finishing && abandoned.has(lane)) {
+            throw new TextSizeRefusedError(`text size: the prepare of ${laneName(lane)} was abandoned`);
+        }
 
         if (!deps.lock.holds()) {
             throw new TextSizeRefusedError(`text size: the host lock is not held - refusing ${laneName(lane)}`);
@@ -209,6 +220,8 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
 
     const prepareBody = async (lane: L): Promise<void> => {
         const first = guard(lane);
+        // Attempted from the first driver call on: a read that hangs may still be followed by a write, and finish must reset.
+        attempted.add(lane);
         const found = await first.driver.read(first.target);
         put(lane, {
             runStamp: deps.runStamp,
@@ -220,7 +233,6 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
         preparedAt.set(lane, await deps.clockMs(lane));
 
         const writer = guard(lane);
-        attempted.add(lane);
         await writer.driver.write(writer.target, deps.requested);
         patch(lane, { written: requestedValue(lane) });
 
@@ -244,11 +256,15 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
 
     /** The size at the end of the flows. Never throws; a read that cannot be made is a missing end. */
     const readEndOf = async (lane: L): Promise<void> => {
+        if (endRead.has(lane)) {
+            return;
+        }
+
         endRead.add(lane);
         let end: string | null | undefined;
 
         try {
-            const { target, driver } = guard(lane);
+            const { target, driver } = guard(lane, true);
             end = await withTimeout(driver.read(target), deps.callTimeoutMs, 'the end readback');
         } catch {
             end = undefined;
@@ -263,12 +279,89 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
         }
     };
 
+    const finishBody = async (lane: L): Promise<void> => {
+        // An abandoned prepare may still be running: give it a bounded moment, so its late write cannot follow the reset.
+        const pending = bodies.get(lane);
+
+        if (pending !== undefined && abandoned.has(lane)) {
+            await Promise.race([
+                pending,
+                new Promise<void>((resolve) => setTimeout(resolve, deps.callTimeoutMs).unref()),
+            ]);
+        }
+
+        await readEndOf(lane);
+
+        // The reset and its readback come before the record of them and the shot listing: neither may leave the device large.
+        let afterReset: string | null | undefined;
+        let problem: string | undefined;
+
+        try {
+            const writer = guard(lane, true);
+            await withTimeout(writer.driver.write(writer.target, 'default'), deps.callTimeoutMs, 'the reset');
+            const reader = guard(lane, true);
+            afterReset = await withTimeout(reader.driver.read(reader.target), deps.callTimeoutMs, 'the reset readback');
+        } catch (error) {
+            problem = `error: ${message(error)}`;
+        }
+
+        const ok = problem === undefined && classifyTextSize(lane.platform, afterReset ?? null) === 'default';
+
+        if (!ok) {
+            state.failed = true;
+            deps.log(
+                `TEXT-SIZE RESET FAILED lane=${laneName(lane)} device=${deviceOf(lane)} readback=${problem ?? show(afterReset)}`,
+            );
+        }
+
+        let shots: TextSizeLaneRecord['shots'];
+
+        try {
+            const from = preparedAt.get(lane);
+            shots =
+                from === undefined
+                    ? 'not-collected'
+                    : await withTimeout(
+                          deps.clockMs(lane).then((to) => deps.shotsBetween(lane, from, to)),
+                          deps.callTimeoutMs,
+                          'the shot listing',
+                      );
+        } catch (error) {
+            shots = 'not-collected';
+            deps.log(`lane ${laneName(lane)} shots not listed: ${message(error)}`);
+        }
+
+        const record = patch(lane, {
+            ...(afterReset === undefined ? {} : { afterReset }),
+            resetStatus: ok ? 'ok' : 'failed',
+            shots,
+        });
+
+        deps.log(
+            `lane ${laneName(lane)} textSize=${show(record?.start)}->${show(record?.end)} found=${show(record?.found)} ` +
+                `afterReset=${show(record?.afterReset)} reset=${ok ? 'ok' : 'failed'}`,
+        );
+    };
+
     return {
         async prepare(lane) {
             const began = performance.now();
+            begun.add(lane);
+            const body = prepareBody(lane);
+            bodies.set(
+                lane,
+                body.then(
+                    () => undefined,
+                    () => undefined,
+                ),
+            );
 
             try {
-                await withTimeout(prepareBody(lane), deps.callTimeoutMs, 'the text size prepare');
+                await withTimeout(body, deps.callTimeoutMs, 'the text size prepare');
+            } catch (error) {
+                // The body may still be running (a hung call): from now on it cannot write, and finish waits for it.
+                abandoned.add(lane);
+                throw error;
             } finally {
                 deps.log(
                     `lane ${laneName(lane)} text size prepare took ${String(Math.round(performance.now() - began))} ms`,
@@ -285,63 +378,16 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
 
             const began = performance.now();
 
-            if (!endRead.has(lane)) {
-                await readEndOf(lane);
-            }
-
-            // The reset and its readback come BEFORE any record or listing: neither of those may leave the device large.
-            let afterReset: string | null | undefined;
-            let problem: string | undefined;
-
             try {
-                const writer = guard(lane);
-                await withTimeout(writer.driver.write(writer.target, 'default'), deps.callTimeoutMs, 'the reset');
-                const reader = guard(lane);
-                afterReset = await withTimeout(
-                    reader.driver.read(reader.target),
-                    deps.callTimeoutMs,
-                    'the reset readback',
-                );
+                await finishBody(lane);
             } catch (error) {
-                problem = `error: ${message(error)}`;
-            }
-
-            const ok = problem === undefined && classifyTextSize(lane.platform, afterReset ?? null) === 'default';
-
-            if (!ok) {
+                // Nothing here may escape into the teardown that releases the lock.
                 state.failed = true;
                 deps.log(
-                    `TEXT-SIZE RESET FAILED lane=${laneName(lane)} device=${deviceOf(lane)} readback=${problem ?? show(afterReset)}`,
+                    `TEXT-SIZE RESET FAILED lane=${laneName(lane)} device=${deviceOf(lane)} readback=error: ${message(error)}`,
                 );
             }
 
-            let shots: TextSizeLaneRecord['shots'];
-
-            try {
-                const from = preparedAt.get(lane);
-                shots =
-                    from === undefined
-                        ? 'not-collected'
-                        : await withTimeout(
-                              deps.clockMs(lane).then((to) => deps.shotsBetween(lane, from, to)),
-                              deps.callTimeoutMs,
-                              'the shot listing',
-                          );
-            } catch (error) {
-                shots = 'not-collected';
-                deps.log(`lane ${laneName(lane)} shots not listed: ${message(error)}`);
-            }
-
-            const record = patch(lane, {
-                ...(afterReset === undefined ? {} : { afterReset }),
-                resetStatus: ok ? 'ok' : 'failed',
-                shots,
-            });
-
-            deps.log(
-                `lane ${laneName(lane)} textSize=${show(record?.start)}->${show(record?.end)} found=${show(record?.found)} ` +
-                    `afterReset=${show(record?.afterReset)} reset=${ok ? 'ok' : 'failed'}`,
-            );
             deps.log(
                 `lane ${laneName(lane)} text size finish took ${String(Math.round(performance.now() - began))} ms`,
             );
@@ -350,10 +396,11 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
         failed: () => state.failed,
 
         endsAsRequested: () =>
-            records.size > 0 &&
-            [...records.entries()].every(
-                ([lane, record]) =>
-                    record.end !== undefined && classifyTextSize(lane.platform, record.end) === deps.requested,
-            ),
+            begun.size > 0 &&
+            [...begun].every((lane) => {
+                const end = records.get(lane)?.end;
+
+                return end !== undefined && classifyTextSize(lane.platform, end) === deps.requested;
+            }),
     };
 }

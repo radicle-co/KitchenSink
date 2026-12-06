@@ -66,8 +66,11 @@ function fakeTextSize(events: string[], platform: LanePlatform, sizes: FakeSizes
     };
 }
 
-/** A host whose clock is a counter and which wrote no shots. */
-const fakeShots: ShotLister = { nowMs: () => Promise.resolve(0), between: () => Promise.resolve([]) };
+/** A host whose clock is fixed and whose flows wrote one shot named for its platform, so a mix-up shows. */
+const fakeShots = (platform: LanePlatform): ShotLister => ({
+    nowMs: () => Promise.resolve(0),
+    between: () => Promise.resolve([`${platform}.png`]),
+});
 
 function fakeAdapter(
     events: string[],
@@ -78,7 +81,7 @@ function fakeAdapter(
     return {
         platform,
         textSize: fakeTextSize(events, platform, sizes),
-        shots: fakeShots,
+        shots: fakeShots(platform),
         lost: () => lost,
         laneCost: { cpus: 1, memBytes: 1 },
         maxLanes: 8,
@@ -495,7 +498,7 @@ describe('runLaneRun — a lane run over fakes', () => {
             readonly laneCost = { cpus: 1, memBytes: 1 };
             readonly maxLanes = 8;
             readonly textSize = fakeTextSize(events, 'android', new Map());
-            readonly shots = fakeShots;
+            readonly shots = fakeShots('android');
             constructor(private readonly prefix: string) {}
             hostFacts = () => Promise.resolve({ cpus: 64, load1: 0, memAvailable: 1024 });
             prepareHost = () => Promise.resolve();
@@ -2100,5 +2103,14 @@ describe('runLaneRun — the text size option (#578)', () => {
             await expect(run()).rejects.toThrow('tunnel lost');
             expect(reruns).toHaveLength(1);
         });
+    });
+
+    it('gives each lane the shots of ITS OWN platform host', async () => {
+        const { records, deps } = harness();
+
+        await runLaneRun(deps, { platforms: ['android', 'ios'], requested: 1, selection: 'all', textSize: 'largest' });
+
+        expect(records.get('android-1')?.shots).toEqual(['android.png']);
+        expect(records.get('ios-1')?.shots).toEqual(['ios.png']);
     });
 });

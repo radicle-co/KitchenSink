@@ -67,8 +67,8 @@ export interface RunContext {
 export interface ShotLister {
     /** The host's own clock, in milliseconds. */
     nowMs(): Promise<number>;
-    /** The PNG files the host's flows wrote between two of its own instants. */
-    between(fromMs: number, toMs: number): Promise<readonly string[]>;
+    /** The PNG files the host's flows wrote between two of its own instants, or `'not-collected'` when it cannot say. */
+    between(fromMs: number, toMs: number): Promise<readonly string[] | 'not-collected'>;
 }
 
 /**

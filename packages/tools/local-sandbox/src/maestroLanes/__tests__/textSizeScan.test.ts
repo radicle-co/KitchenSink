@@ -60,7 +60,6 @@ export function textSizeViolation(file: string, source: string): string | undefi
     return simctlOnBooted ? 'names the booted device in a simctl command' : undefined;
 }
 
-/** The two drivers, and the tests that assert their commands: named, so a new test file is not exempt by accident. */
 /** Whether a TypeScript file asserts a value to be a `GuardedTarget`, which would mint a proof the guard never gave. */
 export function castsGuardedTarget(file: string, source: string): boolean {
     const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
@@ -83,6 +82,7 @@ export function castsGuardedTarget(file: string, source: string): boolean {
     return found;
 }
 
+/** The two drivers, and the tests that assert their commands: named, so a new test file is not exempt by accident. */
 const ALLOWED = new Set([
     'src/maestroLanes/iosTextSize.ts',
     'src/maestroLanes/androidTextSize.ts',

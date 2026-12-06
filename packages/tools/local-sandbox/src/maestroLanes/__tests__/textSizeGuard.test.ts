@@ -544,3 +544,124 @@ describe('what the run prints (H3, N7)', () => {
         expect(session.endsAsRequested()).toBe(false);
     });
 });
+
+describe('an abandoned prepare cannot write after the reset (N1)', () => {
+    it('a read that resolves after the timeout is followed by no write, and finish still resets', async () => {
+        const fake = fakeDriver('1.0');
+        const calls: string[] = [];
+        let first = true;
+        const slow: TextSizeDriver = {
+            ...fake.driver,
+            read: (target) => {
+                calls.push('read');
+
+                if (first) {
+                    first = false;
+
+                    return new Promise((resolve) => setTimeout(() => resolve('1.0'), 60));
+                }
+
+                return fake.driver.read(target);
+            },
+            write: (target, size) => {
+                calls.push(`write ${size}`);
+
+                return fake.driver.write(target, size);
+            },
+        };
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => slow,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: () => undefined,
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        await expect(session.prepare(lane1)).rejects.toThrow(/timed out/u);
+        await session.finish(lane1);
+        await new Promise((resolve) => setTimeout(resolve, 80));
+
+        expect(calls).toContain('write default');
+        expect(calls).not.toContain('write largest');
+    });
+
+    it('platform mismatch is refused for the very lane object that is in the run', async () => {
+        const ios = { platform: 'ios', index: 1, device: 'sim' } as const;
+        const fake = fakeDriver('1.0');
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [ios],
+            driverOf: () => fake.driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: () => undefined,
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        await expect(session.prepare(ios)).rejects.toThrow(/not one of this run's lanes/u);
+        expect(fake.calls).toEqual([]);
+    });
+
+    it('a lane refused before its first record makes endsAsRequested false', async () => {
+        const { session } = setup('1.0', { held: () => false });
+
+        await session.prepare(lane1).catch(() => undefined);
+
+        expect(session.endsAsRequested()).toBe(false);
+    });
+
+    it('resets before the record of the reset and before the shot listing', async () => {
+        const fake = fakeDriver('1.0');
+        const order: string[] = [];
+        const driver: TextSizeDriver = {
+            ...fake.driver,
+            write: (target, size) => {
+                order.push(`write ${size}`);
+
+                return fake.driver.write(target, size);
+            },
+        };
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: (_lane, record) => order.push(`record ${record.resetStatus ?? '-'}`),
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => {
+                order.push('list');
+
+                return Promise.resolve([]);
+            },
+            callTimeoutMs: 20,
+        });
+
+        await session.prepare(lane1);
+        await session.readEnd(lane1);
+        order.length = 0;
+        await session.finish(lane1);
+
+        expect(order).toEqual(['write default', 'list', 'record ok']);
+    });
+
+    it('reads end once even if readEnd and finish both ask', async () => {
+        const { session, calls } = setup('1.0');
+
+        await session.prepare(lane1);
+        await session.readEnd(lane1);
+        const reads = calls.filter((call) => call.startsWith('read')).length;
+        await session.finish(lane1);
+
+        expect(calls.filter((call) => call.startsWith('read')).length).toBe(reads + 1);
+    });
+});

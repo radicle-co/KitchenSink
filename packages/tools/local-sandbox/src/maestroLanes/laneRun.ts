@@ -313,9 +313,9 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
             await plan.adapter.preflight?.(run);
         }
 
-        const code =
+        const outcome: PlannedRun =
             lanes.length === 0
-                ? 0
+                ? { code: 0, sizesHeld: true }
                 : await runPlanned(
                       deps,
                       lock,
@@ -326,12 +326,13 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                   );
 
         // A platform with nothing to run passed nothing, which is not a failure: its stamp may still move.
-        // A run at another size moves no stamp: the stamp carries no size, so it would move the default run's.
+        // A run at another size, or one whose size did not hold, moves no stamp: the stamp carries no size.
         for (const plan of plans.filter(
             (candidate) =>
                 candidate.lanes.length === 0 &&
                 candidate.oneOffs.length === 0 &&
                 !deps.aborted() &&
+                outcome.sizesHeld &&
                 (request.textSize ?? 'default') === 'default',
         )) {
             await deps.settleStamp({
@@ -343,11 +344,17 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
             });
         }
 
-        return code;
+        return outcome.code;
     } finally {
         staged?.remove();
         lock.release();
     }
+}
+
+/** How a planned run ended: its exit code, and whether every lane's text size held. */
+interface PlannedRun {
+    readonly code: number;
+    readonly sizesHeld: boolean;
 }
 
 async function runPlanned(
@@ -357,7 +364,7 @@ async function runPlanned(
     run: RunContext,
     plans: readonly PlatformPlan[],
     lanes: readonly LaneSpec[],
-): Promise<number> {
+): Promise<PlannedRun> {
     const planOf = new Map(plans.flatMap((plan) => plan.lanes.map((lane) => [lane, plan] as const)));
 
     const envOf = (lane: LaneSpec): Env => {
@@ -382,7 +389,7 @@ async function runPlanned(
     }
 
     if (deps.aborted()) {
-        return ABORTED;
+        return { code: ABORTED, sizesHeld: true };
     }
 
     // A lane that started is an attempt; a failure before it is not.
@@ -674,7 +681,7 @@ async function runPlanned(
         throw cleanup;
     }
 
-    return Math.max(code, sizes.failed() ? 1 : 0);
+    return { code: Math.max(code, sizes.failed() ? 1 : 0), sizesHeld: !sizes.failed() };
 }
 
 /**

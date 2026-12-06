@@ -2003,6 +2003,34 @@ describe('runLaneRun — the text size option (#578)', () => {
         expect(asked).toEqual(['asked']);
     });
 
+    it('moves no stamp for a platform with nothing to run when another platform ended at the wrong size (GATE)', async () => {
+        const stamps: string[] = [];
+        const { sizes, deps } = harness({
+            settleStamp: (settlement) => {
+                stamps.push(settlement.platform);
+
+                return Promise.resolve();
+            },
+        });
+        const strayed: LaneRunDeps = {
+            ...deps,
+            spawnLane: (lane, env) => {
+                sizes.set('emulator-5556', '2.0');
+
+                return deps.spawnLane(lane, env);
+            },
+        };
+
+        const code = await runLaneRun(strayed, {
+            platforms: ['android', 'ios'],
+            requested: 1,
+            selection: { android: 'all', ios: [] },
+        });
+
+        expect(code).toBe(1);
+        expect(stamps).not.toContain('ios');
+    });
+
     it('moves no stamp for a platform with nothing to run when the run is at another size', async () => {
         const stamps: string[] = [];
         const { deps } = harness({

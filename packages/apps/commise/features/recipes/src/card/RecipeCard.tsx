@@ -62,8 +62,12 @@ const ONE_LINE = 'flex flex-wrap content-start items-center gap-x-1 overflow-hid
  */
 const TEXT_LINE = 'text-meta text-ink-muted';
 
-/** A one-line row that holds a badge, whose own 24 px (`min-h-6`) is the line. */
-const BADGE_LINE = `${ONE_LINE} h-6`;
+/**
+ * A one-line row that holds a badge: exactly the badge's own height (its 24 px floor, or its caption line plus its
+ * `py-0.5` and two 1 px edges, which grow with the root text size), so the box hides a wrapped item and not the badge's
+ * last pixels. It is a caption row, so its `lh` is the badge's line.
+ */
+const BADGE_LINE = `${ONE_LINE} h-[max(1.5rem,calc(1lh+0.25rem+2px))] text-caption`;
 
 /**
  * The status chip (designer ruling 2026-11-03, reversing W-08's half-cover cap): it takes its content width, up to the
@@ -88,7 +92,7 @@ const CardCover: FC<{ readonly aspect?: '4:3' | '1:1'; readonly chips?: 'all' | 
 
     return (
         <div
-            className={`relative overflow-hidden ${aspect === '4:3' ? 'rounded-t-md' : 'size-20 shrink-0 rounded-md'}`}
+            className={`relative overflow-hidden ${aspect === '4:3' ? 'rounded-t-md' : 'size-[80px] shrink-0 rounded-md'}`}
         >
             <RecipeCover
                 recipeId={recipe.id}
@@ -260,10 +264,13 @@ const RowStatus: FC = () => {
     return (
         <div className={BADGE_LINE}>
             {badges.status.status === 'public' ? null : (
-                <StatusBadge status={badges.status.status}>{badges.status.text}</StatusBadge>
+                // Never shrinks, so its word is not broken inside it and the one-line box hides nothing of it.
+                <span className="flex shrink-0">
+                    <StatusBadge status={badges.status.status}>{badges.status.text}</StatusBadge>
+                </span>
             )}
-            {/* Last, so it is the first to drop when the line runs out of room. */}
-            <span className="ms-auto truncate ps-2 text-caption text-ink-muted">{badges.timestamp}</span>
+            {/* Last, so it is the first to drop, whole, when the line runs out of room: it wraps and the box hides it. */}
+            <span className="ms-auto ps-2 text-caption text-ink-muted">{badges.timestamp}</span>
         </div>
     );
 };
@@ -319,12 +326,16 @@ const GridArrangement: FC<ArrangementSlots> = ({ footer }) => (
 /** The list row: the thumbnail, then the title and two lines, a note, and a control at the end. */
 const RowArrangement: FC<ArrangementSlots> = ({ note, trailing }) => (
     <div className="flex min-h-24 gap-3 p-3">
-        <CardCover aspect="1:1" chips="pro" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-            <CardTitle />
-            <CardMeta />
-            <RowStatus />
-            {note === undefined ? null : <p className="truncate text-caption text-ink-muted">{note}</p>}
+        {/* The wrap lives on this box alone, so a trailing control stays at the top end beside the thumbnail. The text
+            column keeps 7em (never more than the row), and drops below the thumbnail only when that does not fit. */}
+        <div className="flex min-w-0 flex-1 flex-wrap content-start gap-3">
+            <CardCover aspect="1:1" chips="pro" />
+            <div className="flex min-w-[min(7em,100%)] flex-1 basis-0 flex-col gap-1">
+                <CardTitle />
+                <CardMeta />
+                <RowStatus />
+                {note === undefined ? null : <p className="truncate text-caption text-ink-muted">{note}</p>}
+            </div>
         </div>
         {trailing === undefined ? null : (
             <SlotBox kind="trailing" className="-my-1 -me-1 flex shrink-0 items-start">

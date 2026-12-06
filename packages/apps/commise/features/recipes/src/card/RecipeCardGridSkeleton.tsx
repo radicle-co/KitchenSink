@@ -74,10 +74,12 @@ const GridSkeleton: FC = () => (
 /** The row card: the thumbnail and two lines. */
 const RowSkeleton: FC = () => (
     <div data-skeleton-variant="row" className={`flex min-h-24 gap-3 p-3 ${CARD}`}>
-        <div className={`size-20 shrink-0 rounded-md ${PULSE}`} />
-        <div className="flex flex-1 flex-col gap-2 pt-1">
-            <div className={`h-4 w-3/4 rounded-sm ${PULSE}`} />
-            <div className={`h-3 w-1/2 rounded-sm ${PULSE}`} />
+        <div className="flex min-w-0 flex-1 flex-wrap content-start gap-3">
+            <div className={`size-[80px] shrink-0 rounded-md ${PULSE}`} />
+            <div className="flex min-w-[min(7em,100%)] flex-1 basis-0 flex-col gap-2 pt-1">
+                <div className={`h-4 w-3/4 rounded-sm ${PULSE}`} />
+                <div className={`h-3 w-1/2 rounded-sm ${PULSE}`} />
+            </div>
         </div>
     </div>
 );

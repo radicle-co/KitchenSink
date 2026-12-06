@@ -377,6 +377,83 @@ describe('RecipeCard (web, row) — the list row', () => {
     });
 });
 
+// #558 (A11Y1 PR-B): at 200 percent text (a 32 px root) the row keeps its whole status badge. The row's lengths are rem, so
+// the thumbnail is the one fixed length, the text column keeps a minimum, and the row wraps when the column cannot have it.
+describe('RecipeCard (web, row) — the row at large text (#558)', () => {
+    const rowOf = (over: Parameters<typeof model>[0] = {}, trailing?: React.ReactNode) => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                recipe={model({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE, ...over })}
+                {...(trailing === undefined ? {} : { trailing })}
+            />,
+        );
+
+        return screen.getByRole('article');
+    };
+
+    it('draws the thumbnail at a fixed 80 px, so it does not grow with the root text size', () => {
+        const thumbnail = rowOf().querySelector('img')?.closest('.shrink-0') as HTMLElement;
+
+        expect(thumbnail.className).toContain('size-[80px]');
+        expect(thumbnail.className).not.toContain('size-20');
+        expect(thumbnail.className).toContain('shrink-0');
+    });
+
+    it('gives the text column a minimum of 7em that never exceeds the row, and lets it take the free width', () => {
+        rowOf();
+        const text = screen.getByRole('heading', { name: 'Weeknight Pasta' }).parentElement as HTMLElement;
+
+        expect(text.className).toContain('min-w-[min(7em,100%)]');
+        expect(text.className).not.toContain('min-w-0');
+        expect(text.className).toContain('flex-1');
+    });
+
+    it('wraps the cover and the text together, so the text stacks under the cover when its minimum does not fit', () => {
+        const article = rowOf();
+        const cover = article.querySelector('img')?.closest('.shrink-0') as HTMLElement;
+        const text = screen.getByRole('heading', { name: 'Weeknight Pasta' }).parentElement as HTMLElement;
+
+        expect(cover.parentElement).toBe(text.parentElement);
+        expect(text.parentElement?.className).toContain('flex-wrap');
+    });
+
+    it('keeps a trailing control outside the wrapping box, at the top end beside the thumbnail', () => {
+        const article = rowOf({}, <button type="button">More actions</button>);
+        const trailing = article.querySelector('[data-card-trailing]') as HTMLElement;
+        const text = screen.getByRole('heading', { name: 'Weeknight Pasta' }).parentElement as HTMLElement;
+        const wrap = text.parentElement as HTMLElement;
+
+        expect(trailing.parentElement).toBe(wrap.parentElement);
+        expect(wrap.contains(trailing)).toBe(false);
+        expect(trailing.className).toContain('items-start');
+    });
+
+    it.each([
+        ['Private', { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE }],
+        ['Draft', { status: RecipeStatus.DRAFT, visibility: RecipeVisibility.PUBLIC }],
+        ['Hidden', { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, hiddenReason: 'heldSource' }],
+    ])('never shrinks the %s badge, so its word is not broken inside it', (word, over) => {
+        rowOf(over);
+        const badgeBox = screen.getByText(word).closest('.shrink-0') as HTMLElement;
+        const line = badgeBox.parentElement as HTMLElement;
+
+        expect(badgeBox.className).toContain('shrink-0');
+        expect(line.className).toContain('h-[max(1.5rem,calc(1lh+0.25rem+2px))]');
+        expect(line.firstElementChild).toBe(badgeBox);
+    });
+
+    it('lets the timestamp drop whole: it is last on the one-line row and is never cut with an ellipsis', () => {
+        rowOf();
+        const stamp = screen.getByText(/^Created |^Edited /u);
+        const line = stamp.parentElement as HTMLElement;
+
+        expect(line.lastElementChild).toBe(stamp);
+        expect(stamp.className).not.toContain('truncate');
+    });
+});
+
 describe('RecipeCard (web, compact) — Home below 960', () => {
     it('has no rating, cuisine or version: its meta line is the time, then the calories', () => {
         renderCard(

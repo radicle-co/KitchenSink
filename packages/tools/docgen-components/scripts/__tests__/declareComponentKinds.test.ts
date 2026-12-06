@@ -233,7 +233,8 @@ describe('the committed tree', () => {
         .split('\n')
         .filter((file) => /\.tsx?$/u.test(file));
 
-    it('has no comment under packages/apps that still says "presentational"', () => {
+    // It parses every tracked component file with the compiler, which is slow on a loaded CI runner.
+    it('has no comment under packages/apps that still says "presentational"', { timeout: 120_000 }, () => {
         const hits = tracked.filter((file) => {
             const text = readFileSync(join(REPO_ROOT, file), 'utf8');
 

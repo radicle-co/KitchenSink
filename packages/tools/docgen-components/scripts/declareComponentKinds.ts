@@ -86,7 +86,7 @@ export function proseKindOf(
  */
 export function planKindDeclarations(
     leaves: readonly ComponentImplementation[],
-    resolved: Readonly<Record<string, ComponentKind>> = HAND_RESOLVED,
+    resolved: Readonly<Partial<Record<string, ComponentKind>>> = HAND_RESOLVED,
 ): readonly KindDeclaration[] {
     const plan: KindDeclaration[] = [];
     const unresolved: string[] = [];
@@ -165,7 +165,7 @@ export function declareKindsIn(text: string, declarations: readonly Pick<KindDec
         }
 
         const raw = text.slice(block.pos, block.end);
-        const body = raw.replace(/^\/\*\*[ \t]*/u, '').replace(/[ \t]*\*+\/$/u, '');
+        const body = trimBlanksEnd(stripCloser(raw.replace(/^\/\*\*/u, '').replace(/^[ \t]+/u, '')));
         const lines = body
             .split('\n')
             .map((line) => line.replace(/^[ \t]*\* ?/u, ''))
@@ -182,16 +182,21 @@ export function declareKindsIn(text: string, declarations: readonly Pick<KindDec
         return { pos: block.pos, end: block.end, insert: rebuilt.join('\n') };
     });
 
-    return edits
-        .sort((left, right) => right.pos - left.pos)
-        .reduce((current, edit) => current.slice(0, edit.pos) + edit.insert + current.slice(edit.end), text);
+    const byPositionDescending = [...edits];
+
+    byPositionDescending.sort((left, right) => right.pos - left.pos);
+
+    return byPositionDescending.reduce(
+        (current, edit) => current.slice(0, edit.pos) + edit.insert + current.slice(edit.end),
+        text,
+    );
 }
 
 /** A sentence that only restates the layer; the tag carries it, so it goes (the closed list of rev 3 T3k). */
 const LAYER_RESTATEMENT = /(?:`props → JSX`|props → JSX|props to JSX|props in, markup out)\.(?=\s|$)/u;
 
 /** `Presentational:` or `Orchestration:` opening a sentence, with its colon. */
-const LEAD_TOKEN = /(^|[.!?]\s+|\/\*\*\s*|\n[ \t]*\*[ \t]+|\/\/[ \t]*)(?:Presentational|Orchestration):[ \t]*/gu;
+const LEAD_TOKEN = /(^|[.!?]\s+|\/\*\*\s*|\n[ \t]*\*[ \t]+|\/\/[ \t]*)(?:Presentational|Orchestration):/gu;
 
 /** The ranges of every comment in a file, found through the compiler so a string or JSX text is never read as one. */
 function commentRangesOf(source: ts.SourceFile): readonly ts.CommentRange[] {
@@ -216,6 +221,41 @@ function commentRangesOf(source: ts.SourceFile): readonly ts.CommentRange[] {
     return [...found.values()].sort((left, right) => left.pos - right.pos);
 }
 
+/** The text without its closing run of `*` and the `/`; unchanged when it does not end that way. */
+function stripCloser(text: string): string {
+    let end = text.length - 1;
+
+    while (end > 0 && text[end - 1] === '*') {
+        end -= 1;
+    }
+
+    return text.endsWith('*/') ? text.slice(0, end) : text;
+}
+
+/** The text without its trailing spaces and tabs. A loop, because an end-anchored `[ \t]+$` backtracks. */
+function trimBlanksEnd(text: string): string {
+    let end = text.length;
+
+    while (end > 0 && (text[end - 1] === ' ' || text[end - 1] === '\t')) {
+        end -= 1;
+    }
+
+    return text.slice(0, end);
+}
+
+/** Where the `\n` opening a final line that holds only ` *` sits in the text, or -1 when the text ends otherwise. */
+function blankStarLineStart(text: string): number {
+    const trimmed = trimBlanksEnd(text);
+
+    if (!trimmed.endsWith('*')) {
+        return -1;
+    }
+
+    const before = trimBlanksEnd(trimmed.slice(0, -1));
+
+    return before.endsWith('\n') ? before.length - 1 : -1;
+}
+
 /** Capitalise the first letter of a remainder that was a sentence start. */
 function capitalised(remainder: string): string {
     return remainder.replace(/^[a-z]/u, (letter) => letter.toUpperCase());
@@ -233,27 +273,30 @@ export function rewriteLayerProse(comment: string): string {
     const parts = stripped.split('\u0000');
     let result = parts[0] ?? '';
 
-    for (const part of parts.slice(1)) {
+    for (const afterToken of parts.slice(1)) {
+        const part = afterToken.replace(/^[ \t]+/u, '');
         const rest =
             LAYER_RESTATEMENT.exec(part)?.index === 0
                 ? part.replace(LAYER_RESTATEMENT, '').replace(/^[ \t]+/u, '')
                 : part;
-        const lineEmpty = /^[ \t]*\n/u.test(rest) && /\n[ \t]*\*[ \t]*$/u.test(result);
+        const openingNewline = blankStarLineStart(result);
+        const lineEmpty = /^[ \t]*\n/u.test(rest) && openingNewline >= 0;
 
         if (lineEmpty) {
             // The line held only the token, so the whole line goes, with the newline that opened it.
-            result = result.replace(/\n[ \t]*\*[ \t]*$/u, '');
-            result += rest;
+            result = result.slice(0, openingNewline) + rest;
         } else if (/^[ \t]*\n/u.test(rest)) {
             // The token ended its line mid-sentence: the sentence goes on at the start of the next line.
             result =
-                result.replace(/[ \t]+$/u, '') +
+                trimBlanksEnd(result) +
                 rest.replace(
                     /^[ \t]*(\n[ \t]*\*[ \t]*)([a-z])/u,
                     (_match, lead: string, letter: string) => `${lead}${letter.toUpperCase()}`,
                 );
         } else if (/^(?:[ \t]*\*\/|$)/u.test(rest)) {
-            result = result.replace(/[ \t]+$/u, ' ') + rest;
+            const trimmed = trimBlanksEnd(result);
+
+            result = (trimmed === result ? result : `${trimmed} `) + rest;
         } else {
             result += capitalised(rest);
         }

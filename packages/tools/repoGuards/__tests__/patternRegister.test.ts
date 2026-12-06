@@ -488,6 +488,18 @@ describe('the scope predicate — which components owe a named pattern', () => {
         expect(pinnedLeavingOrchestration([], ['g/d/Shell'])).toEqual(['g/d/Shell']);
     });
 
+    it('lets a pinned component with one declared orchestration leaf and one undeclared twin pass', () => {
+        const half = makeComponent({ id: 'g/d/Shell', leafKinds: ['orchestration', null] });
+
+        expect(pinnedLeavingOrchestration([half], ['g/d/Shell'])).toEqual([]);
+    });
+
+    it('reports a pinned component whose every leaf declares no kind', () => {
+        const bare = makeComponent({ id: 'g/d/Shell', leafKinds: [null, null] });
+
+        expect(pinnedLeavingOrchestration([bare], ['g/d/Shell'])).toEqual(['g/d/Shell']);
+    });
+
     // The mirror: the three code-derived clauses CANNOT be escaped that way.
     it.each([
         ['ref-using', makeComponent({ refApis: ['useRef'] })],
@@ -790,8 +802,8 @@ describe('CLAUDE.md rule 2, as amended — every in-scope component names the pa
     it('still obliges every component recorded as declaring orchestration', () => {
         expect(
             pinnedLeavingOrchestration(components, DECLARED_ORCHESTRATION),
-            'These components no longer declare `@componentKind orchestration` on every declared leaf, so they have silently left ' +
-                'the obligation set. Either restore the tag, or — if the component was genuinely deleted or ' +
+            'These components no longer declare `@componentKind orchestration` on every declared leaf, so they have ' +
+                'silently left the obligation set. Either restore the tag, or — if the component was genuinely deleted or ' +
                 'reclassified — remove the id from DECLARED_ORCHESTRATION in the same commit and say why.',
         ).toEqual([]);
     });

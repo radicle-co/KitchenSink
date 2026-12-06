@@ -165,7 +165,8 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
     if (index.schemaVersion !== CATALOGUE_SCHEMA_VERSION) {
         throw new CatalogueUnreadableError(
             `${CATALOGUE_INDEX} is schema ${String(index.schemaVersion)}, and this gate reads schema ` +
-                `${String(CATALOGUE_SCHEMA_VERSION)}. Regenerate it with \`npm run docs:generate --workspace=packages/tools/docgen-components\`.`,
+                `${String(CATALOGUE_SCHEMA_VERSION)}. Regenerate it with ` +
+                '`npm run docs:generate --workspace=packages/tools/docgen-components`.',
         );
     }
 
@@ -305,7 +306,8 @@ export function declaresOrchestration(components: readonly RegisteredComponent[]
 
 /**
  * The pinned ids that no longer declare orchestration on EVERY leaf that declares a kind, or that left the
- * catalogue. A leaf that declares none is the census's to count.
+ * catalogue. A leaf with no kind at all is not read here: the undeclared-kind census counts it, and a pinned
+ * component with no declared leaf is reported.
  *
  * Per leaf, because a component with an orchestration leaf and a render twin would pass a "some leaf" test while
  * the twin had silently shed the claim.

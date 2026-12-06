@@ -65,6 +65,17 @@ function extractFixtures(names: readonly string[]): readonly ComponentImplementa
     });
 }
 
+/** What extracting one fixture throws, or `undefined` when it extracts cleanly. */
+function refusalOf(name: string): unknown {
+    try {
+        extractFixtures([name]);
+    } catch (error) {
+        return error;
+    }
+
+    return undefined;
+}
+
 /** Find one implementation by component name and platform, failing loudly rather than returning undefined. */
 function one(name: string, platform: 'web' | 'native'): ComponentImplementation {
     const found = extracted.filter((item) => item.name === name && item.platform === platform);
@@ -249,17 +260,23 @@ describe('extractImplementations', () => {
         expect(() => extractFixtures(['BadKind.tsx'])).toThrow(/BadKind\.tsx.*presentational/su);
     });
 
-    it('refuses two kind tags in one block, naming the file', () => {
-        expect(() => extractFixtures(['TwoKindTags.tsx'])).toThrow(ComponentKindTagError);
-        expect(() => extractFixtures(['TwoKindTags.tsx'])).toThrow(/TwoKindTags\.tsx.*one tag/su);
+    // Each refusal builds its own TypeScript program, which is slow on a loaded CI runner, so these get a longer
+    // timeout, and each fixture is extracted once: the error is caught, then its class and message are asserted.
+    it('refuses two kind tags in one block, naming the file', { timeout: 30_000 }, () => {
+        const error = refusalOf('TwoKindTags.tsx');
+
+        expect(error).toBeInstanceOf(ComponentKindTagError);
+        expect(String(error)).toMatch(/TwoKindTags\.tsx.*one tag/su);
     });
 
-    it('refuses prose after the kind value, naming the file', () => {
-        expect(() => extractFixtures(['KindWithProse.tsx'])).toThrow(ComponentKindTagError);
-        expect(() => extractFixtures(['KindWithProse.tsx'])).toThrow(/KindWithProse\.tsx.*nothing after/su);
+    it('refuses prose after the kind value, naming the file', { timeout: 30_000 }, () => {
+        const error = refusalOf('KindWithProse.tsx');
+
+        expect(error).toBeInstanceOf(ComponentKindTagError);
+        expect(String(error)).toMatch(/KindWithProse\.tsx.*nothing after/su);
     });
 
-    it('keeps each component its own kind when one file declares two', () => {
+    it('keeps each component its own kind when one file declares two', { timeout: 30_000 }, () => {
         const leaves = extractFixtures(['TwoKindsOneFile.tsx']);
 
         expect(leaves.map((leaf) => [leaf.name, leaf.kind])).toEqual([

@@ -11,7 +11,7 @@ import { applyTextScale } from './utils/textScale';
  * a title column that keeps its width, no row wider than its list, and a New recipe button that never covers it.
  *
  * Geometry is asserted in a real browser; jsdom has no layout. The `page.evaluate` and `locator.evaluate` reads of boxes are the one
- * measured exception to the role-and-label selector rule: a badge and a one-line box have no role. "200 percent" is the root font size, which the theme's rem
+ * measured exception to the role-and-label selector rule: a badge, a note and a one-line box have no role. "200 percent" is the root font size, which the theme's rem
  * lengths follow, as browser text zoom does (`utils/textScale.ts`). The recipe API and the settings are mocked at the
  * network edge. Selectors are role and label only (repo policy).
  *
@@ -375,14 +375,15 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
         expect(row.badge?.insideLine).toBe(true);
 
         // The note ("Added by you") wraps and is never cut with an ellipsis (designer ruling 2026-12-05).
-        const note = await page
-            .getByRole('article', { name: STATES[0].title })
-            .getByText('Added by you')
-            .evaluate((el) => ({
+        const note = await page.getByRole('article', { name: STATES[0].title }).evaluate((card) => {
+            const el = [...card.querySelectorAll('p')].find((p) => p.textContent === 'Added by you') as HTMLElement;
+
+            return {
                 cut: el.scrollWidth > el.clientWidth,
                 ellipsis: getComputedStyle(el).textOverflow === 'ellipsis',
                 whole: el.getBoundingClientRect().right <= document.documentElement.clientWidth + 0.5,
-            }));
+            };
+        });
 
         expect(note).toEqual({ cut: false, ellipsis: false, whole: true });
     });

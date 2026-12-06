@@ -301,7 +301,12 @@ const RowArrangement: FC<ArrangementSlots> = ({ link, note, trailing }) => {
             this box a card with its own trailing control gave the link no width, and the title and meta drew in none. */}
             <View style={styles.rowLinkBox}>
                 {link(
-                    <View style={styles.rowLink} onLayout={(event) => setLineWidth(event.nativeEvent.layout.width)}>
+                    <View
+                        style={styles.rowLink}
+                        onLayout={(event) => {
+                            setLineWidth(event.nativeEvent.layout.width);
+                        }}
+                    >
                         <CardCover thumbnail />
                         <View style={[styles.rowText, { minWidth }]}>
                             <CardTitle />

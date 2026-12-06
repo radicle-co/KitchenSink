@@ -1,7 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+import { PSEUDO_LOCALE, pseudoString } from '@commise/i18n';
+
 import { signInWithTicket } from './utils/auth';
-import { route } from './utils/basePath';
+import { BASE_PATH, route } from './utils/basePath';
 import { makeCollection, makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
 import { mockSettingsApi } from './utils/settingsApi';
 import { applyTextScale } from './utils/textScale';
@@ -390,5 +392,20 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
         });
 
         expect(note).toEqual({ cut: false, ellipsis: false, whole: true });
+    });
+
+    // Known limit, reported to designer and staff: at +35 percent the Private badge is 223 px in a 206 px line at 320 px, so its
+    // right edge clips inside the one-line box. The word is not broken, which is what this test holds (it kills dropping `shrink-0`).
+    test('keeps each status word whole in the en-XA pseudo-locale (+35 percent) at 320 px', async ({ page }) => {
+        await arrange(page, await signedIn(page, 320), 0);
+        await page.goto(`${BASE_PATH}/${PSEUDO_LOCALE}/recipes`);
+        await showRows(page);
+        await applyTextScale(page, 2);
+
+        for (const state of STATES.filter((entry) => entry.word !== undefined)) {
+            const row = await readRow(page, state.title, pseudoString(state.word ?? ''));
+
+            expect(row.badge?.wordRects, `${state.word}: its pseudo-localised word breaks inside the badge`).toBe(1);
+        }
     });
 });

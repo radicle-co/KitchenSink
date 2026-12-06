@@ -279,8 +279,8 @@ const RowStatus: FC = () => {
             <span className="flex shrink-0">
                 <StatusBadge status={badges.status.status}>{badges.status.text}</StatusBadge>
             </span>
-            {/* Last, so it is the first to drop, whole, when the line runs out of room: it does not wrap inside itself, it moves to the second line, which the box hides. */}
-            <span className="ms-auto whitespace-nowrap ps-2 text-caption text-ink-muted">{badges.timestamp}</span>
+            {/* Last, so it is the first to drop, whole, when the line runs out of room: a flex line breaks on an item's whole width, so one that does not fit moves to the second line, which the box hides. */}
+            <span className="ms-auto ps-2 text-caption text-ink-muted">{badges.timestamp}</span>
         </div>
     );
 };

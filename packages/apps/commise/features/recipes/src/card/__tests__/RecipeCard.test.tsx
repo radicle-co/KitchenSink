@@ -465,8 +465,6 @@ describe('RecipeCard (web, row) — the row at large text (#558)', () => {
 
         expect(line.lastElementChild).toBe(stamp);
         expect(stamp.className).not.toContain('truncate');
-        // Beside a badge it must not wrap inside itself: it moves to the hidden second line whole, never shows half.
-        expect(stamp.className).toContain('whitespace-nowrap');
     });
 });
 

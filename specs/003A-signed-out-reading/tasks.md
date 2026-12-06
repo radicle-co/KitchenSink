@@ -13,8 +13,8 @@ in. When this file and plan.md disagree, plan.md wins, and this file is correcte
 no page opens until 016 and 020 ship (owner ruling 2026-11-09). Do not turn it on.
 
 **Tests**: test-first in every tier (CLAUDE.md, TEST-FIRST IS LAW. `docs/CODING_STANDARDS.md` §7.1). In each unit, write
-the failing tests, watch them fail, then write the code. Playwright story flows and Maestro flows run once, in U14
-(§7.1b). No deployed tier can prove an open page while the feature is dark (plan.md, Test Matrix).
+the failing tests, watch them fail, then write the code. Story flows (Playwright and Maestro) run once, in U14 (§7.1b).
+The U6 Playwright specs T053 and T073 are not story flows. They check only what no lower tier can prove. No deployed tier can prove an open page while the feature is dark (plan.md, Test Matrix).
 
 **Component rules**: every component follows `docs/CODING_STANDARDS.md` §11.1 (no prop selects a behaviour, no prop
 carries a component) and declares `@componentKind render` or `@componentKind orchestration`. Every user-facing string
@@ -32,10 +32,11 @@ goes through `@commise/i18n` (`publicRecipe.*` keys).
 
 ## Unit order
 
-U12 merges first, as its own PR. U0, U15, U1 and U2 can be built beside it, in parallel, and merge after it. Then U4
-(needs U12, U0, U1, U2, U15 and the closure plan's U3b migration), then U13 (needs U4), then U6 (needs U12 and U13).
-Then U7 (needs U6), U5 (needs U4) and U11 (needs U6), in any order. U8 needs U5 and U6. U9 needs U6 and, for its native
-half, U7. U10 needs U6 and, for its native half, U7. U14 is last and needs every other unit.
+U12 merges first, as its own PR. U0, U15 and U1 can be built beside it, in parallel, and merge after it. U2 needs U1,
+because T029 round-trips a token from U1's real signer. Then U4 (needs U12, U0, U1, U2, U15 and the closure plan's U3b
+migration), then U13 (needs U4), then U6 (needs U12 and U13). Then U7 (needs U6), U5 (needs U4) and U11 (needs U6), in
+any order. U8 needs U5 and U6. U9 and U10 each need U6 and U7, because each is one PR with a native half. U14 is last
+and needs every other unit.
 
 ---
 
@@ -103,7 +104,7 @@ half, U7. U10 needs U6 and, for its native half, U7. U14 is last and needs every
     - One row sets every reading open in the test and expects open.
     - Each "closes on its own" row flips exactly one input from that all-open row. A function that always closes then fails.
 - [ ] T014 {U0} [P] Type test (`expectTypeOf`): dropping any input to `openToWeb` fails to compile, in `RS/src/publicRead/domain/__tests__/openToWebInputs.test.ts`.
-- [ ] T015 {U0} [P] Integration test (mocked): every existing visibility call site keeps its behaviour while `restriction` is fixed at `none`: `RecipesService.getById`, `findReadableRecipe`, `clone`, `assertOwner`, `CollectionsService.addRecipe`, `recipes.dal`, `search.dal`, `collections.dal` and `privateSlots.dal`, in `RS/tests/recipeVisibilityViewer.integration.test.ts`.
+- [ ] T015 {U0} [P] Integration test (mocked): every existing visibility call site keeps its behaviour while `restriction` is fixed at `none`: `RecipesService.getById`, `findReadableRecipe`, `clone`, `assertOwner`, `CollectionsService.addRecipe`, `recipes.dal`, `search.dal`, `collections.dal` and `privateSlots.dal`, in `RS/__tests__/integration/recipes/recipeVisibilityViewer.integration.test.ts`.
     - The oracle: the call sites' existing tests stay unedited, and the new test takes its expected values from main.
 - [ ] T016 {U0} Implement `RS/src/publicRead/domain/openToWebInputs.ts`, `openToWebSpecification.ts` (`contentOpen`, `openToWeb`) and `pendingReadings.ts` (dark-build producers: `unknown`, moderation fixed at `none`).
 - [ ] T017 {U0} Change `RS/src/recipes/domain/recipeVisibility.ts` to the `Viewer` union and update every call site T015 lists. The 016 rule 8 change (L121-01) to `isRecipeViewableBy` and `recipePredicates` belongs to 016. If 016 merged it, take it.
@@ -115,7 +116,7 @@ half, U7. U10 needs U6 and, for its native half, U7. U14 is last and needs every
     - The `confirm` call refuses a key under another recipe's media key. Containment is pinned.
     - Every media key and object id made is a version 4 UUID, never v7.
 - [ ] T019 {U15} [P] Synth test: `MediaResponseHeadersPolicy`'s `RemoveHeadersConfig.Items` is exactly `[{ Header: 'Last-Modified' }, { Header: 'x-amz-version-id' }]`, and the nosniff and `Cache-Control` assertions still hold, in the existing `IG/__tests__/mediaDelivery.test.ts`.
-- [ ] T020 {U15} [P] Integration test (mocked): presign answers under the recipe's media key, in `RS/tests/photos.integration.test.ts`.
+- [ ] T020 {U15} [P] Integration test (mocked): presign answers under the recipe's media key, in the new `RS/__tests__/integration/recipes/photos.integration.test.ts`.
 - [ ] T021 {U15} [P] LOCAL e2e: the migrated `recipes.media_key` and `owner_media_keys` columns, `UNIQUE`, defaults that make version 4 UUIDs, no time column on `owner_media_keys`. After the `confirm` call, the upload is under the two media keys. The test reset and the orphan sweeper empty the owner media prefix, in `RS/tests/e2e/database/mediaKeys.e2e.test.ts`.
 - [ ] T022 {U15} Write the migration for `recipes.media_key` and `owner_media_keys` in `RS/src/database/migrations/`, and the schema files.
     - Defaults use `gen_random_uuid()`. `owner_media_keys` has no time column.
@@ -168,7 +169,7 @@ half, U7. U10 needs U6 and, for its native half, U7. U14 is last and needs every
     - Each secret route accepts only its named caller.
     - One fixture with an internal controller and no guard must be flagged.
     - The test asserts the scanned controllers by name. An empty scan fails.
-    - It lands in U2 with the food routes, and T047a extends it to U13's three routes.
+    - It lands in U2 with the food routes, and T047a extends it to U13's three routes and `callerSecret.guard.ts`.
 
 ---
 
@@ -183,7 +184,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 - [ ] T035 {U4} [P] [US1] Unit test: each form's allowlist fails on any forbidden key, `authorDisplayName` and `authorUsername` included. Thumbnails only, and no photo URL contains the row id, the owner id or an owner token. Food down gives `200`, every `foodName` null and `missingNutritionCount` equal to the line count. No answer is `503`. An `erased` author projects exactly `author: { kind: 'former' }`, by value, in `RS/src/publicRead/domain/__tests__/publicRecipeProjection.test.ts`.
     - A full fixture projects every allowed key, by value. A projection that returns an empty object fails.
     - If `contentOpen` closes, no remote call runs. T059 keeps the same row at the integration tier.
-- [ ] T036 {U4} [US1] Integration test (mocked): every database read runs on one transaction opened `repeatable read, read only`, none on the root handle, and the food call runs after it closes. Signer-to-verifier round trips with the real food verifier. The route is `GET /api/v1/public/{locale}/recipes/{id}`. No analytics, in `RS/tests/publicRecipes.integration.test.ts`.
+- [ ] T036 {U4} [US1] Integration test (mocked): every database read runs on one transaction opened `repeatable read, read only`, none on the root handle, and the food call runs after it closes. Signer-to-verifier round trips with the real food verifier. The route is `GET /api/v1/public/{locale}/recipes/{id}`. No analytics, in `RS/__tests__/integration/publicRead/publicRecipes.integration.test.ts`.
 - [ ] T037 {U4} [US1] LOCAL e2e in `RS/tests/e2e/publicRecipeRead.e2e.test.ts`, against the DAL read and the projection.
     - The dark build answers `404` before and after the commit, so the test reads below the readings.
     - The test opens the read transaction through a seam and runs its first statement.
@@ -195,7 +196,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 - [ ] T038 {U4} [P] [US1] LOCAL e2e migration test: the primary key, `UNIQUE (recipe_id)`, the cascade and the trigger on `recipes`. The retired table has no recipe column, no foreign key and no time. A renewal in one transaction leaves one current row, in `RS/tests/e2e/database/publicIds.e2e.test.ts`.
 - [ ] T039 {U4} [US1] Migration at the next free recipe-service number: `recipe_public_ids`, `recipe_retired_public_ids` and the trigger on `recipes`, per `data-model.md`. Add both tables to `RS/src/database/schema/index.ts`.
 - [ ] T040 {U4} [US1] Implement `RS/src/publicRead/domain/publicRecipeProjection.ts`, `dal/publicRecipes.dal.ts` (one snapshot. `RecipesDal.readConflict` is the house REPEATABLE READ read), `publicRecipes.service.ts`, `publicRecipes.controller.ts`, `publicRecipes.schema.ts` and `publicRead.module.ts`. `RS/src/ingredients/foodCredential.ts` (Strategy) and the changes to `FoodServiceClients.factory.ts`, `foodRefs.gateway.ts` and `foodNutrition.gateway.ts`. The module and the one exclusion in `RS/src/app.module.ts`.
-    - The hold reading comes only from `holdSpecification.ts` and `SOURCE_CHECK_ALLOWS_SQL` (ADR-0074). No SQL in `publicRead/**` reads the outcome table (T032).
+    - While dark, the hold reading is `pendingReadings`' `unknown`. When 020 builds ADR-0074's `holdSpecification.ts` and `SOURCE_CHECK_ALLOWS_SQL`, the hold reading comes only from them. No SQL in `publicRead/**` reads the outcome table (T032).
 - [ ] T041 {U4} [US1] Regenerate `packages/schemas/recipe` (`contract:generate`) and add `packages/clients/recipe-service/src/publicRecipes.ts`, with `queries.ts` and `hooks.ts`.
 - [ ] T042 {U4} [P] [US1] DEPLOYED e2e: every seeded recipe answers `404`, a forged or missing internal token answers `401`, and `/v1/public/…` answers `404`, in `RS/tests/deployed/publicRecipe.e2e.test.ts`.
     - recipe-service has no DEPLOYED suite yet: add `RS/vitest.deployed.config.ts`, the `test:deployed` package script and its CI step (§7, the DEPLOYED row). If the PR has no live sandbox, the suite skips. A skip is never reported as a pass.
@@ -203,21 +204,27 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 
 ### U13: Internal public-id lookups and in-app `publicId`
 
-- [ ] T044 {U13} [P] [US1] Unit test: a marked recipe is refused. A retired id gives `retired` and reads no recipe. A missing or wrong secret gives `401`, and each route refuses the other caller's secret. The web state route never answers a `recipeId`. Non-owned links use `publicId`, in `RS/src/publicRead/__tests__/publicIdLookups.controller.test.ts` and `RS/src/publicRead/__tests__/callerSecret.guard.test.ts`.
+- [ ] T044 {U13} [P] [US1] Unit test: a marked recipe is refused. A retired id gives `retired` and reads no recipe. A missing or wrong secret gives `401`, and each route refuses the other caller's secret. The web state route never answers a `recipeId`. Non-owned links use `publicId`, in `RS/src/internalLookups/__tests__/publicIdLookups.controller.test.ts` and `RS/src/internalLookups/__tests__/callerSecret.guard.test.ts`.
+    - The internal lookups live in `RS/src/internalLookups/`, outside `RS/src/publicRead/**`, because the caller-secret guard reads a credential and T032 forbids that in the public read.
     - The secret compare is constant time, and both the current and the previous value are accepted during a rotation.
-- [ ] T045 {U13} [P] [US1] Integration test (mocked): the copied schema parses each route's answer, in `RS/tests/publicIdLookups.integration.test.ts`.
+- [ ] T045 {U13} [P] [US1] Integration test (mocked): the copied schema parses each route's answer, in `RS/__tests__/integration/internalLookups/publicIdLookups.integration.test.ts`.
 - [ ] T046 {U13} [P] [US1] LOCAL e2e in `RS/tests/e2e/publicIdLookups.e2e.test.ts`.
     - After a renewal, the row-id route answers the new id. A marked recipe answers `404`.
     - An in-app detail read held across an erasure commit returns the old public id with the name.
     - It never returns the new id with the name.
+- [ ] T046a {U13} [P] [US1] Unit tests for the Value Object and the web link builder, in `FR/__tests__/publicRecipePath.test.ts` and `WEB/tests/lib/appLinks.test.ts`.
+    - Build then parse returns the same locale, id and slug. A wrong slug still parses to the id.
+    - An unshipped locale and a malformed id do not parse.
+    - The path prefix the association files use is the one the Value Object exports.
+    - A link never carries a row id.
 - [ ] T047 {U13} [US1] Implement the lookups:
-    - the routes in `contracts/publicAddressAndAppLinks.md`
+    - the routes in `contracts/publicAddressAndAppLinks.md`, in `RS/src/internalLookups/publicIdLookups.controller.ts` and `internalLookups.module.ts`
     - `publicId` on every in-app recipe response, inside the closure plan U3b snapshot in `getById`
     - the same field joined into the one statement at `search.dal.ts:445-457`
-    - the caller-secret guard and each caller's secret (`contracts/publicAddressAndAppLinks.md`, internal lookups). The web server and identity's notice intake each get one secret. The guard compares in constant time and accepts two values during a rotation. Add each secret to `RS/src/config/env.schema.ts`, Secrets Manager in `RS/infra/lib/RecipeServiceStack.ts`, the web host's environment and identity's configuration.
-    - the shared `FR/publicRecipePath.ts` (Value Object, web and native) and `WEB/src/lib/appLinks.ts`. Native builds its links from `FR/publicRecipePath.ts` and needs no file of its own. If T056 finds a native file is needed, it names it there.
+    - the caller-secret guard, `RS/src/internalLookups/callerSecret.guard.ts`, and each caller's secret (`contracts/publicAddressAndAppLinks.md`, internal lookups). The web server and identity's notice intake each get one secret. The guard compares in constant time and accepts two values during a rotation. Add each secret to `RS/src/config/env.schema.ts`, Secrets Manager in `RS/infra/lib/RecipeServiceStack.ts`, the web host's environment and identity's configuration.
+    - the shared `FR/publicRecipePath.ts` (Value Object, web and native), its `./public` entry in `packages/apps/commise/features/recipes/package.json` (a package-export barrel, `src/public/index.ts`), and `WEB/src/lib/appLinks.ts`. The public web origin lives beside the Value Object, so native never keeps its own copy. Native builds its links from `FR/publicRecipePath.ts` and needs no file of its own. If T056 finds a native file is needed, it names it there.
     - regenerate `packages/schemas/recipe` (`contract:generate`) for `publicId` and the three routes, and update `packages/clients/recipe-service` for the in-app `publicId` (DD15). No client redeclares the shape.
-- [ ] T047a {U13} [P] [US1] Extend the guard `RG/internalRouteGuards.test.ts` (T034) to the three new routes.
+- [ ] T047a {U13} [US1] Extend the guard `RG/internalRouteGuards.test.ts` (T034) to the three new routes.
     - Each route accepts only its named caller's secret.
     - One fixture route that accepts the other caller's secret must be flagged.
 
@@ -244,7 +251,10 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
     - `SignedInLayer.tsx` (Proxy, `React.lazy`): with no Clerk cookie the layer's module is never loaded, and with one it loads and renders once.
 - [ ] T050a {U6} [P] [US1] Integration test (mocked HTTP) in `WEB/tests/__integration__/publicRecipeLoader.integration.test.ts`: `publicRecipeLoader` calls the recipe API at the right path with no credential, maps `404` and `410`, and treats a failed call as not available.
     - The middleware's U13 state call and the association routes are covered here too, with mocked HTTP.
-- [ ] T051 {U6} [US1] Redirect test: the U13 lookup refuses a marked recipe, so the in-app signed-out visitor gets the sign-in redirect (FR-027), in the tests of `WEB/src/app/[locale]/recipes/[id]/page.tsx`.
+- [ ] T051 {U6} [US1] Redirect test of `WEB/src/app/[locale]/recipes/[id]/page.tsx`, in `WEB/src/app/[locale]/recipes/[id]/__tests__/page.test.tsx`.
+    - Signed out, a current public id redirects to `/{locale}/recipe/{publicId}/{slug}`, built from the lookup's answer, never from the row id.
+    - A marked recipe, a `404` and a failed lookup each go to sign-in (FR-027).
+    - The page's row-id lookup sends the web caller's secret. T050a's file holds that row with mocked HTTP.
 - [ ] T052 {U6} [US1] Implement the web page:
     - `WEB/src/app/(public)/[locale]/recipe/layout.tsx`, with no ClerkProvider and no `cookies()`
     - `[id]/[[...slug]]/page.tsx` and `not-found.tsx`
@@ -260,7 +270,6 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
     - One `404` page, no `Set-Cookie`, an empty cookie jar, no `Vary: Accept-Language`, and `noindex`.
     - A repeat of the same URL is `x-vercel-cache: HIT`.
     - The association files answer `200` JSON with no redirect.
-- [ ] T054 {U6} [US1] Merged into T049, so the guard rows are written before T052.
 
 ---
 
@@ -272,13 +281,13 @@ normal screen. Without the app, the link opens the web page.
 
 - [ ] T055 {U6} [P] [US2] Unit test for the association files, in `WEB/tests/wellKnown.test.ts`. The expected bundle id and package come from `MOB/app.config.ts`, and the signing fingerprint from its named source.
 - [ ] T055a {U6} [US2] Implement `WEB/src/app/.well-known/apple-app-site-association/route.ts` and `assetlinks.json/route.ts`.
-- [ ] T056 {U7} [US2] At the start of U7, check the mobile `screens/` layout and the `features-recipes` export map. BLUEPRINT did not check them (plan.md, Structure Decision). If they differ, correct the paths below.
+- [ ] T056 {U7} [US2] At the start of U7, check the mobile `screens/` layout. T047 adds the `features-recipes` `./public` export in U13. BLUEPRINT did not check them (plan.md, Structure Decision). If they differ, correct the paths below.
 - [ ] T057 {U7} [P] [US2] Component tests: the gate's transitions and every screen state, including `410 {code:'GONE'}` showing the not-available view with no retry. A signed-out native read sends `en-US` in the path. The parser is shared with web, in the existing `MOB/tests/components/AuthGate.native.test.tsx` (still no landing member. `publicRecipe` exists only from a link) and `MOB/tests/screens/PublicRecipeScreen.native.test.tsx`.
     - Signed out, a link opens `publicRecipe`. Signed in, a link opens the in-app detail by `publicId`.
     - A pending link survives sign-in, through the `RootNavigator` hand-off.
     - Unit tests for `publicLinkSource.ts` and `linkingConfig.ts`, in `MOB/tests/navigation/`.
     - `app.config` adds applinks and the intent filter only for the production profile, in the existing `MOB/tests/appConfig.test.ts`.
-- [ ] T057a {U7} [P] [US2] Integration test in `MOB/tests/__integration__/publicLink.integration.test.tsx`: a link through `publicLinkSource` and `linkingConfig` reaches the right screen, signed out and signed in, with the recipe client mocked.
+- [ ] T057a {U7} [P] [US2] Integration test in `MOB/tests/__integration__/publicLink.integration.test.ts` (no JSX, because `vitest.integration.config.ts` collects only `.ts` files): a link through `publicLinkSource` and `linkingConfig` reaches the right screen, signed out and signed in, with the recipe client mocked.
 - [ ] T058 {U7} [US2] Implement the native view:
     - `MOB/src/components/AuthGate.tsx` (the `publicRecipe` state)
     - `MOB/src/linking/publicLinkSource.ts` (`@sideEffect`)
@@ -297,7 +306,7 @@ normal screen. Without the app, the link opens the web page.
 **Independent test**: integration and LOCAL e2e give one `404` for each closed case, with the same bytes with and
 without credentials.
 
-- [ ] T059 {U4} [US3] Integration test (mocked) in `RS/tests/publicRecipes.integration.test.ts`.
+- [ ] T059 {U4} [US3] Integration test (mocked) in `RS/__tests__/integration/publicRead/publicRecipes.integration.test.ts`.
     - Malformed, private, draft, deleted and missing ids get one `404`.
     - The bytes are the same with and without `Authorization`, and `no-store`.
     - The address without a locale answers `404`. An unshipped or malformed locale answers the one `404` body.
@@ -319,7 +328,7 @@ without credentials.
 
 - [ ] T061 {U9} [P] [US4] Unit test: `FR/publicReturnAction.ts` parses `save`, `saveCopy` and `rate`, and a forged `then` does nothing, in `FR/__tests__/publicReturnAction.test.ts`.
 - [ ] T062 {U9} [P] [US4] Component tests: the sheet's contents, its focus order and closing. The returned action is offered once, in `FR/__tests__/PublicSignUpSheet.test.tsx` and `FR/__tests__/PublicSignUpSheet.native.test.tsx`.
-- [ ] T062a {U9} [P] [US4] Integration test in `FR/__tests__/publicReturnAction.integration.test.tsx`: after sign-in, the `then` value reaches the recipe screen and the action is offered once, on web and native, with the recipe client mocked.
+- [ ] T062a {U9} [P] [US4] Integration test in `packages/apps/commise/features/recipes/tests/__integration__/publicReturnAction.integration.test.tsx`: after sign-in, the `then` value reaches the recipe screen and the action is offered once, on web and native, with the recipe client mocked.
 - [ ] T063 {U9} [US4] Implement `FR/publicReturnAction.ts`, `FR/PublicSignUpSheet.tsx` and `FR/PublicSignUpSheet.native.tsx`, from the committed SPECIFY.
 
 ---
@@ -337,7 +346,7 @@ without credentials.
     - Integration row in T050a's file: `publicRecipeLoader` sends the header on every call.
     - A value that is neither current nor previous gets no exemption. An empty header gets no exemption.
 - [ ] T067 {U8} [US5] Implement the rate-exemption header and the scope-down statement, and write the rotation runbook step: add the new value to the WAF rule, then the web host, then remove the old one.
-- [ ] T068 {U11} [P] [US5] Unit test first, for `WEB/firewall/publicPageRateRule.ts`.
+- [ ] T068 {U11} [P] [US5] Unit test first, for `WEB/firewall/publicPageRateRule.ts`, in `WEB/tests/firewall/publicPageRateRule.test.ts`.
     - It builds the rule for `/{locale}/recipe/*`: a per-address key, a ceiling, `429` with `Retry-After`, no cookie, no challenge.
     - If the live configuration differs, the drift check fails.
     - An identical live configuration reports no drift.
@@ -366,7 +375,7 @@ answers not available. A retired id answers `410`.
 - [ ] T073 {U6} [P] [US6] Playwright in `WEB/tests/e2e/publicRecipeGone.spec.ts`, on the LOCAL stack only.
     - Seed it with a random UUID in `recipe_retired_public_ids` in the local database. Never seed a deployed stage.
     - The server keeps `410` with `noindex` and no redirect.
-- [ ] T074 {U6} [US6] Implement the middleware's `410` call through the U13 state route.
+- [ ] T074 {U6} [US6] Implement the `410` branch of the middleware change T052 makes: the call through the U13 state route.
 
 ---
 
@@ -405,9 +414,6 @@ stored on the visitor's device.
     - The return flow needs an open page, so it moves to T083's owed list.
     - Maestro opens links through the app scheme in `linkingConfig`, because applinks exist only in production builds.
 - [ ] T082 {U14} Run the selected dark Playwright specs and Maestro flows (T080, T081) once at the wrap-up PR's final head. The feature is not done until it merges.
-
----
-
 - [ ] T083 {U14} Open an issue that owes the open-page tests for the day the first gate opens: the Playwright, Maestro and deployed flows of US1, US2 and US6 against an open recipe.
     - The issue also owes the `?then=save`, `?then=saveCopy` and Maestro return flows from T080 and T081.
 
@@ -418,31 +424,33 @@ pre-integration.
 
 - U12 (T004, T006, T010): `matcher.test.ts`, `pseudoExpand.test.ts`, `WEB/tests/lib/i18n.test.ts` and `WEB/tests/middleware.test.ts`.
 - U12 also: `globalNotFound.test.tsx`, every web test with `/en/`, and `prodWebSurface.e2e.test.ts`.
-- U15 (T018 to T020): `recipeObjectKeys.test.ts`, `mediaDelivery.test.ts` and `photos.integration.test.ts`.
+- U15 (T018 to T020): `recipeObjectKeys.test.ts` and `mediaDelivery.test.ts`. `photos.integration.test.ts` is new.
 - U4 (T033): `app.module.test.ts`.
 - U5 (T060): the edge tests.
 - U5 and U8 (T064, T066): `EdgeStack.test.ts`.
 - U6 (T049, T072): `middleware.test.ts` and `nextConfig.test.ts`.
 - U7 (T057): `AuthGate.native.test.tsx` and `appConfig.test.ts`.
+- U13 (T047): the existing in-app recipe response and search tests that pin the response shape, because `publicId` joins every response.
 
 ## Dependencies
 
-- U12 merges first. U0, U1, U2 and U15 have no unit dependency, so they are built beside U12 and merge after it.
+- U12 merges first. U0, U1 and U15 have no unit dependency, so they are built beside U12 and merge after it.
+- U2 needs U1: T029 round-trips a token from U1's real signer through food's verifier.
 - U4 needs U12, U0, U1, U2, U15 and the closure plan's U3b. U13 needs U4. U6 needs U12 and U13.
 - U7 needs U6 (`PublicRecipeBody`, `publicDetailModel` and the association files). U5 needs U4. U11 needs U6.
 - U8 needs U5 (it extends U5's web ACL in `EdgeStack.ts`) and U6 (`publicRecipeLoader`).
-- U9 and U10 need U6. Their native tasks (T062, T062a, T077) also need U7's native view.
+- U9 and U10 need U6 and U7. Each is one PR, and its native tasks (T062, T062a, T077) need U7's native view.
 - US1 is the MVP read. US3 is proven inside U4 and U5, so it ships with US1. US2 needs U6 and U7.
 - US6 rides on U4, U13 and U6. US7 waits for the plan delta (T075).
 - U14 needs every other unit. T070 runs in production after the first deploy of U5, U6, U7 and U11.
 
 ## Parallel opportunities
 
-- Foundational: U0, U1, U2 and U15 in parallel beside U12.
+- Foundational: U0, U1 and U15 in parallel beside U12. U2 once U1 is in.
 - Within each unit, the `[P]` test tasks are written in parallel before the implementation task.
 - After U4: U5 beside U13.
-- After U6: U7, U11 and the web halves of U9 and U10 in parallel. U8 once U5 is in.
-- After U7: the native halves of U9 and U10.
+- After U6: U7 and U11 in parallel. U8 once U5 is in.
+- After U7: U9 and U10 in parallel.
 
 ## Implementation strategy
 
@@ -460,6 +468,10 @@ pre-integration.
   unit tests, and the plan owes that cell.
 - U14: the plan's row runs the `?then=` and return flows while the feature is dark. They need an open page, so T080
   and T081 run only the dark flows and T083 owes the rest. The plan owes the same split.
-- ADR-0074: the plan does not cite it. The hold reading comes only from `holdSpecification.ts` and its SQL text, and
-  T032 guards that no public-read SQL reads the outcome table. The plan owes the citation.
+- ADR-0074: the plan does not cite it. Once 020 builds `holdSpecification.ts` and its SQL text, the hold reading comes
+  only from them, and T032 guards that no public-read SQL reads the outcome table. The plan owes the citation.
+- Dependencies the plan does not state: U2 needs U1, U7 needs U6, and U9 and U10 need U7. The plan owes them.
+- Source Code: the plan names no files for the internal lookups. These tasks place them in `RS/src/internalLookups/`
+  (T044, T047), outside the credential-free `publicRead/**`, and add the `features-recipes` `./public` export (T047).
+  The plan owes both.
 - Migration numbers: U4, U15 and 003B all take the next free recipe-service number. The second PR to merge renumbers.

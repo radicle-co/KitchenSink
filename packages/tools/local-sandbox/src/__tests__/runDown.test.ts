@@ -33,6 +33,7 @@ function harness(over: Partial<DownPorts> & { readonly held?: Set<string> } = {}
             calls.push('lock');
 
             return {
+                holds: () => true,
                 release: () => {
                     held.delete(file);
                     calls.push('unlock');

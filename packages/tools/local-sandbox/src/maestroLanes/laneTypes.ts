@@ -11,6 +11,8 @@
 import type { LaneCost } from '@kitchensink/e2e-plan';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
+import type { TextSizeDriver } from './textSizeGuard.js';
+
 export type LanePlatform = 'android' | 'ios';
 
 /** The processes and files an Android adapter and its hosts touch, injected so their decisions are testable without a device. */
@@ -77,6 +79,11 @@ export interface DeviceAdapter {
     readonly laneCost: LaneCost;
     /** Android 8 (the serial table), iOS 5 (owner ruling). */
     readonly maxLanes: number;
+    /**
+     * Required, never optional: an adapter that could skip the text size would run at an unknown size without saying
+     * so. Only the text-size guard may call it (it takes a target only the guard mints).
+     */
+    readonly textSize: TextSizeDriver;
     hostFacts(): Promise<HostFacts>;
     /**
      * Optional. Refuse the run for a cause no lane can fix (the app for this tree is not built), before the

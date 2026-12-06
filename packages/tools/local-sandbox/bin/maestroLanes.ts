@@ -40,6 +40,7 @@ import { acquireHostLock, currentBootId, pidIsAlive } from '../src/maestroLanes/
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, type LaneRunDeps, type Selection } from '../src/maestroLanes/laneRun.js';
+import { shotsBetween } from '../src/maestroLanes/shotFiles.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
@@ -620,6 +621,12 @@ async function main(argv: readonly string[]): Promise<number> {
         aborted: () => aborted,
         checkRerun: rerun.checkRerun,
         recordRerun: rerun.recordRerun,
+        recordTextSize: (lane, record) => {
+            writeFileSync(path.join(lane.stateDir, 'textSize.json'), `${JSON.stringify(record, null, 2)}\n`);
+        },
+        // Android passing shots land in the repository tree every lane shares (the runner's cwd); iOS ones land on the Mac.
+        shotsBetween: (_lane, fromMs, toMs) =>
+            shotsBetween([REPO_ROOT, path.join(REPO_ROOT, 'packages/apps/commise/mobile')], fromMs, toMs),
         ...oneOffStaging({ oneOffs: args.oneOffs, maestroDir: path.join(REPO_ROOT, MAESTRO_DIR), runId: runStamp }),
         staggerMs: args.staggerSeconds * 1000,
         log,
@@ -633,6 +640,7 @@ async function main(argv: readonly string[]): Promise<number> {
         const code = await runLaneRun(deps, {
             platforms,
             requested: args.requested,
+            ...(args.textSize === undefined ? {} : { textSize: args.textSize }),
             selection: {
                 android: choices.get('android')?.selection ?? 'all',
                 ios: choices.get('ios')?.selection ?? 'all',

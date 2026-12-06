@@ -13,6 +13,9 @@
  * This pins sentences, so it fails when a word drifts between the copies and never because a rule is wrong: it
  * guards the copies, not the rule.
  *
+ * It also pins that the six `react-hooks` rules named in the R3 table are on at `error` in the resolved lint
+ * configuration, because the table names them as the checkers and a disabled rule would make it false.
+ *
  * DESIGN PATTERN: Specification module over pure predicates; the document text is read once and every assertion
  * is a verdict over it.
  */
@@ -21,6 +24,7 @@ import path from 'node:path';
 
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { repoRoot } from './serviceSources.js';
 
@@ -165,9 +169,9 @@ describe('CODING_STANDARDS every style keeps its own rules (R3)', () => {
 
     it.each(R3_HOOK_RULES)('has react-hooks/%s at error in the resolved lint configuration', async (rule) => {
         const uiRoot = path.join(repoRoot, 'packages/apps/commise/ui');
-        const config = (await new ESLint({ cwd: uiRoot }).calculateConfigForFile(
-            path.join(uiRoot, 'src/sheet/Sheet.tsx'),
-        )) as { rules: Record<string, unknown> };
+        const config = z
+            .object({ rules: z.record(z.string(), z.unknown()) })
+            .parse(await new ESLint({ cwd: uiRoot }).calculateConfigForFile(path.join(uiRoot, 'src/sheet/Sheet.tsx')));
 
         expect(config.rules[`react-hooks/${rule}`]).toEqual([2]);
     });

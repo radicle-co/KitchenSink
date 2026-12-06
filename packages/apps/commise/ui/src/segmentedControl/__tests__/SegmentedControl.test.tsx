@@ -295,3 +295,62 @@ describe('SegmentedControl (web) — route width (W-25)', () => {
         );
     });
 });
+
+/**
+ * #588 (R3): a wrapped or stacked label is never cut to fit. No segment of any form carries `truncate`, `line-clamp` or
+ * `nowrap`, the route stays a `nav` of links (no tablist), and every segment keeps its name and its state. Mutation
+ * lens: add `truncate` to the segment base, or render the route as a tablist, and a row fails.
+ */
+describe('SegmentedControl (web) — nothing is cut or re-roled at large text (#588)', () => {
+    const CUT = /^(?:truncate|line-clamp-\d+|whitespace-nowrap|text-ellipsis)$/u;
+    const VIEWS = [
+        { id: 'list', label: 'List view', icon: 'list' },
+        { id: 'grid', label: 'Grid view', icon: 'layoutGrid' },
+    ] as const;
+
+    it.each(['share', 'adaptive', 'content'] as const)(
+        'the %s route segments carry no cutting class and no tablist',
+        (width) => {
+            render(
+                <SegmentedControl
+                    form="route"
+                    label="Recipes"
+                    segments={PLACES}
+                    current="mine"
+                    onSelect={vi.fn()}
+                    width={width}
+                />,
+            );
+
+            for (const link of screen.getAllByRole('link')) {
+                expect(tokensOf(link).filter((token) => CUT.test(token))).toEqual([]);
+                expect(tokensOf(link.parentElement ?? link).filter((token) => CUT.test(token))).toEqual([]);
+            }
+
+            expect(screen.queryByRole('tablist')).toBeNull();
+            expect(screen.queryByRole('tab')).toBeNull();
+        },
+    );
+
+    it('the icon view segments carry no cutting class and keep their names and checked state', () => {
+        render(
+            <SegmentedControl
+                form="view"
+                label="View"
+                labelVisibility="hidden"
+                value="list"
+                onChange={vi.fn()}
+                segments={VIEWS}
+            />,
+        );
+
+        const list = screen.getByRole('radio', { name: 'List view' });
+
+        expect(list.getAttribute('aria-checked')).toBe('true');
+        expect(screen.getByRole('radio', { name: 'Grid view' }).getAttribute('aria-checked')).toBe('false');
+
+        for (const radio of screen.getAllByRole('radio')) {
+            expect(tokensOf(radio).filter((token) => CUT.test(token))).toEqual([]);
+        }
+    });
+});

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
-import { PSEUDO_LOCALE } from '@commise/i18n';
+import { PSEUDO_LOCALE, pseudoString } from '@commise/i18n';
 
 import { signInWithTicket } from './utils/auth';
 import { BASE_PATH, route } from './utils/basePath';
@@ -19,25 +19,27 @@ import { applyTextScale } from './utils/textScale';
  * settings are mocked at the network edge. Chromium only: Safari and Firefox are not proven by this spec.
  *
  * T5 (default text) pins the fixture count, because the My recipes bar sits within a few px of a wrap at 390 and the
- * digits of the count decide it. {@link COUNT} was measured on main: the wrap margin of each width is stated beside
- * {@link MARGIN_PX}, and the spec asserts it as a precondition, so a font change fails as "fixture sits N px from the
+ * digits of the count decide it. {@link COUNT} was measured on main: the spec asserts the wrap margin of each phone
+ * width as a precondition (the outer row's column gap, not the group's), so a font change fails as "fixture sits N px from the
  * wrap" and not as a layout regression.
  */
 
 const ID = (n: number): string => `ec000000-0000-4000-8000-00000000${String(n).padStart(4, '0')}`;
 
 /** The seeded recipe count of the T5 fixture (named, not read from the seed at run time). */
-const COUNT = 12;
+const COUNT = 123;
 
 /** How far from a wrap every T5 width must sit, either way (qse's rule, decisions/toolbarReflow588-qse.md). */
 const MARGIN_PX = 8;
 
 /**
- * The T5 widths. 390 is NOT used: with this count the row sits 1 px from a wrap there (count 70 + gap 12 + group 278 =
- * 360 against 358), which a font raster difference flips. 375 wraps by about 17 px on main and with the fix, 320 by
- * about 72, and 1024 is one row (qse's rule 3, decisions/toolbarReflow588-qse.md).
+ * The T5 widths. With a two-digit count (12) the My recipes row sits 2 px from a wrap at 390 (count 70 + the row's 12 px
+ * gap + the controls 278 = 360 against 358), which a font raster difference flips, so {@link COUNT} is the three-digit
+ * 123: its wider count wraps 390 by a margin over {@link MARGIN_PX} on main and with the fix (qse's rule 2). 320 wraps
+ * by about 72 px more and 1024 is one row. The fixture is a paid cook, so the 50-recipe cap does not apply. A real cook
+ * with a two-digit count at 390 still sits 2 px from a wrap on main; that is a product follow-up, not this PR.
  */
-const DEFAULT_WIDTHS = [320, 375, 1024] as const;
+const DEFAULT_WIDTHS = [320, 390, 1024] as const;
 
 const PHONE_WIDTHS = [320, 390] as const;
 
@@ -85,7 +87,10 @@ interface Bar {
     readonly count: Box;
     readonly sort?: Box;
     readonly switch: Box;
-    readonly gap: number;
+    /** The bar's own column gap (between the count and the controls). */
+    readonly rowGap: number;
+    /** The gap inside the controls group (between the sort and the switch). */
+    readonly groupGap: number;
 }
 
 interface Box {
@@ -97,7 +102,7 @@ interface Box {
     readonly cut: boolean;
 }
 
-/** Read the result bar around the view switch: the bar is the nearest `justify-between` ancestor. */
+/** Read the result bar around the view switch: the bar is the nearest ancestor that also holds the count. */
 async function readBar(page: Page): Promise<Bar> {
     return page.getByRole('radiogroup', { name: 'View' }).evaluate((switchEl) => {
         const boxOf = (element: Element): Box => {
@@ -112,27 +117,30 @@ async function readBar(page: Page): Promise<Bar> {
             };
         };
 
-        const row = switchEl.closest('.justify-between');
+        const gapOf = (element: Element | null): number =>
+            element === null ? 0 : Number.parseFloat(getComputedStyle(element).columnGap) || 0;
 
-        if (row === null) {
-            throw new Error('the view switch has no result bar around it');
+        let row = switchEl.parentElement;
+
+        while (row !== null && row.querySelector('p') === null) {
+            row = row.parentElement;
         }
 
-        const count = row.querySelector('p');
+        const count = row?.querySelector('p') ?? null;
+
+        if (row === null || count === null) {
+            throw new Error('the view switch has no result bar with a count around it');
+        }
+
         const sort = row.querySelector('button[aria-haspopup]');
-
-        if (count === null) {
-            throw new Error('the result bar has no count');
-        }
-
-        const gap = Number.parseFloat(getComputedStyle(switchEl.parentElement ?? row).columnGap) || 0;
 
         return {
             row: boxOf(row),
             count: boxOf(count),
             ...(sort === null ? {} : { sort: boxOf(sort) }),
             switch: boxOf(switchEl),
-            gap,
+            rowGap: gapOf(row),
+            groupGap: gapOf(switchEl.parentElement),
         };
     });
 }
@@ -317,18 +325,20 @@ test.describe('#588 the route switch at 200 percent text', () => {
     }
 
     for (const width of PHONE_WIDTHS) {
-        test(`en-XA at ${String(width)} px and 200 percent: no sideways scroll (a no-overflow check, not the long-label boundary)`, async ({
-            page,
-        }) => {
-            await arrange(page, width, COUNT);
-            await page.goto(`${BASE_PATH}/${PSEUDO_LOCALE}/recipes`);
-            await expect(page.getByRole('navigation').first()).toBeVisible();
-            // The labels really are pseudo-localised before the geometry is read.
-            await expect(page.getByRole('link', { name: 'My recipes' })).toHaveCount(0);
-            await applyTextScale(page, 2);
+        for (const place of ROUTES) {
+            test(`en-XA ${place.name} at ${String(width)} px and 200 percent: no sideways scroll (a no-overflow check, not the long-label boundary)`, async ({
+                page,
+            }) => {
+                await arrange(page, width, COUNT);
+                await page.goto(`${BASE_PATH}/${PSEUDO_LOCALE}${place.path}`);
+                // The labels really are pseudo-localised before the geometry is read: the pseudo name is on the page.
+                await expect(page.getByRole('link', { name: pseudoString('My recipes') })).toBeVisible();
+                await expect(page.getByRole('link', { name: pseudoString('Collections') })).toBeVisible();
+                await applyTextScale(page, 2);
 
-            await expectNoSidewaysScroll(page, `en-XA at ${String(width)} px`);
-        });
+                await expectNoSidewaysScroll(page, `en-XA ${place.name} at ${String(width)} px`);
+            });
+        }
     }
 });
 
@@ -354,6 +364,10 @@ test.describe('#588 the view switch at 200 percent text', () => {
 
                 expect(read.switch.right, 'the switch ends where its row ends').toBeCloseTo(read.row.right, 0);
                 expect(Math.abs(read.switch.right - read.row.right)).toBeLessThanOrEqual(1);
+                expect(read.count.bottom, 'the row wraps: the count is alone on line 1').toBeLessThanOrEqual(
+                    read.switch.top + 1,
+                );
+                expect(Math.abs(read.count.left - read.row.left), 'the count starts its row').toBeLessThanOrEqual(1);
                 expect(read.count.cut, 'the count is whole').toBe(false);
                 expect(read.sort?.cut ?? false, 'the sort is whole').toBe(false);
                 expect(read.switch.left).toBeGreaterThanOrEqual(read.row.left - 0.5);
@@ -383,7 +397,7 @@ test.describe('#588 default text keeps main’s arrangement', () => {
             }
 
             const rowWidth = bar.row.right - bar.row.left;
-            const wanted = bar.count.right - bar.count.left + bar.gap + (bar.switch.right - sort.left);
+            const wanted = bar.count.right - bar.count.left + bar.rowGap + (bar.switch.right - sort.left);
             const margin = Math.abs(wanted - rowWidth);
 
             if (width !== 1024) {
@@ -401,6 +415,7 @@ test.describe('#588 default text keeps main’s arrangement', () => {
                 expect(Math.abs(centre(bar.count) - centre(bar.switch))).toBeLessThanOrEqual(1);
                 expect(Math.abs(centre(sort) - centre(bar.switch))).toBeLessThanOrEqual(1);
                 expect(Math.abs(bar.switch.right - bar.row.right)).toBeLessThanOrEqual(1);
+                expect(Math.abs(bar.count.left - bar.row.left), 'the count starts the row').toBeLessThanOrEqual(1);
 
                 return;
             }
@@ -411,7 +426,7 @@ test.describe('#588 default text keeps main’s arrangement', () => {
                 Math.abs((sort.top + sort.bottom) / 2 - (bar.switch.top + bar.switch.bottom) / 2),
                 'the sort and the switch share line 2',
             ).toBeLessThanOrEqual(1);
-            expect(Math.abs(bar.switch.left - (sort.right + bar.gap))).toBeLessThanOrEqual(1);
+            expect(Math.abs(bar.switch.left - (sort.right + bar.groupGap))).toBeLessThanOrEqual(1);
         });
     }
 

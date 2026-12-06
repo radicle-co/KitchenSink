@@ -228,21 +228,12 @@ describe('CollectionMembers (native) — the compact grid’s columns follow the
 // #588: the view switch sits in the shared `ViewSwitchSlot` (112 wide, `marginStart: auto`), so a wrapped switch goes to
 // the END of its line. The renderer has no layout, so this proves the structure; a device proves the position (T4).
 describe('CollectionMembers (native) — the view switch slot (#588)', () => {
-    it('holds the view switch in a 112 wide slot that pushes it to the end of its line', () => {
+    it('holds the view switch alone in the shared slot, beside its neighbours and not around them', () => {
         renderMembers();
 
-        let slotted = false;
+        const slot = screen.getByRole('radio', { name: 'List view' }).closest('[name="ViewSwitchSlot"]');
 
-        for (
-            let node = screen.getByRole('radio', { name: 'List view' }).parentElement;
-            node !== null;
-            node = node.parentElement
-        ) {
-            const style = getComputedStyle(node);
-
-            slotted ||= style.width === '112px' && style.marginInlineStart === 'auto';
-        }
-
-        expect(slotted).toBe(true);
+        expect(slot).not.toBeNull();
+        expect(slot?.contains(screen.getByText('2 recipes'))).toBe(false);
     });
 });

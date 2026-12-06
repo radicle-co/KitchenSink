@@ -50,10 +50,10 @@ export interface TextSizeDriver {
     write(target: GuardedTarget, size: TextSize): Promise<void>;
 }
 
-/** `<lane.stateDir>/textSize.json`: the run's authority for one lane. */
 /** A lane's shot files, or `'not-collected'` when the host could not list them (never an empty list in its place). */
 export type ShotList = readonly string[] | 'not-collected';
 
+/** `<lane.stateDir>/textSize.json`: the run's authority for one lane. */
 export interface TextSizeLaneRecord {
     readonly runStamp: string;
     readonly device: string;
@@ -425,7 +425,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             try {
                 await withTimeout(body, deps.callTimeoutMs, 'the text size prepare');
             } catch (error) {
-                // The body may still be running (a hung call): from now on it cannot write, and finish waits for it.
+                // The body may still be running (a hung call): from now on it cannot send another write, and finish waits for it.
                 abandoned.add(lane);
                 throw error;
             } finally {

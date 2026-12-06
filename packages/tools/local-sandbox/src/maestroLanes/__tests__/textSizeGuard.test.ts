@@ -742,6 +742,85 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
         await new Promise((resolve) => setTimeout(resolve, 150));
     });
 
+    it('a write that lands during the reset readback still fails the reset (R1)', async () => {
+        const fake = fakeDriver('1.0');
+        const records = new Map<FakeLane, TextSizeLaneRecord>();
+        let landLargest: () => void = () => undefined;
+        let resetSent = false;
+        const driver: TextSizeDriver = {
+            ...fake.driver,
+            write: (target, size) => {
+                if (size === 'largest') {
+                    // The first write is sent and stays stuck until the test lands it.
+                    return new Promise<void>((resolve) => {
+                        landLargest = resolve;
+                    });
+                }
+
+                resetSent = true;
+
+                return fake.driver.write(target, size);
+            },
+            read: async (target) => {
+                if (resetSent) {
+                    // The reset readback: the stuck write lands before this read settles.
+                    landLargest();
+                    await new Promise((resolve) => setImmediate(resolve));
+                }
+
+                return fake.driver.read(target);
+            },
+        };
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: (lane, record) => records.set(lane, record),
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        await session.prepare(lane1).catch(() => undefined);
+        await session.finish(lane1);
+
+        expect(records.get(lane1)?.resetStatus).toBe('failed');
+        expect(session.failed()).toBe(true);
+    });
+
+    it('the baseline record of a lane whose first read hung names the driver device id (S4)', async () => {
+        const fake = fakeDriver('1.0');
+        const records = new Map<FakeLane, TextSizeLaneRecord>();
+        const driver: TextSizeDriver = {
+            ...fake.driver,
+            deviceIdOf: () => 'UDID-1',
+            read: (target) =>
+                target.id === 'UDID-1' && records.size === 0 ? new Promise(() => undefined) : fake.driver.read(target),
+        };
+        const open = (d: TextSizeDriver) =>
+            openTextSizeSession<FakeLane>({
+                lock: { holds: () => true },
+                lanes: [lane1],
+                driverOf: () => d,
+                requested: 'largest',
+                runStamp: 's',
+                log: () => undefined,
+                record: (lane, record) => records.set(lane, record),
+                clockMs: () => Promise.resolve(0),
+                shotsBetween: () => Promise.resolve([]),
+                callTimeoutMs: 20,
+            });
+
+        const session = open(driver);
+        await session.prepare(lane1).catch(() => undefined);
+        await session.finish(lane1);
+
+        expect(records.get(lane1)?.device).toBe('UDID-1');
+    });
+
     it('a hung write that returns after finish leaves the finished record unchanged (P1)', async () => {
         const { session, records, calls } = slowFirstRead(120, { sendWrite: true });
 

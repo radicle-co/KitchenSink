@@ -120,7 +120,7 @@ export interface TextSizeSession<L extends GuardLane> {
     endsAsRequested(): boolean;
 }
 
-const laneName = (lane: GuardLane): string => `${lane.platform}-${lane.index}`;
+const laneName = (lane: GuardLane): string => `${lane.platform}-${String(lane.index)}`;
 
 const show = (raw: string | null | undefined): string => (raw === undefined ? 'missing' : (raw ?? 'unset'));
 
@@ -204,7 +204,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             deps.record(lane, next);
         } catch (error) {
             state.failed = true;
-            deps.log(`TEXT-SIZE RECORD FAILED lane=${laneName(lane)} device=${next.device}: ${message(error)}`);
+            safeLog(`TEXT-SIZE RECORD FAILED lane=${laneName(lane)} device=${next.device}: ${message(error)}`);
         }
     };
 
@@ -239,7 +239,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
 
     const failedEnd = (lane: L, read: string | null | undefined): void => {
         state.failed = true;
-        deps.log(
+        safeLog(
             `TEXT-SIZE FAILED lane=${laneName(lane)} device=${deviceOf(lane)} phase=end ` +
                 `requested=${requestedValue(lane)} read=${show(read)}`,
         );
@@ -260,7 +260,6 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             device: first.target.id,
             requested: requestedValue(lane),
             found,
-            start: null,
         });
         const openedAt = await deps.clockMs(lane);
 
@@ -293,7 +292,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
         }
 
         patch(lane, { start });
-        deps.log(
+        safeLog(
             `lane ${laneName(lane)} text size: found=${show(found)} wrote=${requestedValue(lane)} ` +
                 `start=${show(start)} requested=${deps.requested}`,
         );
@@ -303,7 +302,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             const line =
                 `TEXT-SIZE FAILED lane=${laneName(lane)} device=${first.target.id} phase=start ` +
                 `requested=${requestedValue(lane)} read=${show(start)}`;
-            deps.log(line);
+            safeLog(line);
             throw new Error(line);
         }
     };
@@ -375,7 +374,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
 
         if (!ok) {
             state.failed = true;
-            deps.log(
+            safeLog(
                 `TEXT-SIZE RESET FAILED lane=${laneName(lane)} device=${deviceOf(lane)} readback=${problem ?? show(afterReset)}`,
             );
         }
@@ -394,7 +393,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
                       );
         } catch (error) {
             shots = 'not-collected';
-            deps.log(`lane ${laneName(lane)} shots not listed: ${message(error)}`);
+            safeLog(`lane ${laneName(lane)} shots not listed: ${message(error)}`);
         }
 
         const record = patch(lane, {
@@ -403,7 +402,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             shots,
         });
 
-        deps.log(
+        safeLog(
             `lane ${laneName(lane)} textSize=${show(record?.start)}->${show(record?.end)} found=${show(record?.found)} ` +
                 `afterReset=${show(record?.afterReset)} reset=${ok ? 'ok' : 'failed'}`,
         );
@@ -429,7 +428,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
                 abandoned.add(lane);
                 throw error;
             } finally {
-                deps.log(
+                safeLog(
                     `lane ${laneName(lane)} text size prepare took ${String(Math.round(performance.now() - began))} ms`,
                 );
             }
@@ -458,6 +457,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
         failed: () => state.failed,
 
         endsAsRequested: () =>
+            !state.failed &&
             begun.size > 0 &&
             [...begun].every((lane) => {
                 const end = records.get(lane)?.end;

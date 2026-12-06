@@ -27,7 +27,11 @@ export const textSizeValue = (platform: TextSizePlatform, size: TextSize): strin
  */
 export function classifyTextSize(platform: TextSizePlatform, raw: string | null): TextSizeReading {
     if (platform === 'ios') {
-        return raw === VALUES.ios.default ? 'default' : raw === VALUES.ios.largest ? 'largest' : 'other';
+        if (raw === VALUES.ios.default) {
+            return 'default';
+        }
+
+        return raw === VALUES.ios.largest ? 'largest' : 'other';
     }
 
     if (raw === null) {
@@ -36,5 +40,9 @@ export function classifyTextSize(platform: TextSizePlatform, raw: string | null)
 
     const scale = /^\d+(?:\.\d+)?$/u.test(raw) ? Number(raw) : Number.NaN;
 
-    return scale === 1 ? 'default' : scale === 2 ? 'largest' : 'other';
+    if (scale === 1) {
+        return 'default';
+    }
+
+    return scale === 2 ? 'largest' : 'other';
 }

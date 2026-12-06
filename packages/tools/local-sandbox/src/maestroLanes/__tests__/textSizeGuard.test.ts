@@ -563,7 +563,9 @@ describe('an abandoned prepare cannot write after the reset (N1)', () => {
                     first = false;
 
                     return new Promise((resolve) => {
-                        setTimeout(() => resolve('1.0'), 60);
+                        setTimeout(() => {
+                            resolve('1.0');
+                        }, 60);
                     });
                 }
 
@@ -686,7 +688,11 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
                 calls.push(`read ${String(reads)}`);
 
                 if (reads === 1) {
-                    return new Promise((resolve) => setTimeout(() => resolve('1.0'), readDelay));
+                    return new Promise((resolve) => {
+                        setTimeout(() => {
+                            resolve('1.0');
+                        }, readDelay);
+                    });
                 }
 
                 return fake.driver.read(target);
@@ -705,6 +711,8 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
 
                 return fake.driver.write(target, size).then(() => {
                     calls.push(`write ${size} landed`);
+
+                    return undefined;
                 });
             },
         };
@@ -862,6 +870,80 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
         expect(records.get(lane1)?.resetStatus).toBe('failed');
     });
 
+    it('a throwing log cannot stop the reset when the end readback is wrong (GATE)', async () => {
+        const fake = fakeDriver('1.0');
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => fake.driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => {
+                throw new Error('stdout closed');
+            },
+            record: () => undefined,
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        await session.prepare(lane1);
+        fake.set('1.0');
+        await session.finish(lane1);
+
+        expect(fake.calls).toContain('write emulator-5560 default');
+    });
+
+    it('a record that cannot be written means the run does not end as requested (GATE)', async () => {
+        const fake = fakeDriver('1.0');
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => fake.driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: () => {
+                throw new Error('disk full');
+            },
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        await session.prepare(lane1);
+        await session.readEnd(lane1);
+
+        expect(session.failed()).toBe(true);
+        expect(session.endsAsRequested()).toBe(false);
+    });
+
+    it('a start that was never read is absent from the record, not null (GATE)', async () => {
+        const fake = fakeDriver('1.0');
+        const records = new Map<FakeLane, TextSizeLaneRecord>();
+        const driver: TextSizeDriver = {
+            ...fake.driver,
+            write: () => Promise.reject(new Error('adb offline')),
+        };
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: (lane, record) => records.set(lane, record),
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        await session.prepare(lane1).catch(() => undefined);
+
+        expect(records.get(lane1)).toBeDefined();
+        expect('start' in (records.get(lane1) ?? {})).toBe(false);
+    });
+
     it('a hung write that returns after finish leaves the finished record unchanged (P1)', async () => {
         const { session, records, calls } = slowFirstRead(120, { sendWrite: true });
 
@@ -884,7 +966,11 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
                 reads += 1;
 
                 if (reads === 2) {
-                    return new Promise((resolve) => setTimeout(() => resolve('2.0'), 120));
+                    return new Promise((resolve) => {
+                        setTimeout(() => {
+                            resolve('2.0');
+                        }, 120);
+                    });
                 }
 
                 return fake.driver.read(target);

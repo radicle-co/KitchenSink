@@ -66,7 +66,7 @@ export function createMacShotLister(options: MacShotListerOptions): ShotLister {
             const parsed = lines.flatMap((line) => {
                 const match = /^(\d+) (.+\.png)$/u.exec(line.trim());
 
-                return match === null ? [] : [{ startMs: Number(match[1]) * 1000, file: match[2] ?? '' }];
+                return match === null ? [] : [{ startMs: Number(match[1]) * 1000, file: match[2] }];
             });
 
             if (parsed.length !== lines.length) {
@@ -78,7 +78,7 @@ export function createMacShotLister(options: MacShotListerOptions): ShotLister {
             return parsed
                 .filter(({ startMs }) => startMs + 999 >= fromMs && startMs <= toMs)
                 .map(({ file }) => file)
-                .sort();
+                .sort((a, b) => a.localeCompare(b));
         },
     };
 }

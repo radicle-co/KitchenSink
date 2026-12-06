@@ -440,8 +440,12 @@ async function runPlanned(
         driverOf: (platform) => adapterOfPlatform(platform).textSize,
         requested: textSize,
         runStamp: deps.runStamp,
-        log: (line) => deps.log(line),
-        record: (lane, record) => deps.recordTextSize(lane, record),
+        log: (line) => {
+            deps.log(line);
+        },
+        record: (lane, record) => {
+            deps.recordTextSize(lane, record);
+        },
         clockMs: (lane) => adapterFor(lane).shots.nowMs(),
         shotsBetween: (lane, from, to) => adapterFor(lane).shots.between(from, to),
         callTimeoutMs: deps.textSizeCallTimeoutMs ?? FINISH_CALL_TIMEOUT_MS,

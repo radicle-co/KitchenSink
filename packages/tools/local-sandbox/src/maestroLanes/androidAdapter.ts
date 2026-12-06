@@ -90,7 +90,7 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): DeviceAdap
     return {
         platform: 'android',
         laneCost: host.laneCost,
-        textSize: createAndroidTextSizeDriver(host.adb),
+        textSize: createAndroidTextSizeDriver((serial, ...args) => host.adb(serial, ...args)),
         shots: host.shots,
         maxLanes: ANDROID_LANE_SERIALS.length,
         hostFacts: () => host.hostFacts(),

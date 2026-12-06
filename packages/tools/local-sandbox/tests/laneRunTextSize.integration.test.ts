@@ -61,7 +61,7 @@ function rig(options: { lost?: Promise<Error>; aborted?: () => boolean } = {}): 
         shots: { nowMs: () => Promise.resolve(0), between: () => Promise.resolve([]) },
         hostFacts: () => Promise.resolve({ cpus: 64, load1: 0, memAvailable: 1024 }),
         prepareHost: () => Promise.resolve(),
-        deviceFor: (index) => `emulator-${5554 + 2 * index}`,
+        deviceFor: (index) => `emulator-${String(5554 + 2 * index)}`,
         startDevice: () => Promise.resolve(),
         laneEnv: () => ({}),
         stopDevice: () => Promise.resolve(),
@@ -118,7 +118,7 @@ describe('runLaneRun over the real host lock', () => {
     it('resets the size before the lock is released when the operator aborts', async () => {
         let spawned = false;
         const { deps, lockFile, calls } = rig({ aborted: () => spawned });
-        const spawn = deps.spawnLane;
+        const spawn: LaneRunDeps['spawnLane'] = (lane, env) => deps.spawnLane(lane, env);
         const aborting: LaneRunDeps = {
             ...deps,
             spawnLane: (lane, env) => {

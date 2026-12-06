@@ -2087,8 +2087,13 @@ describe('runLaneRun — the text size option (#578)', () => {
             const { events, run } = lostRun({ unreachable: false });
 
             await expect(run()).rejects.toThrow('tunnel lost');
-            expect(events.indexOf('log textsize write emulator-5556 default')).toBeGreaterThan(-1);
-            expect(events.indexOf('log textsize write emulator-5556 default')).toBeLessThan(events.indexOf('unlock'));
+            // The run asks for the default, so PREPARE writes it once; the reset is the second write, before the unlock.
+            const writes = events.filter((event) => event === 'log textsize write emulator-5556 default');
+
+            expect(writes).toHaveLength(2);
+            expect(events.lastIndexOf('log textsize write emulator-5556 default')).toBeLessThan(
+                events.indexOf('unlock'),
+            );
         });
 
         it('records no rerun outcome when the end of the flows could not be read (2b)', async () => {

@@ -9,7 +9,7 @@ changes of that kind as MAJOR)
     Owner rulings 2026-12-06, quoted in the PR, among them: "Orchestrational - composition, composition,
     composition. And inversion of control of we are prop drilling as well as observable data managers or injected
     streams with projections."
-  - Enforced in review until the NOPROPS guard lands. Migration plan: the rework issue filed with the rules PR.
+  - Enforced in review until the NOPROPS guard lands. Migration plan: issue #623.
 
 Version change: 2.1.0 → 2.2.0 (MINOR, because the principle stays and one obligation inside it narrows;
 the 2.0.0 → 2.1.0 removal of a whole section is the precedent)

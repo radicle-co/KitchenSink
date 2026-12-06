@@ -19,6 +19,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
 import { repoRoot } from './serviceSources.js';
@@ -43,7 +44,9 @@ const STATUS = 'Owner law 2026-12-06. Enforced in review until the NOPROPS guard
 const EXCEPTION =
     'An exception is approved by the owner and recorded in the PR description until the exceptions register lands.';
 
-const STATE_LIST = '`checked`, `disabled`, `expanded`, `pressed`, `selected`, `busy`, `invalid`, `hidden`';
+const STATE_LIST =
+    "`checked`, `disabled`, `expanded`, `pressed`, `selected`, `busy`, `invalid`, `hidden` (boolean; `checked` may be `'mixed'`), " +
+    '`open` with `onOpenChange`, `value` with its change handler.';
 
 const CLAUDE_MD = readWithWhitespaceCollapsed('CLAUDE.md');
 const STANDARDS = readWithWhitespaceCollapsed('docs/CODING_STANDARDS.md');
@@ -75,6 +78,14 @@ describe('CODING_STANDARDS §11.1', () => {
         ['the render kind definition', 'A render component holds no data, route or auth hook'],
         ['the orchestration kind definition', 'does at least one of: nests our components with element children'],
         ['orchestration may branch', '**Orchestration branching**'],
+        [
+            'the banned list first clause',
+            '**Banned:** `kind`, `mode`, `isOwner`, `isEditing` or any other prop not on the state list that reaches a condition choosing a subtree or a handler;',
+        ],
+        [
+            'the role ban and its attribution',
+            'because state belongs in `accessibilityState`; that rule is the quality engineer\'s (2026-12-06), stricter than the owner\'s "state props allowed", and is not an owner ruling.',
+        ],
         ['the styled exemption', 'A `styled()` binding is render by construction and takes no tag.'],
     ])('carries %s', (_label, text) => {
         expect(SECTION_11_1).toContain(text);
@@ -91,12 +102,115 @@ describe('CODING_STANDARDS §11.1', () => {
     });
 });
 
+const R3_HEADING = '### ⛔ Every style keeps its own rules (absolute law)';
+
+const R3_SECTION = ((): string => {
+    const start = STANDARDS.indexOf(R3_HEADING);
+    const end = STANDARDS.indexOf('## 3. Folder Structure');
+
+    return start === -1 || end === -1 || end < start ? '' : STANDARDS.slice(start, end);
+})();
+
+/** The six `react-hooks` rules the R3 table names as checkers. */
+const R3_HOOK_RULES = [
+    'purity',
+    'globals',
+    'immutability',
+    'set-state-in-render',
+    'refs',
+    'static-components',
+] as const;
+
+describe('CODING_STANDARDS every style keeps its own rules (R3)', () => {
+    it('sits after "Impure Function Isolation" and before section 3', () => {
+        const isolation = STANDARDS.indexOf('### Impure Function Isolation');
+
+        expect(isolation).toBeGreaterThan(-1);
+        expect(STANDARDS.indexOf(R3_HEADING)).toBeGreaterThan(isolation);
+        expect(R3_SECTION).not.toBe('');
+    });
+
+    it.each([
+        ['the owner answer', 'We can mix styles - I.e. have functional and OO in a module or package'],
+        [
+            'the rule',
+            'Mixing styles is allowed: one module or package may hold functional and object-oriented code. Code that breaks the style it belongs to is banned.',
+        ],
+        ['the functional bullet', 'A "dirty" function presented as pure is the violation.'],
+        ['the object-oriented bullet', 'no class is a mutable bag that callers reach into.'],
+        ['the reactive bullet', 'state is replaced, never mutated in place; side effects live in handlers or effects.'],
+        ['the other-styles bullet', "is held to that style's own rules in the same way."],
+        [
+            'the purity row',
+            '| Render and hooks call no clock or random source | `react-hooks/purity` (components and hooks only) |',
+        ],
+        ['the globals row', '| Render and hooks write no global | `react-hooks/globals` (components and hooks only) |'],
+        [
+            'the hidden-input review row',
+            '| Render and hooks read no other hidden changing input (environment, a mutable module variable) | review item |',
+        ],
+        ['the subscription review row', '| No subscription, fetch or mutation during render | review item |'],
+        [
+            'the status line',
+            'Owner law 2026-12-06. Checked by the tools in the table; every other row is enforced in review.',
+        ],
+    ])('carries %s', (_label, text) => {
+        expect(R3_SECTION).toContain(text);
+    });
+
+    it('names no rule as checking more than it checks', () => {
+        expect(R3_SECTION).not.toContain('`react-hooks/purity`, `react-hooks/globals`');
+        expect(R3_SECTION).not.toContain('no clock, random or hidden input');
+    });
+
+    it.each(R3_HOOK_RULES)('has react-hooks/%s at error in the resolved lint configuration', async (rule) => {
+        const uiRoot = path.join(repoRoot, 'packages/apps/commise/ui');
+        const config = (await new ESLint({ cwd: uiRoot }).calculateConfigForFile(
+            path.join(uiRoot, 'src/sheet/Sheet.tsx'),
+        )) as { rules: Record<string, unknown> };
+
+        expect(config.rules[`react-hooks/${rule}`]).toEqual([2]);
+    });
+});
+
+describe('the errata', () => {
+    it('shows a Sheet example that type-checks and no SheetWindow', () => {
+        expect(SECTION_11_1).toContain(
+            '<Sheet open={open} onOpenChange={setOpen} title={title} closeLabel={closeLabel} size="content">{form}</Sheet>',
+        );
+        expect(SECTION_11_1).not.toContain('SheetWindow');
+    });
+
+    it('limits the item 3 branches to a data prop', () => {
+        expect(SECTION_11_1).toContain('Those are the only branches a render component takes on a data prop.');
+        expect(SECTION_11_1).not.toContain('takes on a prop.');
+    });
+
+    it('points section 10 at 11.1 and drops its soft boolean-flag line', () => {
+        expect(STANDARDS).toContain(
+            'React components follow §11.1: no prop selects a behaviour, and no prop carries a component.',
+        );
+        expect(STANDARDS).not.toContain('MUST NOT use boolean flag props to switch between fundamentally');
+    });
+
+    it('drops "slots" from the composition line of ENGINEERING_EXCELLENCE', () => {
+        expect(EXCELLENCE).toContain(
+            'Pass children (compound parts nested as `children`) rather than growing a prop list with booleans',
+        );
+        expect(EXCELLENCE).not.toContain('Pass children and slots');
+    });
+});
+
 describe('CLAUDE.md rule 3', () => {
     it.each([
         ['the law sentence', LAW],
         ['the kind sentence', KIND],
         ['the status line', STATUS],
         ['the pointer to §11.1', 'the line, the examples and the exceptions are in `docs/CODING_STANDARDS.md` §11.1'],
+        [
+            'the R3 sentence',
+            'Mixing styles is allowed, but code that breaks the style it belongs to is banned (owner law 2026-12-06): a function presented as pure has no side effect, a class\'s state changes only through its own methods, and render is pure; `docs/CODING_STANDARDS.md` "Every style keeps its own rules" names what checks each rule.',
+        ],
         ['the render purity requirement', 'Render components are pure `props → JSX`'],
     ])('carries %s', (_label, text) => {
         expect(CLAUDE_MD).toContain(text);
@@ -110,6 +224,7 @@ describe('CLAUDE.md rule 3', () => {
 describe('the constitution', () => {
     it.each([
         ['the 3.0.0 version', '**Version**: 3.0.0'],
+        ['the migration issue', 'Migration plan: issue #623.'],
         ['the review-only status', 'Enforced in review until the NOPROPS guard lands.'],
         ['the MAJOR sync entry', 'Version change: 2.2.0 → 3.0.0 (MAJOR'],
         ['the owner ruling that triggered it', 'Orchestrational - composition, composition, composition.'],

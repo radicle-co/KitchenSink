@@ -85,6 +85,8 @@ follow, in any order. U14 is last and needs every other unit.
     - `WEB/tests/e2e/utils/basePath.ts`
     - `IG/tests/deployed/prodWebSurface.e2e.test.ts` (`PROD_WEB_SMOKE_LOCALE`)
     - `packages/tools/designArtifact/src/shims/artifactGlobals.ts` (`DEFAULT_PATH`)
+    - the `/en/` examples in comments in `WEB/src/lib/requireSignedIn.ts`, `signInReturn.ts`, `staticAssetPath.ts` and `unauthorizedRedirect.ts`
+    - the comment in `WEB/scripts/cutoverSmoke.ts`
 - [ ] T011 {U12} Change `MOB/src/i18n/resolveLocale.ts` for T007.
 - [ ] T012 {U12} Device run: the script-selected impacted Maestro flows, once, at the PR's final head, because every native string now resolves `en-US` to `en`.
 

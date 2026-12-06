@@ -63,7 +63,6 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): DeviceAdap
             environment: options.environment,
             apk,
             laneCost: ANDROID_LANE_COST,
-            shotFolders: [mobileDir],
         });
     const buildEnv: Env = {
         ...options.environment,

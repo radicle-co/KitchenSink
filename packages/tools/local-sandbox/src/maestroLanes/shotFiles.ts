@@ -10,63 +10,23 @@
  *
  * shortcut: iOS and Mac-hosted Android write into the SAME Mac folder, so in a run of both platforms each platform's
  * list holds the other's PNGs. A shot is size evidence only from a run of ONE platform with one lane until a per-platform
- * subfolder exists; upgrade when T5 needs both platforms in one run.
+ * subfolder exists; upgrade when T4's real Mac run shows the folder layout, or T5 needs both platforms in one run.
  *
- * @pattern Strategy — a local and a Mac {@link ShotLister}.
- * @sideEffect Reads folders, or runs `date` and `find` on the Mac.
+ * @pattern Strategy — a Mac and a not-collected {@link ShotLister}.
+ * @sideEffect Runs `date` and `find` on the Mac.
  */
-import { readdir, stat } from 'node:fs/promises';
-import path from 'node:path';
-
 import type { ShotLister } from './laneTypes.js';
 import { remote } from './macSession.js';
 
-/** Folders a flow never writes into, and that are large: the walk skips them. */
-const SKIPPED = new Set(['node_modules', '.git', 'android', 'ios', '.turbo', '.expo']);
-
-async function walk(folder: string, found: string[]): Promise<void> {
-    for (const entry of await readdir(folder, { withFileTypes: true })) {
-        const full = path.join(folder, entry.name);
-
-        if (entry.isDirectory()) {
-            if (!SKIPPED.has(entry.name) && !entry.name.startsWith('dist')) {
-                await walk(full, found);
-            }
-        } else if (entry.name.endsWith('.png')) {
-            found.push(full);
-        }
-    }
-}
-
-/** The PNGs under these folders on THIS machine, by this machine's clock. A walk that fails is `'not-collected'`. */
-export function createLocalShotLister(folders: readonly string[]): ShotLister {
-    return {
-        nowMs: () => Promise.resolve(Date.now()),
-        between: async (fromMs, toMs) => {
-            try {
-                const all: string[] = [];
-
-                for (const folder of folders) {
-                    await walk(folder, all);
-                }
-
-                const inside: string[] = [];
-
-                for (const file of new Set(all)) {
-                    const modified = (await stat(file)).mtimeMs;
-
-                    if (modified >= fromMs && modified <= toMs) {
-                        inside.push(file);
-                    }
-                }
-
-                return inside.sort();
-            } catch {
-                return 'not-collected';
-            }
-        },
-    };
-}
+/**
+ * The lister of a host whose shots are not read: the answer is always `'not-collected'`, never an empty list. This is the
+ * WSL-hosted Android lane's, which is off by owner ruling; where its `takeScreenshot` files land is unsettled (the runner's
+ * cwd is the repository root, the Mac shim changes into the mobile folder), so nothing here guesses.
+ */
+export const notCollectedShots: ShotLister = {
+    nowMs: () => Promise.resolve(Date.now()),
+    between: () => Promise.resolve('not-collected'),
+};
 
 /** Where Maestro writes on the Mac, given the run's tree (`KS_MAC_TREE`): written once, here. */
 export const macShotFolder = (tree: string): string => `${tree}/mobile`;

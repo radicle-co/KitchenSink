@@ -12,7 +12,7 @@ import type { Env } from '@kitchensink/e2e-plan/stampRun';
 import { availableMemoryBytes } from '@kitchensink/e2e-plan/hostMemory';
 
 import { consolePort } from './androidSerials.js';
-import { createLocalShotLister } from './shotFiles.js';
+import { notCollectedShots } from './shotFiles.js';
 import {
     NEVER_LOST,
     type CommandPort,
@@ -62,8 +62,6 @@ export interface LocalAndroidHostOptions {
     readonly environment: Env;
     readonly apk: string;
     readonly laneCost: LaneCost;
-    /** Folders the runner's flows write screenshots into on this machine. */
-    readonly shotFolders: readonly string[];
 }
 
 /**
@@ -81,7 +79,7 @@ export function createLocalAndroidHost(options: LocalAndroidHostOptions): Androi
     return {
         abi,
         laneCost: options.laneCost,
-        shots: createLocalShotLister(options.shotFolders),
+        shots: notCollectedShots,
         // Async so a refusal rejects, as the port promises, instead of throwing before a promise exists.
         hostFacts: async (): Promise<HostFacts> => ({
             cpus: cpus().length,

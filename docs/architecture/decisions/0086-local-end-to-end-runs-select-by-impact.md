@@ -41,7 +41,7 @@ planned, kept under `${XDG_STATE_HOME:-~/.local/state}/kitchensink/e2eGreen/`. W
 that differ between that tree and the working tree now, and an empty set runs nothing. With no stamp, with a stamp whose
 tree is gone, or on a detached HEAD, the run does the full suite. An explicit `--base` or `TURBO_SCM_BASE`, and any run
 in CI, keep the old rule: the merge base with that ref, where an empty set runs everything. A run moves the stamp only
-when all four hold. The selector chose the set (`FULL_SUITE=1` counts; an `E2E_TEST_LIST`, Playwright arguments or a
+when all four hold (a Maestro lane run counts a fifth: its text size was the default and held to the end of the flows). The selector chose the set (`FULL_SUITE=1` counts; an `E2E_TEST_LIST`, Playwright arguments or a
 flow override do not). Every selected test passed, with no failure and no skip. The recorder checks found nothing wrong.
 The tree did not change while the run went on. The stamp then names the tree at plan time. A Maestro lane run at a text size other than the default, or whose size did not hold to the end of the flows, moves no stamp and records no rerun outcome, because neither carries a size. One kind of skip does not
 count against the run: a spec or flow the suite declares as unable to run here. On web, `paidFeatureRoles.spec.ts` reads

@@ -665,3 +665,134 @@ describe('an abandoned prepare cannot write after the reset (N1)', () => {
         expect(calls.filter((call) => call.startsWith('read')).length).toBe(reads + 1);
     });
 });
+
+describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
+    function slowFirstRead(delayMs: number, options: { sendWrite?: boolean } = {}) {
+        const readDelay = options.sendWrite === true ? 0 : delayMs;
+        const fake = fakeDriver('1.0');
+        const calls: string[] = [];
+        const records = new Map<FakeLane, TextSizeLaneRecord>();
+        let reads = 0;
+        const driver: TextSizeDriver = {
+            ...fake.driver,
+            read: (target) => {
+                reads += 1;
+                calls.push(`read ${reads}`);
+
+                if (reads === 1) {
+                    return new Promise((resolve) => setTimeout(() => resolve('1.0'), readDelay));
+                }
+
+                return fake.driver.read(target);
+            },
+            write: (target, size) => {
+                calls.push(`write ${size} sent`);
+
+                if (options.sendWrite === true && size === 'largest') {
+                    return new Promise<void>((resolve) =>
+                        setTimeout(() => {
+                            calls.push('write largest landed');
+                            resolve();
+                        }, delayMs),
+                    );
+                }
+
+                return fake.driver.write(target, size).then(() => {
+                    calls.push(`write ${size} landed`);
+                });
+            },
+        };
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: (lane, record) => records.set(lane, record),
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        return { session, calls, records };
+    }
+
+    it('a read that returns after finish does not overwrite the finished record', async () => {
+        const { session, records } = slowFirstRead(120);
+
+        await session.prepare(lane1).catch(() => undefined);
+        await session.finish(lane1);
+        const finished = records.get(lane1);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+
+        expect(finished?.resetStatus).toBe('ok');
+        expect(records.get(lane1)).toBe(finished);
+    });
+
+    it('a write sent before the timeout that is still in flight at the reset fails the lane closed', async () => {
+        const { session, records } = slowFirstRead(120, { sendWrite: true });
+
+        // The read returns inside the wait; the first write is sent, then hangs past the timeout.
+        await session.prepare(lane1).catch(() => undefined);
+        await session.finish(lane1);
+
+        expect(records.get(lane1)?.resetStatus).toBe('failed');
+        expect(session.failed()).toBe(true);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+
+    it('waits for an abandoned body that settles inside the wait, so its last write comes before the reset', async () => {
+        const { session, calls } = slowFirstRead(30);
+
+        await session.prepare(lane1).catch(() => undefined);
+        await session.finish(lane1);
+
+        expect(calls).not.toContain('write largest sent');
+        expect(calls.indexOf('write default sent')).toBeGreaterThan(calls.indexOf('read 1'));
+    });
+
+    it('two lanes: one ends as requested and one is refused before its first record, so the run is not held', async () => {
+        const fake = fakeDriver('1.0');
+        let asked = 0;
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => (asked += 1) <= 4 },
+            lanes: [lane1, lane2],
+            driverOf: () => fake.driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: () => undefined,
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        await session.prepare(lane1);
+        await session.readEnd(lane1);
+        await session.prepare(lane2).catch(() => undefined);
+
+        expect(session.endsAsRequested()).toBe(false);
+    });
+
+    it('a log that throws cannot stop finish', async () => {
+        const fake = fakeDriver('1.0');
+        const session = openTextSizeSession<FakeLane>({
+            lock: { holds: () => true },
+            lanes: [lane1],
+            driverOf: () => fake.driver,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => {
+                throw new Error('stdout closed');
+            },
+            record: () => undefined,
+            clockMs: () => Promise.resolve(0),
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 20,
+        });
+
+        await session.prepare(lane1).catch(() => undefined);
+        await expect(session.finish(lane1)).resolves.toBeUndefined();
+    });
+});

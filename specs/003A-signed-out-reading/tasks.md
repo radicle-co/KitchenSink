@@ -55,7 +55,7 @@ and needs every other unit.
     - It amends ADR-0020 and ADR-0040 and does not edit them (`adrHygiene`).
     - Run `staff-architect` on Opus on it, because it records one-way doors.
     - It lands with U4, the first unit that ships what it decides.
-- [ ] T003 Check the closure plan's U3b (016) status. U4 needs its migration (`author_erased`) and U13 reads inside its snapshot. If U3b is not on main when U4 starts, U4 waits.
+- [ ] T003 Check the closure plan's U3b (016) status. U4 needs its migration (`author_erased`), and U13's in-app `publicId` in `getById` reads inside its snapshot. If U3b is not on main when U4 starts, U4 waits.
 
 ---
 
@@ -216,6 +216,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
     - After a renewal, the row-id route answers the new id. A marked recipe answers `404`.
     - An in-app detail read held across an erasure commit returns the old public id with the name.
     - It never returns the new id with the name.
+    - `publicIdState` answers `retired` for a retired id and `current` for a live one. `noticeTarget` answers `recipeId` only for a current id.
 - [ ] T046a {U13} [P] [US1] Unit tests for the Value Object and the web link builder, in `FR/__tests__/publicRecipePath.test.ts` and `WEB/tests/lib/appLinks.test.ts`.
     - Build then parse returns the same locale, id and slug. A wrong slug still parses to the id.
     - An unshipped locale and a malformed id do not parse.
@@ -227,7 +228,7 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
 - [ ] T047 {U13} [US1] Implement the lookups:
     - the routes in `contracts/publicAddressAndAppLinks.md`, in `RS/src/internalLookups/publicIdLookups.controller.ts` and `internalLookups.module.ts`
     - register `InternalLookupsModule` in `RS/src/app.module.ts`. Exclude its three routes from `AuthMiddleware` on their `api/v1/` paths, with the reason in the comment. The new controller declares no deprecated `v1/` alias, so there is no second spelling to exclude. Among the internal controllers, only `ServiceErasureController` declares one. The caller sends a secret, not a Clerk token, so without the exclusion every call answers `401`.
-    - the lookups read `recipe_public_ids`, the retired table and the erasure marker through U4's `publicRead` DAL (T040). They keep no second DAL for those tables. The direction is one way: `internalLookups` imports from `publicRead`, and `publicRead` imports nothing from `internalLookups` (T032 guards it). Each lookup runs its own short read on the pool, not the public read's snapshot transaction. `publicIdState` and `noticeTarget` are each one SQL statement over the id, retired and marker tables, so no erasure can land between two reads.
+    - the lookups read `recipe_public_ids`, the retired table and the erasure marker through U4's `publicRead` DAL (T040). They keep no second DAL for those tables. The direction is one way: `internalLookups` imports from `publicRead`, and `publicRead` imports nothing from `internalLookups` (T032 guards it). Each lookup runs its own short read on the pool, not the public read's snapshot transaction. `publicIdForRow`, `publicIdState` and `noticeTarget` are each one SQL statement over the id, retired and marker tables, so no erasure can land between two reads.
     - `publicId` on every in-app recipe response, inside the closure plan U3b snapshot in `getById`
     - the same field joined into the one statement at `search.dal.ts:445-457`
     - the caller-secret guard, `RS/src/internalLookups/callerSecret.guard.ts`, and each caller's secret (`contracts/publicAddressAndAppLinks.md`, internal lookups). The web server and identity's notice intake each get one secret. The guard compares in constant time and accepts two values during a rotation. Add each secret to `RS/src/config/env.schema.ts`, Secrets Manager in `RS/infra/lib/RecipeServiceStack.ts`, the web host's environment and identity's configuration.

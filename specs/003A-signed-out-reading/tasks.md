@@ -67,6 +67,7 @@ follow, in any order. U14 is last and needs every other unit.
     - `SHIPPED_LOCALES` is `['en-US']` and `DEFAULT_ROUTE_LOCALE` is `'en-US'`, from the `./locales/shipped-locales` subpath.
     - `@commise/i18n` re-exports both, as `SUPPORTED_LOCALES` and `DEFAULT_ROUTE_LOCALE`, with no second copy.
     - `DEFAULT_LOCALE` stays `'en'`.
+    - Every formatter reads `useLocale()`, which moves from `en` to `en-US`. One date, one decimal number, one plural and one relative time give the same output under `en` and `en-US`, pinned in vitest.
 - [ ] T006 {U12} [P] Unit tests in `WEB/tests/lib/i18n.test.ts` and `WEB/tests/middleware.test.ts`.
     - `negotiateLocale` falls back to `DEFAULT_ROUTE_LOCALE`.
     - The middleware sends a `307` to the negotiated locale for an unshipped first segment, app-wide, and keeps the path and the query string.
@@ -78,6 +79,7 @@ follow, in any order. U14 is last and needs every other unit.
     - `/recipes` is never read as a locale. No redirect target redirects again.
     - `en-XA` routes only in a pseudo build.
     - Signed out, `/en/recipes` answers one `307` to `/en-US/recipes`, which then sends the visitor to sign-in.
+    - After that sign-in redirect, the sign-in return address is `/en-US/collections/abc` for a visit to `/en/collections/abc`. It is not an `/en/` address and not Home.
 - [ ] T007 {U12} [P] Unit test: `resolveLocale` returns `en-US` for every device list, in `MOB/tests/i18n/resolveLocale.test.ts`.
 - [ ] T008 {U12} Implement `RC/src/locales/shippedLocales.ts` and its subpath export in `RC/package.json`. Declare recipe-core in `packages/apps/commise/i18n/package.json`. Re-export from `packages/apps/commise/i18n/src/locales.ts`. Change `matcher.ts`.
 - [ ] T009 {U12} Change `WEB/src/lib/i18n.ts` and `WEB/src/middleware.ts` for T006.
@@ -92,7 +94,7 @@ follow, in any order. U14 is last and needs every other unit.
     - the `/en/` examples in comments in `WEB/src/lib/requireSignedIn.ts`, `signInReturn.ts`, `staticAssetPath.ts` and `unauthorizedRedirect.ts`
     - the comment in `WEB/scripts/cutoverSmoke.ts`
 - [ ] T011 {U12} Change `MOB/src/i18n/resolveLocale.ts` for T007.
-- [ ] T012 {U12} Device run: the script-selected impacted Maestro flows, once, at the final head of the PR, with the device set to English (UK). Check one dated screen, for example a collection header. T007 covers US and French without a device.
+- [ ] T012 {U12} Device run: the script-selected impacted Maestro flows, once, at the final head of the PR, with the device set to English (UK). Check one dated screen, for example a collection header. T007 covers US and French without a device. On the device, also check one date, one decimal number, one plural and one relative time, because Hermes has its own `Intl` data.
 
 ### U0: Reading types, `pendingReadings`, `openToWeb`, and the `Viewer` union
 

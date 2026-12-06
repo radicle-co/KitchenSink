@@ -31,17 +31,16 @@ import { nativeTokens } from '@commise/ui/native';
 import { Icon } from '@commise/ui/icon';
 import { PressScale } from '@commise/ui/press-scale';
 import { RecipeCover } from '@commise/ui/recipe-cover';
-import { scaledTypeSize } from '@commise/ui/scaled-type';
 import { STATUS_GLYPH, StatusBadge } from '@commise/ui/status-badge';
 import { useTheme } from '@commise/ui/theme';
-import { createContext, useContext, type FC, type ReactNode } from 'react';
+import { createContext, useContext, useState, type FC, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import type { CardVariant } from './cardVariant.js';
 import { MetaLine } from './metaLine.js';
 import { unbreakable } from './metaRun.js';
 import { COVER_CHIP_INSET, COVER_CHIP_PADDING, COVER_CHIP_PADDING_V } from './coverChip.js';
-import { badgeLineHeightOf, metaLineHeightOf } from './oneLine.js';
+import { badgeLineHeightOf, metaLineHeightOf, ROW_THUMBNAIL_SIZE, rowTextMinWidthOf } from './oneLine.js';
 import {
     RecipeCardNutritionContext,
     RecipeCardViewContext,
@@ -289,13 +288,12 @@ const GridArrangement: FC<ArrangementSlots> = ({ link, footer }) => (
     </>
 );
 
-/** The row's text column keeps this many of its title's sizes, so a row wraps instead of squeezing the column (#558). */
-const ROW_TEXT_MIN_TITLES = 7;
-
 const RowArrangement: FC<ArrangementSlots> = ({ link, note, trailing }) => {
     const fontScale = useContext(FontScaleContext);
-    // The title's own size at the OS scale (capped at 2x), so the minimum follows what the title is drawn at.
-    const minWidth = ROW_TEXT_MIN_TITLES * scaledTypeSize('cardTitle', fontScale).fontSize;
+    // The row link's own width, once laid out: the text column's minimum may not exceed it, and Yoga lets a `minWidth` win
+    // over a `maxWidth`, so the clamp is measured here.
+    const [lineWidth, setLineWidth] = useState<number | undefined>(undefined);
+    const minWidth = rowTextMinWidthOf(fontScale, lineWidth);
 
     return (
         <View style={styles.row}>
@@ -303,7 +301,7 @@ const RowArrangement: FC<ArrangementSlots> = ({ link, note, trailing }) => {
             this box a card with its own trailing control gave the link no width, and the title and meta drew in none. */}
             <View style={styles.rowLinkBox}>
                 {link(
-                    <View style={styles.rowLink}>
+                    <View style={styles.rowLink} onLayout={(event) => setLineWidth(event.nativeEvent.layout.width)}>
                         <CardCover thumbnail />
                         <View style={[styles.rowText, { minWidth }]}>
                             <CardTitle />
@@ -339,11 +337,7 @@ const CompactArrangement: FC<ArrangementSlots> = ({ link, footer, showEdited, fu
 const NoteLine: FC<{ readonly children: ReactNode }> = ({ children }) => {
     const { colors } = useTheme();
 
-    return (
-        <Text numberOfLines={1} style={[styles.caption, { color: colors.inkMuted }]}>
-            {children}
-        </Text>
-    );
+    return <Text style={[styles.caption, { color: colors.inkMuted }]}>{children}</Text>;
 };
 
 /**
@@ -445,8 +439,8 @@ const styles = StyleSheet.create({
     cover: { position: 'relative', width: '100%' },
     thumbnail: {
         position: 'relative',
-        width: 80,
-        height: 80,
+        width: ROW_THUMBNAIL_SIZE,
+        height: ROW_THUMBNAIL_SIZE,
         borderRadius: nativeTokens.radius.md,
         overflow: 'hidden',
     },

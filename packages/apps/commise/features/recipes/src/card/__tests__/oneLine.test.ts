@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { badgeHeightOf } from '@commise/ui/badge-box';
 
-import { badgeLineHeightOf, metaLineHeightOf } from '../oneLine.js';
+import { nativeTokens } from '@commise/ui/native';
+
+import { badgeLineHeightOf, metaLineHeightOf, ROW_THUMBNAIL_SIZE, rowTextMinWidthOf } from '../oneLine.js';
 
 /**
  * The height of a native card's one-line rows (`docs/design/uiOverhaul/buildSpec.md` §4.1 "one line", A-028 / W-06):
@@ -48,5 +50,31 @@ describe('badgeLineHeightOf', () => {
         for (const scale of [1, 1.15, 1.5, 2]) {
             expect(badgeLineHeightOf(scale)).toBeGreaterThanOrEqual(metaLineHeightOf(scale));
         }
+    });
+});
+
+/**
+ * The native row's text column keeps 7 times its title's drawn size (#558), never more than the line it sits in: a minimum
+ * wider than its line would run the column past the card, and Yoga lets a `minWidth` win over a `maxWidth`.
+ */
+describe('rowTextMinWidthOf', () => {
+    const title = nativeTokens.type.cardTitle.fontSize;
+
+    it.each([
+        [1, 1],
+        [1.5, 1.5],
+        [2, 2],
+        [3, 2],
+    ])('is 7 x the card title size at font scale %s (grown %sx, capped at 2x)', (fontScale, grown) => {
+        expect(rowTextMinWidthOf(fontScale)).toBe(7 * title * grown);
+    });
+
+    it('is clamped to the measured width of the line: a 320 pt phone at 2x with a trailing control leaves about 212 pt', () => {
+        expect(rowTextMinWidthOf(2, 212)).toBe(212);
+        expect(rowTextMinWidthOf(2, 400)).toBe(7 * title * 2);
+    });
+
+    it('keeps the thumbnail at 80', () => {
+        expect(ROW_THUMBNAIL_SIZE).toBe(80);
     });
 });

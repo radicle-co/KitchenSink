@@ -8,13 +8,14 @@ import { applyTextScale } from './utils/textScale';
 
 /**
  * #558 (A11Y1 PR-B): at 200 percent text (the root font at 32 px) a recipe row shows its whole status badge, its title in
- * at most two lines, no sideways scroll, and a New recipe button that never covers it.
+ * a title column that keeps its width, no row wider than its list, and a New recipe button that never covers it.
  *
- * Geometry is asserted in a real browser; jsdom has no layout. "200 percent" is the root font size, which the theme's rem
+ * Geometry is asserted in a real browser; jsdom has no layout. The `page.evaluate` and `locator.evaluate` reads of boxes are the one
+ * measured exception to the role-and-label selector rule: a badge and a one-line box have no role. "200 percent" is the root font size, which the theme's rem
  * lengths follow, as browser text zoom does (`utils/textScale.ts`). The recipe API and the settings are mocked at the
  * network edge. Selectors are role and label only (repo policy).
  *
- * What the web list cannot show: a Hidden row (the mocked wire carries no hold), so Hidden is proven by the component tests.
+ * The Hidden row is a published public recipe with a hold reason on the mocked wire. No card draws "In review": that word is a detail-page label.
  * Which rows STACK (the text column under the thumbnail) is arithmetic in rem, so each test reads whether the row is
  * stacked before it asserts anything about the stack.
  */
@@ -25,18 +26,30 @@ const ID = (n: number): string => `ec000000-0000-4000-8000-00000000${String(n).p
 
 const LONG_TITLE = 'Slow roasted lamb shoulder with preserved lemon, green olives and a long spoon of harissa yoghurt';
 
-/** The Draft and Private rows the spec measures, and the word each shows. */
+/** The rows the spec measures, and the status word each shows (a public row shows none). */
 const STATES = [
     { id: ID(5801), title: 'Draft Pad Thai', status: 'draft', visibility: 'private', word: 'Draft' },
     { id: ID(5802), title: LONG_TITLE, status: 'published', visibility: 'private', word: 'Private' },
+    {
+        id: ID(5803),
+        title: 'Held Brisket',
+        status: 'published',
+        visibility: 'public',
+        word: 'Hidden',
+        hiddenReason: 'heldSource',
+    },
+    { id: ID(5804), title: 'Public Soup', status: 'published', visibility: 'public', word: undefined },
 ] as const;
 
 /** The geometry of one row's parts, read in the page. */
 interface RowFacts {
-    readonly wordRects: number;
-    readonly badgeInsideLine: boolean;
-    readonly boxes: string;
-    readonly badgeFontPx: number;
+    /** Absent on a public row, which draws no status badge. */
+    readonly badge?: {
+        readonly wordRects: number;
+        readonly insideLine: boolean;
+        readonly fontPx: number;
+        readonly boxes: string;
+    };
     readonly captionFontPx: number;
     readonly cardOverflowX: number;
     readonly thumbnail: {
@@ -46,12 +59,13 @@ interface RowFacts {
         readonly bottom: number;
     };
     readonly text: { readonly top: number };
-    readonly titleLines: number;
+    readonly titleWidthEm: number;
     readonly timestamp: 'absent' | 'whole' | 'cut';
+    readonly timestampBoxes: string;
 }
 
 /** Read the facts of the row named `title`, which shows `word` as its status. */
-async function readRow(page: Page, title: string, word: string): Promise<RowFacts> {
+async function readRow(page: Page, title: string, word: string | undefined): Promise<RowFacts> {
     return page.evaluate(
         ({ title: wanted, word: status }) => {
             const article = [...document.querySelectorAll('article')].find(
@@ -67,28 +81,26 @@ async function readRow(page: Page, title: string, word: string): Promise<RowFact
             const thumbnail = column.previousElementSibling as HTMLElement;
             const wordEl = [...article.querySelectorAll('span')].find(
                 (s) => s.children.length === 0 && s.textContent === status,
-            ) as HTMLElement;
-            const badge = wordEl.parentElement as HTMLElement;
-            let line = badge.parentElement as HTMLElement;
+            );
+            const stamp = [...article.querySelectorAll('span')].find((s) =>
+                /^(Created|Edited) /u.test(s.textContent ?? ''),
+            );
+            // The one-line row is the nearest clipping ancestor of the badge. A public row has no badge and no clipping box:
+            // its timestamp sits in a plain line.
+            let line = ((wordEl ?? stamp) as HTMLElement).parentElement as HTMLElement;
 
-            while (getComputedStyle(line).overflowY !== 'hidden') {
+            while (wordEl !== undefined && getComputedStyle(line).overflowY !== 'hidden') {
                 line = line.parentElement as HTMLElement;
             }
 
-            const range = document.createRange();
-            range.selectNodeContents(wordEl);
-            const box = badge.getBoundingClientRect();
             const lineBox = line.getBoundingClientRect();
             const probe = document.createElement('span');
             probe.className = 'text-caption';
             document.body.append(probe);
             const captionFontPx = parseFloat(getComputedStyle(probe).fontSize);
             probe.remove();
-            const lineHeight = parseFloat(getComputedStyle(heading).lineHeight);
-            const stamp = [...article.querySelectorAll('span')].find((s) =>
-                /^(Created|Edited) /u.test(s.textContent ?? ''),
-            );
             let timestamp: RowFacts['timestamp'] = 'absent';
+            let timestampBoxes = '';
 
             if (stamp !== undefined) {
                 const rect = stamp.getBoundingClientRect();
@@ -100,48 +112,75 @@ async function readRow(page: Page, title: string, word: string): Promise<RowFact
                     rect.bottom <= lineBox.bottom + 0.5;
 
                 timestamp = dropped ? 'absent' : whole ? 'whole' : 'cut';
+                timestampBoxes = JSON.stringify({
+                    sw: stamp.scrollWidth,
+                    cw: stamp.clientWidth,
+                    rect: [rect.left, rect.right, rect.top, rect.bottom],
+                    card: [article.getBoundingClientRect().left, article.getBoundingClientRect().right],
+                    line: [lineBox.top, lineBox.bottom],
+                });
             }
 
             const t = thumbnail.getBoundingClientRect();
+            let badge: RowFacts['badge'];
+
+            if (wordEl !== undefined) {
+                const range = document.createRange();
+                range.selectNodeContents(wordEl);
+                const box = (wordEl.parentElement as HTMLElement).getBoundingClientRect();
+
+                badge = {
+                    wordRects: range.getClientRects().length,
+                    insideLine:
+                        box.left >= lineBox.left - 0.5 &&
+                        box.right <= lineBox.right + 0.5 &&
+                        box.top >= lineBox.top - 0.5 &&
+                        box.bottom <= lineBox.bottom + 0.5,
+                    fontPx: parseFloat(getComputedStyle(wordEl).fontSize),
+                    boxes: JSON.stringify({
+                        badge: [box.left, box.right, box.top, box.bottom],
+                        line: [lineBox.left, lineBox.right, lineBox.top, lineBox.bottom],
+                    }),
+                };
+            }
 
             return {
-                boxes: JSON.stringify({
-                    badge: [box.left, box.right, box.top, box.bottom],
-                    line: [lineBox.left, lineBox.right, lineBox.top, lineBox.bottom],
-                }),
-                wordRects: range.getClientRects().length,
-                badgeInsideLine:
-                    box.left >= lineBox.left - 0.5 &&
-                    box.right <= lineBox.right + 0.5 &&
-                    box.top >= lineBox.top - 0.5 &&
-                    box.bottom <= lineBox.bottom + 0.5,
-                badgeFontPx: parseFloat(getComputedStyle(wordEl).fontSize),
+                ...(badge === undefined ? {} : { badge }),
                 captionFontPx,
                 cardOverflowX: article.scrollWidth - article.clientWidth,
                 thumbnail: { width: t.width, height: t.height, top: t.top, bottom: t.bottom },
                 text: { top: column.getBoundingClientRect().top },
-                titleLines: Math.round(heading.getBoundingClientRect().height / lineHeight),
+                titleWidthEm: heading.getBoundingClientRect().width / parseFloat(getComputedStyle(heading).fontSize),
                 timestamp,
+                timestampBoxes,
             };
         },
         { title, word },
     );
 }
 
+interface Box {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
 /** Whether two boxes meet. */
-async function meet(a: Locator, b: Locator): Promise<boolean> {
-    const [one, two] = await Promise.all([a.boundingBox(), b.boundingBox()]);
-
-    if (one === null || two === null) {
-        return false;
-    }
-
+function boxesMeet(one: Box, two: Box): boolean {
     return (
         one.x < two.x + two.width &&
         two.x < one.x + one.width &&
         one.y < two.y + two.height &&
         two.y < one.y + one.height
     );
+}
+
+/** Whether two locators' boxes meet. */
+async function meet(a: Locator, b: Locator): Promise<boolean> {
+    const [one, two] = await Promise.all([a.boundingBox(), b.boundingBox()]);
+
+    return one !== null && two !== null && boxesMeet(one, two);
 }
 
 /** Show the list as rows: the narrow widths open on it, the wide ones on the grid, so press List view there. */
@@ -157,10 +196,7 @@ async function showRows(page: Page): Promise<void> {
     await expect(article).toHaveAttribute('data-card-variant', 'row');
 }
 
-async function arrange(page: Page, width: number, extra: number): Promise<string> {
-    await page.setViewportSize({ width, height: 800 });
-    await signInWithTicket(page);
-    const viewerId = await readViewerAppId(page);
+async function arrange(page: Page, viewerId: string, extra: number): Promise<void> {
     const filler = Array.from({ length: extra }, (_, index) =>
         makeRecipeDetail({
             id: ID(5900 + index),
@@ -182,6 +218,7 @@ async function arrange(page: Page, width: number, extra: number): Promise<string
                     title: state.title,
                     status: state.status,
                     visibility: state.visibility,
+                    ...('hiddenReason' in state ? { hiddenReason: state.hiddenReason } : {}),
                 }),
             ),
             ...filler,
@@ -198,16 +235,22 @@ async function arrange(page: Page, width: number, extra: number): Promise<string
 
     // Registered last, so it answers before the recipe mock's own catch-all.
     await mockSettingsApi(page, { recipeViewMode: 'list' });
+}
 
-    return viewerId;
+/** Size the window and sign in once; a test that arranges again reuses the session (the Clerk dev instance rate-limits sign-ins). */
+async function signedIn(page: Page, width: number): Promise<string> {
+    await page.setViewportSize({ width, height: 800 });
+    await signInWithTicket(page);
+
+    return readViewerAppId(page);
 }
 
 test.describe('the recipe row at 200 percent text (#558)', () => {
     for (const width of WIDTHS) {
-        test(`shows each status badge whole, the title in two lines at most and no sideways scroll at ${String(width)} px`, async ({
+        test(`shows each status badge and timestamp whole and the title column wide enough at ${String(width)} px`, async ({
             page,
         }) => {
-            await arrange(page, width, 0);
+            await arrange(page, await signedIn(page, width), 0);
             await page.goto(route('/recipes'));
             await showRows(page);
             await applyTextScale(page, 2);
@@ -215,14 +258,25 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
             for (const state of STATES) {
                 const row = await readRow(page, state.title, state.word);
 
-                expect(row.wordRects, `${state.word}: its word breaks inside the badge`).toBe(1);
-                expect(row.badgeInsideLine, `${state.word}: the badge leaves its line ${row.boxes}`).toBe(true);
-                expect(row.badgeFontPx, `${state.word}: the badge shrank its text`).toBe(row.captionFontPx);
-                expect(row.cardOverflowX, `${state.word}: the card scrolls sideways`).toBeLessThanOrEqual(0);
+                const label = state.word ?? 'Public';
+
+                if (state.word !== undefined) {
+                    expect(row.badge?.wordRects, `${label}: its word breaks inside the badge`).toBe(1);
+                    expect(row.badge?.insideLine, `${label}: the badge leaves its line ${row.badge?.boxes}`).toBe(true);
+                    expect(row.badge?.fontPx, `${label}: the badge shrank its text`).toBe(row.captionFontPx);
+                }
+
+                expect(row.cardOverflowX, `${label}: the card scrolls sideways`).toBeLessThanOrEqual(0);
                 expect(row.thumbnail.width).toBe(80);
                 expect(row.thumbnail.height).toBe(80);
-                expect(row.titleLines, `${state.word}: the title runs past two lines`).toBeLessThanOrEqual(2);
-                expect(row.timestamp, `${state.word}: the timestamp is cut`).not.toBe('cut');
+                // The failure on main was a title squeezed into a sliver: it keeps room for a few of its own letters.
+                expect(row.titleWidthEm, `${label}: the title column is squeezed`).toBeGreaterThanOrEqual(5);
+                expect(row.timestamp, `${label}: the timestamp is cut ${row.timestampBoxes}`).not.toBe('cut');
+
+                if (width === 1280 && state.title.length < 20) {
+                    // A wide row with a short title sits side by side: the column does not drop under the thumbnail.
+                    expect(row.text.top, `${label}: a wide row stacked`).toBeLessThan(row.thumbnail.bottom - 1);
+                }
             }
 
             // The row region only (po ruling, #588 owns the page-level check): no row, and nothing inside one, is wider than
@@ -233,8 +287,23 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
                     const limit =
                         Math.min(list.getBoundingClientRect().right, document.documentElement.clientWidth) + 0.5;
 
+                    // Something a clipping ancestor inside the row hides (a timestamp dropped to the badge line's hidden second
+                    // line) is not drawn past the edge.
+                    const clipped = (el: Element): boolean => {
+                        for (let up = el.parentElement; up !== null && up !== card; up = up.parentElement) {
+                            if (
+                                getComputedStyle(up).overflowX === 'hidden' &&
+                                up.getBoundingClientRect().right <= limit
+                            ) {
+                                return true;
+                            }
+                        }
+
+                        return false;
+                    };
+
                     return [card, ...card.querySelectorAll('*')]
-                        .filter((el) => el.getBoundingClientRect().right > limit)
+                        .filter((el) => el.getBoundingClientRect().right > limit && !clipped(el))
                         .slice(0, 2)
                         .map(
                             (el) =>
@@ -249,8 +318,10 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
         test(`keeps the New recipe button off the last row's badge and a focused row at ${String(width)} px`, async ({
             page,
         }) => {
+            const viewerId = await signedIn(page, width);
+
             for (const extra of [0, 14]) {
-                await arrange(page, width, extra);
+                await arrange(page, viewerId, extra);
                 await page.goto(route('/recipes'));
                 await showRows(page);
                 await applyTextScale(page, 2);
@@ -258,11 +329,21 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
                 const button = page.getByRole('button', { name: 'New recipe' });
                 const lastTitle = extra === 0 ? STATES[1].title : `Filler recipe ${String(extra)}`;
                 const last = page.getByRole('article', { name: lastTitle });
-                const badges = last.getByText('Private', { exact: true });
 
                 await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-                await expect(badges.first()).toBeVisible();
-                expect(await meet(badges.first(), button), `extra ${String(extra)}: the button covers a badge`).toBe(
+                await expect(last).toBeVisible();
+
+                // The badge is not a role: its box is read in the page (the spec's one measured exception to role selectors).
+                const badge = await last.evaluate((card) => {
+                    const word = [...card.querySelectorAll('span')].find((el) => el.textContent === 'Private');
+                    const box = ((word as HTMLElement).parentElement as HTMLElement).getBoundingClientRect();
+
+                    return { x: box.x, y: box.y, width: box.width, height: box.height };
+                });
+                const buttonBox = await button.boundingBox();
+
+                expect(buttonBox).not.toBeNull();
+                expect(boxesMeet(badge, buttonBox as Box), `extra ${String(extra)}: the button covers a badge`).toBe(
                     false,
                 );
 
@@ -277,7 +358,7 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
     test('stacks the collection member row under its thumbnail, and keeps the control at the top end, at 320 px', async ({
         page,
     }) => {
-        await arrange(page, 320, 0);
+        await arrange(page, await signedIn(page, 320), 0);
         await page.goto(route('/collections/col_wide'));
         await showRows(page);
         await applyTextScale(page, 2);
@@ -290,7 +371,19 @@ test.describe('the recipe row at 200 percent text (#558)', () => {
         // First assert that the row IS stacked: the text column starts below the thumbnail.
         expect(row.text.top, 'the row did not stack').toBeGreaterThanOrEqual(row.thumbnail.bottom - 0.5);
         expect(Math.abs((moreBox?.y ?? 0) - row.thumbnail.top), 'the control left the top end').toBeLessThan(16);
-        expect(row.wordRects).toBe(1);
-        expect(row.badgeInsideLine).toBe(true);
+        expect(row.badge?.wordRects).toBe(1);
+        expect(row.badge?.insideLine).toBe(true);
+
+        // The note ("Added by you") wraps and is never cut with an ellipsis (designer ruling 2026-12-05).
+        const note = await page
+            .getByRole('article', { name: STATES[0].title })
+            .getByText('Added by you')
+            .evaluate((el) => ({
+                cut: el.scrollWidth > el.clientWidth,
+                ellipsis: getComputedStyle(el).textOverflow === 'ellipsis',
+                whole: el.getBoundingClientRect().right <= document.documentElement.clientWidth + 0.5,
+            }));
+
+        expect(note).toEqual({ cut: false, ellipsis: false, whole: true });
     });
 });

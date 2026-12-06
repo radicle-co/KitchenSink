@@ -608,6 +608,22 @@ describe('RecipeCard (native, row) — the row at the largest text size (#558)',
         },
     );
 
+    it('wraps a row note and never cuts it to one line, so "Added by you" is read whole at any size', () => {
+        fontScale.current = 2;
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                recipe={model({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC })}
+                note={<span>Added by you</span>}
+            />,
+        );
+        const note = screen.getByText('Added by you').parentElement as HTMLElement;
+
+        expect(getComputedStyle(note).textOverflow).not.toBe('ellipsis');
+        expect(getComputedStyle(note).whiteSpace).not.toBe('nowrap');
+    });
+
     it('lets the row link wrap, so the column drops below the thumbnail only when its minimum does not fit', () => {
         const { link } = rowOf();
 

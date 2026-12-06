@@ -406,7 +406,6 @@ describe('RecipeCard (web, row) — the row at large text (#558)', () => {
         const text = screen.getByRole('heading', { name: 'Weeknight Pasta' }).parentElement as HTMLElement;
 
         expect(text.className).toContain('min-w-[min(7em,100%)]');
-        expect(text.className).not.toContain('min-w-0');
         expect(text.className).toContain('flex-1');
     });
 
@@ -430,18 +429,33 @@ describe('RecipeCard (web, row) — the row at large text (#558)', () => {
         expect(trailing.className).toContain('items-start');
     });
 
-    it.each([
-        ['Private', { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE }],
-        ['Draft', { status: RecipeStatus.DRAFT, visibility: RecipeVisibility.PUBLIC }],
-        ['Hidden', { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, hiddenReason: 'heldSource' }],
-    ])('never shrinks the %s badge, so its word is not broken inside it', (word, over) => {
-        rowOf(over);
-        const badgeBox = screen.getByText(word).closest('.shrink-0') as HTMLElement;
-        const line = badgeBox.parentElement as HTMLElement;
+    it('wraps a row note and never cuts it with an ellipsis, so "Added by you" is read whole at any size', () => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                recipe={model({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC })}
+                note={<span>Added by you</span>}
+            />,
+        );
+        const note = screen.getByText('Added by you').closest('p') as HTMLElement;
 
-        expect(badgeBox.className).toContain('shrink-0');
-        expect(line.className).toContain('h-[max(1.5rem,calc(1lh+0.25rem+2px))]');
-        expect(line.firstElementChild).toBe(badgeBox);
+        expect(note.className).not.toContain('truncate');
+        expect(note.className).not.toMatch(/line-clamp|whitespace-nowrap|text-ellipsis/u);
+    });
+
+    it('lets a public row’s lone timestamp wrap whole: with no badge to protect, its line is not a clipping one-line box', () => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                recipe={model({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC })}
+            />,
+        );
+        const line = screen.getByText(/^Created |^Edited /u).parentElement as HTMLElement;
+
+        expect(line.className).not.toContain('overflow-hidden');
+        expect(line.className).not.toMatch(/\bh-\[/u);
     });
 
     it('lets the timestamp drop whole: it is last on the one-line row and is never cut with an ellipsis', () => {
@@ -451,6 +465,8 @@ describe('RecipeCard (web, row) — the row at large text (#558)', () => {
 
         expect(line.lastElementChild).toBe(stamp);
         expect(stamp.className).not.toContain('truncate');
+        // Beside a badge it must not wrap inside itself: it moves to the hidden second line whole, never shows half.
+        expect(stamp.className).toContain('whitespace-nowrap');
     });
 });
 

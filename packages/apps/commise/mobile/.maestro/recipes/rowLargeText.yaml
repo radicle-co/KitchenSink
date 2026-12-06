@@ -1,0 +1,28 @@
+appId: ${APP_ID}
+---
+# The recipe list row at the LARGEST text size (#558, A11Y-B): the row keeps its status word whole beside or under its
+# thumbnail. Run it with the device at its largest text size by the door's text-size option (#578); at the default size it
+# proves the same list still draws its seeded private row with its status in the row's name.
+#
+# What Maestro can and cannot say: a visible-text assertion also passes an ellipsised word, so "whole" rests on the native
+# component test (the badge Text has no `numberOfLines`) and the screenshot this flow takes. The row's NAME carries the
+# status ("<title>, Private", #555), so the full-name assertion proves the row is on screen with its status.
+#
+# POPULATED-ONLY, like `recipes/listDetail.yaml`: the clean seed's free owner holds the seeded lamb, a private recipe.
+# NOT RUN at the largest size yet: that evidence waits for #578's text-size option.
+- runFlow: ../auth/signin.yaml
+
+- assertVisible: 'My recipes'
+- extendedWaitUntil:
+      visible:
+          text: '^4 recipes$'
+      timeout: 40000
+- assertNotVisible: 'Loading recipes'
+
+# The seeded private lamb: its row is on screen, named with its status, and the floating button is still reachable.
+- scrollUntilVisible:
+      element: '${E2E_RECIPE_LAMB_NAME}'
+      timeout: 20000
+- assertVisible: '${E2E_RECIPE_LAMB_NAME}'
+- assertVisible: 'New recipe'
+- takeScreenshot: recipes-row-large-text

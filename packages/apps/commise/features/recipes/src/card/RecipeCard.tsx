@@ -36,7 +36,7 @@ import { STATUS_GLYPH, StatusBadge } from '@commise/ui/status-badge';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { createContext, useContext, type CSSProperties, type FC, type ReactNode } from 'react';
 
-import { GRID_CELL_CLASS } from './cardGridClass.js';
+import { GRID_CELL_CLASS, ROW_TEXT_COLUMN_CLASS, ROW_THUMBNAIL_CLASS, ROW_WRAP_CLASS } from './cardGridClass.js';
 import type { CardVariant } from './cardVariant.js';
 import { COVER_CHIP_INSET, COVER_CHIP_PADDING } from './coverChip.js';
 import { MetaLine } from './metaLine.js';
@@ -65,7 +65,9 @@ const TEXT_LINE = 'text-meta text-ink-muted';
 /**
  * A one-line row that holds a badge: exactly the badge's own height (its 24 px floor, or its caption line plus its
  * `py-0.5` and two 1 px edges, which grow with the root text size), so the box hides a wrapped item and not the badge's
- * last pixels. It is a caption row, so its `lh` is the badge's line.
+ * last pixels. It is a caption row, so its `lh` is the badge's line. The `2px` is the neutral tone's two edges (PRO and
+ * attention have none, so theirs is 2 px of harmless slack). `lh` needs Safari 16.4 and Firefox 120. The badge's own
+ * height belongs in `@commise/ui/status-badge`, as native's is in `badge-box` (follow-up).
  */
 const BADGE_LINE = `${ONE_LINE} h-[max(1.5rem,calc(1lh+0.25rem+2px))] text-caption`;
 
@@ -92,7 +94,7 @@ const CardCover: FC<{ readonly aspect?: '4:3' | '1:1'; readonly chips?: 'all' | 
 
     return (
         <div
-            className={`relative overflow-hidden ${aspect === '4:3' ? 'rounded-t-md' : 'size-[80px] shrink-0 rounded-md'}`}
+            className={`relative overflow-hidden ${aspect === '4:3' ? 'rounded-t-md' : `${ROW_THUMBNAIL_CLASS} rounded-md`}`}
         >
             <RecipeCover
                 recipeId={recipe.id}
@@ -261,16 +263,24 @@ const CardFooter: FC = () => {
 const RowStatus: FC = () => {
     const { badges } = useCardView();
 
+    if (badges.status.status === 'public') {
+        // No badge to protect, so no clipping one-line box: a timestamp wider than the column (320 px at 200 percent) wraps
+        // whole instead of being cut, and the row grows by a line rather than hiding half of it.
+        return (
+            <div className="flex">
+                <span className="ms-auto text-caption text-ink-muted">{badges.timestamp}</span>
+            </div>
+        );
+    }
+
     return (
         <div className={BADGE_LINE}>
-            {badges.status.status === 'public' ? null : (
-                // Never shrinks, so its word is not broken inside it and the one-line box hides nothing of it.
-                <span className="flex shrink-0">
-                    <StatusBadge status={badges.status.status}>{badges.status.text}</StatusBadge>
-                </span>
-            )}
-            {/* Last, so it is the first to drop, whole, when the line runs out of room: it wraps and the box hides it. */}
-            <span className="ms-auto ps-2 text-caption text-ink-muted">{badges.timestamp}</span>
+            {/* Never shrinks, so its word is not broken inside it and the one-line box hides nothing of it. */}
+            <span className="flex shrink-0">
+                <StatusBadge status={badges.status.status}>{badges.status.text}</StatusBadge>
+            </span>
+            {/* Last, so it is the first to drop, whole, when the line runs out of room: it does not wrap inside itself, it moves to the second line, which the box hides. */}
+            <span className="ms-auto whitespace-nowrap ps-2 text-caption text-ink-muted">{badges.timestamp}</span>
         </div>
     );
 };
@@ -328,13 +338,13 @@ const RowArrangement: FC<ArrangementSlots> = ({ note, trailing }) => (
     <div className="flex min-h-24 gap-3 p-3">
         {/* The wrap lives on this box alone, so a trailing control stays at the top end beside the thumbnail. The text
             column keeps 7em (never more than the row), and drops below the thumbnail only when that does not fit. */}
-        <div className="flex min-w-0 flex-1 flex-wrap content-start gap-3">
+        <div className={ROW_WRAP_CLASS}>
             <CardCover aspect="1:1" chips="pro" />
-            <div className="flex min-w-[min(7em,100%)] flex-1 basis-0 flex-col gap-1">
+            <div className={`${ROW_TEXT_COLUMN_CLASS} gap-1`}>
                 <CardTitle />
                 <CardMeta />
                 <RowStatus />
-                {note === undefined ? null : <p className="truncate text-caption text-ink-muted">{note}</p>}
+                {note === undefined ? null : <p className="text-caption text-ink-muted">{note}</p>}
             </div>
         </div>
         {trailing === undefined ? null : (

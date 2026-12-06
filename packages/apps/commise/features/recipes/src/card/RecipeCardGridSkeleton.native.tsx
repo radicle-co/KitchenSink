@@ -8,13 +8,13 @@
  * @pattern Null Object — the loading phase's stand-in for the cards
  */
 import { nativeTokens } from '@commise/ui/native';
-import { scaledTypeSize } from '@commise/ui/scaled-type';
 import { useTheme } from '@commise/ui/theme';
 import type { FC } from 'react';
 import { StyleSheet, useWindowDimensions, View, type DimensionValue } from 'react-native';
 
 import type { CardVariant } from './cardVariant.js';
 import { RECIPE_CARD_SKELETON_COUNT } from './model.js';
+import { ROW_THUMBNAIL_SIZE, rowTextMinWidthOf } from './oneLine.js';
 
 /** Which grid the skeleton sits in: the library's (grid or list by variant) or Home's. */
 export type SkeletonLayout = 'library' | 'home';
@@ -57,7 +57,7 @@ const Cover: FC<{ readonly thumbnail?: boolean }> = ({ thumbnail = false }) => {
 /** The card row's shape: the text column keeps the card row's minimum (7 x the scaled card title), so loading does not jump. */
 const RowShape: FC = () => {
     const { fontScale } = useWindowDimensions();
-    const minWidth = 7 * scaledTypeSize('cardTitle', fontScale).fontSize;
+    const minWidth = rowTextMinWidthOf(fontScale);
 
     return (
         <View style={styles.row}>
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: nativeTokens.spacing[3] },
     card: { borderRadius: nativeTokens.radius.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
     cover: { width: '100%', aspectRatio: 4 / 3 },
-    thumbnail: { width: 80, height: 80, borderRadius: nativeTokens.radius.md },
+    thumbnail: { width: ROW_THUMBNAIL_SIZE, height: ROW_THUMBNAIL_SIZE, borderRadius: nativeTokens.radius.md },
     body: { padding: nativeTokens.spacing[4], gap: nativeTokens.spacing[2] },
     compactBody: { padding: nativeTokens.spacing[3] },
     row: {

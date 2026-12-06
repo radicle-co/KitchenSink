@@ -233,6 +233,7 @@ FLOW_PLAN="spine:auth/loginFlow
 home:home
 recipes:recipes/rating
 recipes:recipes/listDetail
+recipes:recipes/rowLargeText
 recipes:recipes/headerScrollsAway
 recipes:recipes/pinnedIngredients
 recipes:recipes/viewSetting

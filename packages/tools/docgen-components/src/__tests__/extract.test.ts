@@ -21,6 +21,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { ComponentKindTagError } from '../classify.js';
 import { REPO_ROOT } from '../config.js';
 import { exportsAComponentName, extractImplementations, loadCompilerOptions } from '../extract.js';
 import type { ComponentImplementation } from '../model.js';
@@ -249,10 +250,12 @@ describe('extractImplementations', () => {
     });
 
     it('refuses two kind tags in one block, naming the file', () => {
+        expect(() => extractFixtures(['TwoKindTags.tsx'])).toThrow(ComponentKindTagError);
         expect(() => extractFixtures(['TwoKindTags.tsx'])).toThrow(/TwoKindTags\.tsx.*one tag/su);
     });
 
     it('refuses prose after the kind value, naming the file', () => {
+        expect(() => extractFixtures(['KindWithProse.tsx'])).toThrow(ComponentKindTagError);
         expect(() => extractFixtures(['KindWithProse.tsx'])).toThrow(/KindWithProse\.tsx.*nothing after/su);
     });
 

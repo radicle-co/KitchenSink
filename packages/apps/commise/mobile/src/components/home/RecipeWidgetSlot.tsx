@@ -21,7 +21,7 @@
  * and keeps it on a failure — offers the first run's three ways in when the host wires them, and a failed READ shows
  * Try again, which refetches.
  * @pattern Proxy — React.lazy code-splits the widget module
- * @pattern Suspense selector — the boundary owns the loading and failure outcomes
+ * @pattern Layout slot — the persistent frame around a Suspense read boundary
  */
 import {
     RecipeWidgetLoadError,

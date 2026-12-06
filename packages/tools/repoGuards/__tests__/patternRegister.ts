@@ -165,7 +165,7 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
     if (index.schemaVersion !== CATALOGUE_SCHEMA_VERSION) {
         throw new CatalogueUnreadableError(
             `${CATALOGUE_INDEX} is schema ${String(index.schemaVersion)}, and this gate reads schema ` +
-                `${String(CATALOGUE_SCHEMA_VERSION)}. Regenerate it with \`npm run docs:generate\`.`,
+                `${String(CATALOGUE_SCHEMA_VERSION)}. Regenerate it with \`npm run docs:generate --workspace=packages/tools/docgen-components\`.`,
         );
     }
 
@@ -301,6 +301,34 @@ export function declaresOrchestration(components: readonly RegisteredComponent[]
     return components
         .filter((component) => component.leafKinds.includes('orchestration'))
         .map((component) => component.id);
+}
+
+/**
+ * The pinned ids that no longer declare orchestration on EVERY leaf that declares a kind, or that left the
+ * catalogue. A leaf that declares none is the census's to count.
+ *
+ * Per leaf, because a component with an orchestration leaf and a render twin would pass a "some leaf" test while
+ * the twin had silently shed the claim.
+ *
+ * Pure.
+ *
+ * @param components - The catalogued components.
+ * @param pinned - The recorded component ids.
+ * @returns The pinned ids that fail, in pin order.
+ */
+export function pinnedLeavingOrchestration(
+    components: readonly RegisteredComponent[],
+    pinned: readonly string[],
+): readonly string[] {
+    const byId = new Map(components.map((component) => [component.id, component]));
+
+    return pinned.filter((id) => {
+        const leafKinds = byId.get(id)?.leafKinds;
+
+        const declared = (leafKinds ?? []).filter((kind) => kind !== null);
+
+        return declared.length === 0 || !declared.every((kind) => kind === 'orchestration');
+    });
 }
 
 /**

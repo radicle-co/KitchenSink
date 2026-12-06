@@ -33,7 +33,7 @@
  * VIEWPORT query (`nav:`), the same pairing the view uses for Screen on. The cook's marks, the serving scale and
  * Screen on are bound by the view itself; this container reads the marks only to offer Clear checks.
  *
- * @pattern Suspense selector — the loading, error and settled outcomes of the recipe read
+ * @pattern Humble Object — the thin shell over `useRecipeDetailController`, which makes every decision the page takes
  */
 import { useAuth } from '@clerk/nextjs';
 import {

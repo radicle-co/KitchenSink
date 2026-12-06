@@ -95,6 +95,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
     declaresOrchestration,
+    pinnedLeavingOrchestration,
     isCatalogueUnreadableError,
     isLayerRestatement,
     layerNamedOnlyInAPatternTag,
@@ -359,7 +360,7 @@ const LAYER_UNSTATED_CENSUS = 177;
  * orchestration component is already caught by the pattern gate — so the only thing this file has to be
  * kept in step with is a DELIBERATE removal, which is a decision and should cost a line in a diff. A
  * genuine deletion or reclassification means deleting the id in the same commit and recording a
- * `TEST-CHANGE (KINDS)` note beside this list that names the id and says why, as the three notes below do.
+ * `TEST-CHANGE (KINDS)` note beside this list that names the id and says why, as the note above does.
  */
 const DECLARED_ORCHESTRATION: readonly string[] = [
     'designSystem/backIntercept/BackInterceptProvider',
@@ -473,6 +474,18 @@ describe('the scope predicate — which components owe a named pattern', () => {
         expect(owesPatternEntry(declared)).toBe(true);
         expect(owesPatternEntry(worsened)).toBe(false);
         expect(declaresOrchestration([worsened])).toEqual([]);
+    });
+
+    // TEST-CHANGE (KINDS): the pin is per LEAF. Flipping one twin to render, which `declaresOrchestration` alone
+    // lets through, must name the component.
+    it('names a pinned component when ONE of its leaves stops declaring orchestration', () => {
+        const both = makeComponent({ id: 'g/d/Shell', leafKinds: ['orchestration', 'orchestration'] });
+        const flipped = { ...both, leafKinds: ['orchestration', 'render'] as const };
+
+        expect(pinnedLeavingOrchestration([both], ['g/d/Shell'])).toEqual([]);
+        expect(declaresOrchestration([flipped])).toEqual(['g/d/Shell']);
+        expect(pinnedLeavingOrchestration([flipped], ['g/d/Shell'])).toEqual(['g/d/Shell']);
+        expect(pinnedLeavingOrchestration([], ['g/d/Shell'])).toEqual(['g/d/Shell']);
     });
 
     // The mirror: the three code-derived clauses CANNOT be escaped that way.
@@ -722,7 +735,16 @@ describe('the committed catalogue', () => {
                 }),
             );
 
-            expect(() => readComponentCatalogue(root)).toThrow(/schema 1/u);
+            let thrown: unknown;
+
+            try {
+                readComponentCatalogue(root);
+            } catch (error) {
+                thrown = error;
+            }
+
+            expect(isCatalogueUnreadableError(thrown)).toBe(true);
+            expect(String(thrown)).toMatch(/schema 1/u);
         });
 
         it.each([
@@ -766,11 +788,9 @@ describe('CLAUDE.md rule 2, as amended — every in-scope component names the pa
     // The integrity control on clause 4. Losing this assertion makes the obligation set escapable by editing
     // a docblock, which is the one silent failure this whole design is arranged around.
     it('still obliges every component recorded as declaring orchestration', () => {
-        const declaring = new Set(declaresOrchestration(components));
-
         expect(
-            DECLARED_ORCHESTRATION.filter((id) => !declaring.has(id)),
-            'These components no longer declare `@componentKind orchestration`, so they have silently left ' +
+            pinnedLeavingOrchestration(components, DECLARED_ORCHESTRATION),
+            'These components no longer declare `@componentKind orchestration` on every declared leaf, so they have silently left ' +
                 'the obligation set. Either restore the tag, or — if the component was genuinely deleted or ' +
                 'reclassified — remove the id from DECLARED_ORCHESTRATION in the same commit and say why.',
         ).toEqual([]);

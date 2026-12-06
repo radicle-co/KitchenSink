@@ -6,8 +6,8 @@
  * backend guard is the real enforcement and the orchestrating container never mounts this on a rateable
  * recipe (see `ratingModeFor`).
  *
- * @pattern Null Object for the rating input — the native peer of the web variant, substituted by the same
- *     orchestrating container so the gate stays structural on both platforms.
+ * @pattern Layout slot — fills the tail of the shared native `RatingSection` scaffold with the own-recipe note,
+ *     which the container picks through `ratingModeFor`.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Text } from '@commise/ui/text';

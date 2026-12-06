@@ -6,8 +6,6 @@
  *
  * A render component: it draws the owner's slot from its props, and nothing at all for a viewer who is not
  * the owner. The page renders it once.
- *
- * @pattern Render component — pure props to JSX; the notice and the announcement are decided in the controller
  */
 import { LiveRegion } from '@commise/ui/live-region';
 import type { FC } from 'react';

@@ -12,7 +12,7 @@
         "implementationsWithComponentDoc": 246,
         "documentedProps": 1893,
         "implementationsWithKind": 282,
-        "componentsWithPatternTag": 101,
+        "componentsWithPatternTag": 100,
         "crossPlatformComponents": 146
     },
     "components": [
@@ -10088,9 +10088,7 @@
             "packageName": "@commise/features-recipes",
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/detail",
-            "patterns": [
-                "Render component — pure props to JSX; the notice and the announcement are decided in the controller"
-            ],
+            "patterns": [],
             "platforms": [
                 "web",
                 "native"
@@ -10109,10 +10107,6 @@
                         {
                             "name": "module",
                             "text": "@commise/features-recipes/detail — the owner's visibility slot on the web recipe page: why a private recipe"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Render component — pure props to JSX; the notice and the announcement are decided in the controller"
                         }
                     ],
                     "description": "The owner's visibility notice (web).",
@@ -10167,10 +10161,6 @@
                         {
                             "name": "module",
                             "text": "@commise/features-recipes/detail — the owner's visibility slot on the native recipe page, in lock-step with"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Render component — pure props to JSX; the notice and the announcement are decided in the controller"
                         }
                     ],
                     "description": "The owner's visibility notice (native).",
@@ -34582,11 +34572,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/nutrition/RecipeNutritionSlot.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/nutrition",
-                    "moduleDoc": "@commise/features-recipes/nutrition — one card's calorie slot, read out of its page's batch (both platforms;\nthe orchestration layer).\n\nWhat a card grid holds is ONE batch reading per page (`POST /api/v1/recipes/nutrition-batch`), not one per card.\nThis component is the seam between the two: it takes the page's reading and this card's recipe id and SELECTS which\nrender component stands in the card, one of four outcomes — the skeleton while the batch is pending, this recipe's\nchip once it has settled, nothing at all when the settled response OMITTED this recipe (owner ruling 2026-08-16: \"not for you\", never\n`food_unavailable`), and the terminal `unaccounted{food_unavailable}` answer when the batch failed.\n\n⛔ IT NEVER SUSPENDS (ADR-0079). The reading is a VALUE, so the choice is an exhaustive switch rather than React's\nunwinding. A suspending slot held every deferred update on its screen — \"See all\", a sort, a collection switch —\nbehind the calorie lookup, because a committed fallback's retry lane runs ahead of a pinged transition.\n`repoGuards`' `nutritionNeverSuspends` refuses `use(`, `Suspense` and `useSuspense*` under this folder.\n\nPlatform-agnostic: the chip and the skeleton are the platform pair (`.native.tsx` leaves), so this one component\nserves both apps.",
+                    "moduleDoc": "@commise/features-recipes/nutrition — one card's calorie slot, read out of its page's batch (both platforms).\n\nWhat a card grid holds is ONE batch reading per page (`POST /api/v1/recipes/nutrition-batch`), not one per card.\nThis component is the seam between the two: it takes the page's reading and this card's recipe id and SELECTS which\nrender component stands in the card, one of four outcomes — the skeleton while the batch is pending, this recipe's\nchip once it has settled, nothing at all when the settled response OMITTED this recipe (owner ruling 2026-08-16: \"not for you\", never\n`food_unavailable`), and the terminal `unaccounted{food_unavailable}` answer when the batch failed.\n\n⛔ IT NEVER SUSPENDS (ADR-0079). The reading is a VALUE, so the choice is an exhaustive switch rather than React's\nunwinding. A suspending slot held every deferred update on its screen — \"See all\", a sort, a collection switch —\nbehind the calorie lookup, because a committed fallback's retry lane runs ahead of a pinged transition.\n`repoGuards`' `nutritionNeverSuspends` refuses `use(`, `Suspense` and `useSuspense*` under this folder.\n\nPlatform-agnostic: the chip and the skeleton are the platform pair (`.native.tsx` leaves), so this one component\nserves both apps.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-recipes/nutrition — one card's calorie slot, read out of its page's batch (both platforms;"
+                            "text": "@commise/features-recipes/nutrition — one card's calorie slot, read out of its page's batch (both platforms)."
                         },
                         {
                             "name": "pattern",
@@ -35102,8 +35092,8 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/rating",
             "patterns": [
-                "Null Object for the rating input — the native peer of the web variant, substituted by the same\n    orchestrating container so the gate stays structural on both platforms.",
-                "Null Object for the rating input — the read-only variant the orchestrating container substitutes on the\n    viewer's own recipe, so the own-recipe gate is structural rather than a boolean branch inside one component."
+                "Layout slot — fills the tail of the shared `RatingSection` scaffold with the own-recipe note, which the\n    container picks through `ratingModeFor`.",
+                "Layout slot — fills the tail of the shared native `RatingSection` scaffold with the own-recipe note,\n    which the container picks through `ratingModeFor`."
             ],
             "platforms": [
                 "web",
@@ -35118,7 +35108,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/rating/RecipeRatingDisplay.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/rating",
-                    "moduleDoc": "@commise/features-recipes/rating — the READ-ONLY rating variant (FR-013, Sc8), web leaf.\n\nShown on the viewer's OWN recipe: the community aggregate plus a stated reason the input is withheld.\nRenders NOTHING interactive — the own-recipe gate is structural here, and the orchestrating container never\nmounts this on a rateable recipe (see `ratingModeFor`). The backend guard is the real enforcement.\n\nControlled + render: owns no remote state and fetches nothing. The read-only stars the viewer sees\nare the COMMUNITY `average` by design, not \"your rating\".",
+                    "moduleDoc": "@commise/features-recipes/rating — the READ-ONLY rating variant (FR-013, Sc8), web leaf.\n\nShown on the viewer's OWN recipe: the community aggregate plus a stated reason the input is withheld.\nRenders NOTHING interactive — the own-recipe gate is structural here, and the orchestrating container never\nmounts this on a rateable recipe (see `ratingModeFor`). The backend guard is the real enforcement.\n\nControlled: owns no remote state and fetches nothing. The read-only stars the viewer sees\nare the COMMUNITY `average` by design, not \"your rating\".",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -35126,7 +35116,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Null Object for the rating input — the read-only variant the orchestrating container substitutes on the\n    viewer's own recipe, so the own-recipe gate is structural rather than a boolean branch inside one component."
+                            "text": "Layout slot — fills the tail of the shared `RatingSection` scaffold with the own-recipe note, which the\n    container picks through `ratingModeFor`."
                         }
                     ],
                     "description": "The read-only rating variant.",
@@ -35183,7 +35173,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Null Object for the rating input — the native peer of the web variant, substituted by the same\n    orchestrating container so the gate stays structural on both platforms."
+                            "text": "Layout slot — fills the tail of the shared native `RatingSection` scaffold with the own-recipe note,\n    which the container picks through `ratingModeFor`."
                         }
                     ],
                     "description": "The read-only rating variant.",

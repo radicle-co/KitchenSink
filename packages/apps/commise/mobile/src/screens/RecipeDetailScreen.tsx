@@ -30,7 +30,7 @@
  * Back is named for where it goes ("Back to Discover"), read from the navigator's stack read-only: the tab stacks
  * and their routes are the navigator's, and this screen only looks at the route below it.
  *
- * @pattern Suspense selector — the loading, error and settled outcomes of the recipe read
+ * @pattern Humble Object — the thin shell over `useRecipeDetailController`, which makes every decision the page takes
  */
 import {
     type LineAddress,

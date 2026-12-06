@@ -1,8 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes/nutrition — one card's calorie slot, read out of its page's batch (both platforms;
- * the orchestration layer).
+ * @module @commise/features-recipes/nutrition — one card's calorie slot, read out of its page's batch (both platforms).
  *
  * What a card grid holds is ONE batch reading per page (`POST /api/v1/recipes/nutrition-batch`), not one per card.
  * This component is the seam between the two: it takes the page's reading and this card's recipe id and SELECTS which

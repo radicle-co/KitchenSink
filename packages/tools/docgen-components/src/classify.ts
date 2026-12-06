@@ -2,8 +2,7 @@
  * @module @kitchensink/docgen-components/classify — pure derivations over documentation TAGS.
  *
  * The kind of a component is read from its `@componentKind` tag, and this module never infers it. Nothing here
- * reads a component's layer out of prose or out of its code
- * shape: a guess presented as a fact in generated documentation is worse than an admitted gap.
+ * reads a component's layer out of prose or out of its code shape: a guess presented as a fact in generated documentation is worse than an admitted gap.
  */
 import { DocgenError } from './errors.js';
 import type { ComponentKind, DocTag } from './model.js';

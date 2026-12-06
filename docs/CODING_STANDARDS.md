@@ -1426,7 +1426,8 @@ findings, so the number is read from `docs/generated/components/` and quoted now
 checked from NOPROPS T4. This supersedes the ruling of 2026-09-03 that the silent components are a census and not a
 backlog, whose premise was that no rule could say which one should have spoken. The failure message names the exact tag
 to add. The generator reads the tag and never infers a kind from prose or from code shape.
-Until the NOPROPS guard lands, review checks the tag against the code (§11.1). ⛔ Do not teach the register to read a layer out of `@pattern` text:
+Until the NOPROPS guard lands, review checks the tag against the code (§11.1).
+⛔ Do not teach the register to read a layer out of `@pattern` text:
 `Humble Object — the pure render half of the orchestration/render split` sits on a render leaf and contains the word
 "orchestration". The ONE part of the undeclared set that is enforced at 100% with no ceiling is a leaf whose `@pattern`
 tag names a layer while it declares no kind.

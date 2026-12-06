@@ -5,11 +5,11 @@
  * Renders NOTHING interactive — the own-recipe gate is structural here, and the orchestrating container never
  * mounts this on a rateable recipe (see `ratingModeFor`). The backend guard is the real enforcement.
  *
- * Controlled + render: owns no remote state and fetches nothing. The read-only stars the viewer sees
+ * Controlled: owns no remote state and fetches nothing. The read-only stars the viewer sees
  * are the COMMUNITY `average` by design, not "your rating".
  *
- * @pattern Null Object for the rating input — the read-only variant the orchestrating container substitutes on the
- *     viewer's own recipe, so the own-recipe gate is structural rather than a boolean branch inside one component.
+ * @pattern Layout slot — fills the tail of the shared `RatingSection` scaffold with the own-recipe note, which the
+ *     container picks through `ratingModeFor`.
  */
 import { useMessages } from '@commise/i18n/react';
 import type { FC } from 'react';

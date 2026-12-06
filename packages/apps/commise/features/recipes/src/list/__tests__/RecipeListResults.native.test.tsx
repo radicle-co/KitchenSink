@@ -659,3 +659,25 @@ describe('RecipeListResults (native) — a hidden recipe (hiddenViews AE6)', () 
         expect(screen.getAllByText(recipeMessages.en.card.hiddenBadge)).toHaveLength(1);
     });
 });
+
+// #588: the view switch sits in the shared `ViewSwitchSlot` (112 wide, `marginStart: auto`), so a wrapped switch goes to
+// the END of its line. The renderer has no layout, so this proves the structure; a device proves the position (T4).
+describe('RecipeListResults (native) — the view switch slot (#588)', () => {
+    it('holds the view switch in a 112 wide slot that pushes it to the end of its line', () => {
+        render(results());
+
+        let slotted = false;
+
+        for (
+            let node = screen.getByRole('radio', { name: 'List view' }).parentElement;
+            node !== null;
+            node = node.parentElement
+        ) {
+            const style = getComputedStyle(node);
+
+            slotted ||= style.width === '112px' && style.marginInlineStart === 'auto';
+        }
+
+        expect(slotted).toBe(true);
+    });
+});

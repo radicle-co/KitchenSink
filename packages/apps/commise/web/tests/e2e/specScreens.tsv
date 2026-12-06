@@ -130,3 +130,4 @@ publishRefusedPrivateFood.spec.ts	/, /recipes/[id]/edit, /foods/[foodId], /sign-
 servingsStepperReflow.spec.ts	/, /recipes/[id], /sign-in/[[...sign-in]]
 statementSheetScrollbars.spec.ts	/, /recipes, /recipes/[id], /recipes/[id]/edit, /recipes/new, /sign-in/[[...sign-in]]
 touchTargetSizes.spec.ts	/, /discover, /recipes/[id], /recipes/[id]/edit, /recipes/[id]/versions, /sign-in/[[...sign-in]]
+toolbarReflow.spec.ts	/, /collections, /collections/[id], /recipes, /sign-in/[[...sign-in]]

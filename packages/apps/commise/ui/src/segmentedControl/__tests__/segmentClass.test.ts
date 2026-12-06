@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { routeSegmentClass, segmentClass } from '../segmentClass.js';
+import { routeSegmentClass, segmentClass, trackClass } from '../segmentClass.js';
 
 /**
  * A segment's pill is 36 px inside the track's 4 px padding and taps across the track's whole 44 px through a
@@ -20,5 +20,45 @@ describe('a segment’s tap overlay', () => {
 
         expect(tokens).toContain('before:-inset-y-[5px]');
         expect(tokens).not.toContain('before:-inset-y-1');
+    });
+});
+
+/**
+ * #588: at large text the route track wraps its links and stacks them, the icon-only track goes to the end of its own
+ * line, and the adaptive track draws a rounded rectangle (28 px, a pill at its 44 px default height) instead of a
+ * stadium. These prove the tokens exist; `toolbarReflow.spec.ts` proves the layout. Mutation lens: put `rounded-full`
+ * back on the adaptive track, or drop `flex-wrap` or `ms-auto`, and a row fails.
+ */
+describe('the reflow tokens (#588)', () => {
+    const tokens = (classes: string): string[] => classes.split(/\s+/u);
+
+    it('the adaptive track wraps and carries the fixed 28 px radius, not a pill', () => {
+        const adaptive = tokens(trackClass('adaptive'));
+
+        expect(adaptive).toContain('flex-wrap');
+        expect(adaptive).toContain('rounded-[28px]');
+        expect(adaptive).not.toContain('rounded-full');
+    });
+
+    it('the content track moves to the end of its line', () => {
+        const content = tokens(trackClass('content'));
+
+        expect(content).toContain('ms-auto');
+        expect(content).toContain('rounded-full');
+    });
+
+    it('the share track keeps its pill and does not wrap', () => {
+        const share = tokens(trackClass('share'));
+
+        expect(share).toContain('rounded-full');
+        expect(share).not.toContain('flex-wrap');
+    });
+
+    it('the adaptive route segment centres a wrapped label and keeps its pill; the share one does not centre', () => {
+        const adaptive = tokens(routeSegmentClass(false, 'adaptive'));
+
+        expect(adaptive).toContain('text-center');
+        expect(adaptive).toContain('rounded-full');
+        expect(tokens(routeSegmentClass(false, 'share'))).not.toContain('text-center');
     });
 });

@@ -1327,7 +1327,9 @@ why it extracts only the explicit tag.
 
 **A component MUST carry at least one `@pattern` tag when any of the following holds:**
 
-1. it belongs to the design system (`@commise/ui`) — the vocabulary the other 217 components are written in;
+1. (Removed 2026-12-06, owner ruling: a design-system component no longer owes a tag for being in the design
+   system. The numbers are kept because other files cite them. A design-system component still owes one when
+   clause 2, 3 or 4 holds, and MAY carry one when it is true.)
 2. any of its platform leaves reaches for a **ref API** — CLAUDE.md permits a ref only to wrap a genuinely
    external, non-declarative system, and that permission is itself a pattern claim, made here where it can
    be reviewed;
@@ -1343,7 +1345,7 @@ and into a hook used to take its justification out of the unit entirely — the 
 a hook declares none, and the claim survived only as a triage note inside the guard, where no reader of the
 hook meets it. Four hooks sat in exactly that position. Enforcement is the same 100%, over the same
 anti-stamp rule (`@pattern Hook` is a layer restatement and fails), and the enforced set is a component's
-four clauses **plus** every ref-using module under `packages/apps/commise/**`.
+clauses 2 to 4 **plus** every ref-using module under `packages/apps/commise/**`.
 
 **Every other component MAY carry the tag and is encouraged to; its absence is reported as a coverage number
 and is never a build failure.** There is no exclusion list, and that is deliberate: route segments
@@ -1355,12 +1357,13 @@ gets them wrong by name: `ChromeIcon` reads as a glyph and is a Registry keyed b
 ⛔ **A tag that only restates the layer is rejected.** `@pattern Presentational Component`,
 `@pattern Container`, `@pattern Orchestration` and the like fail the gate. Without that rule the whole
 register is satisfiable by stamping, which would carry no information while reporting green — the outcome
-this section exists to prevent, delivered by the gate meant to prevent it.
+this section exists to prevent, delivered by the gate meant to prevent it. The check still covers the tag of
+every design-system component, owed or not (`stampIsChecked`), and no other component that owes no entry.
 
-⛔ **Clauses 1-3 are derived from CODE; clause 4 is the only one read out of prose, and that is a hazard.**
+⛔ **Clauses 2 and 3 are derived from CODE; clause 4 is the only one read out of prose, and that is a hazard.**
 An obligation resting on the docblock can be escaped by deleting a word from the docblock — the gate goes
 green because the documentation got worse, silently, at the hand of the author who did not want to write the
-tag. Clause 4 is kept because clauses 1-3 miss every composition point in the tree, and the escape is closed
+tag. Clause 4 is kept because clauses 2 and 3 miss every composition point in the tree, and the escape is closed
 by pinning its members (`DECLARED_ORCHESTRATION`), so a component that stops declaring orchestration fails
 by name. **Do not add a fifth prose-derived clause without pinning it the same way.**
 

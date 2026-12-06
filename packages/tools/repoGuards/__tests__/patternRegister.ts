@@ -175,11 +175,8 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
  *
  * A component owes an entry when its shape is a CHOICE rather than React's default:
  *
- *  1. **It is a design-system component** (`@commise/ui`). Seven units, and they are the vocabulary the
- *     other 217 are written in. A vocabulary that will not name its own words is the highest-leverage gap
- *     in the tree. A design-system component defined as a Tamagui `styled(…)` export (ADR-0080) is one: the
- *     catalogue lists it by its call, not by JSX (`docgen-components` `extract.ts`), and this clause keys on the
- *     group's layer, so it is bound like any other.
+ *  1. (Removed 2026-12-06, owner ruling: a design-system component no longer owes a tag for being in the
+ *     design system. The numbers below are kept because other files cite them.)
  *  2. **It reaches for a ref API.** CLAUDE.md permits a ref only "to wrap a genuinely external,
  *     non-declarative system with no alternative". That carve-out IS a pattern claim — Adapter, Facade,
  *     Decorator over the imperative subsystem — so naming the pattern is the justification the ref rule
@@ -196,12 +193,12 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
  * ⛔ CLAUSE 4 IS THE ONLY ONE READ OUT OF PROSE, AND THAT IS A HAZARD, NOT A DETAIL. `kind` is derived by
  * regexing the docblock for layer words, so an obligation resting on it can be ESCAPED BY DELETING A WORD
  * FROM THE DOCBLOCK — the gate would go green because the documentation got worse, silently, and by the
- * hand of exactly the author who did not want to write the tag. It is kept because clauses 1-3 miss every
+ * hand of exactly the author who did not want to write the tag. It is kept because clauses 2 and 3 miss every
  * composition point in the tree (`RecipeDetailView`, the nutrition boundaries, the sign-out commands, the
  * route error boundary), which is where a pattern name is worth the most. The escape is closed instead by
  * `DECLARED_ORCHESTRATION` in the suite, which pins the components obliged under this clause and fails by
  * NAME when one stops declaring it. Do not add a fifth prose-derived clause without pinning it the same way,
- * and do not "simplify" clauses 1-3 into `kind`-based ones.
+ * and do not "simplify" clauses 2 and 3 into `kind`-based ones.
  *
  * A pure presentational leaf outside the design system owes nothing, and that is deliberate rather than
  * lenient: its only pattern is the layer, its docblock already states the layer, and
@@ -215,11 +212,24 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
  */
 export function owesPatternEntry(component: RegisteredComponent): boolean {
     return (
-        component.layer === 'design-system' ||
-        component.refApis.length > 0 ||
-        component.booleanSubtreeProps.length > 0 ||
-        component.kind === 'orchestration'
+        component.refApis.length > 0 || component.booleanSubtreeProps.length > 0 || component.kind === 'orchestration'
     );
+}
+
+/**
+ * Whether a component's `@pattern` tag is checked against the layer-restatement denylist.
+ *
+ * It keeps exactly the set checked before clause 1 was removed: every design-system component, and every component
+ * that owes an entry. The designer's rule is "a tag only when it is true", so a design-system tag stays checked
+ * though it is no longer owed. The set is not widened to every tagged component (po ruling, option a).
+ *
+ * Pure.
+ *
+ * @param component - The component to judge.
+ * @returns True when its tag is checked.
+ */
+export function stampIsChecked(component: RegisteredComponent): boolean {
+    return component.layer === 'design-system' || owesPatternEntry(component);
 }
 
 /**
@@ -327,7 +337,7 @@ export function registerFindings(components: readonly RegisteredComponent[]): re
     const findings: RegisterFinding[] = [];
 
     for (const component of components) {
-        if (!owesPatternEntry(component)) {
+        if (!stampIsChecked(component)) {
             continue;
         }
 
@@ -335,7 +345,9 @@ export function registerFindings(components: readonly RegisteredComponent[]): re
         const usable = component.patterns.filter((pattern) => !isLayerRestatement(pattern));
 
         if (component.patterns.length === 0) {
-            findings.push({ id: component.id, sourcePath, reason: 'no-pattern-named', evidence: [] });
+            if (owesPatternEntry(component)) {
+                findings.push({ id: component.id, sourcePath, reason: 'no-pattern-named', evidence: [] });
+            }
         } else if (usable.length === 0) {
             findings.push({
                 id: component.id,
@@ -352,7 +364,7 @@ export function registerFindings(components: readonly RegisteredComponent[]): re
 /**
  * The ids of every component whose docblock states no layer at all.
  *
- * Silence here is what the scope predicate's first clause can be dodged with: a component that never says it
+ * Silence here is what the scope predicate's clause 4 can be dodged with: a component that never says it
  * orchestrates is never asked what pattern it orchestrates WITH. So the count is ratcheted separately, and
  * the dodge costs the author a failing gate rather than nothing.
  *

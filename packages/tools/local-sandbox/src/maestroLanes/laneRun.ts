@@ -266,6 +266,7 @@ async function planPlatform(
  */
 export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Promise<number> {
     const lock = deps.acquireLock();
+    const textSize = request.textSize ?? 'default';
 
     if (lock.reclaimedFrom !== undefined) {
         deps.log(
@@ -287,7 +288,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
         const planned = plans.filter((plan) => plan.flows.length > 0);
         // No rerun limit for a run at another size (N6): its flows are evidence work, and the limit's key carries no size.
         const refusals =
-            planned.length === 0 || (request.textSize ?? 'default') !== 'default'
+            planned.length === 0 || textSize !== 'default'
                 ? []
                 : (deps.checkRerun?.(planned.map((plan) => ({ platform: plan.adapter.platform, flows: plan.flows }))) ??
                   []);
@@ -317,7 +318,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                 : await runPlanned(
                       deps,
                       lock,
-                      request.textSize ?? 'default',
+                      textSize,
                       run,
                       plans.filter((plan) => plan.lanes.length > 0),
                       lanes,
@@ -331,7 +332,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                 candidate.oneOffs.length === 0 &&
                 !deps.aborted() &&
                 outcome.sizesHeld &&
-                (request.textSize ?? 'default') === 'default',
+                textSize === 'default',
         )) {
             await deps.settleStamp({
                 platform: plan.adapter.platform,

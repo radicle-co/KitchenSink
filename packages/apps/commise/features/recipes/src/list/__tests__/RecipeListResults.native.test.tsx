@@ -659,3 +659,17 @@ describe('RecipeListResults (native) — a hidden recipe (hiddenViews AE6)', () 
         expect(screen.getAllByText(recipeMessages.en.card.hiddenBadge)).toHaveLength(1);
     });
 });
+
+// #588: the view switch sits alone in the shared `ViewSwitchSlot`, which holds its own width and margin. The renderer has
+// no layout, so this proves the structure only.
+describe('RecipeListResults (native) — the view switch slot (#588)', () => {
+    it('holds the view switch alone in the shared slot, beside its neighbours and not around them', () => {
+        render(results());
+
+        const slot = screen.getByRole('radio', { name: 'List view' }).closest('[name="ViewSwitchSlot"]');
+
+        expect(slot).not.toBeNull();
+        expect(slot?.contains(screen.getByText('3 recipes'))).toBe(false);
+        expect(slot?.contains(screen.getByRole('button', { name: 'Sort: Recently edited' }))).toBe(false);
+    });
+});

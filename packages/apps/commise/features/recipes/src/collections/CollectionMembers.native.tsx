@@ -16,6 +16,7 @@ import { Button } from '@commise/ui/button';
 import { contentWidthOf } from '@commise/ui/container-class';
 import { nativeTokens } from '@commise/ui/native';
 import { SegmentedControl } from '@commise/ui/segmented-control';
+import { ViewSwitchSlot } from '@commise/ui/segmented-control/view-switch-slot';
 import { useTheme } from '@commise/ui/theme';
 import { useState, type FC } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -85,8 +86,7 @@ export const CollectionMembers: FC<CollectionMembersProps> = ({
                                 locale,
                             )}
                         </Text>
-                        {/* A fixed width: icon-only segments grow to fill their track, and a row gives them no bound. */}
-                        <View style={styles.viewSwitch}>
+                        <ViewSwitchSlot>
                             <SegmentedControl
                                 form="view"
                                 label={detail.viewLabel}
@@ -103,7 +103,7 @@ export const CollectionMembers: FC<CollectionMembersProps> = ({
                                     icon: mode === 'list' ? 'list' : 'layoutGrid',
                                 }))}
                             />
-                        </View>
+                        </ViewSwitchSlot>
                     </View>
                     <View collapsable={false} role="list" style={[styles.cards, columns > 1 && styles.cardsGrid]}>
                         {visible.map((member) => (
@@ -157,7 +157,6 @@ const styles = StyleSheet.create({
         columnGap: nativeTokens.spacing[3],
         rowGap: nativeTokens.spacing[2],
     },
-    viewSwitch: { width: 112 },
     cards: { flexDirection: 'row', flexWrap: 'wrap', rowGap: nativeTokens.spacing[2] },
     cardsGrid: { marginHorizontal: -GRID_GAP / 2, rowGap: GRID_GAP },
     more: { alignSelf: 'center' },

@@ -116,6 +116,7 @@
         "./chip": "./src/chip/index.ts",
         "./segmented-control": "./src/segmentedControl/index.ts",
         "./segmented-control/geometry": "./src/segmentedControl/nativeSegmentGeometry.ts",
+        "./segmented-control/view-switch-slot": "./src/segmentedControl/ViewSwitchSlot.native.tsx",
         "./radio-list": "./src/radioList/index.ts",
         "./progress-bar": "./src/progressBar/index.ts",
         "./search-field": "./src/searchField/index.ts",

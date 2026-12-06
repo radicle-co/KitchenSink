@@ -302,7 +302,11 @@ describe('SegmentedControl (web) — route width (W-25)', () => {
  * lens: add `truncate` to the segment base, or render the route as a tablist, and a row fails.
  */
 describe('SegmentedControl (web) — nothing is cut or re-roled at large text (#588)', () => {
-    const CUT = /^(?:truncate|line-clamp-\d+|whitespace-nowrap|text-ellipsis)$/u;
+    const CUT = /^(?:truncate|line-clamp-.+|whitespace-nowrap|text-nowrap|text-ellipsis)$/u;
+    /** An SVG glyph has no string `className`, so read the attribute. */
+    const classesOf = (element: Element): string[] => (element.getAttribute('class') ?? '').split(/\s+/u);
+    /** Every element in the subtree, the root included. */
+    const insideOf = (root: Element): Element[] => [root, ...root.querySelectorAll('*')];
     const VIEWS = [
         { id: 'list', label: 'List view', icon: 'list' },
         { id: 'grid', label: 'Grid view', icon: 'layoutGrid' },
@@ -323,8 +327,9 @@ describe('SegmentedControl (web) — nothing is cut or re-roled at large text (#
             );
 
             for (const link of screen.getAllByRole('link')) {
-                expect(tokensOf(link).filter((token) => CUT.test(token))).toEqual([]);
-                expect(tokensOf(link.parentElement ?? link).filter((token) => CUT.test(token))).toEqual([]);
+                for (const element of [link.parentElement ?? link, ...insideOf(link)]) {
+                    expect(classesOf(element).filter((token) => CUT.test(token))).toEqual([]);
+                }
             }
 
             expect(screen.queryByRole('tablist')).toBeNull();
@@ -350,7 +355,9 @@ describe('SegmentedControl (web) — nothing is cut or re-roled at large text (#
         expect(screen.getByRole('radio', { name: 'Grid view' }).getAttribute('aria-checked')).toBe('false');
 
         for (const radio of screen.getAllByRole('radio')) {
-            expect(tokensOf(radio).filter((token) => CUT.test(token))).toEqual([]);
+            for (const element of insideOf(radio)) {
+                expect(classesOf(element).filter((token) => CUT.test(token))).toEqual([]);
+            }
         }
     });
 });

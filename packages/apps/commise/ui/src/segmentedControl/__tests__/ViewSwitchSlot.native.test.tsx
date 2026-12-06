@@ -1,9 +1,7 @@
 /**
- * The view switch's slot (#588): one Tamagui view that gives an icon-only switch its fixed 112 width (icon segments grow
- * to fill their track, and a row gives them no bound) and puts it at the END of its line with `marginStart: auto`, so a
- * wrapped switch lands where it sits at default size, the same as web's `ms-auto`. The test renderer has no layout, so
- * this proves the STRUCTURE (the width and the auto margin reach the view); the end position itself is proven on a
- * device by T4. Mutation lens: drop either property and a row fails.
+ * The view switch's slot: one Tamagui view, 112 wide, with `marginStart: auto`, so it takes the end of the free space
+ * in its parent. The test renderer has no layout, so this proves that the width and the auto margin reach the view.
+ * Mutation lens: drop either property and a row fails.
  */
 import { cleanup } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';

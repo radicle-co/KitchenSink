@@ -20,8 +20,8 @@ import { applyTextScale } from './utils/textScale';
  *
  * T5 (default text) pins the fixture count, because the My recipes bar sits within a few px of a wrap at 390 and the
  * digits of the count decide it. {@link COUNT} was measured on main: the spec asserts the wrap margin of each phone
- * width as a precondition (the outer row's column gap, not the group's), so a font change fails as "fixture sits N px from the
- * wrap" and not as a layout regression.
+ * width as a precondition (the outer row's column gap, not the group's), so a font change fails as "fixture sits N px
+ * from the wrap" and not as a layout regression.
  */
 
 const ID = (n: number): string => `ec000000-0000-4000-8000-00000000${String(n).padStart(4, '0')}`;
@@ -33,11 +33,12 @@ const COUNT = 123;
 const MARGIN_PX = 8;
 
 /**
- * The T5 widths. With a two-digit count (12) the My recipes row sits 2 px from a wrap at 390 (count 70 + the row's 12 px
- * gap + the controls 278 = 360 against 358), which a font raster difference flips, so {@link COUNT} is the three-digit
- * 123: its wider count wraps 390 by a margin over {@link MARGIN_PX} on main and with the fix (qse's rule 2). 320 wraps
- * by about 72 px more and 1024 is one row. The fixture is a paid cook, so the 50-recipe cap does not apply. A real cook
- * with a two-digit count at 390 still sits 2 px from a wrap on main; that is a product follow-up, not this PR.
+ * The T5 widths. With a two-digit count (12) the My recipes row sits 2 px from a wrap at 390 (count 70 + the row's
+ * 12 px gap + the controls 278 = 360 against 358), which a font raster difference flips, so {@link COUNT} is the
+ * three-digit 123: its wider count wraps 390 by a margin over {@link MARGIN_PX} on main and with the fix (qse's rule
+ * 2). 320 wraps by about 72 px more and 1024 is one row. The fixture is a paid cook, so the 50-recipe cap does not
+ * apply. A real cook with a two-digit count at 390 still sits 2 px from a wrap on main; that is a product follow-up,
+ * not this PR.
  */
 const DEFAULT_WIDTHS = [320, 390, 1024] as const;
 
@@ -81,7 +82,7 @@ async function arrange(page: Page, width: number, count: number): Promise<void> 
     await mockSettingsApi(page, { recipeViewMode: 'list' });
 }
 
-/** The boxes of one toolbar row, read in the page: the row, its count, its sort (when it has one) and the view switch. */
+/** One toolbar row's boxes, read in the page: the row, its count, its sort (when it has one) and the view switch. */
 interface Bar {
     readonly row: Box;
     readonly count: Box;
@@ -145,7 +146,7 @@ async function readBar(page: Page): Promise<Bar> {
     });
 }
 
-/** The first element past the right edge of the viewport, named, so a failure shows the toolbar and not the card row. */
+/** The elements past the viewport's right edge, named, so a failure shows the toolbar and not the card row. */
 async function overflowOf(page: Page): Promise<string> {
     return page.evaluate(() => {
         const edge = document.documentElement.clientWidth;
@@ -183,7 +184,10 @@ function routeSwitch(page: Page): { readonly track: Locator; readonly mine: Loca
     };
 }
 
-/** How much of a control answers a tap at its horizontal centre: the 5 px overlay counts, as in `recipeHomeResponsive.spec.ts`. */
+/**
+ * How much of a control answers a tap at its horizontal centre: the 5 px overlay counts
+ * (`recipeHomeResponsive.spec.ts`).
+ */
 async function tapBandOf(locator: Locator): Promise<number> {
     return locator.evaluate((control) => {
         const box = control.getBoundingClientRect();
@@ -247,7 +251,7 @@ test.describe('#588 the route switch at 200 percent text', () => {
                 const { first, second, track } = await routeBoxes(page);
                 const { mine, collections } = routeSwitch(page);
 
-                // The designer's ruling: stacked at 320 AND at 390 ("Collections" and "recipes" no longer fit side by side).
+                // The designer's ruling: stacked at 320 AND at 390 (the longest words do not fit side by side).
                 expect(stacked(first, second), 'the two links stack').toBe(true);
                 expect(first.left, 'stacked links start at the same edge').toBeCloseTo(second.left, 0);
                 expect(first.cut || second.cut, 'no link label is clipped').toBe(false);
@@ -273,7 +277,7 @@ test.describe('#588 the route switch at 200 percent text', () => {
                     expect(reached, 'a tap at the centre reaches the link').toBe(true);
                 }
 
-                // The designer's shape: the track draws a rounded rectangle (28 px), and each segment sits inside it with room.
+                // The designer's shape: a 28 px rounded track, each segment inside it with room.
                 expect(await routeSwitch(page).track.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe(
                     '28px',
                 );
@@ -332,8 +336,10 @@ test.describe('#588 the route switch at 200 percent text', () => {
                 await arrange(page, width, COUNT);
                 await page.goto(`${BASE_PATH}/${PSEUDO_LOCALE}${place.path}`);
                 // The labels really are pseudo-localised before the geometry is read: the pseudo name is on the page.
-                await expect(page.getByRole('link', { name: pseudoString('My recipes') })).toBeVisible();
-                await expect(page.getByRole('link', { name: pseudoString('Collections') })).toBeVisible();
+                const nav = page.getByRole('navigation', { name: pseudoString('Recipes') });
+
+                await expect(nav.getByRole('link', { name: pseudoString('My recipes') })).toBeVisible();
+                await expect(nav.getByRole('link', { name: pseudoString('Collections') })).toBeVisible();
                 await applyTextScale(page, 2);
 
                 await expectNoSidewaysScroll(page, `en-XA ${place.name} at ${String(width)} px`);
@@ -400,6 +406,11 @@ test.describe('#588 default text keeps main’s arrangement', () => {
             const wanted = bar.count.right - bar.count.left + bar.rowGap + (bar.switch.right - sort.left);
             const margin = Math.abs(wanted - rowWidth);
 
+            test.info().annotations.push({
+                type: 'wrap margin',
+                description: `${String(width)} px: ${String(Math.round((wanted - rowWidth) * 10) / 10)} px (positive wraps)`,
+            });
+
             if (width !== 1024) {
                 // The precondition: a phone width sits clear of the wrap, so a font change names itself.
                 expect(
@@ -409,7 +420,7 @@ test.describe('#588 default text keeps main’s arrangement', () => {
             }
 
             if (width === 1024) {
-                // One row: the three controls share a centre line (the sort is shorter than the switch), the switch ends the row.
+                // One row: the controls share a centre line (the sort is shorter), and the switch ends the row.
                 const centre = (box: Box): number => (box.top + box.bottom) / 2;
 
                 expect(Math.abs(centre(bar.count) - centre(bar.switch))).toBeLessThanOrEqual(1);
@@ -420,7 +431,7 @@ test.describe('#588 default text keeps main’s arrangement', () => {
                 return;
             }
 
-            // A phone: the count is alone on line 1, the sort and the switch share line 2, the switch right after the sort.
+            // A phone: the count alone on line 1; the sort and the switch share line 2, the switch after the sort.
             expect(bar.count.bottom, 'the count is alone on line 1').toBeLessThanOrEqual(sort.top + 1);
             expect(
                 Math.abs((sort.top + sort.bottom) / 2 - (bar.switch.top + bar.switch.bottom) / 2),

@@ -228,6 +228,30 @@ describe('IosAdapter', () => {
         expect(joined).toContain('laneHost.sh install UDID-2 ksIos/apps/ios/abc');
     });
 
+    it('hands its text-size driver the lane UDID once the lane has started, and refuses before', async () => {
+        const recorder = makeShell({
+            'content-key': 'abc\n',
+            'testApp.manifest': MANIFEST,
+            'laneHost.sh ensure 2': 'UDID-2\n',
+        });
+        const adapter = new IosAdapter(options(recorder.shell));
+        const lane = {
+            platform: 'ios',
+            index: 2,
+            count: 2,
+            device: adapter.deviceFor(2),
+            driverPort: 7002,
+            stateDir: '/s/lanes/ios-2',
+            fixtureEnvFile: '/s/lanes/ios-2/fixture.env',
+        } as const;
+
+        expect(adapter.textSize.platform).toBe('ios');
+        expect(() => adapter.textSize.deviceIdOf(lane)).toThrow(/not started/u);
+        await adapter.prepareHost({ runId: 'r', stateDir: '/s', repoRoot: '/repo' });
+        await adapter.startDevice(lane);
+        expect(adapter.textSize.deviceIdOf(lane)).toBe('UDID-2');
+    });
+
     it('switches password AutoFill off on the booted Simulator through the runner own function, through the shims', async () => {
         const calls: { line: string; env: Record<string, string> | undefined }[] = [];
         const recorder = makeShell({ 'content-key': 'abc\n', 'testApp.manifest': MANIFEST, 'ensure 1': 'UDID-1\n' });

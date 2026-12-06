@@ -14,6 +14,7 @@ vi.mock('node:os', async (importOriginal) => {
 import { ANDROID_LANE_COST, createAndroidAdapter } from '../androidAdapter.js';
 import { ANDROID_LANE_SERIALS } from '../androidSerials.js';
 import type { CommandPort, LaneSpec } from '../laneTypes.js';
+import { openTextSizeSession } from '../textSizeGuard.js';
 
 describe('ANDROID_LANE_COST', () => {
     it('is the laneCosts entry itself, not a copy of its figure', () => {
@@ -167,6 +168,36 @@ describe('the Android lane devices', () => {
         expect(android.deviceFor(8)).toBe('emulator-5570');
         expect(() => android.deviceFor(9)).toThrow(/lane 9/u);
         expect(() => android.deviceFor(0)).toThrow();
+    });
+});
+
+describe('textSize — the lane serial through the host adb', () => {
+    it('names the lane serial and reads and writes font_scale on it, through a guarded session', async () => {
+        const { calls, port } = scripted([['settings get', '2.0\n', 0]]);
+        const android = adapter(port);
+        const lane2 = lane(2);
+
+        expect(android.textSize.platform).toBe('android');
+        expect(android.textSize.deviceIdOf(lane2)).toBe('emulator-5558');
+
+        await openTextSizeSession({
+            lock: { holds: () => true },
+            lanes: [lane2],
+            driverOf: () => android.textSize,
+            requested: 'largest',
+            runStamp: 's',
+            log: () => undefined,
+            record: () => undefined,
+            shotsBetween: () => Promise.resolve([]),
+            callTimeoutMs: 50,
+            clockMs: () => Promise.resolve(0),
+        }).prepare(lane2);
+
+        expect(calls.filter((call) => call.includes('font_scale'))).toEqual([
+            'adb -s emulator-5558 shell settings get system font_scale',
+            'adb -s emulator-5558 shell settings put system font_scale 2.0',
+            'adb -s emulator-5558 shell settings get system font_scale',
+        ]);
     });
 });
 

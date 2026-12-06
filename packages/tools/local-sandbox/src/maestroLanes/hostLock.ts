@@ -36,6 +36,8 @@ export const isHostLockHeldError = (value: unknown): value is HostLockHeldError 
 export interface HostLock {
     /** The pid of a dead (or earlier-boot) holder this acquire reclaimed the lock from, if any. */
     readonly reclaimedFrom?: number;
+    /** Whether the lock file still names this handle's pid and boot id (re-read from disk each call). */
+    holds(): boolean;
     /** Removes the lock if it still holds this pid. */
     release(): void;
 }
@@ -117,13 +119,26 @@ export function acquireHostLock(
             try {
                 linkSync(mine, file);
 
+                const holds = (): boolean => {
+                    try {
+                        const now = readHolder(file);
+
+                        return now?.pid === pid && now.bootId === bootId;
+                    } catch (error) {
+                        if (isCode(error, 'ENOENT')) {
+                            return false;
+                        }
+
+                        throw error;
+                    }
+                };
+
                 return {
                     ...(reclaimedFrom === undefined ? {} : { reclaimedFrom }),
+                    holds,
                     release: () => {
                         try {
-                            const now = readHolder(file);
-
-                            if (now?.pid === pid && now.bootId === bootId) {
+                            if (holds()) {
                                 unlinkSync(file);
                             }
                         } catch (error) {

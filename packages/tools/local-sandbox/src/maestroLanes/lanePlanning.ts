@@ -10,6 +10,7 @@ import { maestroSlotForShard } from '@kitchensink/e2e-fixtures/testPool';
 
 import { isIosDevice, type IosDevice } from './iosLane.js';
 import type { LanePlatform, LaneSpec } from './laneTypes.js';
+import { isTextSize, type TextSize } from './textSizeValues.js';
 
 /** The emulator the owner runs by hand. A lane never drives it. */
 const FOREIGN_EMULATOR = 'emulator-5554';
@@ -136,13 +137,15 @@ export interface LaneArgs {
      * selector and no committed flow is involved. Absent when none is named.
      */
     readonly oneOffs?: readonly string[];
+    /** `--text-size`: absent when the run did not ask, which the door runs and checks as `default`. */
+    readonly textSize?: TextSize;
 }
 
 const DEFAULT_STAGGER_SECONDS = 20;
 
 /**
  * Read `--platform android|ios|both [--lanes <n>] [--flows <f...> | --one-off <path>...]
- * [--ios-device iphone|ipad]`. `FULL_SUITE=1` runs everything, `MAESTRO_LANE_STAGGER_SECONDS` (whole seconds,
+ * [--ios-device iphone|ipad] [--text-size default|largest]`. `FULL_SUITE=1` runs everything, `MAESTRO_LANE_STAGGER_SECONDS` (whole seconds,
  * default 20) spaces the lane starts, and the flag beats
  * `E2E_IOS_DEVICE`, which beats the iPhone default. Pure.
  *
@@ -165,6 +168,7 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
                 flows: { type: 'boolean' },
                 'ios-device': { type: 'string' },
                 'one-off': { type: 'string', multiple: true },
+                'text-size': { type: 'string' },
             },
         });
     } catch (error) {
@@ -205,6 +209,12 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
         throw new Error('maestro:lanes: --one-off runs only its own flows: it cannot be combined with FULL_SUITE=1');
     }
 
+    const textSize = parsed.values['text-size'];
+
+    if (textSize !== undefined && !isTextSize(textSize)) {
+        throw new Error(`maestro:lanes: --text-size '${textSize}' is not default|largest`);
+    }
+
     const stagger = env['MAESTRO_LANE_STAGGER_SECONDS'];
 
     if (stagger !== undefined && !/^\d+$/u.test(stagger)) {
@@ -224,6 +234,7 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
         selection: env['FULL_SUITE'] === '1' ? 'all' : flows === true ? parsed.positionals : 'changed',
         staggerSeconds: stagger === undefined ? DEFAULT_STAGGER_SECONDS : Number(stagger),
         ...(oneOffs.length === 0 ? {} : { oneOffs }),
+        ...(textSize === undefined ? {} : { textSize }),
     };
 }
 

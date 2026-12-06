@@ -34,8 +34,7 @@ const MUTED = surfaceToneClass('muted');
  * where the corner gap is about 2 px against 8 px at the sides. It is the same corner as Button `md`, and a rem value
  * on the radius scale cannot be both a pill at 1x and a gentle corner when stacked. `content` takes `ms-auto`, so a
  * wrapped icon switch lands at the END of its line. It is the icon-only view switch's width and the Design System
- * card also draws it; the route form also accepts
- * `content`, where `ms-auto` has no effect in a block `nav`.
+ * card also draws it; the route form also accepts `content`, where `ms-auto` has no effect in a block `nav`.
  */
 const TRACK: Readonly<Record<SegmentWidth, string>> = {
     share: `flex min-h-11 w-full items-stretch gap-1 rounded-full ${MUTED} p-1`,

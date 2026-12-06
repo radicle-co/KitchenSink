@@ -116,7 +116,10 @@ export interface TextSizeSession<L extends GuardLane> {
     finish(lane: L): Promise<void>;
     /** Whether any lane had a start or end size other than the requested one, a failed reset or an unwritable record. */
     failed(): boolean;
-    /** True when every lane that was prepared has an `end` equal to the requested size. */
+    /**
+     * True when the session has not failed (no bad start, end, reset or record) and every lane that was prepared has an
+     * `end` equal to the requested size. The stamp and rerun gates read it by this contract.
+     */
     endsAsRequested(): boolean;
 }
 

@@ -4,9 +4,9 @@
  * the window opens is never listed, because a flow that failed before its `takeScreenshot` leaves the earlier run's
  * file under the same name. A listing that cannot be made says so (`'not-collected'`); it is never an empty list.
  *
- * Maestro writes `takeScreenshot` files into its working folder: the repository's mobile folder on this machine for an
- * Android lane here, and `<run tree>/mobile` on the Mac for every Mac lane (`bin/mac/maestroShim.sh`). A Mac lane's
- * file times are the Mac's, so the window is read from the Mac's own clock, never this one (redteam N7).
+ * On the Mac, Maestro runs in `<run tree>/mobile` (`bin/mac/maestroShim.sh`) and writes its `takeScreenshot` files
+ * there for every Mac lane. Their file times are the Mac's, so the window is read from the Mac's own clock, never this
+ * one (redteam N7). No other host lists shots.
  *
  * shortcut: iOS and Mac-hosted Android write into the SAME Mac folder, so in a run of both platforms each platform's
  * list holds the other's PNGs. A shot is size evidence only from a run of ONE platform with one lane until a per-platform
@@ -24,6 +24,7 @@ import { remote } from './macSession.js';
  * cwd is the repository root, the Mac shim changes into the mobile folder), so nothing here guesses.
  */
 export const notCollectedShots: ShotLister = {
+    // Never read: with nothing to list there is no window, but the port asks for a clock.
     nowMs: () => Promise.resolve(Date.now()),
     between: () => Promise.resolve('not-collected'),
 };

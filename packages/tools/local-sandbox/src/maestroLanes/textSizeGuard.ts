@@ -51,6 +51,9 @@ export interface TextSizeDriver {
 }
 
 /** `<lane.stateDir>/textSize.json`: the run's authority for one lane. */
+/** A lane's shot files, or `'not-collected'` when the host could not list them (never an empty list in its place). */
+export type ShotList = readonly string[] | 'not-collected';
+
 export interface TextSizeLaneRecord {
     readonly runStamp: string;
     readonly device: string;
@@ -68,7 +71,7 @@ export interface TextSizeLaneRecord {
      * Shot files this run wrote (file time after PREPARE and before FINISH, by the lane host's clock), or
      * `'not-collected'` when they could not be listed. Absent until FINISH. A consumer reads it with `Array.isArray`.
      */
-    readonly shots?: readonly string[] | 'not-collected';
+    readonly shots?: ShotList;
 }
 
 export class TextSizeRefusedError extends Error {
@@ -96,7 +99,7 @@ export interface TextSizeSessionDeps<L extends GuardLane> {
     /** The lane host's own clock in milliseconds: the window of a lane's shots is never read across two machines. */
     clockMs(lane: L): Promise<number>;
     /** The shot files written between two instants of that clock. */
-    shotsBetween(lane: L, fromMs: number, toMs: number): Promise<readonly string[] | 'not-collected'>;
+    shotsBetween(lane: L, fromMs: number, toMs: number): Promise<ShotList>;
     /** The longest one device call of `finish` may take, and the longest the whole of `prepare` may take. */
     readonly callTimeoutMs: number;
 }
@@ -154,8 +157,8 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
     /** Lanes whose prepare timed out or failed while its body may still be running: they may no longer write. */
     const abandoned = new Set<L>();
     const bodies = new Map<L, Promise<void>>();
-    const settled = new Set<L>();
-    const writeSent = new Set<L>();
+    /** Lanes with a write sent and not yet returned. */
+    const writing = new Set<L>();
     const state = { failed: false };
 
     /** A fresh proof for ONE driver call: the lock is re-read from disk each time (never reused across calls). */
@@ -220,7 +223,19 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
 
     const requestedValue = (lane: GuardLane): string => textSizeValue(lane.platform, deps.requested);
 
-    const deviceOf = (lane: L): string => records.get(lane)?.device ?? lane.device;
+    const deviceOf = (lane: L): string => {
+        const known = records.get(lane)?.device;
+
+        if (known !== undefined) {
+            return known;
+        }
+
+        try {
+            return deps.driverOf(lane.platform).deviceIdOf(lane);
+        } catch {
+            return lane.device;
+        }
+    };
 
     const failedEnd = (lane: L, read: string | null | undefined): void => {
         state.failed = true;
@@ -256,8 +271,13 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
         preparedAt.set(lane, openedAt);
 
         const writer = guard(lane);
-        writeSent.add(lane);
-        await writer.driver.write(writer.target, deps.requested);
+        writing.add(lane);
+
+        try {
+            await writer.driver.write(writer.target, deps.requested);
+        } finally {
+            writing.delete(lane);
+        }
 
         if (abandoned.has(lane)) {
             return;
@@ -324,6 +344,9 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             ]);
         }
 
+        // A write already sent and still in flight when the wait ends may land after the reset: decided now, before it.
+        const writeInFlight = abandoned.has(lane) && writing.has(lane);
+
         if (!records.has(lane)) {
             // The first read never came back: the record still names the run and the device.
             put(lane, { runStamp: deps.runStamp, device: deviceOf(lane), requested: requestedValue(lane) });
@@ -344,14 +367,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             problem = `error: ${message(error)}`;
         }
 
-        // A write sent before the timeout may still land after this reset: the readback cannot vouch for the device.
-        if (
-            problem === undefined &&
-            pending !== undefined &&
-            abandoned.has(lane) &&
-            !settled.has(lane) &&
-            writeSent.has(lane)
-        ) {
+        if (problem === undefined && writeInFlight) {
             problem = 'an abandoned write may still land';
         }
 
@@ -364,7 +380,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             );
         }
 
-        let shots: TextSizeLaneRecord['shots'];
+        let shots: ShotList;
 
         try {
             const from = preparedAt.get(lane);
@@ -400,14 +416,10 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             const body = prepareBody(lane);
             bodies.set(
                 lane,
-                body
-                    .then(
-                        () => undefined,
-                        () => undefined,
-                    )
-                    .finally(() => {
-                        settled.add(lane);
-                    }),
+                body.then(
+                    () => undefined,
+                    () => undefined,
+                ),
             );
 
             try {
@@ -437,10 +449,7 @@ export function openTextSizeSession<L extends GuardLane>(deps: TextSizeSessionDe
             } catch (error) {
                 // Nothing here may escape into the teardown that releases the lock, not even a log that throws.
                 state.failed = true;
-                safeLog(
-                    `TEXT-SIZE RESET FAILED lane=${laneName(lane)} device=${deviceOf(lane)} ` +
-                        `readback=a step of the finish failed: ${message(error)}`,
-                );
+                safeLog(`TEXT-SIZE FINISH FAILED lane=${laneName(lane)} device=${deviceOf(lane)}: ${message(error)}`);
             }
 
             safeLog(`lane ${laneName(lane)} text size finish took ${String(Math.round(performance.now() - began))} ms`);

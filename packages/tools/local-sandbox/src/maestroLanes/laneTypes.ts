@@ -11,7 +11,7 @@
 import type { LaneCost } from '@kitchensink/e2e-plan';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
-import type { TextSizeDriver } from './textSizeGuard.js';
+import type { ShotList, TextSizeDriver } from './textSizeGuard.js';
 
 export type LanePlatform = 'android' | 'ios';
 
@@ -65,10 +65,10 @@ export interface RunContext {
 
 /** Where a lane host's passing screenshots land, and the clock of the machine that wrote them (see `shotFiles.ts`). */
 export interface ShotLister {
-    /** The host's own clock, in milliseconds. */
+    /** The host's own clock, in milliseconds (the window of a lane's shots is never read across two machines). */
     nowMs(): Promise<number>;
     /** The PNG files the host's flows wrote between two of its own instants, or `'not-collected'` when it cannot say. */
-    between(fromMs: number, toMs: number): Promise<readonly string[] | 'not-collected'>;
+    between(fromMs: number, toMs: number): Promise<ShotList>;
 }
 
 /**

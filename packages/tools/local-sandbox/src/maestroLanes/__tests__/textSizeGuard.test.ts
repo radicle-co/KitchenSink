@@ -742,6 +742,17 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
         await new Promise((resolve) => setTimeout(resolve, 100));
     });
 
+    it('a write that lands inside the finish wait is reset after it lands, and the reset is ok', async () => {
+        const { session, calls, records } = slowFirstRead(30, { sendWrite: true });
+
+        await session.prepare(lane1).catch(() => undefined);
+        await session.finish(lane1);
+
+        expect(records.get(lane1)?.resetStatus).toBe('ok');
+        expect(calls.indexOf('write largest landed')).toBeGreaterThan(-1);
+        expect(calls.indexOf('write largest landed')).toBeLessThan(calls.indexOf('write default sent'));
+    });
+
     it('waits for an abandoned body that settles inside the wait, so its last write comes before the reset', async () => {
         const { session, calls } = slowFirstRead(30);
 

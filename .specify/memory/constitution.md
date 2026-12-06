@@ -1,7 +1,8 @@
 <!--
 SYNC IMPACT REPORT
 ==================
-Version change: 2.1.0 → 2.2.0 (MINOR)
+Version change: 2.1.0 → 2.2.0 (MINOR, because the principle stays and one obligation inside it narrows;
+the 2.0.0 → 2.1.0 removal of a whole section is the precedent)
   - Principle IX: the `@pattern` tag is no longer required of a design-system component for being
     in the design system (CODING_STANDARDS §11.2 clause 1 removed; numbers kept). The ref, boolean
     subtree and orchestration classes still bind. Nothing becomes a violation, so no migration.

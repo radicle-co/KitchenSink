@@ -569,10 +569,10 @@ describe('the scope predicate — which components owe a named pattern', () => {
 
 describe('the anti-stamp scope — which components have their tag checked', () => {
     it.each([
-        ['a design-system leaf', makeComponent({ layer: 'design-system', kind: 'presentational' }), true],
-        ['a ref-using feature component', makeComponent({ refApis: ['useRef'] }), true],
-        ['a plain feature leaf', makeComponent({ kind: 'presentational' }), false],
-    ])('stampIsChecked is %s: %s', (_label, component, expected) => {
+        ['a design-system leaf', true, makeComponent({ layer: 'design-system', kind: 'presentational' })],
+        ['a ref-using feature component', true, makeComponent({ refApis: ['useRef'] })],
+        ['a plain feature leaf', false, makeComponent({ kind: 'presentational' })],
+    ])('stampIsChecked of %s is %s', (_label, expected, component) => {
         expect(stampIsChecked(component)).toBe(expected);
     });
 });

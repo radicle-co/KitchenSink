@@ -200,7 +200,7 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
  * NAME when one stops declaring it. Do not add a fifth prose-derived clause without pinning it the same way,
  * and do not "simplify" clauses 2 and 3 into `kind`-based ones.
  *
- * A pure presentational leaf outside the design system owes nothing, and that is deliberate rather than
+ * A pure presentational leaf owes nothing, and that is deliberate rather than
  * lenient: its only pattern is the layer, its docblock already states the layer, and
  * `docs/CODING_STANDARDS.md` §8 (owner ruling 2026-08-12) forbids the near-duplicate a
  * `@pattern Presentational Component` tag beside it would be.

@@ -165,11 +165,11 @@ export function declareKindsIn(text: string, declarations: readonly Pick<KindDec
         }
 
         const raw = text.slice(block.pos, block.end);
-        const body = trimBlanksEnd(stripCloser(raw.replace(/^\/\*\*/u, '').replace(/^[ \t]+/u, '')));
+        const body = stripCloser(raw.replace(/^\/\*\*/u, '').replace(/^[ \t]+/u, ''));
         const lines = body
             .split('\n')
             .map((line) => trimBlanksEnd(line.replace(/^[ \t]*\* ?/u, '')))
-            .filter((line, index, all) => !(index === 0 && line === '') && !(index === all.length - 1 && line === ''));
+            .filter((line, index) => !(index === 0 && line === ''));
 
         while (lines.at(-1) === '') {
             lines.pop();

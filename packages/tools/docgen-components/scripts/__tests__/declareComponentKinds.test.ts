@@ -82,11 +82,7 @@ describe('planKindDeclarations', () => {
 
     it('holds a hand verdict for exactly the nine mixed leaves of rev 3, each one orchestration', () => {
         expect(Object.keys(HAND_RESOLVED)).toHaveLength(9);
-        expect(
-            HAND_RESOLVED[
-                'packages/apps/commise/ui/src/backIntercept/BackInterceptProvider.native.tsx#BackInterceptProvider'
-            ],
-        ).toBe('orchestration');
+        expect(new Set(Object.values(HAND_RESOLVED))).toEqual(new Set(['orchestration']));
     });
 });
 
@@ -207,10 +203,10 @@ describe('rewriteLayerProse', () => {
         expect(rewriteLayerProse('//Presentational:')).toBe('//');
     });
 
-    it('removes a token-only line after a blank star line that ends in a tab', () => {
-        const before = '/**\n * Intro.\n *\t\n * Presentational:\n * More words.\n */';
+    it('removes a token-only line whose token follows a tab after the star', () => {
+        const before = '/**\n * Intro.\n *\tPresentational:\n * More words.\n */';
 
-        expect(rewriteLayerProse(before)).toBe('/**\n * Intro.\n *\t\n * More words.\n */');
+        expect(rewriteLayerProse(before)).toBe('/**\n * Intro.\n * More words.\n */');
     });
 
     it('removes an Orchestration: lead token the same way', () => {

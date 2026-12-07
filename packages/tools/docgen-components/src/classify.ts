@@ -30,11 +30,15 @@ export function isComponentKindTagError(error: unknown): error is ComponentKindT
 /** The tag that declares a component's kind. */
 export const KIND_TAG = 'componentKind';
 
-/** The closed set of values the tag may carry. */
-const KIND_BY_TEXT: ReadonlyMap<string, ComponentKind> = new Map<string, ComponentKind>([
-    ['render', 'render'],
-    ['orchestration', 'orchestration'],
-]);
+/** Every kind, once: a `Record` over the union, so a new kind is a compile error until it is listed here. */
+const KIND_TEXTS: Readonly<Record<ComponentKind, ComponentKind>> = { render: 'render', orchestration: 'orchestration' };
+
+/** The closed set of values the tag may carry, by its text. */
+const KIND_BY_TEXT = new Map<string, ComponentKind>();
+
+for (const kind of Object.values(KIND_TEXTS)) {
+    KIND_BY_TEXT.set(kind, kind);
+}
 
 /**
  * The kind a component declares, read from the tags of the JSDoc directly above it.
@@ -61,7 +65,8 @@ export function componentKindOf(tags: readonly DocTag[]): ComponentKind | null {
         const found = kindTags.map((tag) => JSON.stringify(tag.text)).join(', ');
 
         throw new ComponentKindTagError(
-            `@${KIND_TAG} takes exactly one of ${allowed} and nothing after it, and a component carries one tag; found ${found}`,
+            `@${KIND_TAG} takes exactly one of ${allowed} and nothing after it, ` +
+                `and a component carries one tag; found ${found}`,
         );
     }
 

@@ -768,7 +768,7 @@ describe('the committed catalogue', () => {
         });
 
         it("reads each leaf's own @pattern texts, module and component tags together", () => {
-            const [component] = readComponentCatalogue(
+            const catalogue = readComponentCatalogue(
                 catalogueWith({
                     kind: null,
                     moduleTags: [{ name: 'pattern', text: 'Adapter' }],
@@ -778,6 +778,10 @@ describe('the committed catalogue', () => {
                     ],
                 }),
             );
+
+            expect(catalogue).toHaveLength(1);
+
+            const [component] = catalogue;
 
             expect(component.leafPatterns).toEqual([['Adapter', 'Facade']]);
         });
@@ -802,8 +806,8 @@ describe('CLAUDE.md rule 2, as amended — every in-scope component names the pa
     it('still obliges every component recorded as declaring orchestration', () => {
         expect(
             pinnedLeavingOrchestration(components, DECLARED_ORCHESTRATION),
-            'These components no longer declare `@componentKind orchestration` on every declared leaf, so they have ' +
-                'silently left the obligation set. Either restore the tag, or — if the component was genuinely deleted or ' +
+            'These components no longer declare `@componentKind orchestration` on every declared leaf, so ' +
+                'they have silently left the obligation set. Either restore the tag, or — if the component was genuinely deleted or ' +
                 'reclassified — remove the id from DECLARED_ORCHESTRATION in the same commit and say why.',
         ).toEqual([]);
     });

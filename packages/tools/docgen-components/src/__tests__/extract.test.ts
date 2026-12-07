@@ -254,7 +254,11 @@ describe('extractImplementations', () => {
     });
 
     it('reads the kind tag when it sits beside `@platform shared` as the last tags of the block', () => {
-        const [leaf] = extractFixtures(['SharedKind.tsx']);
+        const leaves = extractFixtures(['SharedKind.tsx']);
+
+        expect(leaves).toHaveLength(1);
+
+        const [leaf] = leaves;
 
         expect(leaf.kind).toBe('render');
     });

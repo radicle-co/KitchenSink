@@ -32,8 +32,8 @@ function at(
 }
 
 /**
- * The key of one leaf: `<file>#<Name>`, unique even when one file holds several components. The one string every
- * reader of the undeclared set uses, so the guards and the findings cannot count different things.
+ * The key of one leaf: `<file>#<Name>`, unique even when one file holds several components. The format that
+ * `repoGuards`' `leafKeyOf` mirrors; `patternRegister.test.ts` holds the two sets equal.
  *
  * @param leaf - One leaf.
  * @returns Its key.

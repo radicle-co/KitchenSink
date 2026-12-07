@@ -37,7 +37,8 @@ process.stdout.write(
         `orchestration ${String(plan.filter((d) => d.kind === 'orchestration').length)})\n`,
 );
 
-// eslint-disable-next-line sonarjs/no-os-command-from-path -- git is the developer's own, as in the repo's other guards
+// git is the developer's own. The CI scanners job reports the rule below (job 146288730968, line 40).
+// eslint-disable-next-line sonarjs/no-os-command-from-path -- reported by the CI scanners job
 const tracked = execFileSync('git', ['ls-files', 'packages/apps'], { cwd: REPO_ROOT, encoding: 'utf8' })
     .split('\n')
     .filter((file) => /\.tsx?$/u.test(file));

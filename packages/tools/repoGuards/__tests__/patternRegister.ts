@@ -45,7 +45,7 @@ const CATALOGUE_SCHEMA_VERSION = 2;
  * The two kinds a component may declare. A deliberate copy of docgen's `ComponentKind`: this guard reads the
  * catalogue as data and does not depend on docgen-components, and `leafKindOf` throws on any other value.
  */
-export type LeafKind = 'render' | 'orchestration';
+type LeafKind = 'render' | 'orchestration';
 
 /** Whether a catalogue `kind` value is one this gate reads: a declared kind, or `null` for a leaf declaring none. */
 function isDeclaredKind(value: unknown): value is LeafKind | null {

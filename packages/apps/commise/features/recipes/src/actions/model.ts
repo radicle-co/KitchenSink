@@ -3,8 +3,8 @@
  *
  * Pure, platform-agnostic prop contracts shared by the web (`*.tsx`) and native (`*.native.tsx`) leaves of
  * the recipe-action building blocks (the T068 delete dialog), so the two platform renders can never drift on
- * shape. No React, no platform APIs — just the controlled,
- * render prop types. Each component fetches nothing and derives no remote state; the composing app
+ * shape. No React, no platform APIs — just the controlled
+ * prop types of render components. Each component fetches nothing and derives no remote state; the composing app
  * owns the mutations and feeds these props.
  */
 

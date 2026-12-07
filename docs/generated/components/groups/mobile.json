@@ -12,7 +12,7 @@
         "implementationsWithComponentDoc": 42,
         "documentedProps": 150,
         "implementationsWithKind": 41,
-        "componentsWithPatternTag": 30,
+        "componentsWithPatternTag": 31,
         "crossPlatformComponents": 0
     },
     "components": [
@@ -2200,7 +2200,9 @@
             "packageName": "@commise/mobile",
             "layer": "app",
             "dir": "packages/apps/commise/mobile/src/components",
-            "patterns": [],
+            "patterns": [
+                "Adapter over expo-image-picker — a picked asset becomes a queued upload through useRecipePhotoUploadQueue"
+            ],
             "platforms": [
                 "web"
             ],
@@ -2213,8 +2215,13 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/mobile/src/components/RecipePhotoUploader.tsx",
                     "dir": "packages/apps/commise/mobile/src/components",
-                    "moduleDoc": "Recipe photo uploader (mobile, T067, wireframe step 4; w3/e4 per-file queue grid). The container that turns\nthe shared, render {@link RecipePhotoManager} block (its native leaf) into a working photo surface:\nit reads the recipe's photos from the query cache, supplies the native image-picker button as the block's\n`addControl`, and ENQUEUES every picked asset onto `useRecipePhotoUploadQueue` (w3/e4) — the layer that\ndrives the shared, single-flight `useRecipePhotoUpload` headless hook (CP-6/P3, B24) once per file,\nsequentially, while the grid shows each file's own status.\n\n**Add photos (A-010).** The add control is a secondary `Button` that opens a sheet of two sources, \"Take photo\" and\n\"Choose from library\". The chosen source is HELD until the sheet has gone and the picker is launched at its\n`onDismissed` — iOS shows one modal at a time, so a picker opened under a sliding sheet never appears (the rule\n`ActionMenu` keeps for its chosen item). The camera asks for its permission first and says so, in words, when it is\nrefused or the device has none; the library asks for nothing. Replace stays on the library.\n\nUpload flow, on a picked asset: read the asset's bytes as a Blob, then enqueue `{ blob, fileName,\ncontentType, fileSize, previewUri: asset.uri }` (the asset's own URI doubles as the grid thumbnail while\nqueued/uploading/failed — no extra copy needed on this platform, unlike the web leaf's `createObjectURL`).\n`fileSize` is read from the Blob (`blob.size`), NOT `asset.fileSize` — see `addPhoto`'s comment for why\nthe picker's own metadata is not a trustworthy source for the REQ-011 size check.\nThe queue drives the presign → S3 PUT → confirm sequence per file; `confirm → invalidateRecipeProjections`\nstill runs exactly once per successful upload, from inside `useRecipePhotoUpload`. Removal of a CONFIRMED\nphoto delegates to `useDeleteRecipePhoto`, busying just the row whose deletion is in flight; the queue's own\n`retry`/`remove` handle a queued/failed FILE. Cross-platform peer of the web container; the picker\n(`expo-image-picker`) and the real S3 upload require on-device verification.\n\n**Pick + blob-read re-entrancy (B24-adjacent, closed for the full window).** The queue's `uploading` only\nreflects an upload that has actually STARTED, but the picker launch + local blob read that happen BEFORE\n`enqueue()` are themselves awaited work with no guard of their own. `picking` covers that window: the add\ncontrol is disabled only while `picking` (never while an upload is in flight — the whole point of the\nqueue is that a second pick during an in-flight upload is accepted and queued, not blocked), and `addPhoto`\nearly-returns if a pick is already underway — so a second tap during the picker/blob-read can't launch\n`expo-image-picker` a second time concurrently.\n\nEvery enqueued asset also passes through the queue's client-side pre-validation (REQ-011 size, REQ-012\nMIME allowlist) — this container's only involvement is supplying the two localized rejection strings;\nthe admission check itself lives in `useRecipePhotoUploadQueue`.",
-                    "moduleTags": [],
+                    "moduleDoc": "Recipe photo uploader (mobile, T067, wireframe step 4; w3/e4 per-file queue grid). The container that turns\nthe shared {@link RecipePhotoManager} render block (its native leaf) into a working photo surface:\nit reads the recipe's photos from the query cache, supplies the native image-picker button as the block's\n`addControl`, and ENQUEUES every picked asset onto `useRecipePhotoUploadQueue` (w3/e4) — the layer that\ndrives the shared, single-flight `useRecipePhotoUpload` headless hook (CP-6/P3, B24) once per file,\nsequentially, while the grid shows each file's own status.\n\n**Add photos (A-010).** The add control is a secondary `Button` that opens a sheet of two sources, \"Take photo\" and\n\"Choose from library\". The chosen source is HELD until the sheet has gone and the picker is launched at its\n`onDismissed` — iOS shows one modal at a time, so a picker opened under a sliding sheet never appears (the rule\n`ActionMenu` keeps for its chosen item). The camera asks for its permission first and says so, in words, when it is\nrefused or the device has none; the library asks for nothing. Replace stays on the library.\n\nUpload flow, on a picked asset: read the asset's bytes as a Blob, then enqueue `{ blob, fileName,\ncontentType, fileSize, previewUri: asset.uri }` (the asset's own URI doubles as the grid thumbnail while\nqueued/uploading/failed — no extra copy needed on this platform, unlike the web leaf's `createObjectURL`).\n`fileSize` is read from the Blob (`blob.size`), NOT `asset.fileSize` — see `addPhoto`'s comment for why\nthe picker's own metadata is not a trustworthy source for the REQ-011 size check.\nThe queue drives the presign → S3 PUT → confirm sequence per file; `confirm → invalidateRecipeProjections`\nstill runs exactly once per successful upload, from inside `useRecipePhotoUpload`. Removal of a CONFIRMED\nphoto delegates to `useDeleteRecipePhoto`, busying just the row whose deletion is in flight; the queue's own\n`retry`/`remove` handle a queued/failed FILE. Cross-platform peer of the web container; the picker\n(`expo-image-picker`) and the real S3 upload require on-device verification.\n\n**Pick + blob-read re-entrancy (B24-adjacent, closed for the full window).** The queue's `uploading` only\nreflects an upload that has actually STARTED, but the picker launch + local blob read that happen BEFORE\n`enqueue()` are themselves awaited work with no guard of their own. `picking` covers that window: the add\ncontrol is disabled only while `picking` (never while an upload is in flight — the whole point of the\nqueue is that a second pick during an in-flight upload is accepted and queued, not blocked), and `addPhoto`\nearly-returns if a pick is already underway — so a second tap during the picker/blob-read can't launch\n`expo-image-picker` a second time concurrently.\n\nEvery enqueued asset also passes through the queue's client-side pre-validation (REQ-011 size, REQ-012\nMIME allowlist) — this container's only involvement is supplying the two localized rejection strings;\nthe admission check itself lives in `useRecipePhotoUploadQueue`.",
+                    "moduleTags": [
+                        {
+                            "name": "pattern",
+                            "text": "Adapter over expo-image-picker — a picked asset becomes a queued upload through useRecipePhotoUploadQueue"
+                        }
+                    ],
                     "description": "The recipe photo uploader.",
                     "tags": [
                         {
@@ -2227,7 +2234,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2272,7 +2279,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },

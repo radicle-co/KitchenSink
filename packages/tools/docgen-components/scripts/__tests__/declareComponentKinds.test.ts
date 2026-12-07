@@ -109,6 +109,14 @@ describe('declareKindsIn', () => {
         );
     });
 
+    it('reads a block that closes with several stars, and a blank star line that ends in a tab', () => {
+        const before = `/**\n * Draws a row.\n *\t\n ***/\nexport const Row = () => <a />;\n`;
+
+        expect(declareKindsIn(before, [{ name: 'Row', kind: 'render' }])).toBe(
+            `/**\n * Draws a row.\n * \t\n *\n * @componentKind render\n */\nexport const Row = () => <a />;\n`,
+        );
+    });
+
     it('makes a block for a component that has none, and does not use the module docblock', () => {
         const before = `/**\n * @module m — x.\n */\nimport a from 'a';\nexport function Row() {\n    return <a />;\n}\n`;
         const after = declareKindsIn(before, [{ name: 'Row', kind: 'orchestration' }]);
@@ -229,7 +237,8 @@ describe('idempotence', () => {
 });
 
 describe('the committed tree', () => {
-    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is the developer's own, as in the repo's other guards
+    // git is the developer's own. The CI scanners job reports the rule below (job 146288730968, line 232).
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- reported by the CI scanners job
     const tracked = execFileSync('git', ['ls-files', 'packages/apps'], { cwd: REPO_ROOT, encoding: 'utf8' })
         .split('\n')
         .filter((file) => /\.tsx?$/u.test(file));

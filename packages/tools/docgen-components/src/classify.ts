@@ -31,7 +31,10 @@ export function isComponentKindTagError(error: unknown): error is ComponentKindT
 export const KIND_TAG = 'componentKind';
 
 /** The closed set of values the tag may carry. */
-const KINDS: readonly ComponentKind[] = ['render', 'orchestration'];
+const KIND_BY_TEXT: ReadonlyMap<string, ComponentKind> = new Map<string, ComponentKind>([
+    ['render', 'render'],
+    ['orchestration', 'orchestration'],
+]);
 
 /**
  * The kind a component declares, read from the tags of the JSDoc directly above it.
@@ -44,18 +47,21 @@ const KINDS: readonly ComponentKind[] = ['render', 'orchestration'];
  */
 export function componentKindOf(tags: readonly DocTag[]): ComponentKind | null {
     const kindTags = tags.filter((tag) => tag.name === KIND_TAG);
-    const [only, ...rest] = kindTags;
 
-    if (only === undefined) {
+    if (kindTags.length === 0) {
         return null;
     }
 
-    const kind = KINDS.find((candidate) => candidate === only.text);
+    const [only, ...rest] = kindTags;
+
+    const kind = KIND_BY_TEXT.get(only.text);
 
     if (rest.length > 0 || kind === undefined) {
+        const allowed = [...KIND_BY_TEXT.keys()].map((value) => `\`${value}\``).join(' or ');
+        const found = kindTags.map((tag) => JSON.stringify(tag.text)).join(', ');
+
         throw new ComponentKindTagError(
-            `@${KIND_TAG} takes exactly one of ${KINDS.map((value) => `\`${value}\``).join(' or ')} and nothing after ` +
-                `it, and a component carries one tag; found ${kindTags.map((tag) => JSON.stringify(tag.text)).join(', ')}`,
+            `@${KIND_TAG} takes exactly one of ${allowed} and nothing after it, and a component carries one tag; found ${found}`,
         );
     }
 

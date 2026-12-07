@@ -256,7 +256,7 @@ describe('extractImplementations', () => {
     it('reads the kind tag when it sits beside `@platform shared` as the last tags of the block', () => {
         const [leaf] = extractFixtures(['SharedKind.tsx']);
 
-        expect(leaf?.kind).toBe('render');
+        expect(leaf.kind).toBe('render');
     });
 
     it('refuses an unknown kind value, naming the file', () => {

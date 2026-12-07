@@ -40,7 +40,7 @@ describe('buildEntries', () => {
     it('keeps each leaf whole, with its own description', () => {
         const [entry] = buildEntries(GROUP, [nativeLeaf, webLeaf]);
 
-        expect(entry?.implementations.map((leaf) => leaf.description)).toEqual(['The button.', 'The native button.']);
+        expect(entry.implementations.map((leaf) => leaf.description)).toEqual(['The button.', 'The native button.']);
     });
 
     it('orders web before native regardless of discovery order', () => {
@@ -115,7 +115,7 @@ describe('buildEntries', () => {
         const undeclared = makeImplementation({ kind: null });
         const [entry] = buildEntries(GROUP, [undeclared, orchestrating]);
 
-        expect(entry?.implementations.map((leaf) => leaf.kind)).toEqual([null, 'orchestration']);
+        expect(entry.implementations.map((leaf) => leaf.kind)).toEqual([null, 'orchestration']);
         expect(entry).not.toHaveProperty('kind');
     });
 

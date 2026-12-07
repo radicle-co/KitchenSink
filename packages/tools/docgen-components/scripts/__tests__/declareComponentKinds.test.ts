@@ -229,6 +229,7 @@ describe('idempotence', () => {
 });
 
 describe('the committed tree', () => {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is the developer's own, as in the repo's other guards
     const tracked = execFileSync('git', ['ls-files', 'packages/apps'], { cwd: REPO_ROOT, encoding: 'utf8' })
         .split('\n')
         .filter((file) => /\.tsx?$/u.test(file));

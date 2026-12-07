@@ -779,7 +779,7 @@ describe('the committed catalogue', () => {
                 }),
             );
 
-            expect(component?.leafPatterns).toEqual([['Adapter', 'Facade']]);
+            expect(component.leafPatterns).toEqual([['Adapter', 'Facade']]);
         });
     });
 
@@ -1033,7 +1033,9 @@ describe('the layer census — a count, argued as a count rather than reported a
             .filter((finding) => finding.rule === 'undeclared-kind')
             .flatMap((finding) => finding.evidence);
 
-        expect([...layerUnstated(components)].sort()).toEqual([...reported].sort());
+        const byText = (left: string, right: string): number => left.localeCompare(right);
+
+        expect([...layerUnstated(components)].sort(byText)).toEqual([...reported].sort(byText));
     });
 
     it('holds a leaf key to one form: unique even when a file holds two components', () => {

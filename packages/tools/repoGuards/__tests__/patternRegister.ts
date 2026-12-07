@@ -132,8 +132,8 @@ export function isCatalogueUnreadableError(error: unknown): error is CatalogueUn
 function leafKindOf(id: string, leaf: { readonly sourcePath: string; readonly kind?: unknown }): LeafKind | null {
     if (!Object.hasOwn(leaf, 'kind') || !isDeclaredKind(leaf.kind)) {
         throw new CatalogueUnreadableError(
-            `${leaf.sourcePath} (${id}) carries no readable \`kind\` (${JSON.stringify(leaf.kind)}); the catalogue is ` +
-                'older than schema 2 or malformed. Regenerate it with ' +
+            `${leaf.sourcePath} (${id}) carries no readable \`kind\` (${JSON.stringify(leaf.kind)}); ` +
+                'the catalogue is older than schema 2 or malformed. Regenerate it with ' +
                 '`npm run docs:generate --workspace=packages/tools/docgen-components`.',
         );
     }

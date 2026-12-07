@@ -1,6 +1,6 @@
 /**
- * @module @commise/ui/action-menu — the native `ActionMenu`, render: a `⋮` button that opens the design-system `Sheet` holding
- * one `menuitem` row per action (§3a: a bottom sheet cannot obscure the row it acts on).
+ * @module @commise/ui/action-menu — the native `ActionMenu`, render: a `⋮` button that opens the design-system `Sheet`
+ * holding one `menuitem` row per action (§3a: a bottom sheet cannot obscure the row it acts on).
  *
  * - The trigger is a `button` with `aria-expanded`, 48 × 48 dp; each item is a 48 dp target too.
  * - A chosen item closes the sheet and is held by its key. It runs at the Sheet's `onDismissed`, once the sheet is off

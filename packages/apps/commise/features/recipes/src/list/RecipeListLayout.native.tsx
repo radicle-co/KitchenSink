@@ -27,8 +27,8 @@ export const ListHeaderBox = styled(View, {
 });
 
 /**
- * The header's group: title (or the compact heading) and the search field's spacer, in one box. In compact height, a phone
- * held sideways, the heading shares one wrapping row with the field and the box insets its own sides.
+ * The header's group: title (or the compact heading) and the search field's spacer, in one box. In compact height, a
+ * phone held sideways, the heading shares one wrapping row with the field and the box insets its own sides.
  */
 export const ListHeaderGroup = styled(View, {
     name: 'RecipeListHeaderGroup',

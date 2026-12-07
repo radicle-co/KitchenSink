@@ -32,8 +32,7 @@ function at(
 }
 
 /**
- * The key of one leaf: `<file>#<Name>`, unique even when one file holds several components. The format that
- * `repoGuards`' `leafKeyOf` mirrors; `patternRegister.test.ts` holds the two sets equal.
+ * The key of one leaf: `<file>#<Name>`, unique even when one file holds several components. Pure.
  *
  * @param leaf - One leaf.
  * @returns Its key.

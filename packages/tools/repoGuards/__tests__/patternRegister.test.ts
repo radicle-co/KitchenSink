@@ -374,6 +374,7 @@ const DECLARED_ORCHESTRATION: readonly string[] = [
     'featuresRecipes/form/RecipeIngredientsFields',
     'featuresRecipes/rating/RecipeRatingDisplay',
     'featuresRecipes/versions/RecipeVersionsView',
+    'mobile/components/RecipePhotoUploader',
     'web/components/app/AppShell',
     'web/components/app/RouteErrorBoundary',
     'web/components/auth/AccountCloseForm',
@@ -807,8 +808,9 @@ describe('CLAUDE.md rule 2, as amended — every in-scope component names the pa
         expect(
             pinnedLeavingOrchestration(components, DECLARED_ORCHESTRATION),
             'These components no longer declare `@componentKind orchestration` on every declared leaf, so ' +
-                'they have silently left the obligation set. Either restore the tag, or — if the component was genuinely deleted or ' +
-                'reclassified — remove the id from DECLARED_ORCHESTRATION in the same commit and say why.',
+                'they have silently left the obligation set. Either restore the tag, or — ' +
+                'if the component was genuinely deleted or reclassified — remove the id from ' +
+                'DECLARED_ORCHESTRATION in the same commit and say why.',
         ).toEqual([]);
     });
 
@@ -1020,7 +1022,8 @@ describe('the layer census — a count, argued as a count rather than reported a
 
         expect(
             unstated.length,
-            `${ADD_THE_TAG} If this went UP, a new leaf declares nothing; the undeclared leaves are:\n${unstated.join('\n')}\n` +
+            `${ADD_THE_TAG} If this went UP, a new leaf declares nothing; ` +
+                `the undeclared leaves are:\n${unstated.join('\n')}\n` +
                 'If it went DOWN, lower LAYER_UNSTATED_CENSUS in the same commit: the count only falls.',
         ).toBe(LAYER_UNSTATED_CENSUS);
     });

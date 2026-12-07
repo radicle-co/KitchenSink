@@ -1,6 +1,6 @@
 /**
- * @module @commise/features-recipes — native collection-list LOADING fallback (render): what the list's `Suspense` renders while
- * the first page is pending.
+ * @module @commise/features-recipes — native collection-list LOADING fallback (render): what the list's `Suspense`
+ * renders while the first page is pending.
  *
  * Skeleton cards (NOT a blank view — U4): inert, motion-free placeholders shaped like a collection row, so the surface
  * has structure while the first page loads. Motion-free ⇒ no reduce-motion gate. The frame's header is drawn first, in

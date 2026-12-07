@@ -1,6 +1,6 @@
 /**
- * @module @commise/features-recipes — native collection-list RESULTS (render): what renders inside the list's suspense boundary
- * once the read has settled.
+ * @module @commise/features-recipes — native collection-list RESULTS (render): what renders inside the list's
+ * suspense boundary once the read has settled.
  *
  * The React Native leaf of `CollectionListResults`: the refresh notice, then the empty state or the rows, with the
  * server-paged `[Load more]` control (W5/C7) as the list footer. U4: the rows are virtualized with FlashList v2 (v2

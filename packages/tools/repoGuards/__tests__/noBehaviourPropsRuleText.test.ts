@@ -263,7 +263,8 @@ describe('ENGINEERING_EXCELLENCE', () => {
     });
 });
 
-// TEST-CHANGE (KINDS): the transition sentence is gone, and §11.2 now states the census claim that is true at this head.
+// TEST-CHANGE (KINDS): the transition sentence is gone, and §11.2 now states the census claim that is true at
+// this head.
 describe('the kind declaration after the KINDS PR', () => {
     const SECTION_11_2 = STANDARDS.slice(STANDARDS.indexOf('### 11.2 '));
 

@@ -8,9 +8,9 @@
  * presign enforces (so an obviously-invalid pick fails fast, before any request), uploaded via {@link useAvatarUpload},
  * and the durable public URL is handed back through `onChange` for the profile PATCH to persist.
  *
- * Render otherwise: it owns only the in-flight state of a pick, never the saved `value`, and draws no error of its own: a failed pick is
- * REPORTED through `onError` so the page shows one alert for the photo, whether the pick or the save failed. Colour
- * comes from the theme at render.
+ * Render otherwise: it owns only the in-flight state of a pick, never the saved `value`, and draws no error of its
+ * own: a failed pick is REPORTED through `onError` so the page shows one alert for the photo, whether the pick or the
+ * save failed. Colour comes from the theme at render.
  *
  * `expo-image-picker` is imported lazily on first use (it pulls `expo-modules-core`, which only evaluates in
  * the native runtime) — mirroring the recipe uploader.

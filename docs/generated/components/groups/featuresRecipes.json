@@ -2369,11 +2369,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionListLoadError.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/collections",
-                    "moduleDoc": "@commise/features-recipes — web collection-list LOAD-ERROR fallback (render): what the list's error boundary renders\nwhen the read failed with nothing loaded. Its retry is the boundary's reset, which refetches.",
+                    "moduleDoc": "@commise/features-recipes — web collection-list LOAD-ERROR fallback (render): what the list's error\nboundary renders when the read failed with nothing loaded. Its retry is the boundary's reset, which refetches.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-recipes — web collection-list LOAD-ERROR fallback (render): what the list's error boundary renders"
+                            "text": "@commise/features-recipes — web collection-list LOAD-ERROR fallback (render): what the list's error"
                         }
                     ],
                     "description": "",
@@ -2405,11 +2405,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionListLoadError.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/collections",
-                    "moduleDoc": "@commise/features-recipes — native collection-list LOAD-ERROR fallback (render): what the list's error boundary renders\nwhen the read failed with nothing loaded. Its retry is the boundary's reset, which refetches. The frame's header is drawn\nfirst, in the same scroller, so the title never vanishes with the failure.",
+                    "moduleDoc": "@commise/features-recipes — native collection-list LOAD-ERROR fallback (render): what the list's error\nboundary renders when the read failed with nothing loaded. Its retry is the boundary's reset, which refetches. The\nframe's header is drawn first, in the same scroller, so the title never vanishes with the failure.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-recipes — native collection-list LOAD-ERROR fallback (render): what the list's error boundary renders"
+                            "text": "@commise/features-recipes — native collection-list LOAD-ERROR fallback (render): what the list's error"
                         }
                     ],
                     "description": "",
@@ -2459,11 +2459,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionListLoading.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/collections",
-                    "moduleDoc": "@commise/features-recipes — web collection-list LOADING fallback (render): what the list's `Suspense` renders while\nthe first page is pending.\n\nA busy status region captioned with its localized label, over inert skeleton rows (hidden from assistive tech). The\ncaption is not decoration: an empty `role=\"status\"` node is zero-height (nothing for a sighted viewer, and\nPlaywright resolves it as `hidden`) AND silent, because a live region announces its CONTENT, not its `aria-label`.",
+                    "moduleDoc": "@commise/features-recipes — web collection-list LOADING fallback (render): what the list's `Suspense`\nrenders while the first page is pending.\n\nA busy status region captioned with its localized label, over inert skeleton rows (hidden from assistive tech). The\ncaption is not decoration: an empty `role=\"status\"` node is zero-height (nothing for a sighted viewer, and\nPlaywright resolves it as `hidden`) AND silent, because a live region announces its CONTENT, not its `aria-label`.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-recipes — web collection-list LOADING fallback (render): what the list's `Suspense` renders while"
+                            "text": "@commise/features-recipes — web collection-list LOADING fallback (render): what the list's `Suspense`"
                         }
                     ],
                     "description": "",
@@ -2485,11 +2485,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionListLoading.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/collections",
-                    "moduleDoc": "@commise/features-recipes — native collection-list LOADING fallback (render): what the list's `Suspense` renders while\nthe first page is pending.\n\nSkeleton cards (NOT a blank view — U4): inert, motion-free placeholders shaped like a collection row, so the surface\nhas structure while the first page loads. Motion-free ⇒ no reduce-motion gate. The frame's header is drawn first, in\nthe same scroller, so the title never vanishes while the page is pending.",
+                    "moduleDoc": "@commise/features-recipes — native collection-list LOADING fallback (render): what the list's `Suspense`\nrenders while the first page is pending.\n\nSkeleton cards (NOT a blank view — U4): inert, motion-free placeholders shaped like a collection row, so the surface\nhas structure while the first page loads. Motion-free ⇒ no reduce-motion gate. The frame's header is drawn first, in\nthe same scroller, so the title never vanishes while the page is pending.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-recipes — native collection-list LOADING fallback (render): what the list's `Suspense` renders while"
+                            "text": "@commise/features-recipes — native collection-list LOADING fallback (render): what the list's `Suspense`"
                         }
                     ],
                     "description": "",
@@ -2641,11 +2641,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionListResults.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/collections",
-                    "moduleDoc": "@commise/features-recipes — native collection-list RESULTS (render): what renders inside the list's suspense boundary\nonce the read has settled.\n\nThe React Native leaf of `CollectionListResults`: the refresh notice, then the empty state or the rows, with the\nserver-paged `[Load more]` control (W5/C7) as the list footer. U4: the rows are virtualized with FlashList v2 (v2\nauto-measures — no `estimatedItemSize`), pull-to-refresh is wired through the recycler, and the styles derive from\nthe shared design scale (`nativeTokens`).",
+                    "moduleDoc": "@commise/features-recipes — native collection-list RESULTS (render): what renders inside the list's\nsuspense boundary once the read has settled.\n\nThe React Native leaf of `CollectionListResults`: the refresh notice, then the empty state or the rows, with the\nserver-paged `[Load more]` control (W5/C7) as the list footer. U4: the rows are virtualized with FlashList v2 (v2\nauto-measures — no `estimatedItemSize`), pull-to-refresh is wired through the recycler, and the styles derive from\nthe shared design scale (`nativeTokens`).",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-recipes — native collection-list RESULTS (render): what renders inside the list's suspense boundary"
+                            "text": "@commise/features-recipes — native collection-list RESULTS (render): what renders inside the list's"
                         }
                     ],
                     "description": "",
@@ -10762,7 +10762,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/details/VariantOption.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/details",
-                    "moduleDoc": "details/VariantOption — one row of the details dialog's list, web (curated U14;\n`docs/design/ingredientSpecialization.md` §S8.2 \"Row\", §S8.4).\n\nA render leaf, pure `props → JSX`: the parts, the `Current` word under them, and the calories at the end. Its accessible name\nstarts with that visible text (SC 2.5.3) and is built by the caller (`variantOptionName`), so the two platforms say\nthe same words.",
+                    "moduleDoc": "details/VariantOption — one row of the details dialog's list, web (curated U14;\n`docs/design/ingredientSpecialization.md` §S8.2 \"Row\", §S8.4).\n\nA render leaf, pure `props → JSX`: the parts, the `Current` word under them, and the calories at the end. Its\naccessible name starts with that visible text (SC 2.5.3) and is built by the caller (`variantOptionName`), so the\ntwo platforms say the same words.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -10906,7 +10906,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/details/VariantOption.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/details",
-                    "moduleDoc": "details/VariantOption — one row of the details dialog's list, native (curated U14;\n`docs/design/ingredientSpecialization.md` §S8.2 \"Row\", §S8.4, §S10).\n\nA render leaf, pure `props → JSX`: a `Pressable` with the button role, whose `selected` state marks the line's current\nvariant (React Native has no listbox option). It shows the parts, the `Current` word under them, and the calories\nat the end, which wrap under the parts below 12rem of room, scaled by the text size. A tap commits.",
+                    "moduleDoc": "details/VariantOption — one row of the details dialog's list, native (curated U14;\n`docs/design/ingredientSpecialization.md` §S8.2 \"Row\", §S8.4, §S10).\n\nA render leaf, pure `props → JSX`: a `Pressable` with the button role, whose `selected` state marks the line's\ncurrent variant (React Native has no listbox option). It shows the parts, the `Current` word under them, and the\ncalories at the end, which wrap under the parts below 12rem of room, scaled by the text size. A tap commits.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -23604,7 +23604,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/form/RecipeSourceField.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/form",
-                    "moduleDoc": "@commise/features-recipes/form — `RecipeSourceField` (web): the Source row in Photos & publish (ADR-0089), the web\npage a recipe was copied from. A render view of the row's state (`sourceRowOf`): the editor's session owns the text, the\npaste's caption and the focus request, and this leaf holds none.\n\nA single-line URL field under its label, with the hint or status under it (the hint when empty, \"Copied from a public web\npage · {site}\" when filled) and a \"Remove source\" text button once there is text. A locked source\n(ADR-0023 section 1b): the site is then a link that opens in a new tab, with the address and the reason, and no field.\nThe status, the paste's caption and the error are all named by the field's `aria-describedby`.\n\nThe native leaf is `./RecipeSourceField.native.tsx`.",
+                    "moduleDoc": "@commise/features-recipes/form — `RecipeSourceField` (web): the Source row in Photos & publish (ADR-0089), the web\npage a recipe was copied from. A render view of the row's state (`sourceRowOf`): the editor's session owns the\ntext, the paste's caption and the focus request, and this leaf holds none.\n\nA single-line URL field under its label, with the hint or status under it (the hint when empty, \"Copied from a public web\npage · {site}\" when filled) and a \"Remove source\" text button once there is text. A locked source\n(ADR-0023 section 1b): the site is then a link that opens in a new tab, with the address and the reason, and no field.\nThe status, the paste's caption and the error are all named by the field's `aria-describedby`.\n\nThe native leaf is `./RecipeSourceField.native.tsx`.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -32161,7 +32161,7 @@
                             "text": "Variant — a Tamagui `styled` frame with a closed `compact` variant"
                         }
                     ],
-                    "description": "The header's group: title (or the compact heading) and the search field's spacer, in one box. In compact height, a phone\nheld sideways, the heading shares one wrapping row with the field and the box insets its own sides.",
+                    "description": "The header's group: title (or the compact heading) and the search field's spacer, in one box. In compact height, a\nphone held sideways, the heading shares one wrapping row with the field and the box insets its own sides.",
                     "tags": [],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",

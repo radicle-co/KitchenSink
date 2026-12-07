@@ -168,8 +168,13 @@ export function declareKindsIn(text: string, declarations: readonly Pick<KindDec
         const body = trimBlanksEnd(stripCloser(raw.replace(/^\/\*\*/u, '').replace(/^[ \t]+/u, '')));
         const lines = body
             .split('\n')
-            .map((line) => line.replace(/^[ \t]*\* ?/u, ''))
+            .map((line) => trimBlanksEnd(line.replace(/^[ \t]*\* ?/u, '')))
             .filter((line, index, all) => !(index === 0 && line === '') && !(index === all.length - 1 && line === ''));
+
+        while (lines.at(-1) === '') {
+            lines.pop();
+        }
+
         const hasTag = lines.some((line) => /^@\w/u.test(line));
         const rebuilt = ['/**', ...lines.map((line) => (line === '' ? ' *' : ` * ${line}`))];
 

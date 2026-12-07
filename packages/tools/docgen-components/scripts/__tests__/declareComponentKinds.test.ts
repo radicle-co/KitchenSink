@@ -80,7 +80,7 @@ describe('planKindDeclarations', () => {
         expect(planKindDeclarations([mixed], { [key]: 'render' }).map((item) => item.kind)).toEqual(['render']);
     });
 
-    it('holds a hand verdict for exactly the nine mixed leaves of rev 3, and each orchestration pin stays orchestration', () => {
+    it('holds a hand verdict for exactly the nine mixed leaves of rev 3, each one orchestration', () => {
         expect(Object.keys(HAND_RESOLVED)).toHaveLength(9);
         expect(
             HAND_RESOLVED[
@@ -113,7 +113,7 @@ describe('declareKindsIn', () => {
         const before = `/**\n * Draws a row.\n *\t\n ***/\nexport const Row = () => <a />;\n`;
 
         expect(declareKindsIn(before, [{ name: 'Row', kind: 'render' }])).toBe(
-            `/**\n * Draws a row.\n * \t\n *\n * @componentKind render\n */\nexport const Row = () => <a />;\n`,
+            `/**\n * Draws a row.\n *\n * @componentKind render\n */\nexport const Row = () => <a />;\n`,
         );
     });
 
@@ -133,7 +133,7 @@ describe('declareKindsIn', () => {
         expect(after).not.toContain('@module m — x.\n *\n * @componentKind');
     });
 
-    it("puts the tag in the component's own block when the module docblock and that block both lead the first statement", () => {
+    it("puts the tag in the component's own block when both docblocks lead the first statement", () => {
         const before = `/**\n * @module m — x.\n */\n/**\n * Draws a row.\n */\nexport function Row() {\n    return <a />;\n}\n`;
         const after = declareKindsIn(before, [{ name: 'Row', kind: 'render' }]);
 
@@ -207,6 +207,12 @@ describe('rewriteLayerProse', () => {
         expect(rewriteLayerProse('//Presentational:')).toBe('//');
     });
 
+    it('removes a token-only line after a blank star line that ends in a tab', () => {
+        const before = '/**\n * Intro.\n *\t\n * Presentational:\n * More words.\n */';
+
+        expect(rewriteLayerProse(before)).toBe('/**\n * Intro.\n *\t\n * More words.\n */');
+    });
+
     it('removes an Orchestration: lead token the same way', () => {
         expect(rewriteLayerProse('/**\n * Orchestration: it owns the toggle.\n */')).toBe(
             '/**\n * It owns the toggle.\n */',
@@ -249,7 +255,7 @@ describe('idempotence', () => {
 });
 
 describe('the committed tree', () => {
-    // git is the developer's own. The CI scanners job reports the rule below (job 146288730968, line 232).
+    // git is the developer's own. The CI scanners job reports the rule below (job 146288730968).
     // eslint-disable-next-line sonarjs/no-os-command-from-path -- reported by the CI scanners job
     const tracked = execFileSync('git', ['ls-files', 'packages/apps'], { cwd: REPO_ROOT, encoding: 'utf8' })
         .split('\n')

@@ -3,7 +3,8 @@
  *
  * Its own file because it is styled with Tamagui (ADR-0080), and a file that imports Tamagui holds no React Native
  * styling: `DialogActions.native.tsx` keeps its two StyleSheet entries (the ratchet only falls) and does not import it.
- * A render component. It is always mounted around an action, and only its style changes with the form, so a flip never remounts a button.
+ * A render component. It is always mounted around an action, and only its style changes with the form, so a flip
+ * never remounts a button.
  * `minWidth 0` lets a long label wrap inside its share instead of widening the row; stacked, it adds nothing.
  *
  * @pattern Decorator — wraps one action with the share it takes in a row

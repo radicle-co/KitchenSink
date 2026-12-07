@@ -117,6 +117,14 @@ describe('declareKindsIn', () => {
         );
     });
 
+    it('drops the tab before the closer of a one-line block', () => {
+        const before = '/** Draws a row.\t*/\nexport function Row() {\n    return <a />;\n}\n';
+
+        expect(declareKindsIn(before, [{ name: 'Row', kind: 'render' }])).toBe(
+            '/**\n * Draws a row.\n *\n * @componentKind render\n */\nexport function Row() {\n    return <a />;\n}\n',
+        );
+    });
+
     it('makes a block for a component that has none, and does not use the module docblock', () => {
         const before = `/**\n * @module m — x.\n */\nimport a from 'a';\nexport function Row() {\n    return <a />;\n}\n`;
         const after = declareKindsIn(before, [{ name: 'Row', kind: 'orchestration' }]);
@@ -193,6 +201,10 @@ describe('rewriteLayerProse', () => {
         expect(rewriteLayerProse('/**\n * The menu. Presentational:\n * the caller supplies every item.\n */')).toBe(
             '/**\n * The menu.\n * The caller supplies every item.\n */',
         );
+    });
+
+    it('leaves no space after a line-comment marker that held only the token', () => {
+        expect(rewriteLayerProse('//Presentational:')).toBe('//');
     });
 
     it('removes an Orchestration: lead token the same way', () => {

@@ -831,6 +831,15 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
         expect(setVisibility).not.toHaveBeenCalled();
     });
 
+    it('opens idle: with no write failed or refused, the sheet is not drawn as failed (qse #488 f5)', () => {
+        const mounted = mount({ ...owner, recipe: { ...PRIVATE, publicNeedsStatement: true } });
+
+        act(() => makePublicItem(mounted)?.onSelect());
+
+        expect(mounted.result.current.dialogs.statement.open).toBe(true);
+        expect(mounted.result.current.dialogs.statement.state.status).toBe('idle');
+    });
+
     it('a failed answer says so inside the sheet, and Confirm retries', async () => {
         const mounted = mount({ ...owner, recipe: { ...PRIVATE, publicNeedsStatement: true } });
         vi.spyOn(mounted.client, 'setRecipeVisibility').mockRejectedValue(new Error('offline'));

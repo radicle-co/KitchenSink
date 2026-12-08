@@ -330,7 +330,8 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
 
 /**
  * FREE15 AE5 and the paste/URL path's slot refusal (ADR-0073): a free cook two slots under the limit imports three
- * private items. The import (paste and URL share it) saves two, so the cook is AT the limit, and the third is refused by
+ * private items. The import (paste and URL share it) saves two, so the cook is AT the limit, and the third is refused
+ * by
  * the real create path with PRIVATE_SLOTS_FULL, which pauses it: no recipe is written and the item stays unsaved.
  */
 describe('the bulk import stops at the free private limit (LOCAL e2e, real Postgres)', () => {
@@ -345,11 +346,14 @@ describe('the bulk import stops at the free private limit (LOCAL e2e, real Postg
     });
 
     afterAll(async () => {
-        await pool.query(`DELETE FROM recipes WHERE owner_id = $1`, [FULL_COOK]);
-        await pool.query(`DELETE FROM recipe_imports WHERE user_id = $1`, [FULL_COOK]);
-        await pool.end();
-        await booted.close();
-        await food.close();
+        try {
+            await pool.query(`DELETE FROM recipes WHERE owner_id = $1`, [FULL_COOK]);
+            await pool.query(`DELETE FROM recipe_imports WHERE user_id = $1`, [FULL_COOK]);
+        } finally {
+            await pool.end();
+            await booted.close();
+            await food.close();
+        }
     });
 
     it('⛔ saves two private items for a cook two slots under the limit, then pauses the third at the limit and writes no recipe for it', async () => {
@@ -428,6 +432,24 @@ describe('the bulk import stops at the free private limit (LOCAL e2e, real Postg
             `${SCOPE} slot item ${String(THIRD)}`,
         ]);
 
+        // WHY the third is unsaved: the view derives the pause from the live slot count, so this fails if the item waits
+        // or is held for any other reason.
+        const header = await new RecipeImportsDal(db).findHeader(FULL_COOK, importId);
+
+        if (header === undefined) {
+            throw new Error('the import header is missing');
+        }
+
+        const allowance = new ImportAllowanceDal();
+        const view = await new ImportViewBuilder(
+            new RecipeImportsDal(db),
+            new RecipeImportItemsDal(db, allowance),
+            allowance,
+            db,
+            privateSlotsOf(booted.app.get(RecipesService)),
+        ).build(makePrincipal({ userId: FULL_COOK }), header, { limit: 10 });
+
+        expect(view.pause).toStrictEqual({ reason: 'outOfSlots' });
         expect(saved.map((row) => row.saved)).toStrictEqual([true, true, false]);
         expect(saved[THIRD]?.recipe_id).toBeNull();
         expect(held.rowCount).toBe(LIMIT);

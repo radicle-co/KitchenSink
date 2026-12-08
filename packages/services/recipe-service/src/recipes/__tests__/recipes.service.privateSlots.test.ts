@@ -5,7 +5,8 @@
  * REWRITTEN for the owner ruling of 2026-10-26 (ADR-0073 section 12, spec 001 FR-003b): a draft holds NO slot. A slot is a
  * private recipe that is PUBLISHED and not deleted, so the check runs when a recipe comes to hold one - a private recipe
  * created published, a published recipe made private, a private draft published - and saving a private DRAFT never checks.
- * The old suite refused a private draft at the limit, counted a clone, and had no update (publish) path at all; each of those
+ * The old suite refused a private draft at the limit, counted a clone, and had no update (publish) path at all; each
+ * of those
  * assertions is replaced below, not edited to pass.
  *
  * Written BEFORE the service change (test-first). It pins what a fake DAL CAN pin: that the per-user lock + count is the
@@ -493,7 +494,8 @@ describe('RecipesService.setVisibility - private slots (ADR-0073)', () => {
 /**
  * REWRITTEN (owner ruling 2026-10-26, ADR-0073 section 12). `clone` always writes `status: draft` (owner 2026-10-13), and a
  * draft holds no slot, so a clone - private or public, any label - is NEVER counted and never refused for slots. The old
- * suite pinned the opposite (a private clone was counted and refused at the limit). Its slot is checked later, when the cook
+ * suite pinned the opposite (a private clone was counted and refused at the limit). Its slot is checked later, when
+ * the cook
  * publishes the draft (the update describe below).
  */
 describe('RecipesService.clone - a clone is a draft, so it uses no slot (ADR-0073 section 12)', () => {

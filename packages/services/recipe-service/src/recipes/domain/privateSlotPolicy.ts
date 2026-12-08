@@ -23,7 +23,8 @@ import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import type { RecipeSourceType } from '@kitchensink/recipe-core';
 
 /**
- * The private recipes a free cook may hold: the owner ruling of 2026-12-06 (it replaced 50). The ONLY place the number is stated.
+ * The private recipes a free cook may hold: the owner ruling of 2026-12-06 (it replaced 50). The ONLY place the
+ * number is stated.
  *
  * Raising it is free; lowering it leaves cooks over the limit (they keep their recipes, and cannot add more).
  */

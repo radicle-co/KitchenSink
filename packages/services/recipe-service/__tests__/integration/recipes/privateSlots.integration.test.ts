@@ -5,7 +5,8 @@
  * recipe DAL replaced by a double whose live private count the test sets.
  *
  * REWRITTEN for the owner ruling of 2026-10-26 (ADR-0073 section 12): a draft holds no slot. The clone case used to expect
- * a 403 at the limit; a clone is a draft, so it is now a 201 and the refusal moved to publishing a private draft (`PATCH`).
+ * a 403 at the limit; a clone is a draft, so it is now a 201 and the refusal moved to publishing a private draft
+ * (`PATCH`).
  *
  * It pins what the unit tier cannot: that the refusal reaches the wire as the published `403 PRIVATE_SLOTS_FULL` envelope
  * (parsed with the service's own typed error schema, so a body short of `used` and `limit` fails here), on create,

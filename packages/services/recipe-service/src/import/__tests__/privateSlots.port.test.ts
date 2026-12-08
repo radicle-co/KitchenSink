@@ -2,7 +2,8 @@
  * The bulk import's view of a cook's private slots (ADR-0073), as the live count answers it.
  *
  * The import saves every private recipe PUBLISHED, so each one uses a real slot. The port must therefore read the count the
- * recipe service keeps, never answer "always free": with a stub, a free cook at the limit would be sent through one doomed save per
+ * recipe service keeps, never answer "always free": with a stub, a free cook at the limit would be sent through one
+ * doomed save per
  * recipe and the view would never show the pause. These tests pin the adapter over `getPrivateSlotUsage` and the ONE reading
  * of the save path's denial.
  */

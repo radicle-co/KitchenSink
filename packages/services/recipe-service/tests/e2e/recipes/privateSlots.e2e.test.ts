@@ -3,12 +3,14 @@
  *
  * REWRITTEN for the owner ruling of 2026-10-26 (ADR-0073 section 12, spec 001 FR-003b): a DRAFT holds no slot. A slot is a
  * private recipe that is PUBLISHED and not deleted; the check runs when a recipe comes to hold one (created published,
- * made private while published, a private draft published). The old suite counted drafts, refused a private clone at the limit and
+ * made private while published, a private draft published). The old suite counted drafts, refused a private clone at
+ * the limit and
  * never published a draft; those assertions are replaced, not edited to pass.
  *
  * What a mocked DAL structurally cannot prove, and this does:
  *  - the count is the LIVE row count, with the right predicate: private AND published AND undeleted AND owned, every label;
- *  - the per-user advisory lock really excludes a second connection, and two private writes racing one under the limit land exactly one
+ *  - the per-user advisory lock really excludes a second connection, and two private writes racing one under the
+ * limit land exactly one
  *    (creates, set-visibility, and two DIFFERENT private drafts published at once);
  *  - a free cook at the limit can still save a private draft, and publishing it is refused with PRIVATE_SLOTS_FULL;
  *  - set-visibility's transaction, the clone path (a clone is a draft, so no slot), and a tombstone freeing a slot;
@@ -241,9 +243,9 @@ describe('Free-tier private slots (ADR-0073)', () => {
             const cook = newCook();
             await seed(cook, LIMIT - 1);
 
-            const fiftieth = await postRecipe('private', 'The fiftieth');
-            expect(fiftieth.status).toBe(201);
-            expect(((await fiftieth.json()) as RecipeBody).visibility).toBe('private');
+            const lastFree = await postRecipe('private', 'The last free one');
+            expect(lastFree.status).toBe(201);
+            expect(((await lastFree.json()) as RecipeBody).visibility).toBe('private');
 
             const refused = await postRecipe('private', 'The fifty-first');
             expect(refused.status).toBe(403);
@@ -348,7 +350,8 @@ describe('Free-tier private slots (ADR-0073)', () => {
 
         // REWRITTEN for ADR-0077 section 6 (owner ruling 2026-10-29, "Any cook, using a slot"). It said a downgraded cook
         // cannot publish a private clone of a web import: 400 INVALID_VISIBILITY, whatever the slot count. A web import is
-        // now private within a slot like every other label, so the publish takes a slot, and at the limit it is the slot
+        // now private within a slot like every other label, so the publish takes a slot, and at the limit it is the
+        // slot
         // refusal (403 PRIVATE_SLOTS_FULL), never a Premium refusal.
         it('⛔ a cook at the limit cannot publish a private clone of a web import: 403 PRIVATE_SLOTS_FULL, and it stays a draft', async () => {
             const cook = newCook();
@@ -586,7 +589,8 @@ describe('Free-tier private slots (ADR-0073)', () => {
 
         it('more than the limit of private recipes of every label stay private through every path a downgraded cook can take', async () => {
             const cook = newCook();
-            // the rest bare rows plus one complete recipe per label: the labels a lapsed Premium cook can hold privately.
+            // the rest bare rows plus one complete recipe per label: the labels a lapsed Premium cook can hold
+            // privately.
             await seed(cook, LIMIT + 6);
             const complete = await Promise.all(
                 (['user_created', 'imported_public', 'imported_physical', 'imported_paid'] as const).map((sourceType) =>

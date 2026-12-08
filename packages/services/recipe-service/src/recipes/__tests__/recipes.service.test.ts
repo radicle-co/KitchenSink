@@ -395,8 +395,9 @@ describe('RecipesService.create', () => {
     });
 
     // C-004 / FR-003 (ADV-3), REWRITTEN for ADR-0073. This used to prove a free-tier caller can never persist `private`
-    // (rejected with INVALID_VISIBILITY). A free cook may now hold the free limit of private recipes, so what it proves is the SAME
-    // mutation guard at the new boundary: remove the gate and a free cook with no slot left persists a 51st private row.
+    // (rejected with INVALID_VISIBILITY). A free cook may now hold the free limit of private recipes, so what it
+    // proves is the SAME
+    // mutation guard at the new boundary: remove the gate and a free cook with no slot left persists a private row over the limit.
     // The full slot truth table lives in `recipes.service.privateSlots.test.ts`.
     it('rejects a free-tier caller with NO slot left with PRIVATE_SLOTS_FULL and never writes the row', async () => {
         const dal = fakeRecipesDal({ create: vi.fn(), lockAndCountPrivateSlots: vi.fn().mockResolvedValue(LIMIT) });

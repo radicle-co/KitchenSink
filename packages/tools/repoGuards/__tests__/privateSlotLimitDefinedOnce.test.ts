@@ -2,8 +2,10 @@
  * FREE15 (KTD4, AE6): the free cook's private-slot limit has ONE definition, and nothing else states it.
  *
  *  - `FREE_PRIVATE_SLOT_LIMIT` is declared once, in recipe-service's `privateSlotPolicy.ts`.
- *  - The Playwright stub's `E2E_PRIVATE_SLOT_LIMIT` is the one allowed copy (a double cannot import a service), and it
- *    equals the constant. Without this row a stub left at the old number passes every spec that fills slots from itself.
+ *  - The Playwright stub's `E2E_PRIVATE_SLOT_LIMIT` is an allowed copy (a double cannot import a service), and the Maestro
+ *    flow `makePublicConfirm.yaml` states the number in its assertion tail (a real server's answer reaching the
+ *    screen). A row holds each equal to the constant: without it a copy left at the old number passes every spec that
+ *    fills slots from itself.
  *  - No slot message in the web, native or features catalogs states the limit: clients fill `{total}`, `{left}` and
  *    `{count}` from the server's answer. A standalone number equal to the limit, or to the retired 50, in a string that
  *    talks about slots is flagged; a sentence digit such as "uses 1 slot" is not.
@@ -21,6 +23,7 @@ import { appSourceModules, stringLikeTexts } from './appSources.js';
 import { presentFiles, repoRoot } from './serviceSources.js';
 
 const POLICY = 'packages/services/recipe-service/src/recipes/domain/privateSlotPolicy.ts';
+const MAESTRO_FLOW = 'packages/apps/commise/mobile/.maestro/recipes/makePublicConfirm.yaml';
 const STUB = 'packages/apps/commise/web/tests/e2e/utils/recipeApi.ts';
 const RETIRED_LIMIT = 50;
 
@@ -39,7 +42,8 @@ const declarationsIn = (source: string): readonly number[] =>
     [...source.matchAll(DECLARATION)].map((m) => Number(m[1]));
 
 /**
- * Whether a string talks about slots and states a limit: a standalone number equal to `limit` or to the retired 50. Pure.
+ * Whether a string talks about slots and states a limit: a standalone number equal to `limit` or to the retired 50.
+ * Pure.
  * A digit inside a placeholder (`{total}`) or a word is not standalone.
  */
 export function statesTheLimit(text: string, limit: number): boolean {
@@ -85,6 +89,12 @@ describe('the free private slot limit is defined once', () => {
 
     it('keeps the Playwright stub equal to the constant, its one allowed copy', () => {
         expect(stubMatches(read(STUB), LIMIT)).toBe(true);
+    });
+
+    it('keeps the Maestro flow\'s "of N private slots left" tail equal to the constant, its other allowed copy', () => {
+        const tail = /of (\d+) private slots left/u.exec(read(MAESTRO_FLOW));
+
+        expect(Number(tail?.[1])).toBe(LIMIT);
     });
 
     it('flags a stub value that differs (mutation: the equality row can fail)', () => {

@@ -196,7 +196,8 @@ describe('ClerkAuthService real JWT verification (ARCH-001 integration)', () => 
      * `isPremiumPrincipal` in the C-004 visibility policy.
      *
      * REWRITTEN for ADR-0073 (owner ruling 2026-10-26). A private recipe used to be a paid feature, so every role but
-     * `superuser`/`vip`/`premium` was refused with 400 INVALID_VISIBILITY. A free cook now keeps up to the free limit recipes private in
+     * `superuser`/`vip`/`premium` was refused with 400 INVALID_VISIBILITY. A free cook now keeps up to the free limit
+     * recipes private in
      * slots, so what the role decides, through this same chain, is whether the cook is COUNTED: an entitled role holds more
      * than the limit, anything else is refused the next with 403 PRIVATE_SLOTS_FULL and is allowed the first.
      */
@@ -244,15 +245,18 @@ describe('ClerkAuthService real JWT verification (ARCH-001 integration)', () => 
             });
         }
 
-        it.each(['superuser', 'vip', 'premium'])('%s may hold a 51st private recipe: never counted', async (role) => {
-            const owner = ownerFor(role);
-            await holdPrivate(owner, LIMIT);
+        it.each(['superuser', 'vip', 'premium'])(
+            '%s may hold a private recipe past the limit: never counted',
+            async (role) => {
+                const owner = ownerFor(role);
+                await holdPrivate(owner, LIMIT);
 
-            const res = await createPrivateAs([role], owner);
+                const res = await createPrivateAs([role], owner);
 
-            expect(res.status).toBe(201);
-            expect(((await res.json()) as { visibility: string }).visibility).toBe('private');
-        });
+                expect(res.status).toBe(201);
+                expect(((await res.json()) as { visibility: string }).visibility).toBe('private');
+            },
+        );
 
         const FREE = [
             ['default', ['default']],

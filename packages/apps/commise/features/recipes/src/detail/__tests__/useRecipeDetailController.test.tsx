@@ -19,7 +19,7 @@ import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-clien
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { recipeActionMessages } from '../../actions/messages.js';
 import { makeIngredientView, makeRecipeDetail } from '../../__fixtures__/index.js';
@@ -881,9 +881,16 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
             const mounted = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN } });
             vi.spyOn(mounted.client, 'setRecipeVisibility').mockRejectedValue(new SourceLockedError('locked'));
             const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+            onTestFinished(() => {
+                invalidate.mockRestore();
+            });
 
-            act(() => makePublicItem(mounted)?.onSelect());
-            await act(async () => mounted.result.current.dialogs.makePublic.onConfirm());
+            act(() => {
+                makePublicItem(mounted)?.onSelect();
+            });
+            act(() => {
+                mounted.result.current.dialogs.makePublic.onConfirm();
+            });
 
             await waitFor(() =>
                 expect(mounted.result.current.dialogs.statement.failureText).toBe(
@@ -892,15 +899,18 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
             );
             expect(mounted.result.current.dialogs.makePublic.error).toBe(false);
             expect(invalidate).toHaveBeenCalledWith({ queryKey: recipeServiceKeys.recipe('rec_1') });
-            invalidate.mockRestore();
         });
 
         it('a plain refusal that is not a source lock stays the generic failure, with no locked copy', async () => {
             const mounted = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN } });
             vi.spyOn(mounted.client, 'setRecipeVisibility').mockRejectedValue(new Error('offline'));
 
-            act(() => makePublicItem(mounted)?.onSelect());
-            await act(async () => mounted.result.current.dialogs.makePublic.onConfirm());
+            act(() => {
+                makePublicItem(mounted)?.onSelect();
+            });
+            act(() => {
+                mounted.result.current.dialogs.makePublic.onConfirm();
+            });
 
             await waitFor(() => expect(mounted.result.current.dialogs.makePublic.error).toBe(true));
             expect(mounted.result.current.dialogs.statement.failureText).toBeUndefined();

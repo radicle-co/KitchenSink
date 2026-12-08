@@ -5,8 +5,7 @@
  * timer's Undo) draws above the dock and Back / Next instead of over them.
  *
  * The cooking route has no AppShell and no column, so the host keeps centring on the viewport; only the bottom changes.
- * The foot's node reaches the provider through a callback ref held as state (the house form, as the recipe editor's
- * action bar does), so a foot the frame remounts is followed.
+ * The foot's node reaches the provider through a callback ref held as state, so a foot the frame remounts is followed.
  *
  * Orchestration: holds the foot's node and wraps the provider.
  *
@@ -40,7 +39,7 @@ const FootRefContext = createContext<(node: HTMLElement | null) => void>(() => u
 
 /**
  * The callback ref for the foot's node. The frame sets it on the foot, so the host follows the foot when the frame
- * remounts it; outside a `CookingFootInsets` it does nothing.
+ * remounts it; outside a `CookingFootInsets` (the loading frame) it does nothing, and that foot is unwatched on purpose.
  *
  * @returns A stable callback ref.
  */

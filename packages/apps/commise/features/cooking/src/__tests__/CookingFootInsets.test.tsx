@@ -36,21 +36,21 @@ describe('CookingFootInsets', () => {
     // The step and Done draw the frame in different trees, so the foot node is replaced while the provider stays.
     it('follows the foot to its new node when the frame remounts it', () => {
         const observed: Element[] = [];
+        const disconnects: ReturnType<typeof vi.fn>[] = [];
 
         vi.stubGlobal(
             'ResizeObserver',
             class {
-                observe = (node: Element) => observed.push(node);
                 disconnect = vi.fn();
+                constructor() {
+                    disconnects.push(this.disconnect);
+                }
+                observe = (node: Element) => observed.push(node);
             },
         );
-        const live: PopupInsetsEntry[] = [];
+        // Starts the watch at register and stops it at unregister, as the host's placement registry does.
         const registry = {
-            register: (entry: PopupInsetsEntry) => {
-                live.push(entry);
-
-                return () => undefined;
-            },
+            register: (entry: PopupInsetsEntry) => entry.watch?.(() => undefined) ?? (() => undefined),
         };
         const tree = (generation: number) => (
             <PopupInsetsRegistryContext value={registry}>
@@ -62,10 +62,9 @@ describe('CookingFootInsets', () => {
         const { rerender } = render(tree(1));
 
         rerender(tree(2));
-        live.at(-1)?.watch?.(() => undefined);
 
-        expect(observed.at(-1)).toBe(document.getElementById(COOKING_FOOT_ID));
-        expect(observed.at(-1)?.getAttribute('data-generation')).toBe('2');
+        expect(observed.map((node) => node.getAttribute('data-generation'))).toEqual(['1', '2']);
+        expect(disconnects[0]).toHaveBeenCalled();
     });
 
     function setup(): PopupInsetsEntry[] {

@@ -11,8 +11,8 @@
         "implementationsWithModuleDoc": 176,
         "implementationsWithComponentDoc": 162,
         "documentedProps": 1302,
-        "classifiedComponents": 100,
-        "componentsWithPatternTag": 110,
+        "classifiedComponents": 105,
+        "componentsWithPatternTag": 111,
         "crossPlatformComponents": 64
     },
     "components": [
@@ -3454,7 +3454,7 @@
             "packageName": "@commise/ui",
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-            "kind": "unclassified",
+            "kind": "presentational",
             "patterns": [
                 "Composite — the row is the frame, and the caller nests its body inside"
             ],
@@ -3471,7 +3471,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Done timer row: the body nested as children, then Stop alone.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Done timer row: the body nested as children, then Stop alone.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3504,7 +3504,7 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "docSignals": {
-                        "presentational": false,
+                        "presentational": true,
                         "orchestration": false
                     }
                 },
@@ -3513,7 +3513,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Done timer row: the body nested as children, then Stop alone.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Done timer row: the body nested as children, then Stop alone.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3546,7 +3546,7 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "docSignals": {
-                        "presentational": false,
+                        "presentational": true,
                         "orchestration": false
                     }
                 }
@@ -3559,7 +3559,7 @@
             "packageName": "@commise/ui",
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-            "kind": "unclassified",
+            "kind": "presentational",
             "patterns": [
                 "Composite — the row is the frame, and the caller nests its body inside"
             ],
@@ -3576,7 +3576,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Paused timer row: the body nested as children, then Resume then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Paused timer row: the body nested as children, then Resume then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3618,7 +3618,7 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "docSignals": {
-                        "presentational": false,
+                        "presentational": true,
                         "orchestration": false
                     }
                 },
@@ -3627,7 +3627,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Paused timer row: the body nested as children, then Resume then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Paused timer row: the body nested as children, then Resume then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3669,7 +3669,7 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "docSignals": {
-                        "presentational": false,
+                        "presentational": true,
                         "orchestration": false
                     }
                 }
@@ -3682,7 +3682,7 @@
             "packageName": "@commise/ui",
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-            "kind": "unclassified",
+            "kind": "presentational",
             "patterns": [
                 "Composite — the row is the frame, and the caller nests its body inside"
             ],
@@ -3699,7 +3699,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Running timer row: the body nested as children, then Pause then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Running timer row: the body nested as children, then Pause then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3741,7 +3741,7 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "docSignals": {
-                        "presentational": false,
+                        "presentational": true,
                         "orchestration": false
                     }
                 },
@@ -3750,7 +3750,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Running timer row: the body nested as children, then Pause then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Running timer row: the body nested as children, then Pause then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3792,7 +3792,7 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "docSignals": {
-                        "presentational": false,
+                        "presentational": true,
                         "orchestration": false
                     }
                 }
@@ -3805,7 +3805,7 @@
             "packageName": "@commise/ui",
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-            "kind": "unclassified",
+            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "native"
@@ -3819,7 +3819,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/TimerRowFrame.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native timer row's frame, shared by the three rows: the body, then the\nactions. The frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own. Each\naction's frame is the touch floor (48 dp on Android), and the gap between two is `8 - (floor - 44)`, so their 44\ncircles sit 8 apart on both platforms and the frames never overlap. Styled with Tamagui only (ADR-0080).",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native timer row's frame, shared by the three rows: the body, then the\nactions. The frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own. Each\naction's frame is the touch floor (48 dp on Android), and the gap between two is `8 - (floor - 44)`, so their 44\ncircles sit 8 apart on both platforms and the frames never overlap. Styled with Tamagui only (ADR-0080).\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3838,7 +3838,7 @@
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "docSignals": {
-                        "presentational": false,
+                        "presentational": true,
                         "orchestration": false
                     }
                 }
@@ -7619,8 +7619,10 @@
             "packageName": "@commise/ui",
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/focusRequest",
-            "kind": "unclassified",
-            "patterns": [],
+            "kind": "orchestration",
+            "patterns": [
+                "Dependency Injection through a React context — the screen provides its store; controls read it"
+            ],
             "platforms": [
                 "web"
             ],
@@ -7633,15 +7635,19 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/focusRequest/FocusRequestProvider.tsx",
                     "dir": "packages/apps/commise/ui/src/focusRequest",
-                    "moduleDoc": "@commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it.\n\nThe nearest provider wins. The server snapshot of a control's selector is `false`, so nothing takes focus in SSR.",
+                    "moduleDoc": "@commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it. The orchestration\ncomponent of the focus-request seam: the screen owns the store, this hands it down.\n\nThe nearest provider wins. The server snapshot of a control's selector is `false`, so nothing takes focus in SSR.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it."
+                            "text": "@commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it. The orchestration"
                         },
                         {
                             "name": "componentKind",
                             "text": "orchestration"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Dependency Injection through a React context — the screen provides its store; controls read it"
                         }
                     ],
                     "description": "Provides `store` to every control below.",
@@ -7663,7 +7669,7 @@
                     "booleanPropsSelectingSubtree": [],
                     "docSignals": {
                         "presentational": false,
-                        "orchestration": false
+                        "orchestration": true
                     }
                 }
             ]

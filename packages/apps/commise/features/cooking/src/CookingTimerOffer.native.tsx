@@ -1,6 +1,8 @@
 /**
  * @module CookingTimerOffer — the "Time 20 min" offer under a step: one house button.
  *
+ * Presentational: props → JSX.
+ *
  * @componentKind render
  */
 import { Button } from '@commise/ui/button';

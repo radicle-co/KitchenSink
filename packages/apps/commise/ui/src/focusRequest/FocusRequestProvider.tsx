@@ -1,11 +1,13 @@
 'use client';
 
 /**
- * @module @commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it.
+ * @module @commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it. The orchestration
+ * component of the focus-request seam: the screen owns the store, this hands it down.
  *
  * The nearest provider wins. The server snapshot of a control's selector is `false`, so nothing takes focus in SSR.
  *
  * @componentKind orchestration
+ * @pattern Dependency Injection through a React context — the screen provides its store; controls read it
  */
 import type { FC, ReactNode } from 'react';
 

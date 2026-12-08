@@ -2,6 +2,8 @@
  * @module CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned
  * in the foot.
  *
+ * Presentational: props → JSX.
+ *
  * @componentKind render
  */
 import type { FC } from 'react';

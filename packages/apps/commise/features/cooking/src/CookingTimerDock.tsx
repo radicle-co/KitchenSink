@@ -5,6 +5,8 @@
  * the foot above the Next preview and the actions. The rows share the foot's 16 px gutter with the preview and Back /
  * Next.
  *
+ * Presentational: props → JSX.
+ *
  * @componentKind render
  */
 import type { FC, ReactNode } from 'react';

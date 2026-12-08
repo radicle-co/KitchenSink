@@ -125,6 +125,7 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
             vi.advanceTimersByTime(21 * MINUTE);
         });
     };
+
     const start = () => {
         const { store } = setup();
         const disconnect = store.connect();

@@ -1,8 +1,8 @@
 """Builds the S3b boards: the alarm opened outside cooking mode with
 "Stop and go to step {n}", and the exit-from-cooking-mode snackbars on the page the cook lands on (the recipe page).
 
-Writes CookingModeAlarmGoToStepS3bMobile/Web.dc.html and RecipeDetailExitSnackbarS3bMobile/Web.dc.html next to this
-script. Run: python3 -I buildS3bBoards.py
+Writes CookingModeAlarmGoToStepMobile/Web.dc.html and RecipeDetailExitSnackbarMobile/Web.dc.html next to this
+script. Run: python3 -I buildAlarmAndSnackbarBoards.py
 """
 
 import re
@@ -219,7 +219,7 @@ def board(title, note, sections, width, height, links=()):
         <script src="./support.js"></script>
 {link_html}    </head>
     <body>
-        <!-- S3b board, built by buildS3bBoards.py. Design artifact, not app code. -->
+        <!-- S3b board, built by buildAlarmAndSnackbarBoards.py. Design artifact, not app code. -->
         <x-dc><helmet><style>
 {THEMES}
 {CSS}
@@ -257,7 +257,7 @@ EXIT_NOTE = (
     'the bottom, at most 576 wide. The message wraps to as many lines as it needs and is never clamped. '
     'The snackbar never takes '
     'focus: focus goes to the page\'s h1. Its message is announced once, when raised. The running-timer dock drawn on '
-    'RecipeDetailScrolled is S4, not built in S3; until then the snackbar sits above the tab bar.'
+    'RecipeDetailScrolled is the timer dock board, not built here; until then the snackbar sits above the tab bar.'
 )
 
 RUN_WEB = 'Your Roast timer keeps running. It rings only while this tab is open.'
@@ -266,7 +266,7 @@ PAUSED = 'Your Roast timer is paused. Open cooking mode to start it again.'
 
 
 def alarm_mobile():
-    return board('Cooking mode, S3b alarm with "Stop and go to step" (mobile)', ALARM_NOTE, [
+    return board('Cooking mode, alarm with "Stop and go to step" (mobile)', ALARM_NOTE, [
         ('iPhone 390', [
             fig('<b>Light</b>. Opened over the shopping list; Stop alarm has focus.', alarm_screen('light', 390, 844)),
             fig('<b>Dark</b>.', alarm_screen('dark', 390, 844)),
@@ -281,7 +281,7 @@ def alarm_mobile():
 
 
 def alarm_web():
-    return board('Cooking mode, S3b alarm with "Stop and go to step" (web)', ALARM_NOTE, [
+    return board('Cooking mode, alarm with "Stop and go to step" (web)', ALARM_NOTE, [
         ('Web 1024', [
             fig('<b>Light</b>. Modal alertdialog over the page; Escape = Stop alarm. Over an open dialog (for example '
                 'ConfirmDialog) the alarm mounts on top: one Escape closes only the alarm, and focus returns to the '
@@ -293,7 +293,7 @@ def alarm_web():
 
 
 def exit_mobile():
-    return board('Recipe detail, S3b exit-from-cooking-mode snackbar (mobile)', EXIT_NOTE, [
+    return board('Recipe detail, exit-from-cooking-mode snackbar (mobile)', EXIT_NOTE, [
         ('iPhone 390', [
             fig('<b>Running</b> · light.', recipe_page('light', 390, 844, RUN_NATIVE, 'native')),
             fig('<b>Running</b> · dark.', recipe_page('dark', 390, 844, RUN_NATIVE, 'native')),
@@ -308,7 +308,7 @@ def exit_mobile():
 
 
 def exit_web():
-    return board('Recipe detail, S3b exit-from-cooking-mode snackbar (web)', EXIT_NOTE, [
+    return board('Recipe detail, exit-from-cooking-mode snackbar (web)', EXIT_NOTE, [
         ('Web 1024 (sidebar)', [
             fig('<b>Running</b> · light. On the app-wide host, centred over the main column, never over the '
                 'sidebar; 16 px above the bottom; focus is on the h1, and the message is announced once.',
@@ -333,19 +333,19 @@ def exit_web():
 
 
 for name, html in [
-    ('CookingModeAlarmGoToStepS3bMobile', alarm_mobile()),
-    ('CookingModeAlarmGoToStepS3bWeb', alarm_web()),
-    ('RecipeDetailExitSnackbarS3bMobile', exit_mobile()),
-    ('RecipeDetailExitSnackbarS3bWeb', exit_web()),
+    ('CookingModeAlarmGoToStepMobile', alarm_mobile()),
+    ('CookingModeAlarmGoToStepWeb', alarm_web()),
+    ('RecipeDetailExitSnackbarMobile', exit_mobile()),
+    ('RecipeDetailExitSnackbarWeb', exit_web()),
 ]:
     (OUT / f'{name}.dc.html').write_text(html)
 prune(
     OUT / f'{name}.dc.html'
     for name in (
-        'CookingModeAlarmGoToStepS3bMobile',
-        'CookingModeAlarmGoToStepS3bWeb',
-        'RecipeDetailExitSnackbarS3bMobile',
-        'RecipeDetailExitSnackbarS3bWeb',
+        'CookingModeAlarmGoToStepMobile',
+        'CookingModeAlarmGoToStepWeb',
+        'RecipeDetailExitSnackbarMobile',
+        'RecipeDetailExitSnackbarWeb',
     )
 )
 print('ok')

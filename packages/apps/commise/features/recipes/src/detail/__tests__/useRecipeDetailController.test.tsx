@@ -892,11 +892,11 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
                 mounted.result.current.dialogs.makePublic.onConfirm();
             });
 
-            await waitFor(() =>
+            await waitFor(() => {
                 expect(mounted.result.current.dialogs.statement.failureText).toBe(
                     'That source change wasn’t saved. Only Commise can change this source.',
-                ),
-            );
+                );
+            });
             expect(mounted.result.current.dialogs.makePublic.error).toBe(false);
             expect(invalidate).toHaveBeenCalledWith({ queryKey: recipeServiceKeys.recipe('rec_1') });
         });
@@ -912,7 +912,9 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
                 mounted.result.current.dialogs.makePublic.onConfirm();
             });
 
-            await waitFor(() => expect(mounted.result.current.dialogs.makePublic.error).toBe(true));
+            await waitFor(() => {
+                expect(mounted.result.current.dialogs.makePublic.error).toBe(true);
+            });
             expect(mounted.result.current.dialogs.statement.failureText).toBeUndefined();
         });
     });

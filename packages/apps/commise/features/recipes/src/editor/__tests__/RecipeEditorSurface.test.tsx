@@ -1193,19 +1193,19 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
 
         it('a first answer on a draft records the wording without the lock note, and draws no lock note', async () => {
             const user = userEvent.setup();
-            const answerRowStatement = vi.fn();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
             mount({ editorOver: { answerRowStatement }, slotStandingOver: open });
 
             const { sheet, radio } = await openBookSheet(user, FIRST_ANSWER);
             await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
 
             expect(radio.textContent).not.toContain(LOCK_NOTE);
-            expect(answerRowStatement.mock.calls[0][0].statement.wording.version).toBe('statementBook.v1');
+            expect(answerRowStatement.mock.calls[0][0].statement?.wording?.version).toBe('statementBook.v1');
         });
 
         it('a downgrade of a confirmed recipe records the wording with the lock note, and draws it', async () => {
             const user = userEvent.setup();
-            const answerRowStatement = vi.fn();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
             mount({
                 seed: { recipe: OWN_CONFIRMED },
                 editorOver: { answerRowStatement, storedRecipe: OWN_CONFIRMED },
@@ -1216,12 +1216,12 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
             await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
 
             expect(radio.textContent).toContain(LOCK_NOTE);
-            expect(answerRowStatement.mock.calls[0][0].statement.wording.version).toBe('statementBook.v2');
+            expect(answerRowStatement.mock.calls[0][0].statement?.wording?.version).toBe('statementBook.v2');
         });
 
         it('a recipe that is already private is downgraded even with every slot used', async () => {
             const user = userEvent.setup();
-            const answerRowStatement = vi.fn();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
             mount({
                 seed: { recipe: OWN_PRIVATE },
                 editorOver: { answerRowStatement, storedRecipe: OWN_PRIVATE },
@@ -1236,7 +1236,7 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
 
         it('a first answer with every slot used is still sent, and says nothing of a downgrade', async () => {
             const user = userEvent.setup();
-            const answerRowStatement = vi.fn();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
             mount({ editorOver: { answerRowStatement }, slotStandingOver: full });
 
             const { sheet } = await openBookSheet(user, FIRST_ANSWER);

@@ -21,7 +21,9 @@
  *   4. `deployed-tiers` waits for it and requires it to have SUCCEEDED, so the web shards cannot test a stale address.
  *   5. `previewDomain.yml` takes the commit, resolves the deployment from it (not from "the latest of the
  *      branch"), keeps the by-hand door working without one, and serialises runs of one stage without cancelling.
- *   6. The ADR and CLAUDE.md state the new rule and no longer claim a push leaves the alias alone.
+ *   6. The ADR and the deliberate-decisions register state the new rule and no longer claim a push leaves the
+ *      alias alone. The register's full text moved out of CLAUDE.md into docs/architecture/deliberateDecisions.md
+ *      (2026-11-13), so this reads it there.
  *
  * Every rule is a pure analyzer run over the real tree and over a fixture that breaks it.
  */
@@ -193,12 +195,12 @@ describe('a push moves the preview address while the sandbox is up', () => {
         expect(concurrency?.['cancel-in-progress']).toBe(false);
     });
 
-    it('ADR-0060 and CLAUDE.md state the new rule and no longer say a push leaves the alias alone', () => {
+    it('ADR-0060 and the deliberate-decisions register state the new rule and no longer say a push leaves the alias alone', () => {
         const adr = readFileSync(
             join(repoRoot, 'docs/architecture/decisions/0060-sandbox-starts-only-by-hand.md'),
             'utf8',
         );
-        const claude = readFileSync(join(repoRoot, 'CLAUDE.md'), 'utf8');
+        const claude = readFileSync(join(repoRoot, 'docs/architecture/deliberateDecisions.md'), 'utf8');
         const stale = /does not move the alias|no longer moves the alias/iu;
 
         expect(adr).not.toMatch(stale);

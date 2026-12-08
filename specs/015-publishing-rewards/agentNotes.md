@@ -1,6 +1,7 @@
 # 015 Publishing Rewards: rules that are easy to get wrong
 
-These notes moved word for word from `CLAUDE.md` on 2026-11-13. Read them before you work on this feature.
+These notes moved word for word from `CLAUDE.md` on 2026-11-13, and took one later change from main on 2026-12-07.
+Read them before you work on this feature.
 
 **015 Publishing Rewards** — plan: [`specs/015-publishing-rewards/plan.md`](plan.md)
 
@@ -24,6 +25,5 @@ Four things that are easy to get wrong here:
 
 ⛔ Blocked on: ADR-0073's base of 50 shipping, for US1–US3 (D4a itself is decided); **016's takedown process** for
 US4 only; and **008/012** for the recognition half. ⚠️ 016's missing **content licence** is a **pre-existing** product gap,
-not a 015 blocker — `001-FR-004`/`FR-005` already ship public read and clone. The inducement risk of rewarding cooks
-for their OWN recipes is low (_Grokster_ needs intent to promote infringement, ADR-0082), so "only Written by you
-recipes earn rewards" is cheap hygiene, a house rule.
+not a 015 blocker — `001-FR-004`/`FR-005` already ship public read and clone. Only "Written by you" recipes earn
+rewards (house rule).

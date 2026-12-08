@@ -1,12 +1,13 @@
 # 020 Content Source Check: rules that are easy to get wrong
 
-These notes moved word for word from `CLAUDE.md` on 2026-11-13. Read them before you work on this feature.
+These notes moved word for word from `CLAUDE.md` on 2026-11-13, and took two later changes from main on 2026-12-07.
+Read them before you work on this feature.
 
 **020 Content Source Check** — plan: [`specs/020-content-source-check/plan.md`](plan.md)
 
 Before a recipe becomes publicly visible, an automated check reads its text, its uploaded photos and its cited source,
 and looks in our own database for the same recipe or source. A recipe skips review ONLY when every part is green;
-anything else waits for a staff reviewer (owner rulings, 2026-10-26). It is not a legal shield. The decision is
+anything else waits for a staff reviewer (owner rulings, 2026-10-26). The decision is
 ADR-0074. Six rules that are easy to get wrong:
 
 - **The hold is part of the READ rule, written once.** One exported Specification, used by `isRecipeViewableBy`, its
@@ -18,7 +19,7 @@ ADR-0074. Six rules that are easy to get wrong:
   unless all green. Editor-made private recipes are not checked. "In review"
   is the one exported `IN_REVIEW_SQL`, read by the cook-facing state and every feature gate (not by the slot count). The cook sees "Checking", then
   "Public" or "In review", with one generic message for every cause. A person's decision always ends review: "Not
-  approved" makes the recipe private (over the limit if need be), with one appeal and a statement of reasons that
+  approved" hides the recipe, audience unchanged (ADR-0105), with one appeal and a statement of reasons that
   gives one reason from a fixed list and the reviewer's note. `notYours` is offered only for a PUBLIC match. A draft
   uses no slot and can be used for nothing but editing (`001-FR-003b`). The same
   unchanged content cannot enter review again, and edits keep the queue place.

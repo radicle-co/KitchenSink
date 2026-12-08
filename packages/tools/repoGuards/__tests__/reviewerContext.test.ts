@@ -112,12 +112,18 @@ function claimedPackages(): string[] {
     return [...tokens].sort();
 }
 
-/** ADR filenames CLAUDE.md flags as deliberate decisions a reviewer must not advise reverting. */
+/**
+ * ADR filenames flagged as deliberate decisions a reviewer must not advise reverting. CLAUDE.md lists each decision in
+ * one line; the full entries, which cite the ADR files, moved to `docs/architecture/deliberateDecisions.md`
+ * (2026-11-13). Both are read, so a citation in either place is checked.
+ */
 function deliberateAdrs(): string[] {
-    const claudeMd = readFileSync(path.join(repoRoot, 'CLAUDE.md'), 'utf8');
+    const register = ['CLAUDE.md', 'docs/architecture/deliberateDecisions.md']
+        .map((file) => readFileSync(path.join(repoRoot, file), 'utf8'))
+        .join('\n');
     const cited = new Set<string>();
 
-    for (const match of claudeMd.matchAll(/decisions\/(\d{4}-[a-z0-9-]+)\.md/g)) {
+    for (const match of register.matchAll(/decisions\/(\d{4}-[a-z0-9-]+)\.md/g)) {
         if (match[1] !== undefined) {
             cited.add(match[1]);
         }
@@ -213,7 +219,10 @@ describe('AI-reviewer context files are accurate', () => {
             (adr) => !existsSync(path.join(repoRoot, 'docs/architecture/decisions', `${adr}.md`)),
         );
 
-        expect(missing, `CLAUDE.md points to missing ADRs: ${missing.join(', ')}`).toEqual([]);
+        expect(
+            missing,
+            `CLAUDE.md or the deliberate-decisions register points to missing ADRs: ${missing.join(', ')}`,
+        ).toEqual([]);
     });
 
     it('each path-scoped instruction file declares an applyTo glob', () => {

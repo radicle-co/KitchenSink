@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { componentsNestingElements } from './nestedElementChildren.js';
+import { componentsNestingElements, leafNests } from './nestedElementChildren.js';
 
 const SHEET = "import { Sheet } from '@commise/ui/sheet';\n";
 
@@ -146,5 +146,28 @@ describe('componentsNestingElements', () => {
             'export const Two = () => <Sheet><i /></Sheet>;\n';
 
         expect(componentsNestingElements(source)).toEqual(['One', 'Two']);
+    });
+});
+
+describe('leafNests', () => {
+    const catalogued = new Set(['Row']);
+
+    it('counts a leaf that nests in its own body', () => {
+        const source = `${SHEET}export const Row = () => <Sheet><b /></Sheet>;\n`;
+
+        expect(leafNests(source, 'Row', catalogued)).toBe(true);
+    });
+
+    it('counts a leaf whose nesting moved into a module-local helper the catalogue does not list', () => {
+        const source = `${SHEET}const Body = () => <Sheet><b /></Sheet>;\nexport const Row = () => <Body />;\n`;
+
+        expect(leafNests(source, 'Row', catalogued)).toBe(true);
+    });
+
+    it('does not count a leaf when only another catalogued component of the module nests', () => {
+        const source =
+            `${SHEET}export const Row = () => <b />;\n` + 'export const Other = () => <Sheet><b /></Sheet>;\n';
+
+        expect(leafNests(source, 'Row', new Set(['Row', 'Other']))).toBe(false);
     });
 });

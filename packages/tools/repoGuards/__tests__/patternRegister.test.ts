@@ -114,7 +114,7 @@ import {
     stampIsChecked,
     type RegisteredComponent,
 } from './patternRegister.js';
-import { componentsNestingElements } from './nestedElementChildren.js';
+import { leafNests } from './nestedElementChildren.js';
 import { repoRoot } from './serviceSources.js';
 
 /**
@@ -356,7 +356,8 @@ const LAYER_UNSTATED_CENSUS = 177;
  * ⛔ SHRINK-ONLY DEBT. The test below computes the set from source and holds it equal to this list, so a new leaf that
  * does this fails, and a fixed one must leave the list. Each is fixed in the NOPROPS rework (#623), one area per PR.
  * Never add a key to make a red test green: retag the leaf or fix it. Moving the nesting into a module-local helper is
- * not a fix, and a newly declared render leaf that nests is retagged or fixed, never appended.
+ * not a fix: the guard charges a helper the catalogue does not list to the leaves of its module. A newly declared
+ * render leaf that nests is retagged or fixed, never appended.
  */
 const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx#AccountEraseDialog',
@@ -367,6 +368,7 @@ const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/features/recipes/src/actions/RecipeUpsellSheet.native.tsx#RecipeUpsellSheet',
     'packages/apps/commise/features/recipes/src/actions/RecipeUpsellSheet.tsx#RecipeUpsellSheet',
     'packages/apps/commise/features/recipes/src/actions/SourceStatementSheet.tsx#SourceStatementSheet',
+    'packages/apps/commise/features/recipes/src/collections/CollectionListResults.native.tsx#CollectionListResults',
     'packages/apps/commise/features/recipes/src/collections/CollectionRecipePicker.native.tsx#CollectionRecipePicker',
     'packages/apps/commise/features/recipes/src/collections/CollectionRecipePicker.tsx#CollectionRecipePicker',
     'packages/apps/commise/features/recipes/src/collections/CollectionUpsellSheet.native.tsx#CollectionUpsellSheet',
@@ -392,6 +394,8 @@ const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRailResults.tsx#RecipeBrowseRailResults',
     'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRails.native.tsx#RecipeBrowseRails',
     'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRails.tsx#RecipeBrowseRails',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeDiscoveryResults.native.tsx#RecipeDiscoveryResults',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeDiscoveryResults.tsx#RecipeDiscoveryResults',
     'packages/apps/commise/features/recipes/src/editor/EditorHeader.native.tsx#EditorHeader',
     'packages/apps/commise/features/recipes/src/editor/FailureAlert.native.tsx#FailureAlert',
     'packages/apps/commise/features/recipes/src/editor/PrivateFoodsRefusalSheet.native.tsx#PrivateFoodsRefusalSheet',
@@ -416,6 +420,7 @@ const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/features/recipes/src/form/IngredientLineEditor.native.tsx#IngredientLineEditor',
     'packages/apps/commise/features/recipes/src/form/IngredientLineEditorSheet.native.tsx#IngredientLineEditorSheet',
     'packages/apps/commise/features/recipes/src/form/IngredientLineEditorSheet.tsx#IngredientLineEditorSheet',
+    'packages/apps/commise/features/recipes/src/form/IngredientRow.tsx#IngredientRow',
     'packages/apps/commise/features/recipes/src/form/MoveToGroupSheet.native.tsx#MoveToGroupSheet',
     'packages/apps/commise/features/recipes/src/form/MoveToGroupSheet.tsx#MoveToGroupSheet',
     'packages/apps/commise/features/recipes/src/form/PasteListSheet.tsx#PasteListSheet',
@@ -426,6 +431,7 @@ const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/features/recipes/src/rating/RecipeRatingInput.native.tsx#RecipeRatingInput',
     'packages/apps/commise/features/recipes/src/rating/RecipeRatingInput.tsx#RecipeRatingInput',
     'packages/apps/commise/features/recipes/src/versions/VersionCompareView.tsx#VersionCompareView',
+    'packages/apps/commise/features/recipes/src/versions/VersionPreviewModal.native.tsx#VersionPreviewModal',
     'packages/apps/commise/mobile/src/components/auth/AuthScreenFrame.tsx#AuthScreenFrame',
     'packages/apps/commise/mobile/src/components/auth/AuthSwitchLink.tsx#AuthSwitchLink',
     'packages/apps/commise/ui/src/button/Button.tsx#Button',
@@ -437,12 +443,11 @@ const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/ui/src/largeTitleHeader/HeaderEyebrowBack.tsx#HeaderEyebrowBack',
     'packages/apps/commise/ui/src/loadingNotice/LoadingNotice.native.tsx#LoadingNotice',
     'packages/apps/commise/ui/src/loadingNotice/LoadingNotice.tsx#LoadingNotice',
-    // A detector false positive, not product debt: its styled base is declared in another module. It leaves the list
-    // when NOPROPS PR 4 moves the check into the generator.
     'packages/apps/commise/ui/src/radioList/RadioList.native.tsx#RadioList',
     'packages/apps/commise/ui/src/refreshNotice/RefreshNotice.native.tsx#RefreshNotice',
     'packages/apps/commise/ui/src/refreshNotice/RefreshNotice.tsx#RefreshNotice',
     'packages/apps/commise/ui/src/sectionSwitch/SectionSwitch.tsx#SectionSwitch',
+    'packages/apps/commise/ui/src/stateNotice/StateNotice.tsx#StateNotice',
     'packages/apps/commise/ui/src/surfaceTone/Surface.native.tsx#Surface',
     'packages/apps/commise/ui/src/syncNotice/SyncNotice.native.tsx#SyncNotice',
     'packages/apps/commise/ui/src/syncNotice/SyncNotice.tsx#SyncNotice',
@@ -970,11 +975,23 @@ describe('CLAUDE.md rule 2, as amended — every in-scope component names the pa
     });
 
     it('holds the render leaves that nest element children in our components to the shrink-only debt list', () => {
+        const namesBySource = new Map<string, Set<string>>();
+
+        for (const component of components) {
+            for (const sourcePath of component.sourcePaths) {
+                namesBySource.set(sourcePath, (namesBySource.get(sourcePath) ?? new Set()).add(component.name));
+            }
+        }
+
         const nesting = components
             .flatMap((component) =>
                 component.sourcePaths.flatMap((sourcePath, index) =>
                     component.leafKinds[index] === 'render' &&
-                    componentsNestingElements(readFileSync(join(repoRoot, sourcePath), 'utf8')).includes(component.name)
+                    leafNests(
+                        readFileSync(join(repoRoot, sourcePath), 'utf8'),
+                        component.name,
+                        namesBySource.get(sourcePath) ?? new Set(),
+                    )
                         ? [leafKeyOf(component, index)]
                         : [],
                 ),

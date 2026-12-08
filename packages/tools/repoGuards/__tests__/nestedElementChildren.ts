@@ -4,8 +4,9 @@
  * `patternRegister.test.ts` joins them by name to the catalogue's render leaves and holds the result to a shrink-only
  * debt list.
  *
- * ⛔ Moving the nesting into a module-local helper is not a fix: the helper is a component of its own and is reported
- * under its own name. A newly declared render leaf that nests is retagged or fixed, never appended to the list.
+ * ⛔ Moving the nesting into a module-local helper is not a fix. The helper is a component of its own, reported under
+ * its own name, and `leafNests` charges it to every catalogued leaf of the same module. A newly declared render leaf
+ * that nests is retagged or fixed, never appended to the list.
  *
  * ⚠️ Temporary. NOPROPS PR 4 moves this check into the component-docs generator, which resolves a styled box imported
  * from another file, and deletes this module. Until then an imported `styled()` box counts as ours, which over-counts
@@ -253,4 +254,20 @@ export function componentsNestingElements(source: string): readonly string[] {
     return sourceFile.statements
         .filter((statement) => nestsElements(statement, names))
         .flatMap((statement) => declaredComponentNames(statement, sourceFile));
+}
+
+/**
+ * Whether a catalogued leaf counts as nesting. It does when its own body nests, and also when the module holds a
+ * nesting component the catalogue does not list: the catalogue lists exported components only, so that is a
+ * module-local helper the leaf can render, and it is charged to the leaf.
+ *
+ * Pure.
+ *
+ * @param source - The module's source text.
+ * @param leafName - The catalogued leaf's component name.
+ * @param cataloguedNames - Every catalogued component name declared in this module.
+ * @returns Whether the leaf nests, directly or through a local helper.
+ */
+export function leafNests(source: string, leafName: string, cataloguedNames: ReadonlySet<string>): boolean {
+    return componentsNestingElements(source).some((name) => name === leafName || !cataloguedNames.has(name));
 }

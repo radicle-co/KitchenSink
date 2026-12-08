@@ -227,4 +227,11 @@ describe('what the cut may take with it', () => {
             '<style>\n.x!{c:d}\n</style><i class="used"></i>',
         );
     });
+
+    it('leaves a <style> that holds an element beside its text, and still reports its dead class', () => {
+        const html = '<svg><style>.ghost{a:b}<rect/></style></svg><i class="used"></i>';
+
+        expect(pruneDeadClassRules(html)).toBe(html);
+        expect(deadClassSelectors(html)).toEqual(['ghost']);
+    });
 });

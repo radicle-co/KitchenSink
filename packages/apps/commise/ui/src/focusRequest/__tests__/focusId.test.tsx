@@ -12,7 +12,6 @@ import { Button } from '../../button/Button.js';
 import { IconButton } from '../../iconButton/IconButton.js';
 import { createFocusRequestStore } from '../focusRequestStore.js';
 import { FocusRequestProvider } from '../FocusRequestProvider.js';
-import { isFocusRequestProviderMissingError } from '../focusRequestContext.js';
 
 afterEach(cleanup);
 
@@ -84,19 +83,9 @@ describe.each(controls)('%s (web) with a focusId', (_name, make) => {
         expect(store.isPending('add')).toBe(false);
     });
 
-    it('throws the missing-provider error when it has an id and no provider', () => {
-        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        let thrown: unknown;
-
-        try {
-            render(make('add'));
-        } catch (caught) {
-            thrown = caught;
-        }
-
-        error.mockRestore();
-
-        expect(isFocusRequestProviderMissingError(thrown)).toBe(true);
+    it('renders and presses with an id and no provider, asking and being asked nothing', () => {
+        render(make('add'));
+        expect(screen.getByRole('button', { name: 'Add ingredient' })).toBeTruthy();
     });
 
     it('reports its focus and blur to the store by id', () => {

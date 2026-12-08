@@ -10,7 +10,7 @@
  */
 import { useContext, useSyncExternalStore } from 'react';
 
-import { FocusRequestContext, FocusRequestProviderMissingError } from './focusRequestContext.js';
+import { FocusRequestContext } from './focusRequestContext.js';
 import { useFocusRequest } from './useFocusRequest.js';
 
 /** The handlers a control puts on its node. */
@@ -23,20 +23,15 @@ const NEVER = (): boolean => false;
 const NO_SUBSCRIPTION = (): (() => void) => () => undefined;
 
 /**
- * Take focus while this control's id is the pending request, then settle it. Does nothing without an id.
+ * Take focus while this control's id is the pending request, then settle it. Does nothing without an id, and nothing without a provider: a frame that only draws a control (the loading frame's disabled Back and Next) has no screen to ask it.
  *
  * @param focusId - The id this control answers to, if any.
  * @param take - Moves focus: the control's own `.focus()`.
  * @returns The focus and blur handlers the control puts on its node, which report to the store where focus is.
- * @throws FocusRequestProviderMissingError - When `focusId` is set and no provider is above.
  * @sideEffect Subscribes to the store; calls `take` and settles the request.
  */
 export function useFocusTarget(focusId: string | undefined, take: () => void): FocusTargetHandlers {
     const store = useContext(FocusRequestContext);
-
-    if (focusId !== undefined && store === null) {
-        throw new FocusRequestProviderMissingError();
-    }
 
     const pending = useSyncExternalStore(
         store?.subscribe ?? NO_SUBSCRIPTION,

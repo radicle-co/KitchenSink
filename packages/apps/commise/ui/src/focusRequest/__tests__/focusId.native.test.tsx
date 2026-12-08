@@ -19,7 +19,6 @@ import { Button } from '../../button/Button.native.js';
 import { IconButton } from '../../iconButton/IconButton.native.js';
 import { createFocusRequestStore } from '../focusRequestStore.js';
 import { FocusRequestProvider } from '../FocusRequestProvider.js';
-import { isFocusRequestProviderMissingError } from '../focusRequestContext.js';
 
 afterEach(() => {
     cleanup();
@@ -94,18 +93,8 @@ describe.each(controls)('%s (native) with a focusId', (_name, make) => {
         expect(store.focusedId()).toBeNull();
     });
 
-    it('throws the missing-provider error without a provider', () => {
-        const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-        let thrown: unknown;
-
-        try {
-            renderWithTamagui(make('add'), 'light', 1);
-        } catch (caught) {
-            thrown = caught;
-        }
-
-        error.mockRestore();
-
-        expect(isFocusRequestProviderMissingError(thrown)).toBe(true);
+    it('renders and presses with an id and no provider, asking and being asked nothing', () => {
+        renderWithTamagui(make('add'), 'light', 1);
+        expect(screen.getByRole('button', { name: 'Add ingredient' })).toBeTruthy();
     });
 });

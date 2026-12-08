@@ -9,7 +9,7 @@
 export const SHIPPED_LOCALES = ['en-US'] as const;
 
 /** One locale this build ships. */
-export type ShippedLocale = (typeof SHIPPED_LOCALES)[number];
+type ShippedLocale = (typeof SHIPPED_LOCALES)[number];
 
 /** The locale an address takes when it names no shipped locale, and the answer when a matcher finds none. */
 export const DEFAULT_ROUTE_LOCALE: ShippedLocale = 'en-US';

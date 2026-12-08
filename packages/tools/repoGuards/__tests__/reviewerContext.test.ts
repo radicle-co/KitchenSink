@@ -262,17 +262,18 @@ describe('AI-reviewer context files are accurate', () => {
 function decisionTitleMismatches(claudeMd: string, register: string): string[] {
     const title = (text: string): string =>
         text
-            .replace(/\s*\(ADR-[^)]*\)\.?$/u, '')
+            .replace(/\(ADR-[^)]*\)\.?$/u, '')
+            .trimEnd()
             .replace(/\.$/u, '')
             .trim();
     const indexLines = [...claudeMd.matchAll(/^- \*\*(DD\d+)\.\*\* (.+)$/gmu)].map(
-        (match) => [match[1] ?? '', title(match[2] ?? '')] as const,
+        ([, number = '', text = '']) => [number, title(text)] as const,
     );
     const sections = register.split(/^## (DD\d+)\s*$/mu);
     const leads = new Map<string, string>();
 
     for (let at = 1; at < sections.length; at += 2) {
-        const lead = (sections[at + 1] ?? '').match(/^- \*\*(.+?)\*\*/mu)?.[1];
+        const lead = /^- \*\*(.+?)\*\*/mu.exec(sections[at + 1] ?? '')?.[1];
 
         leads.set(sections[at] ?? '', title(lead ?? ''));
     }

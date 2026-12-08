@@ -1,22 +1,19 @@
+import { resolveMessages } from '@commise/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { resolveDeviceLocale } from '../../src/i18n/resolveLocale';
 
 describe('resolveDeviceLocale', () => {
-    it('resolves a supported device locale (exact or language-subtag)', () => {
-        expect(resolveDeviceLocale(['en-US', 'en'])).toBe('en');
-        expect(resolveDeviceLocale(['en-GB'])).toBe('en');
-    });
+    it.each([[['en-US']], [['en-GB']], [['en-US', 'en']], [['fr-FR', 'en-US']], [['fr-FR', 'de-DE']], [['zz']], [[]]])(
+        'resolves en-US, the one shipped locale, for the device list %j',
+        (languageTags) => {
+            expect(resolveDeviceLocale(languageTags)).toBe('en-US');
+        },
+    );
 
-    it('honors device preference order', () => {
-        expect(resolveDeviceLocale(['fr-FR', 'en-US'])).toBe('en');
-    });
+    it('reads the same strings under en-US as under the en catalog key', () => {
+        const messages = { en: { title: 'Recent recipes' } };
 
-    it('falls back to the default (en) for unsupported device locales', () => {
-        expect(resolveDeviceLocale(['fr-FR', 'de-DE'])).toBe('en');
-    });
-
-    it('falls back to the default for an empty device list', () => {
-        expect(resolveDeviceLocale([])).toBe('en');
+        expect(resolveMessages(messages, resolveDeviceLocale(['en-GB'])).title).toBe('Recent recipes');
     });
 });

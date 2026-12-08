@@ -19,11 +19,7 @@ export interface CookingTimerOfferProps {
 /** The web offer. */
 export const CookingTimerOffer: FC<CookingTimerOfferProps> = ({ offer }) => (
     <div className="px-2">
-        <Button
-            variant="secondary"
-            onPress={offer.onPress}
-            {...(offer.focusId === undefined ? {} : { focusId: offer.focusId })}
-        >
+        <Button variant="secondary" onPress={offer.onPress} focusId={offer.focusId}>
             {offer.label}
         </Button>
     </div>

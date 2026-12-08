@@ -18,17 +18,7 @@ import { TIMER_ROW_FRAME_CLASS } from './timerRowFrameClass.js';
 export const RunningTimerRow: FC<RunningTimerRowProps> = ({ pause, cancel, children }) => (
     <div className={TIMER_ROW_FRAME_CLASS}>
         {children}
-        <IconButton
-            icon="pause"
-            accessibilityLabel={pause.label}
-            onPress={pause.onPress}
-            {...(pause.focusId === undefined ? {} : { focusId: pause.focusId })}
-        />
-        <IconButton
-            icon="x"
-            accessibilityLabel={cancel.label}
-            onPress={cancel.onPress}
-            {...(cancel.focusId === undefined ? {} : { focusId: cancel.focusId })}
-        />
+        <IconButton icon="pause" accessibilityLabel={pause.label} onPress={pause.onPress} focusId={pause.focusId} />
+        <IconButton icon="x" accessibilityLabel={cancel.label} onPress={cancel.onPress} focusId={cancel.focusId} />
     </div>
 );

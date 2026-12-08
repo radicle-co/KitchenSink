@@ -9,7 +9,8 @@
  * through `useFocusRequest`.
  *
  * @pattern Decorator — `PressScale` adds the press motion and owns the one `Pressable`
- * @pattern Adapter over the screen-reader focus API — a level-triggered focus request moves the cursor to the
+ * @pattern Adapter over the screen-reader focus API — a level-triggered focus request (a host's
+ *     `focusRequested`, or the screen's store by `focusId`) moves the cursor to the
  *     `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form).
  */
 import { useComposedRefs } from '@radix-ui/react-compose-refs';

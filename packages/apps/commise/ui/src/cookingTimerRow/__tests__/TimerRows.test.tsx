@@ -19,7 +19,7 @@ afterEach(cleanup);
 const body = (
     <CookingTimerSummary figure="4:30" meta="Roast, step 4" accessibilityLabel="Roast, 4 minutes 30 seconds left" />
 );
-const action = (label: string, onPress = vi.fn<() => void>()) => ({ label, onPress });
+const action = (label: string, onPress = vi.fn<() => void>()) => ({ label, onPress, focusId: `id:${label}` });
 
 const glyphOf = (name: string): string | null => {
     const svg = screen.getByRole('button', { name }).querySelector('svg.lucide');

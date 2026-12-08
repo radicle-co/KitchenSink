@@ -14,8 +14,8 @@ export default defineCard({
     render: ({ RunningTimerRow, PausedTimerRow, DoneTimerRow, CookingTimerSummary }, { stack }) => (
         <div className={stack}>
             <RunningTimerRow
-                pause={{ label: 'Pause Roast timer', onPress: noop }}
-                cancel={{ label: 'Cancel Roast timer', onPress: noop }}
+                pause={{ label: 'Pause Roast timer', onPress: noop, focusId: 'Pause Roast timer' }}
+                cancel={{ label: 'Cancel Roast timer', onPress: noop, focusId: 'Cancel Roast timer' }}
             >
                 {
                     <CookingTimerSummary
@@ -26,8 +26,8 @@ export default defineCard({
                 }
             </RunningTimerRow>
             <PausedTimerRow
-                resume={{ label: 'Resume Roast timer', onPress: noop }}
-                cancel={{ label: 'Cancel Roast timer', onPress: noop }}
+                resume={{ label: 'Resume Roast timer', onPress: noop, focusId: 'Resume Roast timer' }}
+                cancel={{ label: 'Cancel Roast timer', onPress: noop, focusId: 'Cancel Roast timer' }}
             >
                 {
                     <CookingTimerSummary
@@ -38,7 +38,7 @@ export default defineCard({
                     />
                 }
             </PausedTimerRow>
-            <DoneTimerRow stop={{ label: 'Stop Rice timer', onPress: noop }}>
+            <DoneTimerRow stop={{ label: 'Stop Rice timer', onPress: noop, focusId: 'Stop Rice timer' }}>
                 {
                     <CookingTimerSummary
                         figure="0:00"

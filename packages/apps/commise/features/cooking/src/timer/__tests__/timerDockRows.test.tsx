@@ -10,7 +10,7 @@ import type { TimerDockRow } from '../useCookingTimerDock.js';
 
 afterEach(cleanup);
 
-const action = (label: string) => ({ label, onPress: vi.fn<() => void>() });
+const action = (label: string) => ({ label, onPress: vi.fn<() => void>(), focusId: `id:${label}` });
 const summary = (figure: string) => ({ figure, meta: 'Roast', accessibilityLabel: `Roast ${figure}` });
 
 const rows: readonly TimerDockRow[] = [

@@ -27,7 +27,8 @@
  *
  * @pattern Discriminated union (`ButtonProps`) rendered with a `StyleSheet`, composing `PressScale` — which owns the
  *     `Pressable`, so the accessible button is ONE element rather than a nested pair.
- * @pattern Adapter over the screen-reader focus API — a level-triggered focus request moves the cursor to the
+ * @pattern Adapter over the screen-reader focus API — a level-triggered focus request (a host's
+ *     `focusRequested`, or the screen's store by `focusId`) moves the cursor to the
  *     `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form).
  */
 import { useRef, type FC, type ReactNode } from 'react';

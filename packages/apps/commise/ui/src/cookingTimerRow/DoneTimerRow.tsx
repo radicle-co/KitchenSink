@@ -18,11 +18,6 @@ import { TIMER_ROW_FRAME_CLASS } from './timerRowFrameClass.js';
 export const DoneTimerRow: FC<DoneTimerRowProps> = ({ stop, children }) => (
     <div className={TIMER_ROW_FRAME_CLASS}>
         {children}
-        <IconButton
-            icon="x"
-            accessibilityLabel={stop.label}
-            onPress={stop.onPress}
-            {...(stop.focusId === undefined ? {} : { focusId: stop.focusId })}
-        />
+        <IconButton icon="x" accessibilityLabel={stop.label} onPress={stop.onPress} focusId={stop.focusId} />
     </div>
 );

@@ -15,8 +15,8 @@ export interface TimerRowAction {
     readonly label: string;
     /** Called once per press. */
     readonly onPress: () => void;
-    /** The id this action's button answers to in the screen's focus-request store (`@commise/ui/focus-request`). */
-    readonly focusId?: string;
+    /** The id this action's button answers to in the screen's focus-request store (`@commise/ui/focus-request`). Every action names one, so the screen can ask for it and see where focus is. */
+    readonly focusId: string;
 }
 
 /** What the summary part is given. */

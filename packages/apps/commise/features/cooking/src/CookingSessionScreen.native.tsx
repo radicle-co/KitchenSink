@@ -5,7 +5,10 @@
  * step swipe, the polite announcement of a step change and screen-reader focus on Done's title (inside `CookingDone`).
  * The read-level states are `CookingScreen`'s, so the read always wins over the session.
  *
+ * @componentKind orchestration
  * @pattern Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another
+ * @pattern Inversion of Control — the screen owns the focus-request store and hands the dock its `request`, so the
+ *     dock and the controls never reach for each other
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';

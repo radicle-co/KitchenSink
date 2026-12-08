@@ -18,17 +18,7 @@ import { TimerRowFrame } from './TimerRowFrame.native.js';
 export const RunningTimerRow: FC<RunningTimerRowProps> = ({ pause, cancel, children }) => (
     <TimerRowFrame>
         {children}
-        <IconButton
-            icon="pause"
-            accessibilityLabel={pause.label}
-            onPress={pause.onPress}
-            {...(pause.focusId === undefined ? {} : { focusId: pause.focusId })}
-        />
-        <IconButton
-            icon="x"
-            accessibilityLabel={cancel.label}
-            onPress={cancel.onPress}
-            {...(cancel.focusId === undefined ? {} : { focusId: cancel.focusId })}
-        />
+        <IconButton icon="pause" accessibilityLabel={pause.label} onPress={pause.onPress} focusId={pause.focusId} />
+        <IconButton icon="x" accessibilityLabel={cancel.label} onPress={cancel.onPress} focusId={cancel.focusId} />
     </TimerRowFrame>
 );

@@ -18,17 +18,7 @@ import { TIMER_ROW_FRAME_CLASS } from './timerRowFrameClass.js';
 export const PausedTimerRow: FC<PausedTimerRowProps> = ({ resume, cancel, children }) => (
     <div className={TIMER_ROW_FRAME_CLASS}>
         {children}
-        <IconButton
-            icon="play"
-            accessibilityLabel={resume.label}
-            onPress={resume.onPress}
-            {...(resume.focusId === undefined ? {} : { focusId: resume.focusId })}
-        />
-        <IconButton
-            icon="x"
-            accessibilityLabel={cancel.label}
-            onPress={cancel.onPress}
-            {...(cancel.focusId === undefined ? {} : { focusId: cancel.focusId })}
-        />
+        <IconButton icon="play" accessibilityLabel={resume.label} onPress={resume.onPress} focusId={resume.focusId} />
+        <IconButton icon="x" accessibilityLabel={cancel.label} onPress={cancel.onPress} focusId={cancel.focusId} />
     </div>
 );

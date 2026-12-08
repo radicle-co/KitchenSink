@@ -18,11 +18,6 @@ import { TimerRowFrame } from './TimerRowFrame.native.js';
 export const DoneTimerRow: FC<DoneTimerRowProps> = ({ stop, children }) => (
     <TimerRowFrame>
         {children}
-        <IconButton
-            icon="x"
-            accessibilityLabel={stop.label}
-            onPress={stop.onPress}
-            {...(stop.focusId === undefined ? {} : { focusId: stop.focusId })}
-        />
+        <IconButton icon="x" accessibilityLabel={stop.label} onPress={stop.onPress} focusId={stop.focusId} />
     </TimerRowFrame>
 );

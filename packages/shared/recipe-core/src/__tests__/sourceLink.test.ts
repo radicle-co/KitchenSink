@@ -58,6 +58,7 @@ describe('parseSourceLink', () => {
     it.each([
         'https://commise.app/recipes/1',
         'https://www.commise.app',
+        'https://pr-12.sandbox.commise.app/en-US',
         'https://pr-12.sandbox.commise.app/en',
         'HTTP://API.COMMISE.APP/x',
     ])('refuses our own site: %s', (text) => {

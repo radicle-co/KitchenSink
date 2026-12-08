@@ -1,3 +1,4 @@
+import { DEFAULT_ROUTE_LOCALE } from '@commise/i18n';
 import type { Page } from '@playwright/test';
 
 /**
@@ -9,7 +10,7 @@ import type { Page } from '@playwright/test';
 export const BASE_PATH = process.env['E2E_BASE_PATH'] ?? '';
 
 /** The locale segment the app serves under (`/{locale}/…`, Next.js i18n). */
-export const LOCALE = process.env['E2E_LOCALE'] ?? 'en';
+export const LOCALE = process.env['E2E_LOCALE'] ?? DEFAULT_ROUTE_LOCALE;
 
 /** Prefix an app path with the basePath + locale. `route('/sign-in')` → `/en-US/sign-in`. */
 export function route(path: string): string {

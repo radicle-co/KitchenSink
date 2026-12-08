@@ -26,6 +26,10 @@ describe('validateRecipeForm: the Source', () => {
         expect(validateRecipeForm(filled('https://commise.app/en-US/recipes/1'), '').source).toBe('sourceOwnSite');
     });
 
+    it('refuses an old Commise link with the /en/ locale as well', () => {
+        expect(validateRecipeForm(filled('https://commise.app/en/recipes/1'), '').source).toBe('sourceOwnSite');
+    });
+
     it('never keeps a draft on the device', () => {
         expect(draftFloorErrors(filled('soup'))).toEqual({});
     });

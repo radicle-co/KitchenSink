@@ -5,6 +5,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, openSync } from 'node:fs';
 
+import { DEFAULT_ROUTE_LOCALE } from '@commise/i18n';
 import { processEnv, type Env } from '@kitchensink/e2e-plan/stampRun';
 
 import { LANE_LOG_DIR } from './e2ePaths';
@@ -102,7 +103,7 @@ export async function startSharedServer(env: Env, port: number): Promise<SharedS
 
     process.once('exit', () => kill('SIGKILL'));
 
-    const url = `http://localhost:${port}/${env['E2E_LOCALE'] ?? 'en'}/sign-in`;
+    const url = `http://localhost:${port}/${env['E2E_LOCALE'] ?? DEFAULT_ROUTE_LOCALE}/sign-in`;
 
     for (let waited = 0; waited < SERVER_READY_MS; waited += 500) {
         if (exited) {

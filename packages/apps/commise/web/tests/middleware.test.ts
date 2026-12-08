@@ -128,7 +128,7 @@ describe('middleware matcher config', () => {
      * `/_vercel/*` is the PLATFORM's own path namespace, not an app route, and it is where Vercel Web
      * Analytics both loads its script and posts its beacons. If the matcher admits it, this middleware
      * locale-redirects it: `/_vercel/insights/script.js` is not `/api`, carries no locale prefix, and so
-     * falls through to `NextResponse.redirect(/en/_vercel/insights/script.js)` — a path that does not
+     * falls through to `NextResponse.redirect(/en-US/_vercel/insights/script.js)` — a path that does not
      * exist. The script 404s, `inject()` never arms, and NOT ONE page view is ever recorded.
      *
      * The failure is invisible from inside the app: no error, no console warning in production, no failed
@@ -152,7 +152,7 @@ describe('middleware matcher config', () => {
 
     /**
      * Next serves `public/` at the ROOT (`public/images/auth/authFood.jpg` is `/images/auth/authFood.jpg`), so a
-     * static file never carries a locale. If the matcher admits it, the handler redirects it to `/en/images/…`, a
+     * static file never carries a locale. If the matcher admits it, the handler redirects it to `/en-US/images/…`, a
      * path that does not exist, and the image optimiser answers "not a valid image": the sign-in photo rendered as a
      * broken image at 1024 px and wider (evaluateFinal F3). A file with a static extension is never an app route.
      */

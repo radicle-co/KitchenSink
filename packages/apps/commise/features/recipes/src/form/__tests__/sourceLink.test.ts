@@ -65,6 +65,13 @@ describe('draftSourceOf', () => {
             reason: 'ownSite',
         });
     });
+
+    it('refuses an old Commise link with the /en/ locale a cook may still have saved', () => {
+        expect(draftSourceOf(withLink('https://www.commise.app/en/recipes/1'))).toEqual({
+            kind: 'refused',
+            reason: 'ownSite',
+        });
+    });
 });
 
 describe('publicHeldOf', () => {

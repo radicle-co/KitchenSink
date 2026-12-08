@@ -283,7 +283,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingFootInsets.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell and no column, so the host keeps centring on the viewport; only the bottom changes.\nThe foot's node reaches the provider through a callback ref held as state (the house form, as the recipe editor's\naction bar does), so a foot the frame remounts is followed.\n\nOrchestration: holds the foot's node and wraps the provider.",
+                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell and no column, so the host keeps centring on the viewport; only the bottom changes.\nThe foot's node reaches the provider through a callback ref held as state, so a foot the frame remounts is followed.\n\nOrchestration: holds the foot's node and wraps the provider.",
                     "moduleTags": [
                         {
                             "name": "module",

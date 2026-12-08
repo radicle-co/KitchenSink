@@ -3287,7 +3287,7 @@
             "dir": "packages/apps/commise/ui/src/cookingTimerRow",
             "kind": "presentational",
             "patterns": [
-                "Slot — `body` is filled by the caller"
+                "Composite — the row is the frame, and the caller nests its body inside"
             ],
             "platforms": [
                 "web",
@@ -3302,15 +3302,15 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/CookingTimerRow.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the web {@link CookingTimerRow}: one frame that holds a body slot and the\nrow's icon-button actions. The state picks which actions exist and which glyphs they draw, and nothing else: a\nrunning timer shows Pause and Cancel, a paused one Resume and Cancel, a finished one a single Stop.\n\nThe frame has no role and no name of its own, and it is not a live region: the controls and the body name themselves.\n\nPresentational: props → JSX, with no data, no mutation and no effect of its own.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web {@link CookingTimerRow}: one frame that holds its body, nested as\nchildren, and the row's icon-button actions. The state picks which actions exist and which glyphs they draw, and\nnothing else: a running timer shows Pause and Cancel, a paused one Resume and Cancel, a finished one a single Stop.\n\nThe frame has no role and no name of its own, and it is not a live region: the controls and the body name themselves.\n\nPresentational: props → JSX, with no data, no mutation and no effect of its own.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/cooking-timer-row — the web {@link CookingTimerRow}: one frame that holds a body slot and the"
+                            "text": "@commise/ui/cooking-timer-row — the web {@link CookingTimerRow}: one frame that holds its body, nested as"
                         },
                         {
                             "name": "pattern",
-                            "text": "Slot — `body` is filled by the caller"
+                            "text": "Composite — the row is the frame, and the caller nests its body inside"
                         }
                     ],
                     "description": "The cooking timer row frame.",
@@ -3319,12 +3319,12 @@
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "body",
+                            "name": "children",
                             "type": "ReactNode",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The row's body, usually a `CookingTimerSummary`.",
+                            "description": "The row's body, nested as children: usually a `CookingTimerSummary`.",
                             "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
                         },
                         {
@@ -3349,15 +3349,15 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/CookingTimerRow.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native {@link CookingTimerRow}: one frame that holds a body slot and the\nrow's icon-button actions. The state picks which actions exist and which glyphs they draw, and nothing else.\n\nThe frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own; the buttons\nand the body name themselves. It is not a live region. Each action's frame is the touch floor (48 dp on Android), and\nthe gap between two is `8 - (floor - 44)`, so their 44 circles sit 8 apart on both platforms and the frames never\noverlap. Styled with Tamagui only (ADR-0080).\n\nPresentational: props → JSX, with no data, no mutation and no effect of its own.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native {@link CookingTimerRow}: one frame that holds its body, nested as\nchildren, and the row's icon-button actions. The state picks which actions exist and which glyphs they draw, and\nnothing else.\n\nThe frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own; the buttons\nand the body name themselves. It is not a live region. Each action's frame is the touch floor (48 dp on Android), and\nthe gap between two is `8 - (floor - 44)`, so their 44 circles sit 8 apart on both platforms and the frames never\noverlap. Styled with Tamagui only (ADR-0080).\n\nPresentational: props → JSX, with no data, no mutation and no effect of its own.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/cooking-timer-row — the native {@link CookingTimerRow}: one frame that holds a body slot and the"
+                            "text": "@commise/ui/cooking-timer-row — the native {@link CookingTimerRow}: one frame that holds its body, nested as"
                         },
                         {
                             "name": "pattern",
-                            "text": "Slot — `body` is filled by the caller"
+                            "text": "Composite — the row is the frame, and the caller nests its body inside"
                         }
                     ],
                     "description": "The native cooking timer row frame.",
@@ -3366,12 +3366,12 @@
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "body",
+                            "name": "children",
                             "type": "ReactNode",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The row's body, usually a `CookingTimerSummary`.",
+                            "description": "The row's body, nested as children: usually a `CookingTimerSummary`.",
                             "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
                         },
                         {
@@ -3402,7 +3402,7 @@
             "dir": "packages/apps/commise/ui/src/cookingTimerRow",
             "kind": "presentational",
             "patterns": [
-                "Slot — a part that fills the row frame's `body` slot"
+                "Composite — a part nested as the row frame's children"
             ],
             "platforms": [
                 "web",
@@ -3425,7 +3425,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Slot — a part that fills the row frame's `body` slot"
+                            "text": "Composite — a part nested as the row frame's children"
                         }
                     ],
                     "description": "The cooking timer summary part.",
@@ -3490,7 +3490,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Slot — a part that fills the row frame's `body` slot"
+                            "text": "Composite — a part nested as the row frame's children"
                         }
                     ],
                     "description": "The native cooking timer summary part.",

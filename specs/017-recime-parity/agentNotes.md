@@ -1,6 +1,6 @@
 # 017 ReciMe Parity: rules that are easy to get wrong
 
-These notes moved word for word from `CLAUDE.md` on 2026-11-13. Read them before you work on this feature.
+These notes moved from `CLAUDE.md` on 2026-11-13, and the Spec Kit warning now points to `CLAUDE.md`. Read them before you work on this feature.
 
 **017 ReciMe Parity** — plan: [`specs/017-recime-parity/plan.md`](plan.md)
 
@@ -19,6 +19,4 @@ Four rules that are easy to get wrong here:
 - **Retrieval is user-directed only** — no crawl, batch, address rotation or UA spoofing; the extension gets
   `activeTab` and nothing more.
 
-⚠️ `.specify/feature.json` is a shared singleton and another session is working `016`. Spec Kit resolves
-features from a numeric **branch** prefix, which this repo's single-branch directive defeats — so pass the
-feature directory explicitly, or re-point `feature.json` immediately before each Spec Kit command.
+⚠️ Name the feature on every Spec Kit command with `SPECIFY_FEATURE=<NNN>-<name>`: see the Spec Kit paragraph in `CLAUDE.md`.

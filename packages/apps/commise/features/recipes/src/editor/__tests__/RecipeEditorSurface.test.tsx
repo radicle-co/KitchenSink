@@ -1246,6 +1246,66 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
         });
     });
 
+    describe('the row sheet, its focus and its spoken notices (qse #488 round 1, finding 4)', () => {
+        const OWN = makeRecipeDetail({
+            id: 'rec_1',
+            status: RecipeStatus.PUBLISHED,
+            firstPublishedAt: '2026-11-01T00:00:00.000Z',
+            visibility: RecipeVisibility.PUBLIC,
+            statementKind: 'authored',
+            sourceConfirmed: true,
+            cuisine: 'Italian',
+        });
+
+        it('a reopened sheet starts clean: no answer is still checked from the last time', async () => {
+            const user = userEvent.setup();
+            mount({ editorOver: { answerRowStatement: vi.fn() } });
+
+            await user.click(screen.getByRole('button', { name: 'Not from a web page? Say where it’s from' }));
+            let sheet = await screen.findByRole('dialog');
+            await user.click(within(sheet).getByRole('radio', { name: /From another person/u }));
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+            await waitFor(() => {
+                expect(screen.queryByRole('dialog')).toBeNull();
+            });
+
+            await user.click(screen.getByRole('button', { name: 'Not from a web page? Say where it’s from' }));
+            sheet = await screen.findByRole('dialog');
+
+            expect(
+                within(sheet)
+                    .getAllByRole('radio')
+                    .map((radio) => radio.getAttribute('aria-checked')),
+            ).not.toContain('true');
+        });
+
+        it('after a downgrade, focus moves to the row’s new answer', async () => {
+            const user = userEvent.setup();
+            mount({ seed: { recipe: OWN }, slotStandingOver: { kind: 'open', used: 1, limit: 5, left: 4 } });
+
+            await user.click(screen.getByRole('button', { name: 'Change where it’s from' }));
+            const sheet = await screen.findByRole('dialog');
+            await user.click(within(sheet).getByRole('radio', { name: /From a cookbook or magazine/u }));
+            await user.type(within(sheet).getByLabelText('Book or magazine title'), 'Joy of Cooking');
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            await waitFor(() => {
+                expect(document.activeElement?.textContent).toBe('From a cookbook or magazine');
+            });
+        });
+
+        it('says nothing at first: every status region is empty until something happens', () => {
+            const { container } = mount();
+
+            const regions = [...container.querySelectorAll('[role="status"]')];
+
+            expect(regions.length).toBeGreaterThan(0);
+            expect(regions.map((region) => region.textContent)).toEqual(regions.map(() => ''));
+            // The notice under the row is drawn only when there is something to say (its own focusable block holds a line).
+            expect(container.querySelectorAll('div[tabindex="-1"] > p')).toHaveLength(0);
+        });
+    });
+
     describe('"Ask us to change it" (ADR-0100, qse #488 round 1, finding 3)', () => {
         const LOCKED = makeRecipeDetail({
             id: 'rec_1',

@@ -6,10 +6,10 @@
         "cross-platform-props-diverge": 34,
         "missing-component-doc": 167,
         "missing-module-doc": 24,
-        "platform-singleton": 115,
+        "platform-singleton": 116,
         "ref-api": 24,
         "unclassified-layer": 96,
-        "undocumented-prop": 241
+        "undocumented-prop": 242
     },
     "findings": [
         {
@@ -1224,6 +1224,72 @@
             ]
         },
         {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/segmentedControl/ViewSwitchSlot",
+            "sourcePath": "packages/apps/commise/ui/src/segmentedControl/ViewSwitchSlot.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/segmentedControl/ViewSwitchSlot",
+            "sourcePath": "packages/apps/commise/ui/src/segmentedControl/ViewSwitchSlot.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "accessibilityValue",
+                "aria-checked",
+                "aria-disabled",
+                "aria-expanded",
+                "aria-selected",
+                "aria-valuemin",
+                "aria-valuenow",
+                "aria-valuetext",
+                "dangerouslySetInnerHTML",
+                "debug",
+                "disabled",
+                "htmlFor",
+                "nativeBackgroundAndroid",
+                "nativeForegroundAndroid",
+                "onBlurCapture",
+                "onClickCapture",
+                "onFocusCapture",
+                "onGotPointerCapture",
+                "onGotPointerCaptureCapture",
+                "onKeyDownCapture",
+                "onKeyUpCapture",
+                "onLostPointerCapture",
+                "onLostPointerCaptureCapture",
+                "onPointerCancelCapture",
+                "onPointerDownCapture",
+                "onPointerEnter",
+                "onPointerEnterCapture",
+                "onPointerLeave",
+                "onPointerLeaveCapture",
+                "onPointerMoveCapture",
+                "onPointerOut",
+                "onPointerOutCapture",
+                "onPointerOver",
+                "onPointerOverCapture",
+                "onPointerUpCapture",
+                "onResponderEnd",
+                "onResponderStart",
+                "onTouchCancel",
+                "onTouchCancelCapture",
+                "onTouchEnd",
+                "onTouchEndCapture",
+                "onTouchMove",
+                "onTouchMoveCapture",
+                "onTouchStart",
+                "onTouchStartCapture",
+                "ref",
+                "target"
+            ]
+        },
+        {
             "rule": "missing-component-doc",
             "severity": "gap",
             "component": "designSystem/sheet/BottomSheetPanel",
@@ -1374,7 +1440,7 @@
             "message": "the web and native leaves declare different prop names",
             "evidence": [
                 "web: depth footHeight",
-                "native: depth footHeight presenting"
+                "native: depth presenting sheetFacts"
             ]
         },
         {
@@ -5844,8 +5910,8 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/CookingStep.tsx",
             "message": "the web and native leaves declare different prop names",
             "evidence": [
-                "web: focus label lineOf offer then ticked track upNext",
-                "native: focus focusRequested label lineOf offer onFocusHandled then ticked track upNext"
+                "web: children focus label lineOf then ticked track upNext",
+                "native: children focus focusRequested label lineOf onFocusHandled then ticked track upNext"
             ]
         },
         {

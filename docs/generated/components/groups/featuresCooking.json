@@ -1577,6 +1577,15 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested after the lines: the offer to time this step, when it has one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "focus",
                             "type": "CookingLineView",
                             "typeDetail": null,
@@ -1601,15 +1610,6 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "\"Line 2 of 3\"; absent for a one-line step and when every line is ticked.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
-                        },
-                        {
-                            "name": "offer",
-                            "type": "ReactNode",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The offer to time this step, after its lines. Absent when the step offers no length or a timer is live.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
@@ -1674,6 +1674,15 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested after the lines: the offer to time this step, when it has one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "focus",
                             "type": "CookingLineView",
                             "typeDetail": null,
@@ -1707,15 +1716,6 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "\"Line 2 of 3\"; absent for a one-line step and when every line is ticked.",
-                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
-                        },
-                        {
-                            "name": "offer",
-                            "type": "ReactNode",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The offer to time this step, after its lines. Absent when the step offers no length or a timer is live.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {

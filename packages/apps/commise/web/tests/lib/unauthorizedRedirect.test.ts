@@ -14,7 +14,8 @@
  *
  *     navigateTo(`${withBasePath('/sign-in')}?redirect_url=${encodeURIComponent(location.pathname)}`)
  *
- * which produced `/sign-in?redirect_url=%2Fen-US` → middleware locale-redirect → `/en-US/sign-in?redirect_url=%2Fen-US`.
+ * which produced `/sign-in?redirect_url=%2Fen-US` → middleware locale-redirect →
+ * `/en-US/sign-in?redirect_url=%2Fen-US`.
  * The visitor's Clerk session was perfectly VALID client-side, so `<SignIn forceRedirectUrl={`/${locale}`}>`
  * immediately sent them back to `/en-US`, which re-mounted Home, re-fetched the profile, got `401` again, and
  * bounced again. An infinite loop between `/en-US` and `/en-US/sign-in?redirect_url=%2Fen-US`.

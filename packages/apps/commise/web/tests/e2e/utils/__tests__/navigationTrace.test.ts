@@ -4,7 +4,8 @@
  *
  * Both fixtures below are captured from real headless-Chromium runs, so this is not a test of an imagined
  * shape. The healthy one is the main-frame trace of the commise.app home captured on 2026-08-07 under the old
- * region-less English locale, moved to `en-US`; the loop one is the sequence the owner observed in a signed-in browser against the same deployment.
+ * region-less English locale, moved to `en-US`; the loop one is the sequence the owner
+ * observed in a signed-in browser against the same deployment.
  *
  * ## Mutation check (performed, 2026-08-07)
  *

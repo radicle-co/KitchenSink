@@ -6,11 +6,11 @@
  * shows no snackbar fails the cancel row; an Undo that never times out into `discardUndo` fails the timeout row; a
  * digest taken from the raw index fails the blank-step row; focus left on a gone control fails the focus rows.
  */
-import { stepDigestsOf } from '@kitchensink/cooking-core';
+import { stepDigestsOf, type TimerState } from '@kitchensink/cooking-core';
 import { createFocusRequestStore } from '@commise/ui/focus-request';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import { act, cleanup, render, renderHook, screen, fireEvent } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingRecipe } from '../../__fixtures__/makeCookingRecipe.js';
@@ -48,10 +48,14 @@ afterEach(() => {
 });
 
 /** One store and one spy sound, both logging into the same list so the ORDER of a tap's effects can be read. */
-function setup(overrides: Partial<Omit<TimerDockInput, 'focus'>> = {}) {
+function setup(
+    overrides: Partial<Omit<TimerDockInput, 'focus'>> = {},
+    before?: (real: TimerStore) => void,
+    initial?: TimerState,
+) {
     const log: string[] = [];
     const focus = createFocusRequestStore();
-    const real: TimerStore = createTimerStore();
+    const real: TimerStore = createTimerStore(initial);
     const disconnect = real.connect();
     const store: TimerStore = {
         ...real,
@@ -86,6 +90,7 @@ function setup(overrides: Partial<Omit<TimerDockInput, 'focus'>> = {}) {
             </AlarmSoundContext>
         </TimerStoreContext>
     );
+    before?.(real);
     const hook = renderHook(() => useCookingTimerDock(input), { wrapper });
     const dock = (): TimerDock => hook.result.current;
 
@@ -620,5 +625,151 @@ describe('useCookingTimerDock: focus when a timer ends on its own (decisions/013
         });
 
         expect(focus.isPending(timerPrimaryFocusId(id))).toBe(true);
+    });
+});
+
+/**
+ * qse round 1 (surviving mutants): the second tick, the Undo snackbar on leaving, a Cancel the store refuses, a Cancel
+ * pressed for a timer that is already gone, and mounting over a timer that is already ringing.
+ */
+describe('useCookingTimerDock: qse round 1', () => {
+    const START = {
+        recipeId: 'r1',
+        stepIndex: 1,
+        label: undefined,
+        origin: { kind: 'added' },
+        durationMs: 5 * MINUTE,
+    } as const;
+    const digest = stepDigestsOf(recipe.steps)[1] ?? '';
+    const NOW = Date.now();
+    const timerBase = {
+        run: 1,
+        recipeId: 'r1',
+        label: undefined,
+        origin: { kind: 'added' },
+        durationMs: 5 * MINUTE,
+    } as const;
+    /** A running timer on step 2 and a paused one on step 1: the shape a later release (more than one timer) allows. */
+    const twoTimers = (): TimerState => ({
+        undo: undefined,
+        timers: [
+            {
+                ...timerBase,
+                kind: 'running',
+                id: 'a',
+                stepIndex: 1,
+                stepDigest: digest,
+                ordinal: 1,
+                endsAt: NOW + 5 * MINUTE,
+            },
+            {
+                ...timerBase,
+                kind: 'paused',
+                id: 'b',
+                stepIndex: 0,
+                stepDigest: stepDigestsOf(recipe.steps)[0] ?? '',
+                ordinal: 1,
+                remainingMs: 2 * MINUTE,
+            },
+        ],
+    });
+
+    it('keeps counting down a running timer while another timer is paused', () => {
+        const { dock } = setup({}, undefined, twoTimers());
+        const before = dock().rows[0]?.summary.figure;
+
+        act(() => {
+            vi.advanceTimersByTime(3000);
+        });
+
+        expect(dock().rows[0]?.kind).toBe('running');
+        expect(dock().rows[0]?.summary.figure).not.toBe(before);
+    });
+
+    it('takes the Undo snackbar down when the dock goes away, while its host stays', () => {
+        const log: string[] = [];
+        const real = createTimerStore();
+        const disconnect = real.connect();
+        const sound: AlarmSound = {
+            prime: () => log.push('prime'),
+            play: () => log.push('play'),
+            stop: () => log.push('stop'),
+        };
+        const seen: { current: TimerDock | undefined } = { current: undefined };
+
+        const Dock = () => {
+            const dock = useCookingTimerDock({
+                recipe,
+                stepIndex: 1,
+                offerMs: 20 * MINUTE,
+                locale: 'en',
+                finished: false,
+                focus: createFocusRequestStore(),
+            });
+
+            useEffect(() => {
+                seen.current = dock;
+            });
+
+            return null;
+        };
+
+        const App = ({ show }: { readonly show: boolean }) => (
+            <TimerStoreContext value={real}>
+                <AlarmSoundContext value={sound}>
+                    <SnackbarHost>{show ? <Dock /> : null}</SnackbarHost>
+                </AlarmSoundContext>
+            </TimerStoreContext>
+        );
+        const { rerender } = render(<App show />);
+
+        act(() => {
+            seen.current?.offer?.onPress();
+        });
+        press(cancelOf(seen.current?.rows[0]));
+        expect(screen.getByText('Step 2 timer cancelled')).toBeTruthy();
+
+        rerender(<App show={false} />);
+
+        expect(screen.queryByText('Step 2 timer cancelled')).toBeNull();
+        disconnect();
+    });
+
+    it('shows no snackbar and no Undo for a Cancel the store refuses (a stale run)', () => {
+        const { dock, real } = setup();
+
+        act(() => {
+            real.start({ ...START, stepDigest: digest });
+        });
+        const stale = cancelOf(dock().rows[0]);
+
+        act(() => {
+            vi.advanceTimersByTime(6 * MINUTE);
+        });
+        act(() => {
+            real.command({ kind: 'addTime', id: timerId(real), run: 1, addMs: MINUTE });
+        });
+        press(stale);
+
+        expect(screen.queryByText('Step 2 timer cancelled')).toBeNull();
+        expect(real.getSnapshot().timers).toHaveLength(1);
+        expect(real.getSnapshot().undo).toBeUndefined();
+    });
+
+    it('names the timer whose Cancel was pressed, not the first one in the list', () => {
+        const { dock } = setup({}, undefined, twoTimers());
+
+        press(cancelOf(dock().rows[1]));
+
+        expect(screen.getByText('Step 1 timer cancelled')).toBeTruthy();
+    });
+
+    it('renders a Stop row for a timer that was already ringing when the dock mounted', () => {
+        const { dock } = setup({}, (real) => {
+            real.start({ ...START, stepDigest: digest });
+            vi.advanceTimersByTime(6 * MINUTE);
+        });
+
+        expect(dock().rows[0]?.kind).toBe('done');
     });
 });

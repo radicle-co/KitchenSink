@@ -18,6 +18,8 @@ export interface TimerRowAction {
     readonly focusRequested?: boolean;
     /** Called once the button has taken a requested focus. */
     readonly onFocusRequestHandled?: () => void;
+    /** The id this action's button answers to in the screen's focus-request store (`@commise/ui/focus-request`). */
+    readonly focusId?: string;
 }
 
 /**
@@ -47,4 +49,24 @@ export interface CookingTimerSummaryProps {
     readonly meta: string;
     /** The whole summary's accessible name, in words ("Roast, 4 minutes 30 seconds left"). */
     readonly accessibilityLabel: string;
+}
+
+/** What the Running row is given: Pause and Cancel, and the body as children. */
+export interface RunningTimerRowProps {
+    readonly pause: TimerRowAction;
+    readonly cancel: TimerRowAction;
+    readonly children: ReactNode;
+}
+
+/** What the Paused row is given: Resume and Cancel, and the body as children. */
+export interface PausedTimerRowProps {
+    readonly resume: TimerRowAction;
+    readonly cancel: TimerRowAction;
+    readonly children: ReactNode;
+}
+
+/** What the Done row is given: Stop alone, and the body as children. */
+export interface DoneTimerRowProps {
+    readonly stop: TimerRowAction;
+    readonly children: ReactNode;
 }

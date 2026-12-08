@@ -27,6 +27,7 @@ export const CookingTimerRow: FC<CookingTimerRowProps> = ({ state, children }) =
                 onPress={action.onPress}
                 focusRequested={action.focusRequested}
                 onFocusRequestHandled={action.onFocusRequestHandled}
+                focusId={action.focusId}
             />
         ))}
     </div>

@@ -184,6 +184,104 @@ describe('repo canvases', () => {
         });
     });
 
+    // Each remaining check is proved on a defective fixture it must name and a clean one it must leave alone. A check
+    // stubbed to return [] fails the defective case; a check that flags everything fails the clean one.
+    describe('each layout check on a fixture board', () => {
+        const device = (inside: string): string =>
+            `<div class="nv-device"><div class="nv-status" style="height:20px">9:41</div>${inside}</div>`;
+        const help = (expanded: string): string => `
+            <div class="rd">
+                <p class="creditLine">Written by Commise</p>
+                <button class="helpBtn" aria-controls="d" aria-expanded="${expanded}" aria-label="About">?</button>
+                <div id="d" role="dialog" hidden><p>About</p></div>
+            </div>`;
+
+        const cases: readonly {
+            readonly check: string;
+            readonly field: 'labels' | 'rows' | 'gaps' | 'inset' | 'below' | 'credit';
+            readonly defective: string;
+            readonly found: readonly string[];
+            readonly clean: string;
+        }[] = [
+            {
+                check: 'a wrapped action label',
+                field: 'labels',
+                defective:
+                    '<div class="rd"><a href="#" class="startCook" style="display:block;width:40px">Continue cooking</a></div>',
+                found: ['Continue cooking'],
+                clean: '<div class="rd"><a href="#" class="startCook" style="display:block;width:300px">Continue cooking</a></div>',
+            },
+            {
+                check: 'a wrapped action row',
+                field: 'rows',
+                defective:
+                    '<div class="rd"><div class="quietRow" style="display:flex;flex-wrap:wrap"><a href="#" style="width:100%">Edit</a><a href="#" style="width:100%">Sun</a></div></div>',
+                found: ['Edit | Sun'],
+                clean: '<div class="rd"><div class="quietRow" style="display:flex"><a href="#">Edit</a><a href="#">Sun</a></div></div>',
+            },
+            {
+                check: 'an inline zero gap over a class gap',
+                field: 'gaps',
+                defective: '<style>.g{display:flex;gap:8px}</style><div class="g" style="gap:0"><i>a</i><i>b</i></div>',
+                found: ['g'],
+                clean: '<style>.g{display:flex;gap:8px}</style><div class="g"><i>a</i><i>b</i></div>',
+            },
+            {
+                check: 'a device frame with no status bar',
+                field: 'inset',
+                defective: '<div class="nv-device"><div class="rd"><div class="topBar">Bar</div></div></div>',
+                found: ['a device frame with no .nv-status'],
+                clean: device('<div class="rd"><div class="topBar">Bar</div></div>'),
+            },
+            {
+                check: 'a top bar offset from the status bar',
+                field: 'inset',
+                defective: device('<div class="rd"><div class="topBar" style="margin-top:10px">Bar</div></div>'),
+                found: ["the top bar's content starts 10 px below the status bar"],
+                clean: device('<div class="rd"><div class="topBar">Bar</div></div>'),
+            },
+            {
+                check: 'content far under the top bar',
+                field: 'below',
+                defective: device(
+                    '<div class="rd"><div class="topBar" style="height:30px">Bar</div><p style="margin-top:40px">Body</p></div>',
+                ),
+                found: ['content starts 40 px under the top bar'],
+                clean: device(
+                    '<div class="rd"><div class="topBar" style="height:30px">Bar</div><p style="margin-top:8px">Body</p></div>',
+                ),
+            },
+            {
+                check: 'a help button that says expanded over a closed dialog',
+                field: 'credit',
+                defective: help('true'),
+                found: ['help button aria-expanded="true", dialog open: false'],
+                clean: help('false'),
+            },
+        ];
+
+        const layoutOf = async (html: string, field: (typeof cases)[number]['field']): Promise<readonly string[]> => {
+            const context = await browser.newContext();
+
+            try {
+                const page = await context.newPage();
+                await page.setContent(html);
+
+                return (await measureBoardLayout(page, []))[field];
+            } finally {
+                await context.close();
+            }
+        };
+
+        it.each(cases)('names $check', async ({ field, defective, found }) => {
+            expect(await layoutOf(defective, field)).toEqual(found);
+        });
+
+        it.each(cases)('leaves a clean board alone: $check', async ({ field, clean }) => {
+            expect(await layoutOf(clean, field)).toEqual([]);
+        });
+    });
+
     // With nothing selected the suite would hold no test at all, which reads as a failure of the runner. A skip says
     // so by name. Selection itself is covered by selectCanvases.test.ts.
     if (selected.length === 0) {

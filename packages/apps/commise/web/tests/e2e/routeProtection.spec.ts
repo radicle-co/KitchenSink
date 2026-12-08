@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 import { signInWithTicket } from './utils/auth';
-import { BASE_PATH, route, isRoute, hasDoublePrefix, pathnameOf } from './utils/basePath';
+import { BASE_PATH, LOCALE, route, isRoute, hasDoublePrefix, pathnameOf } from './utils/basePath';
 import {
     classifyNavigationTrace,
     trackMainFrameNavigations,
@@ -31,13 +31,15 @@ test.describe('route protection (signed out)', () => {
         await page.goto(`${BASE_PATH}/en/collections/${collectionId}`);
 
         await expect.poll(() => isRoute(pathnameOf(page), '/sign-in')).toBe(true);
-        const returnTo = new URL(page.url()).searchParams.get('redirect_url') ?? '';
-        expect(new URL(returnTo, page.url()).pathname).toBe(route(`/collections/${collectionId}`));
+        const signInUrl = page.url();
+        expect(new URL(signInUrl).searchParams.get('redirect_url')).toBe(`/${LOCALE}/collections/${collectionId}`);
 
         await signInWithTicket(page, { force: true });
-        await page.goto(returnTo);
+        // A live session makes `<SignIn>` go straight to the `redirect_url` the bounce wrote, so a sign-in page that
+        // dropped it would land on Home and fail here.
+        await page.goto(signInUrl);
 
-        await expect.poll(() => pathnameOf(page)).toBe(route(`/collections/${collectionId}`));
+        await expect.poll(() => pathnameOf(page), { timeout: 15_000 }).toBe(route(`/collections/${collectionId}`));
     });
 
     test('home / SETTLES on the app /sign-in — it does not merely pass through it', async ({ page }) => {

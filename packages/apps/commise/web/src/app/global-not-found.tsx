@@ -16,8 +16,8 @@
  * returns this global page", so the status is 404 and the HTML is the page itself.
  *
  * It bypasses every layout, so it renders {@link appDocument} itself — the same document and providers as every route.
- * It has no route params, so the route locale is the default one ({@link DEFAULT_ROUTE_LOCALE}, `en-US`); the words still come from the `en` catalog ({@link DEFAULT_LOCALE}). A
- * `notFound()` thrown by a page (a missing recipe) is a different path: it still renders `[locale]/not-found.tsx`.
+ * It has no route params, so the route locale is the default one ({@link DEFAULT_ROUTE_LOCALE}, `en-US`); the words
+ * still come from the `en` catalog ({@link DEFAULT_LOCALE}). A `notFound()` thrown by a page (a missing recipe) is a different path: it still renders `[locale]/not-found.tsx`.
  *
  * ⛔ No `auth()`, `headers()` or cookies here: the page is rendered once, at build time. {@link NotFoundSurface} reads
  * the session on the client, so a signed-in viewer gets the app shell after hydration.

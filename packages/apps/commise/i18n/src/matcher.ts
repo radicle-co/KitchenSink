@@ -11,7 +11,8 @@ import { DEFAULT_ROUTE_LOCALE, SUPPORTED_LOCALES, type Locale } from './locales.
  *
  * @param requested - Requested language tags, most-preferred first.
  * @param available - Locales to choose from (defaults to {@link SUPPORTED_LOCALES}).
- * @param fallback - Returned when nothing matches (defaults to {@link DEFAULT_ROUTE_LOCALE}, so the answer is always a shipped locale).
+ * @param fallback - Returned when nothing matches (defaults to {@link DEFAULT_ROUTE_LOCALE}, so the answer is always
+ *     a shipped locale).
  */
 export function matchLocale(
     requested: readonly string[],

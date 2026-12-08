@@ -1,9 +1,9 @@
-"""Builds the S4a composite boards: the entry meta lines, the Resume
+"""Builds the leave and come back composite boards: the entry meta lines, the Resume
 lines in order and their worst case, ResumeEarlier with an edited recipe and an ended timer, and the cooking-mode Done
 row with "+ 10 min" and "Clear".
 
-Writes CookingModeResumeS4aMobile.dc.html and CookingModeResumeS4aWeb.dc.html to the folder it is run from. Run:
-python3 -I buildS4aBoards.py [measuresJson]
+Writes CookingModeLeaveAndReturnMobile.dc.html and CookingModeLeaveAndReturnWeb.dc.html to the folder it is run from. Run:
+python3 -I buildLeaveAndReturnBoards.py [measuresJson]
 measuresJson is an optional JSON object with the keys opened, focused, strip, offset, bandTop and bandH; each
 defaults to an empty value or 0.
 """
@@ -240,7 +240,7 @@ def board(title, note, sections, width, height):
         <script src="./support.js"></script>
     </head>
     <body>
-        <!-- S4a board. Design artifact, not app code. -->
+        <!-- Leave and come back board. Design artifact, not app code. -->
         <x-dc><helmet><style>
 {THEMES}
 {CSS}
@@ -287,7 +287,7 @@ def worst_caption(theme):
 
 
 def mobile(m):
-    return board('Cooking mode, S4a leave and come back (mobile)', NOTE, [
+    return board('Cooking mode, leave and come back (mobile)', NOTE, [
         ('iPhone 390 · the Resume lines', [
             fig('<b>Just now</b> · light. Under 1 minute: welcomeBackJustNow, timerEndedJustNow and the Done row\'s '
                 'cooking.dock.metaEndedJustNow "ended just now".',
@@ -325,7 +325,7 @@ def mobile(m):
                 frag('light', 320, '', 'big', dock=True)),
             fig('<b>320, largest text</b> · dark.', frag('dark', 320, '', 'big', dock=True)),
         ]),
-        ('Recipe detail entry · meta line with the S4b dock', [
+        ('Recipe detail entry · meta line with the timer dock', [
             fig(f'<b>Running</b> · light. {ENTRY_NOTE}', entry('light', 390, META_STEP)),
             fig('<b>Largest text</b> · 320 · light. The step-only line fits on one line; a longer line would wrap under '
                 'the button, never cut.', entry('light', 320, META_STEP, 'big')),
@@ -338,7 +338,7 @@ def mobile(m):
 
 
 def web(m):
-    return board('Cooking mode, S4a leave and come back (web)', NOTE, [
+    return board('Cooking mode, leave and come back (web)', NOTE, [
         ('Web 1280 · step column (max 600)', [
             fig(worst_caption('light'), frag('light', 1280, col(resume_region(WORST, offline=True), True))),
             fig(worst_caption('dark'), frag('dark', 1280, col(resume_region(WORST, offline=True), True))),
@@ -360,7 +360,7 @@ def web(m):
                 'them (WCAG 2.4.11).', screen320('light', True, m['offset'])),
             fig('<b>The Done row at 200%</b> · dark.', frag('dark', 320, '', 'big', dock=True)),
         ]),
-        ('Recipe detail entry · meta line with the S4b dock', [
+        ('Recipe detail entry · meta line with the timer dock', [
             fig(f'<b>Running</b> · light, 1280 main column. {ENTRY_NOTE}', entry('light', 600, META_STEP, 'wideEntry')),
             fig('<b>200%</b> · 320 · light. The step-only line fits on one line; a longer line would wrap under the '
                 'button, never cut.', entry('light', 320, META_STEP, 'big')),
@@ -369,9 +369,9 @@ def web(m):
 
 
 def write(m):
-    (OUT / 'CookingModeResumeS4aMobile.dc.html').write_text(mobile(m))
-    (OUT / 'CookingModeResumeS4aWeb.dc.html').write_text(web(m))
-    prune([OUT / 'CookingModeResumeS4aMobile.dc.html', OUT / 'CookingModeResumeS4aWeb.dc.html'])
+    (OUT / 'CookingModeLeaveAndReturnMobile.dc.html').write_text(mobile(m))
+    (OUT / 'CookingModeLeaveAndReturnWeb.dc.html').write_text(web(m))
+    prune([OUT / 'CookingModeLeaveAndReturnMobile.dc.html', OUT / 'CookingModeLeaveAndReturnWeb.dc.html'])
 
 
 if __name__ == '__main__':

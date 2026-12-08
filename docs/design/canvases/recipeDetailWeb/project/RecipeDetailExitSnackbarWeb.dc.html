@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>Recipe detail, exit-from-cooking-mode snackbar (web)</title>
+        <script src="./support.js"></script>
+        <link rel="stylesheet" href="ds/commise/tokens.css" />
+        <link rel="stylesheet" href="ds/commise/bundle.css" />
+        <link rel="stylesheet" href="ds/commise/redesign.css" />
+    </head>
+    <body>
+        <!-- Alarm and exit snackbar board, built by buildAlarmAndSnackbarBoards.py. Design artifact, not app code. -->
+        <x-dc><helmet><style>
+[data-theme='light'] { --canvas: #eff3f6; --paper: #fcfdff; --ink: #171b20; --ink-muted: #5c646e; --line-control: #80878f; --line-divider: #dfe3e8; --action: #325c7f; --action-text: #325c7f; --here-bar: #325c7f; --attention: #8c5a00; --paper-raised: #ffffff; --paper-overlay: #ffffff; --surface-muted: #e9edf2; --inverse: #171b20; --inverse-ink: #ffffff; --scrim: rgba(10, 16, 24, 0.42); --on-action: #ffffff; --shadow-lg: 0 2px 4px rgba(10, 20, 30, 0.08), 0 8px 22px rgba(10, 20, 30, 0.12); }
+[data-theme='dark'] { --canvas: #0e161e; --paper: #172029; --ink: #ebeff2; --ink-muted: #a3acb6; --line-control: #7d8792; --line-divider: #262f38; --action: #96bcde; --action-text: #96bcde; --here-bar: #96bcde; --attention: #efba64; --paper-raised: #212b36; --paper-overlay: #26313d; --surface-muted: #212b36; --inverse: #ebeff2; --inverse-ink: #171b20; --scrim: rgba(0, 0, 0, 0.66); --on-action: #0e161e; --shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.3), 0 8px 22px rgba(0, 0, 0, 0.4); }
+[data-theme='light'] { --selected-fill: #e4eef7; }
+
+body { margin: 0; background: #e4e8ec; font-family: Inter, system-ui, sans-serif; color: #171b20; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.sheet { padding: 48px; }
+.sheetTitle { font: 600 28px/32px Manrope, Inter, sans-serif; margin-bottom: 8px; }
+.sheetNote { font-size: 16px; line-height: 24px; color: #5c646e; max-width: 900px; margin-bottom: 40px; }
+section { margin-bottom: 56px; }
+.secTitle { font-size: 18px; line-height: 24px; font-weight: 600; margin-bottom: 16px; }
+.row { display: flex; flex-wrap: wrap; gap: 40px; align-items: flex-start; }
+figure { display: flex; flex-direction: column; gap: 10px; }
+figcaption { font-size: 14px; line-height: 20px; color: #5c646e; max-width: 420px; }
+figcaption b { color: #171b20; font-weight: 600; }
+
+.xb-scr { background: var(--canvas); color: var(--ink); position: relative; overflow: hidden; border-radius: 16px;
+  box-shadow: 0 0 0 1px rgba(0,0,0,.08), 0 12px 32px rgba(0,0,0,.14); display: flex; flex-direction: column; }
+.xb-page { flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.xb-title { font: 600 28px/32px Manrope, Inter, sans-serif; }
+.xb-step { background: var(--paper); border-radius: 14px; padding: 12px 16px; font-size: 16px; line-height: 24px; }
+
+.rd .tab .ic { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+
+.xb-snack { flex: none; margin: 12px 12px 8px; display: flex; align-items: center; min-height: 56px; padding: 12px 16px;
+  border-radius: 14px; background: var(--inverse); color: var(--inverse-ink); font-size: 16px; line-height: 24px; }
+
+.xb-desk { display: grid; grid-template-columns: 232px 1fr; flex: 1; min-height: 0; }
+.xb-main { position: relative; display: flex; flex-direction: column; min-height: 0; }
+.xb-desk .xb-page { padding: 28px 32px; }
+.xb-main .xb-snack { position: absolute; left: 16px; right: 16px; bottom: 16px; margin: 0 auto; max-width: 576px; }
+.rd .side { background: var(--paper); border-right: 1px solid var(--line-divider); padding: 22px 14px; display: flex;
+  flex-direction: column; gap: 4px; }
+.rd .side a { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; border-radius: 12px;
+  font-size: 14px; font-weight: 500; color: var(--ink-muted); text-decoration: none; }
+.rd .side a.on { background: var(--surface-muted); color: var(--ink); font-weight: 600; }
+.rd .side a.on svg { color: var(--action-text); }
+.rd .side .grow { flex: 1; }
+.rd .side .me { height: 64px; margin: -12px 0 12px; color: var(--ink); font-weight: 600; }
+.rd .avatar.sm { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; flex: none; background: var(--action); color: var(--on-action); }
+
+.big .xb-title { font-size: 56px; line-height: 64px; }
+.big .xb-step,.big .xb-snack { font-size: 32px; line-height: 40px; }
+.avatar.xs { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 600; background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-divider); }
+
+.rd .tabbar {
+                        background: var(--paper);
+                        border-top: 1px solid var(--line-divider);
+                        display: grid;
+                        grid-template-columns: repeat(4, 1fr);
+                        padding: 8px 0 30px;
+                        flex: none;
+                        margin-top: auto;
+                    }
+.rd .tab {
+                        display: flex;
+                        flex-direction: column;
+                        align-items: center;
+                        gap: 3px;
+                        color: var(--ink-muted);
+                        font-size: 14px;
+                        font-weight: 500;
+                        min-height: 44px;
+                        justify-content: center;
+                    }
+.rd .tab .ic {
+                        width: 24px;
+                        height: 24px;
+                        stroke-width: 1.5;
+                    }
+.rd .tab.on {
+                        color: var(--action-text);
+                    }
+.rd .tab.on .ic {
+                        stroke-width: 1.9;
+                    }
+.rd .tabbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.rd .tabbar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+
+.rd .acts { display: flex; flex-direction: column; gap: 8px; }
+.rd .acts .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 18px; border-radius: 999px; font-size: 16px; line-height: 24px; font-weight: 600; text-align: center; text-decoration: none; }
+.rd .acts .primary { min-height: 52px; background: var(--action); color: var(--on-action); }
+.rd .acts .secondary { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-divider); }
+.rd .acts .ic { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rd .acts .planPill .ic { color: var(--action-text); }
+.rd .acts .quietRow { display: flex; align-items: center; gap: 18px; }
+.rd .acts .quietRow a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 16px; line-height: 24px; font-weight: 600; color: var(--ink); text-decoration: none; }
+.rd .acts .quietRow a .ic { width: 16px; height: 16px; color: var(--action-text); }
+.rd .acts .quietRow .sunSwitch { margin-left: auto; width: 44px; justify-content: center; }
+.rd .acts .quietRow .sunSwitch .ic { width: 20px; height: 20px; }
+.rd .big .acts .btn,.rd .big .acts .quietRow a { font-size: 32px; line-height: 40px; }
+.rd .big .acts .btn { min-height: 52px; padding: 6px 8px; }
+.rd .big .acts .planPill .ic { width: 32px; height: 32px; }
+.rd .big .acts .quietRow { gap: 12px; }
+.rd .big .acts .quietRow a { min-height: 52px; }
+.rd .big .acts .quietRow a .ic { width: 32px; height: 32px; }
+.rd .big .acts .quietRow .sunSwitch { width: 48px; }
+.rd .big .acts .quietRow .sunSwitch .ic { width: 40px; height: 40px; }
+.rd .acts { max-width: 360px; }
+.rd .big320 .xb-page { padding-left: 12px; padding-right: 12px; }
+
+.rd .bandView { flex: none; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+</style></helmet><div class="sheet rd"><h1 class="sheetTitle">Recipe detail, exit-from-cooking-mode snackbar (web)</h1><p class="sheetNote">Exiting cooking mode with a timer lands on the recipe page and shows the house snackbar, no action, 8,000 ms, placed by the CURRENT page's rule: 8 px (FAB_SNACKBAR_GAP) above the house tab bar on phone and tablet. Web: it is raised on the ONE app-wide snackbar host, so it outlives the page change; with the sidebar (>= 840) it is centred over the main column, never over the sidebar, 16 px above the bottom, at most 576 wide. The message wraps to as many lines as it needs and is never clamped. The snackbar never takes focus: focus goes to the page's h1. Its message is announced once, when raised. The running-timer dock drawn on RecipeDetailScrolled is the timer dock board, not built here; until then the snackbar sits above the tab bar.</p><section><h2 class="secTitle">Web 1024 (sidebar)</h2><div class="row"><figure><div class="xb-scr rd" data-theme="light" style="width:1024px;height:700px"><div class="xb-desk"><nav class="side" aria-label="Main"><a href="#" class="me" aria-label="Profile, Eliza Ramirez"><span class="avatar sm">ER</span>Eliza Ramirez</a><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Home</a><a href="#" class="on" aria-current="page"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>Recipes</a><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path></svg>Discover</a><span class="grow"></span><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>Collapse</a></nav><div class="xb-main"><div class="xb-page"><h1 class="xb-title" tabindex="-1">Lemon and thyme roast chicken</h1><div class="acts"><a class="btn primary startCook" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5"/></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M15.5 5.5l3 3L9 18l-4 1 1-4z"/></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v1.8M12 18.7v1.8M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7 18 18M6 18l1.3-1.3M16.7 7.3 18 6"/></svg></a></div></div><div class="xb-step">4 · Roast for 20 minutes, then lower the oven to 190°C (170°C fan).</div><div class="xb-step">5 · Lift the chicken onto a board and rest it under foil for 15 minutes.</div></div><div class="xb-snack" role="status">Your Roast timer keeps running. It rings only while this tab is open.</div></div></div></div><figcaption><b>Running</b> · light. On the app-wide host, centred over the main column, never over the sidebar; 16 px above the bottom; focus is on the h1, and the message is announced once.</figcaption></figure><figure><div class="xb-scr rd" data-theme="dark" style="width:1024px;height:700px"><div class="xb-desk"><nav class="side" aria-label="Main"><a href="#" class="me" aria-label="Profile, Eliza Ramirez"><span class="avatar sm">ER</span>Eliza Ramirez</a><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Home</a><a href="#" class="on" aria-current="page"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>Recipes</a><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path></svg>Discover</a><span class="grow"></span><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>Collapse</a></nav><div class="xb-main"><div class="xb-page"><h1 class="xb-title" tabindex="-1">Lemon and thyme roast chicken</h1><div class="acts"><a class="btn primary startCook" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5"/></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M15.5 5.5l3 3L9 18l-4 1 1-4z"/></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v1.8M12 18.7v1.8M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7 18 18M6 18l1.3-1.3M16.7 7.3 18 6"/></svg></a></div></div><div class="xb-step">4 · Roast for 20 minutes, then lower the oven to 190°C (170°C fan).</div><div class="xb-step">5 · Lift the chicken onto a board and rest it under foil for 15 minutes.</div></div><div class="xb-snack" role="status">Your Roast timer is paused. Open cooking mode to start it again.</div></div></div></div><figcaption><b>Paused</b> · dark.</figcaption></figure></div></section><section><h2 class="secTitle">Web 1280 (desktop)</h2><div class="row"><figure><div class="xb-scr rd" data-theme="light" style="width:1280px;height:800px"><div class="xb-desk"><nav class="side" aria-label="Main"><a href="#" class="me" aria-label="Profile, Eliza Ramirez"><span class="avatar sm">ER</span>Eliza Ramirez</a><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Home</a><a href="#" class="on" aria-current="page"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>Recipes</a><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path></svg>Discover</a><span class="grow"></span><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>Collapse</a></nav><div class="xb-main"><div class="xb-page"><h1 class="xb-title" tabindex="-1">Lemon and thyme roast chicken</h1><div class="acts"><a class="btn primary startCook" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5"/></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M15.5 5.5l3 3L9 18l-4 1 1-4z"/></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v1.8M12 18.7v1.8M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7 18 18M6 18l1.3-1.3M16.7 7.3 18 6"/></svg></a></div></div><div class="xb-step">4 · Roast for 20 minutes, then lower the oven to 190°C (170°C fan).</div><div class="xb-step">5 · Lift the chicken onto a board and rest it under foil for 15 minutes.</div></div><div class="xb-snack" role="status">Your Roast timer keeps running. It rings only while this tab is open.</div></div></div></div><figcaption><b>Running</b> · light. Same rule; at most 576 wide.</figcaption></figure><figure><div class="xb-scr rd" data-theme="dark" style="width:1280px;height:800px"><div class="xb-desk"><nav class="side" aria-label="Main"><a href="#" class="me" aria-label="Profile, Eliza Ramirez"><span class="avatar sm">ER</span>Eliza Ramirez</a><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Home</a><a href="#" class="on" aria-current="page"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>Recipes</a><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path></svg>Discover</a><span class="grow"></span><a href="#"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>Collapse</a></nav><div class="xb-main"><div class="xb-page"><h1 class="xb-title" tabindex="-1">Lemon and thyme roast chicken</h1><div class="acts"><a class="btn primary startCook" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5"/></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M15.5 5.5l3 3L9 18l-4 1 1-4z"/></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v1.8M12 18.7v1.8M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7 18 18M6 18l1.3-1.3M16.7 7.3 18 6"/></svg></a></div></div><div class="xb-step">4 · Roast for 20 minutes, then lower the oven to 190°C (170°C fan).</div><div class="xb-step">5 · Lift the chicken onto a board and rest it under foil for 15 minutes.</div></div><div class="xb-snack" role="status">Your Roast timer is paused. Open cooking mode to start it again.</div></div></div></div><figcaption><b>Paused</b> · dark.</figcaption></figure></div></section><section><h2 class="secTitle">Web 390 (phone width)</h2><div class="row"><figure><div class="xb-scr rd" data-theme="light" style="width:390px;height:844px"><div class="xb-page"><h1 class="xb-title" tabindex="-1">Lemon and thyme roast chicken</h1><div class="acts"><a class="btn primary startCook" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5"/></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M15.5 5.5l3 3L9 18l-4 1 1-4z"/></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v1.8M12 18.7v1.8M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7 18 18M6 18l1.3-1.3M16.7 7.3 18 6"/></svg></a></div></div><div class="xb-step">4 · Roast for 20 minutes, then lower the oven to 190°C (170°C fan).</div><div class="xb-step">5 · Lift the chicken onto a board and rest it under foil for 15 minutes.</div></div><div class="xb-snack" role="status">Your Roast timer keeps running. It rings only while this tab is open.</div><nav class="tabbar" aria-label="Main">
+                    <a class="tab" href="#"
+                        ><svg class="ic" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Home</a
+                    ><a class="tab on" href="#" aria-current="page"
+                        ><svg class="ic" aria-hidden="true"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>Recipes</a
+                    ><a class="tab" href="#"
+                        ><svg class="ic" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path></svg>Discover</a
+                    ><a class="tab" href="#"><span class="avatar xs" aria-hidden="true">ER</span>You</a>
+                </nav></div><figcaption><b>Running</b> · light. Above the tab bar.</figcaption></figure><figure><div class="xb-scr rd" data-theme="dark" style="width:390px;height:844px"><div class="xb-page"><h1 class="xb-title" tabindex="-1">Lemon and thyme roast chicken</h1><div class="acts"><a class="btn primary startCook" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5"/></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M15.5 5.5l3 3L9 18l-4 1 1-4z"/></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v1.8M12 18.7v1.8M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7 18 18M6 18l1.3-1.3M16.7 7.3 18 6"/></svg></a></div></div><div class="xb-step">4 · Roast for 20 minutes, then lower the oven to 190°C (170°C fan).</div><div class="xb-step">5 · Lift the chicken onto a board and rest it under foil for 15 minutes.</div></div><div class="xb-snack" role="status">Your Roast timer keeps running. It rings only while this tab is open.</div><nav class="tabbar" aria-label="Main">
+                    <a class="tab" href="#"
+                        ><svg class="ic" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Home</a
+                    ><a class="tab on" href="#" aria-current="page"
+                        ><svg class="ic" aria-hidden="true"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>Recipes</a
+                    ><a class="tab" href="#"
+                        ><svg class="ic" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path></svg>Discover</a
+                    ><a class="tab" href="#"><span class="avatar xs" aria-hidden="true">ER</span>You</a>
+                </nav></div><figcaption><b>Running</b> · dark.</figcaption></figure></div></section><section><h2 class="secTitle">Web 320 · 200% text</h2><div class="row"><figure><div class="xb-scr big big320 rd" data-theme="light" style="width:320px;height:568px"><div class="xb-page"><div class="bandView" style="max-height: 256px"><h1 class="xb-title" tabindex="-1">Lemon and thyme roast chicken</h1><div class="acts"><a class="btn primary startCook" href="#">Start cooking</a><a class="btn secondary planPill" href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v3.5M15.5 3.5v3.5"/></svg>Add to plan</a><div class="quietRow"><a href="#"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><path d="M15.5 5.5l3 3L9 18l-4 1 1-4z"/></svg>Edit recipe</a><a aria-checked="false" aria-label="Screen on" class="sunSwitch" href="#" role="switch"><svg aria-hidden="true" class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v1.8M12 18.7v1.8M3.5 12h1.8M18.7 12h1.8M6 6l1.3 1.3M16.7 16.7 18 18M6 18l1.3-1.3M16.7 7.3 18 6"/></svg></a></div></div><div class="xb-step">4 · Roast for 20 minutes, then lower the oven to 190°C (170°C fan).</div><div class="xb-step">5 · Lift the chicken onto a board and rest it under foil for 15 minutes.</div></div></div><div class="xb-snack" role="status">Your Roast timer keeps running. It rings only while this tab is open.</div><nav class="tabbar" aria-label="Main">
+                    <a class="tab" href="#"
+                        ><svg class="ic" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>Home</a
+                    ><a class="tab on" href="#" aria-current="page"
+                        ><svg class="ic" aria-hidden="true"><path d="M12 7v14"></path><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"></path></svg>Recipes</a
+                    ><a class="tab" href="#"
+                        ><svg class="ic" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"></path></svg>Discover</a
+                    ><a class="tab" href="#"><span class="avatar xs" aria-hidden="true">ER</span>You</a>
+                </nav></div><figcaption><b>Running</b> · light, 200%. The message wraps to as many lines as it needs, never clamped; the snackbar stays 8 px above the tab bar, and the page scrolls under it. The page shows the title lines that fit whole, at least 16 px above the snackbar; Start cooking and the rest of the page are further down. On web the snackbar floats over the scrolling page, so the band above it is a snapshot of the scrolled page, not reserved space. The tab bar is the house shell's (buildSpec §3.1).</figcaption></figure></div></section></div></x-dc>
+        <script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 2800, "height": 3984}}'>
+            class Component extends DCLogic {
+            renderVals() {
+            return {};
+            }
+            }
+        </script>
+    </body>
+</html>

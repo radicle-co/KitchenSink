@@ -885,19 +885,19 @@
       "h": 2090,
       "title": "Recipe detail, cooking in progress (mobile, iPad 820)"
     },
-    "RecipeDetailExitSnackbarS3bMobile.dc.html": {
+    "RecipeDetailExitSnackbarMobile.dc.html": {
       "x": 0,
       "y": 11745,
       "w": 2400,
       "h": 3478,
-      "title": "Recipe detail, S3b exit-from-cooking-mode snackbar (mobile)"
+      "title": "Recipe detail, exit-from-cooking-mode snackbar (mobile)"
     },
-    "RecipeDetailDockS4bMobile.dc.html": {
+    "RecipeDetailTimerDockMobile.dc.html": {
       "x": 0,
       "y": 15603,
       "w": 2400,
       "h": 8232,
-      "title": "Recipe detail, S4b timer dock (mobile: iPhone 390, Android 384, 320 and 568 at the largest text, iPad 820 and 1194)"
+      "title": "Recipe detail, timer dock (mobile: iPhone 390, Android 384, 320 and 568 at the largest text, iPad 820 and 1194)"
     },
     "RecipePublicVersionIphone390.dc.html": {
       "x": 0,
@@ -1369,8 +1369,8 @@
     "RecipeVersionPreviewStatesIpad820.dc.html",
     "RecipeVersionCompareIpad820.dc.html",
     "RecipeDetailCookingIpad820.dc.html",
-    "RecipeDetailExitSnackbarS3bMobile.dc.html",
-    "RecipeDetailDockS4bMobile.dc.html",
+    "RecipeDetailExitSnackbarMobile.dc.html",
+    "RecipeDetailTimerDockMobile.dc.html",
     "RecipePublicVersionIphone390.dc.html",
     "RecipePublicVersionOwnerIphone390.dc.html",
     "RecipePublicVersionStatesIphone390.dc.html",
@@ -1443,17 +1443,17 @@
       "kind": "title1",
       "maxW": 2400
     },
-    "nRecipeDetailExitSnackbarS3bMobile": {
+    "nRecipeDetailExitSnackbarMobile": {
       "x": 0,
       "y": 11485,
-      "text": "Recipe detail: S3b exit snackbar (plan 0111). The running-timer dock on RecipeDetailScrolled is S4.",
+      "text": "Recipe detail: exit snackbar. The running-timer dock on RecipeDetailScrolled is the timer dock board.",
       "kind": "title1",
       "maxW": 2400
     },
-    "nRecipeDetailDockS4bMobile": {
+    "nRecipeDetailTimerDockMobile": {
       "x": 0,
       "y": 15343,
-      "text": "Recipe detail: S4b timer dock on the recipe page",
+      "text": "Recipe detail: timer dock on the recipe page",
       "kind": "title1",
       "maxW": 2400
     },
@@ -1502,7 +1502,7 @@
     "rowD14recipeDetailMobile": {
       "x": 0,
       "y": 60582,
-      "text": "About this recipe, and the action area at 320 px (D14)",
+      "text": "About this recipe, and the action area at 320 px",
       "kind": "title1",
       "maxW": 2400
     }

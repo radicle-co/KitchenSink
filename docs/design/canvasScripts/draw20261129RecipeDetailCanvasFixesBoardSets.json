@@ -178,8 +178,8 @@
         "RecipeSourceLockDetailWeb390": "a specimen of one section or state; the action area is outside the drawn part"
     },
     "noDeviceFrame": {
-        "RecipeDetailExitSnackbarS3bMobile": "a figure sheet: each figure draws its own screen",
-        "RecipeDetailDockS4bMobile": "a figure sheet: each figure draws its own screen"
+        "RecipeDetailExitSnackbarMobile": "a figure sheet: each figure draws its own screen",
+        "RecipeDetailTimerDockMobile": "a figure sheet: each figure draws its own screen"
     },
     "topBar": [
         "RecipeDetailScrolledIphone390",

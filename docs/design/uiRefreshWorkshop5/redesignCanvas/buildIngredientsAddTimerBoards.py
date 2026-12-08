@@ -1,6 +1,6 @@
-"""Builds the two S2 boards.
-Writes CookingModeIngredientsS2Mobile.dc.html and CookingModeIngredientsS2Web.dc.html next to this script.
-Run: python3 -I buildS2Boards.py
+"""Builds the ingredients and add-a-timer boards.
+Writes CookingModeIngredientsServingsMobile.dc.html and CookingModeIngredientsServingsWeb.dc.html next to this script.
+Run: python3 -I buildIngredientsAddTimerBoards.py
 """
 import sys
 from pathlib import Path
@@ -280,7 +280,7 @@ def board(title, note, sections, width, height):
         <link rel="stylesheet" href="ds/commise/tokens.css" />
     </head>
     <body>
-        <!-- S2 board, built by buildS2Boards.py. Design artifact, not app code. -->
+        <!-- Ingredients and add-a-timer board, built by buildIngredientsAddTimerBoards.py. Design artifact, not app code. -->
         <x-dc><helmet><style>
 {THEMES}
 {CSS}
@@ -299,7 +299,7 @@ def board(title, note, sections, width, height):
 
 
 NOTE = (
-    'S2: the ingredient list and servings inside cooking mode, the shape that is built (one list in recipe order, no '
+    'The ingredient list and servings inside cooking mode, the shape that is built (one list in recipe order, no '
     'groups; the older boards with a grouped list are replaced). The rows, the checkbox and the Servings stepper '
     'are the recipe page\'s own components. Ticks are one record with the recipe page. Expert opinion, untested with users.'
 )
@@ -340,7 +340,7 @@ def big_section(w=320, h=568):
     for theme in ('light', 'dark'):
         figs += [
             fig(f'<b>Largest text, {w} × {h}, {theme}</b>. The top bar wraps by whole controls (Exit, the place, '
-                'Ingredients); no label wraps inside its button. The note and Open ingredients wrap; the step scrolls. Back and Next at this size are S1\'s boards, left off here.',
+                'Ingredients); no label wraps inside its button. The note and Open ingredients wrap; the step scrolls. Back and Next at this size are on the step boards, left off here.',
                 step_screen(theme, w, h, cls='big')),
             fig(f'<b>Largest text, list, {theme}</b>. The sheet takes the screen; title and Done stay in view and the '
                 'body scrolls. Servings wraps: label above, the stepper below; + never leaves the screen. Rows wrap '
@@ -358,12 +358,12 @@ def mobile():
         fig('<b>L2, dark</b>. The snackbar sits at the foot of the step column.',
             wide('dark', 820, 1180, ticked=(), snack=True)),
     ]))
-    sections.append(('iPad 1194 (L3: L2\'s structure; the step column max 680; the 360 right column is owed to S3/S9)', [
+    sections.append(('iPad 1194 (L3: L2\'s structure; the step column max 680; the 360 right column is owed)', [
         fig('<b>L3, light</b>.', wide('light', 1194, 834, ticked=(0, 1))),
         fig('<b>L3, dark</b>.', wide('dark', 1194, 834, ticked=(0, 1))),
     ]))
     sections.append(big_section())
-    return board('Cooking mode, S2 ingredients and servings (mobile)', NOTE, sections, 2400, 10224)
+    return board('Cooking mode, ingredients and servings (mobile)', NOTE, sections, 2400, 10224)
 
 
 def web():
@@ -387,7 +387,7 @@ def web():
         fig('<b>1280, dark</b>.', wide('dark', 1280, 800, ticked=(0, 1))),
     ]))
     sections.append(big_section())
-    return board('Cooking mode, S2 ingredients and servings (web)', NOTE.replace('Expert', 'Web 320 at 200% is the largest-text case. Expert'), sections, 2400, 8638)
+    return board('Cooking mode, ingredients and servings (web)', NOTE.replace('Expert', 'Web 320 at 200% is the largest-text case. Expert'), sections, 2400, 8638)
 
 
 
@@ -456,7 +456,7 @@ def add_wide(theme, w, h, state='empty'):
 
 
 ADD_NOTE = (
-    'S3a "Add a timer". L1: a sheet that rides above the keyboard, Start timer always '
+    '"Add a timer". L1: a sheet that rides above the keyboard, Start timer always '
     'in view. L2 and L3: a popover anchored to "Add a timer". Duration is one labelled group of three boxes sized to '
     'two digits (hours, minutes, seconds), DurationField\'s own parts; the seconds box is the timer\'s own. Start timer stays '
     'enabled; an out-of-range press shows the error under the group and starts nothing. Focus opens on the hours box and '
@@ -483,7 +483,7 @@ def add_mobile():
         fig('<b>320 × 568, largest text, light</b>. The three boxes wrap as whole units; the sheet body scrolls; Start timer is reached by scroll, then by the keyboard\'s return.', add_phone('light', 320, 568, 'short', cls='big')),
         fig('<b>320 × 568, largest text, dark</b>.', add_phone('dark', 320, 568, cls='big')),
     ]))
-    return board('Cooking mode, S3a Add a timer (mobile)', ADD_NOTE, sections, 2400, 4380)
+    return board('Cooking mode, Add a timer (mobile)', ADD_NOTE, sections, 2400, 4380)
 
 
 def add_web():
@@ -500,15 +500,15 @@ def add_web():
             fig('<b>Too short, light</b>.', add_phone('light', 320, 568, 'short', cls='big')),
         ]),
     ]
-    return board('Cooking mode, S3a Add a timer (web)', ADD_NOTE, sections, 2400, 3744)
+    return board('Cooking mode, Add a timer (web)', ADD_NOTE, sections, 2400, 3744)
 
 
-(OUT / 'CookingModeIngredientsS2Mobile.dc.html').write_text(mobile())
-(OUT / 'CookingModeIngredientsS2Web.dc.html').write_text(web())
+(OUT / 'CookingModeIngredientsServingsMobile.dc.html').write_text(mobile())
+(OUT / 'CookingModeIngredientsServingsWeb.dc.html').write_text(web())
 print('written')
-(OUT / 'CookingModeAddTimerS3aMobile.dc.html').write_text(add_mobile())
-(OUT / 'CookingModeAddTimerS3aWeb.dc.html').write_text(add_web())
+(OUT / 'CookingModeAddTimerMobile.dc.html').write_text(add_mobile())
+(OUT / 'CookingModeAddTimerWeb.dc.html').write_text(add_web())
 prune(
     OUT / f'{name}.dc.html'
-    for name in ('CookingModeIngredientsS2Mobile', 'CookingModeIngredientsS2Web', 'CookingModeAddTimerS3aMobile', 'CookingModeAddTimerS3aWeb')
+    for name in ('CookingModeIngredientsServingsMobile', 'CookingModeIngredientsServingsWeb', 'CookingModeAddTimerMobile', 'CookingModeAddTimerWeb')
 )

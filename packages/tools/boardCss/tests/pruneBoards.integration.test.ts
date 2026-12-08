@@ -25,6 +25,7 @@ const RESIDUE = makeBoard({ css: '.used:not(.ghost){a:b}\n.ghost{c:d}\n' });
 interface Result {
     readonly code: number;
     readonly stdout: string;
+    readonly stderr: string;
 }
 
 let folder = '';
@@ -38,15 +39,18 @@ afterEach(async () => {
 });
 
 /** Runs the command with `args`, with `INIT_CWD` set to `initCwd` as npm sets it. */
-async function prune(args: readonly string[], initCwd = folder): Promise<Result> {
+async function prune(args: readonly string[], initCwd: string | null = folder): Promise<Result> {
+    const { INIT_CWD: _inherited, ...inherited } = process.env;
+    const env = initCwd === null ? inherited : { ...inherited, INIT_CWD: initCwd };
+
     try {
-        const done = await run(tsx, [bin, ...args], { cwd: folder, env: { ...process.env, INIT_CWD: initCwd } });
+        const done = await run(tsx, [bin, ...args], { cwd: folder, env });
 
-        return { code: 0, stdout: done.stdout };
+        return { code: 0, stdout: done.stdout, stderr: done.stderr };
     } catch (error) {
-        const failed = error as { code: number; stdout: string };
+        const failed = error as { code: number; stdout: string; stderr: string };
 
-        return { code: failed.code, stdout: failed.stdout };
+        return { code: failed.code, stdout: failed.stdout, stderr: failed.stderr };
     }
 }
 
@@ -62,14 +66,14 @@ describe('prune', () => {
     it('writes the pruned board in place and exits 0 when no dead class remains', async () => {
         const path = await board('a.dc.html', DEAD);
 
-        expect(await prune([path])).toEqual({ code: 0, stdout: `${path}: removed 1 selectors\n` });
+        expect(await prune([path])).toMatchObject({ code: 0, stdout: `${path}: removed 1 selectors\n` });
         expect(await readFile(path, 'utf8')).toBe(PRUNED);
     });
 
     it('writes nothing under --check and exits 1 when the board would change', async () => {
         const path = await board('a.dc.html', DEAD);
 
-        expect(await prune(['--check', path])).toEqual({ code: 1, stdout: `${path}: removed 1 selectors\n` });
+        expect(await prune(['--check', path])).toMatchObject({ code: 1, stdout: `${path}: removed 1 selectors\n` });
         expect(await readFile(path, 'utf8')).toBe(DEAD);
     });
 
@@ -83,7 +87,7 @@ describe('prune', () => {
     it('exits 0 under --check for a board with nothing to remove', async () => {
         const path = await board('a.dc.html', PRUNED);
 
-        expect(await prune(['--check', path])).toEqual({ code: 0, stdout: '' });
+        expect(await prune(['--check', path])).toMatchObject({ code: 0, stdout: '' });
     });
 
     it('does nothing the second time', async () => {
@@ -91,14 +95,14 @@ describe('prune', () => {
 
         await prune([path]);
 
-        expect(await prune([path])).toEqual({ code: 0, stdout: '' });
+        expect(await prune([path])).toMatchObject({ code: 0, stdout: '' });
         expect(await readFile(path, 'utf8')).toBe(PRUNED);
     });
 
     it('names the classes it had to keep, exits 1, and still writes the board', async () => {
         const path = await board('a.dc.html', RESIDUE);
 
-        expect(await prune([path])).toEqual({
+        expect(await prune([path])).toMatchObject({
             code: 1,
             stdout: `${path}: removed 1 selectors\n${path}: 1 dead classes kept: ghost\n`,
         });
@@ -120,10 +124,30 @@ describe('prune', () => {
         const elsewhere = await mkdtemp(join(tmpdir(), 'boardCssElsewhere-'));
 
         try {
-            expect(await prune(['a.dc.html'], folder)).toEqual({ code: 0, stdout: `${path}: removed 1 selectors\n` });
+            expect(await prune(['a.dc.html'], folder)).toMatchObject({
+                code: 0,
+                stdout: `${path}: removed 1 selectors\n`,
+            });
             expect((await prune(['a.dc.html'], elsewhere)).code).toBe(2);
         } finally {
             await rm(elsewhere, { recursive: true, force: true });
         }
+    });
+
+    it('resolves a relative path against the working folder when npm set no INIT_CWD', async () => {
+        const path = await board('a.dc.html', DEAD);
+        const result = await prune(['a.dc.html'], null);
+
+        expect(result.code).toBe(0);
+        expect(await readFile(path, 'utf8')).toBe(PRUNED);
+    });
+
+    it('says how to use the command, and names an unknown flag', async () => {
+        await board('a.dc.html', DEAD);
+
+        expect((await prune([])).stderr).toBe('usage: prune [--check] <board.dc.html>...\n');
+        expect((await prune(['--nope', 'a.dc.html'])).stderr).toBe(
+            'usage: prune [--check] <board.dc.html>... (unknown: --nope)\n',
+        );
     });
 });

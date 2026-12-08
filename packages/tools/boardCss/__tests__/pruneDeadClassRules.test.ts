@@ -221,4 +221,10 @@ describe('what the cut may take with it', () => {
     it('keeps an empty conditional block that sits beside a dead rule', () => {
         expectPruned('@media (x){}\n.ghost{a:b}\n', '@media (x){}\n');
     });
+
+    it('leaves a rule whose selector cannot be parsed, and still removes the dead rule before it', () => {
+        expect(pruneDeadClassRules('<style>.ghost{a:b}\n.x!{c:d}\n</style><i class="used"></i>')).toBe(
+            '<style>\n.x!{c:d}\n</style><i class="used"></i>',
+        );
+    });
 });

@@ -61,4 +61,8 @@ describe('deadClassSelectors', () => {
         const html = '<style>.one{}</style><div class="x"></div><style>.two{}</style>';
         expect(deadClassSelectors(html)).toEqual(['one', 'two']);
     });
+
+    it('reads past an empty <style> element', () => {
+        expect(deadClassSelectors('<style></style><style>.ghost{a:b}</style><i class="used"></i>')).toEqual(['ghost']);
+    });
 });

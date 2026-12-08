@@ -37,3 +37,15 @@ export const CARD_LIST_CLASS: Readonly<Record<CardVariant, string>> = {
     grid: LIBRARY_GRID_CLASS,
     compact: COMPACT_GRID_CLASS,
 };
+
+/** The web row's thumbnail: a fixed 80 px, because an image is not text and the root text size must not grow it (#558). */
+export const ROW_THUMBNAIL_CLASS = 'size-[80px] shrink-0';
+
+/**
+ * The web row's text column: it takes the free width and keeps `7em` of the BODY text size (not of the title), never more
+ * than the row, so the box that wraps the cover and the column drops it under the thumbnail only when 7em does not fit.
+ */
+export const ROW_TEXT_COLUMN_CLASS = 'flex min-w-[min(7em,100%)] flex-1 flex-col';
+
+/** The box that wraps the row's cover and text column, so a trailing control sits outside it, at the top end. */
+export const ROW_WRAP_CLASS = 'flex min-w-0 flex-1 flex-wrap content-start gap-3';

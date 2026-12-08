@@ -55,10 +55,11 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_LAMB}'
+          TARGET: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_LAMB}'
+- assertVisible: '${E2E_RECIPE_LAMB_NAME}'
+- tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 # RecipeDetailView's first section heading. This is CHROME: a static heading that renders whatever the recipe
 # contains, so on its own it proves the component mounted and NOT that this recipe's data arrived. The content
 # assertions below are the story.

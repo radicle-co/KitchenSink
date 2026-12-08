@@ -417,6 +417,44 @@ describe('manifestToEnvLines', () => {
         );
     });
 
+    // A11Y-A (#555): the lamb is seeded PRIVATE, and a private card is named "<title>, Private" (the card name), so a
+    // flow that taps or checks the lamb's list row reads these, and the format lives here once.
+    it('carries the lamb row’s name, the pattern a step that only navigates may match and the full name a check asserts', () => {
+        const lines = manifestToEnvLines(deriveFixtureManifest(RUN, PLATFORM, SHARD), provisioned(ERASURE));
+        const title = runScopedTitle('Mediterranean Grilled Lamb', RUN);
+
+        expect(lines).toContain(`${FIXTURE_ENV_KEYS.rowSuffix}=(, .*)?`);
+        expect(lines).toContain(`${FIXTURE_ENV_KEYS.lambName}=${title}, Private`);
+        expect(FIXTURE_ENV_KEYS.rowSuffix).toBe('E2E_ROW_SUFFIX');
+        expect(FIXTURE_ENV_KEYS.lambName).toBe('E2E_RECIPE_LAMB_NAME');
+    });
+
+    it.each([
+        ['public', { visibility: 'public' as const }, ''],
+        ['a draft', { status: 'draft' as const }, ', Draft'],
+        ['private', { visibility: 'private' as const }, ', Private'],
+    ])('names the lamb row from the lamb\u2019s own record: %s', (_case, change, word) => {
+        const manifest = deriveFixtureManifest(RUN, PLATFORM, SHARD);
+        const title = runScopedTitle('Mediterranean Grilled Lamb', RUN);
+        const reseeded = {
+            ...manifest,
+            recipes: manifest.recipes.map((recipe) =>
+                recipe.key === 'lamb' ? { ...recipe, visibility: 'public' as const, ...change } : recipe,
+            ),
+        };
+
+        expect(manifestToEnvLines(reseeded, provisioned(ERASURE))).toContain(
+            `${FIXTURE_ENV_KEYS.lambName}=${title}${word}`,
+        );
+    });
+
+    it('refuses to build the lamb row pattern with no lamb, which would match anything and pass every not-visible check', () => {
+        const manifest = deriveFixtureManifest(RUN, PLATFORM, SHARD);
+        const noLamb = { ...manifest, recipes: manifest.recipes.filter((recipe) => recipe.key !== 'lamb') };
+
+        expect(() => manifestToEnvLines(noLamb, provisioned(ERASURE))).toThrow(/lamb/u);
+    });
+
     it('carries the private food’s name, which the flow asserts is never shown', () => {
         expect(manifestToEnvLines(deriveFixtureManifest(RUN, PLATFORM, SHARD), provisioned(ERASURE))).toContain(
             `${FIXTURE_ENV_KEYS.privateFoodName}=${PRIVATE_FOOD_NAME}`,

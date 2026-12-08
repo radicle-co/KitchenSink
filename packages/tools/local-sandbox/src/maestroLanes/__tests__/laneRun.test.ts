@@ -10,7 +10,9 @@ import { setImmediate } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec } from '../laneTypes.js';
+import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec, type ShotLister } from '../laneTypes.js';
+import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
+import { textSizeValue, type TextSize } from '../textSizeValues.js';
 import { RERUN_REFUSED_EXIT, runLaneRun, type LaneRunDeps } from '../laneRun.js';
 import { spawnRunner, type LaneChild } from '../laneProcess.js';
 import type { SharedServices } from '../sharedServices.js';
@@ -42,13 +44,44 @@ function stubRunner(dir: string): string {
     return file;
 }
 
+/** What each fake device shows, by device name. An unset Android device is `null`; an unset iOS one is `large`. */
+type FakeSizes = Map<string, string | null>;
+
+/** A text-size driver over `sizes`. Every call is an event whose text starts with `log`, so the order tests see it. */
+function fakeTextSize(events: string[], platform: LanePlatform, sizes: FakeSizes): TextSizeDriver {
+    return {
+        platform,
+        deviceIdOf: (lane) => lane.device,
+        read: (target) => {
+            events.push(`log textsize read ${target.id}`);
+
+            return Promise.resolve(sizes.get(target.id) ?? (platform === 'android' ? null : 'large'));
+        },
+        write: (target, size: TextSize) => {
+            events.push(`log textsize write ${target.id} ${size}`);
+            sizes.set(target.id, textSizeValue(platform, size));
+
+            return Promise.resolve();
+        },
+    };
+}
+
+/** A host whose clock is fixed and whose flows wrote one shot named for its platform, so a mix-up shows. */
+const fakeShots = (platform: LanePlatform): ShotLister => ({
+    nowMs: () => Promise.resolve(0),
+    between: () => Promise.resolve([`${platform}.png`]),
+});
+
 function fakeAdapter(
     events: string[],
     platform: LanePlatform = 'android',
     lost: Promise<Error> = NEVER_LOST,
+    sizes: FakeSizes = new Map(),
 ): DeviceAdapter {
     return {
         platform,
+        textSize: fakeTextSize(events, platform, sizes),
+        shots: fakeShots(platform),
         lost: () => lost,
         laneCost: { cpus: 1, memBytes: 1 },
         maxLanes: 8,
@@ -119,12 +152,18 @@ interface Harness {
     readonly events: string[];
     readonly state: string;
     readonly deps: LaneRunDeps;
+    /** What each fake device shows now. */
+    readonly sizes: FakeSizes;
+    /** The last text-size record written for each lane, by `<platform>-<index>`. */
+    readonly records: Map<string, TextSizeLaneRecord>;
 }
 
 function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<string, string>> = {}): Harness {
     const state = mkdtempSync(path.join(tmpdir(), 'laneRun-'));
     dirs.push(state);
     const events: string[] = [];
+    const sizes: FakeSizes = new Map();
+    const records = new Map<string, TextSizeLaneRecord>();
     const runner = stubRunner(state);
     const services: SharedServices = {
         resetLanes: (lanes) => {
@@ -142,8 +181,11 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
     /** The flows the run asked `pack` to place, per platform: the run's own plan, whichever `pack` a test brings. */
     const planned = new Map<string, readonly string[]>();
     const given: LaneRunDeps = {
-        adapterFor: (platform) => fakeAdapter(events, platform),
+        adapterFor: (platform) => fakeAdapter(events, platform, NEVER_LOST, sizes),
         aborted: () => false,
+        recordTextSize: (lane, record) => {
+            records.set(`${lane.platform}-${String(lane.index)}`, record);
+        },
         stateDir: state,
         runStamp: 'run1',
         repoRoot: state,
@@ -153,6 +195,7 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
             events.push('lock');
 
             return {
+                holds: () => true,
                 release: () => {
                     events.push('unlock');
                 },
@@ -205,6 +248,8 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
     return {
         events,
         state,
+        sizes,
+        records,
         deps: {
             ...given,
             pack: (platform, index, count, flows) => {
@@ -452,6 +497,8 @@ describe('runLaneRun — a lane run over fakes', () => {
             readonly platform = 'android' as const;
             readonly laneCost = { cpus: 1, memBytes: 1 };
             readonly maxLanes = 8;
+            readonly textSize = fakeTextSize(events, 'android', new Map());
+            readonly shots = fakeShots('android');
             constructor(private readonly prefix: string) {}
             hostFacts = () => Promise.resolve({ cpus: 64, load1: 0, memAvailable: 1024 });
             prepareHost = () => Promise.resolve();
@@ -1710,5 +1757,416 @@ describe('runLaneRun: the rerun limit', () => {
         const { deps } = harness(results({ a: 'passed' }));
 
         expect(await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: 'all' })).toBe(0);
+    });
+});
+
+describe('runLaneRun — the text size option (#578)', () => {
+    const request = (textSize?: TextSize) =>
+        ({
+            platforms: ['android'],
+            requested: 1,
+            selection: 'all',
+            ...(textSize === undefined ? {} : { textSize }),
+        }) as const;
+
+    /** The size calls, the lane start, the services stop and the unlock, in the order they happened. */
+    const trail = (events: readonly string[]): string[] =>
+        events
+            .filter(
+                (event) =>
+                    event.startsWith('log textsize') ||
+                    event.startsWith('log lane android-1/1') ||
+                    event.startsWith('stopServices') ||
+                    event === 'unlock',
+            )
+            .map((event) => event.replace(/ started, log .*$/u, ' started'));
+
+    const lines = (events: readonly string[], needle: string): string[] =>
+        events.filter((event) => event.startsWith('log') && event.includes(needle));
+
+    it('reads, writes and reads the size before the lane starts, then reads end, resets and reads back before the unlock (AE1, AE6)', async () => {
+        const { events, deps } = harness();
+
+        expect(await runLaneRun(deps, request('largest'))).toBe(0);
+        expect(trail(events)).toEqual([
+            'log textsize read emulator-5556',
+            'log textsize write emulator-5556 largest',
+            'log textsize read emulator-5556',
+            'log lane android-1/1: emulator-5556 started',
+            'log textsize read emulator-5556',
+            'log textsize write emulator-5556 default',
+            'log textsize read emulator-5556',
+            'stopServices android-1',
+            'unlock',
+        ]);
+    });
+
+    it('a run with no option writes the default and ends at the default (R1, R8)', async () => {
+        const { sizes, records, deps } = harness();
+        sizes.set('emulator-5556', '2.0');
+
+        expect(await runLaneRun(deps, request())).toBe(0);
+        expect(records.get('android-1')).toMatchObject({
+            found: '2.0',
+            requested: '1.0',
+            start: '1.0',
+            end: '1.0',
+            afterReset: '1.0',
+            resetStatus: 'ok',
+        });
+    });
+
+    it('prints the run header, and a per-lane result line carrying start and end', async () => {
+        const { events, deps } = harness();
+
+        await runLaneRun(deps, request('largest'));
+
+        expect(lines(events, 'text size: requested=largest runStamp=run1')).toHaveLength(1);
+        expect(lines(events, 'lane android-1 textSize=2.0->2.0 found=unset afterReset=1.0 reset=ok')).toHaveLength(1);
+    });
+
+    it('a start that is not the asked size fails the run before any lane starts, and still resets (R7)', async () => {
+        const { events, deps } = harness();
+        const adapterFor = (platform: LanePlatform): DeviceAdapter => ({
+            ...deps.adapterFor(platform),
+            textSize: { ...deps.adapterFor(platform).textSize, write: () => Promise.resolve() },
+        });
+
+        await expect(runLaneRun({ ...deps, adapterFor }, request('largest'))).rejects.toThrow(/phase=start/u);
+        expect(events.some((event) => event.startsWith('log lane android-1/1'))).toBe(false);
+        expect(lines(events, 'TEXT-SIZE FAILED lane=android-1 device=emulator-5556 phase=start')).toHaveLength(1);
+        expect(events.at(-1)).toBe('unlock');
+    });
+
+    it('a size changed during the flows fails the run, even with every flow green (AE9)', async () => {
+        const { events, sizes, deps } = harness({}, {});
+        const spawn: LaneRunDeps['spawnLane'] = (lane, env) => deps.spawnLane(lane, env);
+        const strayed: LaneRunDeps = {
+            ...deps,
+            spawnLane: (lane, env) => {
+                sizes.set('emulator-5556', '1.0');
+
+                return spawn(lane, env);
+            },
+        };
+
+        expect(await runLaneRun(strayed, request('largest'))).toBe(1);
+        expect(
+            lines(events, 'TEXT-SIZE FAILED lane=android-1 device=emulator-5556 phase=end requested=2.0 read=1.0'),
+        ).toHaveLength(1);
+    });
+
+    it('a failed reset exits 1 with every flow green and prints one RESET FAILED line (AE8)', async () => {
+        const { events, deps } = harness();
+        let writes = 0;
+
+        const adapterFor = (platform: LanePlatform): DeviceAdapter => {
+            const base = deps.adapterFor(platform);
+
+            return {
+                ...base,
+                textSize: {
+                    ...base.textSize,
+                    write: (target, size) => {
+                        writes += 1;
+
+                        return writes === 1
+                            ? base.textSize.write(target, size)
+                            : Promise.reject(new Error('ssh dropped'));
+                    },
+                },
+            };
+        };
+
+        expect(await runLaneRun({ ...deps, adapterFor }, request('largest'))).toBe(1);
+        expect(lines(events, 'TEXT-SIZE RESET FAILED lane=android-1')).toHaveLength(1);
+        expect(events.at(-1)).toBe('unlock');
+    });
+
+    it('a reset whose readback is still largest exits 1 with every flow green and prints RESET FAILED (M5)', async () => {
+        const { events, deps } = harness();
+
+        const adapterFor = (platform: LanePlatform): DeviceAdapter => {
+            const base = deps.adapterFor(platform);
+
+            return {
+                ...base,
+                textSize: {
+                    ...base.textSize,
+                    // The default write resolves and changes nothing, so the device stays at the largest size.
+                    write: (target, size) =>
+                        size === 'default' ? Promise.resolve() : base.textSize.write(target, size),
+                },
+            };
+        };
+
+        expect(await runLaneRun({ ...deps, adapterFor }, request('largest'))).toBe(1);
+        expect(lines(events, 'TEXT-SIZE RESET FAILED lane=android-1')).toHaveLength(1);
+        expect(events.at(-1)).toBe('unlock');
+    });
+
+    it('a largest run settles no stamp and records no rerun outcome, but a default run does (stamp key carries no size)', async () => {
+        const stamps: string[] = [];
+        const reruns: unknown[] = [];
+        const overrides = {
+            settleStamp: () => {
+                stamps.push('settled');
+
+                return Promise.resolve();
+            },
+            recordRerun: (outcomes: unknown) => {
+                reruns.push(outcomes);
+            },
+        };
+
+        await runLaneRun(harness(overrides).deps, request('largest'));
+        expect([stamps.length, reruns.length]).toEqual([0, 0]);
+
+        await runLaneRun(harness(overrides).deps, request('default'));
+        expect([stamps.length, reruns.length]).toEqual([1, 1]);
+    });
+
+    it('a default run whose end is wrong settles no stamp and records no outcome', async () => {
+        const stamps: string[] = [];
+        const reruns: unknown[] = [];
+        const { sizes, deps } = harness({
+            settleStamp: () => {
+                stamps.push('settled');
+
+                return Promise.resolve();
+            },
+            recordRerun: (outcomes) => {
+                reruns.push(outcomes);
+            },
+        });
+        const spawn: LaneRunDeps['spawnLane'] = (lane, env) => deps.spawnLane(lane, env);
+
+        const code = await runLaneRun(
+            {
+                ...deps,
+                spawnLane: (lane, env) => {
+                    sizes.set('emulator-5556', '2.0');
+
+                    return spawn(lane, env);
+                },
+            },
+            request('default'),
+        );
+
+        expect(code).toBe(1);
+        expect([stamps.length, reruns.length]).toEqual([0, 0]);
+    });
+
+    it('reads end before the screen check (so the stamp and rerun writers see a known end)', async () => {
+        const { events, deps } = harness({
+            checkScreens: () => {
+                events.push('checkScreens');
+
+                return Promise.resolve({ code: 0, results: new Map() });
+            },
+        });
+
+        await runLaneRun(deps, request('largest'));
+
+        const lastEndRead = events.indexOf(
+            'log textsize read emulator-5556',
+            events.findIndex((e) => e.startsWith('log lane android-1/1')),
+        );
+        expect(lastEndRead).toBeGreaterThan(-1);
+        expect(lastEndRead).toBeLessThan(events.indexOf('checkScreens'));
+    });
+
+    it('an abort resets the size once, before the lock is released, and exits 130', async () => {
+        let stopped = false;
+        const { events, deps } = harness({
+            aborted: () => stopped,
+            spawnLane: (lane, env) => {
+                stopped = true;
+
+                return spawnRunner({ script: '/bin/true', cwd: '/', env, log: path.join(lane.stateDir, 'runner.log') });
+            },
+        });
+
+        expect(await runLaneRun(deps, request('largest'))).toBe(130);
+        expect(lines(events, 'textsize write emulator-5556 default')).toHaveLength(1);
+        expect(events.indexOf('log textsize write emulator-5556 default')).toBeLessThan(events.indexOf('unlock'));
+    });
+
+    it('refuses every write when the lock is not held (R6): zero device calls, run fails', async () => {
+        const { events, deps } = harness({
+            acquireLock: () => ({ holds: () => false, release: () => undefined }),
+        });
+
+        await expect(runLaneRun(deps, request('largest'))).rejects.toThrow(/lock is not held/u);
+        expect(events.some((event) => event.startsWith('log textsize'))).toBe(false);
+    });
+
+    it('writes nothing to a lane that was never started, such as a platform with nothing to run', async () => {
+        const { events, deps } = harness();
+
+        await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: [], textSize: 'largest' });
+
+        expect(events.some((event) => event.startsWith('log textsize'))).toBe(false);
+    });
+
+    it('asks the rerun limit nothing for a run at another size (N6), but still asks for a default run', async () => {
+        const asked: string[] = [];
+
+        const checkRerun = () => {
+            asked.push('asked');
+
+            return [];
+        };
+
+        await runLaneRun(harness({ checkRerun }).deps, request('largest'));
+        expect(asked).toEqual([]);
+
+        await runLaneRun(harness({ checkRerun }).deps, request('default'));
+        expect(asked).toEqual(['asked']);
+    });
+
+    it('moves no stamp for a platform with nothing to run when another platform ended at the wrong size (GATE)', async () => {
+        const stamps: string[] = [];
+        const { sizes, deps } = harness({
+            settleStamp: (settlement) => {
+                stamps.push(settlement.platform);
+
+                return Promise.resolve();
+            },
+        });
+        const strayed: LaneRunDeps = {
+            ...deps,
+            spawnLane: (lane, env) => {
+                sizes.set('emulator-5556', '2.0');
+
+                return deps.spawnLane(lane, env);
+            },
+        };
+
+        const code = await runLaneRun(strayed, {
+            platforms: ['android', 'ios'],
+            requested: 1,
+            selection: { android: 'all', ios: [] },
+        });
+
+        expect(code).toBe(1);
+        expect(stamps).not.toContain('ios');
+    });
+
+    it('moves no stamp for a platform with nothing to run when the run is at another size', async () => {
+        const stamps: string[] = [];
+        const { deps } = harness({
+            settleStamp: (settlement) => {
+                stamps.push(settlement.platform);
+
+                return Promise.resolve();
+            },
+        });
+
+        await runLaneRun(deps, {
+            platforms: ['android', 'ios'],
+            requested: 1,
+            selection: { android: 'all', ios: [] },
+            textSize: 'largest',
+        });
+        expect(stamps).toEqual([]);
+
+        await runLaneRun(harness({ settleStamp: (settlement) => deps.settleStamp(settlement) }).deps, {
+            platforms: ['android', 'ios'],
+            requested: 1,
+            selection: { android: 'all', ios: [] },
+        });
+        expect(stamps).toContain('ios');
+    });
+
+    describe('a tunnel lost during the flows', () => {
+        /** A run whose tunnel is lost once the lane has started; `unreachable` makes every later device read fail. */
+        function lostRun(options: { readonly unreachable: boolean }) {
+            let lose!: (error: Error) => void;
+            const lost = new Promise<Error>((resolve) => {
+                lose = resolve;
+            });
+            const reruns: unknown[] = [];
+            const sizes: FakeSizes = new Map();
+            const net = { down: false };
+            const { events, deps } = harness({
+                stopGraceMs: 10,
+                stopKillWaitMs: 10,
+                recordRerun: (outcomes) => {
+                    reruns.push(outcomes);
+                },
+            });
+
+            const adapterFor = (platform: LanePlatform): DeviceAdapter => {
+                const base = fakeAdapter(events, platform, lost, sizes);
+
+                return {
+                    ...base,
+                    textSize: {
+                        ...base.textSize,
+                        read: (target) =>
+                            net.down ? Promise.reject(new Error('ssh is gone')) : base.textSize.read(target),
+                    },
+                };
+            };
+
+            return {
+                events,
+                reruns,
+                run: () =>
+                    runLaneRun(
+                        {
+                            ...deps,
+                            adapterFor,
+                            spawnLane: () => {
+                                void (async () => {
+                                    await setImmediate();
+                                    net.down = options.unreachable;
+                                    lose(new Error('tunnel lost'));
+                                })();
+
+                                return fakeLaneChild({});
+                            },
+                        },
+                        request('default'),
+                    ),
+            };
+        }
+
+        it('resets the size before the lock is released (M2)', async () => {
+            const { events, run } = lostRun({ unreachable: false });
+
+            await expect(run()).rejects.toThrow('tunnel lost');
+            // The run asks for the default, so PREPARE writes it once; the reset is the second write, before the unlock.
+            const writes = events.filter((event) => event === 'log textsize write emulator-5556 default');
+
+            expect(writes).toHaveLength(2);
+            expect(events.lastIndexOf('log textsize write emulator-5556 default')).toBeLessThan(
+                events.indexOf('unlock'),
+            );
+        });
+
+        it('records no rerun outcome when the end of the flows could not be read (2b)', async () => {
+            const { reruns, run } = lostRun({ unreachable: true });
+
+            await expect(run()).rejects.toThrow('tunnel lost');
+            expect(reruns).toEqual([]);
+        });
+
+        it('still records every flow as failed when the end was read and held (the rerun limit keeps its crash rule)', async () => {
+            const { reruns, run } = lostRun({ unreachable: false });
+
+            await expect(run()).rejects.toThrow('tunnel lost');
+            expect(reruns).toHaveLength(1);
+        });
+    });
+
+    it('gives each lane the shots of ITS OWN platform host', async () => {
+        const { records, deps } = harness();
+
+        await runLaneRun(deps, { platforms: ['android', 'ios'], requested: 1, selection: 'all', textSize: 'largest' });
+
+        expect(records.get('android-1')?.shots).toEqual(['android.png']);
+        expect(records.get('ios-1')?.shots).toEqual(['ios.png']);
     });
 });

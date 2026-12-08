@@ -33,16 +33,16 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_ASPARAGUS}'
+          TARGET: '${E2E_RECIPE_ASPARAGUS}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_ASPARAGUS}'
+- tapOn: '${E2E_RECIPE_ASPARAGUS}${E2E_ROW_SUFFIX}'
 - scrollUntilVisible:
       element: 'Ingredients'
       direction: DOWN
       timeout: 20000
 - scrollUntilVisible:
-      element: '${E2E_RECIPE_ASPARAGUS}'
+      element: '${E2E_RECIPE_ASPARAGUS}${E2E_ROW_SUFFIX}'
       direction: UP
       timeout: 20000
 
@@ -113,7 +113,7 @@ appId: ${APP_ID}
       direction: UP
       timeout: 20000
 - scrollUntilVisible:
-      element: '${E2E_RECIPE_ASPARAGUS}'
+      element: '${E2E_RECIPE_ASPARAGUS}${E2E_ROW_SUFFIX}'
       direction: UP
       timeout: 20000
 # ⛔ The title in view is NOT the top of the page: the Back disc rides on the hero photo ABOVE the title and scrolls away

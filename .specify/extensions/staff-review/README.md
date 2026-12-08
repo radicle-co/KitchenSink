@@ -37,7 +37,11 @@ Reports are generated at `FEATURE_DIR/reviews/review-{YYYYMMDD-HHMMSS}.md` using
 
 ## Hook
 
-This extension hooks into `after_implement` — you'll be prompted to run the review after implementation completes.
+This extension hooks into `after_converge` — you'll be prompted to run the review after `speckit-converge` completes, at feature end.
+
+## Local fork
+
+This is a local fork of the upstream extension: the hook moved from after_implement to after_converge, and the review-template path points at commands/.
 
 ## License
 

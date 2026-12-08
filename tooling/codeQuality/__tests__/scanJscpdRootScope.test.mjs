@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
     chmodSync,
+    existsSync,
     mkdirSync,
     symlinkSync,
     mkdtempSync,
@@ -68,6 +69,18 @@ describe('scan.mjs jscpd for a code file outside every package', () => {
         writeFileSync(join(repo, 'rootTool.mjs'), 'export const b = 2;\n');
         git('add', 'rootTool.mjs');
         git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'four');
+        // Hidden-path code files, each on a branch off `main`, so the HEAD~N ranges above keep their meaning.
+        git('checkout', '-q', '-b', 'hiddenOnly');
+        writeFileSync(join(repo, '.lintstagedrc.js'), 'export default {};\n');
+        git('add', '.lintstagedrc.js');
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'hidden only');
+        git('checkout', '-q', 'main');
+        git('checkout', '-q', '-b', 'hiddenAndVisible');
+        writeFileSync(join(repo, '.lintstagedrc.js'), 'export default {};\n');
+        writeFileSync(join(repo, 'rootTool2.mjs'), 'export const d = 4;\n');
+        git('add', '.lintstagedrc.js', 'rootTool2.mjs');
+        git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'hidden and visible');
+        git('checkout', '-q', 'main');
     });
     after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -77,10 +90,20 @@ describe('scan.mjs jscpd for a code file outside every package', () => {
             stdio: 'ignore',
             env: { ...process.env, SCQ_HOME: join(root, 'home') },
         });
-        return readFileSync(join(root, 'home', 'paths.log'), 'utf8')
-            .trim()
-            .split('\n');
+        const log = join(root, 'home', 'paths.log');
+        return existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : [];
     };
+    // The diff is `main` against the checked-out branch, so a branch scan checks the branch out for the run.
+    const scanBranchPaths = (branch) => {
+        execFileSync('git', ['checkout', '-q', branch], { cwd: repo });
+        try {
+            return scanPaths('main');
+        } finally {
+            execFileSync('git', ['checkout', '-q', 'main'], { cwd: repo });
+        }
+    };
+    const jscpdStatus = () =>
+        JSON.parse(readFileSync(join(root, 'out', 'status.json'), 'utf8')).tools.find((t) => t.tool === 'jscpd').status;
 
     it('scans the changed file directory and never the repository root', () => {
         assert.deepEqual(scanPaths('HEAD~3..HEAD~2'), [join(repo, 'scripts')]);
@@ -101,5 +124,17 @@ describe('scan.mjs jscpd for a code file outside every package', () => {
 
     it('scans a file directly in the repository root as that file alone', () => {
         assert.deepEqual(scanPaths('HEAD~1'), [join(repo, 'rootTool.mjs')]);
+    });
+
+    // jscpd skips dot-prefixed paths, so a hidden file is no target for it: the diff counts as holding none, and the
+    // tool is NOT_APPLICABLE (not NO_TARGETS, which fails the scan).
+    it('does not run jscpd for a diff that changes only a hidden code file', () => {
+        assert.deepEqual(scanBranchPaths('hiddenOnly'), []);
+        assert.equal(jscpdStatus(), 'NOT_APPLICABLE');
+    });
+
+    it('points jscpd at the visible file only when the diff also holds a hidden code file', () => {
+        assert.deepEqual(scanBranchPaths('hiddenAndVisible'), [join(repo, 'rootTool2.mjs')]);
+        assert.equal(jscpdStatus(), 'ran');
     });
 });

@@ -57,6 +57,7 @@ import { useServerRefusedPrivate } from '../actions/useServerRefusedPrivate.js';
 import { useStatementSheet } from '../actions/useStatementSheet.js';
 import { visibilityNoticeOf, type VisibilityNotice } from '../actions/visibilityNotice.js';
 import { editorMessages } from '../editor/messages.js';
+import { chipOf } from '../recipeState/chipOf.js';
 import { refusedLinesOf } from '../editor/refusedLinesOf.js';
 import { useLeaveWhenClosed } from '../hooks/useLeaveWhenClosed.js';
 import { ratingModeFor } from '../rating/model.js';
@@ -361,6 +362,8 @@ export function useRecipeDetailController(input: RecipeDetailControllerInput): R
             knownRefusal: recipePrivate.refusal,
             writeFailed: genericFailure && !confirmOpen && !statementOpen,
             standing,
+            chip: chipOf(recipe),
+            hiddenReason: recipe.hiddenReason,
             // The number is the SERVER's: the 403's own `limit`, else the standing it last answered.
             slotLimit:
                 serverRefusedPrivate?.slotLimit ?? (knownStanding.kind === 'full' ? knownStanding.limit : undefined),

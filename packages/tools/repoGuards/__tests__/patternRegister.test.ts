@@ -105,6 +105,7 @@ import {
     refUsingFiles,
     refUsingModulesOutsideComponents,
     registerFindings,
+    stampIsChecked,
     type RegisteredComponent,
 } from './patternRegister.js';
 
@@ -504,8 +505,22 @@ function makeComponent(overrides: Partial<RegisteredComponent> = {}): Registered
 }
 
 describe('the scope predicate — which components owe a named pattern', () => {
-    it('binds every design-system component, the vocabulary the rest of the tree is written in', () => {
-        expect(owesPatternEntry(makeComponent({ layer: 'design-system', kind: 'presentational' }))).toBe(true);
+    // Rewritten 2026-12-06 (owner ruling, PATTERN-C1, qse TEST-CHANGE): this row used to prove that clause 1 binds every
+    // design-system component. Clause 1 is removed, so a design-system leaf with no ref, no subtree-switching boolean and
+    // no orchestration claim owes nothing. The three remaining clauses still bind a design-system component (next rows).
+    it('does not bind a design-system component merely for being in the design system (clause 1 is removed)', () => {
+        expect(owesPatternEntry(makeComponent({ layer: 'design-system', kind: 'presentational' }))).toBe(false);
+        expect(owesPatternEntry(makeComponent({ layer: 'design-system', kind: 'unclassified' }))).toBe(false);
+    });
+
+    it.each([
+        ['a ref (clause 2)', { refApis: ['useRef'] }],
+        ['a subtree-switching boolean (clause 3)', { booleanSubtreeProps: ['isLoading'] }],
+        ['an orchestration claim (clause 4)', { kind: 'orchestration' as const }],
+    ])('still binds a design-system component that has %s', (_label, overrides) => {
+        expect(owesPatternEntry(makeComponent({ layer: 'design-system', kind: 'presentational', ...overrides }))).toBe(
+            true,
+        );
     });
 
     it('binds a component that reaches for a ref, because the ref rule already demands that justification', () => {
@@ -543,13 +558,22 @@ describe('the scope predicate — which components owe a named pattern', () => {
 
     // The mirror: the three code-derived clauses CANNOT be escaped that way.
     it.each([
-        ['design-system', makeComponent({ layer: 'design-system' })],
         ['ref-using', makeComponent({ refApis: ['useRef'] })],
         ['boolean-subtree', makeComponent({ booleanSubtreeProps: ['isLoading'] })],
     ])('keeps a %s component in scope however its docblock is rewritten', (_label, component) => {
         for (const kind of ['presentational', 'orchestration', 'unclassified'] as const) {
             expect(owesPatternEntry({ ...component, kind })).toBe(true);
         }
+    });
+});
+
+describe('the anti-stamp scope — which components have their tag checked', () => {
+    it.each([
+        ['a design-system leaf', true, makeComponent({ layer: 'design-system', kind: 'presentational' })],
+        ['a ref-using feature component', true, makeComponent({ refApis: ['useRef'] })],
+        ['a plain feature leaf', false, makeComponent({ kind: 'presentational' })],
+    ])('stampIsChecked of %s is %s', (_label, expected, component) => {
+        expect(stampIsChecked(component)).toBe(expected);
     });
 });
 
@@ -603,9 +627,9 @@ describe('the register findings — the pure verdict, fired at fakes the tree do
 
     // ADR-0080: a design-system component defined as a Tamagui `styled(…)` export has no JSX, and the catalogue lists it
     // through the generator's styled signal (`docgen-components` `extract.ts`, proven by its `StyledSurface` fixture).
-    // Once listed it is in the design-system group, so clause 1 binds it like any other: the layer is the group's, not
-    // the shape of the declaration.
-    it('reports a styled() design-system export that names no pattern, and accepts one that does', () => {
+    // Rewritten 2026-12-06 (PATTERN-C1, qse TEST-CHANGE): clause 1 is removed, so an untagged styled() export owes nothing
+    // unless clauses 2 to 4 reach it, and a tagged one is still accepted.
+    it('does not report an untagged styled() design-system export, and accepts a tagged one', () => {
         const styled = makeComponent({
             id: 'designSystem/surface/StyledSurface',
             packageName: '@commise/ui',
@@ -614,14 +638,7 @@ describe('the register findings — the pure verdict, fired at fakes the tree do
             sourcePaths: ['packages/apps/commise/ui/src/surface/StyledSurface.native.tsx'],
         });
 
-        expect(registerFindings([styled])).toEqual([
-            {
-                id: 'designSystem/surface/StyledSurface',
-                sourcePath: 'packages/apps/commise/ui/src/surface/StyledSurface.native.tsx',
-                reason: 'no-pattern-named',
-                evidence: [],
-            },
-        ]);
+        expect(registerFindings([styled])).toEqual([]);
         expect(registerFindings([{ ...styled, patterns: ['Adapter over a Tamagui View'] }])).toEqual([]);
     });
 
@@ -651,6 +668,28 @@ describe('the register findings — the pure verdict, fired at fakes the tree do
 
     it('says nothing about an out-of-scope component, however it is documented', () => {
         expect(registerFindings([makeComponent({ kind: 'presentational' })])).toEqual([]);
+    });
+
+    // PATTERN-C1 rev 2 (qse TEST-CHANGE): the anti-stamp check keeps the set it had before clause 1 was removed.
+    it('reports a design-system component that owes no entry but carries a bare layer restatement', () => {
+        const findings = registerFindings([
+            makeComponent({
+                id: 'designSystem/Stamped',
+                layer: 'design-system',
+                kind: 'presentational',
+                patterns: ['Presentational Component'],
+            }),
+        ]);
+
+        expect(findings.map((finding) => [finding.id, finding.reason])).toEqual([
+            ['designSystem/Stamped', 'pattern-only-restates-layer'],
+        ]);
+    });
+
+    it('does not widen the anti-stamp check to a non-design-system component that owes no entry', () => {
+        expect(
+            registerFindings([makeComponent({ kind: 'presentational', patterns: ['Presentational Component'] })]),
+        ).toEqual([]);
     });
 });
 

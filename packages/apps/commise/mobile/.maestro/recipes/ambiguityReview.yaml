@@ -31,10 +31,10 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_AMBIGUITY_PROBE}'
+          TARGET: '${E2E_RECIPE_AMBIGUITY_PROBE}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_AMBIGUITY_PROBE}'
+- tapOn: '${E2E_RECIPE_AMBIGUITY_PROBE}${E2E_ROW_SUFFIX}'
 
 # LEG 1, the detail's batched review. The badge and the entry render from the detail's own resolutionStatus, and the
 # entry counts LINES: two ambiguous lines read "2 ingredients …" (audit 2026-10-19, C3: this is the "before" the count

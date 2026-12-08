@@ -20,6 +20,7 @@ import { LoadMoreControl } from '@commise/ui/load-more';
 import { nativeTokens } from '@commise/ui/native';
 import { RefreshNotice } from '@commise/ui/refresh-notice';
 import { SegmentedControl } from '@commise/ui/segmented-control';
+import { ViewSwitchSlot } from '@commise/ui/segmented-control/view-switch-slot';
 import { Text } from '@commise/ui/text';
 import { FlashList } from '@shopify/flash-list';
 import { useContext, type FC, type ReactElement } from 'react';
@@ -206,8 +207,7 @@ export const RecipeListResults: FC<RecipeListResultsProps> = ({
                     </Text>
                     <View style={styles.resultControls}>
                         <LibrarySortMenu value={sort.value} onChange={sort.onChange} />
-                        {/* A fixed width: icon-only segments grow to fill their track, and a row gives them no bound. */}
-                        <View style={styles.viewSwitch}>
+                        <ViewSwitchSlot>
                             <SegmentedControl
                                 form="view"
                                 label={list.viewLabel}
@@ -224,7 +224,7 @@ export const RecipeListResults: FC<RecipeListResultsProps> = ({
                                     icon: mode === 'list' ? 'list' : 'layoutGrid',
                                 }))}
                             />
-                        </View>
+                        </ViewSwitchSlot>
                     </View>
                 </View>
 
@@ -327,7 +327,6 @@ const styles = StyleSheet.create({
         gap: nativeTokens.spacing[2],
         flexShrink: 1,
     },
-    viewSwitch: { width: 112 },
     cardsScroll: { flex: 1 },
     // The floating create button is drawn over the foot of the list (§3.4): reserve it in every state, the empty ones
     // too (they are the list's empty body).

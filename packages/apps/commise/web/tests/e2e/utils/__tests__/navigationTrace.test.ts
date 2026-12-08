@@ -29,9 +29,9 @@ const HEALTHY = [
 /** The loop the owner sees in a signed-in browser: Home 401s, bounces, `<SignIn>` forces them back. */
 const LOOP = [
     'https://www.commise.app/en-US',
-    'https://www.commise.app/en-US/sign-in?redirect_url=%2Fen',
+    'https://www.commise.app/en-US/sign-in?redirect_url=%2Fen-US',
     'https://www.commise.app/en-US',
-    'https://www.commise.app/en-US/sign-in?redirect_url=%2Fen',
+    'https://www.commise.app/en-US/sign-in?redirect_url=%2Fen-US',
     'https://www.commise.app/en-US',
 ];
 

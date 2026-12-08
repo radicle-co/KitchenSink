@@ -160,7 +160,7 @@ function authPathFor(
  * @param returnPath - The path to come back to (`/{locale}/…`, with or without the preview basePath). One that
  *     {@link safeReturnPath} would refuse is dropped, leaving the bare sign-in page.
  * @param basePath - The preview basePath to strip; defaults to the build's.
- * @returns A bare app path (Next's `redirect` prepends the basePath), e.g. `/en-US/sign-in?redirect_url=%2Fen%2Fcollections`.
+ * @returns A bare app path (Next's `redirect` prepends the basePath), e.g. `/en-US/sign-in?redirect_url=%2Fen-US%2Fcollections`.
  */
 export function signInPathFor(locale: string, returnPath: string | undefined, basePath: string = BASE_PATH): string {
     return authPathFor('sign-in', locale, returnPath, basePath);
@@ -173,7 +173,7 @@ export function signInPathFor(locale: string, returnPath: string | undefined, ba
  * @param locale - The locale of the page being protected.
  * @param returnPath - The destination, as for {@link signInPathFor}.
  * @param basePath - The preview basePath to strip; defaults to the build's.
- * @returns A bare app path, e.g. `/en-US/sign-up?redirect_url=%2Fen%2Fcollections`.
+ * @returns A bare app path, e.g. `/en-US/sign-up?redirect_url=%2Fen-US%2Fcollections`.
  */
 export function signUpPathFor(locale: string, returnPath: string | undefined, basePath: string = BASE_PATH): string {
     return authPathFor('sign-up', locale, returnPath, basePath);

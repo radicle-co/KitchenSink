@@ -46,14 +46,14 @@ describe('the sign-in page', () => {
         await renderPage('/en-US/collections');
 
         expect(
-            screen.getByText('/pr-9/en-US/sign-up?redirect_url=%2Fen%2Fcollections|/en-US/collections'),
+            screen.getByText('/pr-9/en-US/sign-up?redirect_url=%2Fen-US%2Fcollections|/en-US/collections'),
         ).toBeTruthy();
     });
 
     it('strips the basePath from a destination that carries it, so the redirect stays bare', async () => {
         await renderPage('/pr-9/en-US/recipes');
 
-        expect(screen.getByText('/pr-9/en-US/sign-up?redirect_url=%2Fen%2Frecipes|/en-US/recipes')).toBeTruthy();
+        expect(screen.getByText('/pr-9/en-US/sign-up?redirect_url=%2Fen-US%2Frecipes|/en-US/recipes')).toBeTruthy();
     });
 
     it.each([

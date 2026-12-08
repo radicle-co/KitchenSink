@@ -30,8 +30,8 @@ const COLLECTION_ID = '01J9ZK3R6Q8N4W2V5X7Y1A3B5C';
 
 type Page = (props: never) => Promise<ReactElement>;
 
-const here = { params: Promise.resolve({ locale: 'en' }) };
-const withId = (id: string) => ({ params: Promise.resolve({ locale: 'en', id }) });
+const here = { params: Promise.resolve({ locale: 'en-US' }) };
+const withId = (id: string) => ({ params: Promise.resolve({ locale: 'en-US', id }) });
 
 /** `[page, load, props, the path the visitor was on]`. */
 const PAGES: readonly (readonly [string, () => Promise<{ default: Page }>, unknown, string])[] = [
@@ -97,7 +97,7 @@ describe('/discover, signed out', () => {
 
         await expect(
             page({
-                params: Promise.resolve({ locale: 'en' }),
+                params: Promise.resolve({ locale: 'en-US' }),
                 searchParams: Promise.resolve({ q: 'pasta', tag: ['quick', 'veg'] }),
             } as never),
         ).rejects.toThrow(

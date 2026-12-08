@@ -100,7 +100,7 @@ describe('[locale]/recipes/page.tsx SSR prefetch', () => {
         const listSpy = vi.spyOn(RecipeServiceClient.prototype, 'listRecipes').mockResolvedValue(response);
         vi.spyOn(ProfileServiceClient.prototype, 'getSettings').mockResolvedValue(SETTINGS_DEFAULTS);
 
-        const element = await RecipesPage({ params: Promise.resolve({ locale: 'en' }) });
+        const element = await RecipesPage({ params: Promise.resolve({ locale: 'en-US' }) });
         const queries = dehydratedQueries(element);
         const library = queries.find((query) => query.queryKey.includes('library'));
 
@@ -127,7 +127,7 @@ describe('[locale]/recipes/page.tsx SSR prefetch', () => {
         const chosen = { ...SETTINGS_DEFAULTS, recipeViewMode: 'list' } as const;
         const settingsSpy = vi.spyOn(ProfileServiceClient.prototype, 'getSettings').mockResolvedValue(chosen);
 
-        const element = await RecipesPage({ params: Promise.resolve({ locale: 'en' }) });
+        const element = await RecipesPage({ params: Promise.resolve({ locale: 'en-US' }) });
         const settings = dehydratedQueries(element).find(
             (query) => JSON.stringify(query.queryKey) === JSON.stringify(profileServiceKeys.settings),
         );
@@ -147,7 +147,7 @@ describe('[locale]/recipes/page.tsx SSR prefetch', () => {
         });
         vi.spyOn(ProfileServiceClient.prototype, 'getSettings').mockRejectedValue(new Error('identity down'));
 
-        const element = await RecipesPage({ params: Promise.resolve({ locale: 'en' }) });
+        const element = await RecipesPage({ params: Promise.resolve({ locale: 'en-US' }) });
         const queries = dehydratedQueries(element);
 
         expect(queries).toHaveLength(1);
@@ -167,7 +167,7 @@ describe('[locale]/recipes/page.tsx SSR prefetch', () => {
         vi.spyOn(ProfileServiceClient.prototype, 'getSettings').mockReturnValue(new Promise(() => undefined));
 
         try {
-            const rendering = RecipesPage({ params: Promise.resolve({ locale: 'en' }) });
+            const rendering = RecipesPage({ params: Promise.resolve({ locale: 'en-US' }) });
 
             await vi.advanceTimersByTimeAsync(SETTINGS_PREFETCH_DEADLINE_MS);
             const queries = dehydratedQueries(await rendering);
@@ -191,7 +191,7 @@ describe('[locale]/recipes/page.tsx SSR prefetch', () => {
         });
         vi.spyOn(ProfileServiceClient.prototype, 'getSettings').mockResolvedValue(SETTINGS_DEFAULTS);
 
-        const element = await RecipesPage({ params: Promise.resolve({ locale: 'en' }) });
+        const element = await RecipesPage({ params: Promise.resolve({ locale: 'en-US' }) });
 
         expect(JSON.stringify(element.props)).not.toContain('storedViewMode');
     });
@@ -201,7 +201,7 @@ describe('[locale]/recipes/page.tsx SSR prefetch', () => {
         vi.spyOn(RecipeServiceClient.prototype, 'listRecipes').mockRejectedValue(new Error('network down'));
         vi.spyOn(ProfileServiceClient.prototype, 'getSettings').mockRejectedValue(new Error('network down'));
 
-        const element = await RecipesPage({ params: Promise.resolve({ locale: 'en' }) });
+        const element = await RecipesPage({ params: Promise.resolve({ locale: 'en-US' }) });
 
         expect(dehydratedQueries(element)).toHaveLength(0);
     });
@@ -211,8 +211,8 @@ describe('[locale]/recipes/page.tsx SSR prefetch', () => {
         const listSpy = vi.spyOn(RecipeServiceClient.prototype, 'listRecipes');
         const settingsSpy = vi.spyOn(ProfileServiceClient.prototype, 'getSettings');
 
-        await expect(RecipesPage({ params: Promise.resolve({ locale: 'en' }) })).rejects.toThrow(
-            'NEXT_REDIRECT:/en-US/sign-in?redirect_url=%2Fen%2Frecipes',
+        await expect(RecipesPage({ params: Promise.resolve({ locale: 'en-US' }) })).rejects.toThrow(
+            'NEXT_REDIRECT:/en-US/sign-in?redirect_url=%2Fen-US%2Frecipes',
         );
         expect(listSpy).not.toHaveBeenCalled();
         expect(settingsSpy).not.toHaveBeenCalled();
@@ -228,7 +228,7 @@ describe('[locale]/recipes/[id]/page.tsx SSR prefetch', () => {
         const detail = makeRecipeDetail({ id: RECIPE_ID });
         vi.spyOn(RecipeServiceClient.prototype, 'getRecipeById').mockResolvedValue(detail);
 
-        const element = await RecipeDetailPage({ params: Promise.resolve({ locale: 'en', id: RECIPE_ID }) });
+        const element = await RecipeDetailPage({ params: Promise.resolve({ locale: 'en-US', id: RECIPE_ID }) });
         const queries = dehydratedQueries(element);
 
         expect(queries).toHaveLength(1);
@@ -240,7 +240,7 @@ describe('[locale]/recipes/[id]/page.tsx SSR prefetch', () => {
         mockAuthed();
         vi.spyOn(RecipeServiceClient.prototype, 'getRecipeById').mockRejectedValue(new Error('not found'));
 
-        const element = await RecipeDetailPage({ params: Promise.resolve({ locale: 'en', id: RECIPE_ID }) });
+        const element = await RecipeDetailPage({ params: Promise.resolve({ locale: 'en-US', id: RECIPE_ID }) });
 
         expect(dehydratedQueries(element)).toHaveLength(0);
     });
@@ -249,7 +249,7 @@ describe('[locale]/recipes/[id]/page.tsx SSR prefetch', () => {
         mockSignedOut();
         const detailSpy = vi.spyOn(RecipeServiceClient.prototype, 'getRecipeById');
 
-        await expect(RecipeDetailPage({ params: Promise.resolve({ locale: 'en', id: RECIPE_ID }) })).rejects.toThrow(
+        await expect(RecipeDetailPage({ params: Promise.resolve({ locale: 'en-US', id: RECIPE_ID }) })).rejects.toThrow(
             `NEXT_REDIRECT:/en-US/sign-in?redirect_url=${encodeURIComponent(`/en-US/recipes/${RECIPE_ID}`)}`,
         );
         expect(detailSpy).not.toHaveBeenCalled();
@@ -270,7 +270,7 @@ describe('[locale]/discover/page.tsx SSR prefetch', () => {
         vi.spyOn(RecipeServiceClient.prototype, 'searchRecipes').mockResolvedValue(response);
 
         const element = await DiscoverPage({
-            params: Promise.resolve({ locale: 'en' }),
+            params: Promise.resolve({ locale: 'en-US' }),
             searchParams: Promise.resolve({ query: 'paella', dietaryFlags: ['vegan'] }),
         });
         const queries = dehydratedQueries(element);
@@ -297,7 +297,7 @@ describe('[locale]/discover/page.tsx SSR prefetch', () => {
         vi.spyOn(RecipeServiceClient.prototype, 'searchRecipes').mockRejectedValue(new Error('network down'));
 
         const element = await DiscoverPage({
-            params: Promise.resolve({ locale: 'en' }),
+            params: Promise.resolve({ locale: 'en-US' }),
             searchParams: Promise.resolve({}),
         });
 
@@ -309,8 +309,8 @@ describe('[locale]/discover/page.tsx SSR prefetch', () => {
         const searchSpy = vi.spyOn(RecipeServiceClient.prototype, 'searchRecipes');
 
         await expect(
-            DiscoverPage({ params: Promise.resolve({ locale: 'en' }), searchParams: Promise.resolve({}) }),
-        ).rejects.toThrow('NEXT_REDIRECT:/en-US/sign-in?redirect_url=%2Fen%2Fdiscover');
+            DiscoverPage({ params: Promise.resolve({ locale: 'en-US' }), searchParams: Promise.resolve({}) }),
+        ).rejects.toThrow('NEXT_REDIRECT:/en-US/sign-in?redirect_url=%2Fen-US%2Fdiscover');
         expect(searchSpy).not.toHaveBeenCalled();
     });
 });
@@ -321,7 +321,7 @@ describe('[locale]/collections/page.tsx SSR prefetch', () => {
         const response = { data: [makeCollection()], page: 1, pageSize: 20, total: 1, hasMore: false };
         vi.spyOn(RecipeServiceClient.prototype, 'listCollections').mockResolvedValue(response);
 
-        const element = await CollectionsPage({ params: Promise.resolve({ locale: 'en' }) });
+        const element = await CollectionsPage({ params: Promise.resolve({ locale: 'en-US' }) });
         const queries = dehydratedQueries(element);
 
         expect(queries).toHaveLength(1);
@@ -334,7 +334,7 @@ describe('[locale]/collections/page.tsx SSR prefetch', () => {
         mockAuthed();
         vi.spyOn(RecipeServiceClient.prototype, 'listCollections').mockRejectedValue(new Error('network down'));
 
-        const element = await CollectionsPage({ params: Promise.resolve({ locale: 'en' }) });
+        const element = await CollectionsPage({ params: Promise.resolve({ locale: 'en-US' }) });
 
         expect(dehydratedQueries(element)).toHaveLength(0);
     });
@@ -343,8 +343,8 @@ describe('[locale]/collections/page.tsx SSR prefetch', () => {
         mockSignedOut();
         const listSpy = vi.spyOn(RecipeServiceClient.prototype, 'listCollections');
 
-        await expect(CollectionsPage({ params: Promise.resolve({ locale: 'en' }) })).rejects.toThrow(
-            'NEXT_REDIRECT:/en-US/sign-in?redirect_url=%2Fen%2Fcollections',
+        await expect(CollectionsPage({ params: Promise.resolve({ locale: 'en-US' }) })).rejects.toThrow(
+            'NEXT_REDIRECT:/en-US/sign-in?redirect_url=%2Fen-US%2Fcollections',
         );
         expect(listSpy).not.toHaveBeenCalled();
     });

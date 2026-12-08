@@ -32,7 +32,7 @@ const { default: CookingPage } = await import('../[locale]/recipes/[id]/cook/pag
 const { CookingRoute } = await import('../[locale]/recipes/[id]/cook/CookingRoute');
 
 const RECIPE_ID = '0a6c2f4e-8b1d-4c3a-9e2f-1d2c3b4a5f60';
-const paramsFor = (id: string) => ({ params: Promise.resolve({ locale: 'en', id }) });
+const paramsFor = (id: string) => ({ params: Promise.resolve({ locale: 'en-US', id }) });
 
 function mockAuthed(): void {
     mockedAuth.mockResolvedValue({

@@ -51,7 +51,7 @@ const { useAuthMock, useUserProfileMock, replaceMock, pushMock } = vi.hoisted(()
 }));
 
 vi.mock('next/navigation', () => ({
-    useParams: () => ({ locale: 'en', id: 'rec_1' }),
+    useParams: () => ({ locale: 'en-US', id: 'rec_1' }),
     useRouter: () => ({ replace: replaceMock, push: pushMock }),
 }));
 vi.mock('@clerk/nextjs', () => ({ useAuth: useAuthMock }));

@@ -21,7 +21,7 @@ describe('safeReturnPath', () => {
         ['a fragment', '/en-US/recipes#top', '/en-US/recipes#top'],
         ['a query on the locale root', '/en-US?x=1', '/en-US?x=1'],
     ])('keeps %s', (_what, raw, expected) => {
-        expect(safeReturnPath(raw, 'en', '')).toBe(expected);
+        expect(safeReturnPath(raw, 'en-US', '')).toBe(expected);
     });
 
     it.each([
@@ -54,22 +54,22 @@ describe('safeReturnPath', () => {
         ['an embedded NUL', '/en-US/\u0000'],
         ['an upper-case locale', '/EN/collections'],
         ['the sign-in page itself', '/en-US/sign-in'],
-        ['the sign-in page with a query', '/en-US/sign-in?redirect_url=%2Fen'],
+        ['the sign-in page with a query', '/en-US/sign-in?redirect_url=%2Fen-US'],
         ['the sign-up page', '/en-US/sign-up'],
         ['an over-long value', `/en-US/${'a'.repeat(3000)}`],
     ])('refuses %s', (_what, raw) => {
-        expect(safeReturnPath(raw, 'en', '')).toBeUndefined();
+        expect(safeReturnPath(raw, 'en-US', '')).toBeUndefined();
     });
 
     describe('under a path-routed preview basePath', () => {
         it('strips the basePath, because forceRedirectUrl must stay bare (Next prepends it again)', () => {
-            expect(safeReturnPath('/pr-9/en-US/collections', 'en', '/pr-9')).toBe('/en-US/collections');
-            expect(safeReturnPath('/pr-9/en-US', 'en', '/pr-9')).toBe('/en-US');
-            expect(safeReturnPath('/pr-9/en-US/discover?q=a', 'en', '/pr-9')).toBe('/en-US/discover?q=a');
+            expect(safeReturnPath('/pr-9/en-US/collections', 'en-US', '/pr-9')).toBe('/en-US/collections');
+            expect(safeReturnPath('/pr-9/en-US', 'en-US', '/pr-9')).toBe('/en-US');
+            expect(safeReturnPath('/pr-9/en-US/discover?q=a', 'en-US', '/pr-9')).toBe('/en-US/discover?q=a');
         });
 
         it('still takes a bare path, which is what the server pages send', () => {
-            expect(safeReturnPath('/en-US/collections', 'en', '/pr-9')).toBe('/en-US/collections');
+            expect(safeReturnPath('/en-US/collections', 'en-US', '/pr-9')).toBe('/en-US/collections');
         });
 
         it.each([
@@ -81,12 +81,12 @@ describe('safeReturnPath', () => {
             ['a basePath, then another locale', '/pr-9/de/collections'],
             ['a basePath twice', '/pr-9/pr-9/en-US/collections'],
         ])('refuses %s', (_what, raw) => {
-            expect(safeReturnPath(raw, 'en', '/pr-9')).toBeUndefined();
+            expect(safeReturnPath(raw, 'en-US', '/pr-9')).toBeUndefined();
         });
     });
 
     it('does not honour a preview basePath where there is none (production)', () => {
-        expect(safeReturnPath('/pr-9/en-US/collections', 'en', '')).toBeUndefined();
+        expect(safeReturnPath('/pr-9/en-US/collections', 'en-US', '')).toBeUndefined();
     });
 
     it.each([
@@ -105,11 +105,13 @@ describe('safeReturnPath', () => {
 
 describe('signInPathFor', () => {
     it('sends the sign-in page the destination, percent-encoded as one value', () => {
-        expect(signInPathFor('en', '/en-US/collections', '')).toBe('/en-US/sign-in?redirect_url=%2Fen%2Fcollections');
+        expect(signInPathFor('en-US', '/en-US/collections', '')).toBe(
+            '/en-US/sign-in?redirect_url=%2Fen-US%2Fcollections',
+        );
     });
 
     it('encodes a query so its own & and = do not become parameters of the sign-in URL', () => {
-        const url = new URL(signInPathFor('en', '/en-US/discover?q=a&tag=b', ''), 'https://app.test');
+        const url = new URL(signInPathFor('en-US', '/en-US/discover?q=a&tag=b', ''), 'https://app.test');
 
         expect([...url.searchParams.keys()]).toEqual(['redirect_url']);
         expect(url.searchParams.get('redirect_url')).toBe('/en-US/discover?q=a&tag=b');
@@ -117,35 +119,37 @@ describe('signInPathFor', () => {
 
     it('sends a bare sign-in when the destination is not one it would honour', () => {
         for (const bad of ['//evil.com', 'https://evil.com', '/de/x', '/en-US/sign-in', '/en-US/../x', '']) {
-            expect(signInPathFor('en', bad, ''), bad).toBe('/en-US/sign-in');
+            expect(signInPathFor('en-US', bad, ''), bad).toBe('/en-US/sign-in');
         }
     });
 
     it('strips the basePath from a destination that carries it (the 401 handler sends window.location.pathname)', () => {
-        expect(signInPathFor('en', '/pr-9/en-US/collections', '/pr-9')).toBe(
-            '/en-US/sign-in?redirect_url=%2Fen%2Fcollections',
+        expect(signInPathFor('en-US', '/pr-9/en-US/collections', '/pr-9')).toBe(
+            '/en-US/sign-in?redirect_url=%2Fen-US%2Fcollections',
         );
     });
 
     it.each(['/en-US', '/en-US/collections', '/en-US/discover?q=a%20b&tag=c#top', '/en-US/recipes/new'])(
         'round-trips %s through the URL the sign-in page reads it from',
         (destination) => {
-            const url = new URL(signInPathFor('en', destination, ''), 'https://app.test');
+            const url = new URL(signInPathFor('en-US', destination, ''), 'https://app.test');
 
-            expect(safeReturnPath(url.searchParams.get('redirect_url') ?? undefined, 'en', '')).toBe(destination);
+            expect(safeReturnPath(url.searchParams.get('redirect_url') ?? undefined, 'en-US', '')).toBe(destination);
         },
     );
 });
 
 describe('signUpPathFor', () => {
     it('carries the destination to the sign-up page the same way', () => {
-        expect(signUpPathFor('en', '/en-US/collections', '')).toBe('/en-US/sign-up?redirect_url=%2Fen%2Fcollections');
-        expect(signUpPathFor('en', '/pr-9/en-US/collections', '/pr-9')).toBe(
-            '/en-US/sign-up?redirect_url=%2Fen%2Fcollections',
+        expect(signUpPathFor('en-US', '/en-US/collections', '')).toBe(
+            '/en-US/sign-up?redirect_url=%2Fen-US%2Fcollections',
+        );
+        expect(signUpPathFor('en-US', '/pr-9/en-US/collections', '/pr-9')).toBe(
+            '/en-US/sign-up?redirect_url=%2Fen-US%2Fcollections',
         );
     });
 
     it('sends a bare sign-up when the destination is not one it would honour', () => {
-        expect(signUpPathFor('en', '//evil.com', '')).toBe('/en-US/sign-up');
+        expect(signUpPathFor('en-US', '//evil.com', '')).toBe('/en-US/sign-up');
     });
 });

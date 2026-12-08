@@ -16,7 +16,7 @@
  * Both 401 handlers then navigated, unconditionally, to
  * `/sign-in?redirect_url=<current path>`. The visitor's Clerk session was VALID client-side, so
  * `<SignIn forceRedirectUrl={`/${locale}`}>` immediately sent them back — Home re-mounted, re-fetched,
- * 401'd, bounced. `/en-US` ⇄ `/en-US/sign-in?redirect_url=%2Fen`, forever, with no error ever surfaced.
+ * 401'd, bounced. `/en-US` ⇄ `/en-US/sign-in?redirect_url=%2Fen-US`, forever, with no error ever surfaced.
  *
  * ## The rule
  *

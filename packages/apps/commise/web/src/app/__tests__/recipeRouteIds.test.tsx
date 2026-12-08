@@ -46,7 +46,7 @@ describe.each(pages)('%s — the id boundary', (_route, Page) => {
             >);
             const detailSpy = vi.spyOn(RecipeServiceClient.prototype, 'getRecipeById');
 
-            await expect(Page({ params: Promise.resolve({ locale: 'en', id }) })).rejects.toThrow('NEXT_NOT_FOUND');
+            await expect(Page({ params: Promise.resolve({ locale: 'en-US', id }) })).rejects.toThrow('NEXT_NOT_FOUND');
             expect(mockedAuth).not.toHaveBeenCalled();
             expect(detailSpy).not.toHaveBeenCalled();
         },
@@ -62,8 +62,8 @@ describe.each(pages)('%s — the id boundary', (_route, Page) => {
 
         // Past the id boundary, a signed-out caller meets the existing auth gate, which sends them to sign-in and
         // carries the page they were on (W-01) — a path under this recipe's id.
-        await expect(Page({ params: Promise.resolve({ locale: 'en', id }) })).rejects.toThrow(
-            new RegExp(`^NEXT_REDIRECT:/en-US/sign-in\\?redirect_url=%2Fen%2Frecipes%2F${id}`),
+        await expect(Page({ params: Promise.resolve({ locale: 'en-US', id }) })).rejects.toThrow(
+            new RegExp(`^NEXT_REDIRECT:/en-US/sign-in\\?redirect_url=%2Fen-US%2Frecipes%2F${id}`),
         );
     });
 });

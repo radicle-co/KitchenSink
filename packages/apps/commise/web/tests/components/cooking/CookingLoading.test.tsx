@@ -14,7 +14,7 @@ import CookingLoading from '@/app/[locale]/recipes/[id]/cook/loading';
 const { replaceMock } = vi.hoisted(() => ({ replaceMock: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
-    useParams: () => ({ locale: 'en', id: 'rec_1' }),
+    useParams: () => ({ locale: 'en-US', id: 'rec_1' }),
     useRouter: () => ({ replace: replaceMock }),
 }));
 

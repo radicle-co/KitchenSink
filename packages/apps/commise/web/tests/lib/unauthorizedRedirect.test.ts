@@ -14,10 +14,10 @@
  *
  *     navigateTo(`${withBasePath('/sign-in')}?redirect_url=${encodeURIComponent(location.pathname)}`)
  *
- * which produced `/sign-in?redirect_url=%2Fen` → middleware locale-redirect → `/en-US/sign-in?redirect_url=%2Fen`.
+ * which produced `/sign-in?redirect_url=%2Fen-US` → middleware locale-redirect → `/en-US/sign-in?redirect_url=%2Fen-US`.
  * The visitor's Clerk session was perfectly VALID client-side, so `<SignIn forceRedirectUrl={`/${locale}`}>`
  * immediately sent them back to `/en-US`, which re-mounted Home, re-fetched the profile, got `401` again, and
- * bounced again. An infinite loop between `/en-US` and `/en-US/sign-in?redirect_url=%2Fen`.
+ * bounced again. An infinite loop between `/en-US` and `/en-US/sign-in?redirect_url=%2Fen-US`.
  *
  * ## The invariant
  *
@@ -60,12 +60,12 @@ vi.mock('@/lib/navigation', () => ({
 
 describe('buildSignInRedirectUrl (pure)', () => {
     it('locates the sign-in page and carries the originating path as redirect_url', () => {
-        expect(buildSignInRedirectUrl('/en-US')).toBe('/sign-in?redirect_url=%2Fen');
+        expect(buildSignInRedirectUrl('/en-US')).toBe('/sign-in?redirect_url=%2Fen-US');
     });
 
     it('percent-encodes the originating path so a nested path cannot inject query structure', () => {
         expect(buildSignInRedirectUrl('/en-US/recipes/abc?x=1&y=2')).toBe(
-            '/sign-in?redirect_url=%2Fen%2Frecipes%2Fabc%3Fx%3D1%26y%3D2',
+            '/sign-in?redirect_url=%2Fen-US%2Frecipes%2Fabc%3Fx%3D1%26y%3D2',
         );
     });
 });
@@ -85,7 +85,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
     it('bounces to sign-in on the FIRST 401 from a path', () => {
         expect(redirectToSignInOnce()).toBe(true);
 
-        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen');
+        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen-US');
     });
 
     it('does not bounce a second time for the same path — the loop breaker', () => {
@@ -103,7 +103,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
 
         // The browser really goes to sign-in; <SignIn> sees a valid client session and forces the visitor
         // back to Home. `sessionStorage` survives both full-document navigations — that is the point.
-        window.history.replaceState(null, '', '/en-US/sign-in?redirect_url=%2Fen');
+        window.history.replaceState(null, '', '/en-US/sign-in?redirect_url=%2Fen-US');
         window.history.replaceState(null, '', '/en-US');
         mockNavigateTo.mockClear();
 
@@ -120,7 +120,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         window.history.replaceState(null, '', '/en-US/profile');
 
         expect(redirectToSignInOnce()).toBe(true);
-        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen%2Fprofile');
+        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen-US%2Fprofile');
     });
 
     it('remembers EVERY path it has bounced from — recording a second path must not re-arm the first', () => {
@@ -144,7 +144,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
 
         expect(redirectToSignInOnce()).toBe(true);
         expect(redirectToSignInOnce()).toBe(false);
-        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen');
+        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen-US');
     });
 
     it('an unreadable marker degrades to one more bounce, then trips — never a loop', () => {
@@ -154,7 +154,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
 
         expect(redirectToSignInOnce()).toBe(true);
         expect(redirectToSignInOnce()).toBe(false);
-        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen');
+        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen-US');
     });
 
     it('bounces again once the recovery is reset (a genuine sign-in clears the breaker)', () => {
@@ -163,7 +163,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         mockNavigateTo.mockClear();
 
         expect(redirectToSignInOnce()).toBe(true);
-        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen');
+        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen-US');
     });
 
     it('degrades to a single bounce — never a loop — when sessionStorage is unavailable', () => {
@@ -185,7 +185,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
 
         expect(redirectToSignInOnce()).toBe(true);
         expect(redirectToSignInOnce()).toBe(false);
-        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen');
+        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen-US');
     });
 
     it('the in-document fallback ALSO remembers every path, not just the last one', () => {
@@ -230,7 +230,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         expect(redirectToSignInOnce()).toBe(true);
 
         expect(redirectToSignInOnce()).toBe(false);
-        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen');
+        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen-US');
     });
 
     it('clears the in-document fallback too when a failed write put the attempt there', () => {
@@ -252,7 +252,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         mockNavigateTo.mockClear();
 
         expect(redirectToSignInOnce()).toBe(true);
-        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen');
+        expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen-US');
     });
 
     it('bounds the stored list, retaining the paths most recently bounced from', () => {

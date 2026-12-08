@@ -101,7 +101,7 @@ vi.mock('@/hooks/useUserProfile', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    useParams: () => ({ locale: 'en', id: 'rec_1' }),
+    useParams: () => ({ locale: 'en-US', id: 'rec_1' }),
     useRouter: () => ({ push: pushMock }),
     useSearchParams: () => new URLSearchParams(searchState.value),
 }));

@@ -22,6 +22,7 @@ import { CookingFrame } from './CookingFrame.native.js';
 import { CookingNav } from './CookingNav.native.js';
 import { CookingNextPreview } from './CookingNextPreview.native.js';
 import { CookingStep } from './CookingStep.native.js';
+import { CookingTimerDock } from './CookingTimerDock.native.js';
 import { CookingTimerOffer } from './CookingTimerOffer.native.js';
 import { CookingTopBar } from './CookingTopBar.native.js';
 import { isTwoColumn } from './cookingLayout.js';
@@ -31,6 +32,7 @@ import { CookingIngredientsSheet } from './ingredients/CookingIngredientsSheet.j
 import { CookingScaleNote } from './ingredients/CookingScaleNote.native.js';
 import { panelForBand, useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
 import { cookingMessages } from './messages.js';
+import { timerDockRows } from './timer/timerDockRows.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import { stepSwipeResponderOf } from './stepSwipeResponder.native.js';
 import { useCookingFocusRecovery } from './useCookingFocusRecovery.native.js';
@@ -70,11 +72,13 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
         useCookingIngredientsPanel({ recipe, copy: useMessages(cookingMessages), locale: useLocale(), wide }),
         wide,
     );
-    const { focusStore, timerDock, dock } = useCookingSessionDock({
+    const { focusStore, timerDock } = useCookingSessionDock({
         recipe,
         position: model.session.place.position,
         finished: model.done !== null,
     });
+    const dock =
+        timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
     const focus = useCookingFocusRecovery({
         moves: model.moves,

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
+import { timerDockRows } from '../../src/timer/timerDockRows.js';
 import { useCookingSessionDock } from '../../src/useCookingSessionDock.js';
 
 afterEach(() => {
@@ -17,7 +18,7 @@ afterEach(() => {
 /**
  * The session dock both session screens share, over the real timer provider, the real focus-request store and the
  * real dock hook and rows: the offer the step's text makes, the row a started timer draws, and where the place and
- * Done move the offer. Mutation lens: a step index off by one offers the wrong step's length; a dock that drops its rows on
+ * Done move the offer. Mutation lens: a step index off by one offers the wrong step's length; a hook that drops its rows on
  * Done loses a ringing timer.
  */
 const RECIPE = makeCookingRecipe({
@@ -55,7 +56,7 @@ describe('useCookingSessionDock over the real timer store and focus store', () =
         rerender({ position: 2, finished: false });
 
         expect(result.current.timerDock.offer?.label).toBe('Time 20 min');
-        expect(result.current.dock).toBeNull();
+        expect(result.current.timerDock.rows).toEqual([]);
     });
 
     it('draws a running row when the offer is pressed, and hides the offer', () => {
@@ -66,14 +67,14 @@ describe('useCookingSessionDock over the real timer store and focus store', () =
         expect(result.current.timerDock.offer).toBeUndefined();
         expect(result.current.timerDock.rows).toHaveLength(1);
         expect(result.current.timerDock.rows[0]?.kind).toBe('running');
-        expect(result.current.dock).not.toBeNull();
+        expect(result.current.timerDock.rows).toHaveLength(1);
     });
 
     it('renders the dock as the controls of the live row', () => {
         const { result } = mount(2);
 
         act(() => result.current.timerDock.offer?.onPress());
-        render(<>{result.current.dock}</>, { wrapper });
+        render(<>{timerDockRows(result.current.timerDock.rows)}</>, { wrapper });
 
         expect(screen.getByRole('button', { name: /^Pause/u })).toBeTruthy();
         expect(screen.getByRole('button', { name: /^Cancel/u })).toBeTruthy();
@@ -85,6 +86,6 @@ describe('useCookingSessionDock over the real timer store and focus store', () =
         act(() => result.current.timerDock.offer?.onPress());
         rerender({ position: 2, finished: true });
 
-        expect(result.current.dock).not.toBeNull();
+        expect(result.current.timerDock.rows).toHaveLength(1);
     });
 });

@@ -25,12 +25,14 @@ import { CookingNav } from './CookingNav.js';
 import { CookingNextPreview } from './CookingNextPreview.js';
 import { CookingStep } from './CookingStep.js';
 import { CookingTimerOffer } from './CookingTimerOffer.js';
+import { CookingTimerDock } from './CookingTimerDock.js';
 import { CookingTopBar } from './CookingTopBar.js';
 import { CookingIngredientsColumn } from './ingredients/CookingIngredientsColumn.js';
 import { CookingIngredientsSheet } from './ingredients/CookingIngredientsSheet.js';
 import { CookingScaleNote } from './ingredients/CookingScaleNote.js';
 import { useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
 import { cookingMessages } from './messages.js';
+import { timerDockRows } from './timer/timerDockRows.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import type { CookingRecipe } from './cookingViewProps.js';
 import { useArrowKeys } from './useArrowKeys.js';
@@ -57,11 +59,13 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         locale: useLocale(),
         wide: useIsTwoColumn(),
     });
-    const { focusStore, timerDock, dock } = useCookingSessionDock({
+    const { focusStore, timerDock } = useCookingSessionDock({
         recipe,
         position: model.session.place.position,
         finished: model.done !== null,
     });
+    const dock =
+        timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
     const finished = done !== null;
 

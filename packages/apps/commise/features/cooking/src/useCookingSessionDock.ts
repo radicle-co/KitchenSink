@@ -2,7 +2,8 @@
 
 /**
  * @module useCookingSessionDock — the timer dock both session screens wire the same way: the focus-request store the
- * screen owns, the dock hook fed with the step the cook is on, and the dock drawn from its rows.
+ * screen owns and the dock hook fed with the step the cook is on. Each screen draws the rows with its own platform's
+ * dock, so no platform file is imported here.
  *
  * @pattern Headless hook — the dock wiring of the two session screens, written once
  * @pattern Inversion of Control — it creates the focus-request store and returns it, so the screen provides it to the
@@ -10,12 +11,10 @@
  */
 import { useLocale } from '@commise/i18n/react';
 import { createFocusRequestStore, type FocusRequestStore } from '@commise/ui/focus-request';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
-import { CookingTimerDock } from './CookingTimerDock.js';
 import type { CookingRecipe } from './cookingViewProps.js';
 import { stepOfferMs } from './timer/stepOfferMs.js';
-import { timerDockRows } from './timer/timerDockRows.js';
 import { useCookingTimerDock, type TimerDock } from './timer/useCookingTimerDock.js';
 
 /** What the session dock needs. */
@@ -31,17 +30,15 @@ export interface CookingSessionDockInput {
 export interface CookingSessionDock {
     /** The store the screen provides to the controls. */
     readonly focusStore: FocusRequestStore;
-    /** The dock's offer and its Done-title signal. */
+    /** The dock's rows, offer and Done-title signal. */
     readonly timerDock: TimerDock;
-    /** The dock drawn from its rows, or `null` when no timer is live. */
-    readonly dock: ReactNode;
 }
 
 /**
  * Wire the timer dock for the step the cook is on.
  *
  * @param input - The recipe, the place and whether the session is on Done.
- * @returns The focus store, the dock model and the drawn dock.
+ * @returns The focus store and the dock model.
  * @sideEffect Creates the focus-request store once, and runs the dock hook's timers and snackbars.
  */
 export function useCookingSessionDock({ recipe, position, finished }: CookingSessionDockInput): CookingSessionDock {
@@ -55,8 +52,6 @@ export function useCookingSessionDock({ recipe, position, finished }: CookingSes
         finished,
         focus: focusStore,
     });
-    const dock =
-        timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
 
-    return { focusStore, timerDock, dock };
+    return { focusStore, timerDock };
 }

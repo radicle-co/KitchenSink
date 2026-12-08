@@ -113,6 +113,7 @@ import {
     stampIsChecked,
     type RegisteredComponent,
 } from './patternRegister.js';
+import { renderExportsNestingElements } from './nestedElementChildren.js';
 import { repoRoot } from './serviceSources.js';
 
 /**
@@ -349,6 +350,81 @@ const LAYER_UNSTATED_CENSUS = 177;
 // TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
 // children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.
+/**
+ * Trigger 4 of the kinds rule: render-tagged components that put element children inside one of our own components.
+ * Under §11.1 each is orchestration, and none is retagged yet.
+ *
+ * ⛔ SHRINK-ONLY DEBT. The test below computes the set from source and holds it equal to this list, so a new component
+ * that does this fails, and a fixed one must leave the list. Each is fixed in the NOPROPS rework (#623), one area per
+ * PR. Never add an id to make a red test green: retag the component or fix it.
+ */
+const TRIGGER4_PENDING: readonly string[] = [
+    'designSystem/button/Button',
+    'designSystem/chip/ChipRow',
+    'designSystem/dialogFrame/DialogFrame',
+    'designSystem/iconButton/IconButton',
+    'designSystem/largeTitleHeader/CondensedTitleBar',
+    'designSystem/largeTitleHeader/HeaderEyebrowBack',
+    'designSystem/loadingNotice/LoadingNotice',
+    'designSystem/radioList/RadioList',
+    'designSystem/refreshNotice/RefreshNotice',
+    'designSystem/sectionSwitch/SectionSwitch',
+    'designSystem/surfaceTone/Surface',
+    'designSystem/syncNotice/SyncNotice',
+    'featuresAccount/danger/AccountEraseDialog',
+    'featuresAccount/profile/ProfileAccountGroup',
+    'featuresCooking/CookingLineRow',
+    'featuresCooking/ingredients/CookingIngredientsSheet',
+    'featuresRecipes/actions/RecipeUpsellSheet',
+    'featuresRecipes/actions/SourceStatementSheet',
+    'featuresRecipes/collections/CollectionRecipePicker',
+    'featuresRecipes/collections/CollectionUpsellSheet',
+    'featuresRecipes/collections/PullUpdatesDialog',
+    'featuresRecipes/dataSources/DataSourceCard',
+    'featuresRecipes/dataSources/DataSourcesPage',
+    'featuresRecipes/dataSources/DataSourcesPushedPage',
+    'featuresRecipes/detail/DetailIngredientsSection',
+    'featuresRecipes/detail/DetailInstructionsSection',
+    'featuresRecipes/detail/DetailNutritionSection',
+    'featuresRecipes/detail/IngredientCheckRow',
+    'featuresRecipes/detail/ReviewLineButton',
+    'featuresRecipes/details/VariantDetailsDialog',
+    'featuresRecipes/discovery/DiscoveryRecentSearches',
+    'featuresRecipes/discovery/DiscoverySortMenu',
+    'featuresRecipes/discovery/RailTrack',
+    'featuresRecipes/discovery/RecipeBrowseRailLoading',
+    'featuresRecipes/discovery/RecipeBrowseRailResults',
+    'featuresRecipes/discovery/RecipeBrowseRails',
+    'featuresRecipes/editor/EditorHeader',
+    'featuresRecipes/editor/FailureAlert',
+    'featuresRecipes/editor/PrivateFoodsRefusalSheet',
+    'featuresRecipes/editor/PublishBlockedSheet',
+    'featuresRecipes/editor/RecipePreviewSheet',
+    'featuresRecipes/editor/ResumeNotice',
+    'featuresRecipes/filters/AppliedFilters',
+    'featuresRecipes/filters/FilterPanel',
+    'featuresRecipes/filters/FilterSheet',
+    'featuresRecipes/foodPage/FoodEditSheet',
+    'featuresRecipes/foodPage/YourFoodsList',
+    'featuresRecipes/foodPage/YourFoodsRow',
+    'featuresRecipes/form/AmountRun',
+    'featuresRecipes/form/AuthoredFoodSheet',
+    'featuresRecipes/form/FoodDetailsSheet',
+    'featuresRecipes/form/IngredientLineEditor',
+    'featuresRecipes/form/IngredientLineEditorSheet',
+    'featuresRecipes/form/MoveToGroupSheet',
+    'featuresRecipes/form/PasteListSheet',
+    'featuresRecipes/form/RecipeBasicsFields',
+    'featuresRecipes/import/ImportLineOptionsSheet',
+    'featuresRecipes/import/ImportWizardLeave',
+    'featuresRecipes/ingredientMatching/FoodChoiceList',
+    'featuresRecipes/rating/RecipeRatingInput',
+    'featuresRecipes/versions/VersionCompareView',
+    'mobile/components/auth/AuthScreenFrame',
+    'mobile/components/auth/AuthSwitchLink',
+    'web/components/home/chrome/HomeSidebar',
+];
+
 /**
  * Components whose declared leaves mix the two kinds, so they cannot be pinned: the pin checks every declared leaf
  * of an id. The test below holds this list equal to the set computed from the catalogue.
@@ -864,6 +940,27 @@ describe('CLAUDE.md rule 2, as amended — every in-scope component names the pa
 
         expect(mixed, 'Update MIXED_KIND_IDS to match the catalogue.').toEqual([...MIXED_KIND_IDS].sort(byText));
         expect(MIXED_KIND_IDS.filter((id) => DECLARED_ORCHESTRATION.includes(id))).toEqual([]);
+    });
+
+    it('holds the render components that nest element children in our components to the shrink-only debt list', () => {
+        const nesting = components
+            .filter((component) =>
+                component.sourcePaths.some(
+                    (sourcePath, index) =>
+                        component.leafKinds[index] === 'render' &&
+                        renderExportsNestingElements(readFileSync(join(repoRoot, sourcePath), 'utf8')).includes(
+                            component.name,
+                        ),
+                ),
+            )
+            .map((component) => component.id)
+            .sort(byText);
+
+        expect(
+            nesting,
+            'A render-tagged export nests element children in one of our components: that is orchestration. Retag it, ' +
+                'or fix it. If it no longer does, delete its id from TRIGGER4_PENDING. The list only shrinks.',
+        ).toEqual([...TRIGGER4_PENDING].sort(byText));
     });
 
     // The key is the full catalogue id, PATH-BEARING, and this tree is why: component NAMES repeat. A name-only key

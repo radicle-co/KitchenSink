@@ -88,6 +88,9 @@ Each is argued in [research.md](research.md), with the rejected alternatives and
 
 **Where the plan departs from the spec or from 021**, each recorded in the spec too:
 
+- **One canonical address per format tag** (`021-FR-010`, ADR-0107 decision 5). 021 named one canonical address per
+  recipe in each shipped locale. Every `en-<region>` address stays valid and names its format tag's address. Applied
+  2026-12-08 in `021-FR-010`.
 - **SQL form deferred** (spec FR-001). 003A reads one id. The first set reader adds the SQL form with an equality test.
 - **A failed read renders, it never throws** (spec FR-008). This is stricter than `021-FR-065`, which allows a stale
   copy for up to an hour.

@@ -173,8 +173,8 @@
         "RecipeVisibilityFailedIphone390": "captioned header specimens of a failed visibility change; each card shows the refusal line, not the page (RD9b, designer departure)"
     },
     "noDeviceFrame": {
-        "RecipeDetailExitSnackbarS3bMobile": "a figure sheet: each figure draws its own screen",
-        "RecipeDetailDockS4bMobile": "a figure sheet: each figure draws its own screen"
+        "RecipeDetailExitSnackbarMobile": "a figure sheet: each figure draws its own screen",
+        "RecipeDetailTimerDockMobile": "a figure sheet: each figure draws its own screen"
     },
     "topBar": [
         "RecipeDetailScrolledIphone390",

@@ -3,14 +3,12 @@
  *
  * @pattern Visitor — an exhaustive switch over the row's discriminated union
  */
-import type { CookingTimerRowState } from '@commise/ui/cooking-timer-row';
-
-type RowAction = Extract<CookingTimerRowState, { readonly kind: 'done' }>['stop'];
+import type { CookingTimerRowState, TimerRowAction } from '@commise/ui/cooking-timer-row';
 
 /** A dock row with its controls, as far as the frame's state needs them. */
 export type RowWithControls =
-    | { readonly kind: 'running' | 'paused'; readonly primary: RowAction; readonly secondary: RowAction }
-    | { readonly kind: 'done'; readonly primary: RowAction };
+    | { readonly kind: 'running' | 'paused'; readonly primary: TimerRowAction; readonly secondary: TimerRowAction }
+    | { readonly kind: 'done'; readonly primary: TimerRowAction };
 
 /**
  * The row frame's state for a dock row.

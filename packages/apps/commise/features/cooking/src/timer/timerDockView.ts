@@ -6,6 +6,7 @@
  * @pattern Presentation Model — the dock's leaves are props to JSX; every decision about what they say is made here.
  */
 import { fillTemplate } from '@commise/i18n';
+import type { CookingTimerSummaryProps } from '@commise/ui/cooking-timer-row';
 import { timeLeftMs } from '@kitchensink/cooking-core';
 import type { ActiveTimer, TimerOrderEntry } from '@kitchensink/cooking-core';
 
@@ -21,13 +22,7 @@ interface DockRowBase {
     /** The run the row was drawn for, so a press on a stale row is harmless. */
     readonly run: number;
     /** What the row's summary draws: the time, the word for a state that is not running, the place, the spoken name. */
-    readonly summary: {
-        readonly figure: string;
-        /** Absent while the timer runs. */
-        readonly status?: string;
-        readonly meta: string;
-        readonly accessibilityLabel: string;
-    };
+    readonly summary: CookingTimerSummaryProps;
 }
 
 /** One row of the dock, by the state its timer is in. */

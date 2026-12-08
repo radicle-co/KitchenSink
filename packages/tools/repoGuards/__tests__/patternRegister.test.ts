@@ -437,6 +437,8 @@ const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/ui/src/largeTitleHeader/HeaderEyebrowBack.tsx#HeaderEyebrowBack',
     'packages/apps/commise/ui/src/loadingNotice/LoadingNotice.native.tsx#LoadingNotice',
     'packages/apps/commise/ui/src/loadingNotice/LoadingNotice.tsx#LoadingNotice',
+    // A detector false positive, not product debt: its styled base is declared in another module. It leaves the list
+    // when NOPROPS PR 4 moves the check into the generator.
     'packages/apps/commise/ui/src/radioList/RadioList.native.tsx#RadioList',
     'packages/apps/commise/ui/src/refreshNotice/RefreshNotice.native.tsx#RefreshNotice',
     'packages/apps/commise/ui/src/refreshNotice/RefreshNotice.tsx#RefreshNotice',

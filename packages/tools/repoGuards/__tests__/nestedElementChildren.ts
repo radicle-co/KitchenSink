@@ -27,7 +27,7 @@ const isComponentName = (name: string): boolean => /^[A-Z]/u.test(name);
 const isElement = (node: ts.Node): boolean =>
     ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node) || ts.isJsxFragment(node);
 
-/** The first argument of a `styled(Base, …)` call as a name, or `undefined` when the initializer is not one. */
+/** The first argument of a `styled(Base, …)` call as text, or `undefined` when the initializer is not one. */
 function styledBaseOf(initializer: ts.Expression | undefined, sourceFile: ts.SourceFile): string | undefined {
     if (
         initializer === undefined ||
@@ -37,7 +37,7 @@ function styledBaseOf(initializer: ts.Expression | undefined, sourceFile: ts.Sou
         return undefined;
     }
 
-    return initializer.arguments[0]?.getText(sourceFile) ?? '';
+    return initializer.arguments.length === 0 ? '' : initializer.arguments[0].getText(sourceFile);
 }
 
 /** What the module declares at top level: the names imported from the repo, and each local name's styled base. */
@@ -51,6 +51,76 @@ interface ModuleNames {
 }
 
 /**
+ * The value names one import brings in from a repo module: none for a type-only clause or a name, and none for a module
+ * outside the repo.
+ *
+ * Pure.
+ *
+ * @param statement - An import declaration.
+ * @returns The imported names.
+ */
+function repoImportNamesOf(statement: ts.ImportDeclaration): readonly string[] {
+    const clause = statement.importClause;
+
+    if (
+        clause === undefined ||
+        clause.phaseModifier === ts.SyntaxKind.TypeKeyword ||
+        !ts.isStringLiteral(statement.moduleSpecifier) ||
+        !isRepoModule(statement.moduleSpecifier.text)
+    ) {
+        return [];
+    }
+
+    const bindings = clause.namedBindings;
+    const defaultName = clause.name === undefined ? [] : [clause.name.text];
+
+    if (bindings === undefined) {
+        return defaultName;
+    }
+
+    if (ts.isNamespaceImport(bindings)) {
+        return [...defaultName, bindings.name.text];
+    }
+
+    return [...defaultName, ...bindings.elements.filter((element) => !element.isTypeOnly).map((el) => el.name.text)];
+}
+
+/**
+ * The names a top-level statement declares: each as a local component, or as a `styled()` binding with its base.
+ *
+ * Pure.
+ *
+ * @param statement - A top-level statement.
+ * @param sourceFile - The parsed module.
+ * @returns The local names, and the styled names with their base text.
+ */
+function localBindingsOf(
+    statement: ts.Statement,
+    sourceFile: ts.SourceFile,
+): { readonly local: readonly string[]; readonly styled: readonly (readonly [string, string])[] } {
+    if (ts.isFunctionDeclaration(statement)) {
+        return { local: statement.name === undefined ? [] : [statement.name.text], styled: [] };
+    }
+
+    if (!ts.isVariableStatement(statement)) {
+        return { local: [], styled: [] };
+    }
+
+    const named = statement.declarationList.declarations.filter(
+        (declaration): declaration is ts.VariableDeclaration & { readonly name: ts.Identifier } =>
+            ts.isIdentifier(declaration.name),
+    );
+    const bases = named.map((declaration) => [declaration, styledBaseOf(declaration.initializer, sourceFile)] as const);
+
+    return {
+        local: bases.filter(([, base]) => base === undefined).map(([declaration]) => declaration.name.text),
+        styled: bases.flatMap(([declaration, base]) =>
+            base === undefined ? [] : [[declaration.name.text, base] as const],
+        ),
+    };
+}
+
+/**
  * Reads a module's top-level names.
  *
  * Pure.
@@ -59,51 +129,14 @@ interface ModuleNames {
  * @returns The names the nesting test needs.
  */
 function moduleNamesOf(sourceFile: ts.SourceFile): ModuleNames {
-    const imported = new Set<string>();
-    const local = new Set<string>();
-    const styled = new Map<string, string>();
+    const imported = sourceFile.statements.filter(ts.isImportDeclaration).flatMap(repoImportNamesOf);
+    const bindings = sourceFile.statements.map((statement) => localBindingsOf(statement, sourceFile));
 
-    for (const statement of sourceFile.statements) {
-        if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
-            const clause = statement.importClause;
-
-            if (clause === undefined || clause.isTypeOnly || !isRepoModule(statement.moduleSpecifier.text)) {
-                continue;
-            }
-
-            if (clause.name !== undefined) {
-                imported.add(clause.name.text);
-            }
-
-            const bindings = clause.namedBindings;
-
-            if (bindings !== undefined && ts.isNamespaceImport(bindings)) {
-                imported.add(bindings.name.text);
-            } else if (bindings !== undefined) {
-                bindings.elements
-                    .filter((element) => !element.isTypeOnly)
-                    .forEach((element) => imported.add(element.name.text));
-            }
-        } else if (ts.isFunctionDeclaration(statement) && statement.name !== undefined) {
-            local.add(statement.name.text);
-        } else if (ts.isVariableStatement(statement)) {
-            for (const declaration of statement.declarationList.declarations) {
-                if (!ts.isIdentifier(declaration.name)) {
-                    continue;
-                }
-
-                const base = styledBaseOf(declaration.initializer, sourceFile);
-
-                if (base === undefined) {
-                    local.add(declaration.name.text);
-                } else {
-                    styled.set(declaration.name.text, base);
-                }
-            }
-        }
-    }
-
-    return { imported, local, styled };
+    return {
+        imported: new Set(imported),
+        local: new Set(bindings.flatMap((binding) => binding.local)),
+        styled: new Map(bindings.flatMap((binding) => binding.styled)),
+    };
 }
 
 /**

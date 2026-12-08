@@ -87,6 +87,14 @@ describe('planKindDeclarations', () => {
 });
 
 describe('declareKindsIn', () => {
+    it('keeps the blank line between two paragraphs of an existing docblock', () => {
+        const before = '/**\n * First paragraph.\n *\n * Second paragraph.\n */\nexport const Row = () => <a />;\n';
+
+        expect(declareKindsIn(before, [{ name: 'Row', kind: 'render' }])).toBe(
+            '/**\n * First paragraph.\n *\n * Second paragraph.\n *\n * @componentKind render\n */\nexport const Row = () => <a />;\n',
+        );
+    });
+
     it('adds the tag as the last tag of an existing block, after the @pattern tag', () => {
         const before = `/**\n * @module m — x.\n */\nimport a from 'a';\n\n/**\n * Draws the row.\n *\n * @pattern Adapter\n */\nexport const Row = () => <a />;\n`;
         const after = declareKindsIn(before, [{ name: 'Row', kind: 'render' }]);

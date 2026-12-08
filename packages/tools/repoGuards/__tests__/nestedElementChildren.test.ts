@@ -147,6 +147,30 @@ describe('componentsNestingElements', () => {
 
         expect(componentsNestingElements(source)).toEqual(['One', 'Two']);
     });
+
+    it('flags a component wrapped in a call that is not styled(), such as memo()', () => {
+        const source = `${SHEET}export const Row = memo(() => <Sheet><b /></Sheet>);\n`;
+
+        expect(componentsNestingElements(source)).toEqual(['Row']);
+    });
+
+    it('counts a fragment as an element child', () => {
+        const source = `${SHEET}export const Row = () => <Sheet><><b /></></Sheet>;\n`;
+
+        expect(componentsNestingElements(source)).toEqual(['Row']);
+    });
+
+    it('does not report a lowercase function that nests, and leaves its neighbour alone', () => {
+        const source = `${SHEET}function renderBody() { return <Sheet><b /></Sheet>; }\nexport const Row = () => <b />;\n`;
+
+        expect(componentsNestingElements(source)).toEqual([]);
+    });
+
+    it('decides per declaration when two components share one statement', () => {
+        const source = `${SHEET}const A = () => <Sheet><b /></Sheet>, B = () => <i />;\n`;
+
+        expect(componentsNestingElements(source)).toEqual(['A']);
+    });
 });
 
 describe('leafNests', () => {

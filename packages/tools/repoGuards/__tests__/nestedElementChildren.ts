@@ -217,10 +217,14 @@ function nestsElements(root: ts.Node, names: ModuleNames): boolean {
     return found;
 }
 
-/** The capitalised names a top-level statement declares as components, never a `styled()` binding. */
-function declaredComponentNames(statement: ts.Statement, sourceFile: ts.SourceFile): readonly string[] {
+/** The capitalised components a top-level statement declares whose own body nests, never a `styled()` binding. */
+function nestingComponentNames(
+    statement: ts.Statement,
+    sourceFile: ts.SourceFile,
+    names: ModuleNames,
+): readonly string[] {
     if (ts.isFunctionDeclaration(statement) && statement.name !== undefined) {
-        return isComponentName(statement.name.text) ? [statement.name.text] : [];
+        return isComponentName(statement.name.text) && nestsElements(statement, names) ? [statement.name.text] : [];
     }
 
     if (!ts.isVariableStatement(statement)) {
@@ -230,7 +234,8 @@ function declaredComponentNames(statement: ts.Statement, sourceFile: ts.SourceFi
     return statement.declarationList.declarations.flatMap((declaration) =>
         ts.isIdentifier(declaration.name) &&
         isComponentName(declaration.name.text) &&
-        styledBaseOf(declaration.initializer, sourceFile) === undefined
+        styledBaseOf(declaration.initializer, sourceFile) === undefined &&
+        nestsElements(declaration, names)
             ? [declaration.name.text]
             : [],
     );
@@ -239,8 +244,7 @@ function declaredComponentNames(statement: ts.Statement, sourceFile: ts.SourceFi
 /**
  * The components of one module whose own body places an element child inside one of our components, whatever their
  * export form and whatever kind they declare. A parent counts when it is imported from the repo or declared in the
- * file;
- * a Tamagui, React Native or DOM parent does not, nor does a string child or a bare `{children}`.
+ * file; a Tamagui, React Native or DOM parent does not, nor does a string child or a bare `{children}`.
  *
  * Pure.
  *
@@ -251,9 +255,7 @@ export function componentsNestingElements(source: string): readonly string[] {
     const sourceFile = ts.createSourceFile('module.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     const names = moduleNamesOf(sourceFile);
 
-    return sourceFile.statements
-        .filter((statement) => nestsElements(statement, names))
-        .flatMap((statement) => declaredComponentNames(statement, sourceFile));
+    return sourceFile.statements.flatMap((statement) => nestingComponentNames(statement, sourceFile, names));
 }
 
 /**

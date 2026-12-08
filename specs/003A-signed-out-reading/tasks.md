@@ -86,7 +86,16 @@ and needs every other unit.
     - `en-XA` routes only in a pseudo build.
     - Signed out, `/en/recipes` answers one `307` to `/en-US/recipes`, which then sends the visitor to sign-in.
     - After that sign-in redirect, the sign-in return address is `/en-US/collections/abc` for a visit to `/en/collections/abc`. It is not an `/en/` address and not Home.
-- [ ] T007 {U12} [P] Unit test: `resolveLocale` returns `en-US` for every device list, in `MOB/tests/i18n/resolveLocale.test.ts`.
+    - Amended 2026-12-08 (ADR-0107). Each row asserts the exact `Location` value.
+    - `/en/recipes` with `Accept-Language: en-GB` answers `307` to `/en-GB/recipes`, and with `fr-FR` to `/en-FR/recipes`.
+    - With no readable region (`en`, an empty header, a malformed header), the target is `/en-US/...`.
+    - `/en-GB/recipes` and `/en-BR/recipes` pass with no redirect. `/en-gb/recipes` answers `307` to `/en-GB/recipes`.
+    - Not an assigned region, so not a locale, and redirected: `/en-AA/`, `/en-XX/`, `/en-ZZ/`, `/en-EU/`, `/en-SU/`. The assigned-region list comes from library data, never `Intl.DisplayNames`, and a row pins its count.
+    - Every locale `307` carries `Cache-Control: private, no-store`, proven against the real `next/server` (KTD3).
+- [ ] T006a {U12} [P] Unit tests for the format tag, in `packages/apps/commise/i18n/src/__tests__/`. For one fixed instant, `en-GB` prints its own form ("8 Dec 2026, 15:04"), `en-BR` prints exactly the `en-001` output ("8 Dec 2026, 3:04 pm"), `en-FR` prints "1 234,5", and `en-US` prints "Dec 8, 2026, 3:04 PM". The region-to-format map is derived from `cldr-core`, and a row proves every mapped region formats as itself in Node. `resolveMessages` serves the `en` set for every one of them.
+- [ ] T006b {U12} [P] Unit test with the `@formatjs` polyfills forced and only the app's loaded data, in `MOB/tests/intlPolyfills.test.ts`: under `en-GB`, a list prints "a, b and c" and a narrow relative time prints "3 wk ago". It fails while only `en` data loads. The loaded data list is derived from the same map as T006a.
+- [ ] T006c {U12} [P] Component tests: the web page sends `<html lang>` with the address's locale and a `rel=canonical` to the format locale's address (`/en-BR/...` points to `/en-001/...`). Version history under a mocked English (UK) phone shows the UK date form.
+- [ ] T007 {U12} [P] Unit test, amended 2026-12-08 (ADR-0107): `resolveDeviceLocale` returns `en` plus the device's region (`en-GB` to `en-GB`, `fr-FR` to `en-FR`), and `en-US` for a list with no region, a null `regionCode` or an empty list, in `MOB/tests/i18n/resolveLocale.test.ts`.
 - [ ] T008 {U12} Implement `RC/src/locales/shippedLocales.ts` and its subpath export in `RC/package.json`. Declare recipe-core in `packages/apps/commise/i18n/package.json`. Re-export from `packages/apps/commise/i18n/src/locales.ts`. Change `matcher.ts`.
 - [ ] T009 {U12} Change `WEB/src/lib/i18n.ts` and `WEB/src/middleware.ts` for T006.
 - [ ] T010a {U12} [P] New guard first, in `RG/noBareEnLocalePath.test.ts`: no non-test source file under `WEB/` (and `packages/tools/designArtifact/src/shims/`) holds a `/en/` path literal. Test files are out of scope, because T006, T049 and T072 use `/en/` as the unshipped-locale input. One fixture with `/en/recipes` must be flagged, and the test asserts the scanned file count is not zero. It covers the files below that have no test of their own.
@@ -101,7 +110,7 @@ and needs every other unit.
     - the `/en/` examples in comments in `WEB/src/lib/requireSignedIn.ts`, `signInReturn.ts`, `staticAssetPath.ts` and `unauthorizedRedirect.ts`
     - the comment in `WEB/scripts/cutoverSmoke.ts`
 - [ ] T011 {U12} Change `MOB/src/i18n/resolveLocale.ts` for T007.
-- [ ] T012 {U12} Device run: the script-selected impacted Maestro flows, once, at the final head of the PR, with the device set to English (UK). Check one dated screen, for example a collection header. T007 covers US and French without a device. On the device, also check one date, one decimal number, one plural and one relative time, because Hermes has its own `Intl` data.
+- [ ] T012 {U12} Device run: the script-selected impacted Maestro flows, once, at the final head of the PR. Amended 2026-12-08: the English (UK) run goes through the Maestro door's locale option (LOCALEDOOR) and never a hand-set device. versions.yaml under `--locale en-GB` on iOS and Android shows the UK date form, because only a device proves Hermes' native date and number output. T006a and T006b prove the rest without a device.
 
 ### U0: Reading types, `pendingReadings`, `openToWeb`, and the `Viewer` union
 

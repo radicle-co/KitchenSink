@@ -5,19 +5,20 @@
  *
  * @pattern Facade over the page's window globals
  */
+import { DEFAULT_ROUTE_LOCALE } from '@commise/i18n';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
 declare global {
     interface Window {
         /** Safe-area insets the page wants every native screen to see instead of the iPhone default. */
         __commiseInsets?: EdgeInsets;
-        /** The path `usePathname` answers, e.g. `/en/recipes`. */
+        /** The path `usePathname` answers, e.g. `/en-US/recipes`. */
         __commisePath?: string;
     }
 }
 
 /** What `usePathname` answers when the page sets nothing. */
-export const DEFAULT_PATH = '/en';
+export const DEFAULT_PATH = `/${DEFAULT_ROUTE_LOCALE}`;
 
 /**
  * The insets override the page set, if any.

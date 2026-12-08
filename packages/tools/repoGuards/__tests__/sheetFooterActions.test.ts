@@ -266,6 +266,10 @@ describe('sheetFooterActions: shapes that are a hand-built button row', () => {
             ),
         ],
         [
+            'a Button in a ternary whose other branch is false, beside a Button in a div',
+            wrap(`<div>{c ? <Button>a</Button> : false}<Button>b</Button></div>`),
+        ],
+        [
             'a React.Fragment row from a default import, handed to the footer prop',
             wrap(
                 `<Sheet footer={<React.Fragment><Button>a</Button><Button>b</Button></React.Fragment>} />`,

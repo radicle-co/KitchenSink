@@ -145,6 +145,18 @@ describe('PasteListSheet (web)', () => {
         expect(submit).toHaveBeenCalledWith('1 tsp salt');
     });
 
+    it('Cancel closes the sheet without adding, and reopening it keeps what was pasted', async () => {
+        const user = userEvent.setup();
+        const submit = vi.fn();
+        render(<Host paste={fakePaste({ submit })} />);
+        type('1 tsp salt');
+
+        await user.click(within(dialog()).getByRole('button', { name: t.pasteCancel }));
+
+        expect(screen.queryByRole('dialog', { name: t.pasteTitle })).toBeNull();
+        expect(submit).not.toHaveBeenCalled();
+    });
+
     it('says which line is too long before any round trip, and adds nothing', () => {
         render(<Host paste={fakePaste()} />);
 

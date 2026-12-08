@@ -1,6 +1,6 @@
 {
     "$schema": "../../../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-    "_comment": "Mutation testing (Stryker) of the native unit lane (react-native-web under jsdom, vitest.native.config.ts). Run it on line ranges with `stryker run <config> --mutate <file>:<from>-<to>`; the default `mutate` list (every src file: the app has no .native files, its screens are tested here) is the whole lane. A surviving mutant is a bug the tests cannot see.",
+    "_comment": "Mutation testing (Stryker) of the native unit lane (react-native-web under jsdom, vitest.native.config.ts). Run it on line ranges with `stryker run <config> --mutate <file>:<from>-<to>`; the default `mutate` list (every src file: the app has no .native files, its screens are tested here) is the whole lane. The app has two test lanes (node logic tests and screen tests) and no `.native` files, so `qseRun.py mutate` runs BOTH configs on a changed range and counts a mutant killed by either lane as killed. A surviving mutant is a bug the tests cannot see.",
     "testRunner": "vitest",
     "vitest": {
         "configFile": "vitest.native.config.ts"

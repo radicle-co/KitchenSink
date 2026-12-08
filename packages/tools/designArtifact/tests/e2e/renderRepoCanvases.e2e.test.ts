@@ -212,6 +212,29 @@ describe('repo canvases', () => {
                 clean: '<div class="rd"><a href="#" class="startCook" style="display:block;width:300px">Continue cooking</a></div>',
             },
             {
+                check: 'an action label that wraps without overflowing',
+                field: 'labels',
+                defective:
+                    '<div class="rd"><a href="#" class="startCook" style="display:block;width:90px">Continue cooking</a></div>',
+                found: ['Continue cooking'],
+                clean: '<div class="rd"><a href="#" class="startCook" style="display:block;width:300px">Continue cooking</a></div>',
+            },
+            {
+                check: 'an action label that overflows without wrapping',
+                field: 'labels',
+                defective:
+                    '<div class="rd"><a href="#" class="startCook" style="display:block;width:40px;white-space:nowrap">Continue cooking</a></div>',
+                found: ['Continue cooking'],
+                clean: '<div class="rd"><a href="#" class="startCook" style="display:block;width:300px;white-space:nowrap">Continue cooking</a></div>',
+            },
+            {
+                check: 'a credit line with no help button',
+                field: 'credit',
+                defective: '<div class="rd"><p class="creditLine">Written by Commise</p></div>',
+                found: ['a credit line with no help button'],
+                clean: help('false'),
+            },
+            {
                 check: 'a wrapped action row',
                 field: 'rows',
                 defective:

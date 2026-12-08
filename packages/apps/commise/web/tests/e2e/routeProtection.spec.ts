@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
-import { route, isRoute, hasDoublePrefix, pathnameOf } from './utils/basePath';
+import { signInWithTicket } from './utils/auth';
+import { BASE_PATH, route, isRoute, hasDoublePrefix, pathnameOf } from './utils/basePath';
 import {
     classifyNavigationTrace,
     trackMainFrameNavigations,
@@ -23,6 +24,24 @@ test.describe('route protection (signed out)', () => {
             expect(page.url()).not.toContain('accounts.dev');
         });
     }
+
+    // 003A U12 / AE2: an address written with the old `/en` locale reaches the SAME protected page. The server answers it
+    // with one 307 to `/en-US/...` (the integration tier pins that single hop); only a browser proves the whole path:
+    // sign-in is asked for, the return address it carries is the new one, and after sign-in that page opens.
+    test('an old /en address bounces to sign-in, and after sign-in opens the /en-US page', async ({ page }) => {
+        const collectionId = 'ec000000-0000-4000-8000-0000000000ee';
+
+        await page.goto(`${BASE_PATH}/en/collections/${collectionId}`);
+
+        await expect.poll(() => isRoute(pathnameOf(page), '/sign-in')).toBe(true);
+        const returnTo = new URL(page.url()).searchParams.get('redirect_url') ?? '';
+        expect(new URL(returnTo, page.url()).pathname).toBe(route(`/collections/${collectionId}`));
+
+        await signInWithTicket(page, { force: true });
+        await page.goto(returnTo);
+
+        await expect.poll(() => pathnameOf(page)).toBe(route(`/collections/${collectionId}`));
+    });
 
     test('home / SETTLES on the app /sign-in — it does not merely pass through it', async ({ page }) => {
         // ⚠️ This test used to assert `expect.poll(() => isRoute(pathnameOf(page), '/sign-in')).toBe(true)`

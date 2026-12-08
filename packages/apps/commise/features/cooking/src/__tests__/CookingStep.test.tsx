@@ -30,7 +30,7 @@ function props(over: Partial<CookingStepProps> = {}): CookingStepProps {
 }
 
 describe('CookingStep', () => {
-    it('nests what it is given as children after the lines, before the next step', () => {
+    it('nests what it is given as children after the lines', () => {
         render(
             <CookingStep {...props()}>
                 <button type="button">Time 5 min</button>

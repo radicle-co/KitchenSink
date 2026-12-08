@@ -76,7 +76,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
         locale: useLocale(),
         finished: model.done !== null,
     });
-    const dock = timerDock.rows.length === 0 ? {} : { dock: <CookingTimerDock rows={timerDock.rows} /> };
+    const dock = timerDock.rows.length === 0 ? null : <CookingTimerDock rows={timerDock.rows} />;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
     const focus = useCookingFocusRecovery({
         moves: model.moves,
@@ -100,10 +100,11 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
                     />
                 }
                 foot={{
-                    ...dock,
                     actions: <CookingDoneActions backToRecipe={done.backToRecipe} cookAgain={done.cookAgain} />,
                 }}
-            />
+            >
+                {dock}
+            </CookingFrame>
         );
     }
 
@@ -147,7 +148,6 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
                     </>
                 }
                 foot={{
-                    ...dock,
                     ...(previewInBody || previewNode === null ? {} : { preview: previewNode }),
                     actions: (
                         <CookingNav
@@ -168,7 +168,9 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
                         />
                     ),
                 }}
-            />
+            >
+                {dock}
+            </CookingFrame>
             {panel.sheet === undefined ? null : <CookingIngredientsSheet {...panel.sheet} />}
         </>
     );

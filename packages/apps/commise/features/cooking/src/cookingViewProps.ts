@@ -207,16 +207,16 @@ export interface CookingFrameProps {
     readonly body: ReactNode;
     /**
      * Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while
-     * there is one. The frame owns the spacing between the two. Absent for a full-screen notice.
+     * there is one, and the frame's children (the timer dock) above both. The frame owns the spacing between the two. Absent for a full-screen notice.
      */
     readonly foot?: {
-        /** The timer dock: a row for each timer of this recipe, above the preview. Absent when there is none. */
-        readonly dock?: ReactNode;
         readonly preview?: ReactNode;
         readonly actions: ReactNode;
     };
     /** `aria-busy` on the surface while the recipe loads. */
     readonly busy: boolean;
+    /** Nested at the top of the foot, above the preview: the timer dock, when a timer runs. Shows only with a foot. */
+    readonly children?: ReactNode;
     /**
      * The ingredients column. The frame sets it beside the whole step stack (the notice, top bar, body and foot),
      * which keeps its own width cap. Web passes it at every width and CSS hides it below L2, native passes it only at

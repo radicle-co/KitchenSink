@@ -63,7 +63,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         locale: useLocale(),
         finished: model.done !== null,
     });
-    const dock = timerDock.rows.length === 0 ? {} : { dock: <CookingTimerDock rows={timerDock.rows} /> };
+    const dock = timerDock.rows.length === 0 ? null : <CookingTimerDock rows={timerDock.rows} />;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
     const finished = done !== null;
 
@@ -110,10 +110,11 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                     busy={false}
                     body={<CookingDone title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />}
                     foot={{
-                        ...dock,
                         actions: <CookingDoneActions backToRecipe={done.backToRecipe} cookAgain={done.cookAgain} />,
                     }}
-                />
+                >
+                    {dock}
+                </CookingFrame>
             </CookingFootInsets>
         );
     }
@@ -153,7 +154,6 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                     </>
                 }
                 foot={{
-                    ...dock,
                     ...(preview === undefined
                         ? {}
                         : { preview: <CookingNextPreview preview={preview} place="foot" /> }),
@@ -172,7 +172,9 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                         />
                     ),
                 }}
-            />
+            >
+                {dock}
+            </CookingFrame>
             {panel.sheet === undefined ? null : <CookingIngredientsSheet {...panel.sheet} />}
         </CookingFootInsets>
     );

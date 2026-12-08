@@ -14,7 +14,7 @@
 import { PopupInsetsProvider, resizeWatchOf, type PopupInsets, type PopupInsetsWatch } from '@commise/ui/popup-insets';
 import type { FC, ReactNode } from 'react';
 
-/** The id of the foot the frame draws: the Back / forward row, with the dock above it while a timer runs. */
+/** The id of the foot the frame draws: the Back / forward row, with the timer dock above it while a timer runs. */
 export const COOKING_FOOT_ID = 'cooking-foot';
 
 /**

@@ -29,6 +29,36 @@ describe('CookingFrame', () => {
             />,
         );
 
+    it('draws its children in the foot, above the preview, and none without a foot', () => {
+        const { unmount } = render(
+            <CookingFrame
+                topBar={<button type="button">Exit</button>}
+                body={<p>Body</p>}
+                foot={{ preview: <p>Next · step 2</p>, actions: <button type="button">Next step</button> }}
+                busy={false}
+            >
+                <p>Dock</p>
+            </CookingFrame>,
+        );
+
+        const dock = screen.getByText('Dock');
+        const foot = dock.closest('[data-cooking-foot]');
+
+        expect(foot).not.toBeNull();
+        expect(
+            dock.compareDocumentPosition(screen.getByText('Next · step 2')) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        unmount();
+
+        render(
+            <CookingFrame topBar={<button type="button">Exit</button>} body={<p>Body</p>} busy={false}>
+                <p>Dock</p>
+            </CookingFrame>,
+        );
+
+        expect(screen.queryByText('Dock')).toBeNull();
+    });
+
     it('lays the slots out top bar, body, the preview, then the actions, in DOM order', () => {
         frame(false);
 

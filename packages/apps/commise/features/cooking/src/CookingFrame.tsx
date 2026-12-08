@@ -31,7 +31,7 @@ import { CookingTwoColumnLayout } from './CookingTwoColumnLayout.js';
 const COOKING_SURFACE_ID = 'cooking-surface';
 
 /** The web cooking surface. */
-export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, column }) => {
+export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, column, children }) => {
     const notice = useCookingNotice();
     const stack = (
         <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${COOKING_COLUMN.webClassName}`}>
@@ -42,7 +42,7 @@ export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, 
             </div>
             {foot === undefined ? null : (
                 <div id={COOKING_FOOT_ID} data-cooking-foot className="flex flex-col gap-2 pt-3">
-                    {foot.dock}
+                    {children}
                     {foot.preview}
                     {foot.actions}
                 </div>

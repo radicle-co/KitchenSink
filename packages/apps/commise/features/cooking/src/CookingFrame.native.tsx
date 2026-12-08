@@ -39,6 +39,7 @@ export const CookingFrame: FC<NativeCookingFrameProps> = ({
     busy,
     bodySwipe,
     column,
+    children,
     onFootLayout,
 }) => {
     const stack = (
@@ -52,7 +53,7 @@ export const CookingFrame: FC<NativeCookingFrameProps> = ({
             {foot === undefined ? null : (
                 <FootArea onLayout={onFootLayout}>
                     <YStack testID="cooking-foot" gap="$2">
-                        {foot.dock}
+                        {children}
                         {foot.preview}
                         {foot.actions}
                     </YStack>

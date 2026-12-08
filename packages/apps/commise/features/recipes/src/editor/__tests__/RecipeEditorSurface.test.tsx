@@ -78,6 +78,8 @@ interface HarnessProps {
     readonly leaveAsk?: 'inPage' | 'byNavigator';
     /** The cook's slot standing, as the container would read it from the server. */
     readonly slotStandingOver?: SlotStanding;
+    /** The support page the app's env names for "Ask us to change it". */
+    readonly supportAddress?: string;
 }
 
 /** The surface over a real session, as an app's container mounts it. */
@@ -131,6 +133,7 @@ function Harness(props: HarnessProps): ReactElement {
             onClose={onClose}
             onOpenMyRecipes={onOpenMyRecipes}
             leaveAsk={props.leaveAsk ?? 'inPage'}
+            {...(props.supportAddress === undefined ? {} : { supportAddress: props.supportAddress })}
             {...(props.onOpenFood === undefined ? {} : { onOpenFood: props.onOpenFood })}
         />
     );
@@ -1240,6 +1243,46 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
 
             expect(answerRowStatement).toHaveBeenCalledOnce();
             expect(screen.queryByText(/private now/u)).toBeNull();
+        });
+    });
+
+    describe('"Ask us to change it" (ADR-0100, qse #488 round 1, finding 3)', () => {
+        const LOCKED = makeRecipeDetail({
+            id: 'rec_1',
+            sourceType: 'imported_physical',
+            sourceKind: 'book',
+            sourceAttribution: 'Joy of Cooking',
+            statementKind: 'source',
+            sourceConfirmed: true,
+        });
+
+        it('links to the support page for THIS recipe, from the address the app passes', () => {
+            mount({
+                seed: { recipe: LOCKED },
+                editorOver: { storedRecipe: LOCKED },
+                supportAddress: 'https://help.example/contact',
+            });
+
+            const link = screen.getByRole('link', { name: /Ask us to change it/u });
+
+            expect(new URL(link.getAttribute('href') ?? '').searchParams.get('recipe')).toBe('rec_1');
+            expect(link.getAttribute('href')).toContain('https://help.example/contact');
+        });
+
+        it('draws no link while the recipe has no id yet', () => {
+            mount({
+                seed: { recipe: LOCKED },
+                editorOver: { storedRecipe: LOCKED, recipeId: undefined },
+                supportAddress: 'https://help.example/contact',
+            });
+
+            expect(screen.queryByRole('link', { name: /Ask us to change it/u })).toBeNull();
+        });
+
+        it('draws no link when the app passes no address', () => {
+            mount({ seed: { recipe: LOCKED }, editorOver: { storedRecipe: LOCKED } });
+
+            expect(screen.queryByRole('link', { name: /Ask us to change it/u })).toBeNull();
         });
     });
 

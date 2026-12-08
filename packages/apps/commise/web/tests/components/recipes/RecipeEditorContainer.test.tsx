@@ -48,6 +48,12 @@ vi.mock('next/navigation', () => ({
     useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ userId: auth.userId }) }));
+// The support address the app's env names: the container hands it to the editor for "Ask us to change it" (ADR-0100).
+vi.mock('@/config/env', async (importOriginal) => {
+    const original = await importOriginal<typeof import('@/config/env')>();
+
+    return { ...original, env: { ...original.env, NEXT_PUBLIC_SUPPORT_URL: 'https://help.example/contact' } };
+});
 vi.mock('@/hooks/useUserProfile', () => ({
     useUserProfile: () =>
         profile.paidFeatures === undefined
@@ -117,6 +123,26 @@ describe('RecipeEditorContainer (web)', () => {
 
         expect(await screen.findByRole('heading', { level: 1, name: 'Edit recipe' })).toBeTruthy();
         expect(screen.getByDisplayValue('Stored Stew')).toBeTruthy();
+    });
+
+    it('hands the editor the support address from the env, so a locked source links to it for this recipe', async () => {
+        const client = createFakeRecipeServiceClient();
+        vi.spyOn(client, 'getRecipeById').mockResolvedValue(
+            makeRecipeDetail({
+                id: 'rec_1',
+                sourceType: 'imported_physical',
+                sourceKind: 'book',
+                sourceAttribution: 'Joy of Cooking',
+                statementKind: 'source',
+                sourceConfirmed: true,
+            }),
+        );
+
+        renderEditor(client, 'rec_1');
+
+        const link = await screen.findByRole('link', { name: /Ask us to change it/u });
+
+        expect(link.getAttribute('href')).toBe('https://help.example/contact?recipe=rec_1');
     });
 
     it('rewrites a line address in the hash to its section once read, keeping path and search', async () => {

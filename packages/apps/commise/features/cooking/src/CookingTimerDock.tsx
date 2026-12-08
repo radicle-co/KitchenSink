@@ -6,7 +6,7 @@
  *
  * Presentational: props → JSX. The rows share the foot's 16 px gutter with the preview and Back / Next.
  *
- * @pattern Slot — each row's body is the shared summary part, filled here
+ * @pattern Composite — each row is the shared frame with the shared summary nested inside
  */
 import { CookingTimerRow, CookingTimerSummary } from '@commise/ui/cooking-timer-row';
 import type { FC } from 'react';
@@ -23,18 +23,14 @@ export interface CookingTimerDockProps {
 export const CookingTimerDock: FC<CookingTimerDockProps> = ({ rows }) => (
     <div className="flex flex-col gap-2 px-4">
         {rows.map((row) => (
-            <CookingTimerRow
-                key={row.id}
-                state={dockRowState(row)}
-                body={
-                    <CookingTimerSummary
-                        figure={row.figure}
-                        {...(row.kind === 'running' ? {} : { status: row.status })}
-                        meta={row.meta}
-                        accessibilityLabel={row.accessibilityLabel}
-                    />
-                }
-            />
+            <CookingTimerRow key={row.id} state={dockRowState(row)}>
+                <CookingTimerSummary
+                    figure={row.figure}
+                    {...(row.kind === 'running' ? {} : { status: row.status })}
+                    meta={row.meta}
+                    accessibilityLabel={row.accessibilityLabel}
+                />
+            </CookingTimerRow>
         ))}
     </div>
 );

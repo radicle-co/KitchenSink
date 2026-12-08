@@ -32,8 +32,8 @@ export type CookingTimerRowState =
 export interface CookingTimerRowProps {
     /** Which timer state the row shows, and the actions that state offers. */
     readonly state: CookingTimerRowState;
-    /** The row's body, usually a `CookingTimerSummary`. */
-    readonly body: ReactNode;
+    /** The row's body, nested as children: usually a `CookingTimerSummary`. */
+    readonly children: ReactNode;
 }
 
 /** What the summary part is given. */

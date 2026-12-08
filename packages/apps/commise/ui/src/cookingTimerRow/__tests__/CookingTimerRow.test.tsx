@@ -34,7 +34,7 @@ function glyphOf(name: string): string | null {
 }
 
 function rowOf(state: CookingTimerRowState): ReactElement {
-    return <CookingTimerRow state={state} body={summary} />;
+    return <CookingTimerRow state={state}>{summary}</CookingTimerRow>;
 }
 
 describe('CookingTimerRow (web), per state', () => {
@@ -148,9 +148,8 @@ describe('CookingTimerSummary (web)', () => {
         expect(screen.queryByText('Paused')).toBeNull();
 
         rerender(
-            <CookingTimerRow
-                state={{ kind: 'done', stop: { label: 'Stop', onPress: a.stop } }}
-                body={
+            <CookingTimerRow state={{ kind: 'done', stop: { label: 'Stop', onPress: a.stop } }}>
+                {
                     <CookingTimerSummary
                         figure="4:30"
                         status="Paused"
@@ -158,7 +157,7 @@ describe('CookingTimerSummary (web)', () => {
                         accessibilityLabel="Roast, paused, 4 minutes 30 seconds left"
                     />
                 }
-            />,
+            </CookingTimerRow>,
         );
 
         expect(screen.getByText('Paused')).toBeTruthy();

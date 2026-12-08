@@ -19,21 +19,23 @@ export default defineCard({
                     pause: { label: 'Pause Roast timer', onPress: noop },
                     cancel: { label: 'Cancel Roast timer', onPress: noop },
                 }}
-                body={
+            >
+                {
                     <CookingTimerSummary
                         figure="4:30"
                         meta="Roast, step 4"
                         accessibilityLabel="Roast, 4 minutes 30 seconds left"
                     />
                 }
-            />
+            </CookingTimerRow>
             <CookingTimerRow
                 state={{
                     kind: 'paused',
                     resume: { label: 'Resume Roast timer', onPress: noop },
                     cancel: { label: 'Cancel Roast timer', onPress: noop },
                 }}
-                body={
+            >
+                {
                     <CookingTimerSummary
                         figure="1:09:50"
                         status="Paused"
@@ -41,10 +43,9 @@ export default defineCard({
                         accessibilityLabel="Stock, paused, 1 hour 9 minutes 50 seconds left"
                     />
                 }
-            />
-            <CookingTimerRow
-                state={{ kind: 'done', stop: { label: 'Stop Rice timer', onPress: noop } }}
-                body={
+            </CookingTimerRow>
+            <CookingTimerRow state={{ kind: 'done', stop: { label: 'Stop Rice timer', onPress: noop } }}>
+                {
                     <CookingTimerSummary
                         figure="0:00"
                         status="Done"
@@ -52,7 +53,7 @@ export default defineCard({
                         accessibilityLabel="Rice timer is done"
                     />
                 }
-            />
+            </CookingTimerRow>
         </div>
     ),
 });

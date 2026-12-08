@@ -1,5 +1,5 @@
 /**
- * @module @commise/ui/cooking-timer-row — the native {@link CookingTimerRow}: one frame that holds a body slot and the
+ * @module @commise/ui/cooking-timer-row — the native {@link CookingTimerRow}: one frame that holds its body, nested as children, and the
  * row's icon-button actions. The state picks which actions exist and which glyphs they draw, and nothing else.
  *
  * The frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own; the buttons
@@ -9,7 +9,7 @@
  *
  * Presentational: props → JSX, with no data, no mutation and no effect of its own.
  *
- * @pattern Slot — `body` is filled by the caller
+ * @pattern Composite — the row is the frame, and the caller nests its body inside
  */
 import type { FC } from 'react';
 import { styled, View } from 'tamagui';
@@ -31,9 +31,9 @@ const Row = styled(View, {
 });
 
 /** The native cooking timer row frame. */
-export const CookingTimerRow: FC<CookingTimerRowProps> = ({ state, body }) => (
+export const CookingTimerRow: FC<CookingTimerRowProps> = ({ state, children }) => (
     <Row gap={CIRCLE_GAP_PX - (touchFloor() - ICON_BUTTON_CIRCLE_PX)}>
-        {body}
+        {children}
         {timerRowActions(state).map(({ slot, icon, action }) => (
             <IconButton
                 key={slot}

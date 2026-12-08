@@ -1,5 +1,5 @@
 /**
- * @module @commise/ui/cooking-timer-row — the web {@link CookingTimerRow}: one frame that holds a body slot and the
+ * @module @commise/ui/cooking-timer-row — the web {@link CookingTimerRow}: one frame that holds its body, nested as children, and the
  * row's icon-button actions. The state picks which actions exist and which glyphs they draw, and nothing else: a
  * running timer shows Pause and Cancel, a paused one Resume and Cancel, a finished one a single Stop.
  *
@@ -7,7 +7,7 @@
  *
  * Presentational: props → JSX, with no data, no mutation and no effect of its own.
  *
- * @pattern Slot — `body` is filled by the caller
+ * @pattern Composite — the row is the frame, and the caller nests its body inside
  */
 import type { FC } from 'react';
 
@@ -16,9 +16,9 @@ import type { CookingTimerRowProps } from './props.js';
 import { timerRowActions } from './timerRowActions.js';
 
 /** The cooking timer row frame. */
-export const CookingTimerRow: FC<CookingTimerRowProps> = ({ state, body }) => (
+export const CookingTimerRow: FC<CookingTimerRowProps> = ({ state, children }) => (
     <div className="flex items-center gap-2">
-        {body}
+        {children}
         {timerRowActions(state).map(({ slot, icon, action }) => (
             <IconButton
                 key={slot}

@@ -51,7 +51,7 @@ describe('CookingTimerRow (native), per state', () => {
     it('running: Pause and Cancel, each pressing its own callback once', () => {
         const pause = vi.fn();
         const cancel = vi.fn();
-        renderWithTamagui(<CookingTimerRow state={running(pause, cancel)} body={summary} />, 'light');
+        renderWithTamagui(<CookingTimerRow state={running(pause, cancel)}>{summary}</CookingTimerRow>, 'light');
 
         expect(glyphNames(screen.getByRole('button', { name: 'Pause Roast timer' }))).toBe('pause');
         expect(glyphNames(screen.getByRole('button', { name: 'Cancel Roast timer' }))).toBe('x');
@@ -73,8 +73,9 @@ describe('CookingTimerRow (native), per state', () => {
                     resume: { label: 'Resume Roast timer', onPress: resume },
                     cancel: { label: 'Cancel Roast timer', onPress: vi.fn() },
                 }}
-                body={summary}
-            />,
+            >
+                {summary}
+            </CookingTimerRow>,
             'light',
         );
 
@@ -86,10 +87,9 @@ describe('CookingTimerRow (native), per state', () => {
     it('done: one Stop', () => {
         const stop = vi.fn();
         renderWithTamagui(
-            <CookingTimerRow
-                state={{ kind: 'done', stop: { label: 'Stop Roast timer', onPress: stop } }}
-                body={summary}
-            />,
+            <CookingTimerRow state={{ kind: 'done', stop: { label: 'Stop Roast timer', onPress: stop } }}>
+                {summary}
+            </CookingTimerRow>,
             'light',
         );
 
@@ -102,7 +102,10 @@ describe('CookingTimerRow (native), per state', () => {
 
 describe('CookingTimerRow (native), the frame', () => {
     it('is not one accessible element and not a live region, so the buttons stay reachable', () => {
-        const { container } = renderWithTamagui(<CookingTimerRow state={running()} body={summary} />, 'light');
+        const { container } = renderWithTamagui(
+            <CookingTimerRow state={running()}>{summary}</CookingTimerRow>,
+            'light',
+        );
 
         expect(screen.getAllByRole('button')).toHaveLength(2);
         expect(container.querySelector('[aria-live]')).toBeNull();
@@ -117,7 +120,7 @@ describe('CookingTimerRow (native), the frame', () => {
         ['android', 48, '4px'],
     ] as const)('keeps the two actions apart on %s: %i dp frames and a %s gap', (os, frame, gap) => {
         const { container } = withPlatformOs(os, () =>
-            renderWithTamagui(<CookingTimerRow state={running()} body={summary} />, 'light'),
+            renderWithTamagui(<CookingTimerRow state={running()}>{summary}</CookingTimerRow>, 'light'),
         );
         const widths = screen
             .getAllByRole('button')
@@ -165,7 +168,7 @@ describe('CookingTimerRow (native), focus across states', () => {
         const cancel = vi.fn<() => void>();
         const resume = vi.fn<() => void>();
         const { rerender } = renderWithTamagui(
-            <CookingTimerRow state={running(pause, cancel)} body={summary} />,
+            <CookingTimerRow state={running(pause, cancel)}>{summary}</CookingTimerRow>,
             'light',
         );
         const primary = screen.getByRole('button', { name: 'Pause Roast timer' });
@@ -178,8 +181,9 @@ describe('CookingTimerRow (native), focus across states', () => {
                         resume: { label: 'Resume Roast timer', onPress: resume },
                         cancel: { label: 'Cancel Roast timer', onPress: cancel },
                     }}
-                    body={summary}
-                />
+                >
+                    {summary}
+                </CookingTimerRow>
             </DesignSystemTheme>,
         );
 
@@ -199,8 +203,9 @@ describe('CookingTimerRow (native), focus across states', () => {
                         onFocusRequestHandled: handled,
                     },
                 }}
-                body={summary}
-            />,
+            >
+                {summary}
+            </CookingTimerRow>,
             'light',
         );
 

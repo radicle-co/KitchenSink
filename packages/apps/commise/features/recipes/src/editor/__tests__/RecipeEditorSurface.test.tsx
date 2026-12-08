@@ -1234,6 +1234,22 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
             expect(answerRowStatement).toHaveBeenCalledOnce();
         });
 
+        it('a draft holds no slot: a published recipe sent back to draft is downgraded even with every slot used (GATE 488)', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
+            const draftAgain = makeRecipeDetail({ ...OWN_CONFIRMED, status: RecipeStatus.DRAFT });
+            mount({
+                seed: { recipe: draftAgain },
+                editorOver: { answerRowStatement, storedRecipe: draftAgain },
+                slotStandingOver: full,
+            });
+
+            const { sheet } = await openBookSheet(user, 'Change where it’s from');
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(answerRowStatement).toHaveBeenCalledOnce();
+        });
+
         it('a first answer with every slot used is still sent, and says nothing of a downgrade', async () => {
             const user = userEvent.setup();
             const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();

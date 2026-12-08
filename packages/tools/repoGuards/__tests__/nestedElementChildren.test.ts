@@ -112,6 +112,28 @@ describe('componentsNestingElements', () => {
         expect(componentsNestingElements(source)).toEqual([]);
     });
 
+    it('does not report a styled() binding that shares a statement with a component that nests', () => {
+        const source =
+            "import { styled } from 'tamagui';\nimport { Card } from './Card.js';\n" +
+            'const Box = styled(Card, {}),\n    Row = () => <Card><b /></Card>;\nexport { Box, Row };\n';
+
+        expect(componentsNestingElements(source)).toEqual(['Row']);
+    });
+
+    it('ends on two styled() bindings that point at each other', () => {
+        const source =
+            "import { styled } from 'tamagui';\nconst A = styled(B, {});\nconst B = styled(A, {});\n" +
+            'export const Row = () => <A><b /></A>;\n';
+
+        expect(componentsNestingElements(source)).toEqual([]);
+    });
+
+    it('does not count a lowercase tag, which is a DOM element and never a component', () => {
+        const source = "import frame from './f.js';\nexport const Row = () => <frame><b /></frame>;\n";
+
+        expect(componentsNestingElements(source)).toEqual([]);
+    });
+
     it('does not count a hit inside another component against the one that renders it', () => {
         const source = `${SHEET}const Inner = () => <Sheet><b /></Sheet>;\nexport const Row = () => <Inner />;\n`;
 

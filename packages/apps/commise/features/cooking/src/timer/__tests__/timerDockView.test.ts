@@ -162,4 +162,11 @@ describe('timerDockView', () => {
             ['t2', 3],
         ]);
     });
+
+    it('keeps the step part when the name comes from the line the offer was made on', () => {
+        const { rows } = viewOf({ timers: [running({ origin: { kind: 'offer', lineIndex: 0 } })] });
+
+        expect(rows[0]?.summary.meta).toBe('Roast \u00b7 step\u00a02');
+        expect(rows[0]?.summary.accessibilityLabel).toContain('step\u00a02');
+    });
 });

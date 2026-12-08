@@ -16,6 +16,8 @@
  */
 import ts from 'typescript';
 
+import { valueBindingsOf } from './moduleBindings.js';
+
 /** Module specifiers that name code declared in this repo. */
 const isRepoModule = (specifier: string): boolean =>
     specifier.startsWith('.') ||
@@ -49,41 +51,6 @@ interface ModuleNames {
     readonly local: ReadonlySet<string>;
     /** Each local `styled()` binding and the text of its base. */
     readonly styled: ReadonlyMap<string, string>;
-}
-
-/**
- * The value names one import brings in from a repo module: none for a type-only clause or a name, and none for a module
- * outside the repo.
- *
- * Pure.
- *
- * @param statement - An import declaration.
- * @returns The imported names.
- */
-function repoImportNamesOf(statement: ts.ImportDeclaration): readonly string[] {
-    const clause = statement.importClause;
-
-    if (
-        clause === undefined ||
-        clause.phaseModifier === ts.SyntaxKind.TypeKeyword ||
-        !ts.isStringLiteral(statement.moduleSpecifier) ||
-        !isRepoModule(statement.moduleSpecifier.text)
-    ) {
-        return [];
-    }
-
-    const bindings = clause.namedBindings;
-    const defaultName = clause.name === undefined ? [] : [clause.name.text];
-
-    if (bindings === undefined) {
-        return defaultName;
-    }
-
-    if (ts.isNamespaceImport(bindings)) {
-        return [...defaultName, bindings.name.text];
-    }
-
-    return [...defaultName, ...bindings.elements.filter((element) => !element.isTypeOnly).map((el) => el.name.text)];
 }
 
 /**
@@ -130,13 +97,18 @@ function localBindingsOf(
  * @returns The names the nesting test needs.
  */
 function moduleNamesOf(sourceFile: ts.SourceFile): ModuleNames {
-    const imported = sourceFile.statements.filter(ts.isImportDeclaration).flatMap(repoImportNamesOf);
-    const bindings = sourceFile.statements.map((statement) => localBindingsOf(statement, sourceFile));
+    const bindings = valueBindingsOf(sourceFile, isRepoModule);
+    const imported = [
+        ...[...bindings.locals.values()].flatMap((names) => [...names]),
+        ...bindings.namespaces,
+        ...bindings.defaults.keys(),
+    ];
+    const declared = sourceFile.statements.map((statement) => localBindingsOf(statement, sourceFile));
 
     return {
         imported: new Set(imported),
-        local: new Set(bindings.flatMap((binding) => binding.local)),
-        styled: new Map(bindings.flatMap((binding) => binding.styled)),
+        local: new Set(declared.flatMap((binding) => binding.local)),
+        styled: new Map(declared.flatMap((binding) => binding.styled)),
     };
 }
 

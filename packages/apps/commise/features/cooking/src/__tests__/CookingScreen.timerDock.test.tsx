@@ -29,11 +29,12 @@ function setup() {
         viewerIsOwner: true,
     };
 
-    render(<CookingScreen read={read} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />, {
-        wrapper: Wrapper,
-    });
+    const { container } = render(
+        <CookingScreen read={read} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />,
+        { wrapper: Wrapper },
+    );
 
-    return { store };
+    return { store, container };
 }
 
 const press = (name: string | RegExp): void => {
@@ -53,6 +54,12 @@ afterEach(() => {
 });
 
 describe('CookingScreen: the timer dock', () => {
+    it('draws no dock frame while no timer is live', () => {
+        const { container } = setup();
+
+        expect(container.querySelector('.flex.flex-col.gap-2.px-4')).toBeNull();
+    });
+
     it('offers no timer on a step with no length', () => {
         setup();
 

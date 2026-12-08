@@ -56,8 +56,14 @@ afterEach(() => {
 describe('CookingScreen: the timer dock', () => {
     it('draws no dock frame while no timer is live', () => {
         const { container } = setup();
+        const dockFrame = '.flex.flex-col.gap-2.px-4';
 
-        expect(container.querySelector('.flex.flex-col.gap-2.px-4')).toBeNull();
+        expect(container.querySelector(dockFrame)).toBeNull();
+
+        goToRoast();
+        press('Time 20 min');
+
+        expect(container.querySelector(dockFrame)).not.toBeNull();
     });
 
     it('offers no timer on a step with no length', () => {

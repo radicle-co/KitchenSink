@@ -152,49 +152,40 @@ describe('the native timer rows', () => {
         );
     });
 
+    const own = (id: string, label: string) => ({ ...action(label), focusId: id });
+    const running = (id: string) => (
+        <RunningTimerRow
+            pause={own(`${id}:pause`, 'Pause Roast timer')}
+            cancel={own(`${id}:cancel`, 'Cancel Roast timer')}
+        >
+            {body}
+        </RunningTimerRow>
+    );
+    const paused = (id: string) => (
+        <PausedTimerRow
+            resume={own(`${id}:resume`, 'Resume Roast timer')}
+            cancel={own(`${id}:cancel`, 'Cancel Roast timer')}
+        >
+            {body}
+        </PausedTimerRow>
+    );
+    const done = (id: string) => <DoneTimerRow stop={own(`${id}:stop`, 'Stop Roast timer')}>{body}</DoneTimerRow>;
+
     it.each([
-        ['running Pause', 'Pause Roast timer'],
-        ['running Cancel', 'Cancel Roast timer'],
-        ['paused Resume', 'Resume Roast timer'],
-        ['paused Cancel', 'Cancel Roast timer'],
-        ['done Stop', 'Stop Roast timer'],
-    ])('%s takes the screen-reader cursor on a request for its own focusId', (which, name) => {
+        ['running Pause', 'Pause Roast timer', running, 'pause'],
+        ['running Cancel', 'Cancel Roast timer', running, 'cancel'],
+        ['paused Resume', 'Resume Roast timer', paused, 'resume'],
+        ['paused Cancel', 'Cancel Roast timer', paused, 'cancel'],
+        ['done Stop', 'Stop Roast timer', done, 'stop'],
+    ])('%s takes the screen-reader cursor on a request for its own focusId', (which, name, row, control) => {
         const store = createFocusRequestStore();
-        const own = (label: string) => ({ ...action(label), focusId: `focus:${which}:${label}` });
-        const rows = {
-            'running Pause': (
-                <RunningTimerRow pause={own('Pause Roast timer')} cancel={own('Cancel Roast timer')}>
-                    {body}
-                </RunningTimerRow>
-            ),
-            'running Cancel': (
-                <RunningTimerRow pause={own('Pause Roast timer')} cancel={own('Cancel Roast timer')}>
-                    {body}
-                </RunningTimerRow>
-            ),
-            'paused Resume': (
-                <PausedTimerRow resume={own('Resume Roast timer')} cancel={own('Cancel Roast timer')}>
-                    {body}
-                </PausedTimerRow>
-            ),
-            'paused Cancel': (
-                <PausedTimerRow resume={own('Resume Roast timer')} cancel={own('Cancel Roast timer')}>
-                    {body}
-                </PausedTimerRow>
-            ),
-            'done Stop': <DoneTimerRow stop={own('Stop Roast timer')}>{body}</DoneTimerRow>,
-        } as const;
-        renderWithTamagui(
-            <FocusRequestProvider store={store}>{rows[which as keyof typeof rows]}</FocusRequestProvider>,
-            'light',
-            1,
-        );
+        renderWithTamagui(<FocusRequestProvider store={store}>{row('r')}</FocusRequestProvider>, 'light', 1);
 
         act(() => {
-            store.request(`focus:${which}:${name}`);
+            store.request(`r:${control}`);
         });
 
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
+        expect(AccessibilityInfo.sendAccessibilityEvent, which).toHaveBeenCalledTimes(1);
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(
             screen.getByRole('button', { name }),
             'focus',

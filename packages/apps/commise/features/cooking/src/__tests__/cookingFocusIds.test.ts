@@ -10,7 +10,7 @@ describe('the timer row focus ids', () => {
     it('gives each timer its own Cancel id, apart from its primary id and from another timer’s', () => {
         expect(timerCancelFocusId('a')).not.toBe(timerCancelFocusId('b'));
         expect(timerCancelFocusId('a')).not.toBe(timerPrimaryFocusId('a'));
-        expect(timerCancelFocusId('a')).toContain('a');
+        expect(timerCancelFocusId('t_7')).toContain('t_7');
     });
 
     it('gives each timer its own primary id', () => {

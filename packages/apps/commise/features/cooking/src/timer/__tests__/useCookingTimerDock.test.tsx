@@ -641,7 +641,6 @@ describe('useCookingTimerDock: qse round 1', () => {
         durationMs: 5 * MINUTE,
     } as const;
     const digest = stepDigestsOf(recipe.steps)[1] ?? '';
-    const NOW = Date.now();
     const timerBase = {
         run: 1,
         recipeId: 'r1',
@@ -660,7 +659,7 @@ describe('useCookingTimerDock: qse round 1', () => {
                 stepIndex: 1,
                 stepDigest: digest,
                 ordinal: 1,
-                endsAt: NOW + 5 * MINUTE,
+                endsAt: Date.now() + 5 * MINUTE,
             },
             {
                 ...timerBase,
@@ -676,14 +675,14 @@ describe('useCookingTimerDock: qse round 1', () => {
 
     it('keeps counting down a running timer while another timer is paused', () => {
         const { dock } = setup({}, undefined, twoTimers());
-        const before = dock().rows[0]?.summary.figure;
+        expect(dock().rows[0]?.summary.figure).toBe('5:00');
 
         act(() => {
             vi.advanceTimersByTime(3000);
         });
 
         expect(dock().rows[0]?.kind).toBe('running');
-        expect(dock().rows[0]?.summary.figure).not.toBe(before);
+        expect(dock().rows[0]?.summary.figure).toBe('4:57');
     });
 
     it('takes the Undo snackbar down when the dock goes away, while its host stays', () => {
@@ -707,6 +706,7 @@ describe('useCookingTimerDock: qse round 1', () => {
                 focus: createFocusRequestStore(),
             });
 
+            // Hands the hook's latest result to the test, which sits outside the render and cannot read it otherwise.
             useEffect(() => {
                 seen.current = dock;
             });
@@ -723,16 +723,19 @@ describe('useCookingTimerDock: qse round 1', () => {
         );
         const { rerender } = render(<App show />);
 
-        act(() => {
-            seen.current?.offer?.onPress();
-        });
-        press(cancelOf(seen.current?.rows[0]));
-        expect(screen.getByText('Step 2 timer cancelled')).toBeTruthy();
+        try {
+            act(() => {
+                seen.current?.offer?.onPress();
+            });
+            press(cancelOf(seen.current?.rows[0]));
+            expect(screen.getByText('Step 2 timer cancelled')).toBeTruthy();
 
-        rerender(<App show={false} />);
+            rerender(<App show={false} />);
 
-        expect(screen.queryByText('Step 2 timer cancelled')).toBeNull();
-        disconnect();
+            expect(screen.queryByText('Step 2 timer cancelled')).toBeNull();
+        } finally {
+            disconnect();
+        }
     });
 
     it('shows no snackbar and no Undo for a Cancel the store refuses (a stale run)', () => {

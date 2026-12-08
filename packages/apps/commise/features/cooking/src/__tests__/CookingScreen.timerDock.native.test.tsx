@@ -87,10 +87,15 @@ afterEach(() => {
 });
 
 describe('CookingScreen (native): the timer dock', () => {
-    it('draws no dock frame while no timer is live', () => {
+    it('draws no dock frame while no timer is live', async () => {
         setup();
 
         expect(screen.queryByTestId('cooking-timer-dock')).toBeNull();
+
+        await press(/^Next step, step 2/u);
+        await press('Time 20 min');
+
+        expect(screen.getByTestId('cooking-timer-dock')).toBeTruthy();
     });
 
     it('offers no timer on a step with no length', () => {

@@ -41,18 +41,21 @@ region.
 3. **Any assigned region is an address.** Every assigned ISO 3166-1 alpha-2 region is a valid `/en-<region>/`
    address, and so is `XK` (Kosovo), which phones report. The list is the `codes.json` file of `i18n-iso-countries`,
    generated into recipe-core and committed. It is add-only, because an address is a one-way door, and a sorted-list
-   test pins it. It is
-   never a runtime check: `Intl.DisplayNames` also names private-use, grouping and withdrawn codes (`ZZ`, `EU`, `SU`),
-   and each ICU build differs. A first segment that is not a
-   route locale (`isRouteLocale`) is not a locale, so `/en-XK/` and `/en-001/` pass and `/en-150/` does not. A first segment in the wrong case is folded first. If the folded segment is a route locale, it redirects to
-   that case (`/en-gb/` goes to `/en-GB/` whatever `Accept-Language` says). Otherwise it takes the negotiated redirect,
-   so no address is redirected twice.
+   test pins it. It is never a runtime check: `Intl.DisplayNames` also names private-use, grouping and withdrawn codes
+   (`ZZ`, `EU`, `SU`), and each ICU build differs. The first segment is folded for case and then read by its shape, so no address is redirected twice:
+    - A route locale (`isRouteLocale`) passes: `/en-XK/` and `/en-001/`. In the wrong case it redirects to its
+      canonical case (`/en-gb/` goes to `/en-GB/` whatever `Accept-Language` says).
+    - `en`, or `en-` plus two letters, that is not a route locale (`/en/`, `/en-ZZ/`, `/en-UK/`) is an old locale
+      segment. The negotiated locale replaces it: `/en-ZZ/recipes` goes to `/en-US/recipes`.
+    - Any other first segment (`/recipes/`, `/en-150/`) is part of the path. The negotiated locale is put in front of
+      it: `/en-150/recipes` goes to `/en-US/en-150/recipes`.
 4. **The format tag is resolved once, from data.** A region with its own English data in CLDR formats as
    `en-<region>`. A region without it formats as `en-001` (international English, "8 Dec 2026, 3:04 pm"), never the
    US form. The map is derived from the Unicode CLDR package (`cldr-core`). So the server, the browser and the phone
    agree on the tag. They do not always agree on the characters, because each one ships its own ICU. So a date
    formatted in a web client component is either formatted on the server and passed as text, or rendered after
    mount. If the running engine resolves a tag to bare `en`, the formatter uses `en-001`, never the US form.
+   The pseudo locale `en-XA` formats as `en-US`, so a pseudo build keeps the default formats.
    Formatters receive the resolved format tag, never the raw address tag.
 5. **Duplicate pages.** `/en-BR/...` and `/en-001/...` print the same page. Each address is served with a `200`, its
    own `<html lang>`, and a `rel=canonical` to the address of the format tag it used. The canonical link guides

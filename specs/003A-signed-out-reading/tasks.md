@@ -64,18 +64,18 @@ and needs every other unit.
 
 ## Phase 2: Foundational (blocks every story)
 
-### U12: Locales and the move to `en-US` (lands first, as its own PR)
+### U12: Locales: `en` plus the person's region (ADR-0107, lands first)
 
 Amended 2026-12-08 by ADR-0107. A locale is the catalog language `en` plus the person's region. Each row asserts an
 exact value. Rows that expect `/en-US/` hold for a request with no `Accept-Language`.
 
-PR #631 builds the rows from before this amendment: one locale list in `@commise/i18n` (`SHIPPED_LOCALES = ['en-US']`), its
-matcher, the `/en/` `307`, the moved `/en/` literals and mobile resolving `en-US`. U12 now lands in four slices, and the
-first reworks #631 in place, so T008 changes #631's list and matcher rather than starting from nothing. If #631 merges
-first, S1 reworks main instead. Each slice deploys on its own with no redirect loop and no `404`: a caller moves to the
+The rows from before this amendment (one locale list, `SHIPPED_LOCALES = ['en-US']`, in `@commise/i18n`, its matcher,
+the `/en/` `307`, the moved `/en/` literals and mobile resolving `en-US`) are reworked, not rebuilt: S1 leaves the
+recipe-core locale module, the lists and the negotiation rule in place, with every caller still answering `en-US`.
+Each slice deploys on its own with no redirect loop and no `404`: a caller moves to the
 region rule only in the slice that also changes the routing that reads its answer.
 
-- S1 (#631 reworked): T004, T005, T008. Unit and integration.
+- S1 (the pre-amendment rows, reworked): T004, T005, T008. Unit and integration.
 - S2, the provider and the guards: T006a, T006b, the provider part of T009 and its move of the five files that build
   paths. Unit and component.
 - S3, web: T006, T006c, T009, T010a, T010 and T006d. Unit, integration, component and Playwright.
@@ -128,7 +128,7 @@ region rule only in the slice that also changes the routing that reads its answe
     - A refused value keeps the cook's text and shows the field's existing invalid-number message.
     - Each field runs display, edit, save and display again. One component row under `en-DE` types `2.5` with the Android keyboard's "." key and asserts the stored value 2.5.
 
-- [ ] T008 {U12} Implement T004 and T005: in `RC/src/locales/`, the generated data file and its generator script, `CATALOG_LANGUAGES`, `DEFAULT_ROUTE_LOCALE`, `isRouteLocale`, the five-region list, the negotiation rule and `formatTagFor`, behind the `./locales/shipped-locales` subpath. Declare recipe-core in `packages/apps/commise/i18n/package.json`, re-export from `locales.ts`, move every reader of the old `SUPPORTED_LOCALES` (every file that imports it, including `web/src/lib/i18n.ts`) to the list it means, and add the negotiation rule (`negotiator` reads the header, `Intl.Locale` reads the region). `matchLocale` keeps its answer from before this amendment (only `en-US`) until S3 moves the web caller and S4 moves the phone caller, and an S1 test pins that. S4 deletes `matchLocale` once no caller is left.
+- [ ] T008 {U12} Implement T004 and T005: in `RC/src/locales/`, the generated data file and its generator script, `CATALOG_LANGUAGES`, `DEFAULT_ROUTE_LOCALE`, `isRouteLocale`, the five-region list, the negotiation rule and `formatTagFor`, behind the `./locales/route-locales` subpath. Declare recipe-core in `packages/apps/commise/i18n/package.json`, re-export from `locales.ts`, move every reader of the old `SUPPORTED_LOCALES` (every file that imports it, including `web/src/lib/i18n.ts`) to the list it means, and add the negotiation rule (`negotiator` reads the header, `Intl.Locale` reads the region). `matchLocale` keeps its answer from before this amendment (only `en-US`) until S3 moves the web caller and S4 moves the phone caller, and an S1 test pins that. S4 deletes `matchLocale` once no caller is left.
 - [ ] T009 {U12} (S2 part: the provider and the five files below; S3 part: the rest.) Change `WEB/src/lib/i18n.ts` (`negotiateLocale` uses the negotiation rule), `WEB/src/middleware.ts`, the provider, `appDocument.tsx` and `[locale]/layout.tsx` for T006, T006a and T006c. Move the files that build paths from `useLocale()` to `useRouteLocale()`: `[locale]/legal/sources/SourcesContent.tsx`, `components/home/RecipeWidgetSlot.tsx`, `components/home/HomeWidgetSurface.tsx`, `components/app/RouteNotFoundState.tsx` and `components/profile/ProfileSurface.tsx`.
 - [ ] T010a {U12} [P] New guard first, in `RG/noBareEnLocalePath.test.ts`: no non-test source file under `WEB/` (and `packages/tools/designArtifact/src/shims/`) holds a `/en/` path literal. Test files are out of scope, because T006, T049 and T072 use `/en/` as the old-locale input. One fixture with `/en/recipes` must be flagged, and the test asserts the scanned file count is not zero. It covers the files below that have no test of their own.
 - [ ] T010 {U12} Move every hard-coded `/en/` to the default route locale, in these files. Sign-out and the sign-in fallback take the address's own locale (T006c), never a literal.

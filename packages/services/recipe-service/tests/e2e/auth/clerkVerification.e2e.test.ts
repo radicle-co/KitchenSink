@@ -144,7 +144,7 @@ describe('ClerkAuthService real JWT verification (ARCH-001 integration)', () => 
             sub: 'user_expired',
             azp: AUTHORIZED_AZP,
             externalId: VALID_OWNER_ULID,
-            expiresInSeconds: -LIMIT + 10,
+            expiresInSeconds: -60,
         });
 
         const res = await listRecipes(`Bearer ${expiredToken}`);

@@ -91,6 +91,14 @@ describe('smallestFit', () => {
         expect(smallestFit([action(label), action('i')], 'equal')).toBe(440);
     });
 
+    it('takes out exactly one gap for two equal buttons: a label that fills its slot at 400 stays there', () => {
+        // Inside the slot (400 - GAP) / 2 but wider than a slot with an extra gap taken out, so a rule that takes out
+        // too many gaps sends the footer up to 440.
+        const label = labelBetween((400 - 3 * GAP) / 2, (400 - GAP) / 2);
+
+        expect(smallestFit([action('i'), action(label)], 'equal')).toBe(400);
+    });
+
     it('finds no threshold for an equal footer whose widest button is wider than half of 600', () => {
         const wide = labelBetween((600 - GAP) / 2, 600 - widthOf('i') - GAP);
         const footer = [action('i'), action(wide)];

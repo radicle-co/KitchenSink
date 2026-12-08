@@ -426,6 +426,9 @@ const DECLARED_ORCHESTRATION: readonly string[] = [
     'mobile/screens/CollectionDetailScreen',
 ];
 
+/** Orders ids and leaf keys as text. */
+const byText = (left: string, right: string): number => left.localeCompare(right);
+
 /** The real, committed catalogue. Read once — it is the same bytes for every assertion below. */
 const components = readComponentCatalogue();
 
@@ -857,9 +860,9 @@ describe('CLAUDE.md rule 2, as amended — every in-scope component names the pa
                 return declared.includes('render') && declared.includes('orchestration');
             })
             .map((component) => component.id)
-            .sort();
+            .sort(byText);
 
-        expect(mixed, 'Update MIXED_KIND_IDS to match the catalogue.').toEqual([...MIXED_KIND_IDS].sort());
+        expect(mixed, 'Update MIXED_KIND_IDS to match the catalogue.').toEqual([...MIXED_KIND_IDS].sort(byText));
         expect(MIXED_KIND_IDS.filter((id) => DECLARED_ORCHESTRATION.includes(id))).toEqual([]);
     });
 
@@ -1088,8 +1091,6 @@ describe('the layer census — a count, argued as a count rather than reported a
         const reported = findings.findings
             .filter((finding) => finding.rule === 'undeclared-kind')
             .flatMap((finding) => finding.evidence);
-
-        const byText = (left: string, right: string): number => left.localeCompare(right);
 
         expect([...layerUnstated(components)].sort(byText)).toEqual([...reported].sort(byText));
     });

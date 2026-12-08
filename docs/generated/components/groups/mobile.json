@@ -742,10 +742,6 @@
                             "text": "The content inside the safe area, keyboard avoidance and scroll, with the footer in its slot."
                         },
                         {
-                            "name": "sideEffect",
-                            "text": "Listens for the keyboard and for layout events while mounted."
-                        },
-                        {
                             "name": "componentKind",
                             "text": "render"
                         }

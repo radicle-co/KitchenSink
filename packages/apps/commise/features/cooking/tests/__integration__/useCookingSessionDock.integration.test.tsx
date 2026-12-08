@@ -19,9 +19,8 @@ afterEach(() => {
 /**
  * The session dock both session screens share, over the real timer provider, the real focus-request store and the
  * real dock hook and rows: the offer the step's text makes, the row a started timer draws, and where the place and
- * Done move the offer. Mutation lens: a step index off by one offers the
- * wrong step's length; a hook that drops its rows on
- * Done loses a ringing timer.
+ * Done move the offer. Mutation lens: a step index off by one offers the wrong step's length; a hook that drops its
+ * rows on Done loses a ringing timer.
  */
 const RECIPE = makeCookingRecipe({
     id: 'rec_1',

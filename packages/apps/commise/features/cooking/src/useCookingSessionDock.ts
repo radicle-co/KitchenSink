@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * @module useCookingSessionDock — the timer dock both session screens wire the same way: the focus-request store the
- * dock and the controls share and the dock hook fed with the step the cook is on. Each screen draws the rows with its own platform's
- * dock, so no platform file is imported here.
+ * @module useCookingSessionDock — the timer dock both session screens wire the same way: the focus-request store
+ * the dock and the controls share, and the dock hook fed with the step the cook is on. Each screen draws the rows with
+ * its own platform's dock, so no platform file is imported here.
  *
  * @pattern Headless hook — the dock wiring of the two session screens, written once
  * @pattern Inversion of Control — it creates the focus-request store and returns it, so the screen provides it to the

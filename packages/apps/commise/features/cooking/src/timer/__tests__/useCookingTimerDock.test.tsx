@@ -591,6 +591,21 @@ describe('useCookingTimerDock: focus when a timer ends on its own (decisions/013
         expect(focus.isPending(timerPrimaryFocusId(id))).toBe(false);
     });
 
+    it('does not pull focus back to Stop once the cook has moved on from a ringing row', () => {
+        const { focus, id } = running();
+
+        ring();
+        focus.settle(timerPrimaryFocusId(id));
+        act(() => {
+            focus.reportFocus(timerPrimaryFocusId(id));
+        });
+        act(() => {
+            focus.reportFocus(COOKING_FORWARD_FOCUS_ID);
+        });
+
+        expect(focus.isPending(timerPrimaryFocusId(id))).toBe(false);
+    });
+
     it('asks once: after the hand-off settles, a later render asks for nothing again', () => {
         const { focus, id, hook } = running();
         act(() => {
@@ -629,8 +644,8 @@ describe('useCookingTimerDock: focus when a timer ends on its own (decisions/013
 });
 
 /**
- * qse round 1 (surviving mutants): the second tick, the Undo snackbar on leaving, a Cancel the store refuses, a Cancel
- * pressed for a timer that is already gone, and mounting over a timer that is already ringing.
+ * qse round 1 (surviving mutants): the second tick beside a paused timer, the Undo snackbar on leaving, a Cancel the
+ * store refuses, the timer a Cancel names, and mounting over a timer that is already ringing.
  */
 describe('useCookingTimerDock: qse round 1', () => {
     const START = {

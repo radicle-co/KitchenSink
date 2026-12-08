@@ -8,8 +8,8 @@
  * steps) are `CookingScreen`'s, so the read always wins over the session.
  *
  * @pattern Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another
- * @pattern Inversion of Control — the screen owns the focus-request store and hands the dock its `request`, so the
- *     dock and the controls never reach for each other
+ * @pattern Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so
+ *     the dock and the controls never reach for each other
  * @componentKind orchestration
  */
 import { FocusRequestProvider } from '@commise/ui/focus-request';

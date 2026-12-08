@@ -2,7 +2,7 @@
 
 /**
  * @module useCookingSessionDock — the timer dock both session screens wire the same way: the focus-request store the
- * screen owns and the dock hook fed with the step the cook is on. Each screen draws the rows with its own platform's
+ * dock and the controls share and the dock hook fed with the step the cook is on. Each screen draws the rows with its own platform's
  * dock, so no platform file is imported here.
  *
  * @pattern Headless hook — the dock wiring of the two session screens, written once
@@ -28,7 +28,7 @@ export interface CookingSessionDockInput {
 
 /** What the screen draws and provides. */
 export interface CookingSessionDock {
-    /** The store the screen provides to the controls. */
+    /** The store the screen provides to the controls, and the dock asks for focus through. */
     readonly focusStore: FocusRequestStore;
     /** The dock's rows, offer and Done-title signal. */
     readonly timerDock: TimerDock;

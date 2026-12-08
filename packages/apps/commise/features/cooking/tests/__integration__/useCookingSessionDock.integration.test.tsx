@@ -4,6 +4,7 @@ import { act, cleanup, render, renderHook, screen } from '@testing-library/react
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { TIMER_OFFER_FOCUS_ID } from '../../src/cookingFocusIds.js';
 import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
@@ -18,7 +19,8 @@ afterEach(() => {
 /**
  * The session dock both session screens share, over the real timer provider, the real focus-request store and the
  * real dock hook and rows: the offer the step's text makes, the row a started timer draws, and where the place and
- * Done move the offer. Mutation lens: a step index off by one offers the wrong step's length; a hook that drops its rows on
+ * Done move the offer. Mutation lens: a step index off by one offers the
+ * wrong step's length; a hook that drops its rows on
  * Done loses a ringing timer.
  */
 const RECIPE = makeCookingRecipe({
@@ -67,7 +69,6 @@ describe('useCookingSessionDock over the real timer store and focus store', () =
         expect(result.current.timerDock.offer).toBeUndefined();
         expect(result.current.timerDock.rows).toHaveLength(1);
         expect(result.current.timerDock.rows[0]?.kind).toBe('running');
-        expect(result.current.timerDock.rows).toHaveLength(1);
     });
 
     it('renders the dock as the controls of the live row', () => {
@@ -87,5 +88,42 @@ describe('useCookingSessionDock over the real timer store and focus store', () =
         rerender({ position: 2, finished: true });
 
         expect(result.current.timerDock.rows).toHaveLength(1);
+    });
+
+    const cancelTheOnlyRow = (result: { readonly current: ReturnType<typeof useCookingSessionDock> }) => {
+        const row = result.current.timerDock.rows[0];
+
+        act(() => {
+            if (row !== undefined && row.kind !== 'done') {
+                row.cancel.onPress();
+            }
+        });
+    };
+
+    it('asks for the offer after Cancel on a step, through the store it returns, and keeps that store', () => {
+        const { result, rerender } = mount(2);
+        const store = result.current.focusStore;
+
+        act(() => result.current.timerDock.offer?.onPress());
+        cancelTheOnlyRow(result);
+
+        expect(result.current.focusStore.isPending(TIMER_OFFER_FOCUS_ID)).toBe(true);
+
+        rerender({ position: 2, finished: false });
+
+        expect(result.current.focusStore).toBe(store);
+    });
+
+    it('on Done, Cancel advances the title signal and asks for no focus', () => {
+        const { result, rerender } = mount(2);
+
+        act(() => result.current.timerDock.offer?.onPress());
+        rerender({ position: 2, finished: true });
+        const before = result.current.timerDock.doneTitleSignal;
+
+        cancelTheOnlyRow(result);
+
+        expect(result.current.timerDock.doneTitleSignal).toBe(before + 1);
+        expect(result.current.focusStore.isPending(TIMER_OFFER_FOCUS_ID)).toBe(false);
     });
 });

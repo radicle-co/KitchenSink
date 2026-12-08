@@ -196,11 +196,8 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
             // AE19: a downgrade makes the recipe private, and a cook with every slot used is told here, before anything is sent.
             if (
                 rowSheet === 'downgrade' &&
-                recipePrivateChoice(
-                    { rule: source.privateRule, standing: slotStanding, state: paidFeatures },
-                    editor.storedRecipe?.visibility ?? RecipeVisibility.PUBLIC,
-                    write.visibility,
-                ) === 'slotsFull'
+                recipePrivateChoice(privateChoice.field.facts, privateChoice.field.heldVisibility, write.visibility) ===
+                    'slotsFull'
             ) {
                 rowStatementSheet.dispatch({ type: 'failed' });
 
@@ -536,8 +533,12 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
                 open={rowSheet !== undefined}
                 surface={rowSheet ?? 'firstAnswer'}
                 recipeConfirmed={editor.storedRecipe?.sourceConfirmed === true}
-                {...(slotStanding.kind === 'full'
-                    ? { failureText: fillTemplate(visibilityCopy.slotsFull, { total: slotStanding.limit }) }
+                {...(privateChoice.field.facts.standing.kind === 'full'
+                    ? {
+                          failureText: fillTemplate(visibilityCopy.slotsFull, {
+                              total: privateChoice.field.facts.standing.limit,
+                          }),
+                      }
                     : {})}
                 state={rowStatementSheet.state}
                 dispatch={rowStatementSheet.dispatch}

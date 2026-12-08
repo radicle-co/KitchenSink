@@ -1820,7 +1820,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTimerDock — the web timer dock: one row for each timer of this recipe, pinned in the foot above the\nNext preview and the actions.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingTimerDock — the web timer dock: one row for each timer of this recipe, pinned in the foot above the\nNext preview and the actions.\n\nPresentational: props → JSX. The rows share the foot's 16 px gutter with the preview and Back / Next.",
                     "moduleTags": [
                         {
                             "name": "module",

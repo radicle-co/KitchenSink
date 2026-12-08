@@ -1,5 +1,5 @@
 /**
- * The native cooking timer summary: the body a timer row nests. Moved out of the old CookingTimerRow test when the row split
+ * The native cooking timer summary: the body a timer row nests. Moved out of the old timer row test when the row split
  * into Running, Paused and Done (decisions/0138); every row is unchanged. Mutation lens: a glyph that stays above 1.3x text
  * fails the hide rows; a time that does not use figureLarge fails the size row.
  */

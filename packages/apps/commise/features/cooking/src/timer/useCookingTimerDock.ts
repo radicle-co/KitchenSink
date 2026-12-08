@@ -250,42 +250,48 @@ export function useCookingTimerDock({
     return { rows, offer, doneTitleSignal };
 }
 
-/** What the hand-off rule remembers of the render before: each row's state, and where focus was. */
+/** What the hand-off rule remembers of the render before: each row's state, where focus was, and who to hand off. */
 interface Seen {
+    readonly signature: string;
     readonly kinds: Readonly<Record<string, TimerDockRow['kind']>>;
     readonly focused: string | null;
+    /** The timers that ended in the render that made this record, with focus on their Pause or Cancel. */
+    readonly handOff: readonly string[];
 }
 
 /**
  * When a running timer ends while its own Pause or Cancel holds focus, asks for focus on its Stop (decisions/0138
  * section 10), because the row swap unmounts the control and a browser would drop focus to the page.
  *
- * The decision reads where focus was in the render BEFORE the swap, kept in state, so a blur that fires as the old control
- * unmounts cannot change it. Where focus is comes from the store; on native only a keyboard or D-pad focus is reported, so
- * a screen-reader cursor is a named gap (U5).
+ * The decision is made in the render that shows the Done row, from where focus was in the render BEFORE (the documented
+ * "store information from previous renders" pattern), so a blur that fires as the old control unmounts cannot change it.
+ * The request itself is made in the commit's effect. Where focus is comes from the store; on native only a keyboard or
+ * D-pad focus is reported, so a screen-reader cursor is a named gap (U5).
  *
  * @sideEffect Subscribes to the focus store; after the commit that shows a Done row, asks for focus on it.
  */
 function useHandOffToStop(rows: readonly TimerDockRow[], focus: DockFocus): void {
     const focused = useSyncExternalStore(focus.subscribe, focus.focusedId, focus.focusedId);
-    const [seen, setSeen] = useState<Seen>({ kinds: {}, focused: null });
-    const ended = rows.filter(
-        (row) =>
-            row.kind === 'done' &&
-            seen.kinds[row.id] === 'running' &&
-            (seen.focused === timerPrimaryFocusId(row.id) || seen.focused === timerCancelFocusId(row.id)),
-    );
     const kinds = Object.fromEntries(rows.map((row) => [row.id, row.kind]));
     const signature = JSON.stringify([kinds, focused]);
+    const [seen, setSeen] = useState<Seen>({ signature, kinds, focused, handOff: [] });
+
+    if (seen.signature !== signature) {
+        const handOff = rows
+            .filter(
+                (row) =>
+                    row.kind === 'done' &&
+                    seen.kinds[row.id] === 'running' &&
+                    (seen.focused === timerPrimaryFocusId(row.id) || seen.focused === timerCancelFocusId(row.id)),
+            )
+            .map((row) => row.id);
+
+        setSeen({ signature, kinds, focused, handOff });
+    }
 
     useEffect(() => {
-        ended.forEach((row) => {
-            focus.request(timerPrimaryFocusId(row.id));
+        seen.handOff.forEach((id) => {
+            focus.request(timerPrimaryFocusId(id));
         });
-        setSeen((before) =>
-            JSON.stringify([before.kinds, before.focused]) === signature ? before : { kinds, focused },
-        );
-        // `ended`, `kinds` and `focus` follow from `signature` and the seen state.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [signature]);
+    }, [seen.handOff, focus]);
 }

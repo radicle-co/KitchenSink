@@ -4,16 +4,16 @@
     "packageName": "@commise/ui",
     "layer": "design-system",
     "coverage": {
-        "components": 108,
-        "implementations": 170,
-        "props": 1631,
-        "documentedComponents": 108,
-        "implementationsWithModuleDoc": 170,
-        "implementationsWithComponentDoc": 156,
-        "documentedProps": 1298,
-        "classifiedComponents": 101,
-        "componentsWithPatternTag": 108,
-        "crossPlatformComponents": 62
+        "components": 112,
+        "implementations": 176,
+        "props": 1646,
+        "documentedComponents": 112,
+        "implementationsWithModuleDoc": 176,
+        "implementationsWithComponentDoc": 162,
+        "documentedProps": 1302,
+        "classifiedComponents": 100,
+        "componentsWithPatternTag": 110,
+        "crossPlatformComponents": 64
     },
     "components": [
         {
@@ -701,6 +701,15 @@
                             "declaredIn": "packages/apps/commise/ui/src/button/props.ts"
                         },
                         {
+                            "name": "focusId",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The id this button answers to in the screen's focus-request store (`@commise/ui/focus-request`): the button takes\nfocus when that id is requested, and needs a `FocusRequestProvider` above it.",
+                            "declaredIn": "packages/apps/commise/ui/src/button/props.ts"
+                        },
+                        {
                             "name": "focusRequested",
                             "type": "boolean",
                             "typeDetail": null,
@@ -979,6 +988,15 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "Whether the region this button opens is open: the control is a DISCLOSURE (\"See why\"). Web sets `aria-expanded`,\nnative `accessibilityState.expanded`. Stated only for a disclosure: `false` reads COLLAPSED, and absent says\nnothing about expansion.",
+                            "declaredIn": "packages/apps/commise/ui/src/button/props.ts"
+                        },
+                        {
+                            "name": "focusId",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The id this button answers to in the screen's focus-request store (`@commise/ui/focus-request`): the button takes\nfocus when that id is requested, and needs a `FocusRequestProvider` above it.",
                             "declaredIn": "packages/apps/commise/ui/src/button/props.ts"
                         },
                         {
@@ -3279,121 +3297,6 @@
             ]
         },
         {
-            "id": "designSystem/cookingTimerRow/CookingTimerRow",
-            "name": "CookingTimerRow",
-            "group": "designSystem",
-            "packageName": "@commise/ui",
-            "layer": "design-system",
-            "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-            "kind": "presentational",
-            "patterns": [
-                "Composite — the row is the frame, and the caller nests its body inside"
-            ],
-            "platforms": [
-                "web",
-                "native"
-            ],
-            "crossPlatform": true,
-            "propsDiverge": false,
-            "documented": true,
-            "implementations": [
-                {
-                    "name": "CookingTimerRow",
-                    "platform": "web",
-                    "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/CookingTimerRow.tsx",
-                    "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the web {@link CookingTimerRow}: one frame that holds its body, nested as\nchildren, and the row's icon-button actions. The state picks which actions exist and which glyphs they draw, and\nnothing else: a running timer shows Pause and Cancel, a paused one Resume and Cancel, a finished one a single Stop.\n\nThe frame has no role and no name of its own, and it is not a live region: the controls and the body name themselves.\n\nPresentational: props → JSX, with no data, no mutation and no effect of its own.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "@commise/ui/cooking-timer-row — the web {@link CookingTimerRow}: one frame that holds its body, nested as"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Composite — the row is the frame, and the caller nests its body inside"
-                        }
-                    ],
-                    "description": "The cooking timer row frame.",
-                    "tags": [],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "children",
-                            "type": "ReactNode",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The row's body, nested as children: usually a `CookingTimerSummary`.",
-                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
-                        },
-                        {
-                            "name": "state",
-                            "type": "CookingTimerRowState",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Which timer state the row shows, and the actions that state offers.",
-                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
-                },
-                {
-                    "name": "CookingTimerRow",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/CookingTimerRow.native.tsx",
-                    "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native {@link CookingTimerRow}: one frame that holds its body, nested as\nchildren, and the row's icon-button actions. The state picks which actions exist and which glyphs they draw, and\nnothing else.\n\nThe frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own; the buttons\nand the body name themselves. It is not a live region. Each action's frame is the touch floor (48 dp on Android), and\nthe gap between two is `8 - (floor - 44)`, so their 44 circles sit 8 apart on both platforms and the frames never\noverlap. Styled with Tamagui only (ADR-0080).\n\nPresentational: props → JSX, with no data, no mutation and no effect of its own.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "@commise/ui/cooking-timer-row — the native {@link CookingTimerRow}: one frame that holds its body, nested as"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Composite — the row is the frame, and the caller nests its body inside"
-                        }
-                    ],
-                    "description": "The native cooking timer row frame.",
-                    "tags": [],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "children",
-                            "type": "ReactNode",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The row's body, nested as children: usually a `CookingTimerSummary`.",
-                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
-                        },
-                        {
-                            "name": "state",
-                            "type": "CookingTimerRowState",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Which timer state the row shows, and the actions that state offers.",
-                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
-                }
-            ]
-        },
-        {
             "id": "designSystem/cookingTimerRow/CookingTimerSummary",
             "name": "CookingTimerSummary",
             "group": "designSystem",
@@ -3539,6 +3442,403 @@
                     "booleanPropsSelectingSubtree": [],
                     "docSignals": {
                         "presentational": true,
+                        "orchestration": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "designSystem/cookingTimerRow/DoneTimerRow",
+            "name": "DoneTimerRow",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/cookingTimerRow",
+            "kind": "unclassified",
+            "patterns": [
+                "Composite — the row is the frame, and the caller nests its body inside"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "DoneTimerRow",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.tsx",
+                    "dir": "packages/apps/commise/ui/src/cookingTimerRow",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Done timer row: the body nested as children, then Stop alone.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/cooking-timer-row — the web Done timer row: the body nested as children, then Stop alone."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Composite — the row is the frame, and the caller nests its body inside"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "description": "The Done row.",
+                    "tags": [],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "stop",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "docSignals": {
+                        "presentational": false,
+                        "orchestration": false
+                    }
+                },
+                {
+                    "name": "DoneTimerRow",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/cookingTimerRow",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Done timer row: the body nested as children, then Stop alone.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/cooking-timer-row — the native Done timer row: the body nested as children, then Stop alone."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Composite — the row is the frame, and the caller nests its body inside"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "description": "The Done row.",
+                    "tags": [],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "stop",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "docSignals": {
+                        "presentational": false,
+                        "orchestration": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "designSystem/cookingTimerRow/PausedTimerRow",
+            "name": "PausedTimerRow",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/cookingTimerRow",
+            "kind": "unclassified",
+            "patterns": [
+                "Composite — the row is the frame, and the caller nests its body inside"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "PausedTimerRow",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.tsx",
+                    "dir": "packages/apps/commise/ui/src/cookingTimerRow",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Paused timer row: the body nested as children, then Resume then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/cooking-timer-row — the web Paused timer row: the body nested as children, then Resume then Cancel."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Composite — the row is the frame, and the caller nests its body inside"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "description": "The Paused row.",
+                    "tags": [],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "cancel",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
+                        },
+                        {
+                            "name": "resume",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "docSignals": {
+                        "presentational": false,
+                        "orchestration": false
+                    }
+                },
+                {
+                    "name": "PausedTimerRow",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/cookingTimerRow",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Paused timer row: the body nested as children, then Resume then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/cooking-timer-row — the native Paused timer row: the body nested as children, then Resume then Cancel."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Composite — the row is the frame, and the caller nests its body inside"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "description": "The Paused row.",
+                    "tags": [],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "cancel",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
+                        },
+                        {
+                            "name": "resume",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "docSignals": {
+                        "presentational": false,
+                        "orchestration": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "designSystem/cookingTimerRow/RunningTimerRow",
+            "name": "RunningTimerRow",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/cookingTimerRow",
+            "kind": "unclassified",
+            "patterns": [
+                "Composite — the row is the frame, and the caller nests its body inside"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "RunningTimerRow",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.tsx",
+                    "dir": "packages/apps/commise/ui/src/cookingTimerRow",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Running timer row: the body nested as children, then Pause then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/cooking-timer-row — the web Running timer row: the body nested as children, then Pause then Cancel."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Composite — the row is the frame, and the caller nests its body inside"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "description": "The Running row.",
+                    "tags": [],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "cancel",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
+                        },
+                        {
+                            "name": "pause",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "docSignals": {
+                        "presentational": false,
+                        "orchestration": false
+                    }
+                },
+                {
+                    "name": "RunningTimerRow",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/cookingTimerRow",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Running timer row: the body nested as children, then Pause then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/cooking-timer-row — the native Running timer row: the body nested as children, then Pause then Cancel."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Composite — the row is the frame, and the caller nests its body inside"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "description": "The Running row.",
+                    "tags": [],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "cancel",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
+                        },
+                        {
+                            "name": "pause",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/ui/src/cookingTimerRow/props.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "docSignals": {
+                        "presentational": false,
+                        "orchestration": false
+                    }
+                }
+            ]
+        },
+        {
+            "id": "designSystem/cookingTimerRow/TimerRowFrame",
+            "name": "TimerRowFrame",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/cookingTimerRow",
+            "kind": "unclassified",
+            "patterns": [],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "TimerRowFrame",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/TimerRowFrame.native.tsx",
+                    "dir": "packages/apps/commise/ui/src/cookingTimerRow",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native timer row's frame, shared by the three rows: the body, then the\nactions. The frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own. Each\naction's frame is the touch floor (48 dp on Android), and the gap between two is `8 - (floor - 44)`, so their 44\ncircles sit 8 apart on both platforms and the frames never overlap. Styled with Tamagui only (ADR-0080).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/cooking-timer-row — the native timer row's frame, shared by the three rows: the body, then the"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "description": "The row frame: its children in one line, apart by the circle gap.",
+                    "tags": [],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "docSignals": {
+                        "presentational": false,
                         "orchestration": false
                     }
                 }
@@ -7313,6 +7613,62 @@
             ]
         },
         {
+            "id": "designSystem/focusRequest/FocusRequestProvider",
+            "name": "FocusRequestProvider",
+            "group": "designSystem",
+            "packageName": "@commise/ui",
+            "layer": "design-system",
+            "dir": "packages/apps/commise/ui/src/focusRequest",
+            "kind": "unclassified",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "FocusRequestProvider",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/ui/src/focusRequest/FocusRequestProvider.tsx",
+                    "dir": "packages/apps/commise/ui/src/focusRequest",
+                    "moduleDoc": "@commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it.\n\nThe nearest provider wins. The server snapshot of a control's selector is `false`, so nothing takes focus in SSR.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "description": "Provides `store` to every control below.",
+                    "tags": [],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "store",
+                            "type": "FocusRequestStore",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "docSignals": {
+                        "presentational": false,
+                        "orchestration": false
+                    }
+                }
+            ]
+        },
+        {
             "id": "designSystem/heroButton/HeroButton",
             "name": "HeroButton",
             "group": "designSystem",
@@ -8397,6 +8753,15 @@
                             "declaredIn": "packages/apps/commise/ui/src/iconButton/props.ts"
                         },
                         {
+                            "name": "focusId",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The id this button answers to in the screen's focus-request store; needs a `FocusRequestProvider` above it.",
+                            "declaredIn": "packages/apps/commise/ui/src/iconButton/props.ts"
+                        },
+                        {
                             "name": "focusRequested",
                             "type": "boolean",
                             "typeDetail": null,
@@ -8571,6 +8936,15 @@
                             "defaultValue": null,
                             "description": "Whether the control opens something, and whether it is open. Absent means it is not a disclosure.",
                             "declaredIn": "packages/apps/commise/ui/src/iconButton/IconButton.native.tsx"
+                        },
+                        {
+                            "name": "focusId",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The id this button answers to in the screen's focus-request store; needs a `FocusRequestProvider` above it.",
+                            "declaredIn": "packages/apps/commise/ui/src/iconButton/props.ts"
                         },
                         {
                             "name": "focusRequested",
@@ -14767,6 +15141,24 @@
                             "declaredIn": "packages/apps/commise/ui/src/pressScale/props.ts"
                         },
                         {
+                            "name": "onBlur",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Keyboard or D-pad focus left the control. Native-only.",
+                            "declaredIn": "packages/apps/commise/ui/src/pressScale/props.ts"
+                        },
+                        {
+                            "name": "onFocus",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Keyboard or D-pad focus reached the control. Native-only: on web, put the handler on the child you wrap.",
+                            "declaredIn": "packages/apps/commise/ui/src/pressScale/props.ts"
+                        },
+                        {
                             "name": "onPress",
                             "type": "(() => void)",
                             "typeDetail": null,
@@ -14905,6 +15297,24 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "Disclosure state for a control that opens and closes something. `false` means COLLAPSED; leave it\nundefined when the control is not a disclosure, because an absent state is a different statement.\nNative-only (the web child carries its own `aria-expanded`).",
+                            "declaredIn": "packages/apps/commise/ui/src/pressScale/props.ts"
+                        },
+                        {
+                            "name": "onBlur",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Keyboard or D-pad focus left the control. Native-only.",
+                            "declaredIn": "packages/apps/commise/ui/src/pressScale/props.ts"
+                        },
+                        {
+                            "name": "onFocus",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Keyboard or D-pad focus reached the control. Native-only: on web, put the handler on the child you wrap.",
                             "declaredIn": "packages/apps/commise/ui/src/pressScale/props.ts"
                         },
                         {

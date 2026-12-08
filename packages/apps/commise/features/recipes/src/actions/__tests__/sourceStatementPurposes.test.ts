@@ -184,6 +184,12 @@ describe('sheetViewOf: what each purpose draws', () => {
         ]);
     });
 
+    it('Publish privately is a bare option: its id and label, and no hint key at all', () => {
+        const option = view('editor').options.find((candidate) => candidate.id === 'publishPrivately');
+
+        expect(option).toEqual({ id: 'publishPrivately', label: m.answerPublishPrivately });
+    });
+
     it('draws the lock note after the hint, in the same block, exactly where answerLocks says', () => {
         const options = (surface: StatementSurface, confirmed = false) =>
             Object.fromEntries(view(surface, { recipeConfirmed: confirmed }).options.map((o) => [o.id, o.hint]));

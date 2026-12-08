@@ -24,6 +24,14 @@ const SHOWN = {
     'statementFromPerson.v2': [m.answerPerson, `${m.hintPerson} ${m.lockNote}`],
 } as const;
 
+describe('the downgrade sheet body', () => {
+    it('says the exact words the designer drew (a body emptied in messages.ts must fail)', () => {
+        expect(m.bodyDowngrade).toBe(
+            'If it came from a cookbook, magazine or paid website, say so here. It will be private to you, and you can’t change it back.',
+        );
+    });
+});
+
 describe('the paid-site field copy', () => {
     it('is the designer text', () => {
         expect([m.paidSiteLabel, m.paidSiteError]).toEqual([

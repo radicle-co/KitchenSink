@@ -50,6 +50,17 @@ describe('SourceStatementSheet (web) — choosing', () => {
         ).toBeTruthy();
     });
 
+    it('a row sheet has no body, so its description is the effect line alone', () => {
+        renderSheet({ surface: 'firstAnswer' });
+
+        expect(
+            screen.getByRole('dialog', {
+                name: 'Where is this recipe from?',
+                description: 'If your answer isn’t true, we can remove the recipe and limit your account.',
+            }),
+        ).toBeTruthy();
+    });
+
     it('renders nothing while closed', () => {
         render(
             <SourceStatementSheet

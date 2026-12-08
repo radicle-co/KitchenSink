@@ -179,7 +179,9 @@ describe('CookingRoute: where the link goes (R-2, decisions/0029)', () => {
         const texts = recordTexts();
         open({ status: RecipeStatus.DRAFT, steps: STEPS, title: 'Secret draft' });
 
-        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/en-US/recipes/rec_1/edit'));
+        await waitFor(() => {
+            expect(replaceMock).toHaveBeenCalledWith('/en-US/recipes/rec_1/edit');
+        });
         texts.stop();
 
         expect(pushMock).not.toHaveBeenCalled();
@@ -247,7 +249,9 @@ describe('CookingRoute: where the link goes (R-2, decisions/0029)', () => {
         useUserProfileMock.mockReturnValue(settledProfile);
         rerender(route());
 
-        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/en-US/recipes/rec_1/edit'));
+        await waitFor(() => {
+            expect(replaceMock).toHaveBeenCalledWith('/en-US/recipes/rec_1/edit');
+        });
     });
 
     it('shows a 404 as S32, with Go to Home', async () => {

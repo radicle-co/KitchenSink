@@ -65,7 +65,7 @@ const OWN_SITE = 'checks that our own-site detector still refuses an OLD Commise
 const THIRD_PARTY = 'a third-party address (the licence page of an open data source), not a Commise address';
 const HISTORY = 'a dated record of what production answered; history, not an address the app emits';
 
-export const ALLOWED_LINES: readonly AllowedLine[] = [
+const ALLOWED_LINES: readonly AllowedLine[] = [
     {
         file: 'packages/apps/commise/features/recipes/src/dataSources/__fixtures__/makeDataSource.ts',
         line: "licenceUrl: 'https://opendata.swiss/en/terms-of-use',",
@@ -249,7 +249,7 @@ export const ALLOWED_LINES: readonly AllowedLine[] = [
  * @param line - One line of text.
  * @returns Whether it matches {@link BARE_EN} once the excluded fragments are removed. Pure.
  */
-export function carriesBareEn(line: string): boolean {
+function carriesBareEn(line: string): boolean {
     const cleaned = EXCLUDED_FRAGMENTS.reduce((text, fragment) => text.split(fragment).join(''), line);
 
     return BARE_EN.test(cleaned);
@@ -269,7 +269,7 @@ interface Hit {
  * @param text - Its contents.
  * @returns The matching lines, trimmed. Pure.
  */
-export function hitsIn(file: string, text: string): readonly Hit[] {
+function hitsIn(file: string, text: string): readonly Hit[] {
     return text
         .split('\n')
         .map((raw, index) => ({ file, lineNumber: index + 1, line: raw.trim() }))
@@ -285,7 +285,7 @@ export function hitsIn(file: string, text: string): readonly Hit[] {
 function scannedFiles(): readonly string[] {
     return presentFiles(ROOTS)
         .filter((file) => TEXT_FILE.test(file))
-        .sort();
+        .sort((a, b) => a.localeCompare(b));
 }
 
 /**
@@ -295,7 +295,7 @@ function scannedFiles(): readonly string[] {
  * @param allowed - The allowed lines.
  * @returns The hits no allowed line covers. Pure.
  */
-export function unallowed(hits: readonly Hit[], allowed: readonly AllowedLine[]): readonly Hit[] {
+function unallowed(hits: readonly Hit[], allowed: readonly AllowedLine[]): readonly Hit[] {
     return hits.filter((hit) => !allowed.some((entry) => entry.file === hit.file && entry.line === hit.line));
 }
 
@@ -306,7 +306,7 @@ export function unallowed(hits: readonly Hit[], allowed: readonly AllowedLine[])
  * @param allowed - The allowed lines.
  * @returns The stale entries. Pure.
  */
-export function staleAllowed(hits: readonly Hit[], allowed: readonly AllowedLine[]): readonly AllowedLine[] {
+function staleAllowed(hits: readonly Hit[], allowed: readonly AllowedLine[]): readonly AllowedLine[] {
     return allowed.filter((entry) => !hits.some((hit) => hit.file === entry.file && hit.line === entry.line));
 }
 
@@ -365,7 +365,7 @@ describe('no address in the apps starts with /en', () => {
     });
 
     it('finds no /en address outside the allowed lines', () => {
-        const stray = unallowed(hits, ALLOWED_LINES).map((hit) => `${hit.file}:${hit.lineNumber}: ${hit.line}`);
+        const stray = unallowed(hits, ALLOWED_LINES).map((hit) => `${hit.file}:${String(hit.lineNumber)}: ${hit.line}`);
 
         expect(stray).toEqual([]);
     });

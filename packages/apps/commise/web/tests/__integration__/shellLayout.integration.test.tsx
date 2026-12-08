@@ -60,10 +60,7 @@ describe('the web shell, composed', () => {
                 .getAllByRole('link')
                 .map((link) => link.querySelector('.text-caption')?.textContent),
         ).toEqual(['Home', 'Recipes', 'Discover', 'You']);
-        expect(within(tabBar as HTMLElement).getByRole('link', { name: 'You' })).toHaveAttribute(
-            'href',
-            '/en-US/profile',
-        );
+        expect(within(tabBar).getByRole('link', { name: 'You' })).toHaveAttribute('href', '/en-US/profile');
 
         const profileRow = screen.getByRole('link', { name: 'Profile, Eliza Mendes' });
         const newRecipe = screen.getByRole('button', { name: 'New recipe' });

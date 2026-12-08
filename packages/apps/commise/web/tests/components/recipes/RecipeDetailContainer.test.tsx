@@ -709,7 +709,7 @@ describe('RecipeDetailContainer', () => {
 
         const arriveWith = (query: string): void => {
             searchState.value = query;
-            window.history.replaceState(null, '', `/en-US/recipes/rec_1${query === '' ? '' : `?${query}`}`);
+            window.history.replaceState(null, '', '/en-US/recipes/rec_1' + (query === '' ? '' : '?' + query));
         };
 
         afterEach(() => {
@@ -1085,7 +1085,9 @@ describe('RecipeDetailContainer', () => {
             await user.click(screen.getAllByRole('button', { name: /^More actions for /u })[0] as HTMLElement);
             await user.click(screen.getByRole('menuitem', { name: 'Version history' }));
 
-            await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1/versions'));
+            await vi.waitFor(() => {
+                expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1/versions');
+            });
             // An owner never copies their own recipe — the control is ABSENT, not merely disabled.
             expect(screen.queryByRole('button', { name: 'Save a copy' })).not.toBeInTheDocument();
         });
@@ -1138,7 +1140,9 @@ describe('RecipeDetailContainer', () => {
 
             await user.click(await screen.findByRole('button', { name: 'Save a copy' }));
 
-            await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_clone/edit'));
+            await vi.waitFor(() => {
+                expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_clone/edit');
+            });
         });
 
         it('marks Save a copy busy, and still focusable, while the copy is being made', async () => {

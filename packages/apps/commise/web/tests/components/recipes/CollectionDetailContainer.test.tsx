@@ -739,7 +739,9 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         expect(await screen.findByText('The 2 recipes stay in your library.')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Delete collection' }));
 
-        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/collections'));
+        await vi.waitFor(() => {
+            expect(pushMock).toHaveBeenCalledWith('/en-US/collections');
+        });
         expect(deleteSpy).toHaveBeenCalledWith('col_9');
     });
 
@@ -758,7 +760,9 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Delete collection' }));
         await user.click(await screen.findByRole('button', { name: 'Delete collection' }));
 
-        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/collections'));
+        await vi.waitFor(() => {
+            expect(pushMock).toHaveBeenCalledWith('/en-US/collections');
+        });
         expect(dialogOpenWhenLeaving).toEqual([false]);
     });
 
@@ -785,7 +789,9 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Save a copy' }));
 
-        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_copy'));
+        await vi.waitFor(() => {
+            expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_copy');
+        });
         expect(cloneSpy).toHaveBeenCalledWith('col_9', undefined);
     });
 

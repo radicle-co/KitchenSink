@@ -53,7 +53,7 @@ describe('deployedTargetOrigin', () => {
         expect(deployedTargetOrigin(withBase(value))).toBeUndefined();
     });
 
-    it.each(['not a url', 'ftp://commise.app', '/en-US/sign-in'])(
+    it.each(['not a url', 'file://commise.app', '/en-US/sign-in'])(
         'throws for %j rather than skipping as if nothing were deployed',
         (value) => {
             let thrown: unknown;

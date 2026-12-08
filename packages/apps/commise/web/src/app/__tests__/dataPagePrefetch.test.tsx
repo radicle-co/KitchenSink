@@ -250,7 +250,7 @@ describe('[locale]/recipes/[id]/page.tsx SSR prefetch', () => {
         const detailSpy = vi.spyOn(RecipeServiceClient.prototype, 'getRecipeById');
 
         await expect(RecipeDetailPage({ params: Promise.resolve({ locale: 'en-US', id: RECIPE_ID }) })).rejects.toThrow(
-            `NEXT_REDIRECT:/en-US/sign-in?redirect_url=${encodeURIComponent(`/en-US/recipes/${RECIPE_ID}`)}`,
+            `NEXT_REDIRECT:/en-US/sign-in?redirect_url=${encodeURIComponent('/en-US/recipes/' + RECIPE_ID)}`,
         );
         expect(detailSpy).not.toHaveBeenCalled();
     });

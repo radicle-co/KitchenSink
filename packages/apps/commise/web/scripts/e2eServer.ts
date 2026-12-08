@@ -103,7 +103,7 @@ export async function startSharedServer(env: Env, port: number): Promise<SharedS
 
     process.once('exit', () => kill('SIGKILL'));
 
-    const url = `http://localhost:${port}/${env['E2E_LOCALE'] ?? DEFAULT_ROUTE_LOCALE}/sign-in`;
+    const url = `http://localhost:${String(port)}/${env['E2E_LOCALE'] ?? DEFAULT_ROUTE_LOCALE}/sign-in`;
 
     for (let waited = 0; waited < SERVER_READY_MS; waited += 500) {
         if (exited) {

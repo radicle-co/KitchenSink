@@ -60,7 +60,9 @@ describe('classifyNavigationTrace', () => {
 
     it('flags a loop even when every hop carries a fresh query string — that is what the budget is for', () => {
         const urls = Array.from({ length: 12 }, (_, i) =>
-            i % 2 === 0 ? `https://www.commise.app/en-US?n=${i}` : `https://www.commise.app/en-US/sign-in?n=${i}`,
+            i % 2 === 0
+                ? `https://www.commise.app/en-US?n=${String(i)}`
+                : `https://www.commise.app/en-US/sign-in?n=${String(i)}`,
         );
 
         const verdict = classifyNavigationTrace({ urls, expectedFinalPathname: '/en-US/sign-in', maxNavigations: 8 });

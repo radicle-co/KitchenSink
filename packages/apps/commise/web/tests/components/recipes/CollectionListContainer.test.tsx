@@ -246,7 +246,9 @@ describe('CollectionListContainer', () => {
         await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Picnics');
         await user.click(within(dialog).getByRole('button', { name: 'Create collection' }));
 
-        await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_new'));
+        await waitFor(() => {
+            expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_new');
+        });
         expect(create).toHaveBeenCalledWith({ name: 'Picnics' });
         expect(pushMock).not.toHaveBeenCalledWith('/en-US/collections/new');
     });

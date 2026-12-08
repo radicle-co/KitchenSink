@@ -1002,7 +1002,9 @@ describe('RecipeEditorContainer (web) — the URL after the first save', () => {
 
         renderEditor(createFakeRecipeServiceClient());
 
-        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith(`/en-US/recipes/${SERVER_ID}/edit#steps`));
+        await waitFor(() => {
+            expect(replaceMock).toHaveBeenCalledWith(`/en-US/recipes/${SERVER_ID}/edit#steps`);
+        });
         expect(screen.queryByRole('heading', { level: 1, name: 'New recipe' })).toBeNull();
     });
 
@@ -1020,7 +1022,9 @@ describe('RecipeEditorContainer (web) — the URL after the first save', () => {
 
         renderEditor(createFakeRecipeServiceClient(), undefined, webDeviceStore);
 
-        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith(`/en-US/recipes/${SERVER_ID}/edit`));
+        await waitFor(() => {
+            expect(replaceMock).toHaveBeenCalledWith(`/en-US/recipes/${SERVER_ID}/edit`);
+        });
     });
 
     /**
@@ -1461,7 +1465,9 @@ describe('RecipeEditorContainer (web) — Discard with a parked save', () => {
         expect(within(dialog).getByText(/Your last save may have gone through/u)).toBeTruthy();
         await userEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
 
-        await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1'));
+        await waitFor(() => {
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
+        });
         await waitFor(async () => expect((await loadOutbox(store, 'user_cook')).records).toEqual([]));
         expect(update).toHaveBeenCalledTimes(1);
     });

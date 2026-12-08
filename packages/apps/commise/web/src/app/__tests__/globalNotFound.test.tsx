@@ -84,15 +84,15 @@ describe('global-not-found.tsx', () => {
         const [html] = collectElementsByType(element, 'html');
         const [localeProvider] = collectElementsByType(element, LocaleProvider);
 
-        expect(html?.props).toMatchObject({ lang: 'en-US' });
-        expect(localeProvider?.props).toMatchObject({ locale: 'en-US' });
+        expect(html.props).toMatchObject({ lang: 'en-US' });
+        expect(localeProvider.props).toMatchObject({ locale: 'en-US' });
         expect(DEFAULT_ROUTE_LOCALE).toBe('en-US');
     });
 
     it('sends sign-in, sign-up and sign-out to the en-US routes', () => {
         const [clerk] = collectElementsByType(GlobalNotFound(), ClerkProvider);
 
-        expect(clerk?.props).toMatchObject({
+        expect(clerk.props).toMatchObject({
             signInUrl: '/en-US/sign-in',
             signUpUrl: '/en-US/sign-up',
             signInFallbackRedirectUrl: '/en-US',

@@ -263,7 +263,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         // entries because the surfaces a visitor is actively looping between are by definition the recent
         // ones; the path just recorded must always survive, or the very next 401 bounces again.
         for (let index = 0; index <= MAX_ATTEMPTED_PATHS; index += 1) {
-            window.history.replaceState(null, '', `/en-US/surface-${index}`);
+            window.history.replaceState(null, '', `/en-US/surface-${String(index)}`);
             redirectToSignInOnce();
         }
 
@@ -272,7 +272,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         expect(Array.isArray(stored) ? stored.length : -1).toBe(MAX_ATTEMPTED_PATHS);
 
         // The path recorded last is still tripped...
-        window.history.replaceState(null, '', `/en-US/surface-${MAX_ATTEMPTED_PATHS}`);
+        window.history.replaceState(null, '', `/en-US/surface-${String(MAX_ATTEMPTED_PATHS)}`);
         expect(redirectToSignInOnce()).toBe(false);
 
         // ...and the oldest was the one evicted, so it is allowed one further bounce rather than being

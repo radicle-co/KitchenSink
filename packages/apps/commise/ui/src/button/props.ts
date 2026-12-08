@@ -124,6 +124,11 @@ interface ButtonCommon {
     readonly focusRequested?: boolean;
     /** Called once the button has taken a requested focus; the host clears its request here. */
     readonly onFocusRequestHandled?: () => void;
+    /**
+     * The id this button answers to in the screen's focus-request store (`@commise/ui/focus-request`): the button takes
+     * focus when that id is requested, and needs a `FocusRequestProvider` above it.
+     */
+    readonly focusId?: string;
 }
 
 /** A primary (the default) button: a glyph is required. */

@@ -22,6 +22,8 @@ export interface IconButtonProps {
     readonly focusRequested?: boolean;
     /** Called once the button has taken a requested focus; the host clears its request here. */
     readonly onFocusRequestHandled?: () => void;
+    /** The id this button answers to in the screen's focus-request store; needs a `FocusRequestProvider` above it. */
+    readonly focusId?: string;
     /** The glyph's colour: ink (the default) or the muted ink of a secondary control such as a field's clear. */
     readonly tone?: IconButtonTone;
     /**

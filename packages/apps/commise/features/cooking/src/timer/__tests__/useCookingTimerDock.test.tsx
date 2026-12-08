@@ -110,13 +110,13 @@ const cancelOf = (row: TimerDockRow | undefined) => (row !== undefined && row.ki
 
 /** The id of the one timer a test started. */
 const timerId = (real: TimerStore): string => {
-    const id = real.getSnapshot().timers[0]?.id;
+    const first: ReturnType<TimerStore['getSnapshot']>['timers'][number] | undefined = real.getSnapshot().timers[0];
 
-    if (id === undefined) {
+    if (first === undefined) {
         throw new Error('No timer is live.');
     }
 
-    return id;
+    return first.id;
 };
 
 /** Presses a control. A missing one fails the row, so a row never passes by pressing nothing. */

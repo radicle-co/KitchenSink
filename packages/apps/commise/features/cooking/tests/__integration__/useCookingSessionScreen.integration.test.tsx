@@ -40,6 +40,18 @@ const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <LocaleProvider locale="en">{children}</LocaleProvider>
 );
 
+/** The locale and a real timer provider over a kept store, for the rows that read the timers. */
+const makeTimerWrapper = (kept: ReturnType<typeof makeKeptStore>['kept']) =>
+    function TimerWrapper({ children }: { readonly children: ReactNode }) {
+        return (
+            <LocaleProvider locale="en">
+                <TimerProvider subject="user_1" kept={kept}>
+                    {children}
+                </TimerProvider>
+            </LocaleProvider>
+        );
+    };
+
 const mount = (recipe = RECIPE, onLeave = vi.fn()) => ({
     onLeave,
     ...renderHook(() => useCookingSessionScreen({ recipe, onLeave }), { wrapper }),
@@ -133,13 +145,7 @@ describe('useCookingSessionScreen over the real session, copy and wake lock', ()
  */
 describe('a timer across Finish and Cook it again', () => {
     const { kept } = makeKeptStore();
-    const timerWrapper = ({ children }: { readonly children: ReactNode }) => (
-        <LocaleProvider locale="en">
-            <TimerProvider subject="user_1" kept={kept}>
-                {children}
-            </TimerProvider>
-        </LocaleProvider>
-    );
+    const timerWrapper = makeTimerWrapper(kept);
     const STEP = {
         recipeId: 'rec_1',
         stepIndex: 0,
@@ -222,13 +228,7 @@ describe('the screen-on hold while a timer runs, over the real timer store and w
     const { kept } = makeKeptStore();
     const release = vi.fn(() => Promise.resolve());
     const request = vi.fn(() => Promise.resolve({ released: false, release }));
-    const timerWrapper = ({ children }: { readonly children: ReactNode }) => (
-        <LocaleProvider locale="en">
-            <TimerProvider subject="user_1" kept={kept}>
-                {children}
-            </TimerProvider>
-        </LocaleProvider>
-    );
+    const timerWrapper = makeTimerWrapper(kept);
 
     beforeEach(() => {
         release.mockClear();
@@ -266,10 +266,12 @@ describe('the screen-on hold while a timer runs, over the real timer store and w
         });
 
         for (let moves = 0; moves < 3; moves += 1) {
-            act(() => view.result.current.screen.goForward());
+            act(() => {
+                view.result.current.screen.goForward();
+            });
         }
 
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
 
         return { ...view, id };
     };
@@ -288,7 +290,7 @@ describe('the screen-on hold while a timer runs, over the real timer store and w
         act(() => {
             result.current.timers.command({ kind: 'pause', id, run: 1 });
         });
-        await act(async () => undefined);
+        await act(() => Promise.resolve());
 
         expect(release).toHaveBeenCalledTimes(1);
         expect(result.current.screen.done?.screenNote).toBe('The screen can turn off again.');

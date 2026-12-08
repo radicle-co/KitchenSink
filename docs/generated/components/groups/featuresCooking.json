@@ -1254,7 +1254,7 @@
             "dir": "packages/apps/commise/features/cooking/src",
             "kind": "orchestration",
             "patterns": [
-                "Inversion of Control — the screen owns the focus-request store and hands the dock its `request`, so the\n    dock and the controls never reach for each other",
+                "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other",
                 "Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another",
                 "Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another"
             ],
@@ -1283,7 +1283,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Inversion of Control — the screen owns the focus-request store and hands the dock its `request`, so the\n    dock and the controls never reach for each other"
+                            "text": "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other"
                         },
                         {
                             "name": "componentKind",
@@ -1338,7 +1338,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Inversion of Control — the screen owns the focus-request store and hands the dock its `request`, so the\n    dock and the controls never reach for each other"
+                            "text": "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other"
                         },
                         {
                             "name": "componentKind",

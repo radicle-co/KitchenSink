@@ -1,7 +1,7 @@
 import { match } from '@formatjs/intl-localematcher';
 import Negotiator from 'negotiator';
 
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from './locales.js';
+import { DEFAULT_ROUTE_LOCALE, SUPPORTED_LOCALES, type Locale } from './locales.js';
 
 /**
  * Pick the best available locale for a caller's requested tags (browser/device preference order), using
@@ -11,12 +11,12 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from './locales.js';
  *
  * @param requested - Requested language tags, most-preferred first.
  * @param available - Locales to choose from (defaults to {@link SUPPORTED_LOCALES}).
- * @param fallback - Returned when nothing matches (defaults to {@link DEFAULT_LOCALE}).
+ * @param fallback - Returned when nothing matches (defaults to {@link DEFAULT_ROUTE_LOCALE}, so the answer is always a shipped locale).
  */
 export function matchLocale(
     requested: readonly string[],
     available: readonly Locale[] = SUPPORTED_LOCALES,
-    fallback: Locale = DEFAULT_LOCALE,
+    fallback: Locale = DEFAULT_ROUTE_LOCALE,
 ): Locale {
     if (requested.length === 0) {
         return fallback;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { SUPPORTED_LOCALES } from '../locales.js';
 import { localesFromAcceptLanguage, matchLocale } from '../matcher.js';
 
 // A test-only locale set (a real second locale `es` + an accented pseudo-locale `en-XA`) exercises the
@@ -33,9 +34,22 @@ describe('matchLocale', () => {
         expect(matchLocale(['not a tag!!'], AVAILABLE, 'en')).toBe('en');
     });
 
-    it('defaults available to SUPPORTED_LOCALES and fallback to DEFAULT_LOCALE (ships en only)', () => {
-        expect(matchLocale(['es'])).toBe('en'); // es is not shipped → default
-        expect(matchLocale(['en'])).toBe('en');
+    it('defaults available to SUPPORTED_LOCALES and fallback to DEFAULT_ROUTE_LOCALE (ships en-US only)', () => {
+        expect(matchLocale(['es'])).toBe('en-US'); // es is not shipped → the route default
+        expect(matchLocale(['en'])).toBe('en-US');
+    });
+
+    it('never answers a locale outside the shipped list, whatever is asked', () => {
+        for (const requested of [['en-GB'], ['fr-FR'], [], ['not a tag!!'], ['en-US'], ['zz', 'en']]) {
+            expect(SUPPORTED_LOCALES).toContain(matchLocale(requested));
+        }
+    });
+
+    it('pins the answer for each kind of unshipped request', () => {
+        expect(matchLocale(['en-GB'])).toBe('en-US');
+        expect(matchLocale(['fr-FR'])).toBe('en-US');
+        expect(matchLocale([])).toBe('en-US');
+        expect(matchLocale(['not a tag!!'])).toBe('en-US');
     });
 });
 

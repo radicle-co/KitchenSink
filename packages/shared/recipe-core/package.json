@@ -13,6 +13,7 @@
         "./queue-names": "./src/recipeQueueNames.ts",
         "./source-event-names": "./src/sourceEventNames.ts",
         "./food-name": "./src/foodName.ts",
+        "./locales/shipped-locales": "./src/locales/shippedLocales.ts",
         "./resolution/normalized-key": "./src/resolution/normalizedKey.ts",
         "./resolution/ranking-terms": "./src/resolution/rankingTerms.ts",
         "./resolution/band-authority-store": "./src/resolution/bandAuthorityStore.ts",

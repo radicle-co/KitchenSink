@@ -138,7 +138,7 @@ describe('resolveMessages under the pseudo-locale', () => {
 describe('the pseudo-locale is not a shipped locale', () => {
     // The shared list is mobile's too. The web app adds `en-XA` to ITS routable list only in a build that asks for it.
     it('is absent from the shared SUPPORTED_LOCALES', () => {
-        expect(SUPPORTED_LOCALES).toEqual(['en']);
+        expect(SUPPORTED_LOCALES).toEqual(['en-US']);
         expect(SUPPORTED_LOCALES).not.toContain(PSEUDO_LOCALE);
     });
 

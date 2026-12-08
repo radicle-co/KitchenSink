@@ -12,7 +12,7 @@ Four things that are easy to get wrong here:
 
 - **The C-004 change it planned now ships WITHOUT it (ADR-0073, owner ruling 2026-10-26).** `visibilityPolicy.ts`
   gains a REQUIRED `hasAvailablePrivateSlot`, so every call site (`create`, `setVisibility`, `clone`, the bulk
-  import save) becomes a compile error rather than silently keeping the old behaviour. A free cook's limit is 50
+  import save) becomes a compile error rather than silently keeping the old behaviour. A free cook's limit is 15
   today. 015's earning half only adds earned slots to that limit; its schedule and ceiling, written for a zero
   start, are decided again when it resumes.
 - **`FR-010a` and `FR-010b` pull in opposite directions.** Atomic grant decision vs. publication that must
@@ -23,7 +23,7 @@ Four things that are easy to get wrong here:
 - **Recognition (US5/US6) is NOT buildable.** No cook/save telemetry exists anywhere in recipe-service; 008 and
   012 have no code. Only the `standing.port.ts` seam may be built.
 
-⛔ Blocked on: ADR-0073's base of 50 shipping, for US1–US3 (D4a itself is decided); **016's takedown process** for
+⛔ Blocked on: ADR-0073's free limit shipping, for US1–US3 (D4a itself is decided); **016's takedown process** for
 US4 only; and **008/012** for the recognition half. ⚠️ 016's missing **content licence** is a **pre-existing** product gap,
 not a 015 blocker — `001-FR-004`/`FR-005` already ship public read and clone. Only "Written by you" recipes earn
 rewards (house rule).

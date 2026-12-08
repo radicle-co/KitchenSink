@@ -39,8 +39,8 @@ region.
    address, and so is `XK` (Kosovo), which phones report. The list is the `codes.json` file of `i18n-iso-countries`,
    250 codes, generated into recipe-core and committed. It only grows, because an address is a one-way door. It is
    never a runtime check: `Intl.DisplayNames` also names private-use, grouping and withdrawn codes (`ZZ`, `EU`, `SU`),
-   and each ICU build differs. A first segment that is not an
-   assigned region is not a locale. A lower-case segment (`/en-gb/`) redirects to its canonical case.
+   and each ICU build differs. A first segment that is not a
+   route locale (`isRouteLocale`) is not a locale, so `/en-XK/` and `/en-001/` pass and `/en-150/` does not. A lower-case segment (`/en-gb/`) redirects to its canonical case.
 4. **The format tag is resolved once, from data.** A region with its own English data in CLDR formats as
    `en-<region>`. A region without it formats as `en-001` (international English, "8 Dec 2026, 3:04 pm"), never the
    US form. The map is derived from the Unicode CLDR package (`cldr-core`). So the server, the browser and the phone
@@ -75,7 +75,7 @@ region.
 
 ## Consequences
 
-- The CDN holds at most one entry per route locale for each public page. The number is bounded, so a request
+- The CDN holds at most one entry per route locale and per kept query string for each public page. The number is bounded, so a request
   cannot grow it. The cost is priced and accepted before 003A is switched on. Only `en-US` is built ahead of time.
   Every other route locale renders on demand.
 - The phone loads the regional English data for the list and relative-time polyfills. The size and the cold-start

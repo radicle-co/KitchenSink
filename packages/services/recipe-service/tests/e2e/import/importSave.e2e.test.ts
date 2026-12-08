@@ -26,6 +26,7 @@ import pg from 'pg';
 import { CallerToken } from '../../../src/auth/CallerToken.js';
 import { ImportAllowanceDal } from '../../../src/common/dal/importAllowance.dal.js';
 import { createRecipeDrizzle, type RecipeDrizzle } from '../../../src/database/client.js';
+import { recipes as recipesTable } from '../../../src/database/schema/index.js';
 import { makePrincipal } from '../../../src/import/__fixtures__/importFixtures.js';
 import { RecipeImportItemsDal } from '../../../src/import/dal/recipeImportItems.dal.js';
 import { RecipeImportLinesDal, type NewImportLine } from '../../../src/import/dal/recipeImportLines.dal.js';
@@ -35,6 +36,7 @@ import { ImportAdvanceService } from '../../../src/import/importAdvance.service.
 import { ImportLineView } from '../../../src/import/importLineView.js';
 import { ImportViewBuilder } from '../../../src/import/importView.builder.js';
 import { privateSlotsOf } from '../../../src/import/privateSlots.port.js';
+import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../../src/recipes/domain/privateSlotPolicy.js';
 import { FoodLookupsDal } from '../../../src/ingredients/dal/foodLookups.dal.js';
 import { FoodRefsGateway } from '../../../src/ingredients/foodRefs.gateway.js';
 import { IngredientsService } from '../../../src/ingredients/ingredients.service.js';
@@ -52,6 +54,7 @@ const roleDb = recipeDb();
 
 const SCOPE = 'e2e-import-save';
 const COOK = '01JIMPORTSAVEE2E000000COOK';
+const FULL_COOK = '01JIMPORTSAVEE2E00000FULL0';
 const FLOUR = `${SCOPE}-flour`;
 const WEB = 0;
 const BOOK = 1;
@@ -322,5 +325,115 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
         expect(held).toMatchObject({ saved: false, recipe_id: null });
         expect(held?.held_at_rev).toBe(held?.decision_rev);
         expect(recipeTitled('no servings')).toBeUndefined();
+    });
+});
+
+/**
+ * FREE15 AE5 and the paste/URL path's slot refusal (ADR-0073): a free cook two slots under the limit imports three
+ * private items. The import (paste and URL share it) saves two, so the cook is AT the limit, and the third is refused by
+ * the real create path with PRIVATE_SLOTS_FULL, which pauses it: no recipe is written and the item stays unsaved.
+ */
+describe('the bulk import stops at the free private limit (LOCAL e2e, real Postgres)', () => {
+    const THIRD = 2;
+
+    beforeAll(async () => {
+        food = await startFoodFake();
+        process.env['FOOD_SERVICE_URL'] = food.origin;
+
+        booted = await bootRecipeApp({ databaseUrl: roleDb.appUrl, devAuthUserId: FULL_COOK });
+        pool = new pg.Pool({ connectionString: roleDb.appUrl, max: 3 });
+    });
+
+    afterAll(async () => {
+        if (pool !== undefined) {
+            await pool.query(`DELETE FROM recipes WHERE owner_id = $1`, [FULL_COOK]);
+            await pool.query(`DELETE FROM recipe_imports WHERE user_id = $1`, [FULL_COOK]);
+            await pool.end();
+        }
+
+        await booted?.close();
+        await food?.close();
+    });
+
+    it('⛔ saves two private items for a cook two slots under the limit, then pauses the third at the limit and writes no recipe for it', async () => {
+        const db = createRecipeDrizzle(pool);
+
+        await db.insert(recipesTable).values(
+            Array.from({ length: LIMIT - 2 }, (_, index) => ({
+                ownerId: FULL_COOK,
+                title: `${SCOPE} held ${String(index)}`,
+                servings: 1,
+                prepTimeMinutes: 1,
+                cookTimeMinutes: 1,
+                totalTimeMinutes: 2,
+                cuisine: 'Italian',
+                ingredientNamesText: 'seeded',
+                visibility: 'private' as const,
+            })),
+        );
+
+        const itemsDal = new RecipeImportItemsDal(db, new ImportAllowanceDal());
+        const created = await new RecipeImportsDal(db).insertHeader(FULL_COOK, {
+            id: crypto.randomUUID(),
+            matchMode: 'bindBest',
+            visibility: 'private',
+            expectedTotal: 3,
+        });
+
+        if (created.kind === 'foreign') {
+            throw new Error('unexpected foreign import');
+        }
+
+        const importId = created.header.id;
+        const ordinals = [0, 1, THIRD];
+
+        await itemsDal.upsertItems(
+            importId,
+            ordinals.map((ordinal) => ({
+                ordinal,
+                recipe: recipe(`slot item ${String(ordinal)}`, [`a pinch of ${SCOPE} mix ${String(ordinal)}`], 2),
+                statement: { kind: 'authored' as const },
+            })),
+        );
+        await pool.query(
+            `UPDATE recipe_import_items SET stage = 'parsing', allowance_spent_at = now() WHERE import_id = $1`,
+            [importId],
+        );
+
+        for (const ordinal of ordinals) {
+            await itemsDal.snapshot(importId, ordinal, [
+                line(`a pinch of ${SCOPE} mix ${String(ordinal)}`, `${SCOPE} mix ${String(ordinal)}`, {
+                    quantity: null,
+                }),
+            ]);
+        }
+
+        const advance = composeAdvance(booted.app, db);
+        const caller = CallerToken.fromAuthorizationHeader(bearerFor(FULL_COOK));
+
+        for (let step = 0; step < 3; step += 1) {
+            await advance.advance(makePrincipal({ userId: FULL_COOK }), caller, importId);
+        }
+
+        const saved = (
+            await pool.query<{ ordinal: number; saved: boolean; recipe_id: string | null }>(
+                `SELECT ordinal, saved_at IS NOT NULL AS saved, recipe_id::text AS recipe_id
+                   FROM recipe_import_items WHERE import_id = $1 ORDER BY ordinal`,
+                [importId],
+            )
+        ).rows;
+        const held = await pool.query(
+            `SELECT 1 FROM recipes WHERE owner_id = $1 AND visibility = 'private' AND deleted_at IS NULL`,
+            [FULL_COOK],
+        );
+        const third = await pool.query(`SELECT 1 FROM recipes WHERE owner_id = $1 AND title = $2`, [
+            FULL_COOK,
+            `${SCOPE} slot item ${String(THIRD)}`,
+        ]);
+
+        expect(saved.map((row) => row.saved)).toStrictEqual([true, true, false]);
+        expect(saved[THIRD]?.recipe_id).toBeNull();
+        expect(held.rowCount).toBe(LIMIT);
+        expect(third.rowCount).toBe(0);
     });
 });

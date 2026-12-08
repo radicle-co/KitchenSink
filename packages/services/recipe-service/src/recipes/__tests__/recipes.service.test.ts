@@ -12,6 +12,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { RecipeErrorCode, recipeIngredientViewSchema, RecipeVisibility } from '@kitchensink/recipe-core';
 
 import { RecipesService } from '../recipes.service.js';
+import { FREE_PRIVATE_SLOT_LIMIT } from '../domain/privateSlotPolicy.js';
 import { CURATOR_IMPORT_SCOPE } from '../recipes.schema.js';
 import type { RecipesDal, RecipeAggregate } from '../dal/recipes.dal.js';
 import type { IngredientRow } from '../../database/schema/index.js';
@@ -152,6 +153,8 @@ const CREATE_DTO: CreateRecipeDto = {
     ingredients: [{ ingredientId: LINE_LOOKUP_ID, quantity: { kind: 'exact', value: 1 } }],
     steps: [{ instruction: 'Mix' }],
 };
+
+const LIMIT = FREE_PRIVATE_SLOT_LIMIT;
 
 describe('RecipesService.create', () => {
     it('delegates to the DAL with the derived ingredientNamesText and maps the wire response', async () => {
@@ -392,25 +395,25 @@ describe('RecipesService.create', () => {
     });
 
     // C-004 / FR-003 (ADV-3), REWRITTEN for ADR-0073. This used to prove a free-tier caller can never persist `private`
-    // (rejected with INVALID_VISIBILITY). A free cook may now hold 50 private recipes, so what it proves is the SAME
+    // (rejected with INVALID_VISIBILITY). A free cook may now hold the free limit of private recipes, so what it proves is the SAME
     // mutation guard at the new boundary: remove the gate and a free cook with no slot left persists a 51st private row.
     // The full slot truth table lives in `recipes.service.privateSlots.test.ts`.
     it('rejects a free-tier caller with NO slot left with PRIVATE_SLOTS_FULL and never writes the row', async () => {
-        const dal = fakeRecipesDal({ create: vi.fn(), lockAndCountPrivateSlots: vi.fn().mockResolvedValue(50) });
+        const dal = fakeRecipesDal({ create: vi.fn(), lockAndCountPrivateSlots: vi.fn().mockResolvedValue(LIMIT) });
 
         const error = await catchError(
             newService(dal).create(principal(), { ...CREATE_DTO, visibility: 'private' }, undefined),
         );
 
         expect(isRecipeDomainError(error) && error.code).toBe(RecipeErrorCode.PRIVATE_SLOTS_FULL);
-        // The gate runs BEFORE the row is written - no 51st private row is ever persisted.
+        // The gate runs BEFORE the row is written - no over-limit private row is ever persisted.
         expect(dal.create).not.toHaveBeenCalled();
     });
 
     it('lets a free-tier caller WITH a free slot create a private recipe (ADR-0073 reverses FR-003 "always public")', async () => {
         const dal = fakeRecipesDal({
             create: vi.fn().mockResolvedValue(aggregate({ visibility: 'private' })),
-            lockAndCountPrivateSlots: vi.fn().mockResolvedValue(49),
+            lockAndCountPrivateSlots: vi.fn().mockResolvedValue(LIMIT - 1),
         });
 
         const response = await newService(dal).create(principal(), { ...CREATE_DTO, visibility: 'private' }, undefined);
@@ -436,8 +439,8 @@ describe('RecipesService.create', () => {
 
     // REWRITTEN for ADR-0073: a premium SCOPE or PERMISSION still must not unlock anything. It used to be proven by an
     // INVALID_VISIBILITY refusal; Premium now means "no count at all", so it is proven by a full cook still being counted.
-    it('marks premium off the roles claim alone (a premium scope or permission is still counted against the 50)', async () => {
-        const dal = fakeRecipesDal({ create: vi.fn(), lockAndCountPrivateSlots: vi.fn().mockResolvedValue(50) });
+    it('marks premium off the roles claim alone (a premium scope or permission is still counted against the limit)', async () => {
+        const dal = fakeRecipesDal({ create: vi.fn(), lockAndCountPrivateSlots: vi.fn().mockResolvedValue(LIMIT) });
 
         // `premium` sits in scopes and permissions, not roles - the policy keys on roles, so this is free-tier.
         const error = await catchError(
@@ -2103,7 +2106,7 @@ describe('RecipesService.setVisibility — C-004 policy gate (Tier-2)', () => {
                     }),
                 ),
             ),
-            lockAndCountPrivateSlots: vi.fn().mockResolvedValue(50),
+            lockAndCountPrivateSlots: vi.fn().mockResolvedValue(LIMIT),
             setVisibility,
         });
 
@@ -2130,7 +2133,7 @@ describe('RecipesService.setVisibility — C-004 policy gate (Tier-2)', () => {
     });
 
     // REWRITTEN for ADR-0073: a premium SCOPE must not unlock anything. Proven now by a full cook still being counted.
-    it('derives premium from permissions, not scopes (a premium SCOPE is still counted against the 50)', async () => {
+    it('derives premium from permissions, not scopes (a premium SCOPE is still counted against the limit)', async () => {
         const setVisibility = vi.fn();
         const dal = fakeRecipesDal({
             findById: vi.fn().mockResolvedValue(publishable({ sourceType: 'user_created' })),
@@ -2144,7 +2147,7 @@ describe('RecipesService.setVisibility — C-004 policy gate (Tier-2)', () => {
                     }),
                 ),
             ),
-            lockAndCountPrivateSlots: vi.fn().mockResolvedValue(50),
+            lockAndCountPrivateSlots: vi.fn().mockResolvedValue(LIMIT),
             setVisibility,
         });
 

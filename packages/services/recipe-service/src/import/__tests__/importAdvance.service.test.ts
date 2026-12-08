@@ -39,6 +39,7 @@ import {
     publishRequirementsUnmet,
 } from '../../recipes/recipe.error.js';
 import type { ImportedCreate, RecipesService } from '../../recipes/recipes.service.js';
+import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../recipes/domain/privateSlotPolicy.js';
 import type { IngredientsService } from '../../ingredients/ingredients.service.js';
 import type { RecipeImportsDal } from '../dal/recipeImports.dal.js';
 import type { ImportItem, PayOutcome } from '../dal/recipeImportItems.dal.js';
@@ -1738,7 +1739,7 @@ describe('ImportAdvanceService — saving what is ready', () => {
                     items,
                     lines: { 0: [milk, salt, pepper], 1: [milk, salt, pepper] },
                     create: async () => {
-                        throw privateSlotsFull(50, 50);
+                        throw privateSlotsFull(LIMIT, LIMIT);
                     },
                 }),
             );

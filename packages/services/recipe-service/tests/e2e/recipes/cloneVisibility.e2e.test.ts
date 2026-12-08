@@ -36,6 +36,7 @@ import { deleteBindingsMatching } from '../../support/bindingCleanup.js';
 import { ensureFoodLookup, insertIngredientLine } from '../../support/lineChain.js';
 import { recipeDb } from '../../support/roleDb.js';
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../../src/__fixtures__/index.js';
+import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../../src/recipes/domain/privateSlotPolicy.js';
 
 const roleDb = recipeDb();
 
@@ -360,10 +361,10 @@ describe('Clone + visibility US2 (integration)', () => {
     });
 
     // REWRITTEN for ADR-0073 (was: free-tier user_created -> private is DENIED 400, and so is a free-tier private CREATE).
-    // A free cook may now hold 50 private recipes, so what this proves is that the gate still FIRES on both doors when the
+    // A free cook may now hold the free limit of private recipes, so what this proves is that the gate still FIRES on both doors when the
     // cook has no slot left. The full slot suite (count, lock, race, downgrade, clone) is `privateSlots.e2e.test.ts`.
     it('free-tier visibility policy: with no slot left user_created → private is DENIED (403 PRIVATE_SLOTS_FULL), → public is allowed (200)', async () => {
-        await seedPrivateRows(db, CLONER, 50);
+        await seedPrivateRows(db, CLONER, LIMIT);
         const id = await seedRecipe(db, pool, {
             ownerId: CLONER,
             title: 'Visibility Subject',
@@ -392,7 +393,7 @@ describe('Clone + visibility US2 (integration)', () => {
     // ADV-3 / FR-003, REWRITTEN for ADR-0073: the gate must fire on CREATE too. If the create gate is removed, a cook with
     // no slot left gets a 51st private row and this test fails.
     it('free-tier CREATE with visibility:private and NO slot left is DENIED (403 PRIVATE_SLOTS_FULL); no row is written', async () => {
-        await seedPrivateRows(db, CLONER, 50);
+        await seedPrivateRows(db, CLONER, LIMIT);
         const createBody = {
             publicConfirmation: PUBLIC_CONFIRMATION_AS_SHOWN,
             title: 'Sneaky Private Create',

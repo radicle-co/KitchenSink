@@ -3,16 +3,16 @@
  *
  * REWRITTEN for the owner ruling of 2026-10-26 (ADR-0073 section 12, spec 001 FR-003b): a DRAFT holds no slot. A slot is a
  * private recipe that is PUBLISHED and not deleted; the check runs when a recipe comes to hold one (created published,
- * made private while published, a private draft published). The old suite counted drafts, refused a private clone at 50 and
+ * made private while published, a private draft published). The old suite counted drafts, refused a private clone at the limit and
  * never published a draft; those assertions are replaced, not edited to pass.
  *
  * What a mocked DAL structurally cannot prove, and this does:
  *  - the count is the LIVE row count, with the right predicate: private AND published AND undeleted AND owned, every label;
- *  - the per-user advisory lock really excludes a second connection, and two private writes racing at 49 land exactly one
+ *  - the per-user advisory lock really excludes a second connection, and two private writes racing one under the limit land exactly one
  *    (creates, set-visibility, and two DIFFERENT private drafts published at once);
- *  - a free cook at 50 can still save a private draft, and publishing it is refused with PRIVATE_SLOTS_FULL;
+ *  - a free cook at the limit can still save a private draft, and publishing it is refused with PRIVATE_SLOTS_FULL;
  *  - set-visibility's transaction, the clone path (a clone is a draft, so no slot), and a tombstone freeing a slot;
- *  - a downgraded cook holding more than 50 keeps them all and is refused a new one.
+ *  - a downgraded cook holding more than the limit keeps them all and is refused a new one.
  *
  * The dev-auth bypass makes every caller FREE-tier (`permissions: []`), so the Premium arms are the unit suite's
  * (`recipes.service.privateSlots.test.ts`); here Premium is the absence of a refusal nowhere. Each test uses its OWN cook id so
@@ -31,6 +31,7 @@ import { startFoodFake, type FoodFake } from '../../support/foodFake.js';
 import { insertIngredientLine } from '../../support/lineChain.js';
 import { recipeDb } from '../../support/roleDb.js';
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../../src/__fixtures__/index.js';
+import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../../src/recipes/domain/privateSlotPolicy.js';
 
 const roleDb = recipeDb();
 
@@ -216,29 +217,29 @@ describe('Free-tier private slots (ADR-0073)', () => {
             await seed(cook, 2, { deletedAt: new Date() });
             await seed(BYSTANDER, 5);
 
-            expect(await usage()).toEqual({ kind: 'limited', used: 4, limit: 50 });
+            expect(await usage()).toEqual({ kind: 'limited', used: 4, limit: LIMIT });
         });
 
         it('is LIVE: deleting a private recipe frees its slot at once, and making one public frees another', async () => {
             const cook = newCook();
-            const ids = await seed(cook, 50, { sourceType: 'user_created' });
+            const ids = await seed(cook, LIMIT, { sourceType: 'user_created' });
 
-            expect((await usage()).used).toBe(50);
+            expect((await usage()).used).toBe(LIMIT);
 
             const deleted = await fetch(`${baseUrl}/api/v1/recipes/${ids[0]}`, { method: 'DELETE' });
             expect(deleted.status).toBe(204);
-            expect((await usage()).used).toBe(49);
+            expect((await usage()).used).toBe(LIMIT - 1);
 
             const publicNow = await patchVisibility(ids[1] as string, 'public');
             expect(publicNow.status).toBe(200);
-            expect((await usage()).used).toBe(48);
+            expect((await usage()).used).toBe(LIMIT - 2);
         });
     });
 
     describe('create', () => {
-        it('allows the 50th private recipe (49 held) and refuses the 51st with 403 PRIVATE_SLOTS_FULL carrying used and limit', async () => {
+        it('allows the last free private recipe (one under the limit held) and refuses the next with 403 PRIVATE_SLOTS_FULL carrying used and limit', async () => {
             const cook = newCook();
-            await seed(cook, 49);
+            await seed(cook, LIMIT - 1);
 
             const fiftieth = await postRecipe('private', 'The fiftieth');
             expect(fiftieth.status).toBe(201);
@@ -248,33 +249,33 @@ describe('Free-tier private slots (ADR-0073)', () => {
             expect(refused.status).toBe(403);
             expect((await refused.json()) as ErrorBody).toMatchObject({
                 code: 'PRIVATE_SLOTS_FULL',
-                details: { used: 50, limit: 50 },
+                details: { used: LIMIT, limit: LIMIT },
             });
             // Nothing was written by the refusal.
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
         it('a PUBLIC create takes no slot, even for a cook at the limit', async () => {
             const cook = newCook();
-            await seed(cook, 50);
+            await seed(cook, LIMIT);
 
             const res = await postRecipe('public', 'Public at the limit');
 
             expect(res.status).toBe(201);
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
     });
 
     describe('⛔ a draft holds no slot (owner ruling 2026-10-26)', () => {
-        it('a free cook with 50 published private recipes can still SAVE a private draft; publishing it is refused with PRIVATE_SLOTS_FULL', async () => {
+        it('a free cook with the limit of published private recipes can still SAVE a private draft; publishing it is refused with PRIVATE_SLOTS_FULL', async () => {
             const cook = newCook();
-            await seed(cook, 50);
+            await seed(cook, LIMIT);
 
             const saved = await postRecipe('private', 'A private draft', 'draft');
             expect(saved.status).toBe(201);
             const draft = (await saved.json()) as RecipeBody;
             expect(draft).toMatchObject({ visibility: 'private', status: 'draft' });
-            expect(await usage()).toEqual({ kind: 'limited', used: 50, limit: 50 });
+            expect(await usage()).toEqual({ kind: 'limited', used: LIMIT, limit: LIMIT });
 
             // Editing the private draft in place is never a slot question either.
             const edited = await patchRecipe(draft.id, { expectedVersion: 1, title: 'Still a draft' });
@@ -286,7 +287,7 @@ describe('Free-tier private slots (ADR-0073)', () => {
             expect(refused.status).toBe(403);
             expect((await refused.json()) as ErrorBody).toMatchObject({
                 code: 'PRIVATE_SLOTS_FULL',
-                details: { used: 50, limit: 50 },
+                details: { used: LIMIT, limit: LIMIT },
             });
             // The refusal wrote nothing: it is still a draft and the count did not move.
             const [row] = await db
@@ -294,66 +295,66 @@ describe('Free-tier private slots (ADR-0073)', () => {
                 .from(recipes)
                 .where(sql`${recipes.id} = ${draft.id}`);
             expect(row?.status).toBe('draft');
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
-        it('49 published private recipes plus many private drafts: publishing one more succeeds, and the next is refused', async () => {
+        it('one under the limit published private recipes plus many private drafts: publishing one more succeeds, and the next is refused', async () => {
             const cook = newCook();
-            await seed(cook, 49);
+            await seed(cook, LIMIT - 1);
             const drafts = await Promise.all(Array.from({ length: 6 }, () => seedComplete(cook, { status: 'draft' })));
 
-            expect(await usage()).toEqual({ kind: 'limited', used: 49, limit: 50 });
+            expect(await usage()).toEqual({ kind: 'limited', used: LIMIT - 1, limit: LIMIT });
             expect((await publish(drafts[0] as string)).status).toBe(200);
-            expect(await usage()).toEqual({ kind: 'limited', used: 50, limit: 50 });
+            expect(await usage()).toEqual({ kind: 'limited', used: LIMIT, limit: LIMIT });
 
             const refused = await publish(drafts[1] as string);
             expect(refused.status).toBe(403);
             expect(((await refused.json()) as ErrorBody).code).toBe('PRIVATE_SLOTS_FULL');
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
-        it('publishing a PUBLIC draft takes no slot, even at 50', async () => {
+        it('publishing a PUBLIC draft takes no slot, even at the limit', async () => {
             const cook = newCook();
-            await seed(cook, 50);
+            await seed(cook, LIMIT);
             const draft = await seedComplete(cook, { status: 'draft', visibility: 'public' });
 
             expect((await publish(draft)).status).toBe(200);
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
-        it('making a private DRAFT’s visibility private at 50 is allowed, and a published recipe made private is not', async () => {
+        it('making a private DRAFT’s visibility private at the limit is allowed, and a published recipe made private is not', async () => {
             const cook = newCook();
-            await seed(cook, 50);
+            await seed(cook, LIMIT);
             const [publicDraft] = await seed(cook, 1, { status: 'draft', visibility: 'public' });
             const [publicPublished] = await seed(cook, 1, { status: 'published', visibility: 'public' });
 
             expect((await patchVisibility(publicDraft as string, 'private')).status).toBe(200);
             expect((await patchVisibility(publicPublished as string, 'private')).status).toBe(403);
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
         it('sending a published private recipe BACK to draft frees its slot, so another private draft can then be published', async () => {
             const cook = newCook();
-            const ids = await seed(cook, 50);
+            const ids = await seed(cook, LIMIT);
             const draft = await seedComplete(cook, { status: 'draft' });
 
             expect((await publish(draft)).status).toBe(403);
             const back = await patchRecipe(ids[0] as string, { expectedVersion: 1, status: 'draft' });
             expect(back.status, await back.clone().text()).toBe(200);
-            expect(await privateCount(cook)).toBe(49);
+            expect(await privateCount(cook)).toBe(LIMIT - 1);
             expect((await publish(draft)).status).toBe(200);
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
         // REWRITTEN for ADR-0077 section 6 (owner ruling 2026-10-29, "Any cook, using a slot"). It said a downgraded cook
         // cannot publish a private clone of a web import: 400 INVALID_VISIBILITY, whatever the slot count. A web import is
-        // now private within a slot like every other label, so the publish takes a slot, and at 50 it is the slot
+        // now private within a slot like every other label, so the publish takes a slot, and at the limit it is the slot
         // refusal (403 PRIVATE_SLOTS_FULL), never a Premium refusal.
-        it('⛔ a cook at 50 cannot publish a private clone of a web import: 403 PRIVATE_SLOTS_FULL, and it stays a draft', async () => {
+        it('⛔ a cook at the limit cannot publish a private clone of a web import: 403 PRIVATE_SLOTS_FULL, and it stays a draft', async () => {
             const cook = newCook();
-            await seed(cook, 49);
+            await seed(cook, LIMIT - 1);
             const webId = await seedComplete(cook, { sourceType: 'imported_public' });
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
 
             const copied = await fetch(`${baseUrl}/api/v1/recipes/${webId}/clone`, { method: 'POST' });
             expect(copied.status, await copied.clone().text()).toBe(201);
@@ -373,25 +374,25 @@ describe('Free-tier private slots (ADR-0073)', () => {
                 .from(recipes)
                 .where(sql`${recipes.id} = ${copy.id}`);
             expect(row?.status).toBe('draft');
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
         it('a draft deleted frees nothing (it held nothing) and a published private deleted frees one', async () => {
             const cook = newCook();
-            const ids = await seed(cook, 50);
+            const ids = await seed(cook, LIMIT);
             const [draftId] = await seed(cook, 1, { status: 'draft' });
 
             expect((await fetch(`${baseUrl}/api/v1/recipes/${draftId}`, { method: 'DELETE' })).status).toBe(204);
-            expect((await usage()).used).toBe(50);
+            expect((await usage()).used).toBe(LIMIT);
             expect((await fetch(`${baseUrl}/api/v1/recipes/${ids[0]}`, { method: 'DELETE' })).status).toBe(204);
-            expect((await usage()).used).toBe(49);
+            expect((await usage()).used).toBe(LIMIT - 1);
         });
     });
 
     describe('the lock', () => {
-        it('two private creates racing at 49 land EXACTLY one', async () => {
+        it('two private creates racing one under the limit land EXACTLY one', async () => {
             const cook = newCook();
-            await seed(cook, 49);
+            await seed(cook, LIMIT - 1);
 
             const responses = await Promise.all(
                 Array.from({ length: 8 }, (_, index) => postRecipe('private', `Racer ${index}`)),
@@ -399,41 +400,41 @@ describe('Free-tier private slots (ADR-0073)', () => {
             const statuses = responses.map((res) => res.status).sort();
 
             expect(statuses).toEqual([201, 403, 403, 403, 403, 403, 403, 403]);
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
-        it('two DIFFERENT private drafts published at once at 49 land EXACTLY one (two real connections, one cook lock)', async () => {
+        it('two DIFFERENT private drafts published at once one under the limit land EXACTLY one (two real connections, one cook lock)', async () => {
             const cook = newCook();
-            await seed(cook, 49);
+            await seed(cook, LIMIT - 1);
             const drafts = await Promise.all(Array.from({ length: 6 }, () => seedComplete(cook, { status: 'draft' })));
 
             const responses = await Promise.all(drafts.map((id) => publish(id)));
 
             expect(responses.map((res) => res.status).sort()).toEqual([200, 403, 403, 403, 403, 403]);
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
-        it('a publish racing a set-visibility at 49 land exactly one (the two writers share the cook lock)', async () => {
+        it('a publish racing a set-visibility one under the limit land exactly one (the two writers share the cook lock)', async () => {
             const cook = newCook();
-            await seed(cook, 49);
+            await seed(cook, LIMIT - 1);
             const draft = await seedComplete(cook, { status: 'draft' });
             const [publicId] = await seed(cook, 1, { visibility: 'public' });
 
             const responses = await Promise.all([publish(draft), patchVisibility(publicId as string, 'private')]);
 
             expect(responses.map((res) => res.status).sort()).toEqual([200, 403]);
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
-        it('racing set-visibility requests for different public recipes at 49 land exactly one', async () => {
+        it('racing set-visibility requests for different public recipes one under the limit land exactly one', async () => {
             const cook = newCook();
-            await seed(cook, 49);
+            await seed(cook, LIMIT - 1);
             const publicIds = await seed(cook, 6, { visibility: 'public' });
 
             const responses = await Promise.all(publicIds.map((id) => patchVisibility(id, 'private')));
 
             expect(responses.map((res) => res.status).sort()).toEqual([200, 403, 403, 403, 403, 403]);
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
         it('⛔ really BLOCKS on the cook’s lock: a private create does not finish while another connection holds it, and a different cook is not held up', async () => {
@@ -493,21 +494,21 @@ describe('Free-tier private slots (ADR-0073)', () => {
     });
 
     describe('set-visibility', () => {
-        it('refuses private at 50 with 403 PRIVATE_SLOTS_FULL and leaves the recipe public', async () => {
+        it('refuses private at the limit with 403 PRIVATE_SLOTS_FULL and leaves the recipe public', async () => {
             const cook = newCook();
-            await seed(cook, 50);
+            await seed(cook, LIMIT);
             const [publicId] = await seed(cook, 1, { visibility: 'public' });
 
             const res = await patchVisibility(publicId as string, 'private');
 
             expect(res.status).toBe(403);
             expect(((await res.json()) as ErrorBody).code).toBe('PRIVATE_SLOTS_FULL');
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
 
-        it('imported_physical and imported_paid take a slot too: allowed at 49, refused at 50, no Premium needed', async () => {
+        it('imported_physical and imported_paid take a slot too: allowed one under the limit, refused at it, no Premium needed', async () => {
             const cook = newCook();
-            await seed(cook, 49);
+            await seed(cook, LIMIT - 1);
             const [book] = await seed(cook, 1, { visibility: 'public', sourceType: 'imported_physical' });
             const [paid] = await seed(cook, 1, { visibility: 'public', sourceType: 'imported_paid' });
 
@@ -523,7 +524,7 @@ describe('Free-tier private slots (ADR-0073)', () => {
             expect((await patchVisibility(webId as string, 'private')).status).toBe(200);
 
             const full = newCook();
-            await seed(full, 50);
+            await seed(full, LIMIT);
             const [web] = await seed(full, 1, { visibility: 'public', sourceType: 'imported_public' });
             const refused = await patchVisibility(web as string, 'private');
 
@@ -533,7 +534,7 @@ describe('Free-tier private slots (ADR-0073)', () => {
 
         it('making a private recipe public frees its slot, so a new private one then fits', async () => {
             const cook = newCook();
-            const ids = await seed(cook, 50);
+            const ids = await seed(cook, LIMIT);
 
             expect((await postRecipe('private')).status).toBe(403);
             expect((await patchVisibility(ids[0] as string, 'public')).status).toBe(200);
@@ -541,27 +542,27 @@ describe('Free-tier private slots (ADR-0073)', () => {
         });
     });
 
-    describe('downgrade: a cook holding more than 50 keeps them all', () => {
-        it('reports used 60, refuses a new private recipe saying 60, and keeps asking-for-private on an already-private recipe a success', async () => {
+    describe('downgrade: a cook holding more than the limit keeps them all', () => {
+        it('reports the held count, refuses a new private recipe saying it, and keeps asking-for-private on an already-private recipe a success', async () => {
             const cook = newCook();
-            const ids = await seed(cook, 60);
+            const ids = await seed(cook, LIMIT + 10);
 
-            expect(await usage()).toEqual({ kind: 'limited', used: 60, limit: 50 });
+            expect(await usage()).toEqual({ kind: 'limited', used: LIMIT + 10, limit: LIMIT });
 
             const refused = await postRecipe('private');
             expect(refused.status).toBe(403);
-            expect(((await refused.json()) as ErrorBody).details).toEqual({ used: 60, limit: 50 });
+            expect(((await refused.json()) as ErrorBody).details).toEqual({ used: LIMIT + 10, limit: LIMIT });
 
             // The recipe is ALREADY private and already holds its slot: not a refusal.
             expect((await patchVisibility(ids[0] as string, 'private')).status).toBe(200);
-            expect(await privateCount(cook)).toBe(60);
+            expect(await privateCount(cook)).toBe(LIMIT + 10);
         });
 
-        it('stays refused until the cook is UNDER the limit (59 is still full, 49 is not)', async () => {
+        it('stays refused until the cook is UNDER the limit (one over the limit is still full, one under it is not)', async () => {
             const cook = newCook();
-            const ids = await seed(cook, 51);
+            const ids = await seed(cook, LIMIT + 1);
 
-            // 51 -> 50: one deletion is not enough, 50 is full.
+            // one over the limit -> the limit: one deletion is not enough, the limit is full.
             await fetch(`${baseUrl}/api/v1/recipes/${ids[0]}`, { method: 'DELETE' });
             expect((await postRecipe('private')).status).toBe(403);
 
@@ -583,18 +584,18 @@ describe('Free-tier private slots (ADR-0073)', () => {
             return row?.n ?? 0;
         }
 
-        it('60 private recipes of every label stay private through every path a downgraded cook can take', async () => {
+        it('more than the limit of private recipes of every label stay private through every path a downgraded cook can take', async () => {
             const cook = newCook();
-            // 56 bare rows plus one complete recipe per label: the labels a lapsed Premium cook can hold privately.
-            await seed(cook, 56);
+            // the rest bare rows plus one complete recipe per label: the labels a lapsed Premium cook can hold privately.
+            await seed(cook, LIMIT + 6);
             const complete = await Promise.all(
                 (['user_created', 'imported_public', 'imported_physical', 'imported_paid'] as const).map((sourceType) =>
                     seedComplete(cook, { sourceType }),
                 ),
             );
 
-            expect(await usage()).toEqual({ kind: 'limited', used: 60, limit: 50 });
-            expect(await privateCount(cook)).toBe(60);
+            expect(await usage()).toEqual({ kind: 'limited', used: LIMIT + 10, limit: LIMIT });
+            expect(await privateCount(cook)).toBe(LIMIT + 10);
 
             // 1. A new private recipe is refused, and the refusal leaves everything as it was.
             expect((await postRecipe('private')).status).toBe(403);
@@ -636,47 +637,47 @@ describe('Free-tier private slots (ADR-0073)', () => {
             expect((await fetch(`${baseUrl}/api/v1/recipes?limit=5`)).status).toBe(200);
             await usage();
 
-            expect(await privateCount(cook)).toBe(60);
+            expect(await privateCount(cook)).toBe(LIMIT + 10);
             expect(await publicCount(cook)).toBe(0);
         });
 
-        it('publishing a private draft is refused for a cook holding 60, and the draft stays a private draft', async () => {
+        it('publishing a private draft is refused for a cook holding more than the limit, and the draft stays a private draft', async () => {
             const cook = newCook();
-            await seed(cook, 60);
+            await seed(cook, LIMIT + 10);
             const draft = await seedComplete(cook, { status: 'draft' });
 
             const refused = await publish(draft);
 
             expect(refused.status).toBe(403);
-            expect(((await refused.json()) as ErrorBody).details).toEqual({ used: 60, limit: 50 });
+            expect(((await refused.json()) as ErrorBody).details).toEqual({ used: LIMIT + 10, limit: LIMIT });
             expect(await publicCount(cook)).toBe(0);
         });
 
-        it('deleting one frees a slot but still publishes nothing: 59 stay private', async () => {
+        it('deleting one frees a slot but still publishes nothing: all but one stay private', async () => {
             const cook = newCook();
-            const ids = await seed(cook, 60);
+            const ids = await seed(cook, LIMIT + 10);
 
             expect((await fetch(`${baseUrl}/api/v1/recipes/${ids[0]}`, { method: 'DELETE' })).status).toBe(204);
 
-            expect(await privateCount(cook)).toBe(59);
+            expect(await privateCount(cook)).toBe(LIMIT + 9);
             expect(await publicCount(cook)).toBe(0);
         });
     });
 
     describe('a clone is a draft, so it uses no slot', () => {
-        it('lets an owner clone their own private book recipe at 50: the copy is a private DRAFT and the count does not move', async () => {
+        it('lets an owner clone their own private book recipe at the limit: the copy is a private DRAFT and the count does not move', async () => {
             const cook = newCook();
-            await seed(cook, 49);
+            await seed(cook, LIMIT - 1);
             const bookId = await seedComplete(cook, { sourceType: 'imported_physical' });
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
 
             const res = await fetch(`${baseUrl}/api/v1/recipes/${bookId}/clone`, { method: 'POST' });
 
             expect(res.status).toBe(201);
             const copy = (await res.json()) as RecipeBody;
             expect(copy).toMatchObject({ visibility: 'private', status: 'draft' });
-            expect(await privateCount(cook)).toBe(50);
-            // Its slot is taken when the cook publishes it, and at 50 there is none.
+            expect(await privateCount(cook)).toBe(LIMIT);
+            // Its slot is taken when the cook publishes it, and at the limit there is none.
             expect((await publish(copy.id)).status).toBe(403);
         });
 
@@ -702,16 +703,16 @@ describe('Free-tier private slots (ADR-0073)', () => {
             expect((await res.json()) as RecipeBody).toMatchObject({ visibility: 'private', status: 'draft' });
         });
 
-        it('a PUBLIC clone of another cook’s recipe takes no slot, even at 50', async () => {
+        it('a PUBLIC clone of another cook’s recipe takes no slot, even at the limit', async () => {
             const cook = newCook();
-            await seed(cook, 50);
+            await seed(cook, LIMIT);
             const publicId = await seedComplete(BYSTANDER, { visibility: 'public', sourceType: 'user_created' });
 
             const res = await fetch(`${baseUrl}/api/v1/recipes/${publicId}/clone`, { method: 'POST' });
 
             expect(res.status).toBe(201);
             expect(((await res.json()) as RecipeBody).visibility).toBe('public');
-            expect(await privateCount(cook)).toBe(50);
+            expect(await privateCount(cook)).toBe(LIMIT);
         });
     });
 
@@ -720,7 +721,7 @@ describe('Free-tier private slots (ADR-0073)', () => {
             const cook = newCook();
             await seed(cook, 3);
             await seed(cook, 4, { deletedAt: new Date() });
-            await seed(BYSTANDER, 40);
+            await seed(BYSTANDER, LIMIT + 5);
 
             expect((await usage()).used).toBe(3);
 
@@ -735,8 +736,8 @@ describe('Free-tier private slots (ADR-0073)', () => {
 
     describe('heldSave "private" takes a slot like any move to private (heldPublicSave U8)', () => {
         it.each([
-            [49, 200, 50],
-            [50, 403, 50],
+            [LIMIT - 1, 200, LIMIT],
+            [LIMIT, 403, LIMIT],
         ])(
             'a free cook at %i private recipes: the save of a published public recipe answers %i, leaving %i private',
             async (held, status, left) => {
@@ -752,7 +753,7 @@ describe('Free-tier private slots (ADR-0073)', () => {
                 if (status === 403) {
                     expect((await res.json()) as ErrorBody).toMatchObject({
                         code: 'PRIVATE_SLOTS_FULL',
-                        details: { used: 50, limit: 50 },
+                        details: { used: LIMIT, limit: LIMIT },
                     });
                     const [row] = await db
                         .select()

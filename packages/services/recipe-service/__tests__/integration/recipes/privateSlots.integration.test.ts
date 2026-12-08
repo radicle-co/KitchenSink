@@ -5,7 +5,7 @@
  * recipe DAL replaced by a double whose live private count the test sets.
  *
  * REWRITTEN for the owner ruling of 2026-10-26 (ADR-0073 section 12): a draft holds no slot. The clone case used to expect
- * a 403 at 50; a clone is a draft, so it is now a 201 and the refusal moved to publishing a private draft (`PATCH`).
+ * a 403 at the limit; a clone is a draft, so it is now a 201 and the refusal moved to publishing a private draft (`PATCH`).
  *
  * It pins what the unit tier cannot: that the refusal reaches the wire as the published `403 PRIVATE_SLOTS_FULL` envelope
  * (parsed with the service's own typed error schema, so a body short of `used` and `limit` fails here), on create,
@@ -36,6 +36,7 @@ import type { RecipeAggregate } from '../../../src/recipes/dal/recipes.dal.js';
 import { VERSIONS_DAL } from '../../../src/versions/versions.service.js';
 import { generateClerkKeypair, mintToken } from '../../../tests/support/jwt.js';
 import { startFoodFake, type FoodFake } from '../../../tests/support/foodFake.js';
+import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../../src/recipes/domain/privateSlotPolicy.js';
 import { FAKE_TX, readableAggregateOf } from '../../../src/recipes/__fixtures__/recipesDal.fixture.js';
 import { lockedFactsOf } from '../../../src/recipes/__fixtures__/lockedRecipeFacts.fixture.js';
 import { recipesDalDouble } from '../../../tests/support/recipesDalDouble.js';
@@ -208,7 +209,7 @@ afterAll(async () => {
 
 describe('POST /api/v1/recipes with visibility private', () => {
     it('⛔ answers 403 PRIVATE_SLOTS_FULL with used and limit (not a 409) for a free cook at the limit, and writes nothing', async () => {
-        held = 50;
+        held = LIMIT;
 
         const response = await call(FREE_COOK, ['default'], 'POST', '/api/v1/recipes', {
             ...CREATE_BODY,
@@ -218,13 +219,13 @@ describe('POST /api/v1/recipes with visibility private', () => {
         expect(await refusalOf(response)).toEqual({
             status: 403,
             code: 'PRIVATE_SLOTS_FULL',
-            details: { used: 50, limit: 50 },
+            details: { used: LIMIT, limit: LIMIT },
         });
         expect(create).not.toHaveBeenCalled();
     });
 
-    it('allows the 50th: a free cook holding 49 creates one, counted under the lock for THAT cook', async () => {
-        held = 49;
+    it('allows the last slot: a free cook holding one under the limit creates one, counted under the lock for THAT cook', async () => {
+        held = LIMIT - 1;
 
         const response = await call(FREE_COOK, ['default'], 'POST', '/api/v1/recipes', {
             ...CREATE_BODY,
@@ -236,15 +237,15 @@ describe('POST /api/v1/recipes with visibility private', () => {
         expect(create).toHaveBeenCalledOnce();
     });
 
-    it('a downgraded cook holding 60 is told 60 of 50', async () => {
-        held = 60;
+    it(`a downgraded cook holding ${LIMIT + 10} is told ${LIMIT + 10} of ${LIMIT}`, async () => {
+        held = LIMIT + 10;
 
         const response = await call(FREE_COOK, [], 'POST', '/api/v1/recipes', {
             ...CREATE_BODY,
             visibility: 'private',
         });
 
-        expect(await refusalOf(response)).toMatchObject({ status: 403, details: { used: 60, limit: 50 } });
+        expect(await refusalOf(response)).toMatchObject({ status: 403, details: { used: LIMIT + 10, limit: LIMIT } });
     });
 
     it('⛔ Premium (a signed role) is never counted, however many it holds', async () => {
@@ -259,25 +260,28 @@ describe('POST /api/v1/recipes with visibility private', () => {
         expect(lockAndCountPrivateSlots).not.toHaveBeenCalled();
     });
 
-    it.each([50, 60])('⛔ a private DRAFT is saved at %i: 201, never counted, never refused', async (count) => {
-        held = count;
+    it.each([LIMIT, LIMIT + 10])(
+        '⛔ a private DRAFT is saved at %i: 201, never counted, never refused',
+        async (count) => {
+            held = count;
 
-        const response = await call(FREE_COOK, ['default'], 'POST', '/api/v1/recipes', {
-            ...CREATE_BODY,
-            visibility: 'private',
-            status: 'draft',
-        });
+            const response = await call(FREE_COOK, ['default'], 'POST', '/api/v1/recipes', {
+                ...CREATE_BODY,
+                visibility: 'private',
+                status: 'draft',
+            });
 
-        expect(response.status).toBe(201);
-        expect(lockAndCountPrivateSlots).not.toHaveBeenCalled();
-        expect(create).toHaveBeenCalledWith(
-            expect.objectContaining({ visibility: 'private', status: 'draft' }),
-            FAKE_TX,
-        );
-    });
+            expect(response.status).toBe(201);
+            expect(lockAndCountPrivateSlots).not.toHaveBeenCalled();
+            expect(create).toHaveBeenCalledWith(
+                expect.objectContaining({ visibility: 'private', status: 'draft' }),
+                FAKE_TX,
+            );
+        },
+    );
 
     it('a PUBLIC create is never counted', async () => {
-        held = 60;
+        held = LIMIT + 10;
 
         const response = await call(FREE_COOK, ['default'], 'POST', '/api/v1/recipes', {
             ...CREATE_BODY,
@@ -292,7 +296,7 @@ describe('POST /api/v1/recipes with visibility private', () => {
 
 describe('PATCH /api/v1/recipes/{id}/visibility', () => {
     it('⛔ answers 403 PRIVATE_SLOTS_FULL for a free cook at the limit, and writes nothing', async () => {
-        held = 50;
+        held = LIMIT;
 
         const response = await call(FREE_COOK, ['default'], 'PATCH', `/api/v1/recipes/${RECIPE_ID}/visibility`, {
             visibility: 'private',
@@ -301,13 +305,13 @@ describe('PATCH /api/v1/recipes/{id}/visibility', () => {
         expect(await refusalOf(response)).toEqual({
             status: 403,
             code: 'PRIVATE_SLOTS_FULL',
-            details: { used: 50, limit: 50 },
+            details: { used: LIMIT, limit: LIMIT },
         });
         expect(setVisibility).not.toHaveBeenCalled();
     });
 
-    it('asking for private on a recipe ALREADY private is a success at 60: it holds its own slot', async () => {
-        held = 60;
+    it('asking for private on a recipe ALREADY private is a success over the limit: it holds its own slot', async () => {
+        held = LIMIT + 10;
         stored = makeRecipeRow({
             id: RECIPE_ID,
             ownerId: FREE_COOK,
@@ -356,7 +360,7 @@ describe('PATCH /api/v1/recipes/{id} - publishing a private draft takes a slot',
     }
 
     it('⛔ answers 403 PRIVATE_SLOTS_FULL with used and limit for a free cook at the limit, and writes nothing', async () => {
-        held = 50;
+        held = LIMIT;
         storeDraft('private');
 
         const response = await call(FREE_COOK, ['default'], 'PATCH', `/api/v1/recipes/${RECIPE_ID}`, {
@@ -367,13 +371,13 @@ describe('PATCH /api/v1/recipes/{id} - publishing a private draft takes a slot',
         expect(await refusalOf(response)).toEqual({
             status: 403,
             code: 'PRIVATE_SLOTS_FULL',
-            details: { used: 50, limit: 50 },
+            details: { used: LIMIT, limit: LIMIT },
         });
         expect(update).not.toHaveBeenCalled();
     });
 
-    it('publishes the private draft with a slot free (49), counted under the lock for THAT cook', async () => {
-        held = 49;
+    it('publishes the private draft with a slot free (one under the limit), counted under the lock for THAT cook', async () => {
+        held = LIMIT - 1;
         storeDraft('private');
 
         const response = await call(FREE_COOK, ['default'], 'PATCH', `/api/v1/recipes/${RECIPE_ID}`, {
@@ -385,8 +389,8 @@ describe('PATCH /api/v1/recipes/{id} - publishing a private draft takes a slot',
         expect(lockAndCountPrivateSlots).toHaveBeenCalledWith(FAKE_TX, FREE_COOK);
     });
 
-    it('saving the private draft as a draft at 50 is a success and is never counted', async () => {
-        held = 50;
+    it('saving the private draft as a draft at the limit is a success and is never counted', async () => {
+        held = LIMIT;
         storeDraft('private');
 
         const response = await call(FREE_COOK, ['default'], 'PATCH', `/api/v1/recipes/${RECIPE_ID}`, {
@@ -433,7 +437,7 @@ describe('a first statement after the first publish takes a slot, because it for
     it.each(Object.entries(STATEMENTS))(
         '⛔ PATCH with %s answers 403 PRIVATE_SLOTS_FULL for a free cook at the limit, and writes nothing',
         async (_name, statement) => {
-            held = 50;
+            held = LIMIT;
 
             const response = await call(FREE_COOK, ['default'], 'PATCH', `/api/v1/recipes/${RECIPE_ID}`, {
                 expectedVersion: 1,
@@ -443,7 +447,7 @@ describe('a first statement after the first publish takes a slot, because it for
             expect(await refusalOf(response)).toEqual({
                 status: 403,
                 code: 'PRIVATE_SLOTS_FULL',
-                details: { used: 50, limit: 50 },
+                details: { used: LIMIT, limit: LIMIT },
             });
             expect(update).not.toHaveBeenCalled();
         },
@@ -452,7 +456,7 @@ describe('a first statement after the first publish takes a slot, because it for
     it.each(Object.entries(STATEMENTS))(
         '⛔ set-visibility Private with %s answers 403 PRIVATE_SLOTS_FULL at the limit, and writes nothing',
         async (_name, statement) => {
-            held = 50;
+            held = LIMIT;
 
             const response = await call(FREE_COOK, ['default'], 'PATCH', `/api/v1/recipes/${RECIPE_ID}/visibility`, {
                 visibility: 'private',
@@ -464,8 +468,8 @@ describe('a first statement after the first publish takes a slot, because it for
         },
     );
 
-    it('PATCH with a web link takes the slot with one free (49), counted under the lock', async () => {
-        held = 49;
+    it('PATCH with a web link takes the slot with one free (one under the limit), counted under the lock', async () => {
+        held = LIMIT - 1;
 
         const response = await call(FREE_COOK, ['default'], 'PATCH', `/api/v1/recipes/${RECIPE_ID}`, {
             expectedVersion: 1,
@@ -477,7 +481,7 @@ describe('a first statement after the first publish takes a slot, because it for
     });
 
     it('PATCH with "I wrote this" forces nothing private, so it is never counted', async () => {
-        held = 50;
+        held = LIMIT;
 
         const response = await call(FREE_COOK, ['default'], 'PATCH', `/api/v1/recipes/${RECIPE_ID}`, {
             expectedVersion: 1,
@@ -491,7 +495,7 @@ describe('a first statement after the first publish takes a slot, because it for
 
 describe('POST /api/v1/recipes/{id}/clone', () => {
     it('⛔ a free cook at the limit CAN clone their own private book recipe: the copy is a draft and uses no slot', async () => {
-        held = 50;
+        held = LIMIT;
         stored = makeRecipeRow({
             id: RECIPE_ID,
             ownerId: FREE_COOK,
@@ -514,7 +518,7 @@ describe('GET /api/v1/recipes/private-slots', () => {
         const response = await call(FREE_COOK, ['default'], 'GET', '/api/v1/recipes/private-slots');
 
         expect(response.status).toBe(200);
-        expect(await response.json()).toEqual({ kind: 'limited', used: 12, limit: 50 });
+        expect(await response.json()).toEqual({ kind: 'limited', used: 12, limit: LIMIT });
         expect(lockAndCountPrivateSlots).not.toHaveBeenCalled();
     });
 

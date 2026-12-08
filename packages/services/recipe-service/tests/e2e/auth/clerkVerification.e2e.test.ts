@@ -33,6 +33,7 @@ import { recipes } from '../../../src/database/schema/index.js';
 import { generateClerkKeypair, mintToken } from '../../support/jwt.js';
 import { recipeDb } from '../../support/roleDb.js';
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../../src/__fixtures__/index.js';
+import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../../src/recipes/domain/privateSlotPolicy.js';
 
 /** The `azp` this suite configures as the ONLY authorized party. */
 const AUTHORIZED_AZP = 'https://recipes.example.com';
@@ -143,7 +144,7 @@ describe('ClerkAuthService real JWT verification (ARCH-001 integration)', () => 
             sub: 'user_expired',
             azp: AUTHORIZED_AZP,
             externalId: VALID_OWNER_ULID,
-            expiresInSeconds: -60,
+            expiresInSeconds: -LIMIT + 10,
         });
 
         const res = await listRecipes(`Bearer ${expiredToken}`);
@@ -195,9 +196,9 @@ describe('ClerkAuthService real JWT verification (ARCH-001 integration)', () => 
      * `isPremiumPrincipal` in the C-004 visibility policy.
      *
      * REWRITTEN for ADR-0073 (owner ruling 2026-10-26). A private recipe used to be a paid feature, so every role but
-     * `superuser`/`vip`/`premium` was refused with 400 INVALID_VISIBILITY. A free cook now keeps up to 50 recipes private in
+     * `superuser`/`vip`/`premium` was refused with 400 INVALID_VISIBILITY. A free cook now keeps up to the free limit recipes private in
      * slots, so what the role decides, through this same chain, is whether the cook is COUNTED: an entitled role holds more
-     * than 50, anything else is refused the 51st with 403 PRIVATE_SLOTS_FULL and is allowed the first.
+     * than the limit, anything else is refused the next with 403 PRIVATE_SLOTS_FULL and is allowed the first.
      */
     describe('a private recipe, by role (ADR-0073: the role decides whether the cook is counted)', () => {
         /** A distinct owner per role, so each write is its own. */
@@ -245,7 +246,7 @@ describe('ClerkAuthService real JWT verification (ARCH-001 integration)', () => 
 
         it.each(['superuser', 'vip', 'premium'])('%s may hold a 51st private recipe: never counted', async (role) => {
             const owner = ownerFor(role);
-            await holdPrivate(owner, 50);
+            await holdPrivate(owner, LIMIT);
 
             const res = await createPrivateAs([role], owner);
 
@@ -268,17 +269,17 @@ describe('ClerkAuthService real JWT verification (ARCH-001 integration)', () => 
         });
 
         it.each(FREE)(
-            '%s is counted: with 50 held the next is refused 403 PRIVATE_SLOTS_FULL',
+            '%s is counted: with LIMIT held the next is refused 403 PRIVATE_SLOTS_FULL',
             async (label, roles) => {
                 const owner = ownerFor(`full${label.replace(/[^a-z]/gu, '')}`);
-                await holdPrivate(owner, 50);
+                await holdPrivate(owner, LIMIT);
 
                 const res = await createPrivateAs(roles, owner);
 
                 expect(res.status).toBe(403);
                 expect(await res.json()).toMatchObject({
                     code: 'PRIVATE_SLOTS_FULL',
-                    details: { used: 50, limit: 50 },
+                    details: { used: LIMIT, limit: LIMIT },
                 });
             },
         );
@@ -286,7 +287,7 @@ describe('ClerkAuthService real JWT verification (ARCH-001 integration)', () => 
         /** The old grant: a `premium` PERMISSION. Roles replaced it, so it alone grants nothing now: the cook is counted. */
         it('a bare premium permission is counted like any free cook', async () => {
             const owner = ownerFor('permission');
-            await holdPrivate(owner, 50);
+            await holdPrivate(owner, LIMIT);
             const token = mintToken(trustedKeypair.privateKeyPem, {
                 sub: `user_role_${owner}`,
                 azp: AUTHORIZED_AZP,

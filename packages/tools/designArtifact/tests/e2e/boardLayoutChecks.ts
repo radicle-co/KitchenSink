@@ -1,6 +1,6 @@
 /**
- * @module boardLayoutChecks — the layout checks D14 adds to the repo-canvas render (recipeDetailCanvasFixes, U1). One
- * function runs inside the rendered board and reports, by name, every board defect the owner's canvas comments of
+ * @module boardLayoutChecks — the layout checks D14 adds to the repo-canvas render (recipeDetailCanvasFixes, U1). Each
+ * check runs inside the rendered board and reports, by name, every board defect the owner's canvas comments of
  * 2026-11-28 named, so a redrawn board can be proved and a regression found:
  *
  * - `overlap`: two visible controls of one layer whose painted boxes intersect (the scrolled iPhone top bar). A box is
@@ -29,7 +29,7 @@
  * dialogs of the same canvas actually draw ({@link readAboutDialogs}), so a reworded details line is still caught.
  *
  * Each check is its own function, serialised into the page by Playwright, so none reads anything from this module's
- * scope. They share three small helpers (`box`, `visible`, `nameOf`) through one kit that {@link installBoardKit}
+ * scope. They share the helpers of the `BoardKit` interface through the kit that {@link installBoardKit}
  * puts on the page's `globalThis`; {@link measureBoardLayout} installs it and runs the checks in turn.
  */
 

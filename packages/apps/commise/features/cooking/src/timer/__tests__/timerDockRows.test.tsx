@@ -32,6 +32,19 @@ describe('timerDockRows', () => {
         ]);
     });
 
+    it('draws each kind’s own glyphs: Pause and Cancel, Resume and Cancel, Stop', () => {
+        render(<>{timerDockRows(rows)}</>);
+        const glyphs = screen.getAllByRole('button').map(
+            (button) =>
+                button
+                    .querySelector('svg.lucide')
+                    ?.getAttribute('class')
+                    ?.match(/lucide-([a-z-]+)/u)?.[1],
+        );
+
+        expect(glyphs).toEqual(['pause', 'x', 'play', 'x', 'x']);
+    });
+
     it('nests each row’s summary in it', () => {
         render(<>{timerDockRows(rows)}</>);
 

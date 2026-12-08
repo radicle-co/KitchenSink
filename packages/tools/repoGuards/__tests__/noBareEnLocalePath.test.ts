@@ -142,6 +142,16 @@ export const ALLOWED_LINES: readonly AllowedLine[] = [
         reason: HISTORY,
     },
     {
+        file: 'packages/apps/commise/web/tests/e2e/routeProtection.spec.ts',
+        line: '// 003A U12 / AE2: an address written with the old `/en` locale reaches the SAME protected page. The server answers it',
+        reason: REDIRECT_INPUT,
+    },
+    {
+        file: 'packages/apps/commise/web/tests/e2e/routeProtection.spec.ts',
+        line: 'await page.goto(`${BASE_PATH}/en/collections/${collectionId}`);',
+        reason: REDIRECT_INPUT,
+    },
+    {
         file: 'packages/apps/commise/web/tests/e2e/utils/navigationTrace.ts',
         line: '* `commise.app/en` bounced forever between `/en` and `/en/sign-in?redirect_url=%2Fen`. Every test passed.',
         reason: HISTORY,

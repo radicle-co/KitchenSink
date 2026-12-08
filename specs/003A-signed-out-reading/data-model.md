@@ -106,7 +106,7 @@ A Value Object with one pure parser, `parsePublicRecipePath`.
 
 | Part   | Rule                                                                   |
 | ------ | ---------------------------------------------------------------------- |
-| prefix | `/{locale}/recipe/`, with a shipped locale (owner 2026-11-20)          |
+| prefix | `/{locale}/recipe/`, with a route locale (owner 2026-11-20, ADR-0107)  |
 | `id`   | a UUID                                                                 |
 | `slug` | optional. Lower-case words joined by single dashes, derived from title |
 

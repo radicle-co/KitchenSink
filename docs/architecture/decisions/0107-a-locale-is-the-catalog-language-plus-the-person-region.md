@@ -20,36 +20,52 @@ region.
 ## Decisions
 
 1. **One tag, two readings.** The locale is `en-<region>`: the one shipped catalog language plus the person's region.
-   Text comes from `resolveMessages`, whose one fallback serves `en`. Formats (date, time, number, plural, relative
-   time, list) come from `Intl` with a resolved format tag. A person whose language is not shipped keeps English text
+   One provider builds one context value, `{ route, format }`, from the route locale, so the two cannot disagree.
+   Text resolves from `route` through `resolveMessages`, whose one fallback serves `en`, so the pseudo locale `en-XA`
+   keeps its accents. Formats (date, time, number, plural, relative time, list) come from `Intl` with `format`, which
+   `useLocale()` returns. Every address is built from `route` (`useRouteLocale()`). A person whose language is not shipped keeps English text
    and their own region. So a French phone is `en-FR` ("8 Dec 2026", "1 234,5"). It never shows French month names
    inside English sentences.
 2. **Where the region comes from.** On the web, the address's first segment. A request with no locale, or an old
-   `/en/` path, gets one `307` to `en-<region>` negotiated from `Accept-Language`. The render reads only the address,
-   so the page never depends on `Accept-Language` and has no `Vary` header. The `307` is sent with
-   `Cache-Control: private, no-store`, so no cache serves one person's region to another. On the phone, the region is
-   the device's region (`expo-localization`). A request or a phone with no readable region falls back to `en-US`.
+   `/en/` path, gets one `307` to `en-<region>` negotiated from `Accept-Language`. The rule takes the tags in q-order
+   and uses the first whose region is a route region, never `maximize()`. The render reads only the address, so the
+   page never depends on `Accept-Language` and has no `Vary` header. On the web, the format locale is always the
+   address's locale at render time. The `307` is sent with `Cache-Control: private, no-store` and
+   `Vercel-CDN-Cache-Control: no-store`, so no cache serves one person's region to another. On the phone, the region
+   is the device's region (`expo-localization`). A request or a phone with no readable region falls back to
+   `en-US`. Five regions that phones offer but ISO has not assigned (`IC`, `EA`, `AC`, `TA`, `DG`) are not
+   addresses. A person in one of them gets `en-001`.
 3. **Any assigned region is an address.** Every assigned ISO 3166-1 alpha-2 region is a valid `/en-<region>/`
-   address. The list is static library data, never a runtime check: `Intl.DisplayNames` also names private-use,
-   grouping and withdrawn codes (`ZZ`, `EU`, `SU`), and each ICU build differs. A first segment that is not an
+   address, and so is `XK` (Kosovo), which phones report. The list is the `codes.json` file of `i18n-iso-countries`,
+   250 codes, generated into recipe-core and committed. It only grows, because an address is a one-way door. It is
+   never a runtime check: `Intl.DisplayNames` also names private-use, grouping and withdrawn codes (`ZZ`, `EU`, `SU`),
+   and each ICU build differs. A first segment that is not an
    assigned region is not a locale. A lower-case segment (`/en-gb/`) redirects to its canonical case.
 4. **The format tag is resolved once, from data.** A region with its own English data in CLDR formats as
    `en-<region>`. A region without it formats as `en-001` (international English, "8 Dec 2026, 3:04 pm"), never the
    US form. The map is derived from the Unicode CLDR package (`cldr-core`). So the server, the browser and the phone
-   agree, whatever ICU each one ships. Formatters receive the resolved format tag, never the raw address tag.
+   agree on the tag. They do not always agree on the characters, because each one ships its own ICU. So a date
+   formatted in a web client component is either formatted on the server and passed as text, or rendered after
+   mount. If the running engine resolves a tag to bare `en`, the formatter uses `en-001`, never the US form.
+   Formatters receive the resolved format tag, never the raw address tag.
 5. **Duplicate pages.** `/en-BR/...` and `/en-001/...` print the same page. Each address is served with a `200`, its
    own `<html lang>`, and a `rel=canonical` to the address of the format tag it used. The canonical link guides
    search engines only. It never redirects, so every region's address stays valid. hreflang belongs to 021.
-6. **What stays.** One list of shipped catalog languages in recipe-core. `DEFAULT_LOCALE = 'en'` as the catalog key.
+6. **What stays.** One list of catalog languages in recipe-core, `CATALOG_LANGUAGES = ['en']`, beside the
+   route-locale Specification and the format Factory, because recipe-service reads them too. `DEFAULT_LOCALE = 'en'` as the catalog key.
    `DEFAULT_ROUTE_LOCALE = 'en-US'`. The public-confirmation record keeps the catalog locale `en` (`servedLocaleOf`).
    The guard against `/en/` path literals.
-7. **Money.** None is shown today. When a price is shown, it carries its own ISO 4217 currency, and the locale only
+7. **Typed numbers.** A structured number field shows and reads numbers in the format locale's own form through one
+   parser. A mark followed by one or two final digits is always the decimal, so no edit is silently multiplied. A
+   cook's free-text ingredient line is outside this rule.
+8. **Money.** None is shown today. When a price is shown, it carries its own ISO 4217 currency, and the locale only
    formats it. A region never changes the currency of a price.
 
 ## Alternatives rejected
 
-- **Two context values, a text locale and a format locale.** About 200 `useLocale` reads change, and the two
-  values can disagree.
+- **Two independent context values, a text locale and a format locale.** About 200 `useLocale` reads change,
+  and the two values can disagree. Decision 1's single value with two fields, built by one provider from one input,
+  cannot disagree.
 - **Keep `en-US` and add a format override.** The address still says `en-US` for a UK reader, which contradicts
   "the locale in the url determines".
 - **Only regions with English CLDR data get an address.** This was the squad's proposal, and the owner overruled it
@@ -59,8 +75,9 @@ region.
 
 ## Consequences
 
-- The CDN holds at most one entry per assigned region for each public page. The number is bounded, so a request
-  cannot grow it.
+- The CDN holds at most one entry per route locale for each public page. The number is bounded, so a request
+  cannot grow it. The cost is priced and accepted before 003A is switched on. Only `en-US` is built ahead of time.
+  Every other route locale renders on demand.
 - The phone loads the regional English data for the list and relative-time polyfills. The size and the cold-start
   cost are measured before the build, with limits of 1 MB and 5% or 50 ms.
 - Node tests prove the resolution and the formats. Only a device run proves Hermes' native date and number output,

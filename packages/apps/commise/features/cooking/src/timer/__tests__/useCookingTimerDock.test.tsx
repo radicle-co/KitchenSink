@@ -220,6 +220,21 @@ describe('useCookingTimerDock: the row controls', () => {
         expect(log).toEqual(['pause', 'prime', 'resume']);
     });
 
+    it('Pause and Resume each ask for focus on their own row’s primary id, which the next row component takes on mount', () => {
+        const { dock, real, focus } = started();
+        const primary = timerPrimaryFocusId(timerId(real));
+        focus.settle(primary);
+
+        press(primaryOf(dock().rows[0]));
+
+        expect(focus.isPending(primary)).toBe(true);
+
+        focus.settle(primary);
+        press(primaryOf(dock().rows[0]));
+
+        expect(focus.isPending(primary)).toBe(true);
+    });
+
     it('Stop ends a ringing timer and takes it out of the list', () => {
         const { dock, real } = started();
 
@@ -466,6 +481,7 @@ describe('useCookingTimerDock: focus when a timer ends on its own (decisions/013
 
         return { ...made, id };
     };
+
     const ring = (): void => {
         act(() => {
             vi.advanceTimersByTime(21 * MINUTE);

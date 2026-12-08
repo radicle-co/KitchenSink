@@ -10,6 +10,7 @@ import type { CookingRecipe } from '../../src/cookingViewProps.js';
 import { DONE_SETTLE_MS } from '../../src/doneSettle.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
 import { useCookingTimers } from '../../src/timer/useCookingTimers.js';
+import { useHoldingTimer } from '../../src/timer/useHoldingTimer.js';
 import { useCookingSessionScreen } from '../../src/useCookingSessionScreen.js';
 
 afterEach(() => {
@@ -208,5 +209,88 @@ describe('a timer across Finish and Cook it again', () => {
 
         expect(result.current.screen.done).toBeNull();
         expect(result.current.timers.order, 'after the settle').toEqual(before);
+    });
+});
+
+/**
+ * S3a.U4 (R12a): a timer that counts down keeps the screen on after Done, and Done says so. The real timer store, the
+ * real session, the real holding-timer read and the real wake-lock adapter meet here; only the browser's wake lock is
+ * stood in for. Mutation lens: a hold that ignores the timer releases on Done, and one that ignores a pause never
+ * lets go.
+ */
+describe('the screen-on hold while a timer runs, over the real timer store and wake lock', () => {
+    const { kept } = makeKeptStore();
+    const release = vi.fn(() => Promise.resolve());
+    const request = vi.fn(() => Promise.resolve({ released: false, release }));
+    const timerWrapper = ({ children }: { readonly children: ReactNode }) => (
+        <LocaleProvider locale="en">
+            <TimerProvider subject="user_1" kept={kept}>
+                {children}
+            </TimerProvider>
+        </LocaleProvider>
+    );
+
+    beforeEach(() => {
+        release.mockClear();
+        request.mockClear();
+        Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request } });
+        Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
+    });
+
+    afterEach(() => {
+        Reflect.deleteProperty(navigator, 'wakeLock');
+        Reflect.deleteProperty(window, 'isSecureContext');
+    });
+
+    const mountOnDone = async () => {
+        vi.useFakeTimers();
+        const view = renderHook(
+            () => ({
+                screen: useCookingSessionScreen({ recipe: RECIPE, onLeave: vi.fn(), holding: useHoldingTimer() }),
+                timers: useCookingTimers(),
+            }),
+            { wrapper: timerWrapper },
+        );
+        let id = '';
+
+        act(() => {
+            id =
+                view.result.current.timers.start({
+                    recipeId: 'rec_1',
+                    stepIndex: 0,
+                    stepDigest: 's1:0000000d',
+                    label: undefined,
+                    origin: { kind: 'added' },
+                    durationMs: 90 * 60_000,
+                }) ?? '';
+        });
+
+        for (let moves = 0; moves < 3; moves += 1) {
+            act(() => view.result.current.screen.goForward());
+        }
+
+        await act(async () => undefined);
+
+        return { ...view, id };
+    };
+
+    it('keeps the lock on Done while a timer runs, and Done names the timer', async () => {
+        const { result } = await mountOnDone();
+
+        expect(result.current.screen.done).not.toBeNull();
+        expect(release).not.toHaveBeenCalled();
+        expect(result.current.screen.done?.screenNote).toMatch(/^The screen stays on until your .+ timer ends\.$/u);
+    });
+
+    it('lets the lock go and says the screen can turn off once the timer is paused', async () => {
+        const { result, id } = await mountOnDone();
+
+        act(() => {
+            result.current.timers.command({ kind: 'pause', id, run: 1 });
+        });
+        await act(async () => undefined);
+
+        expect(release).toHaveBeenCalledTimes(1);
+        expect(result.current.screen.done?.screenNote).toBe('The screen can turn off again.');
     });
 });

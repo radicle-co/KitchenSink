@@ -28,6 +28,11 @@ interface Result {
     readonly stderr: string;
 }
 
+/** Whether a failed `execFile` carries the exit code and both streams. */
+function isResult(value: unknown): value is Result {
+    return typeof value === 'object' && value !== null && 'code' in value && 'stdout' in value && 'stderr' in value;
+}
+
 let folder = '';
 
 beforeEach(async () => {
@@ -48,9 +53,11 @@ async function prune(args: readonly string[], initCwd: string | null = folder): 
 
         return { code: 0, stdout: done.stdout, stderr: done.stderr };
     } catch (error) {
-        const failed = error as { code: number; stdout: string; stderr: string };
+        if (!isResult(error)) {
+            throw error;
+        }
 
-        return { code: failed.code, stdout: failed.stdout, stderr: failed.stderr };
+        return { code: error.code, stdout: error.stdout, stderr: error.stderr };
     }
 }
 
@@ -66,14 +73,18 @@ describe('prune', () => {
     it('writes the pruned board in place and exits 0 when no dead class remains', async () => {
         const path = await board('a.dc.html', DEAD);
 
-        expect(await prune([path])).toMatchObject({ code: 0, stdout: `${path}: removed 1 selectors\n` });
+        expect(await prune([path])).toEqual({ code: 0, stdout: `${path}: removed 1 selectors\n`, stderr: '' });
         expect(await readFile(path, 'utf8')).toBe(PRUNED);
     });
 
     it('writes nothing under --check and exits 1 when the board would change', async () => {
         const path = await board('a.dc.html', DEAD);
 
-        expect(await prune(['--check', path])).toMatchObject({ code: 1, stdout: `${path}: removed 1 selectors\n` });
+        expect(await prune(['--check', path])).toEqual({
+            code: 1,
+            stdout: `${path}: removed 1 selectors\n`,
+            stderr: '',
+        });
         expect(await readFile(path, 'utf8')).toBe(DEAD);
     });
 
@@ -87,7 +98,7 @@ describe('prune', () => {
     it('exits 0 under --check for a board with nothing to remove', async () => {
         const path = await board('a.dc.html', PRUNED);
 
-        expect(await prune(['--check', path])).toMatchObject({ code: 0, stdout: '' });
+        expect(await prune(['--check', path])).toEqual({ code: 0, stdout: '', stderr: '' });
     });
 
     it('does nothing the second time', async () => {
@@ -95,16 +106,17 @@ describe('prune', () => {
 
         await prune([path]);
 
-        expect(await prune([path])).toMatchObject({ code: 0, stdout: '' });
+        expect(await prune([path])).toEqual({ code: 0, stdout: '', stderr: '' });
         expect(await readFile(path, 'utf8')).toBe(PRUNED);
     });
 
     it('names the classes it had to keep, exits 1, and still writes the board', async () => {
         const path = await board('a.dc.html', RESIDUE);
 
-        expect(await prune([path])).toMatchObject({
+        expect(await prune([path])).toEqual({
             code: 1,
             stdout: `${path}: removed 1 selectors\n${path}: 1 dead classes kept: ghost\n`,
+            stderr: '',
         });
         expect(await readFile(path, 'utf8')).toBe(makeBoard({ css: '.used:not(.ghost){a:b}\n' }));
     });
@@ -124,9 +136,10 @@ describe('prune', () => {
         const elsewhere = await mkdtemp(join(tmpdir(), 'boardCssElsewhere-'));
 
         try {
-            expect(await prune(['a.dc.html'], folder)).toMatchObject({
+            expect(await prune(['a.dc.html'], folder)).toEqual({
                 code: 0,
                 stdout: `${path}: removed 1 selectors\n`,
+                stderr: '',
             });
             expect((await prune(['a.dc.html'], elsewhere)).code).toBe(2);
         } finally {
@@ -145,9 +158,15 @@ describe('prune', () => {
     it('says how to use the command, and names an unknown flag', async () => {
         await board('a.dc.html', DEAD);
 
-        expect((await prune([])).stderr).toBe('usage: prune [--check] <board.dc.html>...\n');
-        expect((await prune(['--nope', 'a.dc.html'])).stderr).toBe(
-            'usage: prune [--check] <board.dc.html>... (unknown: --nope)\n',
-        );
+        expect(await prune([])).toEqual({
+            code: 2,
+            stdout: '',
+            stderr: 'usage: prune [--check] <board.dc.html>...\n',
+        });
+        expect(await prune(['--nope', 'a.dc.html'])).toEqual({
+            code: 2,
+            stdout: '',
+            stderr: 'usage: prune [--check] <board.dc.html>... (unknown: --nope)\n',
+        });
     });
 });

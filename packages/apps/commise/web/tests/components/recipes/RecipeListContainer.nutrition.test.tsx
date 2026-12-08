@@ -35,7 +35,7 @@ import { renderWithRecipeClient } from '@commise/test-utils';
 
 import { RecipeListContainer } from '@/components/recipes/RecipeListContainer';
 
-import { makeRecipe, makeRecipesPage } from './__fixtures__/recipeFixtures';
+import { makePublicRecipe, makeRecipesPage } from './__fixtures__/recipeFixtures';
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 
@@ -61,8 +61,8 @@ const PASTA = '00000000-0000-4000-8000-00000000000a';
 const ROAST = '00000000-0000-4000-8000-00000000000b';
 
 const PAGE = makeRecipesPage([
-    makeRecipe({ id: PASTA, title: 'Weeknight Pasta' }),
-    makeRecipe({ id: ROAST, title: 'Sunday Roast' }),
+    makePublicRecipe({ id: PASTA, title: 'Weeknight Pasta' }),
+    makePublicRecipe({ id: ROAST, title: 'Sunday Roast' }),
 ]);
 
 /** A `known` reading, with the macros the wire requires (a card reads only the calories). */
@@ -225,8 +225,8 @@ describe('RecipeListContainer — calories never hold back a new sort (ADR-0079)
         const user = userEvent.setup();
         const client = createFakeRecipeServiceClient();
         const byTitle = makeRecipesPage([
-            makeRecipe({ id: ROAST, title: 'Sunday Roast' }),
-            makeRecipe({ id: PASTA, title: 'Weeknight Pasta' }),
+            makePublicRecipe({ id: ROAST, title: 'Sunday Roast' }),
+            makePublicRecipe({ id: PASTA, title: 'Weeknight Pasta' }),
         ]);
         vi.spyOn(client, 'listRecipes').mockImplementation(async (params) =>
             params?.sortBy === 'title' ? byTitle : PAGE,

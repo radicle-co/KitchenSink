@@ -65,14 +65,13 @@ export const MANDATED: readonly Mandate[] = [
         pattern: /^\.specify\//u,
         mandatedBy:
             'Spec Kit — `specify extension add` installs this tree verbatim and its scripts resolve each other by ' +
-            'path (e.g. `extensions/product-forge/scripts/gate-risk.js` does `require("./lib-yaml")`); it is vendored',
+            'path (a vendored extension script `require`s its siblings by file name); it is vendored',
     },
     {
         pattern: /^specs\/[^/]+\/(\.forge-status\.yml|sync-report\.json)$/u,
         mandatedBy:
-            'the Spec Kit product-forge extension — `scripts/lib-paths.js` finds a feature by ' +
-            '`statSync(path.join(dir, ".forge-status.yml"))`, and `commands/sync-verify.md` writes ' +
-            '`{FEATURE_DIR}/sync-report.json`',
+            'the Spec Kit product-forge extension (since removed) wrote these two names, and they remain in ' +
+            'older feature directories',
     },
     { pattern: /(^|\/)package-lock\.json$/u, mandatedBy: 'npm — the lockfile name is fixed' },
     {

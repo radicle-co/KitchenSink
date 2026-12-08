@@ -11,6 +11,7 @@
  */
 import { badgeHeightOf } from '@commise/ui/badge-box';
 import { lineHeightPx } from '@commise/ui/scale';
+import { scaledTypeSize } from '@commise/ui/scaled-type';
 
 /**
  * The `meta` leading (14 pt text), in points. It is the scale's raw value, not `nativeTokens.type.meta.lineHeight`: on
@@ -39,4 +40,22 @@ export function metaLineHeightOf(fontScale: number): number {
  */
 export function badgeLineHeightOf(fontScale: number): number {
     return Math.max(badgeHeightOf(fontScale), metaLineHeightOf(fontScale));
+}
+
+/** The native row's thumbnail, a fixed 80 x 80 pt (an image is not text, so it does not grow), in the card and its skeleton. */
+export const ROW_THUMBNAIL_SIZE = 80;
+
+/** How many drawn title sizes the native row's text column keeps as its minimum (#558). */
+const ROW_TEXT_MIN_TITLES = 7;
+
+/**
+ * The width a native row's text column asks for before the row wraps it under the thumbnail: 7 times the title's size as
+ * drawn at the OS font scale (grown at most 2x, as the title is). A flex basis, so a line narrower than it shrinks the column.
+ * Beyond 2x (iOS accessibility sizes) the title is drawn larger than this counts; the minimum stays at 2x on purpose. Pure.
+ *
+ * @param fontScale - The OS font scale (`useWindowDimensions().fontScale`).
+ * @returns The width, in points.
+ */
+export function rowTextBasisOf(fontScale: number): number {
+    return ROW_TEXT_MIN_TITLES * scaledTypeSize('cardTitle', fontScale).fontSize;
 }

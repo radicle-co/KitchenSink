@@ -12,10 +12,12 @@ import { RecipeCollectionAddedVia } from '@kitchensink/recipe-core';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
 import { makeCollectionMemberRecipe } from '../../__fixtures__/index.js';
+import { recipeMessages } from '../../messages.js';
 import { CollectionMemberRow } from '../CollectionMemberRow.js';
 import type { CollectionMemberRowProps } from '../detailModel.js';
 
@@ -30,7 +32,11 @@ if (typeof Element !== 'undefined') {
 
 function renderRow(over: Partial<CollectionMemberRowProps> = {}) {
     const props: CollectionMemberRowProps = {
-        member: makeCollectionMemberRecipe({ id: 'rec_1', title: 'Pasta' }),
+        member: makeCollectionMemberRecipe({
+            id: 'rec_1',
+            title: 'Pasta',
+            ...PUBLIC_RECIPE_STATE,
+        }),
         variant: 'row',
         onSelect: vi.fn(),
         onRemove: vi.fn(),
@@ -158,3 +164,25 @@ describe('CollectionMemberRow (web) — the compact tile’s meta line', () => {
         expect(screen.queryByText(/No ratings yet/u)).toBeNull();
     });
 });
+
+// hiddenViews AE7: a collection shows the owner's own hidden recipe with the Hidden chip (the wire item carries the reason).
+describe.each(['row', 'grid', 'compact'] as const)(
+    'CollectionMemberRow (web, %s) — a hidden recipe (hiddenViews AE7)',
+    (variant) => {
+        it('chips the owner’s hidden member as Hidden', () => {
+            renderRow({
+                variant,
+                member: makeCollectionMemberRecipe({
+                    id: 'rec_1',
+                    title: 'Pasta',
+                    visibility: 'public',
+                    hiddenReason: 'heldSource',
+                }),
+            });
+
+            expect(
+                within(screen.getByRole('article', { name: 'Pasta' })).getByText(recipeMessages.en.card.hiddenBadge),
+            ).toBeTruthy();
+        });
+    },
+);

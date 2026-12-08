@@ -33,7 +33,7 @@ import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-clien
 
 import { useUserProfile } from '../../src/hooks/useUserProfile.js';
 import { CollectionDetailScreen } from '../../src/screens/CollectionDetailScreen.js';
-import { makeCollectionWithRecipes, makeRecipe } from '../__fixtures__/recipes.js';
+import { makeCollectionWithRecipes, makePublicRecipe } from '../__fixtures__/recipes.js';
 
 // The real ScrollView, wrapped to mark its element with its tap persistence: jsdom has no keyboard to tap through.
 vi.mock('react-native', async (importOriginal) => {
@@ -132,8 +132,8 @@ function makeCopyOfCollection(): CollectionWithRecipes {
     };
 }
 
-const tacos = makeRecipe({ id: 'rec_2', title: 'Fish Tacos' });
-const pasta = makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' });
+const tacos = makePublicRecipe({ id: 'rec_2', title: 'Fish Tacos' });
+const pasta = makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' });
 
 afterEach(() => {
     cleanup();
@@ -753,7 +753,7 @@ describe('CollectionDetailScreen — rename, delete and Save a copy', () => {
 });
 
 describe('CollectionDetailScreen — the add-recipes picker', () => {
-    const soup = makeRecipe({ id: 'rec_3', title: 'Tomato Soup' });
+    const soup = makePublicRecipe({ id: 'rec_3', title: 'Tomato Soup' });
     const library = [pasta, soup];
 
     /** A server that remembers who is in the collection, so the refetch after the last toggle agrees with the cache. */

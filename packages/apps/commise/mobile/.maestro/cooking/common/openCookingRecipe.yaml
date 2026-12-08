@@ -6,11 +6,11 @@ appId: ${APP_ID}
 - runFlow:
       file: ../../recipes/common/scrollIntoTapView.yaml
       env:
-          TARGET: '^${E2E_RECIPE_COOKING}$'
+          TARGET: '^${E2E_RECIPE_COOKING}${E2E_ROW_SUFFIX}$'
           DIRECTION: DOWN
           TIMEOUT: 30000
 - tapOn:
-      text: '^${E2E_RECIPE_COOKING}$'
+      text: '^${E2E_RECIPE_COOKING}${E2E_ROW_SUFFIX}$'
 - runFlow:
       file: ../../recipes/common/scrollIntoTapView.yaml
       env:

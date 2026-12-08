@@ -9,14 +9,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, within } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { FAB_RESERVED_BOTTOM_PX } from '@commise/ui/create-fab';
 import { LocaleProvider } from '@commise/i18n/react';
 
-import { makeRecipeListItem } from '../../__fixtures__/index.js';
+import { makeRecipe, makeRecipeListItem } from '../../__fixtures__/index.js';
 import { recipeMessages } from '../../messages.js';
 import { RecipeListResults } from '../RecipeListResults.native.js';
-import type { RecipeListResultsProps } from '../model.js';
+import { toRecipeListItem, type RecipeListResultsProps } from '../model.js';
 import { nativeTokens } from '@commise/ui/native';
 import {
     fireScrollAndSettle,
@@ -60,9 +61,21 @@ afterEach(() => {
 const noop = () => undefined;
 
 const threeRecipes = [
-    makeRecipeListItem({ id: 'rec_1', title: 'Mediterranean Grilled Lamb' }),
-    makeRecipeListItem({ id: 'rec_2', title: 'Asparagus with Green Sauce' }),
-    makeRecipeListItem({ id: 'rec_3', title: 'Gourmet Garden Salad' }),
+    makeRecipeListItem({
+        id: 'rec_1',
+        title: 'Mediterranean Grilled Lamb',
+        ...PUBLIC_RECIPE_STATE,
+    }),
+    makeRecipeListItem({
+        id: 'rec_2',
+        title: 'Asparagus with Green Sauce',
+        ...PUBLIC_RECIPE_STATE,
+    }),
+    makeRecipeListItem({
+        id: 'rec_3',
+        title: 'Gourmet Garden Salad',
+        ...PUBLIC_RECIPE_STATE,
+    }),
 ];
 
 function results(overrides: Partial<RecipeListResultsProps> = {}) {
@@ -475,12 +488,14 @@ describe('RecipeListResults (native) — the phone grid is the compact tile with
         makeRecipeListItem({
             id: 'rec_1',
             title: 'Mediterranean Grilled Lamb',
+            ...PUBLIC_RECIPE_STATE,
             createdAt: '2020-01-01T00:00:00.000Z',
             updatedAt: '2020-01-02T00:00:00.000Z',
         }),
         makeRecipeListItem({
             id: 'rec_2',
             title: 'Asparagus with Green Sauce',
+            ...PUBLIC_RECIPE_STATE,
             createdAt: '2020-01-01T00:00:00.000Z',
             updatedAt: '2020-01-03T00:00:00.000Z',
         }),
@@ -622,5 +637,39 @@ describe('RecipeListResults (native) — a new layout is a new list', () => {
         rerender(results({ variant: 'compact', searchValue: 'lam' }));
 
         expect(scrollerOf()).toBe(before);
+    });
+});
+
+// hiddenViews AE6: the Recipes list (and its search, which narrows the same items) draws the owner's Hidden chip from the
+// wire item, through the one mapper the library hook uses.
+describe('RecipeListResults (native) — a hidden recipe (hiddenViews AE6)', () => {
+    it.each(['row', 'grid'] as const)('chips only the hidden recipe as Hidden in the %s arrangement', (variant) => {
+        render(
+            results({
+                variant,
+                recipes: [
+                    toRecipeListItem(
+                        makeRecipe({ id: 'h1', title: 'Hidden one', visibility: 'public', hiddenReason: 'other' }),
+                    ),
+                    toRecipeListItem(makeRecipe({ id: 'p1', title: 'Public one', visibility: 'public' })),
+                ],
+            }),
+        );
+
+        expect(screen.getAllByText(recipeMessages.en.card.hiddenBadge)).toHaveLength(1);
+    });
+});
+
+// #588: the view switch sits alone in the shared `ViewSwitchSlot`, which holds its own width and margin. The renderer has
+// no layout, so this proves the structure only.
+describe('RecipeListResults (native) — the view switch slot (#588)', () => {
+    it('holds the view switch alone in the shared slot, beside its neighbours and not around them', () => {
+        render(results());
+
+        const slot = screen.getByRole('radio', { name: 'List view' }).closest('[name="ViewSwitchSlot"]');
+
+        expect(slot).not.toBeNull();
+        expect(slot?.contains(screen.getByText('3 recipes'))).toBe(false);
+        expect(slot?.contains(screen.getByRole('button', { name: 'Sort: Recently edited' }))).toBe(false);
     });
 });

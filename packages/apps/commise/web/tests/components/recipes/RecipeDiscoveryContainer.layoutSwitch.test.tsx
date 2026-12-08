@@ -23,7 +23,7 @@ import { RecipeDiscoveryContainer } from '@/components/recipes/RecipeDiscoveryCo
 
 import { renderWithSnackbar } from './__fixtures__/renderCollectionDetail';
 import { makeSearchFacets, makeSearchResponse, makeSearchResult } from './__fixtures__/discoveryFixtures';
-import { makeRecipe } from './__fixtures__/recipeFixtures';
+import { makePublicRecipe } from './__fixtures__/recipeFixtures';
 
 const { nav } = vi.hoisted(() => ({ nav: { params: new URLSearchParams(), pathname: '/en/discover' } }));
 
@@ -75,9 +75,12 @@ function discoveryClient(): ReturnType<typeof createFakeRecipeServiceClient> {
     const client = createFakeRecipeServiceClient();
     vi.spyOn(client, 'getRecipeNutrition').mockReturnValue(new Promise<RecipeNutritionResponse>(() => undefined));
     vi.spyOn(client, 'searchRecipes').mockResolvedValue(
-        makeSearchResponse([makeSearchResult({ recipe: makeRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) })], {
-            facets: makeSearchFacets({ dietaryFlags: [{ value: 'vegan', count: 2 }] }),
-        }),
+        makeSearchResponse(
+            [makeSearchResult({ recipe: makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' }) })],
+            {
+                facets: makeSearchFacets({ dietaryFlags: [{ value: 'vegan', count: 2 }] }),
+            },
+        ),
     );
 
     return client;

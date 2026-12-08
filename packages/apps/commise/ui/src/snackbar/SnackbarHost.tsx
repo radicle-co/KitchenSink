@@ -50,6 +50,9 @@ import {
 import { UndoSnackbar } from './UndoSnackbar.js';
 import { useSnackbarQueue } from './useSnackbarQueue.js';
 
+/** Nothing holds a snackbar on the web, where the outlet never measures. */
+const NO_HOLD = (): void => undefined;
+
 /** The web snackbar host. */
 export const SnackbarHost: FC<SnackbarHostProps> = ({ children, label, subject }) => {
     const queue = useSnackbarQueue();
@@ -131,7 +134,9 @@ export const SnackbarHost: FC<SnackbarHostProps> = ({ children, label, subject }
                 {/* The measured height, or 0 when nothing shows, so the floating create button can rise above it. */}
                 <SnackbarClearanceContext value={current === null ? 0 : regionHeight}>
                     {/* An open sheet draws the snackbar in its outlet: outside it, Radix leaves it unreachable. */}
-                    <SnackbarOutletContext value={{ register, top, snackbar }}>{children}</SnackbarOutletContext>
+                    <SnackbarOutletContext value={{ register, top, snackbar, snackbarId: current?.id, hold: NO_HOLD }}>
+                        {children}
+                    </SnackbarOutletContext>
                 </SnackbarClearanceContext>
             </PopupInsetsRegistryContext>
             {/* Named, the always-mounted status sits in a landmark that follows `main` in the DOM, so Tab from the

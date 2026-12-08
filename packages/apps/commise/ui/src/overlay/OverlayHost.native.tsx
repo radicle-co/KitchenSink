@@ -28,6 +28,7 @@ import { styled, View } from 'tamagui';
 import { BackInterceptContext } from '../backIntercept/backInterceptContext.native.js';
 import { createBackInterceptRegistry } from '../backIntercept/backInterceptRegistry.js';
 import { Modal, type ModalProps } from '../modal/Modal.native.js';
+import type { SnackbarSheetFacts } from '../snackbar/snackbarLift.js';
 import { SnackbarOutlet } from '../snackbar/SnackbarOutlet.native.js';
 import { answerWindowBack, type DismissRequest } from './dismissRoute.js';
 import { OverlayDepthContext } from './overlayDepthContext.js';
@@ -53,8 +54,8 @@ export interface OverlayHostProps extends Omit<ModalProps, 'onRequestClose' | 'c
      * exit plays keeps its window visible, and passes `false` here so the snackbar moves back at once.
      */
     readonly presenting?: boolean;
-    /** The height of a footer at the window's foot, so the snackbar sits above it. 0 when there is none. */
-    readonly footHeight?: number;
+    /** What the window's sheet reports, so the snackbar clears what sits at the window's foot. */
+    readonly sheetFacts?: SnackbarSheetFacts;
     readonly children: ReactNode;
 }
 
@@ -67,7 +68,7 @@ export interface OverlayHostProps extends Omit<ModalProps, 'onRequestClose' | 'c
 export const OverlayHost: FC<OverlayHostProps> = ({
     onDismissRequest,
     presenting,
-    footHeight,
+    sheetFacts,
     children,
     ...modalProps
 }) => {
@@ -88,7 +89,7 @@ export const OverlayHost: FC<OverlayHostProps> = ({
                 <SnackbarOutlet
                     presenting={presenting ?? modalProps.visible ?? true}
                     depth={depth}
-                    {...(footHeight === undefined ? {} : { footHeight })}
+                    {...(sheetFacts === undefined ? {} : { sheetFacts })}
                 />
             </WindowView>
         </Modal>

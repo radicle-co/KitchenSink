@@ -69,7 +69,9 @@ appId: ${APP_ID}
 
 # CLEANUP (hermetic).
 - tapOn: 'More actions for Maestro visibility gate'
+- assertVisible: 'Collection is now private.'
 - tapOn: 'Delete collection'
+- assertVisible: 'Delete Maestro visibility gate\?'
 - tapOn: 'Delete collection'
 - extendedWaitUntil:
       visible: 'New collection'

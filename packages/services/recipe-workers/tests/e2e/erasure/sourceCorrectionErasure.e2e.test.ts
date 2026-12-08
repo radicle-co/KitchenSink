@@ -1,9 +1,10 @@
 /**
  * Account erasure and the source lock's two facts (migration 0092, ADR-0100), against a REAL Postgres.
  *
- *  1. A recipe held off Public by a staff correction is never DONATED: the donation sets `visibility = 'public'`, and the CHECK
- *     `recipes_held_is_not_public` would refuse it and roll the whole erasure back, stranding it. The held recipe is removed
- *     with the owner-only set instead; the same recipe unheld is donated.
+ *  1. A recipe held off Public by a staff correction is never DONATED: the donation sets `visibility = 'public'`, and nothing in
+ *     the database stops it (the CHECK was dropped in migration 0099), so the erasure's own held terms keep it out: the flip's term
+ *     is pinned by the exact-SQL unit test, and this e2e guards the removal set's term. The
+ *     held recipe is removed with the owner-only set instead; the same recipe unheld is donated.
  *  2. A staff account's erasure relabels the `actor_account_id` of every correction it made, on recipes that belong to OTHER
  *     owners and survive, to ONE `erased_` token. The append-only trigger admits that swap only while the job is in flight.
  *  3. A removed recipe takes its correction records with it (the cascade).
@@ -125,6 +126,52 @@ describe('erasure and the source lock (migration 0092)', () => {
 
         const { rows } = await db.execute<{ n: string }>(sql`
             SELECT count(*) AS n FROM recipe_source_corrections WHERE recipe_id = ${removed}
+        `);
+
+        expect(Number(rows[0]?.n)).toBe(0);
+    });
+
+    /** A staff clear of a held recipe: the record's own trigger refuses a clear of a recipe that is not held. */
+    async function clearByStaffRecord(recipeId: string, actor: string): Promise<void> {
+        await db.transaction(async (tx) => {
+            await tx.execute(sql`
+                INSERT INTO recipe_source_hold_clears (recipe_id, cause, actor_account_id, reason, recorded_at, xact_id)
+                VALUES (${recipeId}, 'staff', ${actor}, 'a mistaken correction', now(), pg_current_xact_id())
+            `);
+            await tx.execute(sql`UPDATE recipes SET source_correction_hold = false WHERE id = ${recipeId}`);
+        });
+    }
+
+    it('relabels a staff account on its hold-clear records to one erased token, and leaves another staff account alone', async () => {
+        const first = await insertOwn(OTHER_COOK, true);
+        const second = await insertOwn(OTHER_COOK, true);
+
+        await clearByStaffRecord(first, STAFF);
+        await clearByStaffRecord(second, 'someoneElseStaff00000000000');
+        await startJob(STAFF);
+
+        await eraseRecipeRows(db, STAFF, []);
+
+        const { rows } = await db.execute<{ actor_account_id: string }>(sql`
+            SELECT actor_account_id FROM recipe_source_hold_clears WHERE recipe_id IN (${first}, ${second})
+             ORDER BY actor_account_id
+        `);
+        const actors = rows.map((row) => row.actor_account_id);
+
+        expect(actors).toContain('someoneElseStaff00000000000');
+        expect(actors).not.toContain(STAFF);
+        expect(actors.filter((actor) => TOKEN_SHAPE.test(actor))).toHaveLength(1);
+    });
+
+    it('removes the hold-clear records of a removed recipe with it', async () => {
+        const removed = await insertOwn(COOK, true);
+
+        await clearByStaffRecord(removed, STAFF);
+        await startJob(COOK);
+        await eraseRecipeRows(db, COOK, []);
+
+        const { rows } = await db.execute<{ n: string }>(sql`
+            SELECT count(*) AS n FROM recipe_source_hold_clears WHERE recipe_id = ${removed}
         `);
 
         expect(Number(rows[0]?.n)).toBe(0);

@@ -18,10 +18,10 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: 'Tall Library Recipe ${E2E_RUN_KEY}'
+          TARGET: 'Tall Library Recipe ${E2E_RUN_KEY}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 30000
-- tapOn: 'Tall Library Recipe ${E2E_RUN_KEY}'
+- tapOn: 'Tall Library Recipe ${E2E_RUN_KEY}${E2E_ROW_SUFFIX}'
 
 # ── THE CARD IN VIEW ── no bar yet: the cook has not scrolled past the ingredients.
 - scrollUntilVisible:

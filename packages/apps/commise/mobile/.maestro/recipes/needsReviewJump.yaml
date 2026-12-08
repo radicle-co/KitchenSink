@@ -26,10 +26,10 @@ onFlowComplete:
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '${E2E_RECIPE_NEEDS_REVIEW_PROBE}'
+          TARGET: '${E2E_RECIPE_NEEDS_REVIEW_PROBE}${E2E_ROW_SUFFIX}'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: '${E2E_RECIPE_NEEDS_REVIEW_PROBE}'
+- tapOn: '${E2E_RECIPE_NEEDS_REVIEW_PROBE}${E2E_ROW_SUFFIX}'
 
 # The detail: the owner's control, named for the food. It sits with the ingredients, below the fold.
 - runFlow:

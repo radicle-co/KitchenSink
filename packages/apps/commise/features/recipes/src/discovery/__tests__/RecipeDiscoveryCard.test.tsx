@@ -10,6 +10,7 @@
  */
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
@@ -23,7 +24,13 @@ afterEach(cleanup);
 
 function renderCard(over: Partial<RecipeDiscoveryCardProps> = {}) {
     const props: RecipeDiscoveryCardProps = {
-        recipe: toRecipeCardModel(makeRecipe({ id: 'rec_1', title: 'Lamb Shoulder' })),
+        recipe: toRecipeCardModel(
+            makeRecipe({
+                id: 'rec_1',
+                title: 'Lamb Shoulder',
+                ...PUBLIC_RECIPE_STATE,
+            }),
+        ),
         variant: 'grid',
         headingLevel: 3,
         authorUsername: 'braise',

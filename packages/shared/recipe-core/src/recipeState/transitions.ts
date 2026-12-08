@@ -30,6 +30,8 @@ export const GUARD_NAMES = [
     'downgradeAllowed',
     'staffCorrection',
     'staffCorrectionSetsHold',
+    'staffHoldClear',
+    'earnedRewriteClearsHold',
 ] as const;
 
 /** One guard. */
@@ -118,6 +120,17 @@ export const TRANSITIONS: readonly TransitionRow[] = [
         id: 'MAKE_PRIVATE_PUBLISHED',
         axis: 'lifecycleAudience',
         event: 'MAKE_PRIVATE',
+        actors: ['cook'],
+        guard: 'privateSlotFree',
+        moves: [{ from: 'PPu', to: 'PPr' }],
+    }),
+    // The cook's own choice in a save (`heldSave: 'private'`, heldPublicSave U8): from any owned published public recipe,
+    // held or not (a hold can clear between an offline choice and the drain), to private in the same write.
+    row({
+        id: 'SAVE_AS_PRIVATE',
+        group: 'MAKE_PRIVATE_PUBLISHED',
+        axis: 'lifecycleAudience',
+        event: 'SAVE_AS_PRIVATE',
         actors: ['cook'],
         guard: 'privateSlotFree',
         moves: [{ from: 'PPu', to: 'PPr' }],
@@ -231,5 +244,21 @@ export const TRANSITIONS: readonly TransitionRow[] = [
         actors: ['staff'],
         guard: 'staffCorrectionSetsHold',
         moves: [{ from: 'unset', to: 'set' }],
+    }),
+    row({
+        id: 'CLEAR_SOURCE_HOLD',
+        axis: 'holdSourceCorrected',
+        event: 'CLEAR_SOURCE_HOLD',
+        actors: ['staff'],
+        guard: 'staffHoldClear',
+        moves: [{ from: 'set', to: 'unset' }],
+    }),
+    row({
+        id: 'EARNED_REWRITE_CLEARS_HOLD',
+        axis: 'holdSourceCorrected',
+        event: 'REWRITE_EARNS_FACT',
+        actors: ['system'],
+        guard: 'earnedRewriteClearsHold',
+        moves: [{ from: 'set', to: 'unset' }],
     }),
 ];

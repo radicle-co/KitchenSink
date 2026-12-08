@@ -17,6 +17,7 @@ import { RecipeDifficulty, RecipeStatus, RecipeVisibility } from '@kitchensink/r
 
 import { makeRecipe } from '../../__fixtures__/index.js';
 import type { CardVariant } from '../cardVariant.js';
+import { recipeMessages } from '../../messages.js';
 import { toRecipeCardModel } from '../model.js';
 import { RecipeCard } from '../RecipeCard.js';
 import { COVER_CHIP_INSET, COVER_CHIP_PADDING } from '../coverChip.js';
@@ -84,7 +85,12 @@ describe.each(VARIANTS)('RecipeCard (web, %s) — what every variant keeps', (va
             <RecipeCard
                 headingLevel={3}
                 variant={variant}
-                recipe={model({ id: 'rec_42', title: 'Herb Risotto' })}
+                recipe={model({
+                    id: 'rec_42',
+                    title: 'Herb Risotto',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PUBLIC,
+                })}
                 href="/en/recipes/rec_42"
                 onSelect={onSelect}
             />,
@@ -125,7 +131,12 @@ describe.each(VARIANTS)('RecipeCard (web, %s) — what every variant keeps', (va
             <RecipeCard
                 headingLevel={3}
                 variant={variant}
-                recipe={model({ id: 'rec_7', title: 'Pasta' })}
+                recipe={model({
+                    id: 'rec_7',
+                    title: 'Pasta',
+                    status: RecipeStatus.PUBLISHED,
+                    visibility: RecipeVisibility.PUBLIC,
+                })}
                 onSelect={onSelect}
             />,
         );
@@ -366,6 +377,97 @@ describe('RecipeCard (web, row) — the list row', () => {
     });
 });
 
+// #558 (A11Y1 PR-B): at 200 percent text (a 32 px root) the row keeps its whole status badge. The row's lengths are rem, so
+// the thumbnail is the one fixed length, the text column keeps a minimum, and the row wraps when the column cannot have it.
+describe('RecipeCard (web, row) — the row at large text (#558)', () => {
+    const rowOf = (over: Parameters<typeof model>[0] = {}, trailing?: React.ReactNode) => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                recipe={model({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE, ...over })}
+                {...(trailing === undefined ? {} : { trailing })}
+            />,
+        );
+
+        return screen.getByRole('article');
+    };
+
+    it('draws the thumbnail at a fixed 80 px, so it does not grow with the root text size', () => {
+        const thumbnail = rowOf().querySelector('img')?.closest('.shrink-0') as HTMLElement;
+
+        expect(thumbnail.className).toContain('size-[80px]');
+        expect(thumbnail.className).not.toContain('size-20');
+        expect(thumbnail.className).toContain('shrink-0');
+    });
+
+    it('gives the text column a minimum of 7em that never exceeds the row, and lets it take the free width', () => {
+        rowOf();
+        const text = screen.getByRole('heading', { name: 'Weeknight Pasta' }).parentElement as HTMLElement;
+
+        expect(text.className).toContain('min-w-[min(7em,100%)]');
+        expect(text.className).toContain('flex-1');
+    });
+
+    it('wraps the cover and the text together, so the text stacks under the cover when its minimum does not fit', () => {
+        const article = rowOf();
+        const cover = article.querySelector('img')?.closest('.shrink-0') as HTMLElement;
+        const text = screen.getByRole('heading', { name: 'Weeknight Pasta' }).parentElement as HTMLElement;
+
+        expect(cover.parentElement).toBe(text.parentElement);
+        expect(text.parentElement?.className).toContain('flex-wrap');
+    });
+
+    it('keeps a trailing control outside the wrapping box, at the top end beside the thumbnail', () => {
+        const article = rowOf({}, <button type="button">More actions</button>);
+        const trailing = article.querySelector('[data-card-trailing]') as HTMLElement;
+        const text = screen.getByRole('heading', { name: 'Weeknight Pasta' }).parentElement as HTMLElement;
+        const wrap = text.parentElement as HTMLElement;
+
+        expect(trailing.parentElement).toBe(wrap.parentElement);
+        expect(wrap.contains(trailing)).toBe(false);
+        expect(trailing.className).toContain('items-start');
+    });
+
+    it('wraps a row note and never cuts it with an ellipsis, so "Added by you" is read whole at any size', () => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                recipe={model({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC })}
+                note={<span>Added by you</span>}
+            />,
+        );
+        const note = screen.getByText('Added by you').closest('p') as HTMLElement;
+
+        expect(note.className).not.toContain('truncate');
+        expect(note.className).not.toMatch(/line-clamp|whitespace-nowrap|text-ellipsis/u);
+    });
+
+    it('lets a public row’s lone timestamp wrap whole: with no badge to protect, its line is not a clipping one-line box', () => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant="row"
+                recipe={model({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC })}
+            />,
+        );
+        const line = screen.getByText(/^Created |^Edited /u).parentElement as HTMLElement;
+
+        expect(line.className).not.toContain('overflow-hidden');
+        expect(line.className).not.toMatch(/\bh-\[/u);
+    });
+
+    it('lets the timestamp drop whole: it is last on the one-line row and is never cut with an ellipsis', () => {
+        rowOf();
+        const stamp = screen.getByText(/^Created |^Edited /u);
+        const line = stamp.parentElement as HTMLElement;
+
+        expect(line.lastElementChild).toBe(stamp);
+        expect(stamp.className).not.toContain('truncate');
+    });
+});
+
 describe('RecipeCard (web, compact) — Home below 960', () => {
     it('has no rating, cuisine or version: its meta line is the time, then the calories', () => {
         renderCard(
@@ -425,7 +527,12 @@ describe('RecipeCard (web) — slots for a surface’s own controls', () => {
                 <RecipeCard
                     headingLevel={3}
                     variant={variant}
-                    recipe={model({ id: 'rec_1', title: 'Herb Risotto' })}
+                    recipe={model({
+                        id: 'rec_1',
+                        title: 'Herb Risotto',
+                        status: RecipeStatus.PUBLISHED,
+                        visibility: RecipeVisibility.PUBLIC,
+                    })}
                     href="/en/recipes/rec_1"
                     onSelect={onSelect}
                     footer={footerButton(onCopy)}
@@ -647,3 +754,127 @@ describe.each(['grid', 'compact'] as const)(
         });
     },
 );
+
+// hiddenViews AE6: Hidden is not the quiet case on any arrangement, and it draws the eye-off glyph beside its word.
+describe.each(VARIANTS)('RecipeCard (web, %s) — the Hidden chip (hiddenViews AE6)', (variant) => {
+    const hidden = (over: Parameters<typeof makeRecipe>[0] = {}) =>
+        model({
+            status: RecipeStatus.PUBLISHED,
+            visibility: RecipeVisibility.PUBLIC,
+            hiddenReason: 'heldSource',
+            ...over,
+        });
+
+    it('shows the Hidden word once, with the eye-off glyph beside it, and no Public mark', () => {
+        renderCard(<RecipeCard headingLevel={3} variant={variant} recipe={hidden()} />);
+
+        const word = screen.getByText(recipeMessages.en.card.hiddenBadge);
+
+        expect(word.parentElement?.querySelector('svg.lucide-eye-off')).not.toBeNull();
+        expect(screen.queryByText('Public')).toBeNull();
+    });
+
+    it('shows Hidden for a reason this version does not know, and for `other`', () => {
+        const { unmount } = renderCard(
+            <RecipeCard headingLevel={3} variant={variant} recipe={hidden({ hiddenReason: 'other' })} />,
+        );
+
+        expect(screen.getByText(recipeMessages.en.card.hiddenBadge)).toBeTruthy();
+        unmount();
+        renderCard(
+            <RecipeCard headingLevel={3} variant={variant} recipe={hidden({ hiddenReason: 'fromTheFuture' })} />,
+        );
+        expect(screen.getByText(recipeMessages.en.card.hiddenBadge)).toBeTruthy();
+    });
+
+    it('keeps Public quiet with no reason, and shows Private (not Hidden) for a private recipe with a stale reason', () => {
+        const { unmount } = renderCard(
+            <RecipeCard headingLevel={3} variant={variant} recipe={hidden({ hiddenReason: undefined })} />,
+        );
+
+        expect(screen.queryByText(recipeMessages.en.card.hiddenBadge)).toBeNull();
+        unmount();
+        renderCard(
+            <RecipeCard headingLevel={3} variant={variant} recipe={hidden({ visibility: RecipeVisibility.PRIVATE })} />,
+        );
+        expect(screen.queryByText(recipeMessages.en.card.hiddenBadge)).toBeNull();
+        expect(screen.getByText('Private')).toBeTruthy();
+    });
+});
+
+// A11Y1 #555 (AE4): the card's link, or its button, is named "<title>, <status word>"; a public card by its title alone.
+describe.each(VARIANTS)('RecipeCard (web, %s) — the accessible name carries the status (A11Y1 AE4)', (variant) => {
+    const cases = [
+        ['draft', { status: RecipeStatus.DRAFT }, 'Weeknight pad thai, Draft'],
+        [
+            'private',
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE },
+            'Weeknight pad thai, Private',
+        ],
+        [
+            'hidden',
+            { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC, hiddenReason: 'heldSource' },
+            'Weeknight pad thai, Hidden',
+        ],
+        ['public', { status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC }, 'Weeknight pad thai'],
+    ] as const;
+
+    it.each(cases)("names a %s card's link", (_label, over, name) => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant={variant}
+                href="/recipes/r1"
+                recipe={model({ title: 'Weeknight pad thai', ...over })}
+            />,
+        );
+
+        expect(screen.getByRole('link', { name })).toBeTruthy();
+    });
+
+    it.each(cases)("names a %s card's button", (_label, over, name) => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant={variant}
+                onSelect={vi.fn()}
+                recipe={model({ title: 'Weeknight pad thai', ...over })}
+            />,
+        );
+
+        expect(screen.getByRole('button', { name })).toBeTruthy();
+    });
+
+    it('says the same word the badge draws, for every status', () => {
+        for (const [, over] of cases.slice(0, 3)) {
+            renderCard(
+                <RecipeCard
+                    headingLevel={3}
+                    variant="row"
+                    href="/recipes/r1"
+                    recipe={model({ title: 'Weeknight pad thai', ...over })}
+                />,
+            );
+            const badge = screen
+                .getAllByText(/^(Draft|Private|Hidden)$/u)
+                .filter((node) => node.closest('a') === null)[0];
+
+            expect(screen.getByRole('link').textContent).toContain(`, ${badge.textContent}`);
+            cleanup();
+        }
+    });
+
+    it('keeps the article named by the title alone and leaves the badge in the tree', () => {
+        renderCard(
+            <RecipeCard
+                headingLevel={3}
+                variant={variant}
+                href="/recipes/r1"
+                recipe={model({ title: 'Weeknight pad thai', status: RecipeStatus.DRAFT })}
+            />,
+        );
+
+        expect(screen.getByRole('article', { name: 'Weeknight pad thai' })).toBeTruthy();
+        expect(screen.getAllByText('Draft').some((node) => node.closest('[aria-hidden="true"]') === null)).toBe(true);
+    });
+});

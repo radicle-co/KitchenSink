@@ -119,6 +119,57 @@ describe('CookingScreen: the timer dock', () => {
     });
 });
 
+describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10)', () => {
+    const ring = (): void => {
+        act(() => {
+            vi.advanceTimersByTime(21 * MINUTE);
+        });
+    };
+    const start = () => {
+        const { store } = setup();
+        const disconnect = store.connect();
+        goToRoast();
+        press('Time 20 min');
+
+        return disconnect;
+    };
+
+    it('puts focus on Stop when the timer ends while its Pause holds focus', () => {
+        const disconnect = start();
+
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Pause / }));
+
+        ring();
+
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Stop / }));
+        disconnect();
+    });
+
+    it('puts focus on Stop when the timer ends while its Cancel holds focus', () => {
+        const disconnect = start();
+        act(() => {
+            screen.getByRole('button', { name: /^Cancel / }).focus();
+        });
+
+        ring();
+
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Stop / }));
+        disconnect();
+    });
+
+    it('moves nothing when focus is on another control', () => {
+        const disconnect = start();
+        act(() => {
+            screen.getByRole('button', { name: /^Back/ }).focus();
+        });
+
+        ring();
+
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Back/ }));
+        disconnect();
+    });
+});
+
 describe('CookingScreen: focus on Done', () => {
     /** Starts the Roast timer and finishes the recipe, so Done shows with the timer's row in the dock. */
     const timeThenFinish = (): void => {

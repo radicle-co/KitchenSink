@@ -164,6 +164,55 @@ describe('CookingScreen (native): the timer dock', () => {
     });
 });
 
+describe('CookingScreen (native): a timer that ends on its own (decisions/0138 section 10)', () => {
+    const startAndRing = (focusOn: RegExp | undefined) => {
+        vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+        const { store } = setup();
+        const disconnect = store.connect();
+
+        act(() => {
+            store.start({
+                recipeId: 'r1',
+                stepIndex: 1,
+                stepDigest: stepDigestsOf(STEPS)[1] ?? '',
+                label: undefined,
+                origin: { kind: 'added' },
+                durationMs: MINUTE,
+            });
+        });
+
+        if (focusOn !== undefined) {
+            // React Native reports keyboard and D-pad focus on a Pressable; it does not report the screen-reader cursor.
+            fireEvent.focus(button(focusOn));
+        }
+
+        vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
+        act(() => {
+            vi.advanceTimersByTime(2 * MINUTE);
+        });
+
+        return disconnect;
+    };
+
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it.each([/^Pause /, /^Cancel /])('moves the cursor to Stop when the timer ends under a focused %s', (control) => {
+        const disconnect = startAndRing(control);
+
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(button(/^Stop /), 'focus');
+        disconnect();
+    });
+
+    it('moves nothing when no Pause or Cancel was focused', () => {
+        const disconnect = startAndRing(undefined);
+
+        expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalled();
+        disconnect();
+    });
+});
+
 describe('CookingScreen (native): the cursor on Done', () => {
     const toDone = async () => {
         await press(/^Next step, step 2/u);

@@ -1,11 +1,10 @@
 /**
  * ADR-0073 - the free-tier private slots, against a REAL database (LOCAL e2e, docs/CODING_STANDARDS.md section 7.1a).
  *
- * REWRITTEN for the owner ruling of 2026-10-26 (ADR-0073 section 12, spec 001 FR-003b): a DRAFT holds no slot. A slot is a
- * private recipe that is PUBLISHED and not deleted; the check runs when a recipe comes to hold one (created published,
- * made private while published, a private draft published). The old suite counted drafts, refused a private clone at
- * the limit and
- * never published a draft; those assertions are replaced, not edited to pass.
+ * REWRITTEN for the owner ruling of 2026-10-26 (ADR-0073 section 12, spec 001 FR-003b): a DRAFT holds no slot. A slot
+ * is a private recipe that is PUBLISHED and not deleted; the check runs when a recipe comes to hold one (created
+ * published, made private while published, a private draft published). The old suite counted drafts, refused a private
+ * clone at the limit and never published a draft; those assertions are replaced, not edited to pass.
  *
  * What a mocked DAL structurally cannot prove, and this does:
  *  - the count is the LIVE row count, with the right predicate: private AND published AND undeleted AND owned, every label;
@@ -348,11 +347,10 @@ describe('Free-tier private slots (ADR-0073)', () => {
             expect(await privateCount(cook)).toBe(LIMIT);
         });
 
-        // REWRITTEN for ADR-0077 section 6 (owner ruling 2026-10-29, "Any cook, using a slot"). It said a downgraded cook
-        // cannot publish a private clone of a web import: 400 INVALID_VISIBILITY, whatever the slot count. A web import is
-        // now private within a slot like every other label, so the publish takes a slot, and at the limit it is the
-        // slot
-        // refusal (403 PRIVATE_SLOTS_FULL), never a Premium refusal.
+        // REWRITTEN for ADR-0077 section 6 (owner ruling 2026-10-29, "Any cook, using a slot"). It said a downgraded
+        // cook cannot publish a private clone of a web import: 400 INVALID_VISIBILITY, whatever the slot count. A web
+        // import is now private within a slot like every other label, so the publish takes a slot, and at the limit it
+        // is the slot refusal (403 PRIVATE_SLOTS_FULL), never a Premium refusal.
         it('⛔ a cook at the limit cannot publish a private clone of a web import: 403 PRIVATE_SLOTS_FULL, and it stays a draft', async () => {
             const cook = newCook();
             await seed(cook, LIMIT - 1);

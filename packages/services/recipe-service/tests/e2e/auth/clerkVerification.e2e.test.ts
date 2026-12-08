@@ -197,9 +197,9 @@ describe('ClerkAuthService real JWT verification (ARCH-001 integration)', () => 
      *
      * REWRITTEN for ADR-0073 (owner ruling 2026-10-26). A private recipe used to be a paid feature, so every role but
      * `superuser`/`vip`/`premium` was refused with 400 INVALID_VISIBILITY. A free cook now keeps up to the free limit
-     * recipes private in
-     * slots, so what the role decides, through this same chain, is whether the cook is COUNTED: an entitled role holds more
-     * than the limit, anything else is refused the next with 403 PRIVATE_SLOTS_FULL and is allowed the first.
+     * recipes private in slots, so what the role decides, through this same chain, is whether the cook is COUNTED: an
+     * entitled role holds more than the limit, anything else is refused the next with 403 PRIVATE_SLOTS_FULL and is
+     * allowed the first.
      */
     describe('a private recipe, by role (ADR-0073: the role decides whether the cook is counted)', () => {
         /** A distinct owner per role, so each write is its own. */

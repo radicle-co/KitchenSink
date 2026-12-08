@@ -644,11 +644,11 @@ export const importViewSchema = z.object({
         resetsAt: z.iso.datetime().nullable(),
     }),
     /**
-     * Why the whole import is paused, as an opaque key the clients localize, or `null` while it runs. Today the one key is
-     * `outOfSlots`: a free cook's private slots are all used (ADR-0073 §8), so no more private recipe is saved until
-     * the cook
-     * chooses to stop, or to make the rest public. DERIVED at read time from the live slot count and never stored. The
-     * allowance's own pause is NOT here: it reads from `allowance`. A new key is an additive value, never a new field.
+     * Why the whole import is paused, as an opaque key the clients localize, or `null` while it runs. Today the one key
+     * is `outOfSlots`: a free cook's private slots are all used (ADR-0073 §8), so no more private recipe is saved until
+     * the cook chooses to stop, or to make the rest public. DERIVED at read time from the live slot count and never
+     * stored. The allowance's own pause is NOT here: it reads from `allowance`. A new key is an additive value, never a
+     * new field.
      */
     pause: z.object({ reason: z.string().min(1) }).nullable(),
     counts: importCountsSchema,

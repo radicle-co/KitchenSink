@@ -43,8 +43,7 @@ const declarationsIn = (source: string): readonly number[] =>
 
 /**
  * Whether a string talks about slots and states a limit: a standalone number equal to `limit` or to the retired 50.
- * Pure.
- * A digit inside a placeholder (`{total}`) or a word is not standalone.
+ * Pure. A digit inside a placeholder (`{total}`) or a word is not standalone.
  */
 export function statesTheLimit(text: string, limit: number): boolean {
     return (
@@ -92,9 +91,12 @@ describe('the free private slot limit is defined once', () => {
     });
 
     it('keeps the Maestro flow\'s "of N private slots left" tail equal to the constant, its other allowed copy', () => {
-        const tail = /of (\d+) private slots left/u.exec(read(MAESTRO_FLOW));
+        const tails = [...read(MAESTRO_FLOW).matchAll(/text: '[^']*of (\d+) private slots left'/gu)].map((m) =>
+            Number(m[1]),
+        );
 
-        expect(Number(tail?.[1])).toBe(LIMIT);
+        expect(tails.length).toBeGreaterThan(0);
+        expect(tails.every((tail) => tail === LIMIT)).toBe(true);
     });
 
     it('flags a stub value that differs (mutation: the equality row can fail)', () => {

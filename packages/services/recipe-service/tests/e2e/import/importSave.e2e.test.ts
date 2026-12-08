@@ -331,8 +331,7 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
 /**
  * FREE15 AE5 and the paste/URL path's slot refusal (ADR-0073): a free cook two slots under the limit imports three
  * private items. The import (paste and URL share it) saves two, so the cook is AT the limit, and the third is refused
- * by
- * the real create path with PRIVATE_SLOTS_FULL, which pauses it: no recipe is written and the item stays unsaved.
+ * by the real create path with PRIVATE_SLOTS_FULL, which pauses it: no recipe is written and the item stays unsaved.
  */
 describe('the bulk import stops at the free private limit (LOCAL e2e, real Postgres)', () => {
     const THIRD = 2;

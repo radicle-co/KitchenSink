@@ -1,4 +1,4 @@
-"""Builds the two "S3 dock row" boards.
+"""Builds the two dock row boards.
 
 Writes CookingModeDockRowMobile.dc.html and CookingModeDockRowWeb.dc.html next to this script. Run:
 python3 -I buildDockRowBoards.py
@@ -212,7 +212,7 @@ def board(title, note, sections, width, height):
         <script src="./support.js"></script>
     </head>
     <body>
-        <!-- S3 dock row board, built by buildDockRowBoards.py. Design artifact, not app code. -->
+        <!-- Dock row board, built by buildDockRowBoards.py. Design artifact, not app code. -->
         <x-dc><helmet><style>
 {THEMES}
 {CSS}

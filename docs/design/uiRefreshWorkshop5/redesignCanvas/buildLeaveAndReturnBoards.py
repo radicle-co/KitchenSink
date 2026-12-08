@@ -1,4 +1,4 @@
-"""Builds the S4a composite boards: the entry meta lines, the Resume
+"""Builds the leave and come back composite boards: the entry meta lines, the Resume
 lines in order and their worst case, ResumeEarlier with an edited recipe and an ended timer, and the cooking-mode Done
 row with "+ 10 min" and "Clear".
 
@@ -240,7 +240,7 @@ def board(title, note, sections, width, height):
         <script src="./support.js"></script>
     </head>
     <body>
-        <!-- S4a board. Design artifact, not app code. -->
+        <!-- Leave and come back board. Design artifact, not app code. -->
         <x-dc><helmet><style>
 {THEMES}
 {CSS}

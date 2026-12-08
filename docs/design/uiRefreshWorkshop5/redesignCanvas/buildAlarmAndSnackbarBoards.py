@@ -1,4 +1,4 @@
-"""Builds the S3b boards: the alarm opened outside cooking mode with
+"""Builds the alarm and exit snackbar boards: the alarm opened outside cooking mode with
 "Stop and go to step {n}", and the exit-from-cooking-mode snackbars on the page the cook lands on (the recipe page).
 
 Writes CookingModeAlarmGoToStepMobile/Web.dc.html and RecipeDetailExitSnackbarMobile/Web.dc.html next to this
@@ -219,7 +219,7 @@ def board(title, note, sections, width, height, links=()):
         <script src="./support.js"></script>
 {link_html}    </head>
     <body>
-        <!-- S3b board, built by buildAlarmAndSnackbarBoards.py. Design artifact, not app code. -->
+        <!-- Alarm and exit snackbar board, built by buildAlarmAndSnackbarBoards.py. Design artifact, not app code. -->
         <x-dc><helmet><style>
 {THEMES}
 {CSS}

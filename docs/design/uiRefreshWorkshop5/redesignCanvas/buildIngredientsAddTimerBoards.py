@@ -1,4 +1,4 @@
-"""Builds the two S2 boards.
+"""Builds the ingredients and add-a-timer boards.
 Writes CookingModeIngredientsServingsMobile.dc.html and CookingModeIngredientsServingsWeb.dc.html next to this script.
 Run: python3 -I buildIngredientsAddTimerBoards.py
 """
@@ -280,7 +280,7 @@ def board(title, note, sections, width, height):
         <link rel="stylesheet" href="ds/commise/tokens.css" />
     </head>
     <body>
-        <!-- S2 board, built by buildIngredientsAddTimerBoards.py. Design artifact, not app code. -->
+        <!-- Ingredients and add-a-timer board, built by buildIngredientsAddTimerBoards.py. Design artifact, not app code. -->
         <x-dc><helmet><style>
 {THEMES}
 {CSS}
@@ -299,7 +299,7 @@ def board(title, note, sections, width, height):
 
 
 NOTE = (
-    'S2: the ingredient list and servings inside cooking mode, the shape that is built (one list in recipe order, no '
+    'The ingredient list and servings inside cooking mode, the shape that is built (one list in recipe order, no '
     'groups; the older boards with a grouped list are replaced). The rows, the checkbox and the Servings stepper '
     'are the recipe page\'s own components. Ticks are one record with the recipe page. Expert opinion, untested with users.'
 )
@@ -340,7 +340,7 @@ def big_section(w=320, h=568):
     for theme in ('light', 'dark'):
         figs += [
             fig(f'<b>Largest text, {w} × {h}, {theme}</b>. The top bar wraps by whole controls (Exit, the place, '
-                'Ingredients); no label wraps inside its button. The note and Open ingredients wrap; the step scrolls. Back and Next at this size are S1\'s boards, left off here.',
+                'Ingredients); no label wraps inside its button. The note and Open ingredients wrap; the step scrolls. Back and Next at this size are on the step boards, left off here.',
                 step_screen(theme, w, h, cls='big')),
             fig(f'<b>Largest text, list, {theme}</b>. The sheet takes the screen; title and Done stay in view and the '
                 'body scrolls. Servings wraps: label above, the stepper below; + never leaves the screen. Rows wrap '
@@ -456,7 +456,7 @@ def add_wide(theme, w, h, state='empty'):
 
 
 ADD_NOTE = (
-    'S3a "Add a timer". L1: a sheet that rides above the keyboard, Start timer always '
+    '"Add a timer". L1: a sheet that rides above the keyboard, Start timer always '
     'in view. L2 and L3: a popover anchored to "Add a timer". Duration is one labelled group of three boxes sized to '
     'two digits (hours, minutes, seconds), DurationField\'s own parts; the seconds box is the timer\'s own. Start timer stays '
     'enabled; an out-of-range press shows the error under the group and starts nothing. Focus opens on the hours box and '

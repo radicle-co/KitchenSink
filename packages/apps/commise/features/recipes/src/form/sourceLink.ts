@@ -90,7 +90,7 @@ export function draftSourceOf(values: Pick<RecipeFormValues, 'sourceLink'>): Dra
  *
  * @param recipe - The server's recipe, or `undefined` before the first save.
  */
-const sourceLockOfStored = (recipe: StoredRecipe): SourceLock =>
+export const sourceLockOfStored = (recipe: StoredRecipe): SourceLock =>
     sourceLockOf({
         sourceType: recipe.sourceType,
         sourceKind: recipe.sourceKind ?? null,

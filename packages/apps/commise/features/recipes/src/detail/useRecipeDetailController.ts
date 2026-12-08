@@ -22,14 +22,7 @@ import type { ErrorReporter } from '@commise/features-core';
 import { useLocale, useMessages } from '@commise/i18n/react';
 import type { ActionMenuItem, ActionMenuProps } from '@commise/ui/action-menu';
 import { countCookableSteps, isCookable } from '@kitchensink/cooking-core';
-import {
-    RecipeVisibility,
-    canClone,
-    isOwner,
-    makeViewer,
-    sourceLockOf,
-    type RecipeDetail,
-} from '@kitchensink/recipe-core';
+import { RecipeVisibility, canClone, isOwner, makeViewer, type RecipeDetail } from '@kitchensink/recipe-core';
 import {
     isPrivateFoodsOnPublicRecipeError,
     isSourceLockedError,
@@ -59,6 +52,7 @@ import { visibilityNoticeOf, type VisibilityNotice } from '../actions/visibility
 import { editorMessages } from '../editor/messages.js';
 import { chipOf } from '../recipeState/chipOf.js';
 import { refusedLinesOf } from '../editor/refusedLinesOf.js';
+import { sourceLockOfStored } from '../form/sourceLink.js';
 import { useLeaveWhenClosed } from '../hooks/useLeaveWhenClosed.js';
 import { ratingModeFor } from '../rating/model.js';
 import { detailMenuOf, type DetailMenuItem } from './detailMenu.js';
@@ -297,19 +291,13 @@ export function useRecipeDetailController(input: RecipeDetailControllerInput): R
     };
 
     // A confirmed "I wrote this" can take no web page and no person (ADR-0100): the sheet offers only what the server accepts.
-    const ownConfirmed =
-        sourceLockOf({
-            sourceType: recipe.sourceType,
-            sourceKind: recipe.sourceKind ?? null,
-            statementKind: recipe.statementKind ?? null,
-            clonedFromId: recipe.clonedFromId,
-            sourceConfirmed: recipe.sourceConfirmed === true,
-        }) === 'downgradeOnly';
+    const recipeConfirmed = recipe.sourceConfirmed === true;
+    const ownConfirmed = sourceLockOfStored(recipe) === 'downgradeOnly';
     const sheetSurface = ownConfirmed ? 'recipePageOwn' : 'recipePage';
     const sheet = useStatementSheet({
         locale,
         surface: sheetSurface,
-        recipeConfirmed: recipe.sourceConfirmed === true,
+        recipeConfirmed,
         onAnswer: (write) =>
             setVisibility.mutate(
                 {
@@ -484,7 +472,7 @@ export function useRecipeDetailController(input: RecipeDetailControllerInput): R
             statement: {
                 open: statementOpen,
                 surface: sheetSurface,
-                recipeConfirmed: recipe.sourceConfirmed === true,
+                recipeConfirmed,
                 ...(lockRefused ? { failureText: sourceCopy.lockedRefused } : {}),
                 // Busy and failed are the write's own status, never stored beside it. A refusal that is not this sheet's to
                 // say (a client bug) is said inside it, as the generic failure.

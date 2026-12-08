@@ -12,8 +12,9 @@ import {
     InvalidVisibilityError,
     PrivateFoodsOnPublicRecipeError,
     PrivateSlotsFullError,
+    SourceLockedError,
 } from '@kitchensink/recipe-service-client';
-import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
+import { RecipeServiceProvider, recipeServiceKeys } from '@kitchensink/recipe-service-client/hooks';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
@@ -857,6 +858,52 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
 
         expect(makePublicItem(mounted)?.unavailable).toBe('You’re offline. Try again when you’re back online.');
         expect(mounted.result.current.dialogs.makePublic.open).toBe(false);
+    });
+
+    describe('the source lock (ADR-0100)', () => {
+        const CONFIRMED_OWN = { sourceConfirmed: true, statementKind: 'authored' as const };
+
+        it('draws the own-answers sheet for a confirmed "I wrote this", and the ordinary one for an unconfirmed recipe', () => {
+            const confirmed = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN } });
+            const unconfirmed = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN, sourceConfirmed: false } });
+
+            expect(confirmed.result.current.dialogs.statement).toMatchObject({
+                surface: 'recipePageOwn',
+                recipeConfirmed: true,
+            });
+            expect(unconfirmed.result.current.dialogs.statement).toMatchObject({
+                surface: 'recipePage',
+                recipeConfirmed: false,
+            });
+        });
+
+        it('says a refused change inside the sheet as the locked copy, never as the generic failure, and reads the recipe again', async () => {
+            const mounted = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN } });
+            vi.spyOn(mounted.client, 'setRecipeVisibility').mockRejectedValue(new SourceLockedError('locked'));
+            const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+
+            act(() => makePublicItem(mounted)?.onSelect());
+            await act(async () => mounted.result.current.dialogs.makePublic.onConfirm());
+
+            await waitFor(() =>
+                expect(mounted.result.current.dialogs.statement.failureText).toBe(
+                    'That source change wasn’t saved. Only Commise can change this source.',
+                ),
+            );
+            expect(mounted.result.current.dialogs.makePublic.error).toBe(false);
+            expect(invalidate).toHaveBeenCalledWith({ queryKey: recipeServiceKeys.recipe('rec_1') });
+        });
+
+        it('a plain refusal that is not a source lock stays the generic failure, with no locked copy', async () => {
+            const mounted = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN } });
+            vi.spyOn(mounted.client, 'setRecipeVisibility').mockRejectedValue(new Error('offline'));
+
+            act(() => makePublicItem(mounted)?.onSelect());
+            await act(async () => mounted.result.current.dialogs.makePublic.onConfirm());
+
+            await waitFor(() => expect(mounted.result.current.dialogs.makePublic.error).toBe(true));
+            expect(mounted.result.current.dialogs.statement.failureText).toBeUndefined();
+        });
     });
 
     describe('the four reasons a 400 INVALID_VISIBILITY names', () => {

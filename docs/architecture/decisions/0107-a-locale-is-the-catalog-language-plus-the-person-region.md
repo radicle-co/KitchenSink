@@ -32,15 +32,16 @@ region.
    `/en/` path, gets one `307` to `en-<region>` negotiated from `Accept-Language`. The rule takes the tags in q-order
    and uses the first whose region is a route region or one of the five below, never `maximize()`. A region that is
    neither (`es-419`) counts as no region. The render reads only the address, so the
-   page never depends on `Accept-Language` and has no `Vary` header. On the web, the format locale is always the
-   address's locale at render time. The `307` is sent with `Cache-Control: private, no-store` and
+   page never depends on `Accept-Language` and has no `Vary` header. On the web, the format tag is always derived
+   from the address's locale at render time (decision 4). The `307` is sent with `Cache-Control: private, no-store` and
    `Vercel-CDN-Cache-Control: no-store`, so no cache serves one person's region to another. On the phone, the region
    is the device's region (`expo-localization`). A request or a phone with no readable region falls back to
    `en-US`. Five regions that phones offer but ISO has not assigned (`IC`, `EA`, `AC`, `TA`, `DG`) are not
    addresses. A person in one of them gets `en-001`.
 3. **Any assigned region is an address.** Every assigned ISO 3166-1 alpha-2 region is a valid `/en-<region>/`
    address, and so is `XK` (Kosovo), which phones report. The list is the `codes.json` file of `i18n-iso-countries`,
-   250 codes, generated into recipe-core and committed. It only grows, because an address is a one-way door. It is
+   generated into recipe-core and committed. It is add-only, because an address is a one-way door, and a sorted-list
+   test pins it. It is
    never a runtime check: `Intl.DisplayNames` also names private-use, grouping and withdrawn codes (`ZZ`, `EU`, `SU`),
    and each ICU build differs. A first segment that is not a
    route locale (`isRouteLocale`) is not a locale, so `/en-XK/` and `/en-001/` pass and `/en-150/` does not. A first segment in the wrong case is folded first. If the folded segment is a route locale, it redirects to
@@ -68,7 +69,7 @@ region.
 
 ## Alternatives rejected
 
-- **Two independent context values, a text locale and a format locale.** About 200 `useLocale` reads change,
+- **Two independent context values, a text locale and a format locale.** Every `useLocale` read changes,
   and the two values can disagree. Decision 1's single value with two fields, built by one provider from one input,
   cannot disagree.
 - **Keep `en-US` and add a format override.** The address still says `en-US` for a UK reader, which contradicts

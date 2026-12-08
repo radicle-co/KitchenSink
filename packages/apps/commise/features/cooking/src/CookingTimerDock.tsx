@@ -4,7 +4,7 @@
  * @module CookingTimerDock — the web timer dock: one row for each timer of this recipe, pinned in the foot above the
  * Next preview and the actions.
  *
- * Presentational: props → JSX.
+ * Presentational: props → JSX. The rows share the foot's 16 px gutter with the preview and Back / Next.
  *
  * @pattern Slot — each row's body is the shared summary part, filled here
  */
@@ -21,7 +21,7 @@ export interface CookingTimerDockProps {
 
 /** The web timer dock. */
 export const CookingTimerDock: FC<CookingTimerDockProps> = ({ rows }) => (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 px-4">
         {rows.map((row) => (
             <CookingTimerRow
                 key={row.id}

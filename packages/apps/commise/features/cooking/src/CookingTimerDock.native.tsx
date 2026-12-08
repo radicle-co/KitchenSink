@@ -14,7 +14,7 @@ import type { CookingTimerDockProps } from './CookingTimerDock.js';
 
 /** The native timer dock. */
 export const CookingTimerDock: FC<CookingTimerDockProps> = ({ rows }) => (
-    <YStack gap="$2">
+    <YStack testID="cooking-timer-dock" gap="$2" paddingHorizontal="$4">
         {rows.map((row) => (
             <CookingTimerRow
                 key={row.id}

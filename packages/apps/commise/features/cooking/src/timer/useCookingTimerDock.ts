@@ -45,7 +45,7 @@ export type TimerDockRow =
     | (RowBase & { readonly kind: 'done'; readonly stop: TimerRowAction });
 
 /** The part of the screen's focus store the dock needs: it asks for focus, and reads where focus is. */
-export type DockFocus = Pick<FocusRequestStore, 'request' | 'subscribe' | 'focusedId'>;
+type DockFocus = Pick<FocusRequestStore, 'request' | 'subscribe' | 'focusedId'>;
 
 /** What the dock draws and does. */
 export interface TimerDock {

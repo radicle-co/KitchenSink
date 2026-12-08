@@ -12,10 +12,10 @@
  *     dock and the controls never reach for each other
  * @componentKind orchestration
  */
-import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
+import { FocusRequestProvider } from '@commise/ui/focus-request';
 import { LiveRegion } from '@commise/ui/live-region';
 import { useLocale, useMessages } from '@commise/i18n/react';
-import { useEffect, useState, type FC } from 'react';
+import { useEffect, type FC } from 'react';
 
 import { COOKING_DONE_TITLE_ID, CookingDone } from './CookingDone.js';
 import { CookingDoneActions } from './CookingDoneActions.js';
@@ -24,7 +24,6 @@ import { CookingFrame } from './CookingFrame.js';
 import { CookingNav } from './CookingNav.js';
 import { CookingNextPreview } from './CookingNextPreview.js';
 import { CookingStep } from './CookingStep.js';
-import { CookingTimerDock } from './CookingTimerDock.js';
 import { CookingTimerOffer } from './CookingTimerOffer.js';
 import { CookingTopBar } from './CookingTopBar.js';
 import { CookingIngredientsColumn } from './ingredients/CookingIngredientsColumn.js';
@@ -32,13 +31,11 @@ import { CookingIngredientsSheet } from './ingredients/CookingIngredientsSheet.j
 import { CookingScaleNote } from './ingredients/CookingScaleNote.js';
 import { useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
 import { cookingMessages } from './messages.js';
-import { stepOfferMs } from './timer/stepOfferMs.js';
-import { timerDockRows } from './timer/timerDockRows.js';
-import { useCookingTimerDock } from './timer/useCookingTimerDock.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import type { CookingRecipe } from './cookingViewProps.js';
 import { useArrowKeys } from './useArrowKeys.js';
 import { useCookingFocusRecovery } from './useCookingFocusRecovery.js';
+import { useCookingSessionDock } from './useCookingSessionDock.js';
 import { useCookingSessionScreen } from './useCookingSessionScreen.js';
 import { useIsTwoColumn } from './useIsTwoColumn.js';
 import { useStepSwipe } from './useStepSwipe.js';
@@ -60,18 +57,11 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         locale: useLocale(),
         wide: useIsTwoColumn(),
     });
-    const stepIndex = model.session.place.position - 1;
-    const [focusStore] = useState(createFocusRequestStore);
-    const timerDock = useCookingTimerDock({
+    const { focusStore, timerDock, dock } = useCookingSessionDock({
         recipe,
-        stepIndex,
-        offerMs: stepOfferMs(recipe.steps, stepIndex),
-        locale: useLocale(),
+        position: model.session.place.position,
         finished: model.done !== null,
-        focus: focusStore,
     });
-    const dock =
-        timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
     const finished = done !== null;
 

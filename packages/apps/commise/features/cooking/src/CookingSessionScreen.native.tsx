@@ -11,9 +11,9 @@
  * @componentKind orchestration
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
-import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
+import { FocusRequestProvider } from '@commise/ui/focus-request';
 import { LiveRegion } from '@commise/ui/live-region';
-import { useState, type FC } from 'react';
+import { type FC } from 'react';
 import { YStack } from 'tamagui';
 
 import { CookingDone } from './CookingDone.native.js';
@@ -22,7 +22,6 @@ import { CookingFrame } from './CookingFrame.native.js';
 import { CookingNav } from './CookingNav.native.js';
 import { CookingNextPreview } from './CookingNextPreview.native.js';
 import { CookingStep } from './CookingStep.native.js';
-import { CookingTimerDock } from './CookingTimerDock.native.js';
 import { CookingTimerOffer } from './CookingTimerOffer.native.js';
 import { CookingTopBar } from './CookingTopBar.native.js';
 import { isTwoColumn } from './cookingLayout.js';
@@ -32,12 +31,10 @@ import { CookingIngredientsSheet } from './ingredients/CookingIngredientsSheet.j
 import { CookingScaleNote } from './ingredients/CookingScaleNote.native.js';
 import { panelForBand, useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
 import { cookingMessages } from './messages.js';
-import { stepOfferMs } from './timer/stepOfferMs.js';
-import { timerDockRows } from './timer/timerDockRows.js';
-import { useCookingTimerDock } from './timer/useCookingTimerDock.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import { stepSwipeResponderOf } from './stepSwipeResponder.native.js';
 import { useCookingFocusRecovery } from './useCookingFocusRecovery.native.js';
+import { useCookingSessionDock } from './useCookingSessionDock.js';
 import { useCookingSessionScreen } from './useCookingSessionScreen.js';
 import { useReportDockHeight } from './useReportDockHeight.native.js';
 
@@ -73,18 +70,11 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
         useCookingIngredientsPanel({ recipe, copy: useMessages(cookingMessages), locale: useLocale(), wide }),
         wide,
     );
-    const stepIndex = model.session.place.position - 1;
-    const [focusStore] = useState(createFocusRequestStore);
-    const timerDock = useCookingTimerDock({
+    const { focusStore, timerDock, dock } = useCookingSessionDock({
         recipe,
-        stepIndex,
-        offerMs: stepOfferMs(recipe.steps, stepIndex),
-        locale: useLocale(),
+        position: model.session.place.position,
         finished: model.done !== null,
-        focus: focusStore,
     });
-    const dock =
-        timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
     const focus = useCookingFocusRecovery({
         moves: model.moves,

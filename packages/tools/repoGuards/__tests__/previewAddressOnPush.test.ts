@@ -200,13 +200,13 @@ describe('a push moves the preview address while the sandbox is up', () => {
             join(repoRoot, 'docs/architecture/decisions/0060-sandbox-starts-only-by-hand.md'),
             'utf8',
         );
-        const claude = readFileSync(join(repoRoot, 'docs/architecture/deliberateDecisions.md'), 'utf8');
+        const register = readFileSync(join(repoRoot, 'docs/architecture/deliberateDecisions.md'), 'utf8');
         const stale = /does not move the alias|no longer moves the alias/iu;
 
         expect(adr).not.toMatch(stale);
-        expect(claude).not.toMatch(stale);
+        expect(register).not.toMatch(stale);
         expect(squash(adr)).toMatch(/every PR push moves the (preview )?address/iu);
-        expect(squash(claude)).toMatch(/every PR push moves the (preview )?address/iu);
+        expect(squash(register)).toMatch(/every PR push moves the (preview )?address/iu);
     });
 
     describe('each rule can fail', () => {

@@ -102,6 +102,19 @@ describe('CookingScreen (native): the timer dock', () => {
         expect(screen.queryByRole('button', { name: /^Time / })).toBeNull();
     });
 
+    it('Pause moves the cursor to Resume, and Resume back to Pause', async () => {
+        setup();
+        await press(/^Next step, step 2/u);
+        await press('Time 20 min');
+        await press(/^Pause /);
+
+        expect(cursor()).toBe(button(/^Resume /));
+
+        await press(/^Resume /);
+
+        expect(cursor()).toBe(button(/^Pause /));
+    });
+
     it('Cancel returns the offer and moves the cursor to it, never to Undo', async () => {
         setup();
         await press(/^Next step, step 2/u);

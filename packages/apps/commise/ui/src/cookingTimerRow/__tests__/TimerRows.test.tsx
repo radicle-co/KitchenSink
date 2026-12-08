@@ -4,12 +4,13 @@
  * an action whose `focusId` is not passed on fails the focus row; a live region or role on the frame fails the frame row.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { createFocusRequestStore } from '../../focusRequest/focusRequestStore.js';
 import { FocusRequestProvider } from '../../focusRequest/FocusRequestProvider.js';
 import { DoneTimerRow } from '../DoneTimerRow.js';
 import { PausedTimerRow } from '../PausedTimerRow.js';
+import type { DoneTimerRowProps } from '../props.js';
 import { RunningTimerRow } from '../RunningTimerRow.js';
 import { CookingTimerSummary } from '../CookingTimerSummary.js';
 
@@ -85,6 +86,11 @@ describe('the web timer rows', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Stop Roast timer' }));
 
         expect(stop).toHaveBeenCalledTimes(1);
+    });
+
+    it('has no Cancel on a done row, in its type', () => {
+        // Checked by `tsc`: adding `cancel` to the done row's props makes this line a type error.
+        expectTypeOf<DoneTimerRowProps>().not.toHaveProperty('cancel');
     });
 
     it('the frame has no role or name and is not a live region', () => {

@@ -1,5 +1,5 @@
 /**
- * @module CookingTimerRow.card — the design-system card of the cooking timer row: a running, a paused and a finished
+ * @module RunningTimerRow.card — the design-system card of the cooking timer rows (Running, Paused and Done): a running, a paused and a finished
  * timer, each with a summary in the body, on both platforms.
  */
 import { defineCard } from '../../../../src/cards/defineCard.js';
@@ -10,15 +10,12 @@ export default defineCard({
     group: 'Feedback',
     height: 330,
     platforms: 'both',
-    uses: ['CookingTimerRow', 'CookingTimerSummary'],
-    render: ({ CookingTimerRow, CookingTimerSummary }, { stack }) => (
+    uses: ['RunningTimerRow', 'PausedTimerRow', 'DoneTimerRow', 'CookingTimerSummary'],
+    render: ({ RunningTimerRow, PausedTimerRow, DoneTimerRow, CookingTimerSummary }, { stack }) => (
         <div className={stack}>
-            <CookingTimerRow
-                state={{
-                    kind: 'running',
-                    pause: { label: 'Pause Roast timer', onPress: noop },
-                    cancel: { label: 'Cancel Roast timer', onPress: noop },
-                }}
+            <RunningTimerRow
+                pause={{ label: 'Pause Roast timer', onPress: noop }}
+                cancel={{ label: 'Cancel Roast timer', onPress: noop }}
             >
                 {
                     <CookingTimerSummary
@@ -27,13 +24,10 @@ export default defineCard({
                         accessibilityLabel="Roast, 4 minutes 30 seconds left"
                     />
                 }
-            </CookingTimerRow>
-            <CookingTimerRow
-                state={{
-                    kind: 'paused',
-                    resume: { label: 'Resume Roast timer', onPress: noop },
-                    cancel: { label: 'Cancel Roast timer', onPress: noop },
-                }}
+            </RunningTimerRow>
+            <PausedTimerRow
+                resume={{ label: 'Resume Roast timer', onPress: noop }}
+                cancel={{ label: 'Cancel Roast timer', onPress: noop }}
             >
                 {
                     <CookingTimerSummary
@@ -43,8 +37,8 @@ export default defineCard({
                         accessibilityLabel="Stock, paused, 1 hour 9 minutes 50 seconds left"
                     />
                 }
-            </CookingTimerRow>
-            <CookingTimerRow state={{ kind: 'done', stop: { label: 'Stop Rice timer', onPress: noop } }}>
+            </PausedTimerRow>
+            <DoneTimerRow stop={{ label: 'Stop Rice timer', onPress: noop }}>
                 {
                     <CookingTimerSummary
                         figure="0:00"
@@ -53,7 +47,7 @@ export default defineCard({
                         accessibilityLabel="Rice timer is done"
                     />
                 }
-            </CookingTimerRow>
+            </DoneTimerRow>
         </div>
     ),
 });

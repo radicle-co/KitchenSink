@@ -11,8 +11,14 @@
 /** Surface name to why it has no card. */
 export const UNCARDED: Readonly<Record<string, string>> = {
     CookingTimerSummary:
-        'The body of a CookingTimerRow: a part placed inside the row frame and never on its own. ' +
-        'The CookingTimerRow card draws it in all three states.',
+        'The body of a timer row: a part placed inside the row frame and never on its own. ' +
+        'The RunningTimerRow card draws it in all three states.',
+    PausedTimerRow: 'The paused state of the timer row. The RunningTimerRow card draws all three rows.',
+    DoneTimerRow: 'The finished state of the timer row. The RunningTimerRow card draws all three rows.',
+    FocusRequestProvider:
+        "Provides a screen's focus-request store to the controls beneath it. It renders only its children and draws nothing of its own, so a preview would be an empty box.",
+    TimerRowFrame:
+        'Native-only frame of the three timer rows: the body, then the actions, set apart by the circle gap. A part of the rows, never placed on its own; the RunningTimerRow card draws them.',
     HeaderEyebrowBack:
         'The "‹ {parent}" eyebrow Back is a part of the large title header, not a component a screen places: on web it shows only from 840 px and is display: none below, and on native it renders nothing because the pinned bar owns Back. The LargeTitleHeader card covers the header it belongs to.',
     Elevated:

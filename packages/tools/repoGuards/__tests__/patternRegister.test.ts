@@ -473,7 +473,7 @@ const MIXED_KIND_IDS: readonly string[] = [
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.
 // TEST-CHANGE (KINDS): AuthScreenFrame joined DECLARED_ORCHESTRATION. Its module-local `AuthFrame` provides the field
 // reveal context and chooses the footer slot from keyboard state, and the export's kind covers the acts of the
-// module-local components it renders (staff round 18).
+// module-local components it renders.
 /**
  * Every component obliged under {@link owesPatternEntry}'s clause 4.
  *

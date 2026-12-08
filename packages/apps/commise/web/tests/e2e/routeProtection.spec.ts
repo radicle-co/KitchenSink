@@ -25,9 +25,6 @@ test.describe('route protection (signed out)', () => {
         });
     }
 
-    // 003A U12 / AE2: an address written with the old `/en` locale reaches the SAME protected page. The server answers it
-    // with one 307 to `/en-US/...` (the integration tier pins that single hop); only a browser proves the whole path:
-    // sign-in is asked for, the return address it carries is the new one, and after sign-in that page opens.
     test('an old /en address bounces to sign-in, and after sign-in opens the /en-US page', async ({ page }) => {
         const collectionId = 'ec000000-0000-4000-8000-0000000000ee';
 

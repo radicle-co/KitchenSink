@@ -2,12 +2,6 @@
 /**
  * INTEGRATION tier for the locale redirect: the real `next/server` request and response, with only Clerk's wrapper
  * unwrapped (a third-party auth boundary the callback does not depend on).
- *
- * ⛔ WHY THIS TIER EXISTS, given `tests/middleware.test.ts`. That suite stubs `NextResponse` with
- * `url.toString()`, so it cannot prove the STATUS (`307`), nor how Next writes the query string and the basePath into
- * the `Location` header. This one runs the real `NextRequest` and `NextResponse` and reads the header a browser reads.
- * It imports the real `@commise/i18n` and recipe-core (nothing is mocked), so a broken re-export or matcher default
- * fails here too.
  */
 import { NextRequest } from 'next/server';
 import { describe, expect, it, vi } from 'vitest';

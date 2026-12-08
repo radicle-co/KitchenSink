@@ -1,7 +1,7 @@
 import { clerkMiddleware } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
-import { localeRedirectPath, negotiateLocale } from '@/lib/i18n';
+import { localeFromPathname, localeRedirectPath, negotiateLocale } from '@/lib/i18n';
 import { notARecipeRewrite } from '@/lib/recipeRouteId';
 
 // ⚠️ DELIBERATE — this middleware negotiates + redirects the LOCALE (Next.js App Router i18n: `/{locale}/…`), and
@@ -35,11 +35,10 @@ export default clerkMiddleware((_auth, req) => {
         return NextResponse.next();
     }
 
-    // A path that does not start with a routable locale (none, or an old `/en-US/...`) → ONE redirect to the negotiated
-    // locale's path. `localeRedirectPath` replaces an old English first segment and keeps the rest; the cloned URL
-    // keeps the query string and the basePath. The target starts with a routable locale, so it is never redirected
-    // again.
-    const redirectPath = localeRedirectPath(pathname, negotiateLocale(req.headers.get('accept-language')));
+    const redirectPath =
+        localeFromPathname(pathname) === null
+            ? localeRedirectPath(pathname, negotiateLocale(req.headers.get('accept-language')))
+            : null;
 
     if (redirectPath !== null) {
         const url = req.nextUrl.clone();

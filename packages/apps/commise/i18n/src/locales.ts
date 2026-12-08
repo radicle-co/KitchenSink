@@ -16,10 +16,9 @@ export type Locale = string;
  */
 export const DEFAULT_LOCALE = 'en';
 
-/** Locales the running apps actually ship, in preference order (used for tie-breaks): recipe-core's own list. */
+/** Locales the running apps actually ship, in preference order (used for tie-breaks). */
 export const SUPPORTED_LOCALES: readonly Locale[] = SHIPPED_LOCALES;
 
-/** The locale an address takes when it names no shipped locale: recipe-core's own value. */
 export { DEFAULT_ROUTE_LOCALE };
 
 /** Whether `value` is one of the shipped {@link SUPPORTED_LOCALES}. Pure. */

@@ -79,7 +79,8 @@ region rule only in the slice that also changes the routing that reads its answe
 - S2, the provider and the guards: T006a, T006b, the provider part of T009 and its move of the five files that build
   paths. Unit and component.
 - S3, web: T006, T006c, T009, T010a, T010 and T006d. Unit, integration, component and Playwright.
-- S4, mobile: T007, T007a, T011 and T012. Unit, component and Maestro.
+- S4, mobile: T007, T007a, T011 and T012. Unit, component and Maestro. S4 merges only after T011a (LOCALEDOOR) is on
+  main and its final-head run passes the English (UK) run and the `en-DE` number flow. S1 to S3 never wait on it.
 
 - [ ] T004 {U12} [P] Unit tests in `RC/src/locales/__tests__/`, written before T008.
     - The route regions are exactly the 250 codes of `i18n-iso-countries` `codes.json` (the 249 ISO 3166-1 assigned codes plus `XK`), pinned as a sorted list. A row fails if a regeneration drops a code the committed list holds, because an address is a one-way door.
@@ -106,7 +107,7 @@ region rule only in the slice that also changes the routing that reads its answe
     - Two `Accept-Language` values on one URL give two `Location` values, and the `307` never shows `x-vercel-cache: HIT`.
 - [ ] T007 {U12} [P] Mobile unit and component tests, in `MOB/tests/`.
     - `resolveDeviceLocale` returns `en` plus the phone's region: `en-GB` for GB, `en-FR` for a French phone, `en-XK` for XK, `en-001` for each of `IC`, `EA`, `AC`, `TA`, `DG`, and `en-US` for a null `regionCode`, an unknown region or an empty list.
-    - The polyfills are forced and only the app's loaded data is present: under `en-GB`, a list prints "a, b and c" and a narrow relative time prints "3 wk ago". It fails while only `en` data loads. The loaded data list comes from the same generated file as T004.
+    - The polyfills are forced and only the app's loaded data is present: under `en-GB`, a list prints "a, b and c" and a narrow relative time prints "3 wk ago". It fails while only `en` data loads. The loaded data list comes from the same generated file as T004. These rows prove `Intl.ListFormat` and `Intl.RelativeTimeFormat` only. Dates and numbers come from Hermes' native `Intl`, which only T012 proves.
     - Version history under a mocked English (UK) phone shows the version date as exactly "8 Dec 2026, 15:04" for the instant `2026-12-08T15:04:00Z`.
 - [ ] T007a {U12} [P] Editable numbers, structured fields only. A cook's free-text ingredient line stays with the import and parse pipeline. First, an audit lists every editable number field on both platforms and its parse path. If a field feeds the parse pipeline, the build stops and the question goes to po and the lead. Then one parser, driven by the format tag with its symbols from `formatToParts`, shows and reads every field, and a guard fails on any other parse path. Expected values, each the stored number or "refused":
 
@@ -114,6 +115,7 @@ region rule only in the slice that also changes the routing that reads its answe
     | ------------------ | ------- | ------- | ------- | -------- |
     | `1,5`              | 1.5     | 1.5     | 1.5     | 1.5      |
     | `1.5`              | 1.5     | 1.5     | 1.5     | 1.5      |
+    | `1234.5`           | 1234.5  | 1234.5  | 1234.5  | 1234.5   |
     | `1.234,5`          | refused | 1234.5  | refused | refused  |
     | `1,234.5`          | 1234.5  | refused | refused | 1234.5   |
     | `1.234`            | 1.234   | 1234    | 1.234   | 1.234    |
@@ -126,7 +128,7 @@ region rule only in the slice that also changes the routing that reads its answe
     - The rules, in this order. First, a region whose group mark is a space (U+00A0 or U+202F) also accepts a plain space (U+0020) in its place. Second, any other space is refused (U+00A0 under en-US or en-DE). Third, a value with two different marks is read only when they are the region's own group mark and then its decimal mark, and every group has the region's size (three digits, or for en-IN three digits last and two before), else it is refused. Fourth, a single dot or comma that is not the region's group mark ("." under en-ZA) is the decimal. A mark that appears more than once is read only when it is the region's group mark and every group has the region's size, else it is refused.
     - A mark followed by one or two final digits is always the decimal. A mark followed by three digits takes the region's reading, and the field shows the stored value back in the region's form when it loses focus.
     - A refused value keeps the cook's text and shows the field's existing invalid-number message.
-    - Each field runs display, edit, save and display again. One component row under `en-DE` types `2.5` with the Android keyboard's "." key and asserts the stored value 2.5.
+    - Each field runs display, edit, save and display again. One component row under `en-DE` types `2.5` with the Android keyboard's "." key and asserts the stored value 2.5. One unit row stubs `formatToParts` to fall back to US marks under `en-DE` and proves that display, edit, save and display again stay consistent, because the parser and the display read one engine.
 
 - [ ] T008 {U12} Implement T004 and T005: in `RC/src/locales/`, the generated data file and its generator script, `CATALOG_LANGUAGES`, `DEFAULT_ROUTE_LOCALE`, `isRouteLocale`, the five-region list, the negotiation rule and `formatTagFor`, behind the `./locales/route-locales` subpath. Declare recipe-core in `packages/apps/commise/i18n/package.json`, re-export from `locales.ts`, move every reader of the old `SUPPORTED_LOCALES` (every file that imports it, including `web/src/lib/i18n.ts`) to the list it means, and add the negotiation rule (`negotiator` reads the header, `Intl.Locale` reads the region). `matchLocale` keeps its answer from before this amendment (only `en-US`) until S3 moves the web caller and S4 moves the phone caller, and an S1 test pins that. S4 deletes `matchLocale` once no caller is left.
 - [ ] T009 {U12} (S2 part: the provider and the five files below; S3 part: the rest.) Change `WEB/src/lib/i18n.ts` (`negotiateLocale` uses the negotiation rule), `WEB/src/middleware.ts`, the provider, `appDocument.tsx` and `[locale]/layout.tsx` for T006, T006a and T006c. Move the files that build paths from `useLocale()` to `useRouteLocale()`: `[locale]/legal/sources/SourcesContent.tsx`, `components/home/RecipeWidgetSlot.tsx`, `components/home/HomeWidgetSurface.tsx`, `components/app/RouteNotFoundState.tsx` and `components/profile/ProfileSurface.tsx`.
@@ -142,8 +144,8 @@ region rule only in the slice that also changes the routing that reads its answe
     - the `/en/` examples in comments in `WEB/src/lib/requireSignedIn.ts`, `signInReturn.ts`, `staticAssetPath.ts` and `unauthorizedRedirect.ts`
     - the comment in `WEB/scripts/cutoverSmoke.ts`
 - [ ] T011 {U12} Change `MOB/src/i18n/resolveLocale.ts` (it uses the negotiation rule), the mobile provider, the polyfill imports and the number fields for T007 and T007a.
-- [ ] T011a {U12} The Maestro door's locale option (`--locale`), built and merged as its own PR (LOCALEDOOR). No U12 slice waits on it.
-- [ ] T012 {U12} Device runs. Each slice PR that changes the phone app (S1, S2 and S4) runs the script-selected impacted Maestro flows once at its final head, at the default locale, through the door as today. After T011a is on main, the English (UK) run goes through the door's locale option and never a hand-set device. It gates acceptance of U12, not any merge. versions.yaml under `--locale en-GB` on iOS and Android shows the UK date and relative time, because only a device proves Hermes' native output. Every other region is untested on a device, and the PR body says so.
+- [ ] T011a {U12} The Maestro door's locale option (`--locale`, with `en-GB` and `en-DE`), built and merged as its own PR (LOCALEDOOR). S1, S2 and S3 never wait on it. S4 merges only after it is on main.
+- [ ] T012 {U12} Device runs. Each slice PR that changes the phone app (S1, S2 and S4) runs the script-selected impacted Maestro flows once at its final head, at the default locale, through the door as today. S4's final-head run also includes the English (UK) run, through the door's locale option (T011a) and never a hand-set device, and S4 does not merge until it passes. versions.yaml under `--locale en-GB` on iOS and Android shows the UK date and relative time. Under `--locale en-DE` on iOS and Android, one flow types "1.5" and "1234.5" into structured number fields (each a decimal in every region under K1), checks "1,5" and "1.234,5" after each field loses focus, saves, leaves, reopens the recipe and checks them again, then removes what it saved. A field that only echoes the typed text fails, and the run on main before S4 is the red control. The door runs only that flow under `en-DE`, because the parser reads its marks from Hermes' native `formatToParts`. Only a device proves Hermes' native `Intl.DateTimeFormat` and `Intl.NumberFormat` output, which Node cannot run. Every other region is untested on a device, and the PR body says so.
 
 ### U0: Reading types, `pendingReadings`, `openToWeb`, and the `Viewer` union
 

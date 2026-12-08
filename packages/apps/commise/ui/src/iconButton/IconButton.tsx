@@ -13,8 +13,8 @@
  * @pattern Style Recipe — `ICON_BUTTON_CLASS` (the target, ring and press fill) plus one tone class is the whole look,
  *     shared with a control that keeps its own element
  * @pattern Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken, whether a host
- *     raises it (`focusRequested`) or the screen's focus-request store does (`focusId`, through `useFocusTarget`). It is
- *     the one reason this leaf holds a ref: `.focus()` has no declarative form.
+ *     raises it (`focusRequested`) or the screen's focus-request store does (`focusId`, through `useFocusTarget`). It
+ *     is the one reason this leaf holds a ref: `.focus()` has no declarative form.
  */
 import { useRef, type FC } from 'react';
 

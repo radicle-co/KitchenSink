@@ -195,7 +195,8 @@ describe('CookingScreen (native): a timer that ends on its own (decisions/0138 s
         });
 
         if (focusOn !== undefined) {
-            // React Native reports keyboard and D-pad focus on a Pressable; it does not report the screen-reader cursor.
+            // React Native reports keyboard and D-pad focus on a Pressable; it does not report the screen-reader
+            // cursor.
             fireEvent.focus(button(focusOn));
         }
 

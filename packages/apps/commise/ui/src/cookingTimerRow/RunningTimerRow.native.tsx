@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/cooking-timer-row — the native Running timer row: the body nested as children, then Pause then
- *     Cancel. Every string comes from the caller, already localised. The frame has no role and no name of its own and is
- *     not a live region: the controls and the body name themselves.
+ *     Cancel. Every string comes from the caller, already localised. The frame has no role and no name of its own and
+ *     is not a live region: the controls and the body name themselves.
  *
  * Presentational: props → JSX.
  *

@@ -2,8 +2,8 @@
 
 /**
  * @module CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, pinned in
- *     the foot above the Next preview and the actions. The rows share the foot's 16 px gutter with the preview and Back /
- *     Next.
+ *     the foot above the Next preview and the actions. The rows share the foot's 16 px gutter with the preview and Back
+ *     / Next.
  *
  * Presentational: props → JSX.
  *

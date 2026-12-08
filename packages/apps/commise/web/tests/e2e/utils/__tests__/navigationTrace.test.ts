@@ -3,7 +3,7 @@
  * on the trace a healthy signed-out front door produces.
  *
  * Both fixtures below are captured from real headless-Chromium runs, so this is not a test of an imagined
- * shape. The healthy one is the actual main-frame trace of `https://commise.app/en-US` on 2026-08-07; the loop
+ * shape. The healthy one is the main-frame trace of `https://commise.app/en` captured on 2026-08-07, with its locale moved to `en-US`; the loop
  * one is the sequence the owner observed in a signed-in browser against the same deployment.
  *
  * ## Mutation check (performed, 2026-08-07)
@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 
 import { classifyNavigationTrace } from '../navigationTrace.js';
 
-/** Captured from headless Chromium against `https://commise.app/en-US`, signed out, 2026-08-07. */
+/** Captured from headless Chromium against `https://commise.app/en`, signed out, 2026-08-07; the locale is moved to `en-US`. */
 const HEALTHY = [
     'https://www.commise.app/en-US',
     'https://www.commise.app/en-US',

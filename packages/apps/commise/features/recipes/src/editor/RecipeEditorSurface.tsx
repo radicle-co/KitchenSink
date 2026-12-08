@@ -30,7 +30,7 @@ import { LiveRegion } from '@commise/ui/live-region';
 import { RecipeVisibility } from '@kitchensink/recipe-core';
 import { useState, type FC, type ReactNode } from 'react';
 
-import { recipeIsPublished, type SlotStanding } from '../actions/recipePrivateGate.js';
+import { recipeIsPublished, recipePrivateChoice, type SlotStanding } from '../actions/recipePrivateGate.js';
 import { usePrivateChoice } from '../actions/usePrivateChoice.js';
 import { RecipeMakePublicDialog } from '../actions/RecipeMakePublicDialog.js';
 import { RecipeUpsellSheet } from '../actions/RecipeUpsellSheet.js';
@@ -196,9 +196,11 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
             // AE19: a downgrade makes the recipe private, and a cook with every slot used is told here, before anything is sent.
             if (
                 rowSheet === 'downgrade' &&
-                write.visibility === RecipeVisibility.PRIVATE &&
-                editor.storedRecipe?.visibility !== RecipeVisibility.PRIVATE &&
-                slotStanding.kind === 'full'
+                recipePrivateChoice(
+                    { rule: source.privateRule, standing: slotStanding, state: paidFeatures },
+                    editor.storedRecipe?.visibility ?? RecipeVisibility.PUBLIC,
+                    write.visibility,
+                ) === 'slotsFull'
             ) {
                 rowStatementSheet.dispatch({ type: 'failed' });
 

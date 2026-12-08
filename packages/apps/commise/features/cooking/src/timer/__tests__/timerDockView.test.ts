@@ -122,12 +122,10 @@ describe('timerDockView', () => {
             'Roast, 4 minutes 30 seconds left, step\u00a02',
             'Roast, paused, 1 minute left, step\u00a02',
         ]);
-        expect(rows[1]).toEqual(
-            expect.objectContaining({
-                summary: expect.objectContaining({ meta: 'Roast \u00b7 step\u00a02' }),
-                pauseLabel: 'Pause Roast timer',
-            }),
-        );
+        expect(rows[1]).toMatchObject({
+            summary: { meta: 'Roast \u00b7 step\u00a02' },
+            pauseLabel: 'Pause Roast timer',
+        });
     });
 
     it('rounds a part of a second up, so the figure and the spoken time agree', () => {

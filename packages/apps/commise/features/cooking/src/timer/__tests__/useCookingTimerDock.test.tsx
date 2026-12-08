@@ -98,11 +98,15 @@ const primaryOf = (row: TimerDockRow | undefined) => {
         throw new Error('There is no row.');
     }
 
-    return row.kind === 'running' ? row.pause : row.kind === 'paused' ? row.resume : row.stop;
+    if (row.kind === 'running') {
+        return row.pause;
+    }
+
+    return row.kind === 'paused' ? row.resume : row.stop;
 };
 
 /** A row's Cancel; a done row has none. */
-const cancelOf = (row: TimerDockRow | undefined) => (row === undefined || row.kind === 'done' ? undefined : row.cancel);
+const cancelOf = (row: TimerDockRow | undefined) => (row !== undefined && row.kind !== 'done' ? row.cancel : undefined);
 
 /** The id of the one timer a test started. */
 const timerId = (real: TimerStore): string => {

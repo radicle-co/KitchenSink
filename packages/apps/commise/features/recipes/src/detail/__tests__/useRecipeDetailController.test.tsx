@@ -892,6 +892,7 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
             );
             expect(mounted.result.current.dialogs.makePublic.error).toBe(false);
             expect(invalidate).toHaveBeenCalledWith({ queryKey: recipeServiceKeys.recipe('rec_1') });
+            invalidate.mockRestore();
         });
 
         it('a plain refusal that is not a source lock stays the generic failure, with no locked copy', async () => {

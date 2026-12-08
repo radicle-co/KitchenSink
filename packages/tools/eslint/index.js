@@ -236,8 +236,8 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/scaling',
         '!@kitchensink/*/external-url',
         '!@kitchensink/*/food-name',
-        // `locales/shipped-locales` (003A U12): the one shipped-locale list, read by `@commise/i18n`. A subpath, not the
-        // barrel, because the barrel is inside the recipe service's contract corpus.
+        // `locales/shipped-locales` (003A U12): the one shipped-locale list, read by `@commise/i18n`. A subpath, not
+        // the barrel, because the barrel is inside the recipe service's contract corpus.
         '!@kitchensink/*/locales',
         '!@kitchensink/*/locales/shipped-locales',
         // `resolution/normalized-key` (plan U10) — the PERSISTED match grain of

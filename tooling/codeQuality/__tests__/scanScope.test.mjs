@@ -8,15 +8,16 @@ import {
     cloneTouchesChangedLines,
     cruiseTargets,
     isApplicable,
+    jscpdSees,
     touchesModuleSurface,
 } from '../scanScope.mjs';
 
-const NONE = { code: 0, python: 0, codeInTsProject: 0, manifest: 0, moduleSurface: 0, workflow: 0 };
+const NONE = { jscpdSources: 0, code: 0, python: 0, codeInTsProject: 0, manifest: 0, moduleSurface: 0, workflow: 0 };
 
 describe('which tool applies to which changed files', () => {
     const table = [
         ['eslint-overlay', { code: 1 }],
-        ['jscpd', { code: 1 }],
+        ['jscpd', { jscpdSources: 1 }],
         ['semgrep', { python: 1 }],
         ['semgrep', { code: 1 }],
         ['depcruise', { codeInTsProject: 1 }],
@@ -113,5 +114,31 @@ describe('jscpd reports only clones that involve changed lines', () => {
     });
     it('reports every clone in a file with no per-line information (new or explicit-scope file)', () => {
         assert.equal(cloneTouchesChangedLines({ start: 1, end: 9 }, undefined), true);
+    });
+});
+
+describe('jscpd sees only paths with no hidden segment', () => {
+    for (const file of [
+        '.lintstagedrc.js',
+        '.specify/extensions/x/run.js',
+        'packages/a/.hidden/b.ts',
+        'packages/a/.b.ts',
+    ]) {
+        it(`does not see ${file}`, () => {
+            assert.equal(jscpdSees(file), false);
+        });
+    }
+    for (const file of ['scripts/worktreeAdd.mjs', 'packages/a/src/b.ts', 'index.js']) {
+        it(`sees ${file}`, () => {
+            assert.equal(jscpdSees(file), true);
+        });
+    }
+
+    it('makes jscpd NOT_APPLICABLE for a diff whose only code files are hidden, however many code files there are', () => {
+        assert.equal(isApplicable('jscpd', { ...NONE, code: 2, jscpdSources: 0 }), false);
+    });
+
+    it('still expects jscpd to run when a visible code file is in the diff', () => {
+        assert.equal(isApplicable('jscpd', { ...NONE, code: 2, jscpdSources: 1 }), true);
     });
 });

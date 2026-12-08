@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { badgeHeightOf } from '@commise/ui/badge-box';
 
-import { badgeLineHeightOf, metaLineHeightOf } from '../oneLine.js';
+import { nativeTokens } from '@commise/ui/native';
+
+import { badgeLineHeightOf, metaLineHeightOf, ROW_THUMBNAIL_SIZE, rowTextBasisOf } from '../oneLine.js';
 
 /**
  * The height of a native card's one-line rows (`docs/design/uiOverhaul/buildSpec.md` §4.1 "one line", A-028 / W-06):
@@ -48,5 +50,26 @@ describe('badgeLineHeightOf', () => {
         for (const scale of [1, 1.15, 1.5, 2]) {
             expect(badgeLineHeightOf(scale)).toBeGreaterThanOrEqual(metaLineHeightOf(scale));
         }
+    });
+});
+
+/**
+ * The native row's text column asks for 7 times its title's drawn size (#558) as its flex basis: a line narrower than that
+ * shrinks it, because a basis yields to the line where a `minWidth` would not.
+ */
+describe('rowTextBasisOf', () => {
+    const title = nativeTokens.type.cardTitle.fontSize;
+
+    it.each([
+        [1, 1],
+        [1.5, 1.5],
+        [2, 2],
+        [3, 2],
+    ])('is 7 x the card title size at font scale %s (grown %sx, capped at 2x)', (fontScale, grown) => {
+        expect(rowTextBasisOf(fontScale)).toBe(7 * title * grown);
+    });
+
+    it('keeps the thumbnail at 80', () => {
+        expect(ROW_THUMBNAIL_SIZE).toBe(80);
     });
 });

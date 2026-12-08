@@ -79,6 +79,25 @@ export function makeRecipe(overrides: Partial<Recipe> = {}): Recipe {
 }
 
 /**
+ * The state of a recipe whose card is named by its title alone: published and public. The default {@link makeRecipe}
+ * is private, so its card is named "<title>, Private" (A11Y1 #555). A test that finds a card by its title uses this.
+ */
+export const PUBLIC_RECIPE_STATE = {
+    status: RecipeStatus.PUBLISHED,
+    visibility: RecipeVisibility.PUBLIC,
+} as const;
+
+/**
+ * Build a published public {@link Recipe}: {@link makeRecipe} with {@link PUBLIC_RECIPE_STATE}, overridable per field.
+ *
+ * @param overrides - Fields to override on the default public recipe.
+ * @returns A complete `Recipe`.
+ */
+export function makePublicRecipe(overrides: Partial<Recipe> = {}): Recipe {
+    return makeRecipe({ ...PUBLIC_RECIPE_STATE, ...overrides });
+}
+
+/**
  * Build a full {@link RecipeDetail} (a {@link Recipe} plus ingredients, steps, photos, nutrition) with
  * sensible defaults, overridable per field. Inherits {@link makeRecipe}'s invariant-safe defaults.
  *

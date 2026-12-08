@@ -135,3 +135,34 @@ describe('a held lock names the door of the HOLDER, not the caller', () => {
         );
     });
 });
+
+describe('HostLock.holds', () => {
+    it('is true while this handle owns the file, and false after release', () => {
+        const file = lockPath();
+        const lock = acquireHostLock(file, 101, alive([101]), BOOT, 'maestro:lanes');
+
+        expect(lock.holds()).toBe(true);
+        lock.release();
+        expect(lock.holds()).toBe(false);
+    });
+
+    it('is false when the file names another pid or another boot', () => {
+        const file = lockPath();
+        const lock = acquireHostLock(file, 101, alive([101]), BOOT, 'maestro:lanes');
+
+        writeFileSync(file, '202 boot-a maestro:lanes\n');
+        expect(lock.holds()).toBe(false);
+        writeFileSync(file, '101 boot-b maestro:lanes\n');
+        expect(lock.holds()).toBe(false);
+        writeFileSync(file, '101 boot-a maestro:lanes\n');
+        expect(lock.holds()).toBe(true);
+    });
+
+    it('is false when the file is gone', () => {
+        const file = lockPath();
+        const lock = acquireHostLock(file, 101, alive([101]), BOOT, 'maestro:lanes');
+
+        rmSync(file);
+        expect(lock.holds()).toBe(false);
+    });
+});

@@ -10,7 +10,9 @@
         "lint": "eslint .",
         "test": "vitest run && vitest run --config vitest.native.config.ts",
         "format": "prettier --write .",
-        "format:check": "prettier --check ."
+        "format:check": "prettier --check .",
+        "test:mutation": "stryker run stryker.conf.json",
+        "test:mutation:native": "stryker run stryker.native.conf.json"
     },
     "exports": {
         ".": {
@@ -118,6 +120,7 @@
         "./chip": "./src/chip/index.ts",
         "./segmented-control": "./src/segmentedControl/index.ts",
         "./segmented-control/geometry": "./src/segmentedControl/nativeSegmentGeometry.ts",
+        "./segmented-control/view-switch-slot": "./src/segmentedControl/ViewSwitchSlot.native.tsx",
         "./radio-list": "./src/radioList/index.ts",
         "./progress-bar": "./src/progressBar/index.ts",
         "./search-field": "./src/searchField/index.ts",
@@ -218,6 +221,8 @@
         "@kitchensink/prettier": "*",
         "@kitchensink/typescript": "*",
         "@kitchensink/vitest": "*",
+        "@stryker-mutator/core": "^10.0.0",
+        "@stryker-mutator/vitest-runner": "^10.0.0",
         "@tamagui/animations-css": "^3.1.9",
         "@tamagui/animations-react-native": "^3.1.9",
         "@tamagui/dialog": "^3.1.9",

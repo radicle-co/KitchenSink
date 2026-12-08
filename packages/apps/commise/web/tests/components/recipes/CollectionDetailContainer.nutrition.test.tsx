@@ -21,7 +21,7 @@ import { CollectionDetailContainer } from '@/components/recipes/CollectionDetail
 
 import { makeCollectionWithRecipes } from './__fixtures__/collectionFixtures';
 import { renderWithSnackbar } from './__fixtures__/renderCollectionDetail';
-import { makeRecipe } from './__fixtures__/recipeFixtures';
+import { makePublicRecipe } from './__fixtures__/recipeFixtures';
 
 const { pushMock, useAuthMock, useUserProfileMock, useRecipeViewSettingMock } = vi.hoisted(() => ({
     pushMock: vi.fn(),
@@ -67,7 +67,7 @@ const collection = () =>
     makeCollectionWithRecipes({
         id: 'col_1',
         name: 'Weeknights',
-        recipes: [{ ...makeRecipe({ id: MEMBER, title: 'Weeknight Pasta' }), addedVia: 'manual' }],
+        recipes: [{ ...makePublicRecipe({ id: MEMBER, title: 'Weeknight Pasta' }), addedVia: 'manual' }],
     });
 
 /**

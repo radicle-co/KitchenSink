@@ -4,10 +4,10 @@
  * here so consuming tests keep importing from this local module. `makeRecipesPage` stays web-local: it is
  * a pagination-envelope helper, not a pure-domain wire-contract fixture.
  */
-import { makeRecipe, makeRecipeDetail } from '@kitchensink/recipe-core/testing';
+import { makePublicRecipe, makeRecipe, makeRecipeDetail } from '@kitchensink/recipe-core/testing';
 import type { PaginatedResponse, Recipe } from '@kitchensink/recipe-core';
 
-export { makeRecipe, makeRecipeDetail };
+export { makePublicRecipe, makeRecipe, makeRecipeDetail };
 
 /**
  * Build a {@link PaginatedResponse} page of recipes.

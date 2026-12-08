@@ -205,3 +205,7 @@ yalc.lock
 
 # husky hook shims, written by `npx husky`
 /.husky/_/
+
+# Stryker (mutation testing) temp dir and reports, per workspace
+.stryker-tmp/
+**/reports/mutation/

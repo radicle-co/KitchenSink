@@ -201,9 +201,9 @@ For building UIs that are correct, fast, accessible, and maintainable. Read befo
 
 ### 1. Architecture & component design
 
-- **Prefer composition over configuration/inheritance.** Pass children and slots rather than growing a prop list with booleans — `<Card><Card.Header/>…</Card>` scales; `<Card showHeader hideFooter variant=…>` is a god-component smell.
+- **Prefer composition over configuration/inheritance.** Pass children (compound parts nested as `children`) rather than growing a prop list with booleans — `<Card><Card.Header/>…</Card>` scales; `<Card showHeader hideFooter variant=…>` is a god-component smell.
 - **Separate "how it looks" from "how it works" via headless UI** — behavior, state, and a11y in a hook/unstyled primitive (Radix, React Aria, TanStack), markup and styles owned by the app.
-- **Keep components either presentational or container, not both** — isolate data/effects at the edges; keep leaf components pure functions of props.
+- **Every component is a render component or an orchestration component, never both (`docs/CODING_STANDARDS.md` §11.1)** — isolate data/effects at the edges; keep leaf components pure functions of props.
 - **Structure by feature domain, not file type;** co-locate a feature's components, hooks, tests, types (matches this repo's folder rule; `helpers/` dumping grounds are banned).
 - **Enforce a one-directional dependency graph: shared → feature → app, never the reverse;** features must not import each other's internals.
 - **Fix prop-drilling with composition first, context second, a state library last;** never put frequently-changing values in a single Context (every consumer re-renders on any change).

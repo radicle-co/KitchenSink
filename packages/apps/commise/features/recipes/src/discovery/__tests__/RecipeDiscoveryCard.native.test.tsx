@@ -10,6 +10,7 @@
 import { cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
@@ -24,7 +25,13 @@ afterEach(cleanup);
 
 function renderCard(over: Partial<RecipeDiscoveryCardProps> = {}) {
     const props: RecipeDiscoveryCardProps = {
-        recipe: toRecipeCardModel(makeRecipe({ id: 'rec_1', title: 'Lamb Shoulder' })),
+        recipe: toRecipeCardModel(
+            makeRecipe({
+                id: 'rec_1',
+                title: 'Lamb Shoulder',
+                ...PUBLIC_RECIPE_STATE,
+            }),
+        ),
         variant: 'grid',
         headingLevel: 3,
         authorUsername: 'braise',
@@ -127,6 +134,7 @@ describe('RecipeDiscoveryCard (native) — the meta line', () => {
                 makeRecipe({
                     id: 'rec_1',
                     title: 'Lamb Shoulder',
+                    ...PUBLIC_RECIPE_STATE,
                     totalTimeMinutes: 45,
                     difficulty: 'easy',
                     ratingCount: 0,

@@ -185,7 +185,7 @@ export const RecipeListResults: FC<RecipeListResultsProps> = ({
                 <p id={countId} className="text-meta font-semibold text-ink tabular-nums lining-nums">
                     {count}
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <LibrarySortMenu value={sort.value} onChange={sort.onChange} />
                     <SegmentedControl
                         form="view"

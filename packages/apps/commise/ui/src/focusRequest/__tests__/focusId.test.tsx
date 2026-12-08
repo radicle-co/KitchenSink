@@ -83,6 +83,20 @@ describe.each(controls)('%s (web) with a focusId', (_name, make) => {
         expect(store.isPending('add')).toBe(false);
     });
 
+    it('clears its reported focus when it unmounts, because a removed node may never deliver a blur', () => {
+        const store = createFocusRequestStore();
+        const { unmount } = render(<FocusRequestProvider store={store}>{make('add')}</FocusRequestProvider>);
+        act(() => {
+            screen.getByRole('button', { name: 'Add ingredient' }).focus();
+        });
+
+        expect(store.focusedId()).toBe('add');
+
+        unmount();
+
+        expect(store.focusedId()).toBeNull();
+    });
+
     it('renders and presses with an id and no provider, asking and being asked nothing', () => {
         render(make('add'));
         expect(screen.getByRole('button', { name: 'Add ingredient' })).toBeTruthy();

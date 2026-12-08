@@ -8,7 +8,7 @@
  *
  * @pattern Observer — a selector projection of the store, composed with `useFocusRequest`
  */
-import { useContext, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useSyncExternalStore } from 'react';
 
 import { FocusRequestContext } from './focusRequestContext.js';
 import { useFocusRequest } from './useFocusRequest.js';
@@ -37,6 +37,17 @@ export function useFocusTarget(focusId: string | undefined, take: () => void): F
         store?.subscribe ?? NO_SUBSCRIPTION,
         focusId === undefined || store === null ? NEVER : () => store.isPending(focusId),
         NEVER,
+    );
+
+    // A node removed from the page may never deliver its blur (and native does not report programmatic moves), so the
+    // store would keep naming a control that is gone. The report is cleared here, when the control leaves.
+    useEffect(
+        () => () => {
+            if (focusId !== undefined) {
+                store?.reportBlur(focusId);
+            }
+        },
+        [store, focusId],
     );
 
     useFocusRequest(pending, take, () => {

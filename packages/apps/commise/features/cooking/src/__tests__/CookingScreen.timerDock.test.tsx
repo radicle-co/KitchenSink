@@ -158,6 +158,23 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
         disconnect();
     });
 
+    it('moves nothing after Cancel, Undo and a ring when focus has gone elsewhere (no stale report)', () => {
+        const disconnect = start();
+        act(() => {
+            screen.getByRole('button', { name: /^Cancel / }).focus();
+        });
+        press(/^Cancel /);
+        press('Undo');
+        act(() => {
+            screen.getByRole('button', { name: /^Back/ }).focus();
+        });
+
+        ring();
+
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Back/ }));
+        disconnect();
+    });
+
     it('moves nothing when focus is on another control', () => {
         const disconnect = start();
         act(() => {

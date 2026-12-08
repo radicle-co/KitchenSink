@@ -12,8 +12,7 @@
  *
  * The host decides what Start does. Painted from the theme's roles, so it reads in both themes.
  *
- * @pattern Specification — `usePinnedFooter` decides whether the action bar is pinned or the last item in the scroll
- *     region
+ * @pattern Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';

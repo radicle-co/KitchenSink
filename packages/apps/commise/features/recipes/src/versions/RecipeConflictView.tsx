@@ -8,7 +8,7 @@
  * so without the directive `next build` fails the React Server Component boundary check (tsc/vitest do not
  * enforce it — only the production build does). No-op for the mobile `.native.tsx` variant (Metro ignores it).
  *
- * FULLY controlled, render conflict resolver for FR-007c. This is the W7 rebuild of the DEFAULT
+ * FULLY controlled conflict resolver for FR-007c. This is the W7 rebuild of the DEFAULT
  * (options) view (Task 3): two per-side cards (theirs ALWAYS first — X7), three option cards (X2)
  * — Compare (field by field), Keep mine, Use theirs — and the changed-only diff panel
  * (W7 Task 4 / X1) below the cards, driven by the precomputed `ConflictDiff` (W7 Task 1): one row PER
@@ -30,8 +30,7 @@
  * re-render of the SAME one) arrives on this component instance, so neither can leak across conflicts. That
  * state and its gates are `useConflictView`'s, shared with the native leaf.
  *
- * @pattern State — `useConflictView` holds the options and the merge mode, and the view swaps its whole tree on
- *     `merging`
+ * @pattern Headless Hook client — `useConflictView` holds the phases, the view draws the resolve or merge tree
  */
 
 // ⛔ NO `px-*` HERE. This renders inside `AppShell`'s `<main>`, which already supplies `px-4 md:px-6`, so a

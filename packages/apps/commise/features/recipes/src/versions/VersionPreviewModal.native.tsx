@@ -4,7 +4,7 @@
  * The React Native leaf of `VersionPreviewModal`: a
  * {@link FullScreenSheet} (the shared primitive that owns the modal window and its safe-area padding — this
  * leaf used to hand-roll both, and shipped `PullUpdatesDialog`'s system-bar occlusion bug along with them),
- * rendering the SAME controlled, render contract as the web leaf — same
+ * rendering the SAME controlled contract as the web leaf — same
  * state precedence, same localized copy, so the two platforms can't drift. `onRequestClose` (the Android
  * hardware-back / web-Escape path RN provides) is wired straight to `onCancel`, the same callback the
  * explicit "Keep current version" control uses — one exit path, not two.

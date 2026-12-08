@@ -14537,8 +14537,8 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/discovery",
             "patterns": [
-                "Policy — `useCompactHeight` chooses the title: the heading shares the field's row in compact height",
-                "State — `searchFocused` discloses the recent-search panel while focus is inside the search area and\n    nothing is searched"
+                "Disclosure — `searchFocused` discloses the recent-search panel while focus is in the search area",
+                "Policy — `isCompactHeight` chooses the title"
             ],
             "platforms": [
                 "web",
@@ -14561,7 +14561,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "State — `searchFocused` discloses the recent-search panel while focus is inside the search area and\n    nothing is searched"
+                            "text": "Disclosure — `searchFocused` discloses the recent-search panel while focus is in the search area"
                         }
                     ],
                     "description": "",
@@ -14682,7 +14682,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Policy — `useCompactHeight` chooses the title: the heading shares the field's row in compact height"
+                            "text": "Policy — `isCompactHeight` chooses the title"
                         }
                     ],
                     "description": "",
@@ -15948,7 +15948,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/editor/EditorSection.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/editor",
-                    "moduleDoc": "@commise/features-recipes/editor — one native editor section (build spec §7.1, §7.10, §7.12): the heading\nrow (the section's heading, then its own controls), then the body.\n\n⛔ The screen renders each section as a DIRECT child of the scroller's content (blueprint A7), where it reports its\nlayout to the `ScrollHost`; this leaf is that section's content. A jump moves the screen-reader cursor to the heading\nwhen `focusSignal` advances — the host holds no heading refs, so the heading takes the cursor itself.\n\nProps → JSX; the focus move is the design system's `useScreenReaderFocusOnSignal`.",
+                    "moduleDoc": "@commise/features-recipes/editor — one native editor section (build spec §7.1, §7.10, §7.12): the heading\nrow (the section's heading, then its own controls), then the body.\n\n⛔ The screen renders each section as a DIRECT child of the scroller's content (blueprint A7), where it reports its\nlayout to the `ScrollHost`; this leaf is that section's content. A jump moves the screen-reader cursor to the heading\nwhen `focusSignal` advances — the host holds no heading refs, so the heading takes the cursor itself.\n\nIt provides `SectionPresenceContext` to its body. The focus move is the design system's\n`useScreenReaderFocusOnSignal`.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -16751,7 +16751,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/editor",
             "patterns": [
-                "State — a two-state statechart (idle, choosing): Choose now arms the hand-off, and the sheet's dismissal\n    fires it once"
+                "Command — the choice is held and handed off after dismissal"
             ],
             "platforms": [
                 "web",
@@ -16766,7 +16766,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/editor/PublishOpenChoicesSheet.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/editor",
-                    "moduleDoc": "@commise/features-recipes/editor — `PublishOpenChoicesSheet` (web): what the editor asks before publishing a\nrecipe whose lines have no food yet (`docs/design/uiRefreshWorkshop5/redesignCanvas/ingredientMatching.md`, R23).\nPublishing stays allowed. The sheet says the open lines are saved as written and do not count toward nutrition, names\na line still being checked, and says how many lines count; Choose now and Publish anyway are the two ways on.\n\nOn the design-system `Sheet`, not `ConfirmDialog`: that primitive is for a destructive step, and publishing is not one.\nAt narrow the two actions stack, Publish anyway LAST, nearest the thumb; from the `nav` width they share a row, the\nprimary at its end. The DOM order is the visual order at every width, so Tab and the eye agree (U11).\n\nChoose now hands off AFTER the sheet is gone (`onDismissed`), not on the press: the host opens the first open line and asks\nit for focus, and the sheet's own close then returns focus to its opener (Publish). Handing off on the press lost that\nrace and left the cook on Publish. The state is only the intent to hand off.\n\nThe words are `openChoicesCopyOf`'s. The native leaf is `./PublishOpenChoicesSheet.native.tsx`; it hands off on the\npress, because the native `Sheet` leaves the return of focus to its host.",
+                    "moduleDoc": "@commise/features-recipes/editor — `PublishOpenChoicesSheet` (web): what the editor asks before publishing a\nrecipe whose lines have no food yet (`docs/design/uiRefreshWorkshop5/redesignCanvas/ingredientMatching.md`, R23).\nPublishing stays allowed. The sheet says the open lines are saved as written and do not count toward nutrition, names\na line still being checked, and says how many lines count; Choose now and Publish anyway are the two ways on.\n\nOn the design-system `Sheet`, not `ConfirmDialog`: that primitive is for a destructive step, and publishing is not one.\nAt narrow the two actions stack, Publish anyway LAST, nearest the thumb; from the `nav` width they share a row, the\nprimary at its end. The DOM order is the visual order at every width, so Tab and the eye agree (U11).\n\nChoose now hands off AFTER the sheet is gone (`onDismissed`), not on the press: the host opens the first open line and asks\nit for focus, and the sheet's own close then returns focus to its opener (Publish). Handing off on the press lost that\nrace and left the cook on Publish. The state is only the intent to hand off.\n\nThe words are `openChoicesCopyOf`'s.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -16774,7 +16774,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "State — a two-state statechart (idle, choosing): Choose now arms the hand-off, and the sheet's dismissal\n    fires it once"
+                            "text": "Command — the choice is held and handed off after dismissal"
                         }
                     ],
                     "description": "The publish-with-open-choices sheet.",
@@ -20969,7 +20969,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/form/IngredientRow.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/form",
-                    "moduleDoc": "@commise/features-recipes/form — `IngredientRow` (native): one ingredient row (build spec §7.5.1). The React\nNative leaf of `./IngredientRow.tsx`: at rest it READS (the amount, then the name and \" · \" the\npreparation, then its `⋯`), and the amount and name together are its open control, \"Edit {amount} {food}\". A row that\nneeds the cook adds an `attention` line that opens its panel in a sheet, or its food search. While its food search is\nopen, the name is the entry combobox, Android back leaves it and the keyboard closing ends it when nothing new was\ntyped (item 4). On a tablet its inline editor sits under it.\n\nThe amount and the name are ONE text run (#144), so nothing narrower than the row can break a word: the old amount\ncolumn made React Native split \"tablespoon / s\". The row's second line starts at the row's start edge.\n\n`props → JSX` over the row's view.",
+                    "moduleDoc": "@commise/features-recipes/form — `IngredientRow` (native): one ingredient row (build spec §7.5.1). The React\nNative leaf of `./IngredientRow.tsx`: at rest it READS (the amount, then the name and \" · \" the\npreparation, then its `⋯`), and the amount and name together are its open control, \"Edit {amount} {food}\". A row that\nneeds the cook adds an `attention` line that opens its panel in a sheet, or its food search. While its food search is\nopen, the name is the entry combobox, Android back leaves it and the keyboard closing ends it when nothing new was\ntyped (item 4). On a tablet its inline editor sits under it.\n\nThe amount and the name are ONE text run (#144), so nothing narrower than the row can break a word: the old amount\ncolumn made React Native split \"tablespoon / s\". The row's second line starts at the row's start edge.\n\nIt draws the row's view, and provides `FieldRevealContext` to the inline editor.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -25480,7 +25480,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/import",
             "patterns": [
-                "Specification — `usePinnedFooter` decides whether the action bar is pinned or the last item in the scroll\n    region"
+                "Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow"
             ],
             "platforms": [
                 "web",
@@ -25598,7 +25598,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Specification — `usePinnedFooter` decides whether the action bar is pinned or the last item in the scroll\n    region"
+                            "text": "Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow"
                         }
                     ],
                     "description": "The mode choice before a bulk import.",
@@ -26471,7 +26471,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/import",
             "patterns": [
-                "Specification — `usePinnedFooter` decides whether the action bar is pinned or the last item in the scroll\n    region"
+                "Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow"
             ],
             "platforms": [
                 "web",
@@ -26629,7 +26629,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Specification — `usePinnedFooter` decides whether the action bar is pinned or the last item in the scroll\n    region"
+                            "text": "Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow"
                         }
                     ],
                     "description": "One step of the import review.",
@@ -28364,7 +28364,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/layout/MainColumn.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/layout",
-                    "moduleDoc": "@commise/features-recipes/layout — `MainColumn` (web): a content column that is its OWN `main` container.\nThe shell's `<main>` is the `main` container for the pages it pads; a page that draws its own gutter inside an\nunpadded `<main>` (a focused task: the recipe editor) wraps its padded column in this, so the column's content box is\nthe width its content gets. Both readers then measure that one box: the `@regular/main:` and `@wide/main:`\nvariants in CSS (the nearest ancestor container NAMED `main`), and the container class a script reads\n(`MainElementContext`, which this hands its own element to). Without it the editor read the whole `<main>`, so a\n620 px window (572 px of content) was `regular` there and `narrow` on the food page.\n\nA `div` and a context provider; no data, no side effect beyond holding its own element.",
+                    "moduleDoc": "@commise/features-recipes/layout — `MainColumn` (web): a content column that is its OWN `main` container.\nThe shell's `<main>` is the `main` container for the pages it pads; a page that draws its own gutter inside an\nunpadded `<main>` (a focused task: the recipe editor) wraps its padded column in this, so the column's content box is\nthe width its content gets. Both readers then measure that one box: the `@regular/main:` and `@wide/main:`\nvariants in CSS (the nearest ancestor container NAMED `main`), and the container class a script reads\n(`MainElementContext`, which this hands its own element to). Without it the editor read the whole `<main>`, so a\n620 px window (572 px of content) was `regular` there and `narrow` on the food page.\n\nA `div` and a context provider. It fetches nothing and holds only its own element.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -33509,7 +33509,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/list",
             "patterns": [
-                "Policy — `useCompactHeight` decides the one-row or the stacked header",
+                "Policy — `isCompactHeight` chooses the title",
                 "Provider — hands the header to the list through `RecipeListHeaderContext`"
             ],
             "platforms": [
@@ -33636,7 +33636,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Policy — `useCompactHeight` decides the one-row or the stacked header"
+                            "text": "Policy — `isCompactHeight` chooses the title"
                         }
                     ],
                     "description": "",
@@ -35728,7 +35728,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/versions",
             "patterns": [
-                "State — `useConflictView` holds the options and the merge mode, and the view swaps its whole tree on\n    `merging`"
+                "Headless Hook client — `useConflictView` holds the phases, the view draws the resolve or merge tree"
             ],
             "platforms": [
                 "web",
@@ -35743,7 +35743,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/versions/RecipeConflictView.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/versions",
-                    "moduleDoc": "@commise/features-recipes — web concurrent-edit conflict view (T070 / C-005 / W7 building block).\n\n`'use client'` is required: this leaf holds state (`useConflictView`) for the field-by-field merge mode, and it is\nre-exported through the package barrel into the Next.js App-Router server tree (`app/[locale]/page.tsx`),\nso without the directive `next build` fails the React Server Component boundary check (tsc/vitest do not\nenforce it — only the production build does). No-op for the mobile `.native.tsx` variant (Metro ignores it).\n\nFULLY controlled, render conflict resolver for FR-007c. This is the W7 rebuild of the DEFAULT\n(options) view (Task 3): two per-side cards (theirs ALWAYS first — X7), three option cards (X2)\n— Compare (field by field), Keep mine, Use theirs — and the changed-only diff panel\n(W7 Task 4 / X1) below the cards, driven by the precomputed `ConflictDiff` (W7 Task 1): one row PER\nchanged-or-conflicting field/element, each with a word badge (\"Changed\" / \"Both changed\" —\ntext, never colour or a glyph alone) and Theirs-then-Yours values (X7).\n\nMerge mode (Option C, W7 Task 5) renders ONLY `diff.rows` — the CHANGED fields/elements, one radiogroup\nper row, Server FIRST then Yours (X7), reusing `conflictRowLabel` so a merge\nrow can never disagree with the diff panel above on how it names itself. Selecting is the user's EXPLICIT\nchoice: no radio is pre-checked, so the running \"Summary of choices\" starts at zero and the Save/Resolve\naction is GATED (X5) on at least one selection existing. A base that was evicted from version history, or\nis more than 10 versions behind (X6), additionally requires an explicit confirm before Overwrite OR\nSave-merged proceeds — `isConflictBaseStale` gates both actions the same way regardless of which screen\nthey live on. Nothing is auto-merged; every field's resolution is the user's explicit choice. `selections`\ncomes in from the caller (the `useRecipeEditor` machine's `conflict.mergeSelections`) and every toggle\nreports back via `onSelectionsChange` — this view owns no merge data of its own. Only the merge-panel-\nvisible toggle and the stale-confirm checkbox stay local (pure UI state, not data the machine needs) —\nand BOTH reset whenever `server.versionNumber` changes, i.e. whenever a NEW conflict (not merely a\nre-render of the SAME one) arrives on this component instance, so neither can leak across conflicts. That\nstate and its gates are `useConflictView`'s, shared with the native leaf.",
+                    "moduleDoc": "@commise/features-recipes — web concurrent-edit conflict view (T070 / C-005 / W7 building block).\n\n`'use client'` is required: this leaf holds state (`useConflictView`) for the field-by-field merge mode, and it is\nre-exported through the package barrel into the Next.js App-Router server tree (`app/[locale]/page.tsx`),\nso without the directive `next build` fails the React Server Component boundary check (tsc/vitest do not\nenforce it — only the production build does). No-op for the mobile `.native.tsx` variant (Metro ignores it).\n\nFULLY controlled conflict resolver for FR-007c. This is the W7 rebuild of the DEFAULT\n(options) view (Task 3): two per-side cards (theirs ALWAYS first — X7), three option cards (X2)\n— Compare (field by field), Keep mine, Use theirs — and the changed-only diff panel\n(W7 Task 4 / X1) below the cards, driven by the precomputed `ConflictDiff` (W7 Task 1): one row PER\nchanged-or-conflicting field/element, each with a word badge (\"Changed\" / \"Both changed\" —\ntext, never colour or a glyph alone) and Theirs-then-Yours values (X7).\n\nMerge mode (Option C, W7 Task 5) renders ONLY `diff.rows` — the CHANGED fields/elements, one radiogroup\nper row, Server FIRST then Yours (X7), reusing `conflictRowLabel` so a merge\nrow can never disagree with the diff panel above on how it names itself. Selecting is the user's EXPLICIT\nchoice: no radio is pre-checked, so the running \"Summary of choices\" starts at zero and the Save/Resolve\naction is GATED (X5) on at least one selection existing. A base that was evicted from version history, or\nis more than 10 versions behind (X6), additionally requires an explicit confirm before Overwrite OR\nSave-merged proceeds — `isConflictBaseStale` gates both actions the same way regardless of which screen\nthey live on. Nothing is auto-merged; every field's resolution is the user's explicit choice. `selections`\ncomes in from the caller (the `useRecipeEditor` machine's `conflict.mergeSelections`) and every toggle\nreports back via `onSelectionsChange` — this view owns no merge data of its own. Only the merge-panel-\nvisible toggle and the stale-confirm checkbox stay local (pure UI state, not data the machine needs) —\nand BOTH reset whenever `server.versionNumber` changes, i.e. whenever a NEW conflict (not merely a\nre-render of the SAME one) arrives on this component instance, so neither can leak across conflicts. That\nstate and its gates are `useConflictView`'s, shared with the native leaf.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -35751,7 +35751,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "State — `useConflictView` holds the options and the merge mode, and the view swaps its whole tree on\n    `merging`"
+                            "text": "Headless Hook client — `useConflictView` holds the phases, the view draws the resolve or merge tree"
                         }
                     ],
                     "description": "",
@@ -35882,7 +35882,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/versions/RecipeConflictView.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/versions",
-                    "moduleDoc": "@commise/features-recipes — native concurrent-edit conflict view (T070 / C-005 / W7 building\nblock).\n\nThe React Native leaf of `RecipeConflictView` — same FULLY\ncontrolled, render contract for FR-007c. Mirrors the web leaf's W7 rebuild of the DEFAULT (options)\nview (Task 3): two per-side cards (theirs ALWAYS first — X7), three option cards (X2, T5: Compare, Keep mine, Use theirs), and the\nchanged-only diff panel (W7 Task 4 / X1) driven by the precomputed `ConflictDiff` (W7 Task 1) — one row\nper changed-or-conflicting field/element, each with a word badge (\"Changed\" / \"Both changed\": text, never colour or a glyph alone)\nand Theirs-then-Yours values (X7).\n\nMerge mode (Option C, W7 Task 5) renders ONLY `diff.rows`, Server FIRST then Yours (X7), gated (X5) on at\nleast one EXPLICIT selection and — when the base is evicted or more than 10 versions behind (X6) — an\nexplicit stale-base confirm shared with Overwrite. Both the merge-panel toggle and the stale-confirm\ncheckbox are local UI state that resets whenever `server.versionNumber` changes (a NEW conflict on this\nSAME instance), held by `useConflictView`, which the web leaf shares. See the web leaf's own module doc for\nthe full rationale.\n\nColour comes from the theme's roles at render (D15); the `StyleSheet` holds layout only. A card is level 1, `paper`\ninside a `lineDivider` edge (`darkTheme.md` §4); the stale-base warning is the design system's caution surface\n(`StandIn`: an `attention` edge on the `attentionTint` fill under `ink`).",
+                    "moduleDoc": "@commise/features-recipes — native concurrent-edit conflict view (T070 / C-005 / W7 building\nblock).\n\nThe React Native leaf of `RecipeConflictView` — same FULLY\ncontrolled contract for FR-007c. Mirrors the web leaf's W7 rebuild of the DEFAULT (options)\nview (Task 3): two per-side cards (theirs ALWAYS first — X7), three option cards (X2, T5: Compare, Keep mine, Use theirs), and the\nchanged-only diff panel (W7 Task 4 / X1) driven by the precomputed `ConflictDiff` (W7 Task 1) — one row\nper changed-or-conflicting field/element, each with a word badge (\"Changed\" / \"Both changed\": text, never colour or a glyph alone)\nand Theirs-then-Yours values (X7).\n\nMerge mode (Option C, W7 Task 5) renders ONLY `diff.rows`, Server FIRST then Yours (X7), gated (X5) on at\nleast one EXPLICIT selection and — when the base is evicted or more than 10 versions behind (X6) — an\nexplicit stale-base confirm shared with Overwrite. Both the merge-panel toggle and the stale-confirm\ncheckbox are local UI state that resets whenever `server.versionNumber` changes (a NEW conflict on this\nSAME instance), held by `useConflictView`, which the web leaf shares. See the web leaf's own module doc for\nthe full rationale.\n\nColour comes from the theme's roles at render (D15); the `StyleSheet` holds layout only. A card is level 1, `paper`\ninside a `lineDivider` edge (`darkTheme.md` §4); the stale-base warning is the design system's caution surface\n(`StandIn`: an `attention` edge on the `attentionTint` fill under `ink`).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -35890,7 +35890,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "State — `useConflictView` holds the options and the merge mode, and the view swaps its whole tree on\n    `merging`"
+                            "text": "Headless Hook client — `useConflictView` holds the phases, the view draws the resolve or merge tree"
                         }
                     ],
                     "description": "",
@@ -36867,7 +36867,7 @@
             "patterns": [
                 "Adapter over the house Radix `Dialog`, mirroring `PullUpdatesDialog.tsx` structurally and behaviourally —\n    `open` is the caller's.",
                 "Composition over the shared `FullScreenSheet` Decorator, which owns the modal window and its safe-area\n    padding, rendering the same controlled contract as the web leaf.",
-                "Specification — `usePinnedFooter` decides whether the actions are pinned or the last item in the body"
+                "Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow"
             ],
             "platforms": [
                 "web",
@@ -36882,7 +36882,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/versions/VersionPreviewModal.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/versions",
-                    "moduleDoc": "@commise/features-recipes — web version preview modal (W6 Task 3 / FR-007b).\n\nVersion of the wireframe's \"Version Preview Modal\": a past version's\nfull content plus a \"changed from current\" summary. Built on the house **Radix `Dialog`**, MIRRORING\n`PullUpdatesDialog.tsx` (W5 Task 10, C2 / FR-011) structurally and behaviourally — Radix owns the focus\ntrap, Escape-to-dismiss, and background inert; `open` is driven entirely by the caller and `onOpenChange`\nmaps every Radix close path onto the same `onCancel` the explicit \"Keep current version\" control uses, so\nthere is exactly ONE exit path, not two.\n\nFocus-return is handled explicitly, NOT left to Radix's default, for the SAME reason `PullUpdatesDialog`\ndoes it: this dialog is opened by a sibling control (the version list's \"Preview\" row action, W6 Task 5),\nnot an owned `Dialog.Trigger`, so Radix's built-in `onCloseAutoFocus` (which only restores an OWNED\ntrigger — see `DialogContentModal` in `@radix-ui/react-dialog`) would silently focus nothing.\n`triggerRef` captures `document.activeElement` at the render where `open` flips true — BEFORE\n`Dialog.Content` (and its autofocus-on-mount) ever commits — and `onCloseAutoFocus` restores it,\n`preventDefault()`ing Radix's own no-op default.\n\nThe order, top to bottom: the title; the load state or load error, then the restore error (an error about the cook's\nlast press comes first); the \"Changed from current\" line, pinned; the recipe body, the ONLY part that scrolls; the\ntwo actions, pinned under it through the design-system `DialogActions`, which stacks them full width on a narrow\ndialog. The native leaf has the same order.\n\nPast half the dialog (large text on a short phone) the pinned top and the actions would leave the body a sliver, so the\nactions become the last item of the scroller (`usePinnedFooter`); the title, errors and summary stay pinned.\n\nA discriminated three-way state (mutually exclusive, matching {@link VersionPreviewModalProps}'s JSDoc):\n(1) a `role=\"status\"` progress affordance while `isLoading`; (2) a `role=\"alert\"` for a failed lookup —\neither an explicit `error` or, per B21, nothing pending and still no `version` — deliberately NOT a dead\nend: \"Keep current version\" still closes the modal, so the composing container (W6 Task 5) can retry;\n(3) the loaded `version` — the snapshot's title,\ndescription, servings, prep/cook/total time, and ingredient lines (calorie chip only when the line carries\na `userCalories` override — never fabricated), plus the \"Changed from current\" summary when\n`diffFromCurrent` was supplied, and the count-templated Restore action.\n\nA snackbar shown while it is open is drawn inside it (`WindowScope`), 16 above the pinned actions: the actions' box\ncarries the dialog's bottom padding, so its height is the whole foot.",
+                    "moduleDoc": "@commise/features-recipes — web version preview modal (W6 Task 3 / FR-007b).\n\nThe wireframe's \"Version Preview Modal\": a past version's\nfull content plus a \"changed from current\" summary. Built on the house **Radix `Dialog`**, MIRRORING\n`PullUpdatesDialog.tsx` (W5 Task 10, C2 / FR-011) structurally and behaviourally — Radix owns the focus\ntrap, Escape-to-dismiss, and background inert; `open` is driven entirely by the caller and `onOpenChange`\nmaps every Radix close path onto the same `onCancel` the explicit \"Keep current version\" control uses, so\nthere is exactly ONE exit path, not two.\n\nFocus-return is handled explicitly, NOT left to Radix's default, for the SAME reason `PullUpdatesDialog`\ndoes it: this dialog is opened by a sibling control (the version list's \"Preview\" row action, W6 Task 5),\nnot an owned `Dialog.Trigger`, so Radix's built-in `onCloseAutoFocus` (which only restores an OWNED\ntrigger — see `DialogContentModal` in `@radix-ui/react-dialog`) would silently focus nothing.\n`useReturnFocusOnClose` captures `document.activeElement` at the render where `open` flips true, before\n`Dialog.Content` (and its autofocus-on-mount) commits, and returns the `onCloseAutoFocus` that restores it.\n\nThe order, top to bottom: the title; the load state or load error, then the restore error (an error about the cook's\nlast press comes first); the \"Changed from current\" line, pinned; the recipe body, the ONLY part that scrolls; the\ntwo actions, pinned under it through the design-system `DialogActions`, which stacks them full width on a narrow\ndialog. The native leaf has the same order.\n\nPast half the dialog (large text on a short phone) the pinned top and the actions would leave the body a sliver, so the\nactions become the last item of the scroller (`usePinnedFooter`); the title, errors and summary stay pinned.\n\nA discriminated three-way state (mutually exclusive, matching {@link VersionPreviewModalProps}'s JSDoc):\n(1) a `role=\"status\"` progress affordance while `isLoading`; (2) a `role=\"alert\"` for a failed lookup —\neither an explicit `error` or, per B21, nothing pending and still no `version` — deliberately NOT a dead\nend: \"Keep current version\" still closes the modal, so the composing container (W6 Task 5) can retry;\n(3) the loaded `version` — the snapshot's title,\ndescription, servings, prep/cook/total time, and ingredient lines (calorie chip only when the line carries\na `userCalories` override — never fabricated), plus the \"Changed from current\" summary when\n`diffFromCurrent` was supplied, and the count-templated Restore action.\n\nA snackbar shown while it is open is drawn inside it (`WindowScope`), 16 above the pinned actions: the actions' box\ncarries the dialog's bottom padding, so its height is the whole foot.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -36894,7 +36894,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Specification — `usePinnedFooter` decides whether the actions are pinned or the last item in the body"
+                            "text": "Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow"
                         }
                     ],
                     "description": "",
@@ -37007,7 +37007,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/versions/VersionPreviewModal.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/versions",
-                    "moduleDoc": "@commise/features-recipes — native version preview modal (W6 Task 3 / FR-007b).\n\nThe React Native leaf of `VersionPreviewModal`: a\n{@link FullScreenSheet} (the shared primitive that owns the modal window and its safe-area padding — this\nleaf used to hand-roll both, and shipped `PullUpdatesDialog`'s system-bar occlusion bug along with them),\nrendering the SAME controlled, render contract as the web leaf — same\nstate precedence, same localized copy, so the two platforms can't drift. `onRequestClose` (the Android\nhardware-back / web-Escape path RN provides) is wired straight to `onCancel`, the same callback the\nexplicit \"Keep current version\" control uses — one exit path, not two.\n\nThe order, top to bottom, is the web leaf's: the title; the load state or load error, then the restore error; the\n\"Changed from current\" line, pinned above the scroller; the recipe body, the ONLY part that scrolls; the two actions,\npinned under it through the design-system `DialogActions`, which stacks them full width on a phone.\n\nPast half the sheet (large text on a short phone) the pinned top and the actions would leave the body a sliver, so the\nactions become the last item of the scroller (`usePinnedFooter`); the title, errors and summary stay pinned. The\nscroller sits in `PinnedFooterScrollRegion`, which keeps it one control tall through the layout pass that decision\nlags.\n\nA discriminated three-way state (mutually exclusive, matching {@link VersionPreviewModalProps}'s JSDoc):\n(1) a `progressbar` affordance while `isLoading`; (2) an `alert` for a failed lookup — either an explicit\n`error` or, per B21, nothing pending and still no `version` — deliberately NOT a dead end, \"Keep current\nversion\" still closes the modal; (3) the loaded\n`version` — the snapshot's title, description, servings, prep/cook/total time, and ingredient lines\n(calorie chip only when the line carries a `userCalories` override), plus the \"Changed from current\"\nsummary when `diffFromCurrent` was supplied, and the Restore action.",
+                    "moduleDoc": "@commise/features-recipes — native version preview modal (W6 Task 3 / FR-007b).\n\nThe React Native leaf of `VersionPreviewModal`: a\n{@link FullScreenSheet} (the shared primitive that owns the modal window and its safe-area padding — this\nleaf used to hand-roll both, and shipped `PullUpdatesDialog`'s system-bar occlusion bug along with them),\nrendering the SAME controlled contract as the web leaf — same\nstate precedence, same localized copy, so the two platforms can't drift. `onRequestClose` (the Android\nhardware-back / web-Escape path RN provides) is wired straight to `onCancel`, the same callback the\nexplicit \"Keep current version\" control uses — one exit path, not two.\n\nThe order, top to bottom, is the web leaf's: the title; the load state or load error, then the restore error; the\n\"Changed from current\" line, pinned above the scroller; the recipe body, the ONLY part that scrolls; the two actions,\npinned under it through the design-system `DialogActions`, which stacks them full width on a phone.\n\nPast half the sheet (large text on a short phone) the pinned top and the actions would leave the body a sliver, so the\nactions become the last item of the scroller (`usePinnedFooter`); the title, errors and summary stay pinned. The\nscroller sits in `PinnedFooterScrollRegion`, which keeps it one control tall through the layout pass that decision\nlags.\n\nA discriminated three-way state (mutually exclusive, matching {@link VersionPreviewModalProps}'s JSDoc):\n(1) a `progressbar` affordance while `isLoading`; (2) an `alert` for a failed lookup — either an explicit\n`error` or, per B21, nothing pending and still no `version` — deliberately NOT a dead end, \"Keep current\nversion\" still closes the modal; (3) the loaded\n`version` — the snapshot's title, description, servings, prep/cook/total time, and ingredient lines\n(calorie chip only when the line carries a `userCalories` override), plus the \"Changed from current\"\nsummary when `diffFromCurrent` was supplied, and the Restore action.",
                     "moduleTags": [
                         {
                             "name": "module",

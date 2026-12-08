@@ -14,11 +14,9 @@
  * it for focus, and the sheet's own close then returns focus to its opener (Publish). Handing off on the press lost that
  * race and left the cook on Publish. The state is only the intent to hand off.
  *
- * The words are `openChoicesCopyOf`'s. The native leaf is `./PublishOpenChoicesSheet.native.tsx`; it hands off on the
- * press, because the native `Sheet` leaves the return of focus to its host.
+ * The words are `openChoicesCopyOf`'s.
  *
- * @pattern State — a two-state statechart (idle, choosing): Choose now arms the hand-off, and the sheet's dismissal
- *     fires it once
+ * @pattern Command — the choice is held and handed off after dismissal
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';

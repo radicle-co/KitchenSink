@@ -30,7 +30,7 @@
  * heading is the shell's `LargeTitleHeader`, with the avatar and the segments.
  *
  * @pattern Provider — hands the header to the list through `RecipeListHeaderContext`
- * @pattern Policy — `useCompactHeight` decides the one-row or the stacked header
+ * @pattern Policy — `isCompactHeight` chooses the title
  */
 import { useMessages } from '@commise/i18n/react';
 import { LargeTitleHeader } from '@commise/ui/large-title-header';

@@ -15,8 +15,8 @@
  *
  * Mounted once per open (inside `Dialog.Content`), so its focus and measurement state start fresh each time.
  *
- * Its only state is whether focus is in the toolbar, and the measured heights; `usePinnedFooter` decides whether the
- * footer is pinned or the last item in the scroller.
+ * Its only state is whether focus is in the toolbar, and the measured heights. The collapse swaps the heading and the
+ * footer, and `usePinnedFooter` decides whether the footer is pinned or the last item in the scroller.
  *
  * @pattern Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)
  */

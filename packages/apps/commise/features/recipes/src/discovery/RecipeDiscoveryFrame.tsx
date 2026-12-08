@@ -32,8 +32,7 @@
  * the results' refresh notice (inside the boundary) that succeeds removes the button the viewer pressed, and the container
  * reports that across the boundary.
  *
- * @pattern State — `searchFocused` discloses the recent-search panel while focus is inside the search area and
- *     nothing is searched
+ * @pattern Disclosure — `searchFocused` discloses the recent-search panel while focus is in the search area
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';

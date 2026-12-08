@@ -28,7 +28,7 @@
  *
  * @pattern Mediator — the frame's one scroller, its fields and the reveal host, coordinated by the `ScrollHost`
  * @pattern Template Method — the fixed chrome, with host-supplied steps (children, footer, trailing)
- * @pattern Specification — `isFooterUnpinned`, shared with the Sheet and the recipe wizard, decides the footer's slot
+ * @pattern Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow
  */
 import { FieldRevealContext, RevealSpacer, isRevealScroller, useFieldRevealHost } from '@commise/ui/field-reveal';
 import { KeyboardAvoider } from '@commise/ui/keyboard-avoider';
@@ -55,7 +55,7 @@ export interface AuthScreenFrameProps {
  * @param props - The content, the footer and what trails it.
  * @returns The content inside the safe area, keyboard avoidance and scroll, with the footer in its slot.
  * @sideEffect Listens for the keyboard and for layout events while mounted.
- * @componentKind orchestration
+ * @componentKind render
  */
 export function AuthScreenFrame(props: AuthScreenFrameProps): JSX.Element {
     return <ScrollHost>{(bind) => <AuthFrame {...props} bind={bind} />}</ScrollHost>;

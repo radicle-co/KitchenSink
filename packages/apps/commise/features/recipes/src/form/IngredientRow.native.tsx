@@ -9,7 +9,7 @@
  * The amount and the name are ONE text run (#144), so nothing narrower than the row can break a word: the old amount
  * column made React Native split "tablespoon / s". The row's second line starts at the row's start edge.
  *
- * `props → JSX` over the row's view.
+ * It draws the row's view, and provides `FieldRevealContext` to the inline editor.
  *
  * @pattern Strategy — the read row or the entry row, chosen by the view's `inEntry`
  * @pattern Adapter over the screen-reader focus API — the open control takes a level-triggered focus request, which

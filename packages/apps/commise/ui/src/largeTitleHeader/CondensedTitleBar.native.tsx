@@ -16,7 +16,7 @@
  * and a fade is later polish. `ui/src/motion` has only the rise-and-fade enter transition, so a fade needs a new one; an
  * `Animated.Value` held in `useState` would do it without a ref.
  *
- * Props → JSX; `surfaceShown` and `titleShown` are display derivation.
+ * `surfaceShown` and `titleShown` are display derivation. The container class draws or leaves out the parent `Text`.
  *
  * @pattern Composite — the back control, the title and the menu over one floating-layer material
  */

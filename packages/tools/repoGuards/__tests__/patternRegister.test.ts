@@ -349,10 +349,21 @@ const LAYER_UNSTATED_CENSUS = 177;
 // TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
 // children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.
-// Not pinned, though one platform's leaf is orchestration: the pin checks every declared leaf of an id, and the
-// twin of each of these is render (Sheet, CollectionListFrame, IngredientRow, ImportModeChoice, ImportWizardStep,
-// RecipeListFrame, VersionPreviewModal, CondensedTitleBar). Pinning them waits for a pin that holds web and native
-// apart.
+/**
+ * Components whose declared leaves mix the two kinds, so they cannot be pinned: the pin checks every declared leaf
+ * of an id. The test below holds this list equal to the set computed from the catalogue.
+ */
+const MIXED_KIND_IDS: readonly string[] = [
+    'designSystem/largeTitleHeader/CondensedTitleBar',
+    'designSystem/sheet/Sheet',
+    'featuresRecipes/collections/CollectionListFrame',
+    'featuresRecipes/form/IngredientRow',
+    'featuresRecipes/import/ImportModeChoice',
+    'featuresRecipes/import/ImportWizardStep',
+    'featuresRecipes/list/RecipeListFrame',
+    'featuresRecipes/versions/VersionPreviewModal',
+];
+
 /**
  * Every component obliged under {@link owesPatternEntry}'s clause 4.
  *
@@ -368,7 +379,6 @@ const LAYER_UNSTATED_CENSUS = 177;
  */
 const DECLARED_ORCHESTRATION: readonly string[] = [
     'designSystem/backToTop/BackToTop',
-    'designSystem/keepAwake/KeepAwakeToggle',
     'designSystem/layout/BottomChromeFrame',
     'designSystem/modal/Modal',
     'designSystem/overlay/WindowScope',
@@ -378,7 +388,6 @@ const DECLARED_ORCHESTRATION: readonly string[] = [
     'featuresRecipes/editor/EditorSection',
     'featuresRecipes/layout/MainColumn',
     'featuresRecipes/versions/RecipeConflictView',
-    'mobile/components/auth/AuthScreenFrame',
     'designSystem/actionMenu/ActionMenu',
     'designSystem/combobox/Combobox',
     'designSystem/createFab/CreateFab',
@@ -838,6 +847,20 @@ describe('CLAUDE.md rule 2, as amended — every in-scope component names the pa
                 'if the component was genuinely deleted or reclassified — remove the id from ' +
                 'DECLARED_ORCHESTRATION in the same commit and say why.',
         ).toEqual([]);
+    });
+
+    it('records exactly the components whose declared leaves mix render and orchestration', () => {
+        const mixed = components
+            .filter((component) => {
+                const declared = component.leafKinds.filter((kind) => kind !== null);
+
+                return declared.includes('render') && declared.includes('orchestration');
+            })
+            .map((component) => component.id)
+            .sort();
+
+        expect(mixed, 'Update MIXED_KIND_IDS to match the catalogue.').toEqual([...MIXED_KIND_IDS].sort());
+        expect(MIXED_KIND_IDS.filter((id) => DECLARED_ORCHESTRATION.includes(id))).toEqual([]);
     });
 
     // The key is the full catalogue id, PATH-BEARING, and this tree is why: component NAMES repeat. A name-only key

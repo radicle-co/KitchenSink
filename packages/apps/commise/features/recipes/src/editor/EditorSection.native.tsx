@@ -6,7 +6,8 @@
  * layout to the `ScrollHost`; this leaf is that section's content. A jump moves the screen-reader cursor to the heading
  * when `focusSignal` advances — the host holds no heading refs, so the heading takes the cursor itself.
  *
- * Props → JSX; the focus move is the design system's `useScreenReaderFocusOnSignal`.
+ * It provides `SectionPresenceContext` to its body. The focus move is the design system's
+ * `useScreenReaderFocusOnSignal`.
  *
  * @pattern Adapter over the screen-reader focus move — its ref is the hook's, attached to the heading it moves to
  * @pattern Provider — tells the leaves inside whether it is the section the cook is in, through

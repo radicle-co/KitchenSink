@@ -697,7 +697,7 @@
             "dir": "packages/apps/commise/mobile/src/components/auth",
             "patterns": [
                 "Mediator — the frame's one scroller, its fields and the reveal host, coordinated by the `ScrollHost`",
-                "Specification — `isFooterUnpinned`, shared with the Sheet and the recipe wizard, decides the footer's slot",
+                "Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow",
                 "Template Method — the fixed chrome, with host-supplied steps (children, footer, trailing)"
             ],
             "platforms": [
@@ -728,7 +728,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Specification — `isFooterUnpinned`, shared with the Sheet and the recipe wizard, decides the footer's slot"
+                            "text": "Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow"
                         }
                     ],
                     "description": "The frame a signed-out screen stands in.",
@@ -747,7 +747,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "orchestration"
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -783,7 +783,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "orchestration"
+                    "kind": "render"
                 }
             ]
         },

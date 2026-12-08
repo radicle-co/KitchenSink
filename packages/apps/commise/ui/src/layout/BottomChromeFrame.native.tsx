@@ -10,10 +10,10 @@
  * depends on the text size.
  *
  * The content is always the frame's first child, so it keeps its node (and a focused field its keyboard) when the
- * footer comes and goes. The only state it holds is the footer's measured height. Native only, like
- * the rest of this export.
+ * footer comes and goes. The only state it holds is the footer's measured height. It provides the bottom edge
+ * to its descendants. Native only, like the rest of this export.
  *
- * @pattern Slot — the caller hands the footer in; the frame decides where it sits and who owns the inset.
+ * @pattern Provider — publishes the bottom edge
  * @pattern Service Locator — React context publishes the bottom edge, resolved by any descendant through
  *     `useBottomEdge`, with the bare safe-area inset as the answer when no frame is above (react-navigation's
  *     `BottomTabBarHeightContext` is the same shape).

@@ -572,6 +572,32 @@ describe('useCookingTimerDock: focus when a timer ends on its own (decisions/013
         expect(focus.isPending(timerPrimaryFocusId(id))).toBe(false);
     });
 
+    it('(c) moves nothing when ANOTHER timer’s Pause holds focus', () => {
+        const { focus, id } = running();
+        act(() => {
+            focus.reportFocus(timerPrimaryFocusId('another-timer'));
+        });
+
+        ring();
+
+        expect(focus.isPending(timerPrimaryFocusId(id))).toBe(false);
+    });
+
+    it('asks once: after the hand-off settles, a later tick asks for nothing again', () => {
+        const { focus, id } = running();
+        act(() => {
+            focus.reportFocus(timerPrimaryFocusId(id));
+        });
+        ring();
+        focus.settle(timerPrimaryFocusId(id));
+
+        act(() => {
+            vi.advanceTimersByTime(1000);
+        });
+
+        expect(focus.isPending(timerPrimaryFocusId(id))).toBe(false);
+    });
+
     it('(c) moves nothing when nothing holds focus', () => {
         const { focus, id } = running();
 

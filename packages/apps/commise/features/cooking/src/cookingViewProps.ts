@@ -207,7 +207,8 @@ export interface CookingFrameProps {
     readonly body: ReactNode;
     /**
      * Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while
-     * there is one, and the frame's children (the timer dock) above both. The frame owns the spacing between the two. Absent for a full-screen notice.
+     * there is one, and the frame's children (the timer dock) above both. The frame owns the spacing between them.
+     * Absent for a full-screen notice.
      */
     readonly foot?: {
         readonly preview?: ReactNode;

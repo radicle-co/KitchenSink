@@ -56,7 +56,7 @@
       "x": 2820,
       "y": 260,
       "w": 390,
-      "h": 3616,
+      "h": 3618,
       "title": "Recipe detail, another cook's recipe, proposal (mobile, iPhone 390)"
     },
     "RecipeRatingIphone390.dc.html": {
@@ -189,7 +189,7 @@
       "x": 11750,
       "y": 260,
       "w": 390,
-      "h": 1323,
+      "h": 1491,
       "title": "Recipe detail, servings changed (mobile, iPhone 390)"
     },
     "RecipeDetailIngredientNoticesIphone390.dc.html": {
@@ -350,7 +350,7 @@
       "x": 2784,
       "y": 4624,
       "w": 384,
-      "h": 3583,
+      "h": 3585,
       "title": "Recipe detail, another cook's recipe, proposal (mobile, Android 384)"
     },
     "RecipeRatingAndroid384.dc.html": {
@@ -483,7 +483,7 @@
       "x": 11600,
       "y": 4624,
       "w": 384,
-      "h": 1314,
+      "h": 1482,
       "title": "Recipe detail, servings changed (mobile, Android 384)"
     },
     "RecipeDetailIngredientNoticesAndroid384.dc.html": {
@@ -602,7 +602,7 @@
       "x": 0,
       "y": 8955,
       "w": 820,
-      "h": 1990,
+      "h": 2012,
       "title": "Recipe detail, proposal (mobile, iPad 820)"
     },
     "RecipeDetailScrolledIpad820.dc.html": {
@@ -616,7 +616,7 @@
       "x": 1800,
       "y": 8955,
       "w": 820,
-      "h": 2080,
+      "h": 2156,
       "title": "Recipe detail, nutrition open, proposal (mobile, iPad 820)"
     },
     "RecipeDetailMenuIpad820.dc.html": {
@@ -637,7 +637,7 @@
       "x": 4500,
       "y": 8955,
       "w": 820,
-      "h": 1938,
+      "h": 1994,
       "title": "Recipe detail, another cook's recipe, proposal (mobile, iPad 820)"
     },
     "RecipeRatingIpad820.dc.html": {
@@ -714,7 +714,7 @@
       "x": 14400,
       "y": 8955,
       "w": 820,
-      "h": 1938,
+      "h": 1994,
       "title": "Recipe detail, save a copy (mobile, iPad 820)"
     },
     "RecipeRatingStatesIpad820.dc.html": {
@@ -889,7 +889,7 @@
       "x": 0,
       "y": 11745,
       "w": 2400,
-      "h": 3438,
+      "h": 3478,
       "title": "Recipe detail, S3b exit-from-cooking-mode snackbar (mobile)"
     },
     "RecipeDetailDockS4bMobile.dc.html": {
@@ -903,21 +903,21 @@
       "x": 0,
       "y": 24255,
       "w": 390,
-      "h": 3645,
+      "h": 3523,
       "title": "Recipe detail, public version, a reader (mobile, iPhone 390)"
     },
     "RecipePublicVersionOwnerIphone390.dc.html": {
       "x": 470,
       "y": 24255,
       "w": 390,
-      "h": 3696,
+      "h": 3546,
       "title": "Recipe detail, public version, its owner (mobile, iPhone 390)"
     },
     "RecipePublicVersionStatesIphone390.dc.html": {
       "x": 940,
       "y": 24255,
       "w": 390,
-      "h": 2410,
+      "h": 2885,
       "title": "Recipe detail, public version, states (mobile, iPhone 390)"
     },
     "RecipePublicVersionHiddenIphone390.dc.html": {
@@ -952,14 +952,14 @@
       "x": 0,
       "y": 28511,
       "w": 384,
-      "h": 3612,
+      "h": 3490,
       "title": "Recipe detail, public version, a reader (mobile, Android 384)"
     },
     "RecipePublicVersionOwnerAndroid384.dc.html": {
       "x": 464,
       "y": 28511,
       "w": 384,
-      "h": 3663,
+      "h": 3513,
       "title": "Recipe detail, public version, its owner (mobile, Android 384)"
     },
     "RecipePrivateImportMenuAndroid384.dc.html": {
@@ -973,14 +973,14 @@
       "x": 0,
       "y": 32734,
       "w": 820,
-      "h": 2055,
+      "h": 2037,
       "title": "Recipe detail, public version, a reader (mobile, iPad 820)"
     },
     "RecipePublicVersionOwnerIpad820.dc.html": {
       "x": 900,
       "y": 32734,
       "w": 820,
-      "h": 2044,
+      "h": 2006,
       "title": "Recipe detail, public version, its owner (mobile, iPad 820)"
     },
     "RecipePublicVersionHiddenIpad820.dc.html": {
@@ -1162,7 +1162,7 @@
       "x": 0,
       "y": 56448,
       "w": 390,
-      "h": 3732,
+      "h": 3734,
       "title": "Recipe detail, hidden from readers (owner) (mobile, iPhone 390)"
     },
     "RecipeDetailHiddenLinesIphone390.dc.html": {
@@ -1176,33 +1176,68 @@
       "x": 940,
       "y": 56448,
       "w": 384,
-      "h": 3699,
+      "h": 3701,
       "title": "Recipe detail, hidden from readers (owner) (mobile, Android 384)"
     },
     "RecipeDetailHiddenIpad820.dc.html": {
       "x": 1404,
       "y": 56448,
       "w": 820,
-      "h": 2018,
+      "h": 2040,
       "title": "Recipe detail, hidden from readers (owner) (mobile, iPad 820)"
+    },
+    "RecipePublicVersionAboutOpenIphone390.dc.html": {
+      "x": 0,
+      "y": 60842,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe detail, public version, about this recipe open (mobile, iPhone 390)"
+    },
+    "RecipePublicVersionAboutOpenDarkIphone390.dc.html": {
+      "x": 470,
+      "y": 60842,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe detail, public version, about this recipe open, dark theme (mobile, iPhone 390)"
+    },
+    "RecipePublicVersionAboutOpenAndroid384.dc.html": {
+      "x": 940,
+      "y": 60842,
+      "w": 384,
+      "h": 832,
+      "title": "Recipe detail, public version, about this recipe open (mobile, Android 384)"
+    },
+    "RecipePublicVersionAboutOpenIpad820.dc.html": {
+      "x": 1404,
+      "y": 60842,
+      "w": 820,
+      "h": 1180,
+      "title": "Recipe detail, public version, about this recipe open (mobile, iPad 820)"
+    },
+    "RecipeDetailActionsNarrowIphone320.dc.html": {
+      "x": 2304,
+      "y": 60842,
+      "w": 320,
+      "h": 847,
+      "title": "Recipe detail, the action area at 320 px (mobile, iPhone SE 320)"
     },
     "RecipeSourceLockDetailIphone390.dc.html": {
       "x": 0,
-      "y": 60260,
+      "y": 62142,
       "w": 390,
       "h": 2428,
       "title": "Recipe detail, a locked or corrected source (mobile, iPhone 390)"
     },
     "RecipeSourceLockDetailAndroid384.dc.html": {
       "x": 470,
-      "y": 60260,
+      "y": 62142,
       "w": 384,
       "h": 2438,
       "title": "Recipe detail, a locked or corrected source (mobile, Android 384)"
     },
     "RecipeSourceLockDetailIpad820.dc.html": {
       "x": 934,
-      "y": 60260,
+      "y": 62142,
       "w": 820,
       "h": 2148,
       "title": "Recipe detail, a locked or corrected source (mobile, iPad 820)"
@@ -1379,7 +1414,12 @@
     "RecipeDetailHiddenIpad820.dc.html",
     "RecipeSourceLockDetailIphone390.dc.html",
     "RecipeSourceLockDetailAndroid384.dc.html",
-    "RecipeSourceLockDetailIpad820.dc.html"
+    "RecipeSourceLockDetailIpad820.dc.html",
+    "RecipePublicVersionAboutOpenIphone390.dc.html",
+    "RecipePublicVersionAboutOpenDarkIphone390.dc.html",
+    "RecipePublicVersionAboutOpenAndroid384.dc.html",
+    "RecipePublicVersionAboutOpenIpad820.dc.html",
+    "RecipeDetailActionsNarrowIphone320.dc.html"
   ],
   "notes": {
     "row0": {
@@ -1456,6 +1496,13 @@
       "x": 0,
       "y": 56188,
       "text": "Recipe detail, hidden from readers (hiddenViews): mobile",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowD14recipeDetailMobile": {
+      "x": 0,
+      "y": 60582,
+      "text": "About this recipe, and the action area at 320 px (D14)",
       "kind": "title1",
       "maxW": 2400
     }

@@ -8,6 +8,7 @@
 import {
     makeCollection,
     makeIngredient,
+    makePublicRecipe,
     makeRecipe,
     makeRecipeDetail,
     makeRecipeVersion,
@@ -27,7 +28,7 @@ import type {
     RecipeSearchResponse,
 } from '@kitchensink/recipe-service-client';
 
-export { makeCollection, makeIngredient, makeRecipe, makeRecipeDetail, makeRecipeVersion };
+export { makeCollection, makeIngredient, makePublicRecipe, makeRecipe, makeRecipeDetail, makeRecipeVersion };
 
 /**
  * Build an {@link RecipeIngredientView} with sensible defaults, overridable per field.

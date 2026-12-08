@@ -50,6 +50,4 @@ Features are developed using SpecKit's spec-driven workflow via OpenCode slash c
 
 Feature artifacts live in `specs/<branch-name>/`. Branch naming: `001-feature-name` (sequential) or `20260319-143022-feature-name` (timestamp).
 
-The **Product Forge** extension (`/speckit.product-forge.*`) adds a full product discovery pipeline (problem discovery → research → product spec → bridge to SpecKit) for features that need it before the spec step.
-
 Project-wide principles are in `.specify/memory/constitution.md`. During `/speckit.analyze`, constitution violations are always **CRITICAL** and must be resolved in the artifacts — not by reinterpreting the constitution.

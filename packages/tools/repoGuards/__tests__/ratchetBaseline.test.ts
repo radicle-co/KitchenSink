@@ -29,6 +29,11 @@ const sources: Readonly<Record<string, string>> = {
     'r2:a.tsx': 'use\nuse\nuse\nuse',
     'r2:b.tsx': 'use\nuse\nuse',
     'r2:d.tsx': 'use',
+    // The same files on origin/main, which caps a recount. d.tsx holds its old count there, so only the lowest-version
+    // recount refuses the test that raises it back.
+    'origin/main:a.tsx': 'use\nuse\nuse\nuse',
+    'origin/main:b.tsx': 'use\nuse\nuse',
+    'origin/main:d.tsx': 'use\nuse\nuse\nuse',
 };
 
 const sourceAt = (revision: string, file: string): string | undefined => sources[`${revision}:${file}`];
@@ -107,7 +112,21 @@ describe('raisedAgainst', () => {
             ]);
         });
 
+        // f.tsx is listed in the NEWEST version and absent from an OLDER one, so only a read of the whole history sees
+        // the older zero.
         it('still reads a path the rule does not admit from the whole history, so a sibling lane cannot add it', () => {
+            const merged: readonly BaselineVersion<Baseline>[] = [
+                { revision: 'm2', baseline: { files: { 'f.tsx': 1 } } },
+                { revision: 'm1', baseline: { files: {} } },
+                ...history,
+            ];
+
+            expect(raisedAgainst(merged, [[{ 'f.tsx': 1 }, (b) => b.files, undefined, admitE]], sourceAt)).toEqual([
+                'f.tsx: 1 > 0 (lowest at m1)',
+            ]);
+        });
+
+        it('refuses an unadmitted path that fell out of the newest version', () => {
             const merged: readonly BaselineVersion<Baseline>[] = [
                 { revision: 'm2', baseline: { files: {} } },
                 { revision: 'm1', baseline: { files: { 'f.tsx': 1 } } },
@@ -143,5 +162,152 @@ describe('raisedAgainst', () => {
         expect(raisedAgainst(history, [[{ 'a.tsx': 4 }, (baseline) => baseline.files]], sourceAt)).toEqual([
             'a.tsx: 4 > 2 (lowest at r2)',
         ]);
+    });
+});
+
+// A recount re-records only code that is ON MAIN, in a path the baseline LISTS (ADR-0080). CI runs on a PR's head, not
+// on its intermediate commits, so a baseline version can record a count below what its own source holds; the recount
+// must not trust that source alone. `origin/main:<file>` is the source on main.
+describe('raisedAgainst: a recount re-records only code on main, in a listed path', () => {
+    const code = 'use\nuse\nuse';
+
+    function refused(
+        versions: readonly BaselineVersion<Baseline>[],
+        committed: Readonly<Record<string, number>>,
+        held: Readonly<Record<string, string>>,
+    ): string[] {
+        return raisedAgainst(
+            versions,
+            [[committed, (baseline) => baseline.files, recount]],
+            (revision, file) => held[`${revision}:${file}`],
+        );
+    }
+
+    const version = (revision: string, files: Readonly<Record<string, number>>): BaselineVersion<Baseline> => ({
+        revision,
+        baseline: { files },
+    });
+
+    // the code is on main and at the older revision (a widened detector found it), so only the listed rule
+    // refuses a path the newest version lists and the older one does not.
+    it('refuses a path the lowest version does not list, even when its code is on main', () => {
+        const versions = [version('r2', { 'e.tsx': 3 }), version('r1', {})];
+
+        expect(refused(versions, { 'e.tsx': 3 }, { 'r1:e.tsx': code, 'origin/main:e.tsx': code })).toEqual([
+            'e.tsx: 3 > 0 (lowest at r1, where the baseline does not list it: fix the code)',
+        ]);
+    });
+
+    // listed in r1, fell out of r2, and r2's source still holds the code.
+    it('refuses a path that fell out of the baseline and is raised back', () => {
+        const versions = [version('r2', {}), version('r1', { 'e.tsx': 3 })];
+
+        expect(refused(versions, { 'e.tsx': 3 }, { 'r2:e.tsx': code, 'origin/main:e.tsx': code })).toEqual([
+            'e.tsx: 3 > 0 (lowest at r2, where the baseline does not list it: fix the code)',
+        ]);
+    });
+
+    // shape 2. `y.tsx` is listed at 2 in both versions, an unchecked intermediate commit already holds 3, and main
+    // holds 2.
+    it('refuses a listed path raised past what origin/main holds', () => {
+        const versions = [version('r2', { 'y.tsx': 2 }), version('r1', { 'y.tsx': 2 })];
+
+        expect(refused(versions, { 'y.tsx': 3 }, { 'r2:y.tsx': code, 'origin/main:y.tsx': 'use\nuse' })).toEqual([
+            'y.tsx: 3 > 2 (lowest at r2; origin/main holds 2: fix the code)',
+        ]);
+    });
+
+    it('refuses a rise whose file is absent from origin/main, so the cap fails closed', () => {
+        const versions = [version('r2', { 'x.tsx': 1 })];
+
+        expect(refused(versions, { 'x.tsx': 3 }, { 'r2:x.tsx': code })).toEqual([
+            'x.tsx: 3 > 1 (lowest at r2; origin/main holds 0: fix the code)',
+        ]);
+    });
+
+    // two versions hold the lowest count, one without the path and one listing it at 0. The answer must not depend
+    // on history order, and the line names the version that does not list the path.
+    it.each([
+        ['absent version newest', ['r3', 'r2'] as const],
+        ['absent version oldest', ['r2', 'r3'] as const],
+    ])('refuses on a tie when any version at the lowest count does not list the path (%s)', (_name, order) => {
+        const byRevision = { r3: version('r3', {}), r2: version('r2', { 't.tsx': 0 }) };
+        const held = { 'r3:t.tsx': code, 'r2:t.tsx': code, 'origin/main:t.tsx': code };
+
+        expect(
+            refused(
+                order.map((revision) => byRevision[revision]),
+                { 't.tsx': 3 },
+                held,
+            ),
+        ).toEqual(['t.tsx: 3 > 0 (lowest at r3, where the baseline does not list it: fix the code)']);
+    });
+
+    // shape 3. On a map with an admission rule, a path the rule does not admit is read from the whole history, so
+    // a path listed first at HEAD enters with no rise to refuse unless the older versions count it 0.
+    it.each([
+        ['newest first', ['v2', 'v1'] as const],
+        ['oldest first', ['v1', 'v2'] as const],
+    ])('reads a path the rule does not admit from the whole history (%s)', (_name, order) => {
+        const byRevision = { v2: version('v2', { 'q.tsx': 3 }), v1: version('v1', {}) };
+        const held: Readonly<Record<string, string>> = {
+            'v1:q.tsx': code,
+            'v2:q.tsx': code,
+            'origin/main:q.tsx': code,
+        };
+
+        expect(
+            raisedAgainst(
+                order.map((revision) => byRevision[revision]),
+                [[{ 'q.tsx': 3 }, (baseline) => baseline.files, recount, () => false]],
+                (revision, file) => held[`${revision}:${file}`],
+            ),
+        ).toEqual(['q.tsx: 3 > 0 (lowest at v1, where the baseline does not list it: fix the code)']);
+    });
+
+    // Only the newest tied version lacks the file. Both orders refuse; the line depends on which version is newest.
+    it.each([
+        ['file absent from the newest tied version', ['r3', 'r2'] as const, 'r3, where the file did not exist)'],
+        [
+            'file absent from the older tied version',
+            ['r2', 'r3'] as const,
+            'r3, where the baseline does not list it: fix the code)',
+        ],
+    ])('refuses a tie in both orders (%s)', (_name, order, tail) => {
+        const byRevision = { r3: version('r3', {}), r2: version('r2', { 't.tsx': 0 }) };
+        const held = { 'r2:t.tsx': code, 'origin/main:t.tsx': code };
+
+        expect(
+            refused(
+                order.map((revision) => byRevision[revision]),
+                { 't.tsx': 3 },
+                held,
+            ),
+        ).toEqual([`t.tsx: 3 > 0 (lowest at ${tail}`]);
+    });
+
+    it('applies the main cap to a rise on an admitted path that is listed', () => {
+        const versions = [version('r2', { 'y.tsx': 2 })];
+        const held: Readonly<Record<string, string>> = { 'r2:y.tsx': code, 'origin/main:y.tsx': 'use\nuse' };
+
+        expect(
+            raisedAgainst(
+                versions,
+                [[{ 'y.tsx': 3 }, (baseline) => baseline.files, recount, () => true]],
+                (revision, file) => held[`${revision}:${file}`],
+            ),
+        ).toEqual(['y.tsx: 3 > 2 (lowest at r2; origin/main holds 2: fix the code)']);
+    });
+
+    it('still recounts a path the lowest version lists at 0, when main holds the code', () => {
+        expect(
+            refused([version('r2', { 'z.tsx': 0 })], { 'z.tsx': 3 }, { 'r2:z.tsx': code, 'origin/main:z.tsx': code }),
+        ).toEqual([]);
+    });
+
+    it('still recounts after a branch lowered the count and then widened the detector', () => {
+        const versions = [version('r2', { 'y.tsx': 1 }), version('r1', { 'y.tsx': 3 })];
+
+        expect(refused(versions, { 'y.tsx': 3 }, { 'r2:y.tsx': code, 'origin/main:y.tsx': code })).toEqual([]);
     });
 });

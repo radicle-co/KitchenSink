@@ -17,11 +17,11 @@ appId: ${APP_ID}
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: '^${E2E_RECIPE_PRIVATE_FOOD}$'
+          TARGET: '^${E2E_RECIPE_PRIVATE_FOOD}${E2E_ROW_SUFFIX}$'
           DIRECTION: DOWN
           TIMEOUT: 30000
 - tapOn:
-      text: '^${E2E_RECIPE_PRIVATE_FOOD}$'
+      text: '^${E2E_RECIPE_PRIVATE_FOOD}${E2E_ROW_SUFFIX}$'
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:

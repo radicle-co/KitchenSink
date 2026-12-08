@@ -45,16 +45,16 @@ appId: ${APP_ID}
 # rather than being skipped — while decoupling the assertion from how many widgets happen to sit above
 # the rail. It is the idiom `recipes/listDetail.yaml` uses to reach the same fixture in the list.
 - scrollUntilVisible:
-      element: '${E2E_RECIPE_LAMB}'
+      element: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
       direction: DOWN
       timeout: 30000
 - runFlow:
       when:
-          visible: '${E2E_RECIPE_LAMB}'
+          visible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
       commands:
           # The card is a single accessible LINK named by the recipe title (the shared `RecipeCard` root
           # wraps its content in ONE `PressScale` Pressable labelled with the title).
-          - tapOn: '${E2E_RECIPE_LAMB}'
+          - tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 
           # The recipe DETAIL opened — assert the detail's own title heading plus a section only the detail
           # renders, so a card that merely highlighted (or a navigation that landed on the list) fails here.

@@ -10,10 +10,11 @@
 import { nativeTokens } from '@commise/ui/native';
 import { useTheme } from '@commise/ui/theme';
 import type { FC } from 'react';
-import { StyleSheet, View, type DimensionValue } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type DimensionValue } from 'react-native';
 
 import type { CardVariant } from './cardVariant.js';
 import { RECIPE_CARD_SKELETON_COUNT } from './model.js';
+import { ROW_THUMBNAIL_SIZE, rowTextBasisOf } from './oneLine.js';
 
 /** Which grid the skeleton sits in: the library's (grid or list by variant) or Home's. */
 export type SkeletonLayout = 'library' | 'home';
@@ -53,6 +54,22 @@ const Cover: FC<{ readonly thumbnail?: boolean }> = ({ thumbnail = false }) => {
     );
 };
 
+/** The card row's shape: the text column keeps the card row's minimum (7 x the scaled card title), so loading does not jump. */
+const RowShape: FC = () => {
+    const { fontScale } = useWindowDimensions();
+    const flexBasis = rowTextBasisOf(fontScale);
+
+    return (
+        <View style={styles.row}>
+            <Cover thumbnail />
+            <View style={[styles.rowText, { flexBasis }]}>
+                <Bar width="75%" tall />
+                <Bar width="50%" />
+            </View>
+        </View>
+    );
+};
+
 const SHAPE: Readonly<Record<CardVariant, FC>> = {
     grid: () => (
         <>
@@ -64,15 +81,7 @@ const SHAPE: Readonly<Record<CardVariant, FC>> = {
             </View>
         </>
     ),
-    row: () => (
-        <View style={styles.row}>
-            <Cover thumbnail />
-            <View style={styles.rowText}>
-                <Bar width="75%" tall />
-                <Bar width="50%" />
-            </View>
-        </View>
-    ),
+    row: RowShape,
     compact: () => (
         <>
             <Cover />
@@ -123,11 +132,17 @@ const styles = StyleSheet.create({
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: nativeTokens.spacing[3] },
     card: { borderRadius: nativeTokens.radius.md, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
     cover: { width: '100%', aspectRatio: 4 / 3 },
-    thumbnail: { width: 80, height: 80, borderRadius: nativeTokens.radius.md },
+    thumbnail: { width: ROW_THUMBNAIL_SIZE, height: ROW_THUMBNAIL_SIZE, borderRadius: nativeTokens.radius.md },
     body: { padding: nativeTokens.spacing[4], gap: nativeTokens.spacing[2] },
     compactBody: { padding: nativeTokens.spacing[3] },
-    row: { flexDirection: 'row', gap: nativeTokens.spacing[3], padding: nativeTokens.spacing[3], minHeight: 96 },
-    rowText: { flex: 1, gap: nativeTokens.spacing[2], paddingTop: nativeTokens.spacing[1] },
+    row: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        gap: nativeTokens.spacing[3],
+        padding: nativeTokens.spacing[3],
+        minHeight: 96,
+    },
+    rowText: { flexGrow: 1, flexShrink: 1, gap: nativeTokens.spacing[2], paddingTop: nativeTokens.spacing[1] },
     bar: { height: 12, borderRadius: nativeTokens.radius.sm },
     barTall: { height: 16, borderRadius: nativeTokens.radius.sm },
 });

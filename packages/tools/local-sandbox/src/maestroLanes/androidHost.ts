@@ -12,12 +12,22 @@ import type { Env } from '@kitchensink/e2e-plan/stampRun';
 import { availableMemoryBytes } from '@kitchensink/e2e-plan/hostMemory';
 
 import { consolePort } from './androidSerials.js';
-import { NEVER_LOST, type CommandPort, type HostFacts, type LaneSpec, type RunContext } from './laneTypes.js';
+import { notCollectedShots } from './shotFiles.js';
+import {
+    NEVER_LOST,
+    type CommandPort,
+    type HostFacts,
+    type LaneSpec,
+    type RunContext,
+    type ShotLister,
+} from './laneTypes.js';
 
 export interface AndroidHost {
     /** The ABI of the emulators this host boots: the test app is built for it. */
     readonly abi: 'x86_64' | 'arm64-v8a';
     readonly laneCost: LaneCost;
+    /** Where this host's flows write their screenshots. */
+    readonly shots: ShotLister;
     hostFacts(): Promise<HostFacts>;
     /** Once per run, after the app is built and verified and before any lane: make the host ready and stage the APK. */
     prepare(run: RunContext, apk: string, key: string): Promise<void>;
@@ -69,6 +79,7 @@ export function createLocalAndroidHost(options: LocalAndroidHostOptions): Androi
     return {
         abi,
         laneCost: options.laneCost,
+        shots: notCollectedShots,
         // Async so a refusal rejects, as the port promises, instead of throwing before a promise exists.
         hostFacts: async (): Promise<HostFacts> => ({
             cpus: cpus().length,

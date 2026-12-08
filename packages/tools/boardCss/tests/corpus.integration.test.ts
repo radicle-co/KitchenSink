@@ -82,8 +82,9 @@ const usedOf = (html: string): string => [...readBoard(html).used].sort((a, b) =
 
 /**
  * Whether a selector can only match through a dead class: a dead class in its own chain, or a `:is()`/`:where()`/`:has()`
- * whose every item does. Written out here as the keep rules of the design, apart from the code under test, so a pruner that
- * stops reading one of those lists turns this red. `:not()` is never entered.
+ * whose every item does. Written out here as the keep rules of the design, apart from the code under test. The tracked
+ * boards hold no all-dead `:is()` list, so this does not catch a pruner that stops reading one: the unit test does.
+ * `:not()` is never entered.
  */
 function needsDead(selector: CssNode, dead: ReadonlySet<string>): boolean {
     return (

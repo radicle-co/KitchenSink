@@ -83,7 +83,7 @@ const makeRecipe = (overrides: Partial<Recipe> = {}): Recipe => ({
     totalTimeMinutes: 25,
     servings: 2,
     difficulty: 'medium',
-    visibility: 'private',
+    visibility: 'public',
     status: 'published',
     sourceType: 'user_created',
     hasSubstantiveEdit: false,

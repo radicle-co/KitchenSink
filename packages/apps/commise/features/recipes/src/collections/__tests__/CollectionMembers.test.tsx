@@ -12,6 +12,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PUBLIC_RECIPE_STATE } from '@kitchensink/recipe-core/testing';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
@@ -30,7 +31,11 @@ if (typeof Element !== 'undefined') {
 
 const members = (count: number) =>
     Array.from({ length: count }, (_, index) =>
-        makeCollectionMemberRecipe({ id: `rec_${String(index)}`, title: `Recipe ${String(index)}` }),
+        makeCollectionMemberRecipe({
+            id: `rec_${String(index)}`,
+            title: `Recipe ${String(index)}`,
+            ...PUBLIC_RECIPE_STATE,
+        }),
     );
 
 function renderMembers(over: Partial<CollectionMembersProps> = {}) {
@@ -213,6 +218,7 @@ describe('CollectionMembers (web) — a narrow collection tile carries no Edited
                 makeCollectionMemberRecipe({
                     id: 'rec_e',
                     title: 'Herb Risotto',
+                    ...PUBLIC_RECIPE_STATE,
                     createdAt: '2020-01-01T00:00:00.000Z',
                     updatedAt: '2020-01-02T00:00:00.000Z',
                 }),

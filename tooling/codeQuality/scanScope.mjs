@@ -12,16 +12,16 @@ export const NOT_APPLICABLE = 'NOT_APPLICABLE';
 
 /**
  * Per tool: does the change hold anything it can act on? `kinds` counts the changed files of each kind (status.kinds):
- * `code` JS/TS, `python`, `codeInTsProject` code under a package with a tsconfig, `manifest` a package.json /
- * turbo.json / workspace file, `moduleSurface` code whose diff adds or removes an export or import, `workflow` a
- * GitHub workflow or action file.
+ * `code` JS/TS, `jscpdSources` the JS/TS files jscpd can see (see `jscpdSees`), `python`, `codeInTsProject` code
+ * under a package with a tsconfig, `manifest` a package.json / turbo.json / workspace file, `moduleSurface` code
+ * whose diff adds or removes an export or import, `workflow` a GitHub workflow or action file.
  */
 const APPLICABLE = {
     'eslint-overlay': (k) => k.code > 0,
     'repo-eslint': (k) => k.code > 0,
     semgrep: (k) => k.code + k.python > 0,
     depcruise: (k) => k.codeInTsProject > 0,
-    jscpd: (k) => k.code > 0,
+    jscpd: (k) => k.jscpdSources > 0,
     // knip builds the whole module graph, so it only has something to say when an export, an import or a manifest moved.
     knip: (k) => k.moduleSurface > 0 || k.manifest > 0,
     sherif: (k) => k.manifest > 0,
@@ -32,6 +32,16 @@ const APPLICABLE = {
     mypy: (k) => k.python > 0,
     zizmor: (k) => k.workflow > 0,
 };
+
+/**
+ * Can jscpd read this repo-relative path? It skips any path with a dot-prefixed segment (`.lintstagedrc.js`,
+ * `.specify/**`), so a diff holding only such files has nothing for it to act on: NOT_APPLICABLE, not NO_TARGETS. Pure.
+ *
+ * @param {string} file
+ */
+export function jscpdSees(file) {
+    return !file.split('/').some((segment) => segment.startsWith('.') && segment !== '.' && segment !== '..');
+}
 
 /** Whether `tool` has anything to act on in a change described by `kinds`. An unknown tool is never applicable. Pure. */
 export function isApplicable(tool, kinds) {

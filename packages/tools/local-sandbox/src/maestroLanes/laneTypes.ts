@@ -11,6 +11,8 @@
 import type { LaneCost } from '@kitchensink/e2e-plan';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
+import type { ShotList, TextSizeDriver } from './textSizeGuard.js';
+
 export type LanePlatform = 'android' | 'ios';
 
 /** The processes and files an Android adapter and its hosts touch, injected so their decisions are testable without a device. */
@@ -61,6 +63,14 @@ export interface RunContext {
     readonly repoRoot: string;
 }
 
+/** Where a lane host's passing screenshots land, and the clock of the machine that wrote them (see `shotFiles.ts`). */
+export interface ShotLister {
+    /** The host's own clock, in milliseconds. */
+    nowMs(): Promise<number>;
+    /** The PNG files the host's flows wrote between two of its own instants, or `'not-collected'` when it cannot say. */
+    between(fromMs: number, toMs: number): Promise<ShotList>;
+}
+
 /**
  * The `lost()` of an adapter that holds no tunnel: it never resolves. Exported once so each adapter states its choice
  * and the type holds it, and so no two adapters carry two copies of "never".
@@ -77,6 +87,13 @@ export interface DeviceAdapter {
     readonly laneCost: LaneCost;
     /** Android 8 (the serial table), iOS 5 (owner ruling). */
     readonly maxLanes: number;
+    /**
+     * Required, never optional: an adapter that could skip the text size would run at an unknown size without saying
+     * so. Only the text-size guard may call it (it takes a target only the guard mints).
+     */
+    readonly textSize: TextSizeDriver;
+    /** Where this host's flows write their screenshots; a host that cannot say would leave a run's shots unattributed. */
+    readonly shots: ShotLister;
     hostFacts(): Promise<HostFacts>;
     /**
      * Optional. Refuse the run for a cause no lane can fix (the app for this tree is not built), before the

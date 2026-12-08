@@ -13,14 +13,15 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { BootedServiceApp } from '@kitchensink/service-test-harness';
 
 import { recipeApiErrorSchema } from '../../../src/common/apiError.schema.js';
-import { ErasureJobsDal } from '../../../src/account/dal/erasureJobs.dal.js';
 import { RecipeSourceEvidenceDal } from '../../../src/recipes/dal/recipeSourceEvidence.dal.js';
 import { SourceCorrectionsDal } from '../../../src/recipes/dal/sourceCorrections.dal.js';
+import { SourceHoldClearsDal } from '../../../src/recipes/dal/sourceHoldClears.dal.js';
 import type { CorrectableRecipe } from '../../../src/recipes/domain/sourceCorrectionScopePolicy.js';
 import { SOURCE_CORRECT_SCOPE } from '../../../src/recipes/recipes.schema.js';
-import { RECIPES_DAL } from '../../../src/recipes/recipes.tokens.js';
+import type { RecipeTx } from '../../../src/database/unitOfWork.js';
 import { FAKE_TX } from '../../../src/recipes/__fixtures__/recipesDal.fixture.js';
 import { generateClerkKeypair, mintToken } from '../../../tests/support/jwt.js';
+import { recipesDalDouble } from '../../../tests/support/recipesDalDouble.js';
 import { bootMockedRecipeApp } from '../../../tests/support/mockedRecipeApp.js';
 
 const AZP = 'https://recipes.example.com';
@@ -98,21 +99,19 @@ beforeAll(async () => {
 
     booted = await bootMockedRecipeApp({
         doubles: [
-            {
-                provide: RECIPES_DAL,
-                useValue: {
-                    transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
-                        calls.push('begin');
+            recipesDalDouble({
+                // Own member: the call-order log records when the transaction opens, and an assertion reads that order.
+                transaction: async <T>(fn: (tx: RecipeTx) => Promise<T>) => {
+                    calls.push('begin');
 
-                        return fn(FAKE_TX);
-                    },
-                    lockAndCountPrivateSlots: () => {
-                        calls.push('lockOwner');
-
-                        return Promise.resolve(0);
-                    },
+                    return fn(FAKE_TX);
                 },
-            },
+                lockAndCountPrivateSlots: () => {
+                    calls.push('lockOwner');
+
+                    return Promise.resolve(0);
+                },
+            }),
             {
                 provide: SourceCorrectionsDal,
                 useValue: {
@@ -127,8 +126,14 @@ beforeAll(async () => {
                     holdOwnersClones,
                 },
             },
-            // The erasure lock reads the CALLER's job on every write; no job here.
-            { provide: ErasureJobsDal, useValue: { findActiveJob: () => Promise.resolve(undefined) } },
+            // The preview names the newest correction of the chain (ADR-0106); this recipe has none.
+            {
+                provide: SourceHoldClearsDal,
+                useValue: {
+                    readLatestCorrectionId: () => Promise.resolve(null),
+                    readCorrectionChain: () => Promise.resolve([]),
+                },
+            },
             { provide: RecipeSourceEvidenceDal, useValue: { insert: insertEvidence, list: () => Promise.resolve([]) } },
         ],
     });
@@ -306,6 +311,7 @@ describe('GET /api/v1/recipes/:id/source-correction (the runbook preview)', () =
             visibility: 'private',
             answer: { kind: 'book', citation: 'Joy of Cooking, p. 12' },
             sourceCorrected: false,
+            latestCorrectionId: null,
         });
         expect(calls).toEqual([]);
     });

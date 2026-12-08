@@ -21,7 +21,7 @@
  *
  * The suite therefore ran at its assertion budgets, and on commit 6e40d66a all three attempts of
  * `recipeSourceTabs.spec.ts` failed with `expect(page).toHaveURL(/\/discover/)` still reading
- * `/en-US/recipes` — a correct link that had simply not finished navigating in 5s. Retries hid most of it,
+ * `/en/recipes` — a correct link that had simply not finished navigating in 5s. Retries hid most of it,
  * which is precisely why it survived: the report says "flaky", not "the server is compiling".
  *
  * ## The shape of the rule

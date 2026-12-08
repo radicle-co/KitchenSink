@@ -152,6 +152,36 @@ export const ALLOWED_LINES: readonly AllowedLine[] = [
         reason: REDIRECT_INPUT,
     },
     {
+        file: 'packages/apps/commise/features/core/src/config/__tests__/stageCoherence.test.ts',
+        line: '* handler turned that into an infinite loop between `/en` and `/en/sign-in?redirect_url=%2Fen`.',
+        reason: HISTORY,
+    },
+    {
+        file: 'packages/apps/commise/web/src/app/__tests__/appShellRoutes.test.tsx',
+        line: '* throws: `/en/collections/cover.png` answered 500, and so did the same shape on every other protected page (a locale',
+        reason: HISTORY,
+    },
+    {
+        file: 'packages/apps/commise/web/src/lib/unauthorizedRedirect.ts',
+        line: "* 401'd, bounced. `/en` ⇄ `/en/sign-in?redirect_url=%2Fen`, forever, with no error ever surfaced.",
+        reason: HISTORY,
+    },
+    {
+        file: 'packages/apps/commise/web/src/lib/unauthorizedRedirect.ts',
+        line: '* a slot, because "once per path" cannot be kept in one slot: `/en` bounces, `/en/profile` bounces and',
+        reason: HISTORY,
+    },
+    {
+        file: 'packages/apps/commise/web/src/lib/unauthorizedRedirect.ts',
+        line: '* overwrites it, `/en` 401s again and is a fresh bounce. Keyed per path so one stuck surface does not disable',
+        reason: HISTORY,
+    },
+    {
+        file: 'packages/apps/commise/web/tests/e2e/utils/webServerMode.ts',
+        line: '* `/en/recipes` — a correct link that had simply not finished navigating in 5s. Retries hid most of it,',
+        reason: HISTORY,
+    },
+    {
         file: 'packages/apps/commise/web/tests/e2e/utils/navigationTrace.ts',
         line: '* `commise.app/en` bounced forever between `/en` and `/en/sign-in?redirect_url=%2Fen`. Every test passed.',
         reason: HISTORY,

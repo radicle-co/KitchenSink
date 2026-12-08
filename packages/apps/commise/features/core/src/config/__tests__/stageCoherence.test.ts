@@ -6,7 +6,7 @@
  * `NEXT_PUBLIC_RECIPE_API_URL` pointed at the PRODUCTION services. The identity service verifies Clerk
  * tokens networklessly against the production PEM, so every token the browser minted failed signature
  * verification, `GET /api/v1/users/me` returned a permanent 401, and the app's redirect-to-sign-in
- * handler turned that into an infinite loop between `/en-US` and `/en-US/sign-in?redirect_url=%2Fen-US`.
+ * handler turned that into an infinite loop between `/en` and `/en/sign-in?redirect_url=%2Fen`.
  *
  * WHY NOTHING CAUGHT IT. `src/config/env.ts` exists precisely to stop a wrong endpoint reaching
  * browsers — its docblock recounts the `http://localhost:3000` fallback incident — but its `client`

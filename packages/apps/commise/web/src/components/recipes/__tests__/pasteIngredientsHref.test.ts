@@ -8,7 +8,7 @@ import { opensPasteSheet, pasteIngredientsHref } from '../pasteIngredientsHref';
 
 describe('pasteIngredientsHref', () => {
     it('opens a new recipe at its Ingredients section with the paste sheet asked for', () => {
-        expect(pasteIngredientsHref('en')).toBe('/en-US/recipes/new?paste=1#ingredients');
+        expect(pasteIngredientsHref('en-US')).toBe('/en-US/recipes/new?paste=1#ingredients');
     });
 
     it('is read back by the editor: the flag it sets, and nothing else', () => {

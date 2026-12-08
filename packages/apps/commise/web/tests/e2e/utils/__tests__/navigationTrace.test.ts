@@ -54,7 +54,7 @@ describe('classifyNavigationTrace', () => {
         });
 
         expect(verdict.settled).toBe(false);
-        expect(verdict.findings.join('\n')).toContain('navigation LOOP: /en was visited 3 times');
+        expect(verdict.findings.join('\n')).toContain('navigation LOOP: /en-US was visited 3 times');
     });
 
     it('flags a loop even when every hop carries a fresh query string — that is what the budget is for', () => {
@@ -76,7 +76,7 @@ describe('classifyNavigationTrace', () => {
         });
 
         expect(verdict.settled).toBe(false);
-        expect(verdict.findings.join('\n')).toContain('came to rest on /en, expected /en-US/sign-in');
+        expect(verdict.findings.join('\n')).toContain('came to rest on /en-US, expected /en-US/sign-in');
     });
 
     it('tolerates the expected pathname with a trailing slash', () => {

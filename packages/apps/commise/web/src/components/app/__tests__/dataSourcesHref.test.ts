@@ -7,7 +7,7 @@ import { dataSourcesHref } from '../dataSourcesHref';
 
 describe('dataSourcesHref', () => {
     it.each([
-        ['en', '/en-US/legal/sources'],
+        ['en-US', '/en-US/legal/sources'],
         ['fr', '/fr/legal/sources'],
     ])('addresses the %s page under its locale', (locale, href) => {
         expect(dataSourcesHref(locale)).toBe(href);

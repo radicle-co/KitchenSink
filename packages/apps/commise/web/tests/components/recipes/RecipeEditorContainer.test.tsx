@@ -43,7 +43,7 @@ const { pushMock, replaceMock, profile, auth } = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({
-    useParams: () => ({ locale: 'en' }),
+    useParams: () => ({ locale: 'en-US' }),
     useRouter: () => ({ push: pushMock, replace: replaceMock }),
     useSearchParams: () => new URLSearchParams(window.location.search),
 }));

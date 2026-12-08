@@ -66,7 +66,7 @@ const renderVersions = (ui: ReactElement, client: RecipeServiceClient): ReturnTy
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
-    useParams: () => ({ locale: 'en', id: 'rec_1' }),
+    useParams: () => ({ locale: 'en-US', id: 'rec_1' }),
     useRouter: () => ({ push: pushMock }),
 }));
 

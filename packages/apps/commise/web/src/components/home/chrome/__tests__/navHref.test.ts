@@ -15,12 +15,12 @@ describe('homeNavHref', () => {
         // The You tab is Profile (owner ruling 2026-11-11, N3).
         ['you', '/en-US/profile'],
     ] as const)('routes %s to %s', (id, href) => {
-        expect(homeNavHref(id, 'en')).toBe(href);
+        expect(homeNavHref(id, 'en-US')).toBe(href);
     });
 
     it('has no route for an unshipped destination', () => {
-        expect(homeNavHref('meal-plan', 'en')).toBeUndefined();
-        expect(homeNavHref('grocery', 'en')).toBeUndefined();
+        expect(homeNavHref('meal-plan', 'en-US')).toBeUndefined();
+        expect(homeNavHref('grocery', 'en-US')).toBeUndefined();
     });
 });
 
@@ -48,7 +48,7 @@ describe('tabRootOf', () => {
     ];
 
     it.each(cases)('%s', (pathname, expected) => {
-        expect(tabRootOf(pathname, 'en')).toStrictEqual(expected);
+        expect(tabRootOf(pathname, 'en-US')).toStrictEqual(expected);
     });
 
     it('reads a preview base path and another locale', () => {

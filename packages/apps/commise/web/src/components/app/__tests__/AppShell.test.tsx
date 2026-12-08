@@ -112,8 +112,8 @@ describe('AppShell — the page name', () => {
 
         const hrefs = pushMock.mock.calls.map(([href]) => String(href));
         expect(hrefs).toHaveLength(2);
-        expect(hrefs[0]).toMatch(/^\/en\/recipes\/new\?fresh=[\w-]+$/u);
-        expect(hrefs[1]).toMatch(/^\/en\/recipes\/new\?fresh=[\w-]+$/u);
+        expect(hrefs[0]).toMatch(/^\/en-US\/recipes\/new\?fresh=[\w-]+$/u);
+        expect(hrefs[1]).toMatch(/^\/en-US\/recipes\/new\?fresh=[\w-]+$/u);
         expect(hrefs[0]).not.toBe(hrefs[1]);
     });
 

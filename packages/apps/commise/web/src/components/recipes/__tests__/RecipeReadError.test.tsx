@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const push = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-    useParams: () => ({ locale: 'en' }),
+    useParams: () => ({ locale: 'en-US' }),
     useRouter: () => ({ push }),
 }));
 

@@ -27,7 +27,7 @@ afterEach(cleanup);
 const renderPage = async (redirectUrl?: string | string[]) =>
     render(
         await SignUpPage({
-            params: Promise.resolve({ locale: 'en' }),
+            params: Promise.resolve({ locale: 'en-US' }),
             searchParams: Promise.resolve(redirectUrl === undefined ? {} : { redirect_url: redirectUrl }),
         }),
     );

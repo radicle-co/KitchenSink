@@ -34,7 +34,7 @@ import { useFabPresentation } from './useFabPresentation.native.js';
 /**
  * The native design-system floating create button.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CreateFab: FC<CreateFabProps> = ({
     label,

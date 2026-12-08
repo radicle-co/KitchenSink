@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native discovery FRAME (render, T076 / US2; slice 5 of the UI overhaul).
+ * @module @commise/features-recipes — native discovery FRAME (T076 / US2; slice 5 of the UI overhaul).
  *
  * The React Native twin of `RecipeDiscoveryFrame`: the same chrome, pinned above the discovery suspense boundary that
  * arrives as `children`, so a pending or failed search never unmounts the field a viewer is typing in
@@ -31,6 +31,8 @@
  * The same rule holds across the panel: both presentations are ONE tree, so turning a tablet across the breakpoint keeps
  * the field (focused, keyboard up), the count line and the whole results body mounted. Only the title moves, above the
  * panel row. `RecipeDiscoveryFrame.native.test.tsx` ("switching between the sheet and the panel") holds it.
+ *
+ * @pattern Layout slot — the chrome pinned above the discovery suspense boundary, which arrives as children
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { useCompactHeight, useFrameCollapsed } from '@commise/ui/layout';
@@ -51,7 +53,7 @@ import { discoveryMessages } from './messages.js';
 import { DISCOVER_SEARCH_ID, formatDiscoveryResultsSummary, type RecipeDiscoveryFrameProps } from './model.js';
 
 /**
- * @componentKind render
+ * @componentKind orchestration
  */
 export const RecipeDiscoveryFrame: FC<RecipeDiscoveryFrameProps> = ({
     searchValue,

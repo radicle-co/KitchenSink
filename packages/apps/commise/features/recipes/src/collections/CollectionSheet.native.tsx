@@ -30,7 +30,7 @@ import { useCollectionSheetDraft } from './useCollectionSheetDraft.js';
 export type { CollectionCreateSheetProps, CollectionRenameSheetProps, CollectionSheetProps } from './sheetModel.js';
 
 /**
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CollectionSheet: FC<CollectionSheetProps> = (props) => {
     const { open, submitting, failed } = props;

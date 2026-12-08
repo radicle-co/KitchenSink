@@ -13,6 +13,8 @@
  * collections without remounting it, key it by the collection id.
  *
  * It fetches nothing and sends nothing; the host decides the view and runs the removals.
+ *
+ * @pattern Progressive disclosure — a local reveal window over the host's members, widened by Load more
  */
 import { fillTemplate } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -29,7 +31,7 @@ import { MEMBER_WINDOW_SIZE, type CollectionMembersProps } from './detailModel.j
 import { collectionMessages } from './messages.js';
 
 /**
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CollectionMembers: FC<CollectionMembersProps> = ({
     members,

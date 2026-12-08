@@ -207,7 +207,7 @@ const StripItem: FC<StripItemProps> = ({ item, current, reasonId, onChoose }) =>
 /**
  * The web section index.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const SectionIndex: FC<SectionIndexProps> = ({
     label,

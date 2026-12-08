@@ -38,7 +38,6 @@ process.stdout.write(
         `orchestration ${String(plan.filter((d) => d.kind === 'orchestration').length)})\n`,
 );
 
-// git is the developer's own.
 // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH; it is the developer's own
 const tracked = execFileSync('git', ['ls-files', 'packages/apps'], { cwd: REPO_ROOT, encoding: 'utf8' })
     .split('\n')

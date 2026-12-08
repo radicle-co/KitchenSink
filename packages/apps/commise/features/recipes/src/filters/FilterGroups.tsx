@@ -54,7 +54,7 @@ const GroupFrame: FC<{ readonly name: string; readonly children: ReactNode }> = 
 );
 
 /**
- * @componentKind render
+ * @componentKind orchestration
  */
 export const FilterGroups: FC<FilterGroupsProps> = ({ view, chipOverflow, ingredientSearch, onFilterAction }) => {
     const m = useMessages(filterMessages);

@@ -2267,7 +2267,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/combobox/Combobox.tsx",
                     "dir": "packages/apps/commise/ui/src/combobox",
-                    "moduleDoc": "@commise/ui/combobox — the web `Combobox`: a text field with a list of suggestions below it, chosen\nexplicitly (`docs/design/ingredientStatusExplanation.md` §2a, §3, §8d). A render design-system primitive:\nthe host owns the text and the suggestions, and this leaf holds only whether the list shows and which option is\nactive.\n\ndownshift `useCombobox` owns the APG behaviour (roles and states, the keys, the active descendant, scrolling the\nactive option into view, an outside press), and `@floating-ui/react-dom` places the list\n(`docs/design/rowEditorOpenDecisions.md` V3-1, V3-2): below the field, or above it when its full height fits only\nthere, or on the side with more room when it fits on neither; as wide as the field, or 20rem when the field is\nnarrower (the width `@commise/ui/popover` takes); sliding along the viewport's edge rather than narrowing; and never\nover the page's own fixed or sticky chrome, which the page reports through `@commise/ui/popup-insets`. Where this\nleaf departs from downshift's defaults (`docs/design/rowEditorBlueprint.md` decision 3):\n\n- ⛔ Only a press, or Enter on the active option, chooses (3.2.2): never Tab or leaving the field, never Enter with\n  nothing active, never a busy option, and never while an input method is composing.\n- ⛔ The text is the host's alone: the field forwards what the cook types in the change event itself, and downshift\n  never rewrites it, so a selection or an Escape never changes it behind the host and the caret stays where the\n  cook is typing.\n- Enter with nothing active is reported to the host (`onSubmitWithoutChoice`). Under `typedText=\"isValue\"` it also\n  closes the list, because the typed text is the value (`docs/design/uiOverhaul/cuisineField.md` §4 P1).\n- Enter never submits the form around the field; Escape on a closed list abandons the entry through the host, or is\n  left to the page when the host takes no abandon; Home and End move the caret (§3e); a press in the field moves the\n  caret and leaves the list as it is.\n- The active option is held by its KEY, so a list that changes under the cook keeps it or drops it, and never moves\n  the highlight onto another option.\n- One polite and one assertive region, both mounted before their text changes (4.1.3). The polite one speaks only\n  while the popup shows (`ComboboxProps.countAnnouncement`); the assertive one is never held back. The status lines\n  are shown and never live, so nothing is spoken twice.\n- The popup reads the status line, then the listbox, then the trailing lines in the host's order (1.3.2;\n  `docs/design/rowEditorOpenDecisions.md` R1, system change 11). The lines sit outside the listbox, whose children\n  may only be options and groups, and the listbox is never `aria-busy` (S7 list contract P2). A search in flight is\n  one still line, a glyph and its label, never placeholder rows (P3).\n- The popup chooses its side once per text, from a first render at a fixed full height that is invisible, and keeps\n  it while that text's list grows. Both sides then size to their content, up to a maximum, so a short or empty\n  popup leaves no blank area (the designer's review reversed P9's fixed height above the field; V3-1). Because a\n  popup above its field grows upward, a press that begins on one list and ends on another picks nothing.\n- The status lines never squeeze the list: the listbox keeps a floor of up to three option rows, and the popup's card\n  scrolls when the lines and that floor are taller than it (1.4.4, V3-3). The active option scrolls into view in the\n  card as well as in the listbox.\n- An option shows its label and its variant's parts, all presentation: an option holds no control (APG). The active\n  option takes the `surfaceMuted` fill (linen since D11; it was pearl) and the `selectedEdge` ring the details\n  dialog's active row takes (V3-4).\n- The web field has no clear button: Escape on a closed list clears it, through the host.\n- A touch drag on the page outside the open list closes it; a drag inside it scrolls the list, whose card contains its\n  own scroll, so the page under it stays put.\n- ⛔ No transition classes, so `prefers-reduced-motion` has nothing to suppress.\n\nThe field is the house text field (`docs/design/uiOverhaul/buildSpec.md` §7.4): a visible `FieldLabel` above it with\nthe hint under that label, and the `FIELD_CLASS` rectangle, not an underline. The list is anchored to a box around the\ninput and the line the host draws under it (`belowField`), so it opens below that line and never covers it (E14).\n\nA host's focus request needs the input's node, for `.focus()` and the caret, which have no declarative form. It is\nheld in state through a callback ref, as floating-ui holds its reference node, so this leaf holds no `useRef`.",
+                    "moduleDoc": "@commise/ui/combobox — the web `Combobox`: a text field with a list of suggestions below it, chosen\nexplicitly (`docs/design/ingredientStatusExplanation.md` §2a, §3, §8d). A design-system primitive:\nthe host owns the text and the suggestions, and this leaf holds only whether the list shows and which option is\nactive.\n\ndownshift `useCombobox` owns the APG behaviour (roles and states, the keys, the active descendant, scrolling the\nactive option into view, an outside press), and `@floating-ui/react-dom` places the list\n(`docs/design/rowEditorOpenDecisions.md` V3-1, V3-2): below the field, or above it when its full height fits only\nthere, or on the side with more room when it fits on neither; as wide as the field, or 20rem when the field is\nnarrower (the width `@commise/ui/popover` takes); sliding along the viewport's edge rather than narrowing; and never\nover the page's own fixed or sticky chrome, which the page reports through `@commise/ui/popup-insets`. Where this\nleaf departs from downshift's defaults (`docs/design/rowEditorBlueprint.md` decision 3):\n\n- ⛔ Only a press, or Enter on the active option, chooses (3.2.2): never Tab or leaving the field, never Enter with\n  nothing active, never a busy option, and never while an input method is composing.\n- ⛔ The text is the host's alone: the field forwards what the cook types in the change event itself, and downshift\n  never rewrites it, so a selection or an Escape never changes it behind the host and the caret stays where the\n  cook is typing.\n- Enter with nothing active is reported to the host (`onSubmitWithoutChoice`). Under `typedText=\"isValue\"` it also\n  closes the list, because the typed text is the value (`docs/design/uiOverhaul/cuisineField.md` §4 P1).\n- Enter never submits the form around the field; Escape on a closed list abandons the entry through the host, or is\n  left to the page when the host takes no abandon; Home and End move the caret (§3e); a press in the field moves the\n  caret and leaves the list as it is.\n- The active option is held by its KEY, so a list that changes under the cook keeps it or drops it, and never moves\n  the highlight onto another option.\n- One polite and one assertive region, both mounted before their text changes (4.1.3). The polite one speaks only\n  while the popup shows (`ComboboxProps.countAnnouncement`); the assertive one is never held back. The status lines\n  are shown and never live, so nothing is spoken twice.\n- The popup reads the status line, then the listbox, then the trailing lines in the host's order (1.3.2;\n  `docs/design/rowEditorOpenDecisions.md` R1, system change 11). The lines sit outside the listbox, whose children\n  may only be options and groups, and the listbox is never `aria-busy` (S7 list contract P2). A search in flight is\n  one still line, a glyph and its label, never placeholder rows (P3).\n- The popup chooses its side once per text, from a first render at a fixed full height that is invisible, and keeps\n  it while that text's list grows. Both sides then size to their content, up to a maximum, so a short or empty\n  popup leaves no blank area (the designer's review reversed P9's fixed height above the field; V3-1). Because a\n  popup above its field grows upward, a press that begins on one list and ends on another picks nothing.\n- The status lines never squeeze the list: the listbox keeps a floor of up to three option rows, and the popup's card\n  scrolls when the lines and that floor are taller than it (1.4.4, V3-3). The active option scrolls into view in the\n  card as well as in the listbox.\n- An option shows its label and its variant's parts, all presentation: an option holds no control (APG). The active\n  option takes the `surfaceMuted` fill (linen since D11; it was pearl) and the `selectedEdge` ring the details\n  dialog's active row takes (V3-4).\n- The web field has no clear button: Escape on a closed list clears it, through the host.\n- A touch drag on the page outside the open list closes it; a drag inside it scrolls the list, whose card contains its\n  own scroll, so the page under it stays put.\n- ⛔ No transition classes, so `prefers-reduced-motion` has nothing to suppress.\n\nThe field is the house text field (`docs/design/uiOverhaul/buildSpec.md` §7.4): a visible `FieldLabel` above it with\nthe hint under that label, and the `FIELD_CLASS` rectangle, not an underline. The list is anchored to a box around the\ninput and the line the host draws under it (`belowField`), so it opens below that line and never covers it (E14).\n\nA host's focus request needs the input's node, for `.focus()` and the caret, which have no declarative form. It is\nheld in state through a callback ref, as floating-ui holds its reference node, so this leaf holds no `useRef`.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2294,7 +2294,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2624,14 +2624,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "Combobox",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/combobox/Combobox.native.tsx",
                     "dir": "packages/apps/commise/ui/src/combobox",
-                    "moduleDoc": "@commise/ui/combobox — the native `Combobox`: a text field with its suggestions listed below it, chosen by a\ntap (`docs/design/ingredientStatusExplanation.md` §2a, §3, §8e). A render design-system primitive with the\nweb leaf's contract: the host owns the text and the suggestions, and this leaf holds only whether the list shows.\n\n- ⛔ Typing never selects (3.2.2); a tap on an option is the only choice.\n- The list is in the page flow below the field (`docs/design/rowEditorOpenDecisions.md` item 7): on Android a child\n  drawn outside its parent's bounds takes no touches. It reflows the content below the field.\n- The list a blur closes is reopened by the field's next focus, when the field still holds text: on native the input\n  method, the reveal's scroll and an injected drag can blur a focused field mid-search, and the field comes back\n  focused with its answerable list gone. A close the field chose — a pick — and a focus no list ever followed stay\n  shut.\n- A drag on the page closes the list unless it began on the list (`ScrollerDragContext`): with no scroller of its\n  own, the list scrolls with the page under the finger. A `touchcancel` does not end that touch: it is how the\n  scroller announces that it took the gesture (below). A host may bound a long list (`listMaxRows`,\n  `docs/design/uiOverhaul/cuisineField.md` §4 P2): its options then sit in a nested scroller, still in the page's flow,\n  and a drag that began on it scrolls the list instead.\n- `typedText=\"isValue\"` (P1): the typed text is the value, so the return key reads Done and ends the entry, a pick\n  dismisses the keyboard, and the keyboard hiding while the field has focus closes the list.\n- Each time the list goes from hidden to shown, the leaf asks the scroller's host to show the field and three option\n  rows below it (`FieldRevealContext`, E1). The leaf holds no geometry, and the host decides. Closing the list or\n  unmounting releases the request.\n- Options are `button`s, 48 dp tall (React Native has no listbox option, the details dialog's precedent); group\n  names are headers. A busy option reads busy and refuses a tap. An option shows its label and its variant's parts,\n  all presentation.\n- One polite and one assertive `LiveRegion` (both also announce on iOS). The polite one speaks only while the popup\n  shows (`ComboboxProps.countAnnouncement`); the assertive one is never held back. The status lines are shown and\n  never live, so nothing is spoken twice.\n- The popup reads the status line, then the options, then the trailing lines in the host's order (1.3.2;\n  `docs/design/rowEditorOpenDecisions.md` R1, system change 11). A search in flight is one still line, a glyph and its\n  label, never placeholder rows (S7 list contract P3).\n- `Cancel` and a clear button sit at the field's trailing end, 48 dp each. `onAbandon` is not read here: React\n  Native's `TextInput` reports no Escape key (`onKeyPress` carries Enter, Backspace and typed characters), so a\n  native entry is abandoned through `cancel` or the host's back intercept.\n\nThe field is the house text field (`docs/design/uiOverhaul/buildSpec.md` §7.4): a visible `FieldLabel` above it, which\nfocuses the field when pressed, with the hint under the label, and the shared rectangle geometry (`fieldStyle.ts`),\nnot an underline. The leading glyph sits inside the rectangle.\n\n- An ARRIVAL (`ComboboxProps.arrival`, `docs/design/uiOverhaul/ingredientArrival.md`): a row that arrived straight above\n  the field is shown with it. The leaf asks the same host once per arrival key, with the dp from the row's top to the\n  field's top (the row's, plus where the field's row sits in the combobox, as laid out), and releases the ask when\n  the key goes.\n\nOne ref, for what has no declarative form: the field, for `.focus()` and the caret on a host's focus request, as\nthe node a reveal request hands the host to measure, and as the node the screen-reader cursor moves to when the\nscreen names the field (`docs/design/uiOverhaul/specSharedSystem.md` §16.3).",
+                    "moduleDoc": "@commise/ui/combobox — the native `Combobox`: a text field with its suggestions listed below it, chosen by a\ntap (`docs/design/ingredientStatusExplanation.md` §2a, §3, §8e). A design-system primitive with the\nweb leaf's contract: the host owns the text and the suggestions, and this leaf holds only whether the list shows.\n\n- ⛔ Typing never selects (3.2.2); a tap on an option is the only choice.\n- The list is in the page flow below the field (`docs/design/rowEditorOpenDecisions.md` item 7): on Android a child\n  drawn outside its parent's bounds takes no touches. It reflows the content below the field.\n- The list a blur closes is reopened by the field's next focus, when the field still holds text: on native the input\n  method, the reveal's scroll and an injected drag can blur a focused field mid-search, and the field comes back\n  focused with its answerable list gone. A close the field chose — a pick — and a focus no list ever followed stay\n  shut.\n- A drag on the page closes the list unless it began on the list (`ScrollerDragContext`): with no scroller of its\n  own, the list scrolls with the page under the finger. A `touchcancel` does not end that touch: it is how the\n  scroller announces that it took the gesture (below). A host may bound a long list (`listMaxRows`,\n  `docs/design/uiOverhaul/cuisineField.md` §4 P2): its options then sit in a nested scroller, still in the page's flow,\n  and a drag that began on it scrolls the list instead.\n- `typedText=\"isValue\"` (P1): the typed text is the value, so the return key reads Done and ends the entry, a pick\n  dismisses the keyboard, and the keyboard hiding while the field has focus closes the list.\n- Each time the list goes from hidden to shown, the leaf asks the scroller's host to show the field and three option\n  rows below it (`FieldRevealContext`, E1). The leaf holds no geometry, and the host decides. Closing the list or\n  unmounting releases the request.\n- Options are `button`s, 48 dp tall (React Native has no listbox option, the details dialog's precedent); group\n  names are headers. A busy option reads busy and refuses a tap. An option shows its label and its variant's parts,\n  all presentation.\n- One polite and one assertive `LiveRegion` (both also announce on iOS). The polite one speaks only while the popup\n  shows (`ComboboxProps.countAnnouncement`); the assertive one is never held back. The status lines are shown and\n  never live, so nothing is spoken twice.\n- The popup reads the status line, then the options, then the trailing lines in the host's order (1.3.2;\n  `docs/design/rowEditorOpenDecisions.md` R1, system change 11). A search in flight is one still line, a glyph and its\n  label, never placeholder rows (S7 list contract P3).\n- `Cancel` and a clear button sit at the field's trailing end, 48 dp each. `onAbandon` is not read here: React\n  Native's `TextInput` reports no Escape key (`onKeyPress` carries Enter, Backspace and typed characters), so a\n  native entry is abandoned through `cancel` or the host's back intercept.\n\nThe field is the house text field (`docs/design/uiOverhaul/buildSpec.md` §7.4): a visible `FieldLabel` above it, which\nfocuses the field when pressed, with the hint under the label, and the shared rectangle geometry (`fieldStyle.ts`),\nnot an underline. The leading glyph sits inside the rectangle.\n\n- An ARRIVAL (`ComboboxProps.arrival`, `docs/design/uiOverhaul/ingredientArrival.md`): a row that arrived straight above\n  the field is shown with it. The leaf asks the same host once per arrival key, with the dp from the row's top to the\n  field's top (the row's, plus where the field's row sits in the combobox, as laid out), and releases the ask when\n  the key goes.\n\nOne ref, for what has no declarative form: the field, for `.focus()` and the caret on a host's focus request, as\nthe node a reveal request hands the host to measure, and as the node the screen-reader cursor moves to when the\nscreen names the field (`docs/design/uiOverhaul/specSharedSystem.md` §16.3).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2650,7 +2650,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2982,7 +2982,7 @@
                         "useRef"
                     ],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3591,7 +3591,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3713,7 +3713,7 @@
                         "useRef"
                     ],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CreateFab",
@@ -3739,7 +3739,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3861,7 +3861,7 @@
                         "useRef"
                     ],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -17617,7 +17617,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -17734,7 +17734,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "SectionIndex",
@@ -17760,7 +17760,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -17877,7 +17877,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -21192,7 +21192,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/sheet/Sheet.native.tsx",
                     "dir": "packages/apps/commise/ui/src/sheet",
-                    "moduleDoc": "@commise/ui/sheet — the native design-system `Sheet` (`docs/design/ingredientSpecialization.md` §S8.1).\n\nA bottom-anchored sheet on Tamagui's own `Sheet` (`SheetEngine`), inside the window `OverlayHost` opens, over a dimmed\nscrim, drawn edge to edge so the sheet can clear the status and navigation bars by their insets. Every close route asks\nthe host once and the host answers by changing `open`: Close, the overlay, a drag to the bottom, and Android back, which\nan open `Modal` delivers to `onRequestClose` itself (so `@commise/ui/back-intercept` never sees it).\n\n- The title takes screen-reader focus when the Modal SHOWS, every time. A mount effect runs before the Modal is on\n  screen, and a parent's effect after its children's, so `onShow` is the moment that works.\n- Focus back to the opener belongs to the host: React Native cannot read where the reading cursor was.\n- The keyboard: `KeyboardAvoider`, shared with the centred dialog frame, owns it. Tamagui's own keyboard movement is\n  off. ⚠️ The engine places the sheet from the window, not from the avoided box, so whether `KeyboardAvoider` lifts it is\n  owed a device check (a field in the collection sheet, and the Unit combobox).\n- The window stays up until the engine has finished the exit (`isFinishedClose`), with no animation of its own, so\n  the slide-out shows on both platforms; a fallback timer lets go if the engine never reports the end. An engine that has\n  reported no transition at all is not animating, so there is no exit to wait for. A Back during the exit\n  asks nothing: `open` is already false.\n- While the exit plays the sheet is hidden from the screen reader, so reading and focus can return to the opener at\n  once rather than when the animation ends. With reduce motion on or unknown there is no exit: the window leaves at\n  once, which also leaves no chance of an invisible window catching touches.\n- Every route has a caller: Back (the host), the scrim of a centred dialog, Close, the engine's own close, and the\n  screen-reader escape (`OverlayView`).\n- A centred dialog (`presentation=\"dialog\"` from the tablet width) has no bottom to drag to, so it keeps the window's own\n  fade, with no engine. It slides in only when reduce motion is known to be off.\n- The Modal stays mounted with `visible` false after the exit, because React Native plays the iOS slide-out only for a\n  Modal still mounted with `visible={false}` and reports `onDismiss` only then, on iOS only (React Native 0.86\n  `Modal.js`). So `onDismissed` comes from that `onDismiss` on iOS, and from an effect after the window leaves elsewhere\n  (`docs/design/rowEditorBlueprint.md` decision 5). A report that lands while the window is up makes the next close\n  unreported on iOS too, so the sheet reports that close itself. ⚠️ The iOS slide-out is owed a device check\n  (`docs/design/rowEditorOpenDecisions.md` item 8).\n- The panel is keyed on the sheet's opening, so each opening starts it fresh.\n\nA render component: controlled by `open`, it fetches nothing and holds no domain state.",
+                    "moduleDoc": "@commise/ui/sheet — the native design-system `Sheet` (`docs/design/ingredientSpecialization.md` §S8.1).\n\nA bottom-anchored sheet on Tamagui's own `Sheet` (`SheetEngine`), inside the window `OverlayHost` opens, over a dimmed\nscrim, drawn edge to edge so the sheet can clear the status and navigation bars by their insets. Every close route asks\nthe host once and the host answers by changing `open`: Close, the overlay, a drag to the bottom, and Android back, which\nan open `Modal` delivers to `onRequestClose` itself (so `@commise/ui/back-intercept` never sees it).\n\n- The title takes screen-reader focus when the Modal SHOWS, every time. A mount effect runs before the Modal is on\n  screen, and a parent's effect after its children's, so `onShow` is the moment that works.\n- Focus back to the opener belongs to the host: React Native cannot read where the reading cursor was.\n- The keyboard: `KeyboardAvoider`, shared with the centred dialog frame, owns it. Tamagui's own keyboard movement is\n  off. ⚠️ The engine places the sheet from the window, not from the avoided box, so whether `KeyboardAvoider` lifts it is\n  owed a device check (a field in the collection sheet, and the Unit combobox).\n- The window stays up until the engine has finished the exit (`isFinishedClose`), with no animation of its own, so\n  the slide-out shows on both platforms; a fallback timer lets go if the engine never reports the end. An engine that has\n  reported no transition at all is not animating, so there is no exit to wait for. A Back during the exit\n  asks nothing: `open` is already false.\n- While the exit plays the sheet is hidden from the screen reader, so reading and focus can return to the opener at\n  once rather than when the animation ends. With reduce motion on or unknown there is no exit: the window leaves at\n  once, which also leaves no chance of an invisible window catching touches.\n- Every route has a caller: Back (the host), the scrim of a centred dialog, Close, the engine's own close, and the\n  screen-reader escape (`OverlayView`).\n- A centred dialog (`presentation=\"dialog\"` from the tablet width) has no bottom to drag to, so it keeps the window's own\n  fade, with no engine. It slides in only when reduce motion is known to be off.\n- The Modal stays mounted with `visible` false after the exit, because React Native plays the iOS slide-out only for a\n  Modal still mounted with `visible={false}` and reports `onDismiss` only then, on iOS only (React Native 0.86\n  `Modal.js`). So `onDismissed` comes from that `onDismiss` on iOS, and from an effect after the window leaves elsewhere\n  (`docs/design/rowEditorBlueprint.md` decision 5). A report that lands while the window is up makes the next close\n  unreported on iOS too, so the sheet reports that close itself. ⚠️ The iOS slide-out is owed a device check\n  (`docs/design/rowEditorOpenDecisions.md` item 8).\n- The panel is keyed on the sheet's opening, so each opening starts it fresh.\n\nControlled by `open`, it fetches nothing and holds no domain state.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -21207,7 +21207,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -21370,7 +21370,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },

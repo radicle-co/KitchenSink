@@ -28,7 +28,7 @@ import { useFabPresentation } from './useFabPresentation.js';
 /**
  * The web design-system floating create button.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CreateFab: FC<CreateFabProps> = ({
     label,

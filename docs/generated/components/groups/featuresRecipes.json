@@ -12,7 +12,7 @@
         "implementationsWithComponentDoc": 246,
         "documentedProps": 1893,
         "implementationsWithKind": 282,
-        "componentsWithPatternTag": 100,
+        "componentsWithPatternTag": 103,
         "crossPlatformComponents": 146
     },
     "components": [
@@ -3117,7 +3117,9 @@
             "packageName": "@commise/features-recipes",
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/collections",
-            "patterns": [],
+            "patterns": [
+                "Progressive disclosure — a local reveal window over the host's members, widened by Load more"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -3136,13 +3138,17 @@
                         {
                             "name": "module",
                             "text": "@commise/features-recipes/collections — the web member list of a collection detail"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Progressive disclosure — a local reveal window over the host's members, widened by Load more"
                         }
                     ],
                     "description": "",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3257,7 +3263,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CollectionMembers",
@@ -3269,13 +3275,17 @@
                         {
                             "name": "module",
                             "text": "@commise/features-recipes/collections — the native member list of a collection detail, the twin of the web leaf"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Progressive disclosure — a local reveal window over the host's members, widened by Load more"
                         }
                     ],
                     "description": "",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3390,7 +3400,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4436,7 +4446,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4529,7 +4539,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CollectionSheet",
@@ -4551,7 +4561,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4644,7 +4654,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -14520,7 +14530,9 @@
             "packageName": "@commise/features-recipes",
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/discovery",
-            "patterns": [],
+            "patterns": [
+                "Layout slot — the chrome pinned above the discovery suspense boundary, which arrives as children"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -14534,18 +14546,22 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/discovery/RecipeDiscoveryFrame.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/discovery",
-                    "moduleDoc": "@commise/features-recipes — web discovery FRAME (render, T076 / US2; slice 5 of the UI overhaul).\n\nThe chrome of public discovery, rendered OUTSIDE the discovery suspense boundary, which the composing container passes as\n`children`: the large title, the search field with its recent-search panel, the filters, back-to-browse, the sort, and\nthe count line (`docs/design/uiOverhaul/buildSpec.md` §3.3, §4.4, §4.5). A pending or failed search therefore swaps only\nthe results, never the field a viewer is typing in. It fetches nothing.\n\nThe filters arrive in the ONE presentation the container decided: a sticky panel beside the results (the search field,\ncount and results then share the column to its right), or a Filters button with the sort, the applied-filter chips and\nthe sheet — so the facets exist exactly once.\n\nThe two presentations are ONE tree: the search field, the count line and `children` keep their parent and index in\nboth, and only the slots around them fill or empty. The presentation follows `<main>`'s measured width, so it switches\nright after the first paint on a wide screen and on every resize across the breakpoint. Drawn as two trees, each switch\nremounted the field (focus and the recent-search panel gone), the live region (remounted with its text inside) and the\nwhole results body (every rail back at its start). The sort moves between the Filters row and the count line, so it\nalone remounts; a sort menu held open through a resize closes. `RecipeDiscoveryContainer.layoutSwitch.test.tsx` and\nthis frame's \"switching between the sheet and the panel\" tests hold it.\n\nThe count line is one element that is both the visible \"12 recipes for “lamb”\" and the polite live region that announces\nit. It is mounted empty with the frame and outlives every body the boundary swaps in (loading, error, no-result,\nresults), because a live region that mounts with its text already inside is not reliably announced. Identical results\nstay silent; nothing is announced when a search starts. On a successful server prefetch it ships its text in the HTML,\nwhich is correct: a page load should not announce its own results, and the first change after that does.\n\nThe one piece of local state is `searchFocused` — pure UI — because the recent-search panel (U7) is an IDLE-state\naffordance: it appears only while focus is inside the search area and nothing is searched. The history behind it\nbelongs to the container's `useRecentSearches`. The heading takes focus when `headingFocusSignal` advances: a retry from\nthe results' refresh notice (inside the boundary) that succeeds removes the button the viewer pressed, and the container\nreports that across the boundary.",
+                    "moduleDoc": "@commise/features-recipes — web discovery FRAME (T076 / US2; slice 5 of the UI overhaul).\n\nThe chrome of public discovery, rendered OUTSIDE the discovery suspense boundary, which the composing container passes as\n`children`: the large title, the search field with its recent-search panel, the filters, back-to-browse, the sort, and\nthe count line (`docs/design/uiOverhaul/buildSpec.md` §3.3, §4.4, §4.5). A pending or failed search therefore swaps only\nthe results, never the field a viewer is typing in. It fetches nothing.\n\nThe filters arrive in the ONE presentation the container decided: a sticky panel beside the results (the search field,\ncount and results then share the column to its right), or a Filters button with the sort, the applied-filter chips and\nthe sheet — so the facets exist exactly once.\n\nThe two presentations are ONE tree: the search field, the count line and `children` keep their parent and index in\nboth, and only the slots around them fill or empty. The presentation follows `<main>`'s measured width, so it switches\nright after the first paint on a wide screen and on every resize across the breakpoint. Drawn as two trees, each switch\nremounted the field (focus and the recent-search panel gone), the live region (remounted with its text inside) and the\nwhole results body (every rail back at its start). The sort moves between the Filters row and the count line, so it\nalone remounts; a sort menu held open through a resize closes. `RecipeDiscoveryContainer.layoutSwitch.test.tsx` and\nthis frame's \"switching between the sheet and the panel\" tests hold it.\n\nThe count line is one element that is both the visible \"12 recipes for “lamb”\" and the polite live region that announces\nit. It is mounted empty with the frame and outlives every body the boundary swaps in (loading, error, no-result,\nresults), because a live region that mounts with its text already inside is not reliably announced. Identical results\nstay silent; nothing is announced when a search starts. On a successful server prefetch it ships its text in the HTML,\nwhich is correct: a page load should not announce its own results, and the first change after that does.\n\nThe one piece of local state is `searchFocused` — pure UI — because the recent-search panel (U7) is an IDLE-state\naffordance: it appears only while focus is inside the search area and nothing is searched. The history behind it\nbelongs to the container's `useRecentSearches`. The heading takes focus when `headingFocusSignal` advances: a retry from\nthe results' refresh notice (inside the boundary) that succeeds removes the button the viewer pressed, and the container\nreports that across the boundary.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-recipes — web discovery FRAME (render, T076 / US2; slice 5 of the UI overhaul)."
+                            "text": "@commise/features-recipes — web discovery FRAME (T076 / US2; slice 5 of the UI overhaul)."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Layout slot — the chrome pinned above the discovery suspense boundary, which arrives as children"
                         }
                     ],
                     "description": "",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -14644,25 +14660,29 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "RecipeDiscoveryFrame",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/discovery/RecipeDiscoveryFrame.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/discovery",
-                    "moduleDoc": "@commise/features-recipes — native discovery FRAME (render, T076 / US2; slice 5 of the UI overhaul).\n\nThe React Native twin of `RecipeDiscoveryFrame`: the same chrome, pinned above the discovery suspense boundary that\narrives as `children`, so a pending or failed search never unmounts the field a viewer is typing in\n(`docs/design/uiOverhaul/buildSpec.md` §3.3, §4.4, §4.5). The filters arrive in the ONE presentation the container\ndecided — a 256 pt panel beside the results on a tablet held wide, otherwise a Filters button with the sort, the\napplied-filter chips and the sheet — and the count line is one visible element that is also the polite live region,\nmounted empty with the frame so it outlives every body the boundary swaps in. Colour is read from the theme at render (D15).\n\nBack-to-browse lives HERE, rather than in the result grid's scrolling header, where it existed only while results\nrendered: a \"see all\" whose list was still loading or had failed would have left no way back to the rails. It shows only\nafter a \"see all\", so it costs the pinned area one 44pt row only in the state that needs it.\n\nLike its web twin it owns one piece of local UI state — `searchFocused` — gating the recent-search panel (U7) to the\nidle state. The heading takes the screen-reader cursor when `headingFocusSignal` advances.\n\n## Compact height (`docs/design/compactHeightLayout.md` §5.4)\n\nSideways, the stacked chrome left the results 16 to 76 dp, and about 0 with the keyboard open. In compact height\n(`useCompactHeight`) the heading shares a wrapping row with the field, and the filter trigger, back to browse and the\nsort share one wrapping row, in the same reading order. While compact AND a keyboard is open (`useFrameCollapsed`)\nAND the frame's own field has focus, that controls row steps aside; a keyboard raised by the filter sheet's search\nleaves it alone, because the row holds the trigger and the sheet it keeps open. ⛔ Two groups hold the chrome in EVERY\nlayout, the field the header group's last child, so the field never changes parent or index: a remounted field would\nlose focus and its keyboard. The recent-search rows scroll in every layout, and the first tap with the keyboard up lands\non a query. A compact window is never wide enough for the panel (`filterPresentationOf`), so the sheet presentation is\nthe only one it sees. *\n## Switching between the sheet and the panel\n\nThe same rule holds across the panel: both presentations are ONE tree, so turning a tablet across the breakpoint keeps\nthe field (focused, keyboard up), the count line and the whole results body mounted. Only the title moves, above the\npanel row. `RecipeDiscoveryFrame.native.test.tsx` (\"switching between the sheet and the panel\") holds it.",
+                    "moduleDoc": "@commise/features-recipes — native discovery FRAME (T076 / US2; slice 5 of the UI overhaul).\n\nThe React Native twin of `RecipeDiscoveryFrame`: the same chrome, pinned above the discovery suspense boundary that\narrives as `children`, so a pending or failed search never unmounts the field a viewer is typing in\n(`docs/design/uiOverhaul/buildSpec.md` §3.3, §4.4, §4.5). The filters arrive in the ONE presentation the container\ndecided — a 256 pt panel beside the results on a tablet held wide, otherwise a Filters button with the sort, the\napplied-filter chips and the sheet — and the count line is one visible element that is also the polite live region,\nmounted empty with the frame so it outlives every body the boundary swaps in. Colour is read from the theme at render (D15).\n\nBack-to-browse lives HERE, rather than in the result grid's scrolling header, where it existed only while results\nrendered: a \"see all\" whose list was still loading or had failed would have left no way back to the rails. It shows only\nafter a \"see all\", so it costs the pinned area one 44pt row only in the state that needs it.\n\nLike its web twin it owns one piece of local UI state — `searchFocused` — gating the recent-search panel (U7) to the\nidle state. The heading takes the screen-reader cursor when `headingFocusSignal` advances.\n\n## Compact height (`docs/design/compactHeightLayout.md` §5.4)\n\nSideways, the stacked chrome left the results 16 to 76 dp, and about 0 with the keyboard open. In compact height\n(`useCompactHeight`) the heading shares a wrapping row with the field, and the filter trigger, back to browse and the\nsort share one wrapping row, in the same reading order. While compact AND a keyboard is open (`useFrameCollapsed`)\nAND the frame's own field has focus, that controls row steps aside; a keyboard raised by the filter sheet's search\nleaves it alone, because the row holds the trigger and the sheet it keeps open. ⛔ Two groups hold the chrome in EVERY\nlayout, the field the header group's last child, so the field never changes parent or index: a remounted field would\nlose focus and its keyboard. The recent-search rows scroll in every layout, and the first tap with the keyboard up lands\non a query. A compact window is never wide enough for the panel (`filterPresentationOf`), so the sheet presentation is\nthe only one it sees. *\n## Switching between the sheet and the panel\n\nThe same rule holds across the panel: both presentations are ONE tree, so turning a tablet across the breakpoint keeps\nthe field (focused, keyboard up), the count line and the whole results body mounted. Only the title moves, above the\npanel row. `RecipeDiscoveryFrame.native.test.tsx` (\"switching between the sheet and the panel\") holds it.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-recipes — native discovery FRAME (render, T076 / US2; slice 5 of the UI overhaul)."
+                            "text": "@commise/features-recipes — native discovery FRAME (T076 / US2; slice 5 of the UI overhaul)."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Layout slot — the chrome pinned above the discovery suspense boundary, which arrives as children"
                         }
                     ],
                     "description": "",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -14761,7 +14781,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -16714,7 +16734,9 @@
             "packageName": "@commise/features-recipes",
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/editor",
-            "patterns": [],
+            "patterns": [
+                "Command — the choice is held and handed off after the sheet's dismissal"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -16733,13 +16755,17 @@
                         {
                             "name": "module",
                             "text": "@commise/features-recipes/editor — `PublishOpenChoicesSheet` (web): what the editor asks before publishing a"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Command — the choice is held and handed off after the sheet's dismissal"
                         }
                     ],
                     "description": "The publish-with-open-choices sheet.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -16793,7 +16819,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "PublishOpenChoicesSheet",
@@ -18094,7 +18120,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -18142,7 +18168,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "FilterGroups",
@@ -18164,7 +18190,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -18212,7 +18238,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },

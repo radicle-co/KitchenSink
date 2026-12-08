@@ -219,7 +219,7 @@ const StripItem: FC<StripItemProps> = ({ item, current, colors, onChoose }) => {
 /**
  * The native section index.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const SectionIndex: FC<SectionIndexProps> = ({
     label,

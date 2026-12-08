@@ -16,6 +16,8 @@
  *
  * Props in, markup out; the words are `openChoicesCopyOf`'s. The native leaf is
  * `./PublishOpenChoicesSheet.native.tsx`.
+ *
+ * @pattern Command — the choice is held and handed off after the sheet's dismissal
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -29,7 +31,7 @@ import type { PublishOpenChoicesSheetProps } from './publishOpenChoicesSheetProp
 /**
  * The publish-with-open-choices sheet.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const PublishOpenChoicesSheet: FC<PublishOpenChoicesSheetProps> = ({
     open,

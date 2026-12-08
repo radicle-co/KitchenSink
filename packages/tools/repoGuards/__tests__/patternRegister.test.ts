@@ -364,8 +364,16 @@ const LAYER_UNSTATED_CENSUS = 177;
  */
 const DECLARED_ORCHESTRATION: readonly string[] = [
     'designSystem/actionMenu/ActionMenu',
+    'designSystem/combobox/Combobox',
+    'designSystem/createFab/CreateFab',
+    'designSystem/sectionIndex/SectionIndex',
     'designSystem/backIntercept/BackInterceptProvider',
     'designSystem/tooltip/Tooltip',
+    'featuresRecipes/collections/CollectionMembers',
+    'featuresRecipes/collections/CollectionSheet',
+    'featuresRecipes/discovery/RecipeDiscoveryFrame',
+    'featuresRecipes/editor/PublishOpenChoicesSheet',
+    'featuresRecipes/filters/FilterGroups',
     'featuresRecipes/detail/AmbiguityReview',
     'featuresRecipes/detail/PhotoCarousel',
     'featuresRecipes/detail/RecipeDetailBody',

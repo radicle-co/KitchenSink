@@ -151,6 +151,39 @@ describe('repo canvases', () => {
         });
     });
 
+    // The overlap check compares painted boxes. Fixtures prove it still names a real overlap and ignores a control that a
+    // clipping ancestor cuts off (a page scrolled inside a figure); swapping paintedBox for box turns the second red.
+    describe('the overlap check on a fixture board', () => {
+        const board = (clip: string): string => `
+            <div class="rd">
+                <button aria-label="First" style="display:block;width:100px;height:40px">First</button>
+                <div style="${clip}height:20px;margin-top:60px">
+                    <button aria-label="Second" style="display:block;width:100px;height:40px;transform:translateY(-90px)">Second</button>
+                </div>
+            </div>`;
+
+        const overlapOf = async (html: string): Promise<readonly string[]> => {
+            const context = await browser.newContext();
+
+            try {
+                const page = await context.newPage();
+                await page.setContent(html);
+
+                return (await measureBoardLayout(page, [])).overlap;
+            } finally {
+                await context.close();
+            }
+        };
+
+        it('names two controls whose painted boxes intersect', async () => {
+            expect(await overlapOf(board(''))).toEqual(['First / Second']);
+        });
+
+        it('ignores a control that an overflow-hidden parent cuts off the painted page', async () => {
+            expect(await overlapOf(board('overflow:hidden;'))).toEqual([]);
+        });
+    });
+
     // With nothing selected the suite would hold no test at all, which reads as a failure of the runner. A skip says
     // so by name. Selection itself is covered by selectCanvases.test.ts.
     if (selected.length === 0) {

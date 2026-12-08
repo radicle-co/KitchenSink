@@ -22,7 +22,7 @@
  */
 import type { PaidFeatureState } from '@commise/features-account';
 import { supportLinkOf } from '@commise/features-core/config/supportLink';
-import { fillTemplate, pluralOf } from '@commise/i18n';
+import { pluralOf } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { ConfirmDialog } from '@commise/ui/confirm-dialog';
@@ -30,7 +30,7 @@ import { LiveRegion } from '@commise/ui/live-region';
 import { RecipeVisibility } from '@kitchensink/recipe-core';
 import { useState, type FC, type ReactNode } from 'react';
 
-import { recipeIsPublished, recipePrivateChoice, type SlotStanding } from '../actions/recipePrivateGate.js';
+import { recipeIsPublished, type SlotStanding } from '../actions/recipePrivateGate.js';
 import { usePrivateChoice } from '../actions/usePrivateChoice.js';
 import { RecipeMakePublicDialog } from '../actions/RecipeMakePublicDialog.js';
 import { RecipeUpsellSheet } from '../actions/RecipeUpsellSheet.js';
@@ -45,8 +45,8 @@ import { RecipeSourceField } from '../form/RecipeSourceField.js';
 import { recipeActionMessages } from '../actions/messages.js';
 import { SourceStatementSheet } from '../actions/SourceStatementSheet.js';
 import { PUBLISH_SHEET_SURFACE } from '../actions/sourceStatement.js';
+import { useSourceRowSheet } from '../actions/useSourceRowSheet.js';
 import { useStatementSheet } from '../actions/useStatementSheet.js';
-import type { SourceRowSheet } from '../form/sourceFieldProps.js';
 import { RecipeVisibilityField } from '../form/RecipeVisibilityField.js';
 import { publicOfferOf } from './publishBlockedCopy.js';
 import { entryFieldIdOf } from '../form/fieldIds.js';
@@ -179,44 +179,6 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
         recipeConfirmed: editor.storedRecipe?.sourceConfirmed === true,
         onAnswer: editor.answerStatement,
     });
-    // ADR-0100: the Source row's own sheet. `rowSheet` is which of its three purposes is open; the sheet is the same one.
-    const [downgraded, setDowngraded] = useState<{ readonly text: string; readonly n: number } | undefined>(undefined);
-    const [rowSheet, setRowSheet] = useState<SourceRowSheet | undefined>(undefined);
-    // The downgrade's focus waits for the sheet to leave: the cook's focus is on its Confirm until then, and focus never moves from there.
-    const [focusedDowngrade, setFocusedDowngrade] = useState(0);
-    const rowStatementSheet = useStatementSheet({
-        locale,
-        surface: rowSheet ?? 'firstAnswer',
-        recipeConfirmed: editor.storedRecipe?.sourceConfirmed === true,
-        onAnswer: (write) => {
-            if (rowSheet === undefined) {
-                return;
-            }
-
-            // AE19: a downgrade makes the recipe private, and a cook with every slot used is told here, before anything is sent.
-            if (
-                rowSheet === 'downgrade' &&
-                recipePrivateChoice(privateChoice.field.facts, privateChoice.field.heldVisibility, write.visibility) ===
-                    'slotsFull'
-            ) {
-                rowStatementSheet.dispatch({ type: 'failed' });
-
-                return;
-            }
-
-            editor.answerRowStatement(write, rowSheet);
-            setRowSheet(undefined);
-
-            const { statement } = write;
-
-            if (rowSheet === 'downgrade' && statement !== undefined && 'citation' in statement) {
-                setDowngraded((previous) => ({
-                    text: fillTemplate(sourceCopy.announceDowngrade, { answer: statement.citation }),
-                    n: (previous?.n ?? 0) + 1,
-                }));
-            }
-        },
-    });
     const askHref = editor.recipeId === undefined ? undefined : supportLinkOf(supportAddress, editor.recipeId);
     // Kept while the sheet closes, so its words do not change under its own animation.
     const blocked = useLastDefined(editor.publishBlocked);
@@ -241,6 +203,15 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
         onChange: editor.setValues,
     });
 
+    // ADR-0100: the Source row's own sheet: which of its three purposes is open, and what a downgrade owes the cook.
+    const rowSheet = useSourceRowSheet({
+        locale,
+        recipeConfirmed: editor.storedRecipe?.sourceConfirmed === true,
+        privateField: privateChoice.field,
+        answerRowStatement: editor.answerRowStatement,
+        announceTemplate: sourceCopy.announceDowngrade,
+        slotsFullTemplate: visibilityCopy.slotsFull,
+    });
     // F6: the server's refusal of a public recipe that holds a private food. The refused write is already dropped from the
     // outbox (`useRecipeEditor`), so the lines come from the editor and name the draft's rows by food. Each refusal has its own
     // count, so a sheet the cook dismissed opens again when the next Publish is refused.
@@ -376,12 +347,9 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
                             onChange={source.onChange}
                             onTouched={source.onTouched}
                             onRemove={() => source.remove()}
-                            onAsk={(sheet) => {
-                                rowStatementSheet.reset();
-                                setRowSheet(sheet);
-                            }}
+                            onAsk={rowSheet.ask}
                             askHref={askHref}
-                            focusSignal={focusedDowngrade}
+                            focusSignal={rowSheet.focusSignal}
                         />
                         {/* Kept mounted: the first refusal is a change of its signal, so it takes focus and the scroll. */}
                         <PastedSourceNotice
@@ -412,8 +380,8 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
                     {editor.sourceLockRefused ? sourceCopy.lockedRefused : ''}
                 </LiveRegion>
                 {/* Said once after a confirmed "I wrote this" became a cookbook or paid website. */}
-                <LiveRegion politeness="polite" visuallyHidden occurrence={downgraded?.n ?? 0}>
-                    {downgraded?.text ?? ''}
+                <LiveRegion politeness="polite" visuallyHidden occurrence={rowSheet.announcement?.n ?? 0}>
+                    {rowSheet.announcement?.text ?? ''}
                 </LiveRegion>
             </>
         ),
@@ -530,26 +498,15 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
                 }}
             />
             <SourceStatementSheet
-                open={rowSheet !== undefined}
-                surface={rowSheet ?? 'firstAnswer'}
+                open={rowSheet.open}
+                surface={rowSheet.surface}
                 recipeConfirmed={editor.storedRecipe?.sourceConfirmed === true}
-                {...(privateChoice.field.facts.standing.kind === 'full'
-                    ? {
-                          failureText: fillTemplate(visibilityCopy.slotsFull, {
-                              total: privateChoice.field.facts.standing.limit,
-                          }),
-                      }
-                    : {})}
-                state={rowStatementSheet.state}
-                dispatch={rowStatementSheet.dispatch}
-                onConfirm={rowStatementSheet.confirm}
-                onDismissed={() => {
-                    setFocusedDowngrade(downgraded?.n ?? 0);
-                }}
-                onDismiss={() => {
-                    setRowSheet(undefined);
-                    rowStatementSheet.reset();
-                }}
+                {...(rowSheet.failureText === undefined ? {} : { failureText: rowSheet.failureText })}
+                state={rowSheet.binding.state}
+                dispatch={rowSheet.binding.dispatch}
+                onConfirm={rowSheet.binding.confirm}
+                onDismissed={rowSheet.dismissed}
+                onDismiss={rowSheet.dismiss}
             />
             {blocked === undefined ? null : (
                 <PublishBlockedSheet

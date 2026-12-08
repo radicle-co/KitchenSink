@@ -6,11 +6,15 @@
  *
  * @pattern Headless hook — the row sheet's state and commands, with no markup
  */
+import { fillTemplate } from '@commise/i18n';
+import { useState } from 'react';
+
 import type { SourceRowSheet } from '../form/sourceFieldProps.js';
 
+import { recipePrivateChoice } from './recipePrivateGate.js';
+import type { StatementSurface, StatementWrite } from './sourceStatement.js';
 import type { PrivateChoice } from './usePrivateChoice.js';
-import type { StatementSheetBinding } from './useStatementSheet.js';
-import { initialSheet, type StatementSurface, type StatementWrite } from './sourceStatement.js';
+import { useStatementSheet, type StatementSheetBinding } from './useStatementSheet.js';
 
 /** What {@link useSourceRowSheet} reads. */
 export interface UseSourceRowSheetOptions {
@@ -45,19 +49,67 @@ export interface SourceRowSheetBinding {
  *
  * @param options - The locale, the private facts and what to do with an answer.
  * @returns The sheet's state and the row's commands.
+ * @sideEffect Calls `answerRowStatement` for a confirmed answer that is not refused.
  */
 export function useSourceRowSheet(options: UseSourceRowSheetOptions): SourceRowSheetBinding {
-    void options;
+    const { privateField, answerRowStatement, announceTemplate, slotsFullTemplate } = options;
+    const [sheet, setSheet] = useState<SourceRowSheet | undefined>(undefined);
+    const [announcement, setAnnouncement] = useState<{ readonly text: string; readonly n: number } | undefined>(
+        undefined,
+    );
+    // The downgrade's focus waits for the sheet to leave: the cook's focus is on its Confirm until then, and focus never moves from there.
+    const [focusSignal, setFocusSignal] = useState(0);
+    const binding = useStatementSheet({
+        locale: options.locale,
+        surface: sheet ?? 'firstAnswer',
+        recipeConfirmed: options.recipeConfirmed,
+        onAnswer: (write) => {
+            if (sheet === undefined) {
+                return;
+            }
+
+            // AE19: a downgrade makes the recipe private, and a cook with every slot used is told here, before anything is sent.
+            if (
+                sheet === 'downgrade' &&
+                recipePrivateChoice(privateField.facts, privateField.heldVisibility, write.visibility) === 'slotsFull'
+            ) {
+                binding.dispatch({ type: 'failed' });
+
+                return;
+            }
+
+            answerRowStatement(write, sheet);
+            setSheet(undefined);
+
+            const { statement } = write;
+
+            if (sheet === 'downgrade' && statement !== undefined && 'citation' in statement) {
+                setAnnouncement((previous) => ({
+                    text: fillTemplate(announceTemplate, { answer: statement.citation }),
+                    n: (previous?.n ?? 0) + 1,
+                }));
+            }
+        },
+    });
+    const { standing } = privateField.facts;
 
     return {
-        open: false,
-        surface: 'firstAnswer',
-        binding: { state: initialSheet(), dispatch: () => undefined, confirm: () => undefined, reset: () => undefined },
-        failureText: undefined,
-        announcement: undefined,
-        focusSignal: 0,
-        ask: () => undefined,
-        dismiss: () => undefined,
-        dismissed: () => undefined,
+        open: sheet !== undefined,
+        surface: sheet ?? 'firstAnswer',
+        binding,
+        failureText: standing.kind === 'full' ? fillTemplate(slotsFullTemplate, { total: standing.limit }) : undefined,
+        announcement,
+        focusSignal,
+        ask: (next) => {
+            binding.reset();
+            setSheet(next);
+        },
+        dismiss: () => {
+            setSheet(undefined);
+            binding.reset();
+        },
+        dismissed: () => {
+            setFocusSignal(announcement?.n ?? 0);
+        },
     };
 }

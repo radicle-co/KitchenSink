@@ -3,7 +3,8 @@
  * function runs inside the rendered board and reports, by name, every board defect the owner's canvas comments of
  * 2026-11-28 named, so a redrawn board can be proved and a regression found:
  *
- * - `overlap`: two visible controls of one layer whose boxes intersect (the scrolled iPhone top bar).
+ * - `overlap`: two visible controls of one layer whose painted boxes intersect (the scrolled iPhone top bar). A box is
+ *   cut by every ancestor that clips its overflow, so a control scrolled out of a figure does not count.
  * - `labels`: an action-row control whose label wraps or is clipped.
  * - `rows`: an action row whose items do not sit on one line (Android 384's wrapped `quietActs`).
  * - `gaps`: an element whose inline zero gap overrides a class gap (the iPad columns that touch).
@@ -104,9 +105,30 @@ function installBoardKit(): void {
     globalThis.boardKit = { box, visible, nameOf, lineOf, controls };
 }
 
-/** Two visible controls of one positioned layer whose boxes intersect. Runs in the browser. */
+/** Two visible controls of one positioned layer whose painted boxes intersect. Runs in the browser. */
 function findOverlaps(): string[] {
     const { box, nameOf, controls } = globalThis.boardKit;
+
+    // The part of a control that paints: its box cut by every ancestor that clips its overflow. A page scrolled inside
+    // a figure keeps its off-screen controls in the layout, and their boxes lie over the next figure without painting.
+    const paintedBox = (e: Element): { left: number; top: number; right: number; bottom: number } => {
+        const b = box(e);
+        let { left, top, right, bottom } = b;
+
+        for (let a = e.parentElement; a !== null; a = a.parentElement) {
+            const style = getComputedStyle(a);
+
+            if (style.overflowX !== 'visible' || style.overflowY !== 'visible') {
+                const c = box(a);
+                left = Math.max(left, c.left);
+                top = Math.max(top, c.top);
+                right = Math.min(right, c.right);
+                bottom = Math.min(bottom, c.bottom);
+            }
+        }
+
+        return { left, top, right, bottom };
+    };
 
     // Controls are compared only within one positioned layer: a sheet or menu drawn over the page is meant to cover it.
     const layerOf = (e: Element): Element => {
@@ -134,8 +156,8 @@ function findOverlaps(): string[] {
                 a.closest('nav') !== null ||
                 b.closest('nav') !== null;
 
-            const p = box(a);
-            const q = box(b);
+            const p = paintedBox(a);
+            const q = paintedBox(b);
             const width = Math.min(p.right, q.right) - Math.max(p.left, q.left);
             const height = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
 

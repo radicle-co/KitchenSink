@@ -13,6 +13,16 @@ Luna's review of PR #568 (head 633452e6e), findings C1, C2 and C6:
   whole, at least 16 px above the snackbar, instead of being cut through the next item. The web caption says that the snackbar floats over
   the scrolling page (D21), so the band is a snapshot of the scrolled page, not reserved space.
 
+Redteam review of PR #629 (head 62101ad7a), RD9f:
+
+- At the largest text (2x) the action labels draw at 32/40, glyphs 32, sun 40 (RD9b), not 28. On a 320 px screen at 2x
+  the page gutters are 12 px, and at 2x the pill padding is 8 px, so "Continue cooking" (272 px in Inter 600) fits a
+  296 px pill with 8 px to spare (po ruling (a), 2026-12-07). The RD9b narrow 320 boards take the same rule.
+- The S4b phone 320 "Ended while away" figure is scrolled so the Done row sits at the top of the page, and Add to plan
+  and the quiet row sit whole above the tab bar.
+- The action area keeps its 360 px cap: these sheets are single-column excerpts, and the page boards set the
+  action-area width per device.
+
 Heights come from draw20261207RecipeDetailActionAreaHeights.json, measured by a render of the drawn boards.
 
 Run once from the repository root on its parent commit 633452e6e (PR #568):
@@ -28,6 +38,7 @@ from draw20261128HiddenViewsBoards import _sub1, board_path, prune_dead_css
 WEB, MOB = "recipeDetailWeb", "recipeDetailMobile"
 SETS = Path(__file__).with_name("draw20261129RecipeDetailCanvasFixesBoardSets.json")
 HEIGHTS = Path(__file__).with_name("draw20261207RecipeDetailActionAreaHeights.json")
+NARROW = {"RecipeDetailActionsNarrowIphone320": MOB, "RecipeDetailActionsNarrowWeb320": WEB}
 BOARDS = {
     "RecipeDetailExitSnackbarS3bMobile": MOB,
     "RecipeDetailExitSnackbarS3bWeb": WEB,
@@ -53,16 +64,30 @@ CSS = """
 .rd .acts .quietRow a .ic { width: 16px; height: 16px; color: var(--action-text); }
 .rd .acts .quietRow .sunSwitch { margin-left: auto; width: 44px; justify-content: center; }
 .rd .acts .quietRow .sunSwitch .ic { width: 20px; height: 20px; }
-.rd .big .acts .btn, .rd .big .acts .quietRow a { font-size: 28px; line-height: 36px; }
-.rd .big .acts .btn { min-height: 52px; padding: 4px 12px; }
-.rd .big .acts .planPill .ic { width: 28px; height: 28px; }
+.rd .big .acts .btn, .rd .big .acts .quietRow a { font-size: 32px; line-height: 40px; }
+.rd .big .acts .btn { min-height: 52px; padding: 6px 8px; }
+.rd .big .acts .planPill .ic { width: 32px; height: 32px; }
 .rd .big .acts .quietRow { gap: 12px; }
 .rd .big .acts .quietRow a { min-height: 52px; }
-.rd .big .acts .quietRow a .ic { width: 28px; height: 28px; }
+.rd .big .acts .quietRow a .ic { width: 32px; height: 32px; }
 .rd .big .acts .quietRow .sunSwitch { width: 48px; }
 .rd .big .acts .quietRow .sunSwitch .ic { width: 40px; height: 40px; }
 .rd .acts { max-width: 360px; }
+.rd .big320 .xb-page, .rd .big320 .pgIn { padding-left: 12px; padding-right: 12px; }
 """
+
+# RD9f on the RD9b narrow 320 boards: at 2x the panel runs to 12 px gutters and the pills use 8 px side padding.
+NARROW_CSS = """
+.rd .largeText { margin: 0 -4px; }
+.rd .largeText .startCook, .rd .largeText .planPill { padding: 6px 8px; }
+"""
+
+# The S4b phone 320 "Ended while away" figure, scrolled so the dock sits 16 px under the page top (the page's own top
+# padding). Measured: the dock starts 132 px below the page top, so 116 px of scroll puts Continue cooking and its step
+# line just above the view, and the quiet row ends 34 px above the tab bar.
+ENDED_FIGURE = '<div class="scr big" data-theme="dark" style="width:320px;height:568px"><div class="statusPad"></div><div class="pg"><div class="pgIn">'
+ENDED_SCROLL = 116
+ENDED_NOTE = " The page is scrolled to the Done row: Continue cooking and its step line are just above it, and Add to plan and the quiet row sit whole above the tab bar."
 
 # C6: the largest-text S3b figure shows the page at its top, as the cook lands on it: only the title lines that fit
 # whole, at least 16 px above the snackbar. The rest of the page (the action area, then the steps) is drawn but clipped
@@ -124,29 +149,51 @@ def s4b(s: str) -> str:
     s = entry.sub(acts, s)
     if count == 0:
         raise ValueError("no Continue entry")
+    if "statusPad" in s:
+        s = _sub1(re.escape(ENDED_FIGURE), ENDED_FIGURE[:-1] + f' style="margin-top: -{ENDED_SCROLL}px">', s)
+        s = _sub1(r"(and the page keeps no room at its foot\.)", r"\g<1>" + ENDED_NOTE, s)
     return s.replace("</style>", CSS + "</style>", 1)
 
 
-def set_height(s: str, h: int) -> str:
-    """The board's preview height."""
+def big320(s: str) -> str:
+    """Mark each 2x figure 320 px wide, which takes the 12 px gutter (RD9f)."""
+    s, n = re.subn(r'class="(xb-scr|scr) big([^"]*)"([^>]*style="width:320px)', r'class="\1 big big320\2"\3', s)
+    if n == 0:
+        raise ValueError("no 320 px largest-text figure")
+    return s
+
+
+def narrow(s: str) -> str:
+    """The narrow 320 boards' 2x panel takes the 12 px gutter and the 8 px pill padding."""
+    return s.replace("</style>", NARROW_CSS + "</style>", 1)
+
+
+def set_height(s: str, f: Path, name: str, h: int) -> str:
+    """Set the board's preview height, and its height in canvas.json."""
+    cj = f.with_name("canvas.json")
+    d = json.loads(cj.read_text())
+    d["boards"][f"{name}.dc.html"]["h"] = h
+    cj.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
     return _sub1(r'("\$preview":\s?\{"width":\s?\d+,\s?"height":\s?)\d+', rf"\g<1>{h}", s)
 
 
 def main() -> None:
-    """Redraw the four boards, take them out of the noActionArea exceptions, and record their heights."""
+    """Redraw the four sheets and the two narrow boards, take the sheets out of noActionArea, and record heights."""
     heights: dict[str, int] = json.loads(HEIGHTS.read_text()) if HEIGHTS.exists() else {}
     for name, canvas in BOARDS.items():
         f = board_path(canvas, name)
         s = f.read_text()
         s = _sub1(r'<div class="sheet">', '<div class="sheet rd">', s)
-        s = s4b(s) if "DockS4b" in name else s3b(s, canvas == WEB)
+        s = big320(s4b(s) if "DockS4b" in name else s3b(s, canvas == WEB))
         if name in heights:
-            s = set_height(s, heights[name])
-            cj = f.with_name("canvas.json")
-            d = json.loads(cj.read_text())
-            d["boards"][f"{name}.dc.html"]["h"] = heights[name]
-            cj.write_text(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
+            s = set_height(s, f, name, heights[name])
         f.write_text(prune_dead_css(s))
+    for name, canvas in NARROW.items():
+        f = board_path(canvas, name)
+        s = narrow(f.read_text())
+        if name in heights:
+            s = set_height(s, f, name, heights[name])
+        f.write_text(s)
     sets = json.loads(SETS.read_text())
     for name in BOARDS:
         del sets["noActionArea"][name]

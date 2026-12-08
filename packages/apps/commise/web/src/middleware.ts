@@ -1,7 +1,7 @@
 import { clerkMiddleware } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
-import { localeFromPathname, negotiateLocale, withLocalePath } from '@/lib/i18n';
+import { localeRedirectPath, negotiateLocale } from '@/lib/i18n';
 import { notARecipeRewrite } from '@/lib/recipeRouteId';
 
 // ⚠️ DELIBERATE — this middleware negotiates + redirects the LOCALE (Next.js App Router i18n: `/{locale}/…`), and
@@ -35,27 +35,32 @@ export default clerkMiddleware((_auth, req) => {
         return NextResponse.next();
     }
 
+    // A path that does not start with a routable locale (none, or an old `/en/...`) → ONE redirect to the negotiated
+    // locale's path. `localeRedirectPath` replaces an old English first segment and keeps the rest; the cloned URL
+    // keeps the query string and the basePath. The target starts with a routable locale, so it is never redirected
+    // again.
+    const redirectPath = localeRedirectPath(pathname, negotiateLocale(req.headers.get('accept-language')));
+
+    if (redirectPath !== null) {
+        const url = req.nextUrl.clone();
+        url.pathname = redirectPath;
+
+        return NextResponse.redirect(url, 307);
+    }
+
     // Already locale-prefixed → pass through, unless it is a recipe route whose id is not a recipe id. That one is
     // rewritten to a path no route matches, so the global not-found answers 404 — the page's own `notFound()` streams
     // under `[locale]/loading.tsx` and would answer 200 (see `lib/recipeRouteId.ts`).
-    if (localeFromPathname(pathname)) {
-        const notARecipe = notARecipeRewrite(pathname);
+    const notARecipe = notARecipeRewrite(pathname);
 
-        if (notARecipe === undefined) {
-            return NextResponse.next();
-        }
-
-        const url = req.nextUrl.clone();
-        url.pathname = notARecipe;
-
-        return NextResponse.rewrite(url);
+    if (notARecipe === undefined) {
+        return NextResponse.next();
     }
 
-    // Locale-less page request → redirect to the negotiated locale's path.
     const url = req.nextUrl.clone();
-    url.pathname = withLocalePath(pathname, negotiateLocale(req.headers.get('accept-language')));
+    url.pathname = notARecipe;
 
-    return NextResponse.redirect(url);
+    return NextResponse.rewrite(url);
 });
 
 export const config = {

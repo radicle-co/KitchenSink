@@ -6,9 +6,10 @@
  */
 import { PopupInsetsRegistryContext, type PopupInsetsEntry } from '@commise/ui/popup-insets';
 import { cleanup, render } from '@testing-library/react';
+import type { FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { COOKING_FOOT_ID, CookingFootInsets, footInsetsOf } from '../CookingFootInsets.js';
+import { COOKING_FOOT_ID, CookingFootInsets, footInsetsOf, useFootRef } from '../CookingFootInsets.js';
 
 afterEach(() => {
     cleanup();
@@ -26,7 +27,47 @@ describe('footInsetsOf', () => {
     });
 });
 
+/** A foot that holds the provider's callback ref, as the frame does; a new `generation` is a new node. */
+const Foot: FC<{ readonly generation: number }> = ({ generation }) => (
+    <div key={generation} ref={useFootRef()} id={COOKING_FOOT_ID} data-generation={generation} />
+);
+
 describe('CookingFootInsets', () => {
+    // The step and Done draw the frame in different trees, so the foot node is replaced while the provider stays.
+    it('follows the foot to its new node when the frame remounts it', () => {
+        const observed: Element[] = [];
+
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe = (node: Element) => observed.push(node);
+                disconnect = vi.fn();
+            },
+        );
+        const live: PopupInsetsEntry[] = [];
+        const registry = {
+            register: (entry: PopupInsetsEntry) => {
+                live.push(entry);
+
+                return () => undefined;
+            },
+        };
+        const tree = (generation: number) => (
+            <PopupInsetsRegistryContext value={registry}>
+                <CookingFootInsets>
+                    <Foot generation={generation} />
+                </CookingFootInsets>
+            </PopupInsetsRegistryContext>
+        );
+        const { rerender } = render(tree(1));
+
+        rerender(tree(2));
+        live.at(-1)?.watch?.(() => undefined);
+
+        expect(observed.at(-1)).toBe(document.getElementById(COOKING_FOOT_ID));
+        expect(observed.at(-1)?.getAttribute('data-generation')).toBe('2');
+    });
+
     function setup(): PopupInsetsEntry[] {
         const live: PopupInsetsEntry[] = [];
         const registry = {
@@ -40,7 +81,7 @@ describe('CookingFootInsets', () => {
         render(
             <PopupInsetsRegistryContext value={registry}>
                 <CookingFootInsets>
-                    <div id={COOKING_FOOT_ID} />
+                    <Foot generation={1} />
                 </CookingFootInsets>
             </PopupInsetsRegistryContext>,
         );
@@ -56,8 +97,7 @@ describe('CookingFootInsets', () => {
 
         vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(800);
 
-        expect(live).toHaveLength(1);
-        expect(live[0]?.read().bottom).toBe(100);
+        expect(live.at(-1)?.read().bottom).toBe(100);
     });
 
     it('registers a watch on the foot, which tells the host when it changes size', () => {
@@ -72,7 +112,7 @@ describe('CookingFootInsets', () => {
             },
         );
         const live = setup();
-        const stop = live[0]?.watch?.(() => undefined);
+        const stop = live.at(-1)?.watch?.(() => undefined);
 
         expect(observe).toHaveBeenCalledWith(document.getElementById(COOKING_FOOT_ID), { box: 'border-box' });
 

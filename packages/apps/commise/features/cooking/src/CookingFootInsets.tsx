@@ -5,14 +5,16 @@
  * timer's Undo) draws above the dock and Back / Next instead of over them.
  *
  * The cooking route has no AppShell and no column, so the host keeps centring on the viewport; only the bottom changes.
- * The foot is found by its id when it is read and when the watch starts, so no ref is held.
+ * The foot's node reaches the provider through a callback ref held as state (the house form, as the recipe editor's
+ * action bar does), so a foot the frame remounts is followed.
  *
- * Presentational: props → JSX, plus the provider it wraps.
+ * Orchestration: holds the foot's node and wraps the provider.
  *
+ * @pattern Observer — a `ResizeObserver` over the foot, restarted when the foot is a new node
  * @pattern Adapter — the foot's rectangle, as `PopupInsetsProvider` reads page chrome
  */
-import { PopupInsetsProvider, resizeWatchOf, type PopupInsets, type PopupInsetsWatch } from '@commise/ui/popup-insets';
-import type { FC, ReactNode } from 'react';
+import { PopupInsetsProvider, useResizeWatch, type PopupInsets } from '@commise/ui/popup-insets';
+import { createContext, useCallback, useContext, useState, type FC, type ReactNode } from 'react';
 
 /** The id of the foot the frame draws: the Back / forward row, with the timer dock above it while a timer runs. */
 export const COOKING_FOOT_ID = 'cooking-foot';
@@ -34,24 +36,38 @@ export function footInsetsOf({
     return { top: 0, bottom: footTop === undefined || footTop >= viewportHeight ? 0 : viewportHeight - footTop };
 }
 
-const readFootInsets = (): PopupInsets =>
-    footInsetsOf({
-        footTop: document.getElementById(COOKING_FOOT_ID)?.getBoundingClientRect().top,
-        viewportHeight: document.documentElement.clientHeight,
-    });
+const FootRefContext = createContext<(node: HTMLElement | null) => void>(() => undefined);
 
-/** The unwatch of a foot there is nothing to watch. */
-const NOTHING_TO_UNWATCH = (): void => undefined;
-
-const watchFoot: PopupInsetsWatch = (onChange) => {
-    const foot = document.getElementById(COOKING_FOOT_ID);
-
-    return (foot === null ? undefined : resizeWatchOf([foot]))?.(onChange) ?? NOTHING_TO_UNWATCH;
-};
+/**
+ * The callback ref for the foot's node. The frame sets it on the foot, so the host follows the foot when the frame
+ * remounts it; outside a `CookingFootInsets` it does nothing.
+ *
+ * @returns A stable callback ref.
+ */
+export function useFootRef(): (node: HTMLElement | null) => void {
+    return useContext(FootRefContext);
+}
 
 /** The cooking screen's foot, as the snackbar host reads it. */
-export const CookingFootInsets: FC<{ readonly children: ReactNode }> = ({ children }) => (
-    <PopupInsetsProvider reader={readFootInsets} watch={watchFoot}>
-        {children}
-    </PopupInsetsProvider>
-);
+export const CookingFootInsets: FC<{ readonly children: ReactNode }> = ({ children }) => {
+    // The foot's node, held as state, so a remounted foot (the step to Done swaps the frame's tree) changes the reader and
+    // the watch, and the provider registers them again.
+    const [foot, setFoot] = useState<HTMLElement | null>(null);
+    const reader = useCallback(
+        (): PopupInsets =>
+            footInsetsOf({
+                footTop: foot?.getBoundingClientRect().top,
+                viewportHeight: document.documentElement.clientHeight,
+            }),
+        [foot],
+    );
+    const watch = useResizeWatch(foot);
+
+    return (
+        <FootRefContext value={setFoot}>
+            <PopupInsetsProvider reader={reader} watch={watch}>
+                {children}
+            </PopupInsetsProvider>
+        </FootRefContext>
+    );
+};

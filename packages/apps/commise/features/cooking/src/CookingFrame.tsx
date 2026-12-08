@@ -22,7 +22,7 @@
 import type { FC } from 'react';
 
 import type { CookingFrameProps } from './cookingViewProps.js';
-import { COOKING_FOOT_ID } from './CookingFootInsets.js';
+import { COOKING_FOOT_ID, useFootRef } from './CookingFootInsets.js';
 import { COOKING_COLUMN } from './cookingLayout.js';
 import { useCookingNotice } from './CookingNoticeSlot.js';
 import { CookingTwoColumnLayout } from './CookingTwoColumnLayout.js';
@@ -33,6 +33,7 @@ const COOKING_SURFACE_ID = 'cooking-surface';
 /** The web cooking surface. */
 export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, column, children }) => {
     const notice = useCookingNotice();
+    const footRef = useFootRef();
     const stack = (
         <div className={`mx-auto flex min-h-0 w-full flex-1 flex-col ${COOKING_COLUMN.webClassName}`}>
             {notice}
@@ -41,7 +42,7 @@ export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, 
                 {body}
             </div>
             {foot === undefined ? null : (
-                <div id={COOKING_FOOT_ID} data-cooking-foot className="flex flex-col gap-2 pt-3">
+                <div ref={footRef} id={COOKING_FOOT_ID} data-cooking-foot className="flex flex-col gap-2 pt-3">
                     {children}
                     {foot.preview}
                     {foot.actions}

@@ -24,7 +24,7 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-const inLocale = (ui: React.ReactElement) => render(<LocaleProvider locale="en">{ui}</LocaleProvider>);
+const inLocale = (ui: React.ReactElement) => render(<LocaleProvider locale="en-US">{ui}</LocaleProvider>);
 
 describe('RecipeDetailRouteLoading', () => {
     it('is the recipe page’s skeleton, named for what is loading', () => {

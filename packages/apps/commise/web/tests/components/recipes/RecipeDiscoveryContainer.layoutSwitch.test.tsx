@@ -89,7 +89,7 @@ function discoveryClient(): ReturnType<typeof createFakeRecipeServiceClient> {
 function renderDiscover(client: ReturnType<typeof createFakeRecipeServiceClient>) {
     return renderWithSnackbar(
         <main>
-            <RecipeDiscoveryContainer locale="en" />
+            <RecipeDiscoveryContainer locale="en-US" />
         </main>,
         client,
     );

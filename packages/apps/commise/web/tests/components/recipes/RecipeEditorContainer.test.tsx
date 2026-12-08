@@ -88,7 +88,7 @@ function renderEditor(client: RecipeServiceClient, recipeId?: string, store?: Ou
                     send={recipeSender(() => client)}
                     {...(store === undefined ? {} : { store })}
                 >
-                    <RecipeEditorContainer locale="en" {...(recipeId === undefined ? {} : { recipeId })} />
+                    <RecipeEditorContainer locale="en-US" {...(recipeId === undefined ? {} : { recipeId })} />
                 </SyncProvider>
             </SnackbarHost>,
         ),
@@ -838,7 +838,7 @@ describe('RecipeEditorContainer (web) — the signed-in cook changes', () => {
             withFoodClient(
                 <SnackbarHost>
                     <SyncProvider subject={auth.userId} send={recipeSender(() => client)} store={webDeviceStore}>
-                        <RecipeEditorContainer locale="en" />
+                        <RecipeEditorContainer locale="en-US" />
                     </SyncProvider>
                 </SnackbarHost>,
             );
@@ -880,7 +880,7 @@ describe('RecipeEditorContainer (web) — the signed-in cook changes', () => {
             withFoodClient(
                 <SnackbarHost>
                     <SyncProvider subject={auth.userId} send={recipeSender(() => client)} store={webDeviceStore}>
-                        <RecipeEditorContainer locale="en" recipeId="rec_1" />
+                        <RecipeEditorContainer locale="en-US" recipeId="rec_1" />
                     </SyncProvider>
                 </SnackbarHost>,
             );
@@ -920,7 +920,7 @@ describe('RecipeEditorContainer (web) — a New recipe press on the new-recipe p
             withFoodClient(
                 <SnackbarHost>
                     <SyncProvider subject="user_cook" send={recipeSender(() => client)}>
-                        <RecipeEditorContainer locale="en" />
+                        <RecipeEditorContainer locale="en-US" />
                     </SyncProvider>
                 </SnackbarHost>,
             );
@@ -1033,7 +1033,7 @@ describe('RecipeEditorContainer (web) — the URL after the first save', () => {
             withFoodClient(
                 <SnackbarHost>
                     <SyncProvider subject="user_cook" send={recipeSender(() => createFakeRecipeServiceClient())}>
-                        <RecipeEditorContainer locale="en" />
+                        <RecipeEditorContainer locale="en-US" />
                     </SyncProvider>
                 </SnackbarHost>,
             ),

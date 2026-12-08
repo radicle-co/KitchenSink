@@ -101,7 +101,7 @@ describe('CollectionDetailContainer — the deferred calorie lookup', () => {
         );
         vi.spyOn(client, 'getRecipeNutrition').mockResolvedValue(NUTRITION);
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
         await settle();
         expect(screen.getByRole('status', { name: /loading/i })).toBeInTheDocument();
 
@@ -118,7 +118,7 @@ describe('CollectionDetailContainer — the deferred calorie lookup', () => {
         vi.spyOn(client, 'getCollectionById').mockResolvedValue(collection());
         const batch = vi.spyOn(client, 'getRecipeNutrition').mockResolvedValue(NUTRITION);
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
         await settle();
 
         expect(batch).toHaveBeenCalledTimes(1);
@@ -130,7 +130,7 @@ describe('CollectionDetailContainer — the deferred calorie lookup', () => {
         vi.spyOn(client, 'getCollectionById').mockResolvedValue(collection());
         vi.spyOn(client, 'getRecipeNutrition').mockReturnValue(new Promise<RecipeNutritionResponse>(() => undefined));
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
         await settle();
 
         expect(screen.getByText('Loading calories')).toBeInTheDocument();
@@ -144,7 +144,7 @@ describe('CollectionDetailContainer — the deferred calorie lookup', () => {
             vi.spyOn(client, 'getCollectionById').mockResolvedValue(collection());
             vi.spyOn(client, 'getRecipeNutrition').mockRejectedValue(new Error('food service unavailable'));
 
-            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
 
             // Advance in steps, not one jump: the collection is a suspense read, so the batch starts only once React
             // has retried the suspended render — a link that lands between timer drains, after a single 5 s jump
@@ -170,7 +170,7 @@ describe('CollectionDetailContainer — the deferred calorie lookup', () => {
         );
         const batch = vi.spyOn(client, 'getRecipeNutrition');
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
         await settle();
 
         expect(batch, 'an empty batch is a guaranteed 400 — it must never be sent').not.toHaveBeenCalled();

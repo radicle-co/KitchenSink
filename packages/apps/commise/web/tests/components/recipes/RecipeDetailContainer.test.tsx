@@ -450,7 +450,7 @@ describe('RecipeDetailContainer', () => {
                 queryClient: QueryClient,
             ): ReactNode {
                 return (
-                    <LocaleProvider locale="en">
+                    <LocaleProvider locale="en-US">
                         <QueryClientProvider client={queryClient}>
                             <RecipeServiceProvider client={client}>
                                 {withFoodClient(<RecipeDetailContainer id="rec_1" />)}

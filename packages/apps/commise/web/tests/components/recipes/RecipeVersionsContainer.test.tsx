@@ -202,7 +202,7 @@ describe('RecipeVersionsContainer', () => {
         // The route's client component still renders on the Next server, where a suspense read would fetch and
         // the browser client's retry policy would stall the response on the server's auth-not-ready error.
         const html = renderToString(
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <QueryClientProvider client={new QueryClient()}>
                     <RecipeServiceProvider client={client}>
                         <RecipeVersionsContainer recipeId="rec_1" />

@@ -31,7 +31,7 @@ afterEach(() => {
 describe('CookingLoading', () => {
     it('draws the loading frame, and its Exit replaces the route with the recipe page', async () => {
         render(
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <CookingProviders>
                     <CookingLoading />
                 </CookingProviders>
@@ -46,7 +46,7 @@ describe('CookingLoading', () => {
 
     it('shows the offline notice above the top bar while offline, and none while online', () => {
         const frame = (
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <CookingProviders>
                     <CookingLoading />
                 </CookingProviders>

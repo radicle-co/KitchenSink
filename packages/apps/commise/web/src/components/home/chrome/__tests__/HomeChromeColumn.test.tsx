@@ -56,7 +56,7 @@ const renderShell = (): void => {
                 <ScrollHost>
                     <HomeChrome
                         chrome={chrome}
-                        locale="en"
+                        locale="en-US"
                         liveCapabilities={[RECIPE_HOME_WIDGET_CAPABILITY]}
                         activeId="home"
                         profile={{ status: 'ready', name: 'Eliza' }}

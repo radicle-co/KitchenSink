@@ -91,7 +91,7 @@ afterEach(() => {
 describe('CookingRoute: a failed server prefetch falls through to the browser read (decisions/0019)', () => {
     function page(client: ReturnType<typeof createFakeRecipeServiceClient>, queryClient: QueryClient): ReactNode {
         return (
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <QueryClientProvider client={queryClient}>
                     <RecipeServiceProvider client={client}>
                         <CookingRouteWithMarks />
@@ -220,7 +220,7 @@ describe('CookingRoute: where the link goes (R-2, decisions/0029)', () => {
         );
         // A function, so the rerender passes a NEW element: React skips an identical one.
         const route = () => (
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <QueryClientProvider client={queryClient}>
                     <RecipeServiceProvider client={client}>
                         <CookingRouteWithMarks />
@@ -492,7 +492,7 @@ describe('CookingRoute: the offline notice', () => {
         }
 
         return (
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <QueryClientProvider client={queryClient}>
                     <RecipeServiceProvider client={client}>
                         <CookingRouteWithMarks />

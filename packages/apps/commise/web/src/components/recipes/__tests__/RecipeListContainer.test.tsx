@@ -95,7 +95,7 @@ async function renderContainer(library: readonly Recipe[], server: UserSettings 
     const settings = identityOver(server);
 
     await act(async () => {
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, fake.client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, fake.client);
     });
 
     return { ...fake, ...settings };

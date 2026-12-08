@@ -42,7 +42,7 @@ const renderChrome = ({
             <ScrollHost>
                 <HomeChrome
                     chrome={chrome}
-                    locale="en"
+                    locale="en-US"
                     liveCapabilities={[RECIPE_HOME_WIDGET_CAPABILITY]}
                     activeId="home"
                     profile={{ status: 'ready', name: 'Eliza' }}
@@ -186,7 +186,7 @@ describe('HomeChrome (web)', () => {
                     <ScrollHost>
                         <HomeChrome
                             chrome={chrome}
-                            locale="en"
+                            locale="en-US"
                             liveCapabilities={[RECIPE_HOME_WIDGET_CAPABILITY]}
                             activeId="home"
                             profile={{ status: 'ready', name: 'Eliza' }}
@@ -262,7 +262,7 @@ describe('HomeChrome (web) — the <main> it hands its page', () => {
                 <ScrollHost>
                     <HomeChrome
                         chrome={chrome}
-                        locale="en"
+                        locale="en-US"
                         liveCapabilities={[RECIPE_HOME_WIDGET_CAPABILITY]}
                         activeId="home"
                         profile={{ status: 'ready', name: 'Eliza' }}
@@ -307,7 +307,7 @@ describe('HomeChrome (web) — the snackbar follows the tab bar while it shows',
                     <ScrollHost>
                         <HomeChrome
                             chrome={chrome}
-                            locale="en"
+                            locale="en-US"
                             liveCapabilities={[RECIPE_HOME_WIDGET_CAPABILITY]}
                             activeId="home"
                             profile={{ status: 'ready', name: 'Eliza' }}

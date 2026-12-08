@@ -29,7 +29,7 @@ function renderError(error: unknown) {
     const onRetry = vi.fn();
 
     render(
-        <LocaleProvider locale="en">
+        <LocaleProvider locale="en-US">
             <RecipeReadError error={error} onRetry={onRetry} />
         </LocaleProvider>,
     );

@@ -49,8 +49,8 @@ const mount = (state: unknown) => {
     sessionRef.current = { state, edit: { marker: 'edit' } };
 
     return render(
-        <LocaleProvider locale="en">
-            <FoodPageContainer foodId="food_1" locale="en" />
+        <LocaleProvider locale="en-US">
+            <FoodPageContainer foodId="food_1" locale="en-US" />
         </LocaleProvider>,
     );
 };

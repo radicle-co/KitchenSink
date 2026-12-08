@@ -28,7 +28,7 @@ const renderSidebar = (overrides: Partial<HomeSidebarProps> = {}) =>
     render(
         <HomeSidebar
             chrome={chrome}
-            locale="en"
+            locale="en-US"
             liveCapabilities={[RECIPE_HOME_WIDGET_CAPABILITY]}
             activeId="recipes"
             profile={{ status: 'ready', name: 'Eliza Montgomery-Hargreaves' }}

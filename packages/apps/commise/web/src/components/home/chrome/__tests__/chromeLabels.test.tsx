@@ -41,7 +41,7 @@ describe('home chrome navigation landmark names', () => {
             <ScrollHost>
                 <HomeSidebar
                     chrome={chrome}
-                    locale="en"
+                    locale="en-US"
                     liveCapabilities={[RECIPE_HOME_WIDGET_CAPABILITY]}
                     activeId="home"
                     profile={{ status: 'ready', name: 'Eliza' }}
@@ -51,7 +51,7 @@ describe('home chrome navigation landmark names', () => {
                 />
                 <HomeTabBar
                     chrome={chrome}
-                    locale="en"
+                    locale="en-US"
                     liveCapabilities={[RECIPE_HOME_WIDGET_CAPABILITY]}
                     activeId="home"
                     profile={{ status: 'ready', name: 'Eliza' }}

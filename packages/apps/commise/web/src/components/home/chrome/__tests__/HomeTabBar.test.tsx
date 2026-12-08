@@ -47,7 +47,7 @@ const renderBar = (
 ) =>
     render(
         <ScrollHost>
-            <HomeTabBar chrome={chrome} locale="en" liveCapabilities={live} activeId={activeId} profile={profile} />
+            <HomeTabBar chrome={chrome} locale="en-US" liveCapabilities={live} activeId={activeId} profile={profile} />
         </ScrollHost>,
     );
 

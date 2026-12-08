@@ -36,8 +36,8 @@ afterEach(() => {
 
 const mount = () =>
     render(
-        <LocaleProvider locale="en">
-            <YourFoodsContainer locale="en" />
+        <LocaleProvider locale="en-US">
+            <YourFoodsContainer locale="en-US" />
         </LocaleProvider>,
     );
 

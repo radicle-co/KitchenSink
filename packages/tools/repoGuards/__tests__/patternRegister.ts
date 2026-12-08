@@ -461,7 +461,7 @@ export function registerFindings(components: readonly RegisteredComponent[]): re
  * @param index - The leaf's position among the component's leaves.
  * @returns The leaf's key.
  */
-function leafKeyOf(component: RegisteredComponent, index: number): string {
+export function leafKeyOf(component: RegisteredComponent, index: number): string {
     return `${component.sourcePaths[index] ?? component.id}#${component.name}`;
 }
 

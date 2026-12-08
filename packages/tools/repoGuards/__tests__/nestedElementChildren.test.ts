@@ -1,92 +1,128 @@
-/**
- * Trigger 4 of the kinds rule (CODING_STANDARDS §11.1): an orchestration component "nests our components with element
- * children". This pins the detector that finds the render-tagged exports that do it, so the debt list in
- * `patternRegister.test.ts` can only shrink.
- *
- * @module repoGuards/nestedElementChildren
- */
 import { describe, expect, it } from 'vitest';
 
-import { renderExportsNestingElements } from './nestedElementChildren.js';
+import { componentsNestingElements } from './nestedElementChildren.js';
 
-const RENDER = '/**\n * A row.\n *\n * @componentKind render\n */\n';
+const SHEET = "import { Sheet } from '@commise/ui/sheet';\n";
 
-describe('renderExportsNestingElements', () => {
-    it('flags a render export that puts an element child inside a component imported from the repo', () => {
+describe('componentsNestingElements', () => {
+    it('flags a component that puts an element child inside a component imported from the repo', () => {
+        const source = `${SHEET}export const Row = () => <Sheet><b /></Sheet>;\n`;
+
+        expect(componentsNestingElements(source)).toEqual(['Row']);
+    });
+
+    it('flags an import from @kitchensink, a relative import and the web alias', () => {
+        const kitchensink =
+            "import { Frame } from '@kitchensink/ui';\nexport const Row = () => <Frame><b /></Frame>;\n";
+        const relative = "import { Frame } from './Frame.js';\nexport const Row = () => <Frame><b /></Frame>;\n";
+        const alias = "import { Frame } from '@/components/Frame';\nexport const Row = () => <Frame><b /></Frame>;\n";
+
+        expect([kitchensink, relative, alias].map(componentsNestingElements)).toEqual([['Row'], ['Row'], ['Row']]);
+    });
+
+    it('flags a default import and a member of a namespace import', () => {
+        const defaultImport = "import Frame from './Frame.js';\nexport const Row = () => <Frame><b /></Frame>;\n";
+        const member = "import * as Ui from '@commise/ui';\nexport const Row = () => <Ui.Sheet><b /></Ui.Sheet>;\n";
+
+        expect([defaultImport, member].map(componentsNestingElements)).toEqual([['Row'], ['Row']]);
+    });
+
+    it('flags a member of an imported component, as in Sheet.Body', () => {
+        const source = `${SHEET}export const Row = () => <Sheet.Body><b /></Sheet.Body>;\n`;
+
+        expect(componentsNestingElements(source)).toEqual(['Row']);
+    });
+
+    it('flags a parent declared in the same file, as an arrow or as a function declaration', () => {
+        const arrow = 'const Frame = () => <i />;\nexport const Row = () => <Frame><b /></Frame>;\n';
+        const declared = 'function Frame() {\n    return <i />;\n}\nexport const Row = () => <Frame><b /></Frame>;\n';
+
+        expect([arrow, declared].map(componentsNestingElements)).toEqual([['Row'], ['Row']]);
+    });
+
+    it('flags an element child inside an expression container', () => {
+        const source = `${SHEET}export const Row = ({ on }: { on: boolean }) => <Sheet>{on ? <b /> : null}</Sheet>;\n`;
+
+        expect(componentsNestingElements(source)).toEqual(['Row']);
+    });
+
+    it('reports each export form once: declared, default and listed', () => {
         const source =
-            `import { Sheet } from '@commise/ui/sheet';\n${RENDER}` +
+            `${SHEET}function One() {\n    return <Sheet><b /></Sheet>;\n}\nconst Two = () => <Sheet><b /></Sheet>;\n` +
+            'export default One;\nexport { Two };\n';
+
+        expect(componentsNestingElements(source)).toEqual(['One', 'Two']);
+    });
+
+    it('does not read the kind tag, so the guard owns which leaves are render', () => {
+        const source =
+            `${SHEET}/**\n * A row.\n *\n * @componentKind orchestration\n */\n` +
             'export const Row = () => <Sheet><b /></Sheet>;\n';
 
-        expect(renderExportsNestingElements(source)).toEqual(['Row']);
-    });
-
-    it('flags a relative import and a component declared in the same file', () => {
-        const source =
-            `import { Frame } from './Frame.js';\nconst Cell = () => <i />;\n${RENDER}` +
-            'export function Row() {\n    return <Frame><Cell /></Frame>;\n}\n';
-
-        expect(renderExportsNestingElements(source)).toEqual(['Row']);
-    });
-
-    it('flags an element child that sits inside an expression container', () => {
-        const source =
-            `import { Sheet } from '@commise/ui/sheet';\n${RENDER}` +
-            'export const Row = ({ on }: { on: boolean }) => <Sheet>{on ? <b /> : null}</Sheet>;\n';
-
-        expect(renderExportsNestingElements(source)).toEqual(['Row']);
+        expect(componentsNestingElements(source)).toEqual(['Row']);
     });
 
     it('does not flag a string child', () => {
-        const source = `import { Button } from '@commise/ui/button';\n${RENDER}export const Row = () => <Button>Save</Button>;\n`;
+        const source =
+            "import { Button } from '@commise/ui/button';\n" + 'export const Row = () => <Button>Save</Button>;\n';
 
-        expect(renderExportsNestingElements(source)).toEqual([]);
+        expect(componentsNestingElements(source)).toEqual([]);
     });
 
     it('does not flag a bare children pass-through', () => {
         const source =
-            `import { Sheet } from '@commise/ui/sheet';\n${RENDER}` +
-            'export const Row = ({ children }: { children: unknown }) => <Sheet>{children}</Sheet>;\n';
+            `${SHEET}export const Row = ({ children }: { children: unknown }) => ` + '<Sheet>{children}</Sheet>;\n';
 
-        expect(renderExportsNestingElements(source)).toEqual([]);
+        expect(componentsNestingElements(source)).toEqual([]);
     });
 
     it('does not flag a Tamagui, React Native or DOM parent', () => {
         const source =
-            `import { View } from 'react-native';\nimport { YStack } from 'tamagui';\n${RENDER}` +
+            "import { View } from 'react-native';\nimport { YStack } from 'tamagui';\n" +
             'export const Row = () => <YStack><View><b /></View></YStack>;\n';
 
-        expect(renderExportsNestingElements(source)).toEqual([]);
+        expect(componentsNestingElements(source)).toEqual([]);
     });
 
-    it('does not flag a styled() binding declared in the file', () => {
-        const source =
-            `import { styled, View } from 'tamagui';\nconst Box = styled(View, {});\n${RENDER}` +
-            'export const Row = () => <Box><b /></Box>;\n';
+    it('does not flag a type-only import', () => {
+        const wholeClause =
+            "import type { Frame } from './Frame.js';\nexport const Row = () => <Frame><b /></Frame>;\n";
+        const oneName = "import { type Frame } from './Frame.js';\nexport const Row = () => <Frame><b /></Frame>;\n";
 
-        expect(renderExportsNestingElements(source)).toEqual([]);
+        expect([wholeClause, oneName].map(componentsNestingElements)).toEqual([[], []]);
     });
 
-    it('does not flag the export when the nesting sits only in a module-local helper', () => {
-        const source =
-            `import { Sheet } from '@commise/ui/sheet';\nconst Inner = () => <Sheet><b /></Sheet>;\n${RENDER}` +
-            'export const Row = () => <Inner />;\n';
+    it('treats a styled() binding as ours exactly when its base is ours', () => {
+        const primitive =
+            "import { styled, YStack } from 'tamagui';\n" +
+            'const Box = styled(YStack, {});\nconst Wide = styled(Box, {});\n' +
+            'export const Row = () => <Wide><b /></Wide>;\n';
+        const ours =
+            "import { styled } from 'tamagui';\nimport { Card } from './Card.js';\nconst Box = styled(Card, {});\n" +
+            'const Wide = styled(Box, {});\nexport const Row = () => <Wide><b /></Wide>;\n';
 
-        expect(renderExportsNestingElements(source)).toEqual([]);
+        expect([primitive, ours].map(componentsNestingElements)).toEqual([[], ['Row']]);
     });
 
-    it('does not flag an orchestration export', () => {
+    it('does not report a styled() binding as a component', () => {
         const source =
-            "import { Sheet } from '@commise/ui/sheet';\n/**\n * A row.\n *\n * @componentKind orchestration\n */\n" +
-            'export const Row = () => <Sheet><b /></Sheet>;\n';
+            "import { styled } from 'tamagui';\nimport { Card } from './Card.js';\n" +
+            'export const Box = styled(Card, {});\n';
 
-        expect(renderExportsNestingElements(source)).toEqual([]);
+        expect(componentsNestingElements(source)).toEqual([]);
     });
 
-    it('names each flagged export once, in source order', () => {
-        const source =
-            `import { Sheet } from '@commise/ui/sheet';\n${RENDER}export const One = () => <Sheet><b /></Sheet>;\n\n` +
-            `${RENDER}export const Two = () => <Sheet><i /></Sheet>;\n`;
+    it('does not count a hit inside another component against the one that renders it', () => {
+        const source = `${SHEET}const Inner = () => <Sheet><b /></Sheet>;\nexport const Row = () => <Inner />;\n`;
 
-        expect(renderExportsNestingElements(source)).toEqual(['One', 'Two']);
+        expect(componentsNestingElements(source)).toEqual(['Inner']);
+    });
+
+    it('names each flagged component once, in source order', () => {
+        const source =
+            `${SHEET}export const One = () => <Sheet><b /></Sheet>;\n\n` +
+            'export const Two = () => <Sheet><i /></Sheet>;\n';
+
+        expect(componentsNestingElements(source)).toEqual(['One', 'Two']);
     });
 });

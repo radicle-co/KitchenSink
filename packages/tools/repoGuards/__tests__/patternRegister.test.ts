@@ -95,6 +95,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
     declaresOrchestration,
+    leafKeyOf,
     pinnedLeavingOrchestration,
     isCatalogueUnreadableError,
     isLayerRestatement,
@@ -113,7 +114,7 @@ import {
     stampIsChecked,
     type RegisteredComponent,
 } from './patternRegister.js';
-import { renderExportsNestingElements } from './nestedElementChildren.js';
+import { componentsNestingElements } from './nestedElementChildren.js';
 import { repoRoot } from './serviceSources.js';
 
 /**
@@ -347,82 +348,103 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
  */
 const LAYER_UNSTATED_CENSUS = 177;
 
-// TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
-// children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
-// their bodies, none performs an orchestration act, so each is now `@componentKind render`.
 /**
- * Trigger 4 of the kinds rule: render-tagged components that put element children inside one of our own components.
- * Under §11.1 each is orchestration, and none is retagged yet.
+ * Trigger 4 of the kinds rule: render-tagged leaves that put element children inside one of our own components. Under
+ * §11.1 each is orchestration, and none is retagged yet. A key is `<sourcePath>#<Name>`, one per leaf, so a clean
+ * twin of a listed leaf is still watched.
  *
- * ⛔ SHRINK-ONLY DEBT. The test below computes the set from source and holds it equal to this list, so a new component
- * that does this fails, and a fixed one must leave the list. Each is fixed in the NOPROPS rework (#623), one area per
- * PR. Never add an id to make a red test green: retag the component or fix it.
+ * ⛔ SHRINK-ONLY DEBT. The test below computes the set from source and holds it equal to this list, so a new leaf that
+ * does this fails, and a fixed one must leave the list. Each is fixed in the NOPROPS rework (#623), one area per PR.
+ * Never add a key to make a red test green: retag the leaf or fix it. Moving the nesting into a module-local helper is
+ * not a fix, and a newly declared render leaf that nests is retagged or fixed, never appended.
  */
 const TRIGGER4_PENDING: readonly string[] = [
-    'designSystem/button/Button',
-    'designSystem/chip/ChipRow',
-    'designSystem/dialogFrame/DialogFrame',
-    'designSystem/iconButton/IconButton',
-    'designSystem/largeTitleHeader/CondensedTitleBar',
-    'designSystem/largeTitleHeader/HeaderEyebrowBack',
-    'designSystem/loadingNotice/LoadingNotice',
-    'designSystem/radioList/RadioList',
-    'designSystem/refreshNotice/RefreshNotice',
-    'designSystem/sectionSwitch/SectionSwitch',
-    'designSystem/surfaceTone/Surface',
-    'designSystem/syncNotice/SyncNotice',
-    'featuresAccount/danger/AccountEraseDialog',
-    'featuresAccount/profile/ProfileAccountGroup',
-    'featuresCooking/CookingLineRow',
-    'featuresCooking/ingredients/CookingIngredientsSheet',
-    'featuresRecipes/actions/RecipeUpsellSheet',
-    'featuresRecipes/actions/SourceStatementSheet',
-    'featuresRecipes/collections/CollectionRecipePicker',
-    'featuresRecipes/collections/CollectionUpsellSheet',
-    'featuresRecipes/collections/PullUpdatesDialog',
-    'featuresRecipes/dataSources/DataSourceCard',
-    'featuresRecipes/dataSources/DataSourcesPage',
-    'featuresRecipes/dataSources/DataSourcesPushedPage',
-    'featuresRecipes/detail/DetailIngredientsSection',
-    'featuresRecipes/detail/DetailInstructionsSection',
-    'featuresRecipes/detail/DetailNutritionSection',
-    'featuresRecipes/detail/IngredientCheckRow',
-    'featuresRecipes/detail/ReviewLineButton',
-    'featuresRecipes/details/VariantDetailsDialog',
-    'featuresRecipes/discovery/DiscoveryRecentSearches',
-    'featuresRecipes/discovery/DiscoverySortMenu',
-    'featuresRecipes/discovery/RailTrack',
-    'featuresRecipes/discovery/RecipeBrowseRailLoading',
-    'featuresRecipes/discovery/RecipeBrowseRailResults',
-    'featuresRecipes/discovery/RecipeBrowseRails',
-    'featuresRecipes/editor/EditorHeader',
-    'featuresRecipes/editor/FailureAlert',
-    'featuresRecipes/editor/PrivateFoodsRefusalSheet',
-    'featuresRecipes/editor/PublishBlockedSheet',
-    'featuresRecipes/editor/RecipePreviewSheet',
-    'featuresRecipes/editor/ResumeNotice',
-    'featuresRecipes/filters/AppliedFilters',
-    'featuresRecipes/filters/FilterPanel',
-    'featuresRecipes/filters/FilterSheet',
-    'featuresRecipes/foodPage/FoodEditSheet',
-    'featuresRecipes/foodPage/YourFoodsList',
-    'featuresRecipes/foodPage/YourFoodsRow',
-    'featuresRecipes/form/AmountRun',
-    'featuresRecipes/form/AuthoredFoodSheet',
-    'featuresRecipes/form/FoodDetailsSheet',
-    'featuresRecipes/form/IngredientLineEditor',
-    'featuresRecipes/form/IngredientLineEditorSheet',
-    'featuresRecipes/form/MoveToGroupSheet',
-    'featuresRecipes/form/PasteListSheet',
-    'featuresRecipes/form/RecipeBasicsFields',
-    'featuresRecipes/import/ImportLineOptionsSheet',
-    'featuresRecipes/import/ImportWizardLeave',
-    'featuresRecipes/ingredientMatching/FoodChoiceList',
-    'featuresRecipes/rating/RecipeRatingInput',
-    'featuresRecipes/versions/VersionCompareView',
-    'mobile/components/auth/AuthScreenFrame',
-    'mobile/components/auth/AuthSwitchLink',
-    'web/components/home/chrome/HomeSidebar',
+    'packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx#AccountEraseDialog',
+    'packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx#AccountEraseDialog',
+    'packages/apps/commise/features/account/src/profile/ProfileAccountGroup.tsx#ProfileAccountGroup',
+    'packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx#CookingLineRow',
+    'packages/apps/commise/features/cooking/src/ingredients/CookingIngredientsSheet.tsx#CookingIngredientsSheet',
+    'packages/apps/commise/features/recipes/src/actions/RecipeUpsellSheet.native.tsx#RecipeUpsellSheet',
+    'packages/apps/commise/features/recipes/src/actions/RecipeUpsellSheet.tsx#RecipeUpsellSheet',
+    'packages/apps/commise/features/recipes/src/actions/SourceStatementSheet.tsx#SourceStatementSheet',
+    'packages/apps/commise/features/recipes/src/collections/CollectionRecipePicker.native.tsx#CollectionRecipePicker',
+    'packages/apps/commise/features/recipes/src/collections/CollectionRecipePicker.tsx#CollectionRecipePicker',
+    'packages/apps/commise/features/recipes/src/collections/CollectionUpsellSheet.native.tsx#CollectionUpsellSheet',
+    'packages/apps/commise/features/recipes/src/collections/CollectionUpsellSheet.tsx#CollectionUpsellSheet',
+    'packages/apps/commise/features/recipes/src/collections/PullUpdatesDialog.native.tsx#PullUpdatesDialog',
+    'packages/apps/commise/features/recipes/src/collections/PullUpdatesDialog.tsx#PullUpdatesDialog',
+    'packages/apps/commise/features/recipes/src/dataSources/DataSourceCard.native.tsx#DataSourceCard',
+    'packages/apps/commise/features/recipes/src/dataSources/DataSourceCard.tsx#DataSourceCard',
+    'packages/apps/commise/features/recipes/src/dataSources/DataSourcesPage.native.tsx#DataSourcesPage',
+    'packages/apps/commise/features/recipes/src/dataSources/DataSourcesPushedPage.native.tsx#DataSourcesPushedPage',
+    'packages/apps/commise/features/recipes/src/detail/DetailIngredientsSection.native.tsx#DetailIngredientsSection',
+    'packages/apps/commise/features/recipes/src/detail/DetailInstructionsSection.native.tsx#DetailInstructionsSection',
+    'packages/apps/commise/features/recipes/src/detail/DetailNutritionSection.native.tsx#DetailNutritionSection',
+    'packages/apps/commise/features/recipes/src/detail/IngredientCheckRow.native.tsx#IngredientCheckRow',
+    'packages/apps/commise/features/recipes/src/detail/ReviewLineButton.native.tsx#ReviewLineButton',
+    'packages/apps/commise/features/recipes/src/details/VariantDetailsDialog.native.tsx#VariantDetailsDialog',
+    'packages/apps/commise/features/recipes/src/details/VariantDetailsDialog.tsx#VariantDetailsDialog',
+    'packages/apps/commise/features/recipes/src/discovery/DiscoveryRecentSearches.native.tsx#DiscoveryRecentSearches',
+    'packages/apps/commise/features/recipes/src/discovery/DiscoverySortMenu.native.tsx#DiscoverySortMenu',
+    'packages/apps/commise/features/recipes/src/discovery/RailTrack.tsx#RailTrack',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRailLoading.tsx#RecipeBrowseRailLoading',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRailResults.native.tsx#RecipeBrowseRailResults',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRailResults.tsx#RecipeBrowseRailResults',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRails.native.tsx#RecipeBrowseRails',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRails.tsx#RecipeBrowseRails',
+    'packages/apps/commise/features/recipes/src/editor/EditorHeader.native.tsx#EditorHeader',
+    'packages/apps/commise/features/recipes/src/editor/FailureAlert.native.tsx#FailureAlert',
+    'packages/apps/commise/features/recipes/src/editor/PrivateFoodsRefusalSheet.native.tsx#PrivateFoodsRefusalSheet',
+    'packages/apps/commise/features/recipes/src/editor/PrivateFoodsRefusalSheet.tsx#PrivateFoodsRefusalSheet',
+    'packages/apps/commise/features/recipes/src/editor/PublishBlockedSheet.tsx#PublishBlockedSheet',
+    'packages/apps/commise/features/recipes/src/editor/RecipePreviewSheet.native.tsx#RecipePreviewSheet',
+    'packages/apps/commise/features/recipes/src/editor/RecipePreviewSheet.tsx#RecipePreviewSheet',
+    'packages/apps/commise/features/recipes/src/editor/ResumeNotice.native.tsx#ResumeNotice',
+    'packages/apps/commise/features/recipes/src/filters/AppliedFilters.native.tsx#AppliedFilters',
+    'packages/apps/commise/features/recipes/src/filters/AppliedFilters.tsx#AppliedFilters',
+    'packages/apps/commise/features/recipes/src/filters/FilterPanel.native.tsx#FilterPanel',
+    'packages/apps/commise/features/recipes/src/filters/FilterSheet.native.tsx#FilterSheet',
+    'packages/apps/commise/features/recipes/src/filters/FilterSheet.tsx#FilterSheet',
+    'packages/apps/commise/features/recipes/src/foodPage/FoodEditSheet.native.tsx#FoodEditSheet',
+    'packages/apps/commise/features/recipes/src/foodPage/FoodEditSheet.tsx#FoodEditSheet',
+    'packages/apps/commise/features/recipes/src/foodPage/YourFoodsList.native.tsx#YourFoodsList',
+    'packages/apps/commise/features/recipes/src/foodPage/YourFoodsRow.native.tsx#YourFoodsRow',
+    'packages/apps/commise/features/recipes/src/form/AmountRun.native.tsx#AmountRun',
+    'packages/apps/commise/features/recipes/src/form/AuthoredFoodSheet.native.tsx#AuthoredFoodSheet',
+    'packages/apps/commise/features/recipes/src/form/AuthoredFoodSheet.tsx#AuthoredFoodSheet',
+    'packages/apps/commise/features/recipes/src/form/FoodDetailsSheet.tsx#FoodDetailsSheet',
+    'packages/apps/commise/features/recipes/src/form/IngredientLineEditor.native.tsx#IngredientLineEditor',
+    'packages/apps/commise/features/recipes/src/form/IngredientLineEditorSheet.native.tsx#IngredientLineEditorSheet',
+    'packages/apps/commise/features/recipes/src/form/IngredientLineEditorSheet.tsx#IngredientLineEditorSheet',
+    'packages/apps/commise/features/recipes/src/form/MoveToGroupSheet.native.tsx#MoveToGroupSheet',
+    'packages/apps/commise/features/recipes/src/form/MoveToGroupSheet.tsx#MoveToGroupSheet',
+    'packages/apps/commise/features/recipes/src/form/PasteListSheet.tsx#PasteListSheet',
+    'packages/apps/commise/features/recipes/src/form/RecipeBasicsFields.tsx#RecipeBasicsFields',
+    'packages/apps/commise/features/recipes/src/import/ImportLineOptionsSheet.tsx#ImportLineOptionsSheet',
+    'packages/apps/commise/features/recipes/src/import/ImportWizardLeave.tsx#ImportWizardLeave',
+    'packages/apps/commise/features/recipes/src/ingredientMatching/FoodChoiceList.tsx#FoodChoiceList',
+    'packages/apps/commise/features/recipes/src/rating/RecipeRatingInput.native.tsx#RecipeRatingInput',
+    'packages/apps/commise/features/recipes/src/rating/RecipeRatingInput.tsx#RecipeRatingInput',
+    'packages/apps/commise/features/recipes/src/versions/VersionCompareView.tsx#VersionCompareView',
+    'packages/apps/commise/mobile/src/components/auth/AuthScreenFrame.tsx#AuthScreenFrame',
+    'packages/apps/commise/mobile/src/components/auth/AuthSwitchLink.tsx#AuthSwitchLink',
+    'packages/apps/commise/ui/src/button/Button.tsx#Button',
+    'packages/apps/commise/ui/src/chip/ChipRow.tsx#ChipRow',
+    'packages/apps/commise/ui/src/dialogFrame/DialogFrame.native.tsx#DialogFrame',
+    'packages/apps/commise/ui/src/iconButton/IconButton.native.tsx#IconButton',
+    'packages/apps/commise/ui/src/iconButton/IconButton.tsx#IconButton',
+    'packages/apps/commise/ui/src/largeTitleHeader/CondensedTitleBar.tsx#CondensedTitleBar',
+    'packages/apps/commise/ui/src/largeTitleHeader/HeaderEyebrowBack.tsx#HeaderEyebrowBack',
+    'packages/apps/commise/ui/src/loadingNotice/LoadingNotice.native.tsx#LoadingNotice',
+    'packages/apps/commise/ui/src/loadingNotice/LoadingNotice.tsx#LoadingNotice',
+    'packages/apps/commise/ui/src/radioList/RadioList.native.tsx#RadioList',
+    'packages/apps/commise/ui/src/refreshNotice/RefreshNotice.native.tsx#RefreshNotice',
+    'packages/apps/commise/ui/src/refreshNotice/RefreshNotice.tsx#RefreshNotice',
+    'packages/apps/commise/ui/src/sectionSwitch/SectionSwitch.tsx#SectionSwitch',
+    'packages/apps/commise/ui/src/surfaceTone/Surface.native.tsx#Surface',
+    'packages/apps/commise/ui/src/syncNotice/SyncNotice.native.tsx#SyncNotice',
+    'packages/apps/commise/ui/src/syncNotice/SyncNotice.tsx#SyncNotice',
+    'packages/apps/commise/web/src/components/home/chrome/HomeSidebar.tsx#HomeSidebar',
 ];
 
 /**
@@ -440,6 +462,9 @@ const MIXED_KIND_IDS: readonly string[] = [
     'featuresRecipes/versions/VersionPreviewModal',
 ];
 
+// TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
+// children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
+// their bodies, none performs an orchestration act, so each is now `@componentKind render`.
 /**
  * Every component obliged under {@link owesPatternEntry}'s clause 4.
  *
@@ -942,24 +967,24 @@ describe('CLAUDE.md rule 2, as amended — every in-scope component names the pa
         expect(MIXED_KIND_IDS.filter((id) => DECLARED_ORCHESTRATION.includes(id))).toEqual([]);
     });
 
-    it('holds the render components that nest element children in our components to the shrink-only debt list', () => {
+    it('holds the render leaves that nest element children in our components to the shrink-only debt list', () => {
         const nesting = components
-            .filter((component) =>
-                component.sourcePaths.some(
-                    (sourcePath, index) =>
-                        component.leafKinds[index] === 'render' &&
-                        renderExportsNestingElements(readFileSync(join(repoRoot, sourcePath), 'utf8')).includes(
-                            component.name,
-                        ),
+            .flatMap((component) =>
+                component.sourcePaths.flatMap((sourcePath, index) =>
+                    component.leafKinds[index] === 'render' &&
+                    componentsNestingElements(readFileSync(join(repoRoot, sourcePath), 'utf8')).includes(component.name)
+                        ? [leafKeyOf(component, index)]
+                        : [],
                 ),
             )
-            .map((component) => component.id)
             .sort(byText);
 
         expect(
             nesting,
-            'A render-tagged export nests element children in one of our components: that is orchestration. Retag it, ' +
-                'or fix it. If it no longer does, delete its id from TRIGGER4_PENDING. The list only shrinks.',
+            'A render-tagged component nests element children in one of our components: that is ' +
+                'orchestration. Retag it or fix it. Moving the nesting into a module-local helper is not a fix, and ' +
+                'a newly declared render leaf that nests is retagged or fixed, never appended. If a listed leaf no ' +
+                'longer nests, delete its key from TRIGGER4_PENDING. The list only shrinks.',
         ).toEqual([...TRIGGER4_PENDING].sort(byText));
     });
 

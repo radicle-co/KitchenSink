@@ -23,7 +23,9 @@ const NEVER = (): boolean => false;
 const NO_SUBSCRIPTION = (): (() => void) => () => undefined;
 
 /**
- * Take focus while this control's id is the pending request, then settle it. Does nothing without an id, and nothing without a provider: a frame that only draws a control (the loading frame's disabled Back and Next) has no screen to ask it.
+ * Take focus while this control's id is the pending request, then settle it. Does nothing without an id, and nothing
+ * without a provider: a frame that only draws a control (the loading frame's disabled Back and Next) has no screen to
+ * ask it.
  *
  * @param focusId - The id this control answers to, if any.
  * @param take - Moves focus: the control's own `.focus()`.

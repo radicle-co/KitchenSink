@@ -56,7 +56,8 @@ export interface TimerDockViewInput {
 const remainingMsOf = (timer: ActiveTimer, nowMs: number): number => Math.ceil(timeLeftMs(timer, nowMs) / 1000) * 1000;
 
 /**
- * Whether the "Time ..." offer shows: only while no timer is live, of any recipe. A held Undo slot does not hide it. The
+ * Whether the "Time ..." offer shows: only while no timer is live, of any recipe. A held Undo slot does not hide it.
+ * The
  * one rule, read by the view and by the dock's focus choices.
  *
  * @param order - The list in the cook's order.

@@ -128,7 +128,8 @@ export function useCookingTimerDock({
     }, [held, snackbar, command]);
 
     /**
-     * Where focus goes once a row's last control is gone (Cancel, or Stop on a step): the offer if it will show, else the
+     * Where focus goes once a row's last control is gone (Cancel, or Stop on a step): the offer if it will show, else
+     * the
      * forward control, and only what the same change shows. Done has neither, so its title takes it.
      */
     const afterRowGone = (row: DockRow): void => {
@@ -269,7 +270,8 @@ interface Seen {
  * section 10), because the row swap unmounts the control and a browser would drop focus to the page.
  *
  * The decision is made in the render that shows the Done row, from where focus was in the render BEFORE (the documented
- * "store information from previous renders" pattern), so a blur that fires as the old control unmounts cannot change it.
+ * "store information from previous renders" pattern), so a blur that fires as the old control unmounts cannot change
+ * it.
  * The request itself is made in the commit's effect. Where focus is comes from the store; on native only a keyboard or
  * D-pad focus is reported, so a screen-reader cursor is a named gap (U5).
  *

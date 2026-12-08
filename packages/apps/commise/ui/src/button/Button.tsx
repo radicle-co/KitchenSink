@@ -26,7 +26,8 @@
  * @pattern Discriminated union (`ButtonProps`, illegal tier/glyph/tone combinations unrepresentable) rendered
  *     through the `buttonSurfaceClass` style recipe, composed with the `PressScale` Decorator.
  * @pattern Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken, whether a host
- *     raises it (`focusRequested`) or the screen's focus-request store does (`focusId`, through `useFocusTarget`). It is
+ *     raises it (`focusRequested`) or the screen's focus-request store does (`focusId`, through `useFocusTarget`). It
+ * is
  *     the one reason this leaf holds a ref: `.focus()` has no declarative form.
  */
 import { useId, useRef, type FC } from 'react';

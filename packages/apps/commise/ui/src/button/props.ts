@@ -126,7 +126,8 @@ interface ButtonCommon {
     readonly onFocusRequestHandled?: () => void;
     /**
      * The id this button answers to in the screen's focus-request store (`@commise/ui/focus-request`): the button takes
-     * focus when that id is requested, and reports its focus there. With no `FocusRequestProvider` above it, the button does
+     * focus when that id is requested, and reports its focus there. With no `FocusRequestProvider` above it, the button
+     * does
      * nothing of this.
      */
     readonly focusId?: string;

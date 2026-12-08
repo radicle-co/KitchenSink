@@ -608,8 +608,8 @@
             "dir": "packages/apps/commise/ui/src/button",
             "kind": "presentational",
             "patterns": [
-                "Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken. It is the one\n    reason this leaf holds a ref: `.focus()` has no declarative form.",
-                "Adapter over the screen-reader focus API — a level-triggered focus request moves the cursor to the\n    `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form).",
+                "Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken, whether a host\n    raises it (`focusRequested`) or the screen's focus-request store does (`focusId`, through `useFocusTarget`). It\nis\n    the one reason this leaf holds a ref: `.focus()` has no declarative form.",
+                "Adapter over the screen-reader focus API — a level-triggered focus request (a host's\n    `focusRequested`, or the screen's store by `focusId`) moves the cursor to the\n    `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form).",
                 "Discriminated union (`ButtonProps`) rendered with a `StyleSheet`, composing `PressScale` — which owns the\n    `Pressable`, so the accessible button is ONE element rather than a nested pair.",
                 "Discriminated union (`ButtonProps`, illegal tier/glyph/tone combinations unrepresentable) rendered\n    through the `buttonSurfaceClass` style recipe, composed with the `PressScale` Decorator."
             ],
@@ -638,7 +638,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken. It is the one\n    reason this leaf holds a ref: `.focus()` has no declarative form."
+                            "text": "Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken, whether a host\n    raises it (`focusRequested`) or the screen's focus-request store does (`focusId`, through `useFocusTarget`). It\nis\n    the one reason this leaf holds a ref: `.focus()` has no declarative form."
                         }
                     ],
                     "description": "The Commise design-system button — the meaning's glyph + label, one surface per tier and size.",
@@ -706,7 +706,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "The id this button answers to in the screen's focus-request store (`@commise/ui/focus-request`): the button takes\nfocus when that id is requested, and needs a `FocusRequestProvider` above it.",
+                            "description": "The id this button answers to in the screen's focus-request store (`@commise/ui/focus-request`): the button takes\nfocus when that id is requested, and reports its focus there. With no `FocusRequestProvider` above it, the button\ndoes\nnothing of this.",
                             "declaredIn": "packages/apps/commise/ui/src/button/props.ts"
                         },
                         {
@@ -928,7 +928,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Adapter over the screen-reader focus API — a level-triggered focus request moves the cursor to the\n    `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form)."
+                            "text": "Adapter over the screen-reader focus API — a level-triggered focus request (a host's\n    `focusRequested`, or the screen's store by `focusId`) moves the cursor to the\n    `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form)."
                         }
                     ],
                     "description": "The native design-system button — the meaning's glyph + label, one surface per tier and size.",
@@ -996,7 +996,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "The id this button answers to in the screen's focus-request store (`@commise/ui/focus-request`): the button takes\nfocus when that id is requested, and needs a `FocusRequestProvider` above it.",
+                            "description": "The id this button answers to in the screen's focus-request store (`@commise/ui/focus-request`): the button takes\nfocus when that id is requested, and reports its focus there. With no `FocusRequestProvider` above it, the button\ndoes\nnothing of this.",
                             "declaredIn": "packages/apps/commise/ui/src/button/props.ts"
                         },
                         {
@@ -3576,11 +3576,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Paused timer row: the body nested as children, then Resume then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Paused timer row: the body nested as children, then Resume then\nCancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/cooking-timer-row — the web Paused timer row: the body nested as children, then Resume then Cancel."
+                            "text": "@commise/ui/cooking-timer-row — the web Paused timer row: the body nested as children, then Resume then"
                         },
                         {
                             "name": "pattern",
@@ -3627,11 +3627,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Paused timer row: the body nested as children, then Resume then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Paused timer row: the body nested as children, then Resume then\nCancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/cooking-timer-row — the native Paused timer row: the body nested as children, then Resume then Cancel."
+                            "text": "@commise/ui/cooking-timer-row — the native Paused timer row: the body nested as children, then Resume then"
                         },
                         {
                             "name": "pattern",
@@ -3699,11 +3699,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Running timer row: the body nested as children, then Pause then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Running timer row: the body nested as children, then Pause then\nCancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/cooking-timer-row — the web Running timer row: the body nested as children, then Pause then Cancel."
+                            "text": "@commise/ui/cooking-timer-row — the web Running timer row: the body nested as children, then Pause then"
                         },
                         {
                             "name": "pattern",
@@ -3750,11 +3750,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Running timer row: the body nested as children, then Pause then Cancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Running timer row: the body nested as children, then Pause then\nCancel.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/cooking-timer-row — the native Running timer row: the body nested as children, then Pause then Cancel."
+                            "text": "@commise/ui/cooking-timer-row — the native Running timer row: the body nested as children, then Pause then"
                         },
                         {
                             "name": "pattern",
@@ -3819,7 +3819,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/TimerRowFrame.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native timer row's frame, shared by the three rows: the body, then the\nactions. The frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own. Each\naction's frame is the touch floor (48 dp on Android), and the gap between two is `8 - (floor - 44)`, so their 44\ncircles sit 8 apart on both platforms and the frames never overlap. Styled with Tamagui only (ADR-0080).\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native timer row's frame, shared by the three rows: the body, then the\nactions. The frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own.\nEach\naction's frame is the touch floor (48 dp on Android), and the gap between two is `8 - (floor - 44)`, so their 44\ncircles sit 8 apart on both platforms and the frames never overlap. Styled with Tamagui only (ADR-0080).\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -7635,11 +7635,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/focusRequest/FocusRequestProvider.tsx",
                     "dir": "packages/apps/commise/ui/src/focusRequest",
-                    "moduleDoc": "@commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it. The orchestration\ncomponent of the focus-request seam: the screen owns the store, this hands it down.\n\nThe nearest provider wins. The server snapshot of a control's selector is `false`, so nothing takes focus in SSR.",
+                    "moduleDoc": "@commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it. The\norchestration\ncomponent of the focus-request seam: the screen owns the store, this hands it down.\n\nThe nearest provider wins. The server snapshot of a control's selector is `false`, so nothing takes focus in SSR.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it. The orchestration"
+                            "text": "@commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it. The"
                         },
                         {
                             "name": "componentKind",
@@ -8697,8 +8697,8 @@
             "dir": "packages/apps/commise/ui/src/iconButton",
             "kind": "presentational",
             "patterns": [
-                "Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken. It is the one\n    reason this leaf holds a ref: `.focus()` has no declarative form.",
-                "Adapter over the screen-reader focus API — a level-triggered focus request moves the cursor to the\n    `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form).",
+                "Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken, whether a host\n    raises it (`focusRequested`) or the screen's focus-request store does (`focusId`, through `useFocusTarget`). It\nis\n    the one reason this leaf holds a ref: `.focus()` has no declarative form.",
+                "Adapter over the screen-reader focus API — a level-triggered focus request (a host's\n    `focusRequested`, or the screen's store by `focusId`) moves the cursor to the\n    `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form).",
                 "Decorator — `PressScale` adds the press motion and owns the one `Pressable`",
                 "Decorator — `PressScale` adds the press motion around the button",
                 "Style Recipe — `ICON_BUTTON_CLASS` (the target, ring and press fill) plus one tone class is the whole look,\n    shared with a control that keeps its own element"
@@ -8732,7 +8732,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken. It is the one\n    reason this leaf holds a ref: `.focus()` has no declarative form."
+                            "text": "Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken, whether a host\n    raises it (`focusRequested`) or the screen's focus-request store does (`focusId`, through `useFocusTarget`). It\nis\n    the one reason this leaf holds a ref: `.focus()` has no declarative form."
                         }
                     ],
                     "description": "The design-system icon button.",
@@ -8764,7 +8764,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "The id this button answers to in the screen's focus-request store; needs a `FocusRequestProvider` above it.",
+                            "description": "The id this button answers to in the screen's focus-request store. With no `FocusRequestProvider` above it, it\ndoes nothing of this.",
                             "declaredIn": "packages/apps/commise/ui/src/iconButton/props.ts"
                         },
                         {
@@ -8899,7 +8899,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Adapter over the screen-reader focus API — a level-triggered focus request moves the cursor to the\n    `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form)."
+                            "text": "Adapter over the screen-reader focus API — a level-triggered focus request (a host's\n    `focusRequested`, or the screen's store by `focusId`) moves the cursor to the\n    `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form)."
                         }
                     ],
                     "description": "The native design-system icon button.",
@@ -8949,7 +8949,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "The id this button answers to in the screen's focus-request store; needs a `FocusRequestProvider` above it.",
+                            "description": "The id this button answers to in the screen's focus-request store. With no `FocusRequestProvider` above it, it\ndoes nothing of this.",
                             "declaredIn": "packages/apps/commise/ui/src/iconButton/props.ts"
                         },
                         {

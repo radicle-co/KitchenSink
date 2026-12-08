@@ -1,7 +1,9 @@
 /**
  * The web cooking timer summary: the body a timer row nests. Moved out of the old timer row test when the row split
- * into Running, Paused and Done (decisions/0138); every row is unchanged. Mutation lens: a time that may wrap fails the fit
- * row; a visible text read aloud fails the hidden row; a glyph that does not shrink above 1.3x text fails the glyph row.
+ * into Running, Paused and Done (decisions/0138); every row is unchanged. Mutation lens: a time that may wrap fails the
+ * fit
+ * row; a visible text read aloud fails the hidden row; a glyph that does not shrink above 1.3x text fails the glyph
+ * row.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';

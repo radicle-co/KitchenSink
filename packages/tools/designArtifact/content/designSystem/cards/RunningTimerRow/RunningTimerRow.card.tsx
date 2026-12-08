@@ -1,5 +1,6 @@
 /**
- * @module RunningTimerRow.card — the design-system card of the cooking timer rows (Running, Paused and Done): a running, a paused and a finished
+ * @module RunningTimerRow.card — the design-system card of the cooking timer rows (Running, Paused and Done): a
+ * running, a paused and a finished
  * timer, each with a summary in the body, on both platforms.
  */
 import { defineCard } from '../../../../src/cards/defineCard.js';

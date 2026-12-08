@@ -1,7 +1,8 @@
 'use client';
 
 /**
- * @module @commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it. The orchestration
+ * @module @commise/ui/focus-request — provides a screen's focus-request store to the controls beneath it. The
+ * orchestration
  * component of the focus-request seam: the screen owns the store, this hands it down.
  *
  * The nearest provider wins. The server snapshot of a control's selector is `false`, so nothing takes focus in SSR.

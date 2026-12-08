@@ -1,6 +1,8 @@
 /**
- * The three native timer rows (decisions/0138). Mutation lens: a wrong glyph or order fails the per-row rows; a frame that
- * is one accessible element hides its buttons and fails the frame row; two 48 dp frames that overlap fail the gap row; an
+ * The three native timer rows (decisions/0138). Mutation lens: a wrong glyph or order fails the per-row rows; a frame
+ * that
+ * is one accessible element hides its buttons and fails the frame row; two 48 dp frames that overlap fail the gap row;
+ * an
  * action whose `focusId` is not passed on fails the focus row.
  */
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';

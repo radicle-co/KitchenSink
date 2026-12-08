@@ -220,7 +220,7 @@ describe('useCookingTimerDock: the row controls', () => {
         expect(log).toEqual(['pause', 'prime', 'resume']);
     });
 
-    it('Pause and Resume each ask for focus on their own row’s primary id, which the next row component takes on mount', () => {
+    it('Pause and Resume each ask for focus on their own row’s primary id (the next row takes it on mount)', () => {
         const { dock, real, focus } = started();
         const primary = timerPrimaryFocusId(timerId(real));
         focus.settle(primary);
@@ -387,7 +387,7 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
     });
 });
 
-describe('useCookingTimerDock: Stop on a step screen follows Cancel’s focus rule (designer, staff review item 9)', () => {
+describe('useCookingTimerDock: Stop on a step follows Cancel’s focus rule (designer, staff item 9)', () => {
     const ringing = (overrides: Partial<Omit<TimerDockInput, 'focus'>> = {}) => {
         const made = setup(overrides);
 

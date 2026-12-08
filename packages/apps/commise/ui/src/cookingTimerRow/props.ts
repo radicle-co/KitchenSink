@@ -1,9 +1,11 @@
 /**
  * @module @commise/ui/cooking-timer-row — the shared contract of the cooking timer rows: a Running, a Paused and a Done
- * row, each a frame that holds a body and its own actions, and one summary part for the body. Every string comes from the
+ * row, each a frame that holds a body and its own actions, and one summary part for the body. Every string comes from
+ * the
  * caller, already localised.
  *
- * Each row owns its actions and the layout; the body is its children, and the screen chooses the row. S3a nests a {@link CookingTimerSummaryProps}
+ * Each row owns its actions and the layout; the body is its children, and the screen chooses the row. S3a nests a
+ * {@link CookingTimerSummaryProps}
  * summary in it; a later row that opens another recipe nests a pressable part there instead, composed of the same
  * summary.
  */
@@ -15,7 +17,10 @@ export interface TimerRowAction {
     readonly label: string;
     /** Called once per press. */
     readonly onPress: () => void;
-    /** The id this action's button answers to in the screen's focus-request store (`@commise/ui/focus-request`). Every action names one, so the screen can ask for it and see where focus is. */
+    /**
+     * The id this action's button answers to in the screen's focus-request store (`@commise/ui/focus-request`). Every
+     * action names one, so the screen can ask for it and see where focus is.
+     */
     readonly focusId: string;
 }
 

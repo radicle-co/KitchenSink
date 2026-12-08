@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 /**
  * A control that carries a `focusId` takes focus when its screen's store asks for that id, then settles it
- * (decisions/0138). Web Button and IconButton. Mutation lens: a control that ignores the store fails the first rows; one
- * that settles an id it does not carry fails the "other id" row; a missing provider that is swallowed fails the throw row.
+ * (decisions/0138). Web Button and IconButton. Mutation lens: a control that ignores the store fails the first rows;
+ * one
+ * that settles an id it does not carry fails the "other id" row; a missing provider that is swallowed fails the throw
+ * row.
  */
 import { act, cleanup, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';

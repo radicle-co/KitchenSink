@@ -128,9 +128,15 @@ export function useCookingTimerDock({
     }, [held, snackbar, command]);
 
     /**
+     * The length the offer would carry: the step's, while the offer shows (once the timer `without` is gone). The one
+     * place that rule is applied to this step, read by the offer and by the focus choice.
+     */
+    const offerLength = (without?: string): number | undefined =>
+        offerMs !== undefined && offerShownWithout(order, without) ? offerMs : undefined;
+
+    /**
      * Where focus goes once a row's last control is gone (Cancel, or Stop on a step): the offer if it will show, else
-     * the
-     * forward control, and only what the same change shows. Done has neither, so its title takes it.
+     * the forward control, and only what the same change shows. Done has neither, so its title takes it.
      */
     const afterRowGone = (row: DockRow): void => {
         if (finished) {
@@ -139,9 +145,7 @@ export function useCookingTimerDock({
             return;
         }
 
-        focus.request(
-            offerMs !== undefined && offerShownWithout(order, row.id) ? TIMER_OFFER_FOCUS_ID : COOKING_FORWARD_FOCUS_ID,
-        );
+        focus.request(offerLength(row.id) === undefined ? COOKING_FORWARD_FOCUS_ID : TIMER_OFFER_FOCUS_ID);
     };
 
     const cancel = (row: DockRow): void => {
@@ -230,10 +234,11 @@ export function useCookingTimerDock({
 
     useHandOffToStop(rows, focus);
 
+    const shownOfferMs = offerLength();
     const offer =
-        view.offerShown && offerMs !== undefined
+        shownOfferMs !== undefined
             ? action(
-                  fillTemplate(copy.step.timeOffer, { duration: shownDuration(offerMs, copy.duration) }),
+                  fillTemplate(copy.step.timeOffer, { duration: shownDuration(shownOfferMs, copy.duration) }),
                   TIMER_OFFER_FOCUS_ID,
                   () => {
                       sound.prime();
@@ -243,7 +248,7 @@ export function useCookingTimerDock({
                           stepDigest: stepDigestsOf(recipe.steps)[stepIndex] ?? '',
                           label: undefined,
                           origin: { kind: 'offer', lineIndex: null },
-                          durationMs: offerMs,
+                          durationMs: shownOfferMs,
                       });
 
                       if (id !== undefined) {
@@ -271,9 +276,8 @@ interface Seen {
  *
  * The decision is made in the render that shows the Done row, from where focus was in the render BEFORE (the documented
  * "store information from previous renders" pattern), so a blur that fires as the old control unmounts cannot change
- * it.
- * The request itself is made in the commit's effect. Where focus is comes from the store; on native only a keyboard or
- * D-pad focus is reported, so a screen-reader cursor is a named gap (U5).
+ * it. The request itself is made in the commit's effect. Where focus is comes from the store; on native only a keyboard
+ * or D-pad focus is reported, so a screen-reader cursor is a named gap (U5).
  *
  * @sideEffect Subscribes to the focus store; after the commit that shows a Done row, asks for focus on it.
  */

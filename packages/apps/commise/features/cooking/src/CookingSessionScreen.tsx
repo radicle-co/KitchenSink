@@ -7,10 +7,10 @@
  * polite announcement of a step change, and moving focus to Done's title. The read-level states (loading, error, gone, no
  * steps) are `CookingScreen`'s, so the read always wins over the session.
  *
- * @componentKind orchestration
  * @pattern Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another
  * @pattern Inversion of Control — the screen owns the focus-request store and hands the dock its `request`, so the
  *     dock and the controls never reach for each other
+ * @componentKind orchestration
  */
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { LiveRegion } from '@commise/ui/live-region';

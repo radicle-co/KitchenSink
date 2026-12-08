@@ -158,7 +158,7 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
         disconnect();
     });
 
-    it('moves nothing after Cancel, Undo and a ring when focus has gone elsewhere (no stale report)', () => {
+    it('after Cancel, Undo and a ring, leaves focus where the cook moved it', () => {
         const disconnect = start();
         act(() => {
             screen.getByRole('button', { name: /^Cancel / }).focus();

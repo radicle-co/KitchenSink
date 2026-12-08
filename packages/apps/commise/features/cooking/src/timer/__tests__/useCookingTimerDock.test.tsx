@@ -1,11 +1,10 @@
 /**
- * The headless hook behind the timer dock: it turns the timer list into rows with working controls, starts a timer
- * from the step's offer, and owns every effect of the dock (priming the alarm sound inside the cook's tap, the
- * cancel snackbar with its Undo, and where focus goes next). Run over a real timer store and a real `SnackbarHost`.
- * Mutation lens: a start that skips `prime` fails the order rows; a restore that skips it fails the Undo row; a
- * cancel that shows no snackbar fails the cancel row; an Undo that never times out into `discardUndo` fails the
- * timeout row; a digest taken from the raw index fails the blank-step row; focus left on a gone control fails the
- * focus rows.
+ * The headless hook behind the timer dock: it turns the timer list into rows with working controls, starts a timer from
+ * the step's offer, and owns every effect of the dock (priming the alarm sound inside the cook's tap, the cancel
+ * snackbar with its Undo, and where focus goes next). Run over a real timer store and a real `SnackbarHost`. Mutation
+ * lens: a start that skips `prime` fails the order rows; a restore that skips it fails the Undo row; a cancel that
+ * shows no snackbar fails the cancel row; an Undo that never times out into `discardUndo` fails the timeout row; a
+ * digest taken from the raw index fails the blank-step row; focus left on a gone control fails the focus rows.
  */
 import { stepDigestsOf } from '@kitchensink/cooking-core';
 import { createFocusRequestStore } from '@commise/ui/focus-request';
@@ -583,17 +582,16 @@ describe('useCookingTimerDock: focus when a timer ends on its own (decisions/013
         expect(focus.isPending(timerPrimaryFocusId(id))).toBe(false);
     });
 
-    it('asks once: after the hand-off settles, a later tick asks for nothing again', () => {
-        const { focus, id } = running();
+    it('asks once: after the hand-off settles, a later render asks for nothing again', () => {
+        const { focus, id, hook } = running();
         act(() => {
             focus.reportFocus(timerPrimaryFocusId(id));
         });
         ring();
         focus.settle(timerPrimaryFocusId(id));
 
-        act(() => {
-            vi.advanceTimersByTime(1000);
-        });
+        // A render the hand-off did not cause, with nothing about the rows or focus changed.
+        hook.rerender();
 
         expect(focus.isPending(timerPrimaryFocusId(id))).toBe(false);
     });

@@ -38,7 +38,7 @@ export type DockRow =
 /** The dock: its rows, and whether the offer shows beside them. */
 export interface TimerDockView {
     readonly rows: readonly DockRow[];
-    /** True only while no timer is live, of any recipe. A held Undo slot does not hide it. */
+    /** Whether the offer shows: `offerShownWithout`'s answer for the list as it is. */
     readonly offerShown: boolean;
 }
 
@@ -57,8 +57,7 @@ const remainingMsOf = (timer: ActiveTimer, nowMs: number): number => Math.ceil(t
 
 /**
  * Whether the "Time ..." offer shows: only while no timer is live, of any recipe. A held Undo slot does not hide it.
- * The
- * one rule, read by the view and by the dock's focus choices.
+ * The one rule, read by the view and by the dock's focus choices.
  *
  * @param order - The list in the cook's order.
  * @param without - The id of a timer about to go (Cancel, Stop), so the answer is the one after it is gone.

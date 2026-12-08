@@ -1,8 +1,8 @@
 /**
  * The ONE offer rule (decisions/0138, staff review item 3): the "Time ..." offer shows only while no timer is live, of
  * any recipe. `offerShownWithout` answers it for the list as it is, or as it will be once one timer is gone. Mutation
- * lens: a rule that ignores the excluded id fails the "gone" rows; one that counts the Undo slot or a held entry fails
- * the "undo" row.
+ * lens: a rule that ignores the excluded id fails the "gone" rows; one that counts the Undo slot fails the
+ * "Undo slot" row.
  */
 import { timerOrder } from '@kitchensink/cooking-core';
 import type { ActiveTimer } from '@kitchensink/cooking-core';

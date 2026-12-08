@@ -1278,16 +1278,16 @@
                             "text": "CookingSessionScreen — the session-level orchestration of web cooking mode: the steps and Done. Mounted by"
                         },
                         {
-                            "name": "componentKind",
-                            "text": "orchestration"
-                        },
-                        {
                             "name": "pattern",
                             "text": "Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another"
                         },
                         {
                             "name": "pattern",
                             "text": "Inversion of Control — the screen owns the focus-request store and hands the dock its `request`, so the\n    dock and the controls never reach for each other"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "description": "The web cooking session.",
@@ -1333,16 +1333,16 @@
                             "text": "CookingSessionScreen — the session-level orchestration of native cooking mode: the steps and Done. Mounted by"
                         },
                         {
-                            "name": "componentKind",
-                            "text": "orchestration"
-                        },
-                        {
                             "name": "pattern",
                             "text": "Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another"
                         },
                         {
                             "name": "pattern",
                             "text": "Inversion of Control — the screen owns the focus-request store and hands the dock its `request`, so the\n    dock and the controls never reach for each other"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "description": "The native cooking session.",
@@ -1808,7 +1808,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, pinned in\nthe foot above the Next preview and the actions. The rows share the foot's 16 px gutter with the preview and Back /\nNext.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, pinned in\n    the foot above the Next preview and the actions. The rows share the foot's 16 px gutter with the preview and Back /\n    Next.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1846,7 +1846,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerDock.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned\nin the foot.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned\n    in the foot.\n\nPresentational: props → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",

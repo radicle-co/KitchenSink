@@ -8,7 +8,7 @@
  * presign enforces (so an obviously-invalid pick fails fast, before any request), uploaded via {@link useAvatarUpload},
  * and the durable public URL is handed back through `onChange` for the profile PATCH to persist.
  *
- * Render otherwise: it owns only the in-flight state of a pick, never the saved `value`, and draws no error of its
+ * It owns only the in-flight state of a pick, never the saved `value`, and draws no error of its
  * own: a failed pick is REPORTED through `onError` so the page shows one alert for the photo, whether the pick or the
  * save failed. Colour comes from the theme at render.
  *

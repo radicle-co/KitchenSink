@@ -12,7 +12,7 @@
  * tree, so the pointer over the tip is still the pointer over the control), and PERSISTS until both have left. What
  * those rules mean is the pure machine in `tooltipEngagement`; this leaf maps DOM events onto it.
  *
- * A render design-system primitive, web only (no native twin: `props.ts`). Visual only: the tip is `aria-hidden` and
+ * A design-system primitive, web only (no native twin: `props.ts`). Visual only: the tip is `aria-hidden` and
  * adds no `aria-describedby`, because the control's own name already says the words. A touch pointer does not open it
  * (there is no hover to leave).
  *
@@ -52,7 +52,7 @@ function isFocusVisible(target: EventTarget): boolean {
 /**
  * A tooltip around one control.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const Tooltip: FC<TooltipProps> = ({ label, side = 'end', fill = false, children }) => {
     const [engagement, send] = useReducer(reduceEngagement, IDLE);

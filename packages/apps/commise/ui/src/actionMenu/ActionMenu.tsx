@@ -102,7 +102,7 @@ const MenuItem: FC<{
 /**
  * The row-actions menu.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const ActionMenu: FC<ActionMenuProps> = ({
     triggerLabel,

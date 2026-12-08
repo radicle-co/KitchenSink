@@ -363,7 +363,9 @@ const LAYER_UNSTATED_CENSUS = 177;
  * `TEST-CHANGE (KINDS)` note beside this list that names the id and says why, as the note above does.
  */
 const DECLARED_ORCHESTRATION: readonly string[] = [
+    'designSystem/actionMenu/ActionMenu',
     'designSystem/backIntercept/BackInterceptProvider',
+    'designSystem/tooltip/Tooltip',
     'featuresRecipes/detail/AmbiguityReview',
     'featuresRecipes/detail/PhotoCarousel',
     'featuresRecipes/detail/RecipeDetailBody',
@@ -394,7 +396,7 @@ const DECLARED_ORCHESTRATION: readonly string[] = [
 /** The real, committed catalogue. Read once — it is the same bytes for every assertion below. */
 const components = readComponentCatalogue();
 
-/** What an author does about an undeclared leaf; the generator's `undeclared-kind` finding carries the same words. */
+/** What an author does about an undeclared leaf. */
 const ADD_THE_TAG =
     'Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above the ' +
     'component (docs/CODING_STANDARDS.md §11.2).';

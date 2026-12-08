@@ -61,7 +61,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -156,18 +156,18 @@
                         "useRef"
                     ],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "ActionMenu",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/actionMenu/ActionMenu.native.tsx",
                     "dir": "packages/apps/commise/ui/src/actionMenu",
-                    "moduleDoc": "@commise/ui/action-menu — the native `ActionMenu`, render: a `⋮` button that opens the design-system `Sheet`\nholding one `menuitem` row per action (§3a: a bottom sheet cannot obscure the row it acts on).\n\n- The trigger is a `button` with `aria-expanded`, 48 × 48 dp; each item is a 48 dp target too.\n- A chosen item closes the sheet and is held by its key. It runs at the Sheet's `onDismissed`, once the sheet is off\n  screen: the host's handler for that key at that moment, or nothing if the host no longer offers it (a handler from\n  the opening closes over a draft that may have moved on, as on web). So whatever it presents next never meets this\n  sheet: iOS shows one Modal at a time\n  (`docs/design/rowEditorOpenDecisions.md` item 8, `docs/design/rowEditorBlueprint.md` decision 5).\n- The `Sheet` moves the screen-reader cursor to its title on open and leaves the return to its host. With nothing\n  chosen, this leaf returns it to the trigger at `onDismissed`, through `useScreenReaderFocusOnSignal`, the same\n  mechanism as `Popover.native.tsx`. With an item chosen it does not: the cursor would announce the trigger and the\n  next sheet back to back (item 8), and the item's own surface says where the cursor goes.\n- A host's focus request moves the cursor to the trigger through the same node handle, and is acknowledged once taken.",
+                    "moduleDoc": "@commise/ui/action-menu — the native `ActionMenu`: a `⋮` button that opens the design-system `Sheet`\nholding one `menuitem` row per action (§3a: a bottom sheet cannot obscure the row it acts on).\n\n- The trigger is a `button` with `aria-expanded`, 48 × 48 dp; each item is a 48 dp target too.\n- A chosen item closes the sheet and is held by its key. It runs at the Sheet's `onDismissed`, once the sheet is off\n  screen: the host's handler for that key at that moment, or nothing if the host no longer offers it (a handler from\n  the opening closes over a draft that may have moved on, as on web). So whatever it presents next never meets this\n  sheet: iOS shows one Modal at a time\n  (`docs/design/rowEditorOpenDecisions.md` item 8, `docs/design/rowEditorBlueprint.md` decision 5).\n- The `Sheet` moves the screen-reader cursor to its title on open and leaves the return to its host. With nothing\n  chosen, this leaf returns it to the trigger at `onDismissed`, through `useScreenReaderFocusOnSignal`, the same\n  mechanism as `Popover.native.tsx`. With an item chosen it does not: the cursor would announce the trigger and the\n  next sheet back to back (item 8), and the item's own surface says where the cursor goes.\n- A host's focus request moves the cursor to the trigger through the same node handle, and is acknowledged once taken.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/action-menu — the native `ActionMenu`, render: a `⋮` button that opens the design-system `Sheet`"
+                            "text": "@commise/ui/action-menu — the native `ActionMenu`: a `⋮` button that opens the design-system `Sheet`"
                         },
                         {
                             "name": "pattern",
@@ -182,7 +182,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -275,7 +275,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -24234,7 +24234,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/tooltip/Tooltip.tsx",
                     "dir": "packages/apps/commise/ui/src/tooltip",
-                    "moduleDoc": "@commise/ui/tooltip — the web {@link Tooltip} (see `props.ts`): a short label beside a control, drawn in a\nPORTAL on `document.body` and anchored with Floating UI, so a clipping ancestor cannot cut it. That is why it exists:\nthe collapsed sidebar rail is `overflow-y-auto`, which makes its `overflow-x` clip too, and the in-flow\n`absolute start-full` tip it replaced was a 4 px sliver on hover and invisible on focus (W-02).\n\nWCAG 1.4.13: it SHOWS on hover and on keyboard focus (`:focus-visible` only, so a click's focus does not add a second\ntrigger), is DISMISSIBLE with Escape without the pointer or focus moving, is HOVERABLE (the tip is a hit target and\njoins the control by padding, not a gap, so the pointer can cross onto it — and a portal is its wrapper's child in React's\ntree, so the pointer over the tip is still the pointer over the control), and PERSISTS until both have left. What\nthose rules mean is the pure machine in `tooltipEngagement`; this leaf maps DOM events onto it.\n\nA render design-system primitive, web only (no native twin: `props.ts`). Visual only: the tip is `aria-hidden` and\nadds no `aria-describedby`, because the control's own name already says the words. A touch pointer does not open it\n(there is no hover to leave).\n\n`'use client'`: it holds state and subscribes to the document.",
+                    "moduleDoc": "@commise/ui/tooltip — the web {@link Tooltip} (see `props.ts`): a short label beside a control, drawn in a\nPORTAL on `document.body` and anchored with Floating UI, so a clipping ancestor cannot cut it. That is why it exists:\nthe collapsed sidebar rail is `overflow-y-auto`, which makes its `overflow-x` clip too, and the in-flow\n`absolute start-full` tip it replaced was a 4 px sliver on hover and invisible on focus (W-02).\n\nWCAG 1.4.13: it SHOWS on hover and on keyboard focus (`:focus-visible` only, so a click's focus does not add a second\ntrigger), is DISMISSIBLE with Escape without the pointer or focus moving, is HOVERABLE (the tip is a hit target and\njoins the control by padding, not a gap, so the pointer can cross onto it — and a portal is its wrapper's child in React's\ntree, so the pointer over the tip is still the pointer over the control), and PERSISTS until both have left. What\nthose rules mean is the pure machine in `tooltipEngagement`; this leaf maps DOM events onto it.\n\nA design-system primitive, web only (no native twin: `props.ts`). Visual only: the tip is `aria-hidden` and\nadds no `aria-describedby`, because the control's own name already says the words. A touch pointer does not open it\n(there is no hover to leave).\n\n`'use client'`: it holds state and subscribes to the document.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -24253,7 +24253,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -24302,7 +24302,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },

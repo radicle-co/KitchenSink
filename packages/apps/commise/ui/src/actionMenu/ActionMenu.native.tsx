@@ -1,5 +1,5 @@
 /**
- * @module @commise/ui/action-menu — the native `ActionMenu`, render: a `⋮` button that opens the design-system `Sheet`
+ * @module @commise/ui/action-menu — the native `ActionMenu`: a `⋮` button that opens the design-system `Sheet`
  * holding one `menuitem` row per action (§3a: a bottom sheet cannot obscure the row it acts on).
  *
  * - The trigger is a `button` with `aria-expanded`, 48 × 48 dp; each item is a 48 dp target too.
@@ -87,7 +87,7 @@ const MenuItem: FC<{
 /**
  * The row-actions menu.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const ActionMenu: FC<ActionMenuProps> = ({
     triggerLabel,

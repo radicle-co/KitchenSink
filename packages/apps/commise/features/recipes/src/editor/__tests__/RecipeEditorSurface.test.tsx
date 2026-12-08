@@ -1158,6 +1158,91 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
         });
     });
 
+    describe('the Source row sheet follows what the recipe has confirmed (qse #488 round 1, findings 1 and 2)', () => {
+        const LOCK_NOTE = 'Once you confirm, this answer is locked.';
+        const OWN_CONFIRMED = makeRecipeDetail({
+            id: 'rec_1',
+            status: RecipeStatus.PUBLISHED,
+            firstPublishedAt: '2026-11-01T00:00:00.000Z',
+            visibility: RecipeVisibility.PUBLIC,
+            statementKind: 'authored',
+            sourceConfirmed: true,
+            cuisine: 'Italian',
+        });
+        const OWN_PRIVATE = makeRecipeDetail({
+            ...OWN_CONFIRMED,
+            visibility: RecipeVisibility.PRIVATE,
+        });
+
+        const openBookSheet = async (user: ReturnType<typeof userEvent.setup>, opener: string) => {
+            await user.click(screen.getByRole('button', { name: opener }));
+            const sheet = await screen.findByRole('dialog');
+            const radio = within(sheet).getByRole('radio', { name: /From a cookbook or magazine/u });
+            await user.click(radio);
+            await user.type(within(sheet).getByLabelText('Book or magazine title'), 'Joy of Cooking');
+
+            return { sheet, radio };
+        };
+        const FIRST_ANSWER = 'Not from a web page? Say where it’s from';
+        const open = { kind: 'open', used: 1, limit: 5, left: 4 } as const;
+        const full = { kind: 'full', used: 5, limit: 5 } as const;
+
+        it('a first answer on a draft records the wording without the lock note, and draws no lock note', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn();
+            mount({ editorOver: { answerRowStatement }, slotStandingOver: open });
+
+            const { sheet, radio } = await openBookSheet(user, FIRST_ANSWER);
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(radio.textContent).not.toContain(LOCK_NOTE);
+            expect(answerRowStatement.mock.calls[0][0].statement.wording.version).toBe('statementBook.v1');
+        });
+
+        it('a downgrade of a confirmed recipe records the wording with the lock note, and draws it', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn();
+            mount({
+                seed: { recipe: OWN_CONFIRMED },
+                editorOver: { answerRowStatement, storedRecipe: OWN_CONFIRMED },
+                slotStandingOver: open,
+            });
+
+            const { sheet, radio } = await openBookSheet(user, 'Change where it’s from');
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(radio.textContent).toContain(LOCK_NOTE);
+            expect(answerRowStatement.mock.calls[0][0].statement.wording.version).toBe('statementBook.v2');
+        });
+
+        it('a recipe that is already private is downgraded even with every slot used', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn();
+            mount({
+                seed: { recipe: OWN_PRIVATE },
+                editorOver: { answerRowStatement, storedRecipe: OWN_PRIVATE },
+                slotStandingOver: full,
+            });
+
+            const { sheet } = await openBookSheet(user, 'Change where it’s from');
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(answerRowStatement).toHaveBeenCalledOnce();
+        });
+
+        it('a first answer with every slot used is still sent, and says nothing of a downgrade', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn();
+            mount({ editorOver: { answerRowStatement }, slotStandingOver: full });
+
+            const { sheet } = await openBookSheet(user, FIRST_ANSWER);
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(answerRowStatement).toHaveBeenCalledOnce();
+            expect(screen.queryByText(/private now/u)).toBeNull();
+        });
+    });
+
     it('a refused lock change is told under the row', () => {
         mount({ editorOver: { sourceLockRefused: true } });
 

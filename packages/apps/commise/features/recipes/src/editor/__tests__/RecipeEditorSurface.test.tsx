@@ -1186,6 +1186,7 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
 
             return { sheet, radio };
         };
+
         const FIRST_ANSWER = 'Not from a web page? Say where it’s from';
         const open = { kind: 'open', used: 1, limit: 5, left: 4 } as const;
         const full = { kind: 'full', used: 5, limit: 5 } as const;

@@ -126,4 +126,45 @@ describe('the web timer rows', () => {
 
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel Roast timer' }));
     });
+
+    it.each([
+        ['running Pause', 'Pause Roast timer'],
+        ['running Cancel', 'Cancel Roast timer'],
+        ['paused Resume', 'Resume Roast timer'],
+        ['paused Cancel', 'Cancel Roast timer'],
+        ['done Stop', 'Stop Roast timer'],
+    ])('%s takes focus on a request for its own focusId', (which, name) => {
+        const store = createFocusRequestStore();
+        const act1 = (label: string) => ({ ...action(label), focusId: `focus:${which}:${label}` });
+        const rows = {
+            'running Pause': (
+                <RunningTimerRow pause={act1('Pause Roast timer')} cancel={act1('Cancel Roast timer')}>
+                    {body}
+                </RunningTimerRow>
+            ),
+            'running Cancel': (
+                <RunningTimerRow pause={act1('Pause Roast timer')} cancel={act1('Cancel Roast timer')}>
+                    {body}
+                </RunningTimerRow>
+            ),
+            'paused Resume': (
+                <PausedTimerRow resume={act1('Resume Roast timer')} cancel={act1('Cancel Roast timer')}>
+                    {body}
+                </PausedTimerRow>
+            ),
+            'paused Cancel': (
+                <PausedTimerRow resume={act1('Resume Roast timer')} cancel={act1('Cancel Roast timer')}>
+                    {body}
+                </PausedTimerRow>
+            ),
+            'done Stop': <DoneTimerRow stop={act1('Stop Roast timer')}>{body}</DoneTimerRow>,
+        } as const;
+        render(<FocusRequestProvider store={store}>{rows[which as keyof typeof rows]}</FocusRequestProvider>);
+
+        act(() => {
+            store.request(`focus:${which}:${name}`);
+        });
+
+        expect(document.activeElement).toBe(screen.getByRole('button', { name }));
+    });
 });

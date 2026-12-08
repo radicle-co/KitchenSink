@@ -198,3 +198,27 @@ describe('for every input', () => {
         expect(deadClassSelectors(pruneDeadClassRules(makeBoard({ css, body: BODY })))).toEqual(residue);
     });
 });
+
+describe('what the cut may take with it', () => {
+    it('keeps a live rule that shares its line with a dead one, after a line break', () => {
+        expectPruned('\n.ghost{a:b} .used{c:d}\n', '\n .used{c:d}\n');
+    });
+
+    it('takes the whole line of an indented dead last rule, up to the closing tag', () => {
+        expect(pruneDeadClassRules('<style>\n.used{a:b}\n  .ghost{a:b}</style>\n<i class="used"></i>')).toBe(
+            '<style>\n.used{a:b}\n</style>\n<i class="used"></i>',
+        );
+    });
+
+    it('leaves an at-rule the pruner does not edit alone, and still removes the dead rule after it', () => {
+        expectPruned(
+            '@font-face{font-family:x;src:url(x.woff)}\n.ghost{a:b}\n',
+            '@font-face{font-family:x;src:url(x.woff)}\n',
+        );
+        expectPruned('@import url(x.css);\n.ghost{a:b}\n', '@import url(x.css);\n');
+    });
+
+    it('keeps an empty conditional block that sits beside a dead rule', () => {
+        expectPruned('@media (x){}\n.ghost{a:b}\n', '@media (x){}\n');
+    });
+});

@@ -432,7 +432,6 @@ const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/features/recipes/src/rating/RecipeRatingInput.tsx#RecipeRatingInput',
     'packages/apps/commise/features/recipes/src/versions/VersionCompareView.tsx#VersionCompareView',
     'packages/apps/commise/features/recipes/src/versions/VersionPreviewModal.native.tsx#VersionPreviewModal',
-    'packages/apps/commise/mobile/src/components/auth/AuthScreenFrame.tsx#AuthScreenFrame',
     'packages/apps/commise/mobile/src/components/auth/AuthSwitchLink.tsx#AuthSwitchLink',
     'packages/apps/commise/ui/src/button/Button.tsx#Button',
     'packages/apps/commise/ui/src/chip/ChipRow.tsx#ChipRow',
@@ -472,6 +471,9 @@ const MIXED_KIND_IDS: readonly string[] = [
 // TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
 // children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.
+// TEST-CHANGE (KINDS): AuthScreenFrame joined DECLARED_ORCHESTRATION. Its module-local `AuthFrame` provides the field
+// reveal context and chooses the footer slot from keyboard state, and the export's kind covers the acts of the
+// module-local components it renders (staff round 18).
 /**
  * Every component obliged under {@link owesPatternEntry}'s clause 4.
  *
@@ -528,6 +530,7 @@ const DECLARED_ORCHESTRATION: readonly string[] = [
     'web/components/recipes/RecipeProviders',
     'mobile/components/account/AccountDangerZone',
     'mobile/components/account/SignOutButton',
+    'mobile/components/auth/AuthScreenFrame',
     'mobile/i18n/LocaleProvider',
     'mobile/providers/AppProviders',
     'mobile/providers/RecipeServiceGate',

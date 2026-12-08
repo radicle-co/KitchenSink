@@ -152,6 +152,12 @@ describe('componentsNestingElements', () => {
 describe('leafNests', () => {
     const catalogued = new Set(['Row']);
 
+    it('does not count a leaf when nothing in the module nests', () => {
+        const source = `${SHEET}export const Row = () => <b />;\nconst Body = () => <i />;\n`;
+
+        expect(leafNests(source, 'Row', catalogued)).toBe(false);
+    });
+
     it('counts a leaf that nests in its own body', () => {
         const source = `${SHEET}export const Row = () => <Sheet><b /></Sheet>;\n`;
 

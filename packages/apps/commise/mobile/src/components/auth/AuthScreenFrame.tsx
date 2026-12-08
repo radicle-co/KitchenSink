@@ -54,7 +54,7 @@ export interface AuthScreenFrameProps {
  *
  * @param props - The content, the footer and what trails it.
  * @returns The content inside the safe area, keyboard avoidance and scroll, with the footer in its slot.
- * @componentKind render
+ * @componentKind orchestration
  */
 export function AuthScreenFrame(props: AuthScreenFrameProps): JSX.Element {
     return <ScrollHost>{(bind) => <AuthFrame {...props} bind={bind} />}</ScrollHost>;
@@ -64,6 +64,7 @@ export function AuthScreenFrame(props: AuthScreenFrameProps): JSX.Element {
  * The frame under its `ScrollHost`, with the scroller's binding.
  *
  * @sideEffect Listens for the keyboard and for layout events while mounted.
+ * @componentKind orchestration
  */
 const AuthFrame: FC<AuthScreenFrameProps & { readonly bind: ScrollBind }> = ({ children, footer, trailing, bind }) => {
     const host = useScrollHost();

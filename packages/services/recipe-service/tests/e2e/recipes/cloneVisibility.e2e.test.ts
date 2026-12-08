@@ -362,8 +362,8 @@ describe('Clone + visibility US2 (integration)', () => {
 
     // REWRITTEN for ADR-0073 (was: free-tier user_created -> private is DENIED 400, and so is a free-tier private CREATE).
     // A free cook may now hold the free limit of private recipes, so what this proves is that the gate still FIRES on
-    // both doors when the
-    // cook has no slot left. The full slot suite (count, lock, race, downgrade, clone) is `privateSlots.e2e.test.ts`.
+    // both doors when the cook has no slot left. The full slot suite (count, lock, race, downgrade, clone) is
+    // `privateSlots.e2e.test.ts`.
     it('free-tier visibility policy: with no slot left user_created → private is DENIED (403 PRIVATE_SLOTS_FULL), → public is allowed (200)', async () => {
         await seedPrivateRows(db, CLONER, LIMIT);
         const id = await seedRecipe(db, pool, {

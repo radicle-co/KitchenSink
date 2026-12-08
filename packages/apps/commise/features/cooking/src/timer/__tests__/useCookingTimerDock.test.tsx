@@ -387,6 +387,56 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
     });
 });
 
+describe('useCookingTimerDock: Stop on a step screen follows Cancel’s focus rule (designer, staff review item 9)', () => {
+    const ringing = (overrides: Partial<Omit<TimerDockInput, 'focus'>> = {}) => {
+        const made = setup(overrides);
+
+        act(() => {
+            made.real.start({
+                recipeId: 'r1',
+                stepIndex: 1,
+                stepDigest: stepDigestsOf(recipe.steps)[1] ?? '',
+                label: undefined,
+                origin: { kind: 'added' },
+                durationMs: 5 * MINUTE,
+            });
+        });
+        act(() => {
+            vi.advanceTimersByTime(6 * MINUTE);
+        });
+
+        return made;
+    };
+
+    it('asks for the offer when no other timer stays live and the step has one', () => {
+        const { dock, focus } = ringing();
+
+        press(primaryOf(dock().rows[0]));
+
+        expect(focus.isPending(TIMER_OFFER_FOCUS_ID)).toBe(true);
+        expect(focus.isPending(COOKING_FORWARD_FOCUS_ID)).toBe(false);
+    });
+
+    it('asks for the forward control when the step has no offer', () => {
+        const { dock, focus } = ringing({ offerMs: undefined });
+
+        press(primaryOf(dock().rows[0]));
+
+        expect(focus.isPending(COOKING_FORWARD_FOCUS_ID)).toBe(true);
+        expect(focus.isPending(TIMER_OFFER_FOCUS_ID)).toBe(false);
+    });
+
+    it('asks for nothing on Done, and advances the title signal instead', () => {
+        const { dock, focus } = ringing({ finished: true });
+
+        press(primaryOf(dock().rows[0]));
+
+        expect(focus.isPending(COOKING_FORWARD_FOCUS_ID)).toBe(false);
+        expect(focus.isPending(TIMER_OFFER_FOCUS_ID)).toBe(false);
+        expect(dock().doneTitleSignal).toBe(1);
+    });
+});
+
 describe('useCookingTimerDock: leaving', () => {
     it('withdraws the Undo snackbar and discards the held timer when the dock unmounts', () => {
         const { dock, hook, real } = setup();

@@ -56,6 +56,18 @@ export interface TimerDockViewInput {
 const remainingMsOf = (timer: ActiveTimer, nowMs: number): number => Math.ceil(timeLeftMs(timer, nowMs) / 1000) * 1000;
 
 /**
+ * Whether the "Time ..." offer shows: only while no timer is live, of any recipe. A held Undo slot does not hide it. The
+ * one rule, read by the view and by the dock's focus choices.
+ *
+ * @param order - The list in the cook's order.
+ * @param without - The id of a timer about to go (Cancel, Stop), so the answer is the one after it is gone.
+ * @returns Whether the offer shows. Pure.
+ */
+export function offerShownWithout(order: readonly TimerOrderEntry[], without?: string): boolean {
+    return !order.some((entry) => entry.kind === 'live' && entry.timer.id !== without);
+}
+
+/**
  * The dock for the timer list.
  *
  * @param input - The list in the cook's order, the open recipe, the clock and the copy.
@@ -67,7 +79,7 @@ export function timerDockView(input: TimerDockViewInput): TimerDockView {
 
     return {
         rows: live.filter((timer) => timer.recipeId === recipe.id).map((timer) => rowOf(timer, input)),
-        offerShown: live.length === 0,
+        offerShown: offerShownWithout(order),
     };
 }
 

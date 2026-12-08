@@ -26,7 +26,7 @@ import type { CookingRecipe } from '../cookingViewProps.js';
 import { cookingMessages } from '../messages.js';
 import { useAlarmSound } from './alarmSound.js';
 import { shownDuration, timerNameOf } from './timerCopy.js';
-import { timerDockView, type DockRow } from './timerDockView.js';
+import { offerShownWithout, timerDockView, type DockRow } from './timerDockView.js';
 import { timerStepOf } from './timerStep.js';
 import { useCookingTimers } from './useCookingTimers.js';
 import { useSecondTick } from './useSecondTick.js';
@@ -127,6 +127,22 @@ export function useCookingTimerDock({
         };
     }, [held, snackbar, command]);
 
+    /**
+     * Where focus goes once a row's last control is gone (Cancel, or Stop on a step): the offer if it will show, else the
+     * forward control, and only what the same change shows. Done has neither, so its title takes it.
+     */
+    const afterRowGone = (row: DockRow): void => {
+        if (finished) {
+            bumpIfDone();
+
+            return;
+        }
+
+        focus.request(
+            offerMs !== undefined && offerShownWithout(order, row.id) ? TIMER_OFFER_FOCUS_ID : COOKING_FORWARD_FOCUS_ID,
+        );
+    };
+
     const cancel = (row: DockRow): void => {
         const timer = store.getSnapshot().timers.find((candidate) => candidate.id === row.id);
 
@@ -156,17 +172,7 @@ export function useCookingTimerDock({
 
         setHeld({ handle, id: undo.id });
 
-        // Done has no offer and no Next to take the focus the Cancel button lost: its title does.
-        if (finished) {
-            bumpIfDone();
-
-            return;
-        }
-
-        // Ask only for what the same change shows: the offer returns only when no other timer stays live.
-        const otherLive = order.filter((entry) => entry.kind === 'live' && entry.timer.id !== row.id).length;
-
-        focus.request(offerMs !== undefined && otherLive === 0 ? TIMER_OFFER_FOCUS_ID : COOKING_FORWARD_FOCUS_ID);
+        afterRowGone(row);
     };
 
     const action = (label: string, focusId: string, onPress: () => void): TimerRowAction => ({
@@ -215,8 +221,7 @@ export function useCookingTimerDock({
                     summary,
                     stop: action(row.stopLabel, primaryId, () => {
                         command({ kind: 'stop', id, run: row.run });
-
-                        bumpIfDone();
+                        afterRowGone(row);
                     }),
                 };
         }

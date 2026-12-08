@@ -188,6 +188,26 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
     });
 });
 
+describe('CookingScreen: Stop on a step', () => {
+    it('leaves the focus ring on the offer, not on the page', () => {
+        const { store } = setup();
+        const disconnect = store.connect();
+        goToRoast();
+        press('Time 20 min');
+        act(() => {
+            vi.advanceTimersByTime(21 * MINUTE);
+        });
+        act(() => {
+            screen.getByRole('button', { name: /^Stop / }).focus();
+        });
+
+        press(/^Stop /);
+
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Time 20 min' }));
+        disconnect();
+    });
+});
+
 describe('CookingScreen: focus on Done', () => {
     /** Starts the Roast timer and finishes the recipe, so Done shows with the timer's row in the dock. */
     const timeThenFinish = (): void => {

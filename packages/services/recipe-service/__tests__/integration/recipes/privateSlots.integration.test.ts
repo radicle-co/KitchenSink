@@ -237,7 +237,7 @@ describe('POST /api/v1/recipes with visibility private', () => {
         expect(create).toHaveBeenCalledOnce();
     });
 
-    it(`a downgraded cook holding ${LIMIT + 10} is told ${LIMIT + 10} of ${LIMIT}`, async () => {
+    it(`a downgraded cook holding ${String(LIMIT + 10)} is told ${String(LIMIT + 10)} of ${String(LIMIT)}`, async () => {
         held = LIMIT + 10;
 
         const response = await call(FREE_COOK, [], 'POST', '/api/v1/recipes', {

@@ -34,6 +34,7 @@ import { makeRecipesService } from '../__fixtures__/recipesService.fixture.js';
 import { isRecipeDomainError, type RecipeDomainError } from '../recipe.error.js';
 
 const LIMIT = FREE_PRIVATE_SLOT_LIMIT;
+const WITH_A_FREE_SLOT = [0, LIMIT - 2, LIMIT - 1];
 const OWNER = '01J000000000000000000FREE0';
 const LINE_LOOKUP_ID = '00000000-0000-4000-8000-0000000000ff';
 
@@ -112,21 +113,18 @@ function dalHolding(used: number, overrides: Partial<RecipesDal> = {}) {
 }
 
 describe('RecipesService.create - private slots (ADR-0073)', () => {
-    it.each([0, LIMIT - 2, LIMIT - 1])(
-        'lets a free cook holding %i private recipes create one more private',
-        async (used) => {
-            const { dal, create } = dalHolding(used);
+    it.each(WITH_A_FREE_SLOT)('lets a free cook holding %i private recipes create one more private', async (used) => {
+        const { dal, create } = dalHolding(used);
 
-            const response = await serviceOver(dal).create(
-                principal(),
-                { ...CREATE_DTO, visibility: 'private' },
-                undefined,
-            );
+        const response = await serviceOver(dal).create(
+            principal(),
+            { ...CREATE_DTO, visibility: 'private' },
+            undefined,
+        );
 
-            expect(create).toHaveBeenCalledWith(expect.objectContaining({ visibility: 'private' }), FAKE_TX);
-            expect(response.visibility).toBe('private');
-        },
-    );
+        expect(create).toHaveBeenCalledWith(expect.objectContaining({ visibility: 'private' }), FAKE_TX);
+        expect(response.visibility).toBe('private');
+    });
 
     it.each([LIMIT, LIMIT + 1, LIMIT + 10])(
         'refuses a free cook holding %i with 403 PRIVATE_SLOTS_FULL carrying used and limit, writing nothing',
@@ -513,7 +511,7 @@ describe('RecipesService.clone - a clone is a draft, so it uses no slot (ADR-007
         ["the owner's own private recipe", { visibility: 'private', sourceType: 'user_created' } as const],
         ['a public recipe', { ownerId: 'someone-else', visibility: 'public', sourceType: 'user_created' } as const],
     ])('a free cook holding LIMIT clones %s as a DRAFT: no lock, no count, no refusal', async (_label, source) => {
-        const lockAndCountPrivateSlots = vi.fn(async () => LIMIT);
+        const lockAndCountPrivateSlots = vi.fn().mockResolvedValue(LIMIT);
         const create = vi.fn().mockResolvedValue(aggregate({ status: 'draft' }));
         const dal = fakeRecipesDal({
             findById: vi.fn().mockResolvedValue(sourceOf(source)),
@@ -531,7 +529,7 @@ describe('RecipesService.clone - a clone is a draft, so it uses no slot (ADR-007
         const create = vi.fn().mockResolvedValue(aggregate({ status: 'draft' }));
         const dal = fakeRecipesDal({
             findById: vi.fn().mockResolvedValue(sourceOf({ visibility: 'private', sourceType: 'user_created' })),
-            lockAndCountPrivateSlots: vi.fn(async () => LIMIT),
+            lockAndCountPrivateSlots: vi.fn().mockResolvedValue(LIMIT),
             create,
         });
 
@@ -650,7 +648,7 @@ describe('RecipesService.update - publishing a private draft takes a slot (ADR-0
         const dal = fakeRecipesDal({
             findById: vi.fn().mockResolvedValue(found),
             update,
-            lockAndCountPrivateSlots: vi.fn(async () => LIMIT),
+            lockAndCountPrivateSlots: vi.fn().mockResolvedValue(LIMIT),
             lockSlotFacts: vi.fn<RecipesDal['lockSlotFacts']>(() =>
                 Promise.resolve(
                     lockedFactsOf(makeRecipeRow({ visibility: 'private', status: 'draft', sourceConfirmedAt: null })),
@@ -704,7 +702,7 @@ describe('RecipesService.update - publishing a private draft takes a slot (ADR-0
 
     it('a PUBLISHED private recipe edited over the limit (a downgraded cook) is never counted: it already holds its slot', async () => {
         const found = aggregate({ visibility: 'private', status: 'published', currentVersion: 1 });
-        const lockAndCountPrivateSlots = vi.fn(async () => LIMIT + 10);
+        const lockAndCountPrivateSlots = vi.fn().mockResolvedValue(LIMIT + 10);
         const dal = fakeRecipesDal({
             findById: vi.fn().mockResolvedValue(found),
             update: vi.fn().mockResolvedValue(found),
@@ -920,7 +918,7 @@ describe('RecipesService.getPrivateSlotUsage - the read the editor shows (ADR-00
     });
 
     it('reports a downgraded cook as over the limit, truthfully', async () => {
-        const service = serviceOver(fakeRecipesDal({ countPrivateSlots: vi.fn(async () => LIMIT + 10) }));
+        const service = serviceOver(fakeRecipesDal({ countPrivateSlots: vi.fn().mockResolvedValue(LIMIT + 10) }));
 
         await expect(service.getPrivateSlotUsage(principal())).resolves.toEqual({
             kind: 'limited',

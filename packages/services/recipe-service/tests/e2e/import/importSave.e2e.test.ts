@@ -345,14 +345,11 @@ describe('the bulk import stops at the free private limit (LOCAL e2e, real Postg
     });
 
     afterAll(async () => {
-        if (pool !== undefined) {
-            await pool.query(`DELETE FROM recipes WHERE owner_id = $1`, [FULL_COOK]);
-            await pool.query(`DELETE FROM recipe_imports WHERE user_id = $1`, [FULL_COOK]);
-            await pool.end();
-        }
-
-        await booted?.close();
-        await food?.close();
+        await pool.query(`DELETE FROM recipes WHERE owner_id = $1`, [FULL_COOK]);
+        await pool.query(`DELETE FROM recipe_imports WHERE user_id = $1`, [FULL_COOK]);
+        await pool.end();
+        await booted.close();
+        await food.close();
     });
 
     it('⛔ saves two private items for a cook two slots under the limit, then pauses the third at the limit and writes no recipe for it', async () => {

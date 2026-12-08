@@ -168,7 +168,7 @@
       "x": 29920,
       "y": 260,
       "w": 1280,
-      "h": 848,
+      "h": 1016,
       "title": "Recipe detail, servings changed (web, 1280)"
     },
     "RecipeDetailIngredientNoticesWeb1280.dc.html": {
@@ -280,7 +280,7 @@
       "x": 0,
       "y": 2748,
       "w": 1024,
-      "h": 2004,
+      "h": 2054,
       "title": "Recipe detail, proposal (web, 1024)"
     },
     "RecipeVersionsWeb1024.dc.html": {
@@ -294,14 +294,14 @@
       "x": 2208,
       "y": 2748,
       "w": 1024,
-      "h": 1941,
+      "h": 2047,
       "title": "Recipe detail, cooking in progress (web, 1024)"
     },
     "RecipeDetailWeb768.dc.html": {
       "x": 0,
       "y": 5412,
       "w": 768,
-      "h": 3024,
+      "h": 3074,
       "title": "Recipe detail, proposal (web, 768)"
     },
     "RecipeVersionsWeb768.dc.html": {
@@ -322,7 +322,7 @@
       "x": 0,
       "y": 9096,
       "w": 390,
-      "h": 3464,
+      "h": 3514,
       "title": "Recipe detail, proposal (web, 390)"
     },
     "RecipeDetailScrolledWeb390.dc.html": {
@@ -490,7 +490,7 @@
       "x": 11280,
       "y": 9096,
       "w": 390,
-      "h": 1288,
+      "h": 1454,
       "title": "Recipe detail, servings changed (web, 390)"
     },
     "RecipeDetailIngredientNoticesWeb390.dc.html": {
@@ -602,14 +602,14 @@
       "x": 18800,
       "y": 9096,
       "w": 390,
-      "h": 3372,
+      "h": 3422,
       "title": "Recipe detail, cooking in progress (web, 390)"
     },
     "RecipeDetailExitSnackbarS3bWeb.dc.html": {
       "x": 0,
       "y": 12980,
       "w": 2800,
-      "h": 3884,
+      "h": 3984,
       "title": "Recipe detail, S3b exit-from-cooking-mode snackbar (web)"
     },
     "RecipeDetailDockS4bWeb.dc.html": {
@@ -623,28 +623,28 @@
       "x": 0,
       "y": 23002,
       "w": 1280,
-      "h": 1742,
+      "h": 1728,
       "title": "Recipe detail, public version, a reader (web, 1280)"
     },
     "RecipePublicVersionOwnerWeb1280.dc.html": {
       "x": 1360,
       "y": 23002,
       "w": 1280,
-      "h": 1755,
+      "h": 1741,
       "title": "Recipe detail, public version, its owner (web, 1280)"
     },
     "RecipePublicVersionStatesWeb1280.dc.html": {
       "x": 2720,
       "y": 23002,
       "w": 1280,
-      "h": 2114,
+      "h": 2498,
       "title": "Recipe detail, public version, states (web, 1280)"
     },
     "RecipePublicVersionHiddenWeb1280.dc.html": {
       "x": 0,
       "y": 25236,
       "w": 1280,
-      "h": 600,
+      "h": 508,
       "title": "Recipe detail, public version, hidden after a report (owner) (web, 1280)"
     },
     "RecipePrivateImportMenuWeb1280.dc.html": {
@@ -672,28 +672,28 @@
       "x": 0,
       "y": 28475,
       "w": 390,
-      "h": 3177,
+      "h": 3095,
       "title": "Recipe detail, public version, a reader (web, 390)"
     },
     "RecipePublicVersionOwnerWeb390.dc.html": {
       "x": 470,
       "y": 28475,
       "w": 390,
-      "h": 3146,
+      "h": 3112,
       "title": "Recipe detail, public version, its owner (web, 390)"
     },
     "RecipePublicVersionStatesWeb390.dc.html": {
       "x": 940,
       "y": 28475,
       "w": 390,
-      "h": 2410,
+      "h": 2846,
       "title": "Recipe detail, public version, states (web, 390)"
     },
     "RecipePublicVersionHiddenWeb390.dc.html": {
       "x": 1410,
       "y": 28475,
       "w": 390,
-      "h": 600,
+      "h": 448,
       "title": "Recipe detail, public version, hidden after a report (owner) (web, 390)"
     },
     "RecipePrivateImportMenuWeb390.dc.html": {
@@ -805,7 +805,7 @@
       "x": 940,
       "y": 43902,
       "w": 390,
-      "h": 3560,
+      "h": 3610,
       "title": "Recipe detail, private recipe saved from a web page (web, 390)"
     },
     "RecipePublicVersionReportSignInWeb390.dc.html": {
@@ -840,14 +840,14 @@
       "x": 0,
       "y": 50723,
       "w": 1280,
-      "h": 1829,
+      "h": 1879,
       "title": "Recipe detail, hidden from readers (owner) (web, 1280)"
     },
     "RecipeDetailHiddenWeb390.dc.html": {
       "x": 1360,
       "y": 50723,
       "w": 390,
-      "h": 3468,
+      "h": 3518,
       "title": "Recipe detail, hidden from readers (owner) (web, 390)"
     },
     "RecipeDetailHiddenLinesWeb390.dc.html": {
@@ -856,6 +856,34 @@
       "w": 390,
       "h": 1120,
       "title": "Recipe detail, hidden: the owner line per reason (web, 390)"
+    },
+    "RecipePublicVersionAboutOpenWeb390.dc.html": {
+      "x": 0,
+      "y": 54901,
+      "w": 390,
+      "h": 844,
+      "title": "Recipe detail, public version, about this recipe open (web, 390)"
+    },
+    "RecipePublicVersionAboutHoverWeb1280.dc.html": {
+      "x": 470,
+      "y": 54901,
+      "w": 1280,
+      "h": 1728,
+      "title": "Recipe detail, public version, about this recipe on hover (web, 1280)"
+    },
+    "RecipePublicVersionAboutFocusWeb1280.dc.html": {
+      "x": 1830,
+      "y": 54901,
+      "w": 1280,
+      "h": 1728,
+      "title": "Recipe detail, public version, about this recipe from keyboard focus (web, 1280)"
+    },
+    "RecipeDetailActionsNarrowWeb320.dc.html": {
+      "x": 3190,
+      "y": 54901,
+      "w": 320,
+      "h": 808,
+      "title": "Recipe detail, the action area at 320 px (web, 320)"
     }
   },
   "order": [
@@ -979,7 +1007,11 @@
     "RecipeHeldSaveDetailLargeTextWeb390.dc.html",
     "RecipeDetailHiddenWeb1280.dc.html",
     "RecipeDetailHiddenWeb390.dc.html",
-    "RecipeDetailHiddenLinesWeb390.dc.html"
+    "RecipeDetailHiddenLinesWeb390.dc.html",
+    "RecipePublicVersionAboutOpenWeb390.dc.html",
+    "RecipePublicVersionAboutHoverWeb1280.dc.html",
+    "RecipePublicVersionAboutFocusWeb1280.dc.html",
+    "RecipeDetailActionsNarrowWeb320.dc.html"
   ],
   "notes": {
     "row0": {
@@ -1056,6 +1088,13 @@
       "x": 0,
       "y": 50463,
       "text": "Recipe detail, hidden from readers (hiddenViews): web",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowD14recipeDetailWeb": {
+      "x": 0,
+      "y": 54641,
+      "text": "About this recipe, and the action area at 320 px (D14)",
       "kind": "title1",
       "maxW": 2400
     }

@@ -231,7 +231,7 @@ def board(title, note, sections, width, height):
 
 NOTE = (
     'CookingTimerRow, cleared as option A with figureLarge. '
-    'One timer in the whole app on this board. The countdown is never a live region; a screen reader hears the row as '
+    'This board shows one timer in the whole app. The countdown is never a live region; a screen reader hears the row as '
     '"Roast, 1 hour 9 minutes 50 seconds left, step 4". Each icon is drawn 44 with an 8 gap. The time never wraps or '
     'truncates; at the largest text the label and meta wrap instead.'
 )

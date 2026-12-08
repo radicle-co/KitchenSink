@@ -57,9 +57,11 @@ describe('timerDockView', () => {
                 kind: 'running',
                 id: 't1',
                 run: 1,
-                figure: '4:30',
-                meta: 'Step\u00a02',
-                accessibilityLabel: 'Step\u00a02, 4 minutes 30 seconds left',
+                summary: {
+                    figure: '4:30',
+                    meta: 'Step\u00a02',
+                    accessibilityLabel: 'Step\u00a02, 4 minutes 30 seconds left',
+                },
                 pauseLabel: 'Pause Step 2 timer',
                 cancelLabel: 'Cancel Step 2 timer',
             },
@@ -72,9 +74,12 @@ describe('timerDockView', () => {
         expect(rows).toEqual([
             expect.objectContaining({
                 kind: 'paused',
-                figure: '1:05',
-                status: 'Paused',
-                accessibilityLabel: 'Step\u00a02, paused, 1 minute 5 seconds left',
+                summary: {
+                    figure: '1:05',
+                    status: 'Paused',
+                    meta: 'Step\u00a02',
+                    accessibilityLabel: 'Step\u00a02, paused, 1 minute 5 seconds left',
+                },
                 resumeLabel: 'Resume Step 2 timer',
                 cancelLabel: 'Cancel Step 2 timer',
             }),
@@ -90,9 +95,12 @@ describe('timerDockView', () => {
         expect(rows).toEqual([
             expect.objectContaining({
                 kind: 'done',
-                figure: '0:00',
-                status: 'Done',
-                accessibilityLabel: 'Step\u00a02 timer done',
+                summary: {
+                    figure: '0:00',
+                    status: 'Done',
+                    meta: 'Step\u00a02',
+                    accessibilityLabel: 'Step\u00a02 timer done',
+                },
                 stopLabel: 'Stop Step 2 timer',
             }),
         ]);
@@ -109,21 +117,24 @@ describe('timerDockView', () => {
             ],
         }).rows;
 
-        expect(rows.map((row) => row.accessibilityLabel)).toEqual([
+        expect(rows.map((row) => row.summary.accessibilityLabel)).toEqual([
             'Roast timer done, step\u00a02',
             'Roast, 4 minutes 30 seconds left, step\u00a02',
             'Roast, paused, 1 minute left, step\u00a02',
         ]);
         expect(rows[1]).toEqual(
-            expect.objectContaining({ meta: 'Roast \u00b7 step\u00a02', pauseLabel: 'Pause Roast timer' }),
+            expect.objectContaining({
+                summary: expect.objectContaining({ meta: 'Roast \u00b7 step\u00a02' }),
+                pauseLabel: 'Pause Roast timer',
+            }),
         );
     });
 
     it('rounds a part of a second up, so the figure and the spoken time agree', () => {
         const { rows } = viewOf({ timers: [running({ endsAt: NOW + 4_001 })] }, NOW);
 
-        expect(rows[0]?.figure).toBe('0:05');
-        expect(rows[0]?.accessibilityLabel).toContain('5 seconds left');
+        expect(rows[0]?.summary.figure).toBe('0:05');
+        expect(rows[0]?.summary.accessibilityLabel).toContain('5 seconds left');
     });
 
     it('draws no row for the held Undo slot, and still shows the offer', () => {

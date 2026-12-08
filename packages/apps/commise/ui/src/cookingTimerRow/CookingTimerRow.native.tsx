@@ -1,6 +1,7 @@
 /**
- * @module @commise/ui/cooking-timer-row — the native {@link CookingTimerRow}: one frame that holds its body, nested as children, and the
- * row's icon-button actions. The state picks which actions exist and which glyphs they draw, and nothing else.
+ * @module @commise/ui/cooking-timer-row — the native {@link CookingTimerRow}: one frame that holds its body, nested as
+ * children, and the row's icon-button actions. The state picks which actions exist and which glyphs they draw, and
+ * nothing else.
  *
  * The frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own; the buttons
  * and the body name themselves. It is not a live region. Each action's frame is the touch floor (48 dp on Android), and

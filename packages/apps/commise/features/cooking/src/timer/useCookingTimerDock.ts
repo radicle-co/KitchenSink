@@ -11,12 +11,14 @@ import { commonMessages } from '@commise/features-core/common';
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
 import { stepDigestsOf } from '@kitchensink/cooking-core';
+import type { CookingTimerRowState } from '@commise/ui/cooking-timer-row';
 import { useSnackbar, type SnackbarHandle } from '@commise/ui/snackbar';
 import { useEffect, useState } from 'react';
 
 import type { CookingRecipe } from '../cookingViewProps.js';
 import { cookingMessages } from '../messages.js';
 import { useAlarmSound } from './alarmSound.js';
+import { dockRowState } from './dockRowState.js';
 import { shownDuration, timerNameOf } from './timerCopy.js';
 import { timerDockView, type DockRow } from './timerDockView.js';
 import { timerStepOf } from './timerStep.js';
@@ -37,9 +39,12 @@ export interface DockControl {
 }
 
 /** A row and its controls: `primary` is Pause, Resume or Stop; `secondary` is Cancel, and a done row has none. */
-export type TimerDockRow =
+type RowControlled =
     | (Exclude<DockRow, { readonly kind: 'done' }> & { readonly primary: DockControl; readonly secondary: DockControl })
     | (Extract<DockRow, { readonly kind: 'done' }> & { readonly primary: DockControl; readonly secondary?: undefined });
+
+/** A row with its controls, and the state the row frame takes for them. */
+export type TimerDockRow = RowControlled & { readonly state: CookingTimerRowState };
 
 /** A request that focus moves to the next control after the dock, for the screen to pass on. */
 export interface ForwardFocus {
@@ -54,8 +59,8 @@ export interface TimerDock {
     readonly offer: DockControl | undefined;
     readonly forward: ForwardFocus;
     /**
-     * Advances when a Cancel or Stop on Done takes a row away, so Done's title can take focus the button lost. A counter,
-     * so nothing stays pending: it is inert on mount.
+     * Advances when a Cancel or Stop on Done takes a row away, so Done's title can take focus the button lost. A
+     * counter, so nothing stays pending: it is inert on mount.
      */
     readonly doneTitleSignal: number;
 }
@@ -170,7 +175,7 @@ export function useCookingTimerDock({ recipe, stepIndex, offerMs, locale, finish
         setFocus(offerMs === undefined ? { kind: 'forward' } : { kind: 'offer' });
     };
 
-    const rows = view.rows.map((row): TimerDockRow => {
+    const controlled = view.rows.map((row): RowControlled => {
         const own: FocusRequest = { kind: 'primary', id: row.id };
         // Cancel never takes focus: the row it sits on is the one that goes.
         const cancelControl = (label: string): DockControl => ({
@@ -211,6 +216,8 @@ export function useCookingTimerDock({ recipe, stepIndex, offerMs, locale, finish
                 };
         }
     });
+
+    const rows = controlled.map((row): TimerDockRow => ({ ...row, state: dockRowState(row) }));
 
     const offer =
         view.offerShown && offerMs !== undefined

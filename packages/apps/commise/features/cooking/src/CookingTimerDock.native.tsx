@@ -9,20 +9,14 @@ import { CookingTimerRow, CookingTimerSummary } from '@commise/ui/cooking-timer-
 import type { FC } from 'react';
 import { YStack } from 'tamagui';
 
-import { dockRowState } from './timer/dockRowState.js';
 import type { CookingTimerDockProps } from './CookingTimerDock.js';
 
 /** The native timer dock. */
 export const CookingTimerDock: FC<CookingTimerDockProps> = ({ rows }) => (
     <YStack testID="cooking-timer-dock" gap="$2" paddingHorizontal="$4">
         {rows.map((row) => (
-            <CookingTimerRow key={row.id} state={dockRowState(row)}>
-                <CookingTimerSummary
-                    figure={row.figure}
-                    {...(row.kind === 'running' ? {} : { status: row.status })}
-                    meta={row.meta}
-                    accessibilityLabel={row.accessibilityLabel}
-                />
+            <CookingTimerRow key={row.id} state={row.state}>
+                <CookingTimerSummary {...row.summary} />
             </CookingTimerRow>
         ))}
     </YStack>

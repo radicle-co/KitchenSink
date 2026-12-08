@@ -203,16 +203,38 @@ describe('useCookingTimerDock: the row controls', () => {
         expect(dock().rows).toEqual([]);
     });
 
+    it('hands the row frame its state: Pause and Cancel, Resume and Cancel, then Stop', () => {
+        const { dock } = started();
+        const running = dock().rows[0];
+
+        expect(running?.state).toEqual({ kind: 'running', pause: running?.primary, cancel: running?.secondary });
+
+        press(running?.primary);
+
+        const paused = dock().rows[0];
+
+        expect(paused?.state).toEqual({ kind: 'paused', resume: paused?.primary, cancel: paused?.secondary });
+
+        press(paused?.primary);
+        act(() => {
+            vi.advanceTimersByTime(21 * MINUTE);
+        });
+
+        const done = dock().rows[0];
+
+        expect(done?.state).toEqual({ kind: 'done', stop: done?.primary });
+    });
+
     it('counts the time left down once a second', () => {
         const { dock } = started();
 
-        expect(dock().rows[0]?.figure).toBe('20:00');
+        expect(dock().rows[0]?.summary.figure).toBe('20:00');
 
         act(() => {
             vi.advanceTimersByTime(3000);
         });
 
-        expect(dock().rows[0]?.figure).toBe('19:57');
+        expect(dock().rows[0]?.summary.figure).toBe('19:57');
     });
 });
 

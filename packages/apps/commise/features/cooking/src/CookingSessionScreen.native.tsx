@@ -92,11 +92,13 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
                 busy={false}
                 onFootLayout={onFootLayout}
                 body={
+                    // A new key remounts the body when a Cancel or Stop takes a row off Done, so the title takes the
+                    // screen-reader cursor the pressed button lost.
                     <CookingDone
+                        key={timerDock.doneTitleSignal}
                         title={done.title}
                         enjoy={done.enjoy}
                         screenNote={done.screenNote}
-                        titleSignal={timerDock.doneTitleSignal}
                     />
                 }
                 foot={{

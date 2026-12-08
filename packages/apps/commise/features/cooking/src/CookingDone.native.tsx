@@ -1,9 +1,9 @@
 /**
  * @module CookingDone — the native Done body: the title as the screen's heading in the large-title role, the
- * recipe line, and "The screen can turn off again" only where the screen was kept on. Its two actions are not here: they
- * are pinned in the foot by `CookingDoneActions`, where Back and Next sit on a step. When it opens, screen-reader focus
- * moves to the title, once per mount, never on a re-render; a Cancel or Stop on Done remounts the title (`titleSignal`), so it
- * lands there again after the button it was on is gone.
+ * recipe line, and "The screen can turn off again" only where the screen was kept on. Its two actions are not here:
+ * they are pinned in the foot by `CookingDoneActions`, where Back and Next sit on a step. When it opens,
+ * screen-reader focus moves to the title, once per mount, never on a re-render; the screen keys this body when a
+ * Cancel or Stop takes a row off Done, so it lands there again after the button it was on is gone.
  *
  * Presentational: props → JSX, apart from that one focus move.
  *
@@ -18,13 +18,7 @@ import { YStack } from 'tamagui';
 
 import type { CookingDoneProps } from './cookingViewProps.js';
 
-/** The native Done body's props: the shared ones, plus the counter that moves the cursor back to the title. */
-export type NativeCookingDoneProps = CookingDoneProps & {
-    /** Advances when a Cancel or Stop takes a row off Done; the title remounts, so the cursor lands on it again. */
-    readonly titleSignal: number;
-};
-
-/** The title as the screen's heading. Mounting it moves the cursor onto it, so a new `key` moves the cursor again. */
+/** The title as the screen's heading. Mounting it moves the cursor onto it. */
 const DoneHeading: FC<Pick<CookingDoneProps, 'title'>> = ({ title }) => {
     const heading = useScreenReaderFocusOnMount<View>();
 
@@ -40,9 +34,9 @@ const DoneHeading: FC<Pick<CookingDoneProps, 'title'>> = ({ title }) => {
 };
 
 /** The native Done body. */
-export const CookingDone: FC<NativeCookingDoneProps> = ({ title, enjoy, screenNote, titleSignal }) => (
+export const CookingDone: FC<CookingDoneProps> = ({ title, enjoy, screenNote }) => (
     <YStack gap="$3" paddingHorizontal="$4" paddingVertical="$5">
-        <DoneHeading key={titleSignal} title={title} />
+        <DoneHeading title={title} />
         <Text typeRole="body" color="$ink">
             {enjoy}
         </Text>

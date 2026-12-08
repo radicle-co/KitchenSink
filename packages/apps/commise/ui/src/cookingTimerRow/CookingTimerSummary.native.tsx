@@ -8,7 +8,7 @@
  *
  * Presentational: props → JSX, with no data, no mutation and no effect of its own.
  *
- * @pattern Slot — a part that fills the row frame's `body` slot
+ * @pattern Composite — a part nested as the row frame's children
  */
 import type { FC } from 'react';
 import { styled, View } from 'tamagui';

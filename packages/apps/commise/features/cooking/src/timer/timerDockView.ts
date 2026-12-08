@@ -20,9 +20,14 @@ interface DockRowBase {
     readonly id: string;
     /** The run the row was drawn for, so a press on a stale row is harmless. */
     readonly run: number;
-    readonly figure: string;
-    readonly meta: string;
-    readonly accessibilityLabel: string;
+    /** What the row's summary draws: the time, the word for a state that is not running, the place, the spoken name. */
+    readonly summary: {
+        readonly figure: string;
+        /** Absent while the timer runs. */
+        readonly status?: string;
+        readonly meta: string;
+        readonly accessibilityLabel: string;
+    };
 }
 
 /** One row of the dock, by the state its timer is in. */
@@ -30,11 +35,10 @@ export type DockRow =
     | (DockRowBase & { readonly kind: 'running'; readonly pauseLabel: string; readonly cancelLabel: string })
     | (DockRowBase & {
           readonly kind: 'paused';
-          readonly status: string;
           readonly resumeLabel: string;
           readonly cancelLabel: string;
       })
-    | (DockRowBase & { readonly kind: 'done'; readonly status: string; readonly stopLabel: string });
+    | (DockRowBase & { readonly kind: 'done'; readonly stopLabel: string });
 
 /** The dock: its rows, and whether the offer shows beside them. */
 export interface TimerDockView {
@@ -80,7 +84,7 @@ function rowOf(timer: ActiveTimer, { recipe, nowMs, copy, locale }: TimerDockVie
     const n = step.number;
     // A fallback name is "Step {n}": it already says the step, so the row does not say it twice (designer D96).
     const meta = isFallback ? label : fillTemplate(dock.meta, { label, n });
-    const base = { id: timer.id, run: timer.run, meta };
+    const base = { id: timer.id, run: timer.run };
     const remaining = remainingMsOf(timer, nowMs);
     const spoken = spokenDuration(remaining, copy.duration, locale);
 
@@ -89,12 +93,15 @@ function rowOf(timer: ActiveTimer, { recipe, nowMs, copy, locale }: TimerDockVie
             return {
                 ...base,
                 kind: 'running',
-                figure: countdownFigure(remaining),
-                accessibilityLabel: fillTemplate(isFallback ? dock.rowA11yNoStep : dock.rowA11y, {
-                    label,
-                    remaining: spoken,
-                    n,
-                }),
+                summary: {
+                    figure: countdownFigure(remaining),
+                    meta,
+                    accessibilityLabel: fillTemplate(isFallback ? dock.rowA11yNoStep : dock.rowA11y, {
+                        label,
+                        remaining: spoken,
+                        n,
+                    }),
+                },
                 pauseLabel: fillTemplate(dock.pauseA11y, { label }),
                 cancelLabel: fillTemplate(dock.cancelA11y, { label }),
             };
@@ -102,13 +109,16 @@ function rowOf(timer: ActiveTimer, { recipe, nowMs, copy, locale }: TimerDockVie
             return {
                 ...base,
                 kind: 'paused',
-                figure: countdownFigure(remaining),
-                status: dock.paused,
-                accessibilityLabel: fillTemplate(isFallback ? dock.rowA11yPausedNoStep : dock.rowA11yPaused, {
-                    label,
-                    remaining: spoken,
-                    n,
-                }),
+                summary: {
+                    figure: countdownFigure(remaining),
+                    status: dock.paused,
+                    meta,
+                    accessibilityLabel: fillTemplate(isFallback ? dock.rowA11yPausedNoStep : dock.rowA11yPaused, {
+                        label,
+                        remaining: spoken,
+                        n,
+                    }),
+                },
                 resumeLabel: fillTemplate(dock.resumeA11y, { label }),
                 cancelLabel: fillTemplate(dock.cancelA11y, { label }),
             };
@@ -117,9 +127,15 @@ function rowOf(timer: ActiveTimer, { recipe, nowMs, copy, locale }: TimerDockVie
             return {
                 ...base,
                 kind: 'done',
-                figure: countdownFigure(0),
-                status: dock.done,
-                accessibilityLabel: fillTemplate(isFallback ? dock.rowA11yDoneNoStep : dock.rowA11yDone, { label, n }),
+                summary: {
+                    figure: countdownFigure(0),
+                    status: dock.done,
+                    meta,
+                    accessibilityLabel: fillTemplate(isFallback ? dock.rowA11yDoneNoStep : dock.rowA11yDone, {
+                        label,
+                        n,
+                    }),
+                },
                 stopLabel: fillTemplate(dock.stopA11y, { label }),
             };
     }

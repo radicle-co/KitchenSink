@@ -12,7 +12,7 @@ afterEach(cleanup);
  */
 describe('CookingTimerDock (native)', () => {
     it('keeps the foot gutter around its rows', () => {
-        render(<CookingTimerDock rows={[]} />);
+        render(<CookingTimerDock>{null}</CookingTimerDock>);
         const gutter = getComputedStyle(screen.getByTestId('cooking-timer-dock')).paddingInline;
 
         expect(gutter).toBe('var(--t-space-4)');

@@ -8,17 +8,24 @@
  * focus rows.
  */
 import { stepDigestsOf } from '@kitchensink/cooking-core';
+import { createFocusRequestStore } from '@commise/ui/focus-request';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import { act, cleanup, render, renderHook, screen, fireEvent } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingRecipe } from '../../__fixtures__/makeCookingRecipe.js';
+import {
+    COOKING_FORWARD_FOCUS_ID,
+    TIMER_OFFER_FOCUS_ID,
+    timerCancelFocusId,
+    timerPrimaryFocusId,
+} from '../../cookingFocusIds.js';
 import { AlarmSoundContext, type AlarmSound } from '../alarmSound.js';
 import { TimerStoreContext } from '../timerContext.js';
 import { timerStepOf } from '../timerStep.js';
 import { createTimerStore, type TimerStore } from '../timerStore.js';
-import { useCookingTimerDock, type TimerDock, type TimerDockInput } from '../useCookingTimerDock.js';
+import { useCookingTimerDock, type TimerDock, type TimerDockInput, type TimerDockRow } from '../useCookingTimerDock.js';
 
 const MINUTE = 60_000;
 const recipe = makeCookingRecipe({
@@ -42,8 +49,9 @@ afterEach(() => {
 });
 
 /** One store and one spy sound, both logging into the same list so the ORDER of a tap's effects can be read. */
-function setup(overrides: Partial<TimerDockInput> = {}) {
+function setup(overrides: Partial<Omit<TimerDockInput, 'focus'>> = {}) {
     const log: string[] = [];
+    const focus = createFocusRequestStore();
     const real: TimerStore = createTimerStore();
     const disconnect = real.connect();
     const store: TimerStore = {
@@ -69,6 +77,7 @@ function setup(overrides: Partial<TimerDockInput> = {}) {
         offerMs: 20 * MINUTE,
         locale: 'en',
         finished: false,
+        focus,
         ...overrides,
     };
     const wrapper = ({ children }: { readonly children: ReactNode }) => (
@@ -81,8 +90,31 @@ function setup(overrides: Partial<TimerDockInput> = {}) {
     const hook = renderHook(() => useCookingTimerDock(input), { wrapper });
     const dock = (): TimerDock => hook.result.current;
 
-    return { store, real, log, dock, hook, disconnect };
+    return { store, real, log, dock, hook, disconnect, focus };
 }
+
+/** A row's first control: Pause, Resume or Stop. */
+const primaryOf = (row: TimerDockRow | undefined) => {
+    if (row === undefined) {
+        throw new Error('There is no row.');
+    }
+
+    return row.kind === 'running' ? row.pause : row.kind === 'paused' ? row.resume : row.stop;
+};
+
+/** A row's Cancel; a done row has none. */
+const cancelOf = (row: TimerDockRow | undefined) => (row === undefined || row.kind === 'done' ? undefined : row.cancel);
+
+/** The id of the one timer a test started. */
+const timerId = (real: TimerStore): string => {
+    const id = real.getSnapshot().timers[0]?.id;
+
+    if (id === undefined) {
+        throw new Error('No timer is live.');
+    }
+
+    return id;
+};
 
 /** Presses a control. A missing one fails the row, so a row never passes by pressing nothing. */
 const press = (control: { readonly onPress: () => void } | undefined): void => {
@@ -150,18 +182,18 @@ describe('useCookingTimerDock: the offer', () => {
         expect(timerStepOf(timer, recipe)).toEqual({ number: 2, lines: ['Roast 20 minutes.'] });
     });
 
-    it('asks for focus on the new row’s primary control, and lowers the request when it is taken', () => {
-        const { dock } = setup();
+    it('asks for focus on the new row’s primary control, and the request stands until a control settles it', () => {
+        const { dock, real, focus } = setup();
 
         press(dock().offer);
+        const primary = timerPrimaryFocusId(timerId(real));
 
-        expect(dock().rows[0]?.primary.focusRequested).toBe(true);
+        expect(focus.isPending(primary)).toBe(true);
+        expect(primaryOf(dock().rows[0]).focusId).toBe(primary);
 
-        act(() => {
-            dock().rows[0]?.primary.onFocusRequestHandled();
-        });
+        focus.settle(primary);
 
-        expect(dock().rows[0]?.primary.focusRequested).toBe(false);
+        expect(focus.isPending(primary)).toBe(false);
     });
 });
 
@@ -178,11 +210,11 @@ describe('useCookingTimerDock: the row controls', () => {
     it('pauses and resumes the timer, sending only this timer’s id and run, and primes before a resume', () => {
         const { dock, real, log } = started();
 
-        press(dock().rows[0]?.primary);
+        press(primaryOf(dock().rows[0]));
 
         expect(real.getSnapshot().timers[0]?.kind).toBe('paused');
 
-        press(dock().rows[0]?.primary);
+        press(primaryOf(dock().rows[0]));
 
         expect(real.getSnapshot().timers[0]?.kind).toBe('running');
         expect(log).toEqual(['pause', 'prime', 'resume']);
@@ -197,32 +229,42 @@ describe('useCookingTimerDock: the row controls', () => {
 
         expect(dock().rows[0]?.kind).toBe('done');
 
-        press(dock().rows[0]?.primary);
+        press(primaryOf(dock().rows[0]));
 
         expect(real.getSnapshot().timers).toEqual([]);
         expect(dock().rows).toEqual([]);
     });
 
-    it('hands the row frame its state: Pause and Cancel, Resume and Cancel, then Stop', () => {
-        const { dock } = started();
+    it('gives each row its own actions: Pause and Cancel, Resume and Cancel, then Stop alone', () => {
+        const { dock, real } = started();
+        const id = timerId(real);
         const running = dock().rows[0];
 
-        expect(running?.state).toEqual({ kind: 'running', pause: running?.primary, cancel: running?.secondary });
+        expect(running).toMatchObject({
+            kind: 'running',
+            pause: { label: 'Pause Step\u00a02 timer', focusId: timerPrimaryFocusId(id) },
+            cancel: { label: 'Cancel Step\u00a02 timer', focusId: timerCancelFocusId(id) },
+        });
 
-        press(running?.primary);
+        press(primaryOf(running));
 
         const paused = dock().rows[0];
 
-        expect(paused?.state).toEqual({ kind: 'paused', resume: paused?.primary, cancel: paused?.secondary });
+        expect(paused).toMatchObject({ kind: 'paused', resume: { label: 'Resume Step\u00a02 timer' } });
+        expect(paused).not.toHaveProperty('pause');
 
-        press(paused?.primary);
+        press(primaryOf(paused));
         act(() => {
             vi.advanceTimersByTime(21 * MINUTE);
         });
 
         const done = dock().rows[0];
 
-        expect(done?.state).toEqual({ kind: 'done', stop: done?.primary });
+        expect(done).toMatchObject({
+            kind: 'done',
+            stop: { label: 'Stop Step\u00a02 timer', focusId: timerPrimaryFocusId(id) },
+        });
+        expect(done).not.toHaveProperty('cancel');
     });
 
     it('counts the time left down once a second', () => {
@@ -244,7 +286,7 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
 
         press(made.dock().offer);
         made.log.length = 0;
-        press(made.dock().rows[0]?.secondary);
+        press(cancelOf(made.dock().rows[0]));
 
         return made;
     };
@@ -259,7 +301,7 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
     });
 
     it('Undo brings the timer back, primes the sound first, and focuses the restored primary control', () => {
-        const { real, dock, log } = cancelled();
+        const { real, focus, log } = cancelled();
 
         act(() => {
             fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
@@ -267,7 +309,7 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
 
         expect(log).toEqual(['cancel', 'prime', 'restore']);
         expect(real.getSnapshot().timers).toHaveLength(1);
-        expect(dock().rows[0]?.primary.focusRequested).toBe(true);
+        expect(focus.isPending(timerPrimaryFocusId(timerId(real)))).toBe(true);
     });
 
     it('lets the cancel commit when the snackbar times out: the held Undo timer is discarded', () => {
@@ -281,20 +323,15 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
     });
 
     it('sends focus to the offer that comes back, never to Undo', () => {
-        const { dock } = cancelled();
+        const { dock, focus } = cancelled();
 
-        expect(dock().offer?.focusRequested).toBe(true);
-        expect(dock().forward.requested).toBe(false);
-
-        act(() => {
-            dock().offer?.onFocusRequestHandled();
-        });
-
-        expect(dock().offer?.focusRequested).toBe(false);
+        expect(focus.isPending(TIMER_OFFER_FOCUS_ID)).toBe(true);
+        expect(focus.isPending(COOKING_FORWARD_FOCUS_ID)).toBe(false);
+        expect(dock().offer?.focusId).toBe(TIMER_OFFER_FOCUS_ID);
     });
 
     it('leaves no focus request pending when the session is finished (Done has no Next and no offer)', () => {
-        const { dock, real, hook } = setup({ finished: true });
+        const { dock, real, hook, focus } = setup({ finished: true });
 
         act(() => {
             real.start({
@@ -306,15 +343,15 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
                 durationMs: 5 * MINUTE,
             });
         });
-        press(dock().rows[0]?.secondary);
+        press(cancelOf(dock().rows[0]));
         hook.rerender();
 
-        expect(dock().forward.requested).toBe(false);
-        expect(dock().offer?.focusRequested ?? false).toBe(false);
+        expect(focus.isPending(COOKING_FORWARD_FOCUS_ID)).toBe(false);
+        expect(focus.isPending(TIMER_OFFER_FOCUS_ID)).toBe(false);
     });
 
     it('sends focus to the next forward control when there is no offer to return to', () => {
-        const { dock, real } = setup({ offerMs: undefined });
+        const { dock, real, focus } = setup({ offerMs: undefined });
 
         act(() => {
             real.start({
@@ -326,16 +363,12 @@ describe('useCookingTimerDock: Cancel and Undo', () => {
                 durationMs: 5 * MINUTE,
             });
         });
-        press(dock().rows[0]?.secondary);
+        press(cancelOf(dock().rows[0]));
 
         expect(dock().offer).toBeUndefined();
-        expect(dock().forward.requested).toBe(true);
-
-        act(() => {
-            dock().forward.onHandled();
-        });
-
-        expect(dock().forward.requested).toBe(false);
+        expect(focus.isPending(COOKING_FORWARD_FOCUS_ID)).toBe(true);
+        // The offer is not showing, so it must not hold a request that would steal focus when it comes back later.
+        expect(focus.isPending(TIMER_OFFER_FOCUS_ID)).toBe(false);
     });
 });
 
@@ -344,7 +377,7 @@ describe('useCookingTimerDock: leaving', () => {
         const { dock, hook, real } = setup();
 
         press(dock().offer);
-        press(dock().rows[0]?.secondary);
+        press(cancelOf(dock().rows[0]));
         hook.unmount();
 
         expect(real.getSnapshot().undo).toBeUndefined();
@@ -360,6 +393,7 @@ describe('useCookingTimerDock: a screen', () => {
                 offerMs: 20 * MINUTE,
                 locale: 'en',
                 finished: false,
+                focus: createFocusRequestStore(),
             });
 
             return <p>{dock.offer?.label ?? 'no offer'}</p>;
@@ -393,7 +427,7 @@ describe('useCookingTimerDock: the Done title signal', () => {
 
         expect(dock().doneTitleSignal).toBe(0);
 
-        press(dock().rows[0]?.secondary);
+        press(cancelOf(dock().rows[0]));
 
         expect(dock().doneTitleSignal).toBe(1);
     });
@@ -407,7 +441,7 @@ describe('useCookingTimerDock: the Done title signal', () => {
 
         expect(real.getSnapshot().timers[0]?.kind).toBe('ringing');
 
-        press(dock().rows[0]?.primary);
+        press(primaryOf(dock().rows[0]));
 
         expect(dock().doneTitleSignal).toBe(1);
     });
@@ -415,8 +449,82 @@ describe('useCookingTimerDock: the Done title signal', () => {
     it('stays 0 for a Cancel on a step, where Next takes focus', () => {
         const { dock } = started(false);
 
-        press(dock().rows[0]?.secondary);
+        press(cancelOf(dock().rows[0]));
 
         expect(dock().doneTitleSignal).toBe(0);
+    });
+});
+
+describe('useCookingTimerDock: focus when a timer ends on its own (decisions/0138 section 10)', () => {
+    const running = () => {
+        const made = setup();
+
+        press(made.dock().offer);
+        const id = timerId(made.real);
+
+        made.focus.settle(timerPrimaryFocusId(id));
+
+        return { ...made, id };
+    };
+    const ring = (): void => {
+        act(() => {
+            vi.advanceTimersByTime(21 * MINUTE);
+        });
+    };
+
+    it('(a) moves focus to Stop when the timer ends while its own Pause holds focus', () => {
+        const { focus, id, dock } = running();
+        act(() => {
+            focus.reportFocus(timerPrimaryFocusId(id));
+        });
+
+        ring();
+
+        expect(dock().rows[0]?.kind).toBe('done');
+        expect(focus.isPending(timerPrimaryFocusId(id))).toBe(true);
+    });
+
+    it('(b) moves focus to Stop when the timer ends while its own Cancel holds focus', () => {
+        const { focus, id } = running();
+        act(() => {
+            focus.reportFocus(timerCancelFocusId(id));
+        });
+
+        ring();
+
+        expect(focus.isPending(timerPrimaryFocusId(id))).toBe(true);
+    });
+
+    it('(c) moves nothing when focus is on another control, or nowhere', () => {
+        const { focus, id } = running();
+        act(() => {
+            focus.reportFocus(COOKING_FORWARD_FOCUS_ID);
+        });
+
+        ring();
+
+        expect(focus.isPending(timerPrimaryFocusId(id))).toBe(false);
+    });
+
+    it('(c) moves nothing when nothing holds focus', () => {
+        const { focus, id } = running();
+
+        ring();
+
+        expect(focus.isPending(timerPrimaryFocusId(id))).toBe(false);
+    });
+
+    it('decides from where focus was BEFORE the swap: a blur that lands as the row changes cannot cancel it', () => {
+        const { focus, id } = running();
+        act(() => {
+            focus.reportFocus(timerPrimaryFocusId(id));
+        });
+
+        act(() => {
+            vi.advanceTimersByTime(21 * MINUTE);
+            focus.reportBlur(timerPrimaryFocusId(id));
+        });
+
+        expect(focus.isPending(timerPrimaryFocusId(id))).toBe(true);
     });
 });

@@ -8,7 +8,7 @@ import { CookingTimerDock } from '../CookingTimerDock.js';
  */
 describe('CookingTimerDock', () => {
     it('keeps the foot gutter around its rows', () => {
-        const { container } = render(<CookingTimerDock rows={[]} />);
+        const { container } = render(<CookingTimerDock>{null}</CookingTimerDock>);
 
         expect(container.firstElementChild?.classList.contains('px-4')).toBe(true);
     });

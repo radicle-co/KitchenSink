@@ -13,6 +13,7 @@
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
 
+import { COOKING_FORWARD_FOCUS_ID } from './cookingFocusIds.js';
 import { nameOf } from './cookingCopy.js';
 import { NARROW_ROW } from './cookingLayout.js';
 import type { CookingNavProps } from './cookingViewProps.js';
@@ -20,20 +21,8 @@ import type { CookingNavProps } from './cookingViewProps.js';
 /** The id of the pair's `nav`: the forward control is its last button, so focus can be sent to it. */
 export const COOKING_NAV_ID = 'cooking-nav';
 
-/** Props for the web pair: the shared props, and the screen's request that the forward control takes focus. */
-export interface WebCookingNavProps extends CookingNavProps {
-    readonly forwardFocusRequested?: boolean;
-    readonly onFocusHandled?: () => void;
-}
-
 /** The web Back / forward pair. */
-export const CookingNav: FC<WebCookingNavProps> = ({
-    back,
-    forward,
-    disabled,
-    forwardFocusRequested,
-    onFocusHandled,
-}) => (
+export const CookingNav: FC<CookingNavProps> = ({ back, forward, disabled }) => (
     <nav id={COOKING_NAV_ID} className="px-4 pb-4 pt-2">
         <div className={`grid grid-cols-2 gap-3 ${NARROW_ROW.navWebClassName}`}>
             <Button
@@ -55,8 +44,7 @@ export const CookingNav: FC<WebCookingNavProps> = ({
                 iconPlacement="end"
                 disabled={disabled}
                 onPress={forward.onPress}
-                {...(forwardFocusRequested === undefined ? {} : { focusRequested: forwardFocusRequested })}
-                {...(onFocusHandled === undefined ? {} : { onFocusRequestHandled: onFocusHandled })}
+                focusId={COOKING_FORWARD_FOCUS_ID}
                 {...nameOf(forward)}
             >
                 {forward.label}

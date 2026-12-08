@@ -1,0 +1,31 @@
+/**
+ * @module cookingFocusIds — the ids the cooking screen's controls answer to in its focus-request store
+ * (`@commise/ui/focus-request`): one source, read by the controls that carry them and by the dock that requests them.
+ */
+
+/** The forward control (Next, Start step n, Finish). */
+export const COOKING_FORWARD_FOCUS_ID = 'cooking-forward';
+
+/** The "Time 20 min" offer under a step. */
+export const TIMER_OFFER_FOCUS_ID = 'cooking-timer-offer';
+
+/**
+ * A timer row's first control: Pause, Resume or Stop. One id for all three, because each state is its own component and
+ * the focus has to reach whichever one mounts.
+ *
+ * @param timerId - The timer's id.
+ * @returns The focus id. Pure.
+ */
+export function timerPrimaryFocusId(timerId: string): string {
+    return `cooking-timer-primary:${timerId}`;
+}
+
+/**
+ * A timer row's Cancel. Nothing requests it; it carries an id so the store knows where focus is when a timer ends.
+ *
+ * @param timerId - The timer's id.
+ * @returns The focus id. Pure.
+ */
+export function timerCancelFocusId(timerId: string): string {
+    return `cooking-timer-cancel:${timerId}`;
+}

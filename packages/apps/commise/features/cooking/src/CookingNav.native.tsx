@@ -15,6 +15,7 @@ import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { COOKING_FORWARD_FOCUS_ID } from './cookingFocusIds.js';
 import { nameOf } from './cookingCopy.js';
 import type { CookingNavProps } from './cookingViewProps.js';
 
@@ -61,6 +62,7 @@ export const CookingNav: FC<NativeCookingNavProps> = ({
                     iconPlacement="end"
                     {...nameOf(forward)}
                     disabled={disabled}
+                    focusId={COOKING_FORWARD_FOCUS_ID}
                     focusRequested={forwardFocusRequested}
                     {...(onFocusHandled === undefined ? {} : { onFocusRequestHandled: onFocusHandled })}
                     onPress={forward.onPress}
@@ -75,6 +77,7 @@ export const CookingNav: FC<NativeCookingNavProps> = ({
                     {...(narrow ? {} : { icon: 'chevronRight' as const, iconPlacement: 'end' as const })}
                     {...nameOf(forward)}
                     disabled={disabled}
+                    focusId={COOKING_FORWARD_FOCUS_ID}
                     focusRequested={forwardFocusRequested}
                     {...(onFocusHandled === undefined ? {} : { onFocusRequestHandled: onFocusHandled })}
                     onPress={forward.onPress}

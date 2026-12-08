@@ -9,9 +9,10 @@
  *
  * @pattern Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another
  */
+import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { LiveRegion } from '@commise/ui/live-region';
 import { useLocale, useMessages } from '@commise/i18n/react';
-import { useEffect, type FC } from 'react';
+import { useEffect, useState, type FC } from 'react';
 
 import { COOKING_DONE_TITLE_ID, CookingDone } from './CookingDone.js';
 import { CookingDoneActions } from './CookingDoneActions.js';
@@ -29,6 +30,7 @@ import { CookingScaleNote } from './ingredients/CookingScaleNote.js';
 import { useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
 import { cookingMessages } from './messages.js';
 import { stepOfferMs } from './timer/stepOfferMs.js';
+import { timerDockRows } from './timer/timerDockRows.js';
 import { useCookingTimerDock } from './timer/useCookingTimerDock.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import type { CookingRecipe } from './cookingViewProps.js';
@@ -56,14 +58,17 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         wide: useIsTwoColumn(),
     });
     const stepIndex = model.session.place.position - 1;
+    const [focusStore] = useState(createFocusRequestStore);
     const timerDock = useCookingTimerDock({
         recipe,
         stepIndex,
         offerMs: stepOfferMs(recipe.steps, stepIndex),
         locale: useLocale(),
         finished: model.done !== null,
+        focus: focusStore,
     });
-    const dock = timerDock.rows.length === 0 ? null : <CookingTimerDock rows={timerDock.rows} />;
+    const dock =
+        timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
     const finished = done !== null;
 
@@ -104,78 +109,82 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
 
     if (done !== null) {
         return (
-            <CookingFootInsets>
-                <CookingFrame
-                    topBar={<CookingTopBar exit={model.exit} />}
-                    busy={false}
-                    body={<CookingDone title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />}
-                    foot={{
-                        actions: <CookingDoneActions backToRecipe={done.backToRecipe} cookAgain={done.cookAgain} />,
-                    }}
-                >
-                    {dock}
-                </CookingFrame>
-            </CookingFootInsets>
+            <FocusRequestProvider store={focusStore}>
+                <CookingFootInsets>
+                    <CookingFrame
+                        topBar={<CookingTopBar exit={model.exit} />}
+                        busy={false}
+                        body={<CookingDone title={done.title} enjoy={done.enjoy} screenNote={done.screenNote} />}
+                        foot={{
+                            actions: <CookingDoneActions backToRecipe={done.backToRecipe} cookAgain={done.cookAgain} />,
+                        }}
+                    >
+                        {dock}
+                    </CookingFrame>
+                </CookingFootInsets>
+            </FocusRequestProvider>
         );
     }
 
     const { nav, preview } = model;
 
     return (
-        <CookingFootInsets>
-            <CookingFrame
-                busy={false}
-                {...(panel.column === undefined ? {} : { column: <CookingIngredientsColumn {...panel.column} /> })}
-                topBar={
-                    <CookingTopBar
-                        exit={model.exit}
-                        place={{ text: model.place, tone: 'ink' }}
-                        {...(panel.topAction === undefined ? {} : { ingredients: panel.topAction })}
-                    />
-                }
-                body={
-                    <>
-                        {/* The swipe surface: pan-y leaves vertical scrolling to the browser,
-                        so a sideways touch is ours. */}
-                        <div data-cooking-swipe className="touch-pan-y" {...swipe}>
-                            <CookingStep {...model.step}>
-                                {timerDock.offer === undefined ? null : <CookingTimerOffer offer={timerDock.offer} />}
-                            </CookingStep>
-                        </div>
-                        {panel.scaleNote === undefined ? null : (
-                            <div className="px-4 pb-4">
-                                <CookingScaleNote {...panel.scaleNote} />
-                            </div>
-                        )}
-                        <LiveRegion politeness="polite" visuallyHidden announceOnMount occurrence={model.moves}>
-                            {model.announcement}
-                        </LiveRegion>
-                        {preview === undefined ? null : <CookingNextPreview preview={preview} place="body" />}
-                    </>
-                }
-                foot={{
-                    ...(preview === undefined
-                        ? {}
-                        : { preview: <CookingNextPreview preview={preview} place="foot" /> }),
-                    actions: (
-                        <CookingNav
-                            disabled={false}
-                            forwardFocusRequested={timerDock.forward.requested}
-                            onFocusHandled={timerDock.forward.onHandled}
-                            back={{ label: nav.back.label, accessibilityLabel: nav.back.a11yName, onPress: goBack }}
-                            forward={{
-                                label: nav.forward.label,
-                                accessibilityLabel: nav.forward.a11yName,
-                                onPress: goForward,
-                                tone: nav.forward.filled ? 'filled' : 'quiet',
-                            }}
+        <FocusRequestProvider store={focusStore}>
+            <CookingFootInsets>
+                <CookingFrame
+                    busy={false}
+                    {...(panel.column === undefined ? {} : { column: <CookingIngredientsColumn {...panel.column} /> })}
+                    topBar={
+                        <CookingTopBar
+                            exit={model.exit}
+                            place={{ text: model.place, tone: 'ink' }}
+                            {...(panel.topAction === undefined ? {} : { ingredients: panel.topAction })}
                         />
-                    ),
-                }}
-            >
-                {dock}
-            </CookingFrame>
-            {panel.sheet === undefined ? null : <CookingIngredientsSheet {...panel.sheet} />}
-        </CookingFootInsets>
+                    }
+                    body={
+                        <>
+                            {/* The swipe surface: pan-y leaves vertical scrolling to the browser,
+                        so a sideways touch is ours. */}
+                            <div data-cooking-swipe className="touch-pan-y" {...swipe}>
+                                <CookingStep {...model.step}>
+                                    {timerDock.offer === undefined ? null : (
+                                        <CookingTimerOffer offer={timerDock.offer} />
+                                    )}
+                                </CookingStep>
+                            </div>
+                            {panel.scaleNote === undefined ? null : (
+                                <div className="px-4 pb-4">
+                                    <CookingScaleNote {...panel.scaleNote} />
+                                </div>
+                            )}
+                            <LiveRegion politeness="polite" visuallyHidden announceOnMount occurrence={model.moves}>
+                                {model.announcement}
+                            </LiveRegion>
+                            {preview === undefined ? null : <CookingNextPreview preview={preview} place="body" />}
+                        </>
+                    }
+                    foot={{
+                        ...(preview === undefined
+                            ? {}
+                            : { preview: <CookingNextPreview preview={preview} place="foot" /> }),
+                        actions: (
+                            <CookingNav
+                                disabled={false}
+                                back={{ label: nav.back.label, accessibilityLabel: nav.back.a11yName, onPress: goBack }}
+                                forward={{
+                                    label: nav.forward.label,
+                                    accessibilityLabel: nav.forward.a11yName,
+                                    onPress: goForward,
+                                    tone: nav.forward.filled ? 'filled' : 'quiet',
+                                }}
+                            />
+                        ),
+                    }}
+                >
+                    {dock}
+                </CookingFrame>
+                {panel.sheet === undefined ? null : <CookingIngredientsSheet {...panel.sheet} />}
+            </CookingFootInsets>
+        </FocusRequestProvider>
     );
 };

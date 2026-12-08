@@ -8,8 +8,9 @@
  * @pattern Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
+import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { LiveRegion } from '@commise/ui/live-region';
-import type { FC } from 'react';
+import { useState, type FC } from 'react';
 import { YStack } from 'tamagui';
 
 import { CookingDone } from './CookingDone.native.js';
@@ -29,6 +30,7 @@ import { CookingScaleNote } from './ingredients/CookingScaleNote.native.js';
 import { panelForBand, useCookingIngredientsPanel } from './ingredients/useCookingIngredientsPanel.js';
 import { cookingMessages } from './messages.js';
 import { stepOfferMs } from './timer/stepOfferMs.js';
+import { timerDockRows } from './timer/timerDockRows.js';
 import { useCookingTimerDock } from './timer/useCookingTimerDock.js';
 import { useHoldingTimer } from './timer/useHoldingTimer.js';
 import { stepSwipeResponderOf } from './stepSwipeResponder.native.js';
@@ -69,14 +71,17 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
         wide,
     );
     const stepIndex = model.session.place.position - 1;
+    const [focusStore] = useState(createFocusRequestStore);
     const timerDock = useCookingTimerDock({
         recipe,
         stepIndex,
         offerMs: stepOfferMs(recipe.steps, stepIndex),
         locale: useLocale(),
         finished: model.done !== null,
+        focus: focusStore,
     });
-    const dock = timerDock.rows.length === 0 ? null : <CookingTimerDock rows={timerDock.rows} />;
+    const dock =
+        timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
     const focus = useCookingFocusRecovery({
         moves: model.moves,
@@ -87,26 +92,28 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
 
     if (done !== null) {
         return (
-            <CookingFrame
-                topBar={<CookingTopBar exit={model.exit} narrow={narrow} />}
-                busy={false}
-                onFootLayout={onFootLayout}
-                body={
-                    // A new key remounts the body when a Cancel or Stop takes a row off Done, so the title takes the
-                    // screen-reader cursor the pressed button lost.
-                    <CookingDone
-                        key={timerDock.doneTitleSignal}
-                        title={done.title}
-                        enjoy={done.enjoy}
-                        screenNote={done.screenNote}
-                    />
-                }
-                foot={{
-                    actions: <CookingDoneActions backToRecipe={done.backToRecipe} cookAgain={done.cookAgain} />,
-                }}
-            >
-                {dock}
-            </CookingFrame>
+            <FocusRequestProvider store={focusStore}>
+                <CookingFrame
+                    topBar={<CookingTopBar exit={model.exit} narrow={narrow} />}
+                    busy={false}
+                    onFootLayout={onFootLayout}
+                    body={
+                        // A new key remounts the body when a Cancel or Stop takes a row off Done, so the title takes the
+                        // screen-reader cursor the pressed button lost.
+                        <CookingDone
+                            key={timerDock.doneTitleSignal}
+                            title={done.title}
+                            enjoy={done.enjoy}
+                            screenNote={done.screenNote}
+                        />
+                    }
+                    foot={{
+                        actions: <CookingDoneActions backToRecipe={done.backToRecipe} cookAgain={done.cookAgain} />,
+                    }}
+                >
+                    {dock}
+                </CookingFrame>
+            </FocusRequestProvider>
         );
     }
 
@@ -115,7 +122,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
         preview === undefined ? null : <CookingNextPreview preview={preview} short={short && !previewInBody} />;
 
     return (
-        <>
+        <FocusRequestProvider store={focusStore}>
             <CookingFrame
                 busy={false}
                 onFootLayout={onFootLayout}
@@ -155,11 +162,8 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
                         <CookingNav
                             disabled={false}
                             narrow={narrow}
-                            forwardFocusRequested={focus.target === 'forward' || timerDock.forward.requested}
-                            onFocusHandled={() => {
-                                focus.handled();
-                                timerDock.forward.onHandled();
-                            }}
+                            forwardFocusRequested={focus.target === 'forward'}
+                            onFocusHandled={focus.handled}
                             back={{ label: nav.back.label, accessibilityLabel: nav.back.a11yName, onPress: goBack }}
                             forward={{
                                 label: nav.forward.label,
@@ -174,6 +178,6 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
                 {dock}
             </CookingFrame>
             {panel.sheet === undefined ? null : <CookingIngredientsSheet {...panel.sheet} />}
-        </>
+        </FocusRequestProvider>
     );
 };

@@ -11,14 +11,20 @@ import { commonMessages } from '@commise/features-core/common';
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
 import { stepDigestsOf } from '@kitchensink/cooking-core';
-import type { CookingTimerRowState } from '@commise/ui/cooking-timer-row';
+import type { TimerRowAction } from '@commise/ui/cooking-timer-row';
+import type { FocusRequestStore } from '@commise/ui/focus-request';
 import { useSnackbar, type SnackbarHandle } from '@commise/ui/snackbar';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
+import {
+    COOKING_FORWARD_FOCUS_ID,
+    TIMER_OFFER_FOCUS_ID,
+    timerCancelFocusId,
+    timerPrimaryFocusId,
+} from '../cookingFocusIds.js';
 import type { CookingRecipe } from '../cookingViewProps.js';
 import { cookingMessages } from '../messages.js';
 import { useAlarmSound } from './alarmSound.js';
-import { dockRowState } from './dockRowState.js';
 import { shownDuration, timerNameOf } from './timerCopy.js';
 import { timerDockView, type DockRow } from './timerDockView.js';
 import { timerStepOf } from './timerStep.js';
@@ -26,38 +32,26 @@ import { useCookingTimers } from './useCookingTimers.js';
 import { useSecondTick } from './useSecondTick.js';
 import { useTimerStore } from './useTimerStore.js';
 
-/** Where focus goes next. `primary` names a row's first control; `forward` is the next control after the dock. */
-type FocusRequest =
-    { readonly kind: 'primary'; readonly id: string } | { readonly kind: 'offer' } | { readonly kind: 'forward' };
+/** What every row carries: the timer's id (its key) and what its summary draws. */
+type RowBase = Pick<DockRow, 'id' | 'summary'>;
 
-/** One control of the dock, with the focus it is asked to take. */
-export interface DockControl {
-    readonly label: string;
-    readonly onPress: () => void;
-    readonly focusRequested: boolean;
-    readonly onFocusRequestHandled: () => void;
-}
+/**
+ * One row of the dock, in the rows' own vocabulary: the controls its state offers, each with its press and the id it
+ * answers to in the focus store. The screen chooses the row component from `kind`.
+ */
+export type TimerDockRow =
+    | (RowBase & { readonly kind: 'running'; readonly pause: TimerRowAction; readonly cancel: TimerRowAction })
+    | (RowBase & { readonly kind: 'paused'; readonly resume: TimerRowAction; readonly cancel: TimerRowAction })
+    | (RowBase & { readonly kind: 'done'; readonly stop: TimerRowAction });
 
-/** A row and its controls: `primary` is Pause, Resume or Stop; `secondary` is Cancel, and a done row has none. */
-type RowControlled =
-    | (Exclude<DockRow, { readonly kind: 'done' }> & { readonly primary: DockControl; readonly secondary: DockControl })
-    | (Extract<DockRow, { readonly kind: 'done' }> & { readonly primary: DockControl; readonly secondary?: undefined });
-
-/** A row with its controls, and the state the row frame takes for them. */
-export type TimerDockRow = RowControlled & { readonly state: CookingTimerRowState };
-
-/** A request that focus moves to the next control after the dock, for the screen to pass on. */
-export interface ForwardFocus {
-    readonly requested: boolean;
-    readonly onHandled: () => void;
-}
+/** The part of the screen's focus store the dock needs: it asks for focus, and reads where focus is. */
+export type DockFocus = Pick<FocusRequestStore, 'request' | 'subscribe' | 'focusedId'>;
 
 /** What the dock draws and does. */
 export interface TimerDock {
     readonly rows: readonly TimerDockRow[];
     /** The "Time ..." offer, or `undefined` when a timer is live or the step has no length. */
-    readonly offer: DockControl | undefined;
-    readonly forward: ForwardFocus;
+    readonly offer: TimerRowAction | undefined;
     /**
      * Advances when a Cancel or Stop on Done takes a row away, so Done's title can take focus the button lost. A
      * counter, so nothing stays pending: it is inert on mount.
@@ -75,6 +69,8 @@ export interface TimerDockInput {
     readonly locale: string;
     /** Whether the session is on Done: no Next and no offer draw there, so Cancel asks for no focus. */
     readonly finished: boolean;
+    /** Where the dock asks for focus, and reads where it is. The screen owns the store and its provider. */
+    readonly focus: DockFocus;
 }
 
 /** A held Undo: the snackbar that offers it, and the timer it brings back. */
@@ -92,14 +88,20 @@ interface HeldUndo {
  * @sideEffect Sends timer commands, primes the alarm sound inside the press, shows and withdraws a snackbar, and on
  *   unmount withdraws it and lets the held Undo go.
  */
-export function useCookingTimerDock({ recipe, stepIndex, offerMs, locale, finished }: TimerDockInput): TimerDock {
+export function useCookingTimerDock({
+    recipe,
+    stepIndex,
+    offerMs,
+    locale,
+    finished,
+    focus,
+}: TimerDockInput): TimerDock {
     const copy = useMessages(cookingMessages);
     const common = useMessages(commonMessages);
     const store = useTimerStore();
     const snackbar = useSnackbar();
     const sound = useAlarmSound();
     const { order, command, start } = useCookingTimers();
-    const [focus, setFocus] = useState<FocusRequest | undefined>(undefined);
     const [doneTitleSignal, setDoneTitleSignal] = useState(0);
 
     // Done draws neither an offer nor Next, so Done's title takes the focus a Cancel or Stop button lost there.
@@ -125,17 +127,6 @@ export function useCookingTimerDock({ recipe, stepIndex, offerMs, locale, finish
         };
     }, [held, snackbar, command]);
 
-    const handled = (): void => {
-        setFocus(undefined);
-    };
-
-    const control = (label: string, request: FocusRequest, onPress: () => void): DockControl => ({
-        label,
-        onPress,
-        focusRequested: focus !== undefined && sameRequest(focus, request),
-        onFocusRequestHandled: handled,
-    });
-
     const cancel = (row: DockRow): void => {
         const timer = store.getSnapshot().timers.find((candidate) => candidate.id === row.id);
 
@@ -155,7 +146,7 @@ export function useCookingTimerDock({ recipe, stepIndex, offerMs, locale, finish
                 onAction: () => {
                     sound.prime();
                     command({ kind: 'restore' });
-                    setFocus({ kind: 'primary', id: undo.id });
+                    focus.request(timerPrimaryFocusId(undo.id));
                 },
             },
             onTimeout: () => {
@@ -172,44 +163,58 @@ export function useCookingTimerDock({ recipe, stepIndex, offerMs, locale, finish
             return;
         }
 
-        setFocus(offerMs === undefined ? { kind: 'forward' } : { kind: 'offer' });
+        // Ask only for what the same change shows: the offer returns only when no other timer stays live.
+        const otherLive = order.filter((entry) => entry.kind === 'live' && entry.timer.id !== row.id).length;
+
+        focus.request(offerMs !== undefined && otherLive === 0 ? TIMER_OFFER_FOCUS_ID : COOKING_FORWARD_FOCUS_ID);
     };
 
-    const controlled = view.rows.map((row): RowControlled => {
-        const own: FocusRequest = { kind: 'primary', id: row.id };
-        // Cancel never takes focus: the row it sits on is the one that goes.
-        const cancelControl = (label: string): DockControl => ({
-            label,
-            onPress: () => {
+    const action = (label: string, focusId: string, onPress: () => void): TimerRowAction => ({
+        label,
+        onPress,
+        focusId,
+    });
+
+    const rows = view.rows.map((row): TimerDockRow => {
+        const { id, summary } = row;
+        const primaryId = timerPrimaryFocusId(id);
+        const cancelAction = (label: string): TimerRowAction =>
+            action(label, timerCancelFocusId(id), () => {
                 cancel(row);
-            },
-            focusRequested: false,
-            onFocusRequestHandled: handled,
-        });
+            });
 
         switch (row.kind) {
             case 'running':
                 return {
-                    ...row,
-                    primary: control(row.pauseLabel, own, () => {
-                        command({ kind: 'pause', id: row.id, run: row.run });
+                    kind: 'running',
+                    id,
+                    summary,
+                    pause: action(row.pauseLabel, primaryId, () => {
+                        command({ kind: 'pause', id, run: row.run });
+                        // The paused row is another component, so its Resume mounts new and takes this request.
+                        focus.request(primaryId);
                     }),
-                    secondary: cancelControl(row.cancelLabel),
+                    cancel: cancelAction(row.cancelLabel),
                 };
             case 'paused':
                 return {
-                    ...row,
-                    primary: control(row.resumeLabel, own, () => {
+                    kind: 'paused',
+                    id,
+                    summary,
+                    resume: action(row.resumeLabel, primaryId, () => {
                         sound.prime();
-                        command({ kind: 'resume', id: row.id, run: row.run });
+                        command({ kind: 'resume', id, run: row.run });
+                        focus.request(primaryId);
                     }),
-                    secondary: cancelControl(row.cancelLabel),
+                    cancel: cancelAction(row.cancelLabel),
                 };
             case 'done':
                 return {
-                    ...row,
-                    primary: control(row.stopLabel, own, () => {
-                        command({ kind: 'stop', id: row.id, run: row.run });
+                    kind: 'done',
+                    id,
+                    summary,
+                    stop: action(row.stopLabel, primaryId, () => {
+                        command({ kind: 'stop', id, run: row.run });
 
                         bumpIfDone();
                     }),
@@ -217,13 +222,13 @@ export function useCookingTimerDock({ recipe, stepIndex, offerMs, locale, finish
         }
     });
 
-    const rows = controlled.map((row): TimerDockRow => ({ ...row, state: dockRowState(row) }));
+    useHandOffToStop(rows, focus);
 
     const offer =
         view.offerShown && offerMs !== undefined
-            ? control(
+            ? action(
                   fillTemplate(copy.step.timeOffer, { duration: shownDuration(offerMs, copy.duration) }),
-                  { kind: 'offer' },
+                  TIMER_OFFER_FOCUS_ID,
                   () => {
                       sound.prime();
                       const id = start({
@@ -236,21 +241,51 @@ export function useCookingTimerDock({ recipe, stepIndex, offerMs, locale, finish
                       });
 
                       if (id !== undefined) {
-                          setFocus({ kind: 'primary', id });
+                          focus.request(timerPrimaryFocusId(id));
                       }
                   },
               )
             : undefined;
 
-    return {
-        rows,
-        offer,
-        forward: { requested: focus?.kind === 'forward', onHandled: handled },
-        doneTitleSignal,
-    };
+    return { rows, offer, doneTitleSignal };
 }
 
-/** Whether two focus requests name the same control. Pure. */
-function sameRequest(a: FocusRequest, b: FocusRequest): boolean {
-    return a.kind === 'primary' ? b.kind === 'primary' && a.id === b.id : a.kind === b.kind;
+/** What the hand-off rule remembers of the render before: each row's state, and where focus was. */
+interface Seen {
+    readonly kinds: Readonly<Record<string, TimerDockRow['kind']>>;
+    readonly focused: string | null;
+}
+
+/**
+ * When a running timer ends while its own Pause or Cancel holds focus, asks for focus on its Stop (decisions/0138
+ * section 10), because the row swap unmounts the control and a browser would drop focus to the page.
+ *
+ * The decision reads where focus was in the render BEFORE the swap, kept in state, so a blur that fires as the old control
+ * unmounts cannot change it. Where focus is comes from the store; on native only a keyboard or D-pad focus is reported, so
+ * a screen-reader cursor is a named gap (U5).
+ *
+ * @sideEffect Subscribes to the focus store; after the commit that shows a Done row, asks for focus on it.
+ */
+function useHandOffToStop(rows: readonly TimerDockRow[], focus: DockFocus): void {
+    const focused = useSyncExternalStore(focus.subscribe, focus.focusedId, focus.focusedId);
+    const [seen, setSeen] = useState<Seen>({ kinds: {}, focused: null });
+    const ended = rows.filter(
+        (row) =>
+            row.kind === 'done' &&
+            seen.kinds[row.id] === 'running' &&
+            (seen.focused === timerPrimaryFocusId(row.id) || seen.focused === timerCancelFocusId(row.id)),
+    );
+    const kinds = Object.fromEntries(rows.map((row) => [row.id, row.kind]));
+    const signature = JSON.stringify([kinds, focused]);
+
+    useEffect(() => {
+        ended.forEach((row) => {
+            focus.request(timerPrimaryFocusId(row.id));
+        });
+        setSeen((before) =>
+            JSON.stringify([before.kinds, before.focused]) === signature ? before : { kinds, focused },
+        );
+        // `ended`, `kinds` and `focus` follow from `signature` and the seen state.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [signature]);
 }

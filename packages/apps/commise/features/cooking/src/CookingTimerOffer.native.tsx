@@ -1,7 +1,7 @@
 /**
  * @module CookingTimerOffer — the "Time 20 min" offer under a step: one house button.
  *
- * Presentational: props → JSX.
+ * @componentKind render
  */
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
@@ -15,8 +15,7 @@ export const CookingTimerOffer: FC<CookingTimerOfferProps> = ({ offer }) => (
         <Button
             variant="secondary"
             onPress={offer.onPress}
-            focusRequested={offer.focusRequested}
-            onFocusRequestHandled={offer.onFocusRequestHandled}
+            {...(offer.focusId === undefined ? {} : { focusId: offer.focusId })}
         >
             {offer.label}
         </Button>

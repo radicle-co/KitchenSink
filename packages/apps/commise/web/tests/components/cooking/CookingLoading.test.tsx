@@ -41,7 +41,7 @@ describe('CookingLoading', () => {
         expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
         await userEvent.setup().click(screen.getByRole('button', { name: 'Exit cooking mode' }));
 
-        expect(replaceMock).toHaveBeenCalledExactlyOnceWith('/en/recipes/rec_1');
+        expect(replaceMock).toHaveBeenCalledExactlyOnceWith('/en-US/recipes/rec_1');
     });
 
     it('shows the offline notice above the top bar while offline, and none while online', () => {

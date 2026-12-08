@@ -14,10 +14,10 @@
  *
  *     navigateTo(`${withBasePath('/sign-in')}?redirect_url=${encodeURIComponent(location.pathname)}`)
  *
- * which produced `/sign-in?redirect_url=%2Fen` → middleware locale-redirect → `/en/sign-in?redirect_url=%2Fen`.
+ * which produced `/sign-in?redirect_url=%2Fen` → middleware locale-redirect → `/en-US/sign-in?redirect_url=%2Fen`.
  * The visitor's Clerk session was perfectly VALID client-side, so `<SignIn forceRedirectUrl={`/${locale}`}>`
- * immediately sent them back to `/en`, which re-mounted Home, re-fetched the profile, got `401` again, and
- * bounced again. An infinite loop between `/en` and `/en/sign-in?redirect_url=%2Fen`.
+ * immediately sent them back to `/en-US`, which re-mounted Home, re-fetched the profile, got `401` again, and
+ * bounced again. An infinite loop between `/en-US` and `/en-US/sign-in?redirect_url=%2Fen`.
  *
  * ## The invariant
  *
@@ -60,11 +60,11 @@ vi.mock('@/lib/navigation', () => ({
 
 describe('buildSignInRedirectUrl (pure)', () => {
     it('locates the sign-in page and carries the originating path as redirect_url', () => {
-        expect(buildSignInRedirectUrl('/en')).toBe('/sign-in?redirect_url=%2Fen');
+        expect(buildSignInRedirectUrl('/en-US')).toBe('/sign-in?redirect_url=%2Fen');
     });
 
     it('percent-encodes the originating path so a nested path cannot inject query structure', () => {
-        expect(buildSignInRedirectUrl('/en/recipes/abc?x=1&y=2')).toBe(
+        expect(buildSignInRedirectUrl('/en-US/recipes/abc?x=1&y=2')).toBe(
             '/sign-in?redirect_url=%2Fen%2Frecipes%2Fabc%3Fx%3D1%26y%3D2',
         );
     });
@@ -79,7 +79,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         vi.clearAllMocks();
         resetUnauthorizedRecovery();
         window.sessionStorage.clear();
-        window.history.replaceState(null, '', '/en');
+        window.history.replaceState(null, '', '/en-US');
     });
 
     it('bounces to sign-in on the FIRST 401 from a path', () => {
@@ -103,8 +103,8 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
 
         // The browser really goes to sign-in; <SignIn> sees a valid client session and forces the visitor
         // back to Home. `sessionStorage` survives both full-document navigations — that is the point.
-        window.history.replaceState(null, '', '/en/sign-in?redirect_url=%2Fen');
-        window.history.replaceState(null, '', '/en');
+        window.history.replaceState(null, '', '/en-US/sign-in?redirect_url=%2Fen');
+        window.history.replaceState(null, '', '/en-US');
         mockNavigateTo.mockClear();
 
         // Hop 2: Home 401s again. Under the old unconditional bounce this navigated and looped forever.
@@ -117,7 +117,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         redirectToSignInOnce();
         mockNavigateTo.mockClear();
 
-        window.history.replaceState(null, '', '/en/profile');
+        window.history.replaceState(null, '', '/en-US/profile');
 
         expect(redirectToSignInOnce()).toBe(true);
         expect(mockNavigateTo).toHaveBeenCalledExactlyOnceWith('/sign-in?redirect_url=%2Fen%2Fprofile');
@@ -125,14 +125,14 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
 
     it('remembers EVERY path it has bounced from — recording a second path must not re-arm the first', () => {
         // The invariant is "once per originating path per session", which a single-slot marker cannot keep:
-        // `/en` bounces (marker=/en), `/en/profile` bounces (marker OVERWRITTEN to /en/profile), and `/en`
+        // `/en-US` bounces (marker=/en), `/en-US/profile` bounces (marker OVERWRITTEN to /en-US/profile), and `/en-US`
         // 401s again — under one slot that is a fresh bounce, and with <SignIn> forcing the visitor straight
         // back it is the production loop again, just two surfaces wide instead of one.
         redirectToSignInOnce();
-        window.history.replaceState(null, '', '/en/profile');
+        window.history.replaceState(null, '', '/en-US/profile');
         redirectToSignInOnce();
         mockNavigateTo.mockClear();
-        window.history.replaceState(null, '', '/en');
+        window.history.replaceState(null, '', '/en-US');
 
         expect(redirectToSignInOnce()).toBe(false);
         expect(mockNavigateTo).not.toHaveBeenCalled();
@@ -140,7 +140,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
 
     it('a bare path is not a shape this module writes, so it reads as garbage — one bounce, then trips', () => {
         // Only the JSON list was ever shipped; nothing writes a scalar marker, so there is no older form to honour.
-        window.sessionStorage.setItem('commise.unauthorizedRecovery', '/en');
+        window.sessionStorage.setItem('commise.unauthorizedRecovery', '/en-US');
 
         expect(redirectToSignInOnce()).toBe(true);
         expect(redirectToSignInOnce()).toBe(false);
@@ -204,9 +204,9 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         vi.spyOn(window, 'sessionStorage', 'get').mockReturnValue(throwing as unknown as Storage);
 
         expect(redirectToSignInOnce()).toBe(true);
-        window.history.replaceState(null, '', '/en/profile');
+        window.history.replaceState(null, '', '/en-US/profile');
         expect(redirectToSignInOnce()).toBe(true);
-        window.history.replaceState(null, '', '/en');
+        window.history.replaceState(null, '', '/en-US');
         expect(redirectToSignInOnce()).toBe(false);
         expect(mockNavigateTo).toHaveBeenCalledTimes(2);
     });
@@ -262,7 +262,7 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         // entries because the surfaces a visitor is actively looping between are by definition the recent
         // ones; the path just recorded must always survive, or the very next 401 bounces again.
         for (let index = 0; index <= MAX_ATTEMPTED_PATHS; index += 1) {
-            window.history.replaceState(null, '', `/en/surface-${index}`);
+            window.history.replaceState(null, '', `/en-US/surface-${index}`);
             redirectToSignInOnce();
         }
 
@@ -271,13 +271,13 @@ describe('redirectToSignInOnce (circuit breaker)', () => {
         expect(Array.isArray(stored) ? stored.length : -1).toBe(MAX_ATTEMPTED_PATHS);
 
         // The path recorded last is still tripped...
-        window.history.replaceState(null, '', `/en/surface-${MAX_ATTEMPTED_PATHS}`);
+        window.history.replaceState(null, '', `/en-US/surface-${MAX_ATTEMPTED_PATHS}`);
         expect(redirectToSignInOnce()).toBe(false);
 
         // ...and the oldest was the one evicted, so it is allowed one further bounce rather than being
         // remembered forever. Bounded eviction, never a tight loop: it takes MAX_ATTEMPTED_PATHS distinct
         // intervening surfaces to evict anything at all.
-        window.history.replaceState(null, '', '/en/surface-0');
+        window.history.replaceState(null, '', '/en-US/surface-0');
         expect(redirectToSignInOnce()).toBe(true);
     });
 });

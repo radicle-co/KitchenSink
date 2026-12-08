@@ -22,7 +22,7 @@ const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 vi.mock('next/navigation', async (importOriginal) => ({
     ...(await importOriginal<typeof import('next/navigation')>()),
     useRouter: () => ({ push: pushMock, replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
-    usePathname: () => '/en',
+    usePathname: () => '/en-US',
 }));
 vi.mock('@/hooks/useUserProfile', () => ({
     useUserProfile: () => ({ data: { user: { displayName: 'Ada' } } }),

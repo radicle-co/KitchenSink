@@ -17,7 +17,7 @@ import { webMessages } from '@/i18n/messages';
 import { HomeSidebar } from '../HomeSidebar';
 import { HomeTabBar } from '../HomeTabBar';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/en' }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/en-US' }));
 
 const chrome = { ...homeMessages.en.chrome, ...webMessages.en.home.chrome };
 

@@ -226,7 +226,7 @@ describe('CollectionListContainer', () => {
 
         await user.click(await screen.findByRole('link', { name: 'Weeknight dinners' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/collections/col_42');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_42');
     });
 
     it('opens the new-collection sheet, creates, and opens the new collection', async () => {
@@ -246,9 +246,9 @@ describe('CollectionListContainer', () => {
         await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Picnics');
         await user.click(within(dialog).getByRole('button', { name: 'Create collection' }));
 
-        await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en/collections/col_new'));
+        await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_new'));
         expect(create).toHaveBeenCalledWith({ name: 'Picnics' });
-        expect(pushMock).not.toHaveBeenCalledWith('/en/collections/new');
+        expect(pushMock).not.toHaveBeenCalledWith('/en-US/collections/new');
     });
 
     it('keeps what was typed and says so when the create fails', async () => {

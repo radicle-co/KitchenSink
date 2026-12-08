@@ -57,7 +57,7 @@ function renderMembers(over: Partial<CollectionMembersProps> = {}) {
         viewMode: 'list',
         onViewModeChange: vi.fn(),
         variant: 'row',
-        hrefOf: (id) => `/en/recipes/${id}`,
+        hrefOf: (id) => `/en-US/recipes/${id}`,
         onSelectRecipe: vi.fn(),
         onRemoveRecipe: vi.fn(),
         onAddRecipes: vi.fn(),

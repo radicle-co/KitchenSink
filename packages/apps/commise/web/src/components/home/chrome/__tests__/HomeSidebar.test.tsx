@@ -134,7 +134,7 @@ describe('HomeSidebar (web)', () => {
 
         const row = screen.getByRole('link', { name: 'Profile, Eliza Montgomery-Hargreaves' });
 
-        expect(row.getAttribute('href')).toBe('/en/profile');
+        expect(row.getAttribute('href')).toBe('/en-US/profile');
         expect(within(row).getByText('Eliza Montgomery-Hargreaves').className).toContain('truncate');
         expect(row.textContent).toContain('EM');
     });

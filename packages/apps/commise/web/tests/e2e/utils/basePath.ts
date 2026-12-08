@@ -11,7 +11,7 @@ export const BASE_PATH = process.env['E2E_BASE_PATH'] ?? '';
 /** The locale segment the app serves under (`/{locale}/…`, Next.js i18n). */
 export const LOCALE = process.env['E2E_LOCALE'] ?? 'en';
 
-/** Prefix an app path with the basePath + locale. `route('/sign-in')` → `/en/sign-in`. */
+/** Prefix an app path with the basePath + locale. `route('/sign-in')` → `/en-US/sign-in`. */
 export function route(path: string): string {
     if (path === '/') {
         return `${BASE_PATH}/${LOCALE}`;
@@ -38,7 +38,7 @@ export function isRoute(pathname: string, path: string): boolean {
 
 /**
  * The double-prefix smell: the basePath OR the locale segment appearing twice in a row
- * (`/pr-e2e/pr-e2e/…` or `/en/en/…`) — the signature of a URL prop that was manually prefixed AND then
+ * (`/pr-e2e/pr-e2e/…` or `/en-US/en-US/…`) — the signature of a URL prop that was manually prefixed AND then
  * run through Next's prefix-aware router. Assert against it wherever a redirect/navigation happens.
  */
 export function hasDoublePrefix(pathname: string): boolean {

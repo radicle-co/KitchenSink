@@ -59,7 +59,7 @@ describe('RecipeListContainer — the floating create button, by the library`s s
         renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
         await user.click(await screen.findByRole('button', { name: 'New recipe' }));
 
-        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en/recipes/new');
+        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en-US/recipes/new');
     });
 
     it('warm and populated: present on the first render, and a refetch does not take it away', () => {
@@ -250,7 +250,7 @@ describe('RecipeListContainer', () => {
         expect(await screen.findByRole('alert')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'New recipe' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/new');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/new');
     });
 
     it('⛔ keeps the typed search term across Try again — the term lives above the read boundary', async () => {
@@ -287,7 +287,7 @@ describe('RecipeListContainer', () => {
 
         await user.click(await screen.findByRole('link', { name: 'Weeknight Pasta' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_42');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_42');
     });
 
     it('navigates to the create route from the empty-state create CTA', async () => {
@@ -300,7 +300,7 @@ describe('RecipeListContainer', () => {
         // Empty list → the create control is the empty-state CTA (the FAB is suppressed on empty; L1).
         await user.click(await screen.findByRole('button', { name: 'Add a recipe' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/new');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/new');
     });
 
     it('navigates to the create route in one press of the floating "New recipe" when the list is populated', async () => {
@@ -315,7 +315,7 @@ describe('RecipeListContainer', () => {
 
         await user.click(await screen.findByRole('button', { name: 'New recipe' }));
 
-        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en/recipes/new');
+        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en-US/recipes/new');
         expect(screen.queryByRole('menu')).toBeNull();
     });
 
@@ -400,8 +400,8 @@ describe('RecipeListContainer', () => {
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         const nav = screen.getByRole('navigation', { name: 'Recipes' });
-        expect(within(nav).getByRole('link', { name: 'Collections' })).toHaveAttribute('href', '/en/collections');
-        expect(within(nav).getByRole('link', { name: 'My recipes' })).toHaveAttribute('href', '/en/recipes');
+        expect(within(nav).getByRole('link', { name: 'Collections' })).toHaveAttribute('href', '/en-US/collections');
+        expect(within(nav).getByRole('link', { name: 'My recipes' })).toHaveAttribute('href', '/en-US/recipes');
         expect(within(nav).getByRole('link', { name: 'My recipes' })).toHaveAttribute('aria-current', 'page');
     });
 

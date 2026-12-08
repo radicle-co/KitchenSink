@@ -54,10 +54,10 @@ function renderRow(over: Partial<CollectionMemberRowProps> = {}) {
 
 describe.each(['row', 'grid', 'compact'] as const)('CollectionMemberRow (web, %s)', (variant) => {
     it('draws the shared card in that variant, one link named by the title', () => {
-        renderRow({ variant, href: '/en/recipes/rec_1' });
+        renderRow({ variant, href: '/en-US/recipes/rec_1' });
 
         expect(screen.getByRole('article', { name: 'Pasta' }).getAttribute('data-card-variant')).toBe(variant);
-        expect(screen.getByRole('link', { name: 'Pasta' }).getAttribute('href')).toBe('/en/recipes/rec_1');
+        expect(screen.getByRole('link', { name: 'Pasta' }).getAttribute('href')).toBe('/en-US/recipes/rec_1');
     });
 
     it('says where the recipe came from: added by the cook, or from the original collection', () => {
@@ -93,7 +93,7 @@ describe.each(['row', 'grid', 'compact'] as const)('CollectionMemberRow (web, %s
     });
 
     it('offers a ⋯ menu named for the recipe, beside the link and not inside it', () => {
-        renderRow({ variant, href: '/en/recipes/rec_1' });
+        renderRow({ variant, href: '/en-US/recipes/rec_1' });
         const menu = screen.getByRole('button', { name: 'More actions for Pasta' });
 
         expect(menu.getAttribute('aria-haspopup')).toBe('menu');

@@ -261,7 +261,7 @@ describe('every authenticated route names ITSELF in the top bar', () => {
 
 /**
  * The middleware matcher skips a path that names a static file, so `clerkMiddleware` never runs for it and `auth()`
- * throws: `/en/collections/cover.png` answered 500, and so did the same shape on every other protected page (a locale
+ * throws: `/en-US/collections/cover.png` answered 500, and so did the same shape on every other protected page (a locale
  * segment of `cover.png`). Each page must answer 404 BEFORE it reads `auth()` — they all do it through
  * `requireSignedIn`, and this table is what keeps a new page from reading `auth()` first.
  */

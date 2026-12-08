@@ -626,7 +626,7 @@ describe('RecipeDetailContainer', () => {
             renderWithRecipeClient(withFoodClient(<RecipeDetailContainer id="rec_1" />), client);
 
             const back = await screen.findByRole('link', { name: 'My recipes' });
-            expect(back).toHaveAttribute('href', '/en/recipes');
+            expect(back).toHaveAttribute('href', '/en-US/recipes');
             expect(back.className).toContain(buttonSurfaceClass('ghost', { size: 'sm' }));
             // Below 840 the hero's disc is Back; the eyebrow link shows from there (a VIEWPORT query: the sidebar replaces
             // the tab bar at 840, not at a container width).
@@ -643,7 +643,7 @@ describe('RecipeDetailContainer', () => {
             const disc = await screen.findByRole('link', { name: 'Back to My recipes' });
             const title = screen.getByRole('heading', { level: 1, name: 'Lamb' });
 
-            expect(disc).toHaveAttribute('href', '/en/recipes');
+            expect(disc).toHaveAttribute('href', '/en-US/recipes');
             expect(disc.className.split(' ')).toContain('bg-photo-chip');
             expect(disc.closest('.absolute')).not.toBeNull();
             expect(disc.closest('[class*="nav:hidden"]')).not.toBeNull();
@@ -659,7 +659,7 @@ describe('RecipeDetailContainer', () => {
 
             await user.click(await screen.findByRole('link', { name: 'Back to My recipes' }));
 
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes');
         });
     });
 
@@ -709,7 +709,7 @@ describe('RecipeDetailContainer', () => {
 
         const arriveWith = (query: string): void => {
             searchState.value = query;
-            window.history.replaceState(null, '', `/en/recipes/rec_1${query === '' ? '' : `?${query}`}`);
+            window.history.replaceState(null, '', `/en-US/recipes/rec_1${query === '' ? '' : `?${query}`}`);
         };
 
         afterEach(() => {
@@ -847,7 +847,7 @@ describe('RecipeDetailContainer', () => {
             await renderDone();
 
             await vi.waitFor(() => expect(window.location.search).toBe('?tab=2'));
-            expect(replace).toHaveBeenCalledWith(null, '', expect.stringContaining('/en/recipes/rec_1'));
+            expect(replace).toHaveBeenCalledWith(null, '', expect.stringContaining('/en-US/recipes/rec_1'));
             expect(pushMock).not.toHaveBeenCalled();
         });
 
@@ -888,7 +888,7 @@ describe('RecipeDetailContainer', () => {
             // REWRITTEN: "Recipe deleted" used to ride to My recipes in `?deleted=1`. The one snackbar host now
             // outlives the page, so it is said here, before the push, and the address stays clean.
             await vi.waitFor(() => {
-                expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en/recipes');
+                expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en-US/recipes');
             });
             expect((await screen.findByText('Recipe deleted')).closest('[role="status"]')).not.toBeNull();
         });
@@ -1079,13 +1079,13 @@ describe('RecipeDetailContainer', () => {
             renderOwnerDetail();
 
             const edit = await screen.findByRole('link', { name: 'Edit recipe' });
-            expect(edit).toHaveAttribute('href', '/en/recipes/rec_1/edit');
+            expect(edit).toHaveAttribute('href', '/en-US/recipes/rec_1/edit');
             expect(edit.className).toBe(buttonSurfaceClass('ghost'));
 
             await user.click(screen.getAllByRole('button', { name: /^More actions for /u })[0] as HTMLElement);
             await user.click(screen.getByRole('menuitem', { name: 'Version history' }));
 
-            await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1/versions'));
+            await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1/versions'));
             // An owner never copies their own recipe — the control is ABSENT, not merely disabled.
             expect(screen.queryByRole('button', { name: 'Save a copy' })).not.toBeInTheDocument();
         });
@@ -1095,7 +1095,7 @@ describe('RecipeDetailContainer', () => {
 
             expect(await screen.findByRole('link', { name: 'Version history' })).toHaveAttribute(
                 'href',
-                '/en/recipes/rec_1/versions',
+                '/en-US/recipes/rec_1/versions',
             );
         });
 
@@ -1138,7 +1138,7 @@ describe('RecipeDetailContainer', () => {
 
             await user.click(await screen.findByRole('button', { name: 'Save a copy' }));
 
-            await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_clone/edit'));
+            await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_clone/edit'));
         });
 
         it('marks Save a copy busy, and still focusable, while the copy is being made', async () => {
@@ -1717,7 +1717,7 @@ describe('RecipeDetailContainer', () => {
 
             await user.click(await screen.findByRole('button', { name: 'Start cooking' }));
 
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1/cook');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1/cook');
         });
 
         it('draws no Start cooking for a published recipe with no steps', async () => {

@@ -36,29 +36,31 @@ describe('the sign-up page', () => {
     it('gives the form a basePath-prefixed sign-in URL and a BARE redirect', async () => {
         await renderPage();
 
-        expect(screen.getByText('/pr-9/en/sign-in|/en')).toBeTruthy();
+        expect(screen.getByText('/pr-9/en-US/sign-in|/en-US')).toBeTruthy();
     });
 
     it('lands the new account on the page the visitor was sent from, and carries it to the sign-in link', async () => {
-        await renderPage('/en/collections');
+        await renderPage('/en-US/collections');
 
-        expect(screen.getByText('/pr-9/en/sign-in?redirect_url=%2Fen%2Fcollections|/en/collections')).toBeTruthy();
+        expect(
+            screen.getByText('/pr-9/en-US/sign-in?redirect_url=%2Fen%2Fcollections|/en-US/collections'),
+        ).toBeTruthy();
     });
 
     it('strips the basePath from a destination that carries it', async () => {
-        await renderPage('/pr-9/en/recipes');
+        await renderPage('/pr-9/en-US/recipes');
 
-        expect(screen.getByText('/pr-9/en/sign-in?redirect_url=%2Fen%2Frecipes|/en/recipes')).toBeTruthy();
+        expect(screen.getByText('/pr-9/en-US/sign-in?redirect_url=%2Fen%2Frecipes|/en-US/recipes')).toBeTruthy();
     });
 
     it.each([
         ['a protocol-relative URL', '//evil.com'],
-        ['an absolute URL', 'https://evil.com/en'],
+        ['an absolute URL', 'https://evil.com/en-US'],
         ['a backslash host', '/\\evil.com'],
-        ['a repeated parameter', ['/en/a', '/en/b']],
+        ['a repeated parameter', ['/en-US/a', '/en-US/b']],
     ])('falls back to the locale root for %s, and does not forward it', async (_what, hostile) => {
         await renderPage(hostile);
 
-        expect(screen.getByText('/pr-9/en/sign-in|/en')).toBeTruthy();
+        expect(screen.getByText('/pr-9/en-US/sign-in|/en-US')).toBeTruthy();
     });
 });

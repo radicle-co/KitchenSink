@@ -47,6 +47,6 @@ describe('RecipeVersionsRouteLoading', () => {
         expect(container.querySelectorAll('[data-condensed]')).toHaveLength(1);
         await user.click(expectOneBackInBarAndOneInHeader('Back to recipe').bar);
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
     });
 });

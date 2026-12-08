@@ -16,7 +16,7 @@
  * Both 401 handlers then navigated, unconditionally, to
  * `/sign-in?redirect_url=<current path>`. The visitor's Clerk session was VALID client-side, so
  * `<SignIn forceRedirectUrl={`/${locale}`}>` immediately sent them back — Home re-mounted, re-fetched,
- * 401'd, bounced. `/en` ⇄ `/en/sign-in?redirect_url=%2Fen`, forever, with no error ever surfaced.
+ * 401'd, bounced. `/en-US` ⇄ `/en-US/sign-in?redirect_url=%2Fen`, forever, with no error ever surfaced.
  *
  * ## The rule
  *
@@ -29,8 +29,8 @@
  * The marker lives in `sessionStorage` because the bounce is a FULL-DOCUMENT navigation
  * (`window.location.assign`): module state does not survive it, which is exactly why the previous code could
  * not distinguish hop 1 from hop 100. It is the LIST of originating paths already bounced from — a list, not
- * a slot, because "once per path" cannot be kept in one slot: `/en` bounces, `/en/profile` bounces and
- * overwrites it, `/en` 401s again and is a fresh bounce. Keyed per path so one stuck surface does not disable
+ * a slot, because "once per path" cannot be kept in one slot: `/en-US` bounces, `/en-US/profile` bounces and
+ * overwrites it, `/en-US` 401s again and is a fresh bounce. Keyed per path so one stuck surface does not disable
  * recovery for every other route.
  *
  * There is deliberately **no** automatic reset on a later success. A stale marker degrades one surface to an

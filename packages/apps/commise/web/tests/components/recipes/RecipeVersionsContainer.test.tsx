@@ -410,7 +410,7 @@ describe('RecipeVersionsContainer', () => {
             renderVersions(<RecipeVersionsContainer recipeId="rec_1" />, client);
             await user.click(screen.getAllByRole('link', { name: 'Back to recipe' })[0] as HTMLElement);
 
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
         });
 
         it('draws the SAME Back controls once the history has loaded as it did while loading — no second one', async () => {
@@ -465,7 +465,7 @@ describe('RecipeVersionsContainer', () => {
 
             await user.click(bar);
 
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
         });
 
         // One page names its parent the same at every width: the settled bar says whose history this is, by the recipe's title,

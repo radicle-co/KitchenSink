@@ -51,7 +51,7 @@ const ENGLISH_LOCALE_SEGMENT = /^en(?:-[a-z]{2})?$/i;
 
 /**
  * The path a request is redirected to so it starts with a locale this build routes, or `null` when it already does.
- * An old English first segment (`/en/...`, `/en-GB/...`, `/EN/...`) is REPLACED by `locale`; any other path has
+ * An old English first segment (`/en-US/...`, `/en-GB/...`, `/EN/...`) is REPLACED by `locale`; any other path has
  * `locale` put in front, so `/recipes` is never read as a locale. The target always starts with a routable locale, so
  * it is never redirected again. Pure.
  *

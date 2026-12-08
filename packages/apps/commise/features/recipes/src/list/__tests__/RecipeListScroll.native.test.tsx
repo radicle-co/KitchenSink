@@ -83,7 +83,7 @@ const screenTree = (
             headingFocusSignal={0}
             segments={{
                 current: 'mine',
-                href: { mine: '/en/recipes', collections: '/en/collections' },
+                href: { mine: '/en-US/recipes', collections: '/en-US/collections' },
                 onSelect: noop,
             }}
         >

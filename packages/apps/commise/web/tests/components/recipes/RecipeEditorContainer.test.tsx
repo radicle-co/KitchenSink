@@ -122,20 +122,20 @@ describe('RecipeEditorContainer (web)', () => {
     it('rewrites a line address in the hash to its section once read, keeping path and search', async () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'getRecipeById').mockResolvedValue(makeRecipeDetail({ id: 'rec_1', title: 'Stored Stew' }));
-        window.history.replaceState(null, '', '/en/recipes/rec_1/edit?x=1#ingredients/1.0');
+        window.history.replaceState(null, '', '/en-US/recipes/rec_1/edit?x=1#ingredients/1.0');
 
         renderEditor(client, 'rec_1');
         await screen.findByDisplayValue('Stored Stew');
 
         // A reload after a save must not name a version that is gone: it would say "couldn't find that ingredient".
         await waitFor(() => expect(window.location.hash).toBe('#ingredients'));
-        expect(window.location.pathname + window.location.search).toBe('/en/recipes/rec_1/edit?x=1');
+        expect(window.location.pathname + window.location.search).toBe('/en-US/recipes/rec_1/edit?x=1');
     });
 
     it('leaves a section-only hash as it is', async () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'getRecipeById').mockResolvedValue(makeRecipeDetail({ id: 'rec_1', title: 'Stored Stew' }));
-        window.history.replaceState(null, '', '/en/recipes/rec_1/edit#steps');
+        window.history.replaceState(null, '', '/en-US/recipes/rec_1/edit#steps');
         renderEditor(client, 'rec_1');
         await screen.findByDisplayValue('Stored Stew');
 
@@ -193,7 +193,7 @@ describe('RecipeEditorContainer (web)', () => {
 
         await user.click(within(ask).getByRole('button', { name: 'Leave without photos' }));
 
-        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en/recipes');
+        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en-US/recipes');
     });
 
     it('closes at once when no photo would be lost', async () => {
@@ -204,7 +204,7 @@ describe('RecipeEditorContainer (web)', () => {
         await user.click(screen.getByRole('button', { name: 'Close editor' }));
 
         expect(screen.queryByRole('alertdialog')).toBeNull();
-        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en/recipes');
+        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en-US/recipes');
     });
 
     // Build spec §7.2 and §7.5.6: the rail's foot shows the Ingredients total too (the rail itself shows from @wide).
@@ -227,7 +227,7 @@ describe('RecipeEditorContainer (web)', () => {
         const alert = await screen.findByRole('alert');
         expect(alert.textContent).not.toBe('');
         expect(screen.queryByRole('button', { name: /retry|try again/iu })).toBeNull();
-        expect(screen.getByRole('link', { name: 'Back to My recipes' }).getAttribute('href')).toBe('/en/recipes');
+        expect(screen.getByRole('link', { name: 'Back to My recipes' }).getAttribute('href')).toBe('/en-US/recipes');
     });
 
     it('publishes a complete draft through the outbox, then opens the recipe', async () => {
@@ -252,7 +252,7 @@ describe('RecipeEditorContainer (web)', () => {
 
         // E8: the editor says how it finished itself, then opens the recipe with no query string at all.
         await waitFor(() => {
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
         });
         expect((await screen.findByText('Recipe published.')).closest('[role="status"]')).not.toBeNull();
         expect(update).toHaveBeenCalledTimes(1);
@@ -283,7 +283,7 @@ describe('RecipeEditorContainer (web)', () => {
         });
 
         await waitFor(() => {
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
         });
         expect((await screen.findByText('Changes saved.')).closest('[role="status"]')).not.toBeNull();
     });
@@ -324,7 +324,7 @@ describe('RecipeEditorContainer (web)', () => {
         });
 
         await waitFor(() => {
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_full?privateRefused=slots');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_full?privateRefused=slots');
         });
         expect(setVisibility).not.toHaveBeenCalled();
     });
@@ -359,7 +359,7 @@ describe('RecipeEditorContainer (web)', () => {
         });
 
         await waitFor(() => {
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_failed_read');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_failed_read');
         });
         await waitFor(() =>
             expect(setVisibility).toHaveBeenCalledWith('rec_failed_read', RecipeVisibility.PRIVATE, undefined),
@@ -414,7 +414,7 @@ describe('RecipeEditorContainer (web)', () => {
         });
 
         await waitFor(() => {
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_new');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_new');
         });
         await waitFor(() => expect(setVisibility).toHaveBeenCalledWith('rec_new', RecipeVisibility.PRIVATE, undefined));
     });
@@ -427,7 +427,7 @@ describe('RecipeEditorContainer (web)', () => {
         await screen.findByRole('heading', { level: 1, name: 'Edit recipe' });
         await userEvent.click(screen.getByRole('button', { name: 'Close editor' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
         expect(screen.queryByRole('alertdialog')).toBeNull();
     });
 });
@@ -523,7 +523,7 @@ describe('RecipeEditorContainer (web) — Private (E1, private slots and Pro)', 
 
             await userEvent.click(screen.getByRole('button', { name: /Make a private recipe public/u }));
 
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes');
             expect(screen.getByRole('button', { name: /Get Pro/u })).toBeTruthy();
         });
 
@@ -831,7 +831,7 @@ describe('RecipeEditorContainer (web) — the signed-in cook changes', () => {
 
     it('⛔ A`s exit checkpoint goes to A`s outbox, B`s stores hold nothing of A`s, and B gets a fresh editor', async () => {
         onlineManager.setOnline(false);
-        window.history.replaceState(null, '', '/en/recipes/new');
+        window.history.replaceState(null, '', '/en-US/recipes/new');
         auth.userId = 'user_a';
         const client = createFakeRecipeServiceClient();
         const tree = () =>
@@ -929,29 +929,29 @@ describe('RecipeEditorContainer (web) — a New recipe press on the new-recipe p
     }
 
     it('⛔ a new press token opens a blank editor, not the draft in front of the cook', async () => {
-        window.history.replaceState(null, '', '/en/recipes/new?fresh=press-1');
+        window.history.replaceState(null, '', '/en-US/recipes/new?fresh=press-1');
         const { view, tree } = renderNewEditor(createFakeRecipeServiceClient());
         await userEvent.type(await screen.findByRole('textbox', { name: /title/iu }), 'Old soup');
 
-        window.history.replaceState(null, '', '/en/recipes/new?fresh=press-2');
+        window.history.replaceState(null, '', '/en-US/recipes/new?fresh=press-2');
         view.rerender(tree());
 
         await waitFor(() => expect(screen.getByRole('textbox', { name: /title/iu })).toHaveProperty('value', ''));
     });
 
     it('⛔ the same token, with the editor`s own ?draft= added, keeps the cook`s typing', async () => {
-        window.history.replaceState(null, '', '/en/recipes/new?fresh=press-1');
+        window.history.replaceState(null, '', '/en-US/recipes/new?fresh=press-1');
         const { view, tree } = renderNewEditor(createFakeRecipeServiceClient());
         await userEvent.type(await screen.findByRole('textbox', { name: /title/iu }), 'Old soup');
 
-        window.history.replaceState(null, '', '/en/recipes/new?fresh=press-1&draft=local%3Arecipe%3Aabc');
+        window.history.replaceState(null, '', '/en-US/recipes/new?fresh=press-1&draft=local%3Arecipe%3Aabc');
         view.rerender(tree());
 
         expect(screen.getByRole('textbox', { name: /title/iu })).toHaveProperty('value', 'Old soup');
     });
 
     it('⛔ the editor`s URL follow keeps the press token, so the follow itself cannot remount the editor', async () => {
-        window.history.replaceState(null, '', '/en/recipes/new?fresh=press-1');
+        window.history.replaceState(null, '', '/en-US/recipes/new?fresh=press-1');
         const replaceState = vi.spyOn(window.history, 'replaceState');
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'createRecipe').mockResolvedValue(
@@ -977,7 +977,7 @@ describe('RecipeEditorContainer (web) — the URL after the first save', () => {
     it('⛔ names the server id in ?draft= through Next`s history sync, never with Next`s own state', async () => {
         // The entry as Next leaves it: its own state, flagged `__NA`, which its patched `replaceState` passes through
         // untouched (`next/dist/client/components/app-router.js`), skipping the router sync.
-        window.history.replaceState({ __NA: true }, '', '/en/recipes/new');
+        window.history.replaceState({ __NA: true }, '', '/en-US/recipes/new');
         const replaceState = vi.spyOn(window.history, 'replaceState');
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'createRecipe').mockResolvedValue(
@@ -998,11 +998,11 @@ describe('RecipeEditorContainer (web) — the URL after the first save', () => {
     });
 
     it('⛔ reopened on a ?draft= the server holds (a reload, or Back), goes to that recipe`s edit route', async () => {
-        window.history.replaceState(null, '', `/en/recipes/new?draft=${SERVER_ID}#steps`);
+        window.history.replaceState(null, '', `/en-US/recipes/new?draft=${SERVER_ID}#steps`);
 
         renderEditor(createFakeRecipeServiceClient());
 
-        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith(`/en/recipes/${SERVER_ID}/edit#steps`));
+        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith(`/en-US/recipes/${SERVER_ID}/edit#steps`));
         expect(screen.queryByRole('heading', { level: 1, name: 'New recipe' })).toBeNull();
     });
 
@@ -1016,11 +1016,11 @@ describe('RecipeEditorContainer (web) — the URL after the first save', () => {
             ...EMPTY_OUTBOX,
             resolutions: { 'local:recipe:gone': SERVER_ID },
         });
-        window.history.replaceState(null, '', '/en/recipes/new?draft=local:recipe:gone');
+        window.history.replaceState(null, '', '/en-US/recipes/new?draft=local:recipe:gone');
 
         renderEditor(createFakeRecipeServiceClient(), undefined, webDeviceStore);
 
-        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith(`/en/recipes/${SERVER_ID}/edit`));
+        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith(`/en-US/recipes/${SERVER_ID}/edit`));
     });
 
     /**
@@ -1028,7 +1028,7 @@ describe('RecipeEditorContainer (web) — the URL after the first save', () => {
      * (and later adopts its server id). Following that ref then rewrote the URL of the page the cook had gone to.
      */
     it('⛔ never rewrites the URL of a page the cook has already gone to', async () => {
-        window.history.replaceState(null, '', '/en/recipes/new');
+        window.history.replaceState(null, '', '/en-US/recipes/new');
         const view = renderWithRecipeClient(
             withFoodClient(
                 <SnackbarHost>
@@ -1042,13 +1042,13 @@ describe('RecipeEditorContainer (web) — the URL after the first save', () => {
         await userEvent.type(await screen.findByRole('textbox', { name: /title/iu }), 'Soup');
 
         // Back: the router has moved the URL to My recipes; then the editor unmounts.
-        window.history.replaceState(null, '', '/en/recipes');
+        window.history.replaceState(null, '', '/en-US/recipes');
         view.unmount();
         await act(async () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
 
-        expect(window.location.pathname + window.location.search).toBe('/en/recipes');
+        expect(window.location.pathname + window.location.search).toBe('/en-US/recipes');
     });
 
     /**
@@ -1057,7 +1057,7 @@ describe('RecipeEditorContainer (web) — the URL after the first save', () => {
      * that discards the push, and the editor stays. The address bar stops following the recipe once the cook has left.
      */
     it('⛔ × then the create`s answer: the URL is not rewritten under the pending navigation', async () => {
-        window.history.replaceState(null, '', '/en/recipes/new');
+        window.history.replaceState(null, '', '/en-US/recipes/new');
         const replaceState = vi.spyOn(window.history, 'replaceState');
         const client = createFakeRecipeServiceClient();
         let answer: (detail: RecipeDetail) => void = () => undefined;
@@ -1079,12 +1079,12 @@ describe('RecipeEditorContainer (web) — the URL after the first save', () => {
             await new Promise((resolve) => setTimeout(resolve, 0));
         });
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes');
         expect(replaceState).not.toHaveBeenCalled();
     });
 
     it('a ?draft= that names neither a local ref nor a recipe id opens a blank new recipe', async () => {
-        window.history.replaceState(null, '', '/en/recipes/new?draft=..%2F..%2Fadmin');
+        window.history.replaceState(null, '', '/en-US/recipes/new?draft=..%2F..%2Fadmin');
 
         renderEditor(createFakeRecipeServiceClient());
 
@@ -1402,7 +1402,7 @@ describe('RecipeEditorContainer (web) — Paste a list', () => {
     it('opens with the sheet up when Home’s first-run Paste ingredients asks for it', async () => {
         // The deep link's jump scrolls; jsdom has no layout to scroll.
         Element.prototype.scrollIntoView ??= (): void => undefined;
-        window.history.replaceState(null, '', '/en/recipes/new?paste=1#ingredients');
+        window.history.replaceState(null, '', '/en-US/recipes/new?paste=1#ingredients');
 
         renderEditor(createFakeRecipeServiceClient());
 
@@ -1461,7 +1461,7 @@ describe('RecipeEditorContainer (web) — Discard with a parked save', () => {
         expect(within(dialog).getByText(/Your last save may have gone through/u)).toBeTruthy();
         await userEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
 
-        await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1'));
+        await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1'));
         await waitFor(async () => expect((await loadOutbox(store, 'user_cook')).records).toEqual([]));
         expect(update).toHaveBeenCalledTimes(1);
     });

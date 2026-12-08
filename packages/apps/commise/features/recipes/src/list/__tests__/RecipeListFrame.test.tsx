@@ -19,7 +19,7 @@ import type { RecipeListFrameProps } from '../model.js';
 afterEach(cleanup);
 
 const noop = () => undefined;
-const HREF = { mine: '/en/recipes', collections: '/en/collections' } as const;
+const HREF = { mine: '/en-US/recipes', collections: '/en-US/collections' } as const;
 
 function frame(overrides: Partial<RecipeListFrameProps> = {}) {
     return (
@@ -122,7 +122,7 @@ describe('RecipeListFrame (web)', () => {
         const collections = within(nav).getByRole('link', { name: 'Collections' });
 
         expect(mine.getAttribute('aria-current')).toBe('page');
-        expect(collections.getAttribute('href')).toBe('/en/collections');
+        expect(collections.getAttribute('href')).toBe('/en-US/collections');
 
         fireEvent.click(collections, { button: 0 });
 

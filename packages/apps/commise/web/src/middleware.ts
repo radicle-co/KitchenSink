@@ -35,7 +35,7 @@ export default clerkMiddleware((_auth, req) => {
         return NextResponse.next();
     }
 
-    // A path that does not start with a routable locale (none, or an old `/en/...`) → ONE redirect to the negotiated
+    // A path that does not start with a routable locale (none, or an old `/en-US/...`) → ONE redirect to the negotiated
     // locale's path. `localeRedirectPath` replaces an old English first segment and keeps the rest; the cloned URL
     // keeps the query string and the basePath. The target starts with a routable locale, so it is never redirected
     // again.

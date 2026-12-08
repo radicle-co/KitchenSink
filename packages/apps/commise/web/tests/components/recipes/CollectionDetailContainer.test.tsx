@@ -135,7 +135,7 @@ describe('CollectionDetailContainer — states', () => {
         renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
 
         expect(await screen.findByRole('heading', { level: 1, name: 'Weeknight dinners' })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Weeknight Pasta' })).toHaveAttribute('href', '/en/recipes/rec_1');
+        expect(screen.getByRole('link', { name: 'Weeknight Pasta' })).toHaveAttribute('href', '/en-US/recipes/rec_1');
         expect(screen.getByRole('link', { name: 'Sunday Roast' })).toBeInTheDocument();
         // The meta line and the list's own count both say it.
         expect(screen.getAllByText('2 recipes')).toHaveLength(2);
@@ -208,7 +208,7 @@ describe('CollectionDetailContainer — states', () => {
         renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
         await user.click(await screen.findByRole('link', { name: 'Weeknight Pasta' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
     });
 
     it('goes back to the collections list', async () => {
@@ -219,7 +219,7 @@ describe('CollectionDetailContainer — states', () => {
         await screen.findByRole('heading', { level: 1 });
         await user.click(expectOneBackInBarAndOneInHeader('Back to Collections').bar);
 
-        expect(pushMock).toHaveBeenCalledWith('/en/collections');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/collections');
     });
 
     describe('the pinned back bar', () => {
@@ -297,7 +297,7 @@ describe('CollectionDetailContainer — states', () => {
             renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
             await user.click(expectOneBackInBarAndOneInHeader('Back to Collections').bar);
 
-            expect(pushMock).toHaveBeenCalledWith('/en/collections');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/collections');
         });
 
         // REWRITES "error: no bar, and the notice keeps its one Back" and its not-found twin. The failed read now sits in
@@ -368,7 +368,7 @@ describe('CollectionDetailContainer — states', () => {
         // The bar's Back comes first, in the frame; the notice's own action is the last of the two.
         await user.click(screen.getAllByRole('link', { name: 'Back to Collections' }).at(-1) as HTMLElement);
 
-        expect(pushMock).toHaveBeenCalledWith('/en/collections');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/collections');
     });
 
     it('reports a failure instead of spinning forever for an id that cannot be read (B21)', () => {
@@ -739,7 +739,7 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         expect(await screen.findByText('The 2 recipes stay in your library.')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Delete collection' }));
 
-        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en/collections'));
+        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/collections'));
         expect(deleteSpy).toHaveBeenCalledWith('col_9');
     });
 
@@ -758,7 +758,7 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Delete collection' }));
         await user.click(await screen.findByRole('button', { name: 'Delete collection' }));
 
-        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en/collections'));
+        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/collections'));
         expect(dialogOpenWhenLeaving).toEqual([false]);
     });
 
@@ -785,7 +785,7 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Save a copy' }));
 
-        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en/collections/col_copy'));
+        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_copy'));
         expect(cloneSpy).toHaveBeenCalledWith('col_9', undefined);
     });
 
@@ -835,7 +835,7 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
             }),
         );
 
-        expect(pushMock).toHaveBeenCalledWith('/en/collections/col_src');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_src');
     });
 });
 
@@ -985,7 +985,7 @@ describe('CollectionDetailContainer — creating a recipe from the empty picker'
         await user.click((await screen.findAllByRole('button', { name: 'Add recipes' }))[1] as HTMLElement);
         await user.click(await screen.findByRole('button', { name: 'Add a recipe' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/new');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/new');
         expect(pickerOpenWhenLeaving).toEqual([false]);
     });
 });

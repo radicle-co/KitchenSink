@@ -89,7 +89,7 @@ describe('[locale]/recipes/[id]/cook/page.tsx', () => {
         const read = vi.spyOn(RecipeServiceClient.prototype, 'getRecipeById');
 
         await expect(CookingPage(paramsFor(RECIPE_ID))).rejects.toThrow(
-            `NEXT_REDIRECT:/en/sign-in?redirect_url=${encodeURIComponent(`/en/recipes/${RECIPE_ID}/cook`)}`,
+            `NEXT_REDIRECT:/en-US/sign-in?redirect_url=${encodeURIComponent(`/en-US/recipes/${RECIPE_ID}/cook`)}`,
         );
         expect(read).not.toHaveBeenCalled();
     });

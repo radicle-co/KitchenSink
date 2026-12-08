@@ -54,11 +54,11 @@ describe('RecipeReadError', () => {
 
         const back = screen.getByRole('link', { name: 'Back to My recipes' });
 
-        expect(back.getAttribute('href')).toBe('/en/recipes');
+        expect(back.getAttribute('href')).toBe('/en-US/recipes');
 
         await userEvent.click(back);
 
-        expect(push).toHaveBeenCalledWith('/en/recipes');
+        expect(push).toHaveBeenCalledWith('/en-US/recipes');
     });
 
     it('says any other failure could not load the recipe, and its Try again retries', async () => {

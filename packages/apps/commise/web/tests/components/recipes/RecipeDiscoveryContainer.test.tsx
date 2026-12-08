@@ -44,7 +44,7 @@ const { pushMock, nav } = vi.hoisted(() => ({
     // The container reads the search criteria from the URL. `nav.params` is the current query; a test sets
     // it to simulate a shared/reloaded filtered link, and criteria writes go through
     // `window.history.replaceState` (spied per-test), which updates `useSearchParams()` reactively.
-    nav: { params: new URLSearchParams(), pathname: '/en/discover' },
+    nav: { params: new URLSearchParams(), pathname: '/en-US/discover' },
 }));
 
 // The discovery platform reads the signed-in user: recent searches are kept per user (owner ruling 2026-10-17). `undefined`
@@ -244,7 +244,7 @@ describe('RecipeDiscoveryContainer — result list', () => {
 
         await user.click(await screen.findByRole('link', { name: 'Weeknight Pasta' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_42');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_42');
     });
 
     it('saves a copy of the selected recipe and offers Edit on the snackbar that follows', async () => {
@@ -267,7 +267,7 @@ describe('RecipeDiscoveryContainer — result list', () => {
         // Saving a copy opens nothing by itself: the snackbar's Edit is the way into the copy.
         expect(pushMock).not.toHaveBeenCalled();
         await user.click(screen.getByRole('button', { name: 'Edit' }));
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_clone/edit');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_clone/edit');
     });
 
     it('busies only the card whose copy is being saved', async () => {
@@ -336,7 +336,7 @@ describe('RecipeDiscoveryContainer — URL criteria', () => {
         await openFilters(user);
         await user.click(await screen.findByRole('button', { name: 'Vegan 2' }));
 
-        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en/discover?dietaryFlags=vegan');
+        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en-US/discover?dietaryFlags=vegan');
     });
 });
 
@@ -370,7 +370,7 @@ describe('RecipeDiscoveryContainer — debounced search (U7)', () => {
 
         await user.type(screen.getByRole('searchbox', { name: 'Search recipes' }), 'p');
 
-        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en/discover?query=p');
+        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en-US/discover?query=p');
     });
 });
 
@@ -514,7 +514,7 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
 
         await user.click(await screen.findByRole('button', { name: 'Thai' }));
 
-        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en/discover?cuisine=Thai');
+        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en-US/discover?cuisine=Thai');
     });
 
     it('a rail’s "see all" reveals the full list sorted by that rail', async () => {
@@ -757,7 +757,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
         await user.click(await screen.findByRole('button', { name: 'Search for “risotto”' }));
 
         expect(searchBox().value).toBe('risotto');
-        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en/discover?query=risotto');
+        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en-US/discover?query=risotto');
         await vi.waitFor(() => expect(searchSpy).toHaveBeenCalledWith(expect.objectContaining({ query: 'risotto' })));
     });
 

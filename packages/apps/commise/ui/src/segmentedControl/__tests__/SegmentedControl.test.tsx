@@ -17,8 +17,8 @@ afterEach(cleanup);
 const tokensOf = (element: Element): readonly string[] => element.className.split(/\s+/u);
 
 const PLACES = [
-    { id: 'mine', label: 'My recipes', href: '/en/recipes' },
-    { id: 'collections', label: 'Collections', href: '/en/recipes/collections' },
+    { id: 'mine', label: 'My recipes', href: '/en-US/recipes' },
+    { id: 'collections', label: 'Collections', href: '/en-US/recipes/collections' },
 ] as const;
 
 describe('SegmentedControl (web) — route', () => {
@@ -29,7 +29,7 @@ describe('SegmentedControl (web) — route', () => {
         const mine = within(nav).getByRole('link', { name: 'My recipes' });
 
         expect(mine.getAttribute('aria-current')).toBe('page');
-        expect(mine.getAttribute('href')).toBe('/en/recipes');
+        expect(mine.getAttribute('href')).toBe('/en-US/recipes');
         expect(within(nav).getByRole('link', { name: 'Collections' }).hasAttribute('aria-current')).toBe(false);
     });
 
@@ -242,8 +242,8 @@ describe('SegmentedControl (web) — view', () => {
 
 describe('SegmentedControl (web) — route width (W-25)', () => {
     const PLACES = [
-        { id: 'mine', label: 'My recipes', href: '/en/recipes' },
-        { id: 'collections', label: 'Collections', href: '/en/collections' },
+        { id: 'mine', label: 'My recipes', href: '/en-US/recipes' },
+        { id: 'collections', label: 'Collections', href: '/en-US/collections' },
     ];
     const tokens = (element: Element): readonly string[] => element.className.split(/\s+/u);
 

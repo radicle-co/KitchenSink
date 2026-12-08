@@ -179,7 +179,7 @@ describe('CookingRoute: where the link goes (R-2, decisions/0029)', () => {
         const texts = recordTexts();
         open({ status: RecipeStatus.DRAFT, steps: STEPS, title: 'Secret draft' });
 
-        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/en/recipes/rec_1/edit'));
+        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/en-US/recipes/rec_1/edit'));
         texts.stop();
 
         expect(pushMock).not.toHaveBeenCalled();
@@ -203,7 +203,7 @@ describe('CookingRoute: where the link goes (R-2, decisions/0029)', () => {
 
         expect(await screen.findByText('This recipe has no steps yet')).toBeInTheDocument();
         await userEvent.setup().click(screen.getByRole('button', { name: 'Edit recipe' }));
-        expect(replaceMock).toHaveBeenCalledWith('/en/recipes/rec_1/edit');
+        expect(replaceMock).toHaveBeenCalledWith('/en-US/recipes/rec_1/edit');
     });
 
     it('decides nothing while the viewer is unknown, and paints only the loading frame', async () => {
@@ -247,7 +247,7 @@ describe('CookingRoute: where the link goes (R-2, decisions/0029)', () => {
         useUserProfileMock.mockReturnValue(settledProfile);
         rerender(route());
 
-        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/en/recipes/rec_1/edit'));
+        await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/en-US/recipes/rec_1/edit'));
     });
 
     it('shows a 404 as S32, with Go to Home', async () => {
@@ -257,7 +257,7 @@ describe('CookingRoute: where the link goes (R-2, decisions/0029)', () => {
 
         expect(await screen.findByText(commonMessages.en.recipeUnavailable)).toBeInTheDocument();
         await userEvent.setup().click(screen.getByRole('button', { name: 'Go to Home' }));
-        expect(replaceMock).toHaveBeenCalledWith('/en');
+        expect(replaceMock).toHaveBeenCalledWith('/en-US');
     });
 
     it('shows another failure as S29, whose Try again reads again', async () => {
@@ -279,7 +279,7 @@ describe('CookingRoute: where the link goes (R-2, decisions/0029)', () => {
 
         await userEvent.setup().click(await screen.findByRole('button', { name: 'Exit cooking mode' }));
 
-        expect(replaceMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+        expect(replaceMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
     });
 });
 

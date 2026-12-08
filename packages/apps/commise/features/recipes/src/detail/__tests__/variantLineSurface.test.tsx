@@ -50,7 +50,7 @@ describe('RecipeDetailView (web) — a variant-bound line (F1/AE1 display, R25)'
     it('shows the root name, and every part on one dotted line in wire order', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeVariantBoundLine()] })}
             />,
@@ -67,7 +67,7 @@ describe('RecipeDetailView (web) — a variant-bound line (F1/AE1 display, R25)'
     it('names the checkbox `{quantity} {food}, {parts}`, every part comma-joined for a screen reader (§S5, R27)', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeVariantBoundLine()] })}
             />,
@@ -83,7 +83,7 @@ describe('RecipeDetailView (web) — a variant-bound line (F1/AE1 display, R25)'
     it('puts the dotted line under the name and BEFORE the cook’s own note and preparation (§S5)', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [makeVariantBoundLine({ preparation: 'sliced thin', note: 'trim the cap' })],
@@ -119,7 +119,7 @@ describe('RecipeDetailView (web) — the quantity flows with the name (D1)', () 
     it('puts the quantity inside the text block, just before the name, never in a flex item of its own', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeVariantBoundLine()] })}
             />,
@@ -139,7 +139,7 @@ describe('RecipeDetailView (web) — the quantity flows with the name (D1)', () 
     it('aligns the row’s items to the top, so a two-line row keeps its checkbox by the first line', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeVariantBoundLine()] })}
             />,
@@ -155,7 +155,7 @@ describe('RecipeDetailView (web) — the quantity flows with the name (D1)', () 
         it(`${shape.what}: the quantity leads the name in the row's one text block`, () => {
             render(
                 <RecipeDetailView
-                    dataSourcesHref="/en/legal/sources"
+                    dataSourcesHref="/en-US/legal/sources"
                     unreachableRetry={idleUnreachableRetry}
                     recipe={makeRecipeDetail({ ingredients: [shape.line] })}
                 />,
@@ -187,7 +187,7 @@ describe('RecipeDetailView (web) — the quantity flows with the name (D1)', () 
     it('starts the text block with the name when the line states no amount', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [makeVariantBoundLine({ quantity: { kind: 'absent' }, unit: undefined })],
@@ -207,7 +207,7 @@ describe('RecipeDetailView (web) — root-bound beside variant-bound (F3, R28)',
     it('shows the name only on the root-bound line, and every part on the variant-bound line', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeRootBoundLine(), makeVariantBoundLine()] })}
             />,
@@ -225,7 +225,7 @@ describe('RecipeDetailView (web) — root-bound beside variant-bound (F3, R28)',
     it('names a root-bound line’s checkbox by its quantity and name alone', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeRootBoundLine({ hasVariants: false })] })}
             />,
@@ -244,7 +244,7 @@ describe('RecipeDetailView (web) — a line bound to a retired variant (R29)', (
     it('keeps its name and every part, read from the line’s own binding', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -265,7 +265,7 @@ describe('RecipeDetailView (web) — no comma-joined variant label (origin Succe
     it('finds a comma-joined label in the cook’s own notes (the control), and none from the dotted line', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [

@@ -232,7 +232,7 @@ describe('RecipeWidgetSlot (web)', () => {
 
         // The SECOND recipe's id, under the active locale prefix — a bare `/recipes/rec_2` or the first
         // recipe's id would both fail here.
-        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en/recipes/rec_2');
+        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en-US/recipes/rec_2');
     });
 
     it('does not navigate merely from rendering the grid (routing happens only on activation)', async () => {
@@ -251,10 +251,10 @@ describe('RecipeWidgetSlot (web)', () => {
         await user.click(screen.getByRole('link', { name: 'Or find one on Discover' }));
 
         expect(pushMock.mock.calls.map(([path]) => path)).toEqual([
-            '/en/recipes/new',
+            '/en-US/recipes/new',
             // Slice 8: the new editor at Ingredients with its Paste a list sheet open (§7.5.4).
-            '/en/recipes/new?paste=1#ingredients',
-            '/en/discover',
+            '/en-US/recipes/new?paste=1#ingredients',
+            '/en-US/discover',
         ]);
     });
 

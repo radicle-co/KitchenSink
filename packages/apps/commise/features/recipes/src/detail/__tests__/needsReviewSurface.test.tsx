@@ -59,7 +59,7 @@ describe('RecipeDetailView (web) — a line the verification gate contradicted',
     it('badges the doubted LINE, so a cook sees WHICH ingredient to fix', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={withheldRecipe()}
             />,
@@ -71,7 +71,7 @@ describe('RecipeDetailView (web) — a line the verification gate contradicted',
     it('discloses the withholding once for the whole recipe, in its own sentence', () => {
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={withheldRecipe()}
             />,
@@ -83,7 +83,7 @@ describe('RecipeDetailView (web) — a line the verification gate contradicted',
     it('counts the doubted lines in the plural disclosure', () => {
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -102,7 +102,7 @@ describe('RecipeDetailView (web) — a line the verification gate contradicted',
     it('⛔ says NOTHING when the gate has judged nothing — absence of a verdict means publish', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeIngredientView()] })}
             />,
@@ -115,7 +115,7 @@ describe('RecipeDetailView (web) — a line the verification gate contradicted',
     it('⛔ says NOTHING when the gate AGREED', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [makeIngredientView({ resolutionStatus: FoodResolutionStatus.RESOLVED })],
@@ -131,7 +131,7 @@ describe('RecipeDetailView (web) — a line the verification gate contradicted',
             cleanup();
             render(
                 <RecipeDetailView
-                    dataSourcesHref="/en/legal/sources"
+                    dataSourcesHref="/en-US/legal/sources"
                     unreachableRetry={idleUnreachableRetry}
                     recipe={makeRecipeDetail({ ingredients: [makeIngredientView({ resolutionStatus: status })] })}
                 />,
@@ -144,7 +144,7 @@ describe('RecipeDetailView (web) — a line the verification gate contradicted',
     it('⛔ says NOTHING for a line still resolving — PENDING is a wait, not a doubt', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [makeIngredientView({ resolutionStatus: FoodResolutionStatus.PENDING })],
@@ -158,7 +158,7 @@ describe('RecipeDetailView (web) — a line the verification gate contradicted',
     it('renders for an EMPTY recipe without claiming a doubt', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [] })}
             />,
@@ -174,7 +174,7 @@ describe('RecipeDetailView (web) — a line the verification gate contradicted',
         // only one of the two cannot tell which of the two fixes applies.
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     nutrition: makeNutrition({ isComplete: false }),
@@ -195,7 +195,7 @@ describe('RecipeDetailView (web) — a line the verification gate contradicted',
         // than a re-spelled one, so a later "tidy" of the utilities is caught here.
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={withheldRecipe()}
             />,
@@ -211,7 +211,7 @@ describe('RecipeDetailView (web) — a line the verification gate contradicted',
     it('announces the disclosure as a NOTE, so it reaches a screen reader as a remark rather than prose', () => {
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={withheldRecipe()}
             />,
@@ -250,7 +250,7 @@ describe('RecipeDetailView (web) — ONE note under the nutrition figures', () =
     const renderRecipe = (recipe: ReturnType<typeof makeRecipeDetail>) =>
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={recipe}
             />,

@@ -60,7 +60,7 @@ describe('draftSourceOf', () => {
 
     it('refuses text that is not a web link, and our own site', () => {
         expect(draftSourceOf(withLink('soup'))).toEqual({ kind: 'refused', reason: 'invalid' });
-        expect(draftSourceOf(withLink('https://www.commise.app/en/recipes/1'))).toEqual({
+        expect(draftSourceOf(withLink('https://www.commise.app/en-US/recipes/1'))).toEqual({
             kind: 'refused',
             reason: 'ownSite',
         });
@@ -263,7 +263,7 @@ describe('pastedSourcePlanOf: a link line in pasted text', () => {
     });
 
     it('leaves out a Commise link with a note, and sets nothing', () => {
-        expect(plan('2 eggs\nhttps://commise.app/en/recipes/9')).toEqual({ note: { kind: 'ownSiteLeftOut' } });
+        expect(plan('2 eggs\nhttps://commise.app/en-US/recipes/9')).toEqual({ note: { kind: 'ownSiteLeftOut' } });
     });
 
     it('does nothing for text with no link line', () => {
@@ -337,7 +337,10 @@ describe('sourceRowOf: every state of the Source row', () => {
     });
 
     it('ownSite: a Commise link', () => {
-        expect(row(withLink('https://commise.app/en'))).toEqual({ kind: 'ownSite', text: 'https://commise.app/en' });
+        expect(row(withLink('https://commise.app/en-US'))).toEqual({
+            kind: 'ownSite',
+            text: 'https://commise.app/en-US',
+        });
     });
 
     // Rewritten by the 2026-11-15 owner ruling: a published web copy used to be locked, read only. It is a filled field now.
@@ -505,17 +508,17 @@ describe('sourceRowOf: an error is shown after the cook is done typing, not whil
 
     it('text that is not yet a link reads as plain text while typing', () => {
         expect(row(withLink('https://exa'), false)).toEqual({ kind: 'empty', text: 'https://exa' });
-        expect(row(withLink('https://commise.app/en'), false)).toEqual({
+        expect(row(withLink('https://commise.app/en-US'), false)).toEqual({
             kind: 'empty',
-            text: 'https://commise.app/en',
+            text: 'https://commise.app/en-US',
         });
     });
 
     it('the same text is the error once the cook has left the field or tried to Publish', () => {
         expect(row(withLink('https://exa'), true)).toEqual({ kind: 'invalid', text: 'https://exa' });
-        expect(row(withLink('https://commise.app/en'), true)).toEqual({
+        expect(row(withLink('https://commise.app/en-US'), true)).toEqual({
             kind: 'ownSite',
-            text: 'https://commise.app/en',
+            text: 'https://commise.app/en-US',
         });
     });
 
@@ -533,7 +536,7 @@ describe('isLinkOnly: a paste that is nothing but a link', () => {
     it('is false with text beside the link, with no link, or with only a Commise link', () => {
         expect(isLinkOnly(extractSourceLink(`2 eggs\n${ALLRECIPES}`))).toBe(false);
         expect(isLinkOnly(extractSourceLink('2 eggs'))).toBe(false);
-        expect(isLinkOnly(extractSourceLink('https://commise.app/en/recipes/1'))).toBe(false);
+        expect(isLinkOnly(extractSourceLink('https://commise.app/en-US/recipes/1'))).toBe(false);
     });
 });
 

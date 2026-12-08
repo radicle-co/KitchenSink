@@ -1,7 +1,7 @@
 /**
  * The recipe routes' id boundary, as the middleware applies it. A page's own `notFound()` cannot give a 404: every page
  * sits inside `[locale]/loading.tsx`'s Suspense boundary, so the shell has gone out with a 200 before the page body
- * runs (measured on a production build: `/en/recipes/parse` answered 200 with a `noindex` meta). So the middleware
+ * runs (measured on a production build: `/en-US/recipes/parse` answered 200 with a `noindex` meta). So the middleware
  * rewrites a path that names no recipe to one no route matches, and the app's global not-found answers it with 404.
  */
 import { readdirSync, statSync } from 'node:fs';
@@ -55,28 +55,28 @@ describe('isRecipeRouteId — the recipe contract’s id shape', () => {
 
 describe('notARecipeRewrite', () => {
     it.each([
-        ['/en/recipes/parse', '/en/_not-a-recipe'],
-        ['/en/recipes/parse/edit', '/en/_not-a-recipe'],
-        ['/en/recipes/rec_1/versions', '/en/_not-a-recipe'],
-        ['/en/recipes/local:recipe:abc', '/en/_not-a-recipe'],
+        ['/en-US/recipes/parse', '/en-US/_not-a-recipe'],
+        ['/en-US/recipes/parse/edit', '/en-US/_not-a-recipe'],
+        ['/en-US/recipes/rec_1/versions', '/en-US/_not-a-recipe'],
+        ['/en-US/recipes/local:recipe:abc', '/en-US/_not-a-recipe'],
         // A static route's name is not a recipe id below it: `/recipes/new/edit` would otherwise reach `[id]/edit`.
-        ['/en/recipes/new/edit', '/en/_not-a-recipe'],
+        ['/en-US/recipes/new/edit', '/en-US/_not-a-recipe'],
         ['/es/recipes/parse', '/es/_not-a-recipe'],
     ])('sends %s to %s', (pathname, target) => {
         expect(notARecipeRewrite(pathname)).toBe(target);
     });
 
     it.each([
-        '/en/recipes',
-        '/en/recipes/',
-        '/en/recipes/new',
-        `/en/recipes/${V4}`,
-        `/en/recipes/${V4}/`,
-        `/en/recipes/${V4}/edit`,
-        `/en/recipes/${V7}/versions`,
-        '/en/collections/parse',
-        '/en/discover',
-        '/en',
+        '/en-US/recipes',
+        '/en-US/recipes/',
+        '/en-US/recipes/new',
+        `/en-US/recipes/${V4}`,
+        `/en-US/recipes/${V4}/`,
+        `/en-US/recipes/${V4}/edit`,
+        `/en-US/recipes/${V7}/versions`,
+        '/en-US/collections/parse',
+        '/en-US/discover',
+        '/en-US',
     ])('leaves %s alone', (pathname) => {
         expect(notARecipeRewrite(pathname)).toBeUndefined();
     });

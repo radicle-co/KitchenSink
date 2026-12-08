@@ -155,7 +155,12 @@ test.describe('sign-in flow', () => {
     });
 
     // The destination is attacker-controlled input: only an app path in this locale may be honoured.
-    for (const hostile of ['//evil.example/en', 'https://evil.example/en', '/\\evil.example', '/de/collections']) {
+    for (const hostile of [
+        '//evil.example/en-US',
+        'https://evil.example/en-US',
+        '/\\evil.example',
+        '/de/collections',
+    ]) {
         test(`a hostile redirect_url (${hostile}) lands on home, never off the app`, async ({ page }) => {
             await signInWithTicket(page);
 

@@ -58,7 +58,7 @@ describe('LargeTitleHeader (web)', () => {
             <LargeTitleHeader
                 headingId="h"
                 title="Weeknight dinners"
-                back={{ label: 'Back to Collections', parent: 'Collections', href: '/en/collections', onPress }}
+                back={{ label: 'Back to Collections', parent: 'Collections', href: '/en-US/collections', onPress }}
             />,
         );
 
@@ -66,7 +66,7 @@ describe('LargeTitleHeader (web)', () => {
         fireEvent.click(link);
 
         expect(onPress).toHaveBeenCalledOnce();
-        expect(link.getAttribute('href')).toBe('/en/collections');
+        expect(link.getAttribute('href')).toBe('/en-US/collections');
         expect(screen.getByText('Collections').className).toContain('nav:inline');
     });
 
@@ -80,7 +80,7 @@ describe('LargeTitleHeader (web)', () => {
                 back={{
                     label: 'Back to Collections',
                     parent: 'Collections',
-                    href: '/en/collections',
+                    href: '/en-US/collections',
                     onPress: vi.fn(),
                 }}
             />,

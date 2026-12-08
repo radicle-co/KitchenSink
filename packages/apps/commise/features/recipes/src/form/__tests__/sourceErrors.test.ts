@@ -23,7 +23,7 @@ describe('validateRecipeForm: the Source', () => {
     });
 
     it('refuses a Commise link', () => {
-        expect(validateRecipeForm(filled('https://commise.app/en/recipes/1'), '').source).toBe('sourceOwnSite');
+        expect(validateRecipeForm(filled('https://commise.app/en-US/recipes/1'), '').source).toBe('sourceOwnSite');
     });
 
     it('never keeps a draft on the device', () => {

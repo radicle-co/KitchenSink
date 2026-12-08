@@ -45,19 +45,19 @@ describe('HeroButton (web)', () => {
 
     it('is a real LINK when it has an address, and a plain click goes to onPress with the navigation cancelled', () => {
         const onPress = vi.fn();
-        render(<HeroButton icon="chevronLeft" label="Back to My recipes" href="/en/recipes" onPress={onPress} />);
+        render(<HeroButton icon="chevronLeft" label="Back to My recipes" href="/en-US/recipes" onPress={onPress} />);
 
         const link = screen.getByRole('link', { name: 'Back to My recipes' });
         const cancelled = clickReportingCancel(link);
 
-        expect(link.getAttribute('href')).toBe('/en/recipes');
+        expect(link.getAttribute('href')).toBe('/en-US/recipes');
         expect(onPress).toHaveBeenCalledTimes(1);
         expect(cancelled).toBe(true);
     });
 
     it('leaves a modified click to the browser, so open-in-new-tab keeps working', () => {
         const onPress = vi.fn();
-        render(<HeroButton icon="chevronLeft" label="Back to My recipes" href="/en/recipes" onPress={onPress} />);
+        render(<HeroButton icon="chevronLeft" label="Back to My recipes" href="/en-US/recipes" onPress={onPress} />);
 
         const cancelled = clickReportingCancel(screen.getByRole('link', { name: 'Back to My recipes' }), {
             metaKey: true,
@@ -68,7 +68,7 @@ describe('HeroButton (web)', () => {
     });
 
     it('is a solid 44 px photoChip disc with no blur and a focus ring', () => {
-        render(<HeroButton icon="chevronLeft" label="Back to My recipes" href="/en/recipes" onPress={vi.fn()} />);
+        render(<HeroButton icon="chevronLeft" label="Back to My recipes" href="/en-US/recipes" onPress={vi.fn()} />);
         const classes = screen.getByRole('link', { name: 'Back to My recipes' }).className.split(' ');
 
         expect(classes).toEqual(expect.arrayContaining(['size-[44px]', 'rounded-full', 'bg-photo-chip']));

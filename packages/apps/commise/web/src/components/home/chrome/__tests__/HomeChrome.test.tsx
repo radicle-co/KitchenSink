@@ -23,7 +23,7 @@ import { HomeChrome } from '../HomeChrome';
 import { SIDEBAR_COOKIE } from '../sidebarPreference';
 import { SidebarPreferenceProvider } from '../sidebarPreferenceContext';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/en' }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/en-US' }));
 
 const chrome = { ...homeMessages.en.chrome, ...webMessages.en.home.chrome };
 

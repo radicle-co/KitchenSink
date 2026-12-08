@@ -53,7 +53,7 @@ vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ userId: 'user_a' }) }));
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: pushMock }),
-    usePathname: () => '/en/discover',
+    usePathname: () => '/en-US/discover',
     useSearchParams: () => new URLSearchParams(nav.query),
 }));
 

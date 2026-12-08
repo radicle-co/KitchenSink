@@ -25,7 +25,7 @@ import { renderWithSnackbar } from './__fixtures__/renderCollectionDetail';
 import { makeSearchFacets, makeSearchResponse, makeSearchResult } from './__fixtures__/discoveryFixtures';
 import { makePublicRecipe } from './__fixtures__/recipeFixtures';
 
-const { nav } = vi.hoisted(() => ({ nav: { params: new URLSearchParams(), pathname: '/en/discover' } }));
+const { nav } = vi.hoisted(() => ({ nav: { params: new URLSearchParams(), pathname: '/en-US/discover' } }));
 
 vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ userId: 'user_a' }) }));
 

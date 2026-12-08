@@ -11,12 +11,12 @@ import { navigationOf, recordLine, type RecordedRequest } from '../routeRecorder
 
 const ORIGIN = 'http://localhost:3010';
 const request = (overrides: Partial<RecordedRequest> = {}): RecordedRequest => ({
-    url: `${ORIGIN}/en/recipes/new`,
+    url: `${ORIGIN}/en-US/recipes/new`,
     resourceType: 'document',
     headers: {},
     ...overrides,
 });
-const options = { origin: ORIGIN, prefix: '/en' };
+const options = { origin: ORIGIN, prefix: '/en-US' };
 
 describe('navigationOf', () => {
     it('records a document request as the locale-free path', () => {
@@ -24,14 +24,14 @@ describe('navigationOf', () => {
     });
 
     it('records the app home as /', () => {
-        expect(navigationOf(request({ url: `${ORIGIN}/en` }), options)).toEqual({ path: '/', via: 'document' });
-        expect(navigationOf(request({ url: `${ORIGIN}/en/` }), options)).toEqual({ path: '/', via: 'document' });
+        expect(navigationOf(request({ url: `${ORIGIN}/en-US` }), options)).toEqual({ path: '/', via: 'document' });
+        expect(navigationOf(request({ url: `${ORIGIN}/en-US/` }), options)).toEqual({ path: '/', via: 'document' });
     });
 
     it('records a React Server Components request, which is how a client-side navigation reaches the server', () => {
         expect(
             navigationOf(
-                request({ url: `${ORIGIN}/en/recipes/abc?_rsc=1x2y`, resourceType: 'fetch', headers: { rsc: '1' } }),
+                request({ url: `${ORIGIN}/en-US/recipes/abc?_rsc=1x2y`, resourceType: 'fetch', headers: { rsc: '1' } }),
                 options,
             ),
         ).toEqual({ path: '/recipes/abc', via: 'rsc' });
@@ -59,7 +59,7 @@ describe('navigationOf', () => {
         ['an image', { resourceType: 'image' }],
         ['a script', { resourceType: 'script' }],
         ['an API call', { resourceType: 'fetch' }],
-        ['a different origin', { url: 'https://clerk.example.com/en/recipes' }],
+        ['a different origin', { url: 'https://clerk.example.com/en-US/recipes' }],
         ['a path outside the locale', { url: `${ORIGIN}/api/health` }],
         ['a path that only starts with the same letters as the locale', { url: `${ORIGIN}/english/recipes` }],
     ])('ignores %s', (_name, overrides) => {
@@ -67,7 +67,7 @@ describe('navigationOf', () => {
     });
 
     it('drops the query and the fragment', () => {
-        expect(navigationOf(request({ url: `${ORIGIN}/en/discover?query=e#top` }), options)).toEqual({
+        expect(navigationOf(request({ url: `${ORIGIN}/en-US/discover?query=e#top` }), options)).toEqual({
             path: '/discover',
             via: 'document',
         });

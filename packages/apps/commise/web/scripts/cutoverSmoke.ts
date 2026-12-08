@@ -7,7 +7,7 @@
 // ad-hoc curls.
 //
 // POST-CUTOVER (2026-07-13) the SUBDOMAIN form is the pass criterion: `pr-{N}.sandbox.commise.app` must
-// reach the app, and the path form is expected to MISS (it redirects into `/en/pr-{N}` and 404s), so this
+// reach the app, and the path form is expected to MISS (it redirects into `/en-US/pr-{N}` and 404s), so this
 // reports it as INFO rather than failing on it. That is already how the exit code behaves; only this
 // comment still described the pre-cutover posture ("path form must reach the app").
 //

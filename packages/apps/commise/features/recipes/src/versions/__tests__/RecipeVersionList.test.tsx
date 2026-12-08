@@ -102,7 +102,7 @@ describe('RecipeVersionList (web) — chrome', () => {
     it('offers Back to recipe when the caller wires it', async () => {
         const user = userEvent.setup();
         const onBack = vi.fn();
-        renderList({ versions: threeVersions, currentVersion: 3, onBack, backHref: '/en/recipes/rec_1' });
+        renderList({ versions: threeVersions, currentVersion: 3, onBack, backHref: '/en-US/recipes/rec_1' });
 
         await user.click(eyebrowBack());
 
@@ -114,7 +114,7 @@ describe('RecipeVersionList (web) — chrome', () => {
             versions: threeVersions,
             currentVersion: 3,
             onBack: vi.fn(),
-            backHref: '/en/recipes/rec_1',
+            backHref: '/en-US/recipes/rec_1',
         });
 
         eyebrowBack();
@@ -123,7 +123,7 @@ describe('RecipeVersionList (web) — chrome', () => {
     });
 
     it('names the eyebrow’s parent for the recipe', () => {
-        renderList({ versions: threeVersions, currentVersion: 3, onBack: vi.fn(), backHref: '/en/recipes/rec_1' });
+        renderList({ versions: threeVersions, currentVersion: 3, onBack: vi.fn(), backHref: '/en-US/recipes/rec_1' });
 
         expect(eyebrowBack().textContent).toBe('Slow-roasted lamb');
     });
@@ -136,7 +136,7 @@ describe('RecipeVersionList (web) — chrome', () => {
                 onRestore={vi.fn()}
                 now={NOW}
                 onBack={vi.fn()}
-                backHref="/en/recipes/rec_1"
+                backHref="/en-US/recipes/rec_1"
             />,
         );
 

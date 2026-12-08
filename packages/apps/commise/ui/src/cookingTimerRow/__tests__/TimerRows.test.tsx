@@ -1,9 +1,8 @@
 /**
  * The three web timer rows (decisions/0138): Running, Paused and Done, each a frame around its body and its own
- * actions.
- * Mutation lens: a wrong glyph, order or callback fails the per-row rows; a Cancel on the done row fails the count row;
- * an action whose `focusId` is not passed on fails the focus row; a live region or role on the frame fails the frame
- * row.
+ * actions. Mutation lens: a wrong glyph, order or callback fails the per-row rows; a Cancel on the done row fails the
+ * count row; an action whose `focusId` is not passed on fails the focus row; a live region or role on the frame fails
+ * the frame row.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';

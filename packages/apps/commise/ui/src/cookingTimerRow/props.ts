@@ -1,13 +1,11 @@
 /**
  * @module @commise/ui/cooking-timer-row — the shared contract of the cooking timer rows: a Running, a Paused and a Done
- * row, each a frame that holds a body and its own actions, and one summary part for the body. Every string comes from
- * the
- * caller, already localised.
+ *     row, each a frame that holds a body and its own actions, and one summary part for the body. Every string comes from
+ *     the caller, already localised.
  *
  * Each row owns its actions and the layout; the body is its children, and the screen chooses the row. S3a nests a
- * {@link CookingTimerSummaryProps}
- * summary in it; a later row that opens another recipe nests a pressable part there instead, composed of the same
- * summary.
+ * {@link CookingTimerSummaryProps} summary in it; a later row that opens another recipe nests a pressable part there
+ * instead, composed of the same summary.
  */
 import type { ReactNode } from 'react';
 

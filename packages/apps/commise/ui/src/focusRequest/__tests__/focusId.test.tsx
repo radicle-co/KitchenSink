@@ -2,12 +2,11 @@
 /**
  * A control that carries a `focusId` takes focus when its screen's store asks for that id, then settles it
  * (decisions/0138). Web Button and IconButton. Mutation lens: a control that ignores the store fails the first rows;
- * one
- * that settles an id it does not carry fails the "other id" row; a missing provider that is swallowed fails the throw
- * row.
+ * one that settles an id it does not carry fails the "other id" row; a missing provider that is swallowed fails the
+ * throw row.
  */
 import { act, cleanup, render, screen } from '@testing-library/react';
-import type { ReactElement } from 'react';
+import { StrictMode, type ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from '../../button/Button.js';
@@ -97,6 +96,20 @@ describe.each(controls)('%s (web) with a focusId', (_name, make) => {
         unmount();
 
         expect(store.focusedId()).toBeNull();
+    });
+
+    it('under StrictMode, a control that took a pending request at mount still reports its focus', () => {
+        const store = createFocusRequestStore();
+        store.request('add');
+
+        render(
+            <StrictMode>
+                <FocusRequestProvider store={store}>{make('add')}</FocusRequestProvider>
+            </StrictMode>,
+        );
+
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add ingredient' }));
+        expect(store.focusedId()).toBe('add');
     });
 
     it('renders and presses with an id and no provider, asking and being asked nothing', () => {

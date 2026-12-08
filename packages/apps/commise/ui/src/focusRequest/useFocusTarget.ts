@@ -28,11 +28,12 @@ const NO_SUBSCRIPTION = (): (() => void) => () => undefined;
  * ask it.
  *
  * @param focusId - The id this control answers to, if any.
- * @param take - Moves focus: the control's own `.focus()`.
+ * @param take - Moves focus: the control's own `.focus()`. Returns whether the control now holds focus on its own node
+ *     (web: it is the active element), so the store can name it. Native returns false: it reports keyboard focus only.
  * @returns The focus and blur handlers the control puts on its node, which report to the store where focus is.
  * @sideEffect Subscribes to the store; calls `take` and settles the request.
  */
-export function useFocusTarget(focusId: string | undefined, take: () => void): FocusTargetHandlers {
+export function useFocusTarget(focusId: string | undefined, take: () => boolean): FocusTargetHandlers {
     const store = useContext(FocusRequestContext);
 
     const pending = useSyncExternalStore(
@@ -52,9 +53,17 @@ export function useFocusTarget(focusId: string | undefined, take: () => void): F
         [store, focusId],
     );
 
-    useFocusRequest(pending, take, () => {
+    // Under StrictMode the effect, its cleanup and the effect run again on mount, and the second `.focus()` lands on a
+    // node that already has focus, so no focus event reports it. The report is made here, from what `take` says.
+    useFocusRequest(pending, () => {
+        const held = take();
+
         if (focusId !== undefined) {
             store?.settle(focusId);
+
+            if (held) {
+                store?.reportFocus(focusId);
+            }
         }
     });
 

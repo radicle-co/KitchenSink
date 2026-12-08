@@ -89,6 +89,8 @@ export const IconButton: FC<IconButtonNativeProps> = ({
     );
     const focusHandlers = useFocusTarget(focusId, () => {
         moveScreenReaderFocus(node.current);
+
+        return false;
     });
 
     return (

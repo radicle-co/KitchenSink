@@ -119,7 +119,11 @@ export const Button: FC<ButtonProps> = (props) => {
     const theme = useTheme();
     const node = useRef<View>(null);
     useFocusRequest(focusRequested, () => moveScreenReaderFocus(node.current), onFocusRequestHandled);
-    const focusHandlers = useFocusTarget(focusId, () => moveScreenReaderFocus(node.current));
+    const focusHandlers = useFocusTarget(focusId, () => {
+        moveScreenReaderFocus(node.current);
+
+        return false;
+    });
 
     // A busy or refused control is also disabled so an in-flight action cannot be double-fired; a disabled `Pressable`
     // keeps screen-reader focus on device, so native needs no web-style focus guard.

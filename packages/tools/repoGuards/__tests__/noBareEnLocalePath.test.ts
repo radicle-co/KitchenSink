@@ -46,8 +46,11 @@ const AREAS: readonly string[] = [
 /** The files read: text, by extension. Images, fonts and lockfiles are not addresses. */
 const TEXT_FILE = /\.(?:tsx?|jsx?|mjs|cjs|json|ya?ml|md|mdx|html|css|sh)$/u;
 
-/** `/en` as a whole path segment: after any character, before a separator, a quote, a backtick or the end. */
-const BARE_EN = /\/en(?=[/?#'"`]|$)/u;
+/**
+ * `/en` as a whole path segment, plain or with its slashes escaped in a regular expression: after any character,
+ * before a separator, a quote, a backtick, a regular expression's end anchor or the end.
+ */
+const BARE_EN = /\\?\/en(?=[/?#'"`$]|\\\/|$)/u;
 
 /** Text that matches {@link BARE_EN} and is not an address. */
 const EXCLUDED_FRAGMENTS: readonly string[] = ['locale-data/en'];
@@ -320,6 +323,7 @@ describe('the matcher', () => {
         '/en?x=1',
         'see /en#top',
         'go to /en',
+        'const re = /\\/en\\/health$/u;',
     ])('flags %s', (line) => {
         expect(carriesBareEn(line)).toBe(true);
     });
@@ -331,6 +335,7 @@ describe('the matcher', () => {
         'import "@formatjs/intl-numberformat/locale-data/en";',
         "import 'x/locale-data/en';",
         'const open = "/open/recipes";',
+        'const re = /\\/en-US\\/health$/u;',
     ])('does not flag %s', (line) => {
         expect(carriesBareEn(line)).toBe(false);
     });

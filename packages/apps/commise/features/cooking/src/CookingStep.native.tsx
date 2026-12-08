@@ -61,7 +61,7 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
     focus,
     then,
     upNext,
-    offer,
+    children,
     focusRequested = false,
     onFocusHandled,
 }) => (
@@ -102,7 +102,7 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
         {then.map((line) => (
             <CookingLineRow key={line.key} line={line} emphasis="other" />
         ))}
-        {offer}
+        {children}
         {upNext === undefined ? null : (
             <YStack gap="$2" paddingTop="$2">
                 <Text typeRole="label" color="$actionText">

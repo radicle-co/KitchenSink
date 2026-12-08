@@ -144,8 +144,8 @@ export interface CookingStepProps {
     readonly then: readonly CookingLineView[];
     /** Once every line is ticked, the next step; absent otherwise and on the last step. */
     readonly upNext?: CookingUpNextView;
-    /** The offer to time this step, after its lines. Absent when the step offers no length or a timer is live. */
-    readonly offer?: ReactNode;
+    /** Nested after the lines: the offer to time this step, when it has one. */
+    readonly children?: ReactNode;
 }
 
 /** Props for `CookingNextPreview`: the next step, previewed in the pinned foot. */

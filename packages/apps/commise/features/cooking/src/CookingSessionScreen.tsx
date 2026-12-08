@@ -137,12 +137,9 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                         {/* The swipe surface: pan-y leaves vertical scrolling to the browser,
                         so a sideways touch is ours. */}
                         <div data-cooking-swipe className="touch-pan-y" {...swipe}>
-                            <CookingStep
-                                {...model.step}
-                                {...(timerDock.offer === undefined
-                                    ? {}
-                                    : { offer: <CookingTimerOffer offer={timerDock.offer} /> })}
-                            />
+                            <CookingStep {...model.step}>
+                                {timerDock.offer === undefined ? null : <CookingTimerOffer offer={timerDock.offer} />}
+                            </CookingStep>
                         </div>
                         {panel.scaleNote === undefined ? null : (
                             <div className="px-4 pb-4">

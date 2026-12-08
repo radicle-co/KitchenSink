@@ -130,12 +130,11 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
                     <>
                         <CookingStep
                             {...model.step}
-                            {...(timerDock.offer === undefined
-                                ? {}
-                                : { offer: <CookingTimerOffer offer={timerDock.offer} /> })}
                             focusRequested={focus.target === 'focusLine'}
                             onFocusHandled={focus.handled}
-                        />
+                        >
+                            {timerDock.offer === undefined ? null : <CookingTimerOffer offer={timerDock.offer} />}
+                        </CookingStep>
                         {panel.scaleNote === undefined ? null : (
                             <YStack paddingHorizontal="$4" paddingBottom="$4">
                                 <CookingScaleNote {...panel.scaleNote} />

@@ -30,6 +30,19 @@ function props(over: Partial<CookingStepProps> = {}): CookingStepProps {
 }
 
 describe('CookingStep', () => {
+    it('nests what it is given as children after the lines, before the next step', () => {
+        render(
+            <CookingStep {...props()}>
+                <button type="button">Time 5 min</button>
+            </CookingStep>,
+        );
+
+        const offer = screen.getByRole('button', { name: 'Time 5 min' });
+        const lastLine = screen.getByRole('checkbox', { name: 'Cook 5 min.' });
+
+        expect(lastLine.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     it('is a region named by the place', () => {
         render(<CookingStep {...props()} />);
 

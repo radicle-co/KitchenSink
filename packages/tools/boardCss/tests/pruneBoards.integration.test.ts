@@ -45,8 +45,11 @@ afterEach(async () => {
 
 /** Runs the command with `args`, with `INIT_CWD` set to `initCwd` as npm sets it. */
 async function prune(args: readonly string[], initCwd: string | null = folder): Promise<Result> {
-    const { INIT_CWD: _inherited, ...inherited } = process.env;
-    const env = initCwd === null ? inherited : { ...inherited, INIT_CWD: initCwd };
+    const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'INIT_CWD'));
+
+    if (initCwd !== null) {
+        env['INIT_CWD'] = initCwd;
+    }
 
     try {
         const done = await run(tsx, [bin, ...args], { cwd: folder, env });

@@ -5763,8 +5763,8 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/CookingFrame.tsx",
             "message": "the web and native leaves declare different prop names",
             "evidence": [
-                "web: body busy column foot topBar",
-                "native: body bodySwipe busy column foot onFootLayout topBar"
+                "web: body busy children column foot topBar",
+                "native: body bodySwipe busy children column foot onFootLayout topBar"
             ]
         },
         {

@@ -6,11 +6,11 @@
     "coverage": {
         "components": 22,
         "implementations": 40,
-        "props": 143,
+        "props": 145,
         "documentedComponents": 22,
         "implementationsWithModuleDoc": 40,
         "implementationsWithComponentDoc": 40,
-        "documentedProps": 126,
+        "documentedProps": 128,
         "classifiedComponents": 22,
         "componentsWithPatternTag": 11,
         "crossPlatformComponents": 19
@@ -360,6 +360,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested at the top of the foot, above the preview: the timer dock, when a timer runs. Shows only with a foot.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "column",
                             "type": "ReactNode",
                             "typeDetail": null,
@@ -370,11 +379,11 @@
                         },
                         {
                             "name": "foot",
-                            "type": "{ readonly dock?: ReactNode; readonly preview?: ReactNode; readonly actions: ReactNode; }",
+                            "type": "{ readonly preview?: ReactNode; readonly actions: ReactNode; }",
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one. The frame owns the spacing between the two. Absent for a full-screen notice.",
+                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one, and the frame's children (the timer dock) above both. The frame owns the spacing between them.\nAbsent for a full-screen notice.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
@@ -439,6 +448,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested at the top of the foot, above the preview: the timer dock, when a timer runs. Shows only with a foot.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "column",
                             "type": "ReactNode",
                             "typeDetail": null,
@@ -449,11 +467,11 @@
                         },
                         {
                             "name": "foot",
-                            "type": "{ readonly dock?: ReactNode; readonly preview?: ReactNode; readonly actions: ReactNode; }",
+                            "type": "{ readonly preview?: ReactNode; readonly actions: ReactNode; }",
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one. The frame owns the spacing between the two. Absent for a full-screen notice.",
+                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one, and the frame's children (the timer dock) above both. The frame owns the spacing between them.\nAbsent for a full-screen notice.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {

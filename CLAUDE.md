@@ -400,7 +400,7 @@ entry under the same `DD` number in `docs/architecture/deliberateDecisions.md`, 
 - **DD30.** Catalog ranking reads the English HEAD NOUN, and a bare noun's default is seed data that is NEVER selected for the cook (ADR-0070).
 - **DD31.** Paste matches are PROPOSALS: matched in recipe-service as the cook, reviewed once, bound only by the cook (ADR-0071).
 - **DD32.** Bulk import lives at `/api/v1/import`, and the CLIENT drives it — nothing matches or binds in the background (ADR-0072).
-- **DD33.** A free cook holds up to 15 private recipes, counted LIVE, under a per-user lock; Pro has no limit (ADR-0073, owner rulings 2026-10-26 and 2026-12-06).
+- **DD33.** A free cook holds a fixed number of private recipes (`FREE_PRIVATE_SLOT_LIMIT`), counted LIVE, under a per-user lock; Pro has no limit (ADR-0073 as amended 2026-12-06).
 - **DD34.** A recipe goes public only when every part of it is green or a staff reviewer clears it, and the hold lives in the READ rule (ADR-0074, owner rulings 2026-10-26).
 - **DD35.** Recipes are an OPEN LIBRARY: every cook's own words, family recipes, gated public domain and Commise-written versions of imports are readable signed out (ADR-0082, ADR-0093).
 - **DD36.** The calorie lookup NEVER suspends (ADR-0079, which supersedes ADR-0021).

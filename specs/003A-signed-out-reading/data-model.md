@@ -114,7 +114,7 @@ A path that does not parse is not a public recipe address. The page ignores the 
 
 ## Page language
 
-The locale in the address is `en-<region>`, for any assigned ISO 3166-1 region, or `en-001` (spec FR-015, amended
+The locale in the address is `en-<region>`, for any assigned ISO 3166-1 region or `XK`, or `en-001` (spec FR-015, amended
 2026-12-08, ADR-0107). The page's own words are in its language, `en`, and its dates and numbers follow its region
 (FR-015a). It is part of the path, and so of the cache key (FR-015). A locale-less address redirects to `en-` plus
 the region `Accept-Language` negotiates, else `en-US` (U12). The recipe's own text is never translated.

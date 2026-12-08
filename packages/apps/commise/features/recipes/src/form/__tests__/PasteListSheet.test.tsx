@@ -145,7 +145,7 @@ describe('PasteListSheet (web)', () => {
         expect(submit).toHaveBeenCalledWith('1 tsp salt');
     });
 
-    it('Cancel closes the sheet without adding, and reopening it keeps what was pasted', async () => {
+    it('Cancel closes the sheet without adding', async () => {
         const user = userEvent.setup();
         const submit = vi.fn();
         render(<Host paste={fakePaste({ submit })} />);

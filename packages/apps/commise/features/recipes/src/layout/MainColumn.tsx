@@ -27,7 +27,7 @@ export interface MainColumnProps {
 /**
  * A column that is the `main` container its content measures.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const MainColumn: FC<MainColumnProps> = ({ className = '', children }) => {
     // Held as state by a callback ref, so a provider value change re-renders its readers (the shell does the same).

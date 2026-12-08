@@ -29,6 +29,9 @@
  * and BOTH reset whenever `server.versionNumber` changes, i.e. whenever a NEW conflict (not merely a
  * re-render of the SAME one) arrives on this component instance, so neither can leak across conflicts. That
  * state and its gates are `useConflictView`'s, shared with the native leaf.
+ *
+ * @pattern State — `useConflictView` holds the options and the merge mode, and the view swaps its whole tree on
+ *     `merging`
  */
 
 // ⛔ NO `px-*` HERE. This renders inside `AppShell`'s `<main>`, which already supplies `px-4 md:px-6`, so a
@@ -174,7 +177,7 @@ const StaleBaseWarning: FC<StaleBaseWarningProps> = ({ warning, confirmLabel, co
 );
 
 /**
- * @componentKind render
+ * @componentKind orchestration
  */
 export const RecipeConflictView: FC<RecipeConflictViewProps> = ({
     server,

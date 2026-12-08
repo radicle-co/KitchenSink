@@ -19,7 +19,7 @@ import { tamaguiConfig } from './tamaguiConfig.native.js';
  *
  * @param props - The scheme, the system text scale, and the subtree to theme.
  * @returns `children` inside Tamagui's provider.
- * @componentKind render
+ * @componentKind orchestration
  */
 export function DesignSystemTheme({
     scheme,

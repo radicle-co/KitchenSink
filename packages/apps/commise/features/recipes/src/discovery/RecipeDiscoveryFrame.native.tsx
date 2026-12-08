@@ -32,7 +32,7 @@
  * the field (focused, keyboard up), the count line and the whole results body mounted. Only the title moves, above the
  * panel row. `RecipeDiscoveryFrame.native.test.tsx` ("switching between the sheet and the panel") holds it.
  *
- * @pattern Layout slot — the chrome pinned above the discovery suspense boundary, which arrives as children
+ * @pattern Policy — `useCompactHeight` chooses the title: the heading shares the field's row in compact height
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { useCompactHeight, useFrameCollapsed } from '@commise/ui/layout';

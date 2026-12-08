@@ -56,11 +56,11 @@ export type ModalProps = Omit<NativeModalProps, 'supportedOrientations'>;
 
 /**
  * React Native's `Modal` with its window open to every orientation, whose Back closes the keyboard before the modal, and
- * whose contents ask no outside scroller to reveal them. A render component: it renders its props and holds no
- * state. Native only, because only React Native's `Modal`
+ * whose contents ask no outside scroller to reveal them. It holds no state, and provides the context that turns the
+ * field reveal off for its contents. Native only, because only React Native's `Modal`
  * opens a window of its own.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const Modal: FC<ModalProps> = ({ onRequestClose, children, ...props }) => (
     <NativeModal

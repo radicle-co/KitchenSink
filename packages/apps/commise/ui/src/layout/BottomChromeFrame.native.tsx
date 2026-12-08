@@ -47,7 +47,7 @@ export interface BottomChromeFrameProps {
 /**
  * A screen frame that owns the bottom edge: the content, then an optional footer.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const BottomChromeFrame: FC<BottomChromeFrameProps> = ({ children, footer }) => {
     const insets = useSafeAreaInsets();

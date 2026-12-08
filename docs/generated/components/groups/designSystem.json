@@ -551,7 +551,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/backToTop/BackToTop.tsx",
                     "dir": "packages/apps/commise/ui/src/backToTop",
-                    "moduleDoc": "@commise/ui/back-to-top — the web design-system {@link BackToTop} (see `props.ts`). It shows by\n`backToTopPolicy` over the page's `ScrollHost`, as a secondary `sm` button with the `arrowUp` glyph at the bottom\ntrailing corner — 16 px above the floating create button where one shows — and is hidden while the keyboard is open.\nPressing it scrolls to the top (instant under reduced motion, the host's rule) and hands focus back to the H1. Place\nit LAST in DOM order.\n\nRender about data: it fetches and mutates nothing; it reads the page's scroll host and the keyboard.",
+                    "moduleDoc": "@commise/ui/back-to-top — the web design-system {@link BackToTop} (see `props.ts`). It shows by\n`backToTopPolicy` over the page's `ScrollHost`, as a secondary `sm` button with the `arrowUp` glyph at the bottom\ntrailing corner — 16 px above the floating create button where one shows — and is hidden while the keyboard is open.\nPressing it scrolls to the top (instant under reduced motion, the host's rule) and hands focus back to the H1. Place\nit LAST in DOM order.\n\nIt fetches and mutates nothing; it reads the page's scroll host and the keyboard, and draws nothing while the\nkeyboard is open.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -566,7 +566,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -602,7 +602,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3572,7 +3572,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/createFab/CreateFab.tsx",
                     "dir": "packages/apps/commise/ui/src/createFab",
-                    "moduleDoc": "@commise/ui/create-fab — the web design-system {@link CreateFab} (see `props.ts`). It reads its presentation\nfrom `createFabPolicy` through `useFabPresentation`, so it shrinks to a disc while a phone scrolls down, grows back on\nscroll up, at the top or on focus, hides with the keyboard and while it yields, and stays a disc when its label\nwould take more than half the window. While a snackbar shows it rises above it by the snackbar's height plus 8\n(`fabLiftOver`), read from the host's `SnackbarClearanceContext`. Place it right after the page's H1 (`LargeTitleHeader.afterTitle`).\n\nRender about data — it fetches and mutates nothing — though its presentation reads the screen's scroll,\nkeyboard and window.",
+                    "moduleDoc": "@commise/ui/create-fab — the web design-system {@link CreateFab} (see `props.ts`). It reads its presentation\nfrom `createFabPolicy` through `useFabPresentation`, so it shrinks to a disc while a phone scrolls down, grows back on\nscroll up, at the top or on focus, hides with the keyboard and while it yields, and stays a disc when its label\nwould take more than half the window. While a snackbar shows it rises above it by the snackbar's height plus 8\n(`fabLiftOver`), read from the host's `SnackbarClearanceContext`. Place it right after the page's H1 (`LargeTitleHeader.afterTitle`).\n\nIt fetches and mutates nothing, though its presentation reads the screen's scroll, keyboard and window.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3720,7 +3720,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/createFab/CreateFab.native.tsx",
                     "dir": "packages/apps/commise/ui/src/createFab",
-                    "moduleDoc": "@commise/ui/create-fab — the native design-system {@link CreateFab} (see `props.ts`): the floating button over\nthe screen's foot, 16 pt in on phones and 24 pt on tablets (bottom-left in a right-to-left layout), drawn by `FabFace`.\nHeld sideways it adds the safe-area inset on its end side to that margin (owner 2026-10-13), so a cutout or the 3-button\nnavigation bar never covers it.\nRender it as a SIBLING after the screen's scroller, inside the screen's `ScrollHost`, so it floats and reads its\nscroll. Its presentation comes from `createFabPolicy` through `useFabPresentation`.\n\nWhile a snackbar shows it rises above it by the snackbar's height plus 8 (`fabLiftOver`), read from the host's\n`SnackbarClearanceContext`.\n\nRender about data — it fetches and mutates nothing — though its presentation reads the screen's scroll,\nkeyboard and window.",
+                    "moduleDoc": "@commise/ui/create-fab — the native design-system {@link CreateFab} (see `props.ts`): the floating button over\nthe screen's foot, 16 pt in on phones and 24 pt on tablets (bottom-left in a right-to-left layout), drawn by `FabFace`.\nHeld sideways it adds the safe-area inset on its end side to that margin (owner 2026-10-13), so a cutout or the 3-button\nnavigation bar never covers it.\nRender it as a SIBLING after the screen's scroller, inside the screen's `ScrollHost`, so it floats and reads its\nscroll. Its presentation comes from `createFabPolicy` through `useFabPresentation`.\n\nWhile a snackbar shows it rises above it by the snackbar's height plus 8 (`fabLiftOver`), read from the host's\n`SnackbarClearanceContext`.\n\nIt fetches and mutates nothing, though its presentation reads the screen's scroll, keyboard and window.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -10196,7 +10196,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/keepAwake/KeepAwakeToggle.tsx",
                     "dir": "packages/apps/commise/ui/src/keepAwake",
-                    "moduleDoc": "@commise/ui/keep-awake — the web design-system {@link KeepAwakeToggle} (\"Screen on\").\n\nA `switch` with `aria-checked`, drawn as the QUIET Button surface (`buttonSurfaceClass('quiet')`): the `sun` glyph and the\nlabel, no fill and no outline, sitting in the action row after Edit recipe or Save a copy (designer, iosBatch1). It sets\na mode, it does not filter a list (`componentFixes` issue 6), and the glyph is filled while on, so the state never rests\non colour alone.\n\nIt presses as `Button` does: the same `PressScale` wrapper.\n\nRender apart from one capability read: with no Wake Lock API (an older browser, an insecure context) it\nrenders nothing at all. It is never shown disabled, because a control the cook can never use is noise.",
+                    "moduleDoc": "@commise/ui/keep-awake — the web design-system {@link KeepAwakeToggle} (\"Screen on\").\n\nA `switch` with `aria-checked`, drawn as the QUIET Button surface (`buttonSurfaceClass('quiet')`): the `sun` glyph and the\nlabel, no fill and no outline, sitting in the action row after Edit recipe or Save a copy (designer, iosBatch1). It sets\na mode, it does not filter a list (`componentFixes` issue 6), and the glyph is filled while on, so the state never rests\non colour alone.\n\nIt presses as `Button` does: the same `PressScale` wrapper.\n\nIt reads one capability: with no Wake Lock API (an older browser, an insecure context) it\nrenders nothing at all. It is never shown disabled, because a control the cook can never use is noise.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -10211,7 +10211,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -10256,7 +10256,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "KeepAwakeToggle",
@@ -10570,7 +10570,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -10624,7 +10624,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -10997,7 +10997,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -11024,7 +11024,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -12930,11 +12930,11 @@
                             "text": "Adapter over React Native's `Modal`"
                         }
                     ],
-                    "description": "React Native's `Modal` with its window open to every orientation, whose Back closes the keyboard before the modal, and\nwhose contents ask no outside scroller to reveal them. A render component: it renders its props and holds no\nstate. Native only, because only React Native's `Modal`\nopens a window of its own.",
+                    "description": "React Native's `Modal` with its window open to every orientation, whose Back closes the keyboard before the modal, and\nwhose contents ask no outside scroller to reveal them. It holds no state, and provides the context that turns the\nfield reveal off for its contents. Native only, because only React Native's `Modal`\nopens a window of its own.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -12942,7 +12942,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -13528,7 +13528,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -13555,7 +13555,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -17598,7 +17598,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/sectionIndex/SectionIndex.tsx",
                     "dir": "packages/apps/commise/ui/src/sectionIndex",
-                    "moduleDoc": "@commise/ui/section-index — the web design-system {@link SectionIndex} (`buildSpec.md` §7.2, §7.10).\n\nThree presentations of the same items, all rendered and switched by the width of the `@container/main` box with\nTailwind's container variants, so the switch costs no script and no measurement: the **rail** from `@wide/main:`\n(960), the **strip** from `@regular/main:` (600) to 959, the **bar** below. The two that do not apply are\n`display: none`, which takes them out of the accessibility tree; every id they carry is prefixed per presentation,\nso the hidden copies never collide with the shown one.\n\nPlacement: the leaf renders three sibling boxes (a fragment), so each can be `sticky` against the caller's own\nlayout — place it as a direct child of the box it should stick in (the editor's frame, beside or above the form).\nSticky offsets read `--top-chrome`, the height of the sticky header above the index (the twin of the existing\n`--bottom-chrome`), defaulting to 0: the strip and the bar stick at it, the rail at it + 16 px.\n\nSurfaces: the strip and the bar are solid `paperRaised` (`darkTheme.md` §1, \"section bars\"), NOT glass: the\neditor's only glass is its action bar (owner D12).\n\nEvery jump goes through the screen's ONE `ScrollHost` (blueprint A7), which scrolls, moves focus to the heading\nand writes the hash; a link keeps its `href` so the page works without script. The phone sheet jumps from its\n`onDismissed`, after the sheet has gone AND after it has handed focus back to the bar — a jump made earlier would\nhave its heading focus taken back to the bar (§7.10: focus moves to the H2 after a jump).\n\nRender about data: props → JSX. Its one piece of state is the open sheet and the jump it is waiting to make.",
+                    "moduleDoc": "@commise/ui/section-index — the web design-system {@link SectionIndex} (`buildSpec.md` §7.2, §7.10).\n\nThree presentations of the same items, all rendered and switched by the width of the `@container/main` box with\nTailwind's container variants, so the switch costs no script and no measurement: the **rail** from `@wide/main:`\n(960), the **strip** from `@regular/main:` (600) to 959, the **bar** below. The two that do not apply are\n`display: none`, which takes them out of the accessibility tree; every id they carry is prefixed per presentation,\nso the hidden copies never collide with the shown one.\n\nPlacement: the leaf renders three sibling boxes (a fragment), so each can be `sticky` against the caller's own\nlayout — place it as a direct child of the box it should stick in (the editor's frame, beside or above the form).\nSticky offsets read `--top-chrome`, the height of the sticky header above the index (the twin of the existing\n`--bottom-chrome`), defaulting to 0: the strip and the bar stick at it, the rail at it + 16 px.\n\nSurfaces: the strip and the bar are solid `paperRaised` (`darkTheme.md` §1, \"section bars\"), NOT glass: the\neditor's only glass is its action bar (owner D12).\n\nEvery jump goes through the screen's ONE `ScrollHost` (blueprint A7), which scrolls, moves focus to the heading\nand writes the hash; a link keeps its `href` so the page works without script. The phone sheet jumps from its\n`onDismissed`, after the sheet has gone AND after it has handed focus back to the bar — a jump made earlier would\nhave its heading focus taken back to the bar (§7.10: focus moves to the H2 after a jump).\n\nIts one piece of state is the open sheet and the jump it is waiting to make.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -17741,7 +17741,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/sectionIndex/SectionIndex.native.tsx",
                     "dir": "packages/apps/commise/ui/src/sectionIndex",
-                    "moduleDoc": "@commise/ui/section-index — the native design-system {@link SectionIndex} (`buildSpec.md` §7.2, §7.10,\n§7.12).\n\nThe same items as the web leaf, presented by the window's container class (`useContainerClass`; native has no\nsidebar, so the window decides): a **rail** at `wide` (a tablet in landscape), a **strip** at `regular`, a **bar**\nthat opens the native `Sheet` at `narrow`. Only the chosen presentation renders.\n\nReact Native has no `aria-describedby`, so a row's reason (and, in the rail and the sheet, its hint) reaches a screen\nreader as the row's `accessibilityHint`, read after its name — the house form (`IngredientCheckRow.native.tsx`).\nEvery jump goes through the screen's ONE `ScrollHost`, then `onJump`, where the editor moves accessibility focus to\nthe heading (the host holds no heading refs). The sheet jumps from its `onDismissed`, once the Modal is gone, so that\nfocus move lands on the screen and not on a closing Modal. Colours come from `useTheme()` at render (D15); the\nsurfaces are solid `paperRaised` (D12: the editor's only glass is its action bar). Every `ScrollView` here sets\n`scrollsToTop={false}`: the status-bar tap belongs to the screen's one scroller (§3.6).\n\nRender about data: props → elements; its one piece of state is the open sheet and its pending jump.",
+                    "moduleDoc": "@commise/ui/section-index — the native design-system {@link SectionIndex} (`buildSpec.md` §7.2, §7.10,\n§7.12).\n\nThe same items as the web leaf, presented by the window's container class (`useContainerClass`; native has no\nsidebar, so the window decides): a **rail** at `wide` (a tablet in landscape), a **strip** at `regular`, a **bar**\nthat opens the native `Sheet` at `narrow`. Only the chosen presentation renders.\n\nReact Native has no `aria-describedby`, so a row's reason (and, in the rail and the sheet, its hint) reaches a screen\nreader as the row's `accessibilityHint`, read after its name — the house form (`IngredientCheckRow.native.tsx`).\nEvery jump goes through the screen's ONE `ScrollHost`, then `onJump`, where the editor moves accessibility focus to\nthe heading (the host holds no heading refs). The sheet jumps from its `onDismissed`, once the Modal is gone, so that\nfocus move lands on the screen and not on a closing Modal. Colours come from `useTheme()` at render (D15); the\nsurfaces are solid `paperRaised` (D12: the editor's only glass is its action bar). Every `ScrollView` here sets\n`scrollsToTop={false}`: the status-bar tap belongs to the screen's one scroller (§3.6).\n\nIts one piece of state is the open sheet and its pending jump.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -20727,7 +20727,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/sheet/BottomSheetPanel.native.tsx",
                     "dir": "packages/apps/commise/ui/src/sheet",
-                    "moduleDoc": "@commise/ui/sheet — the native sheet's skeleton, a bottom-anchored panel (native only: the web sheet's\npanel is `SheetPanel.tsx`, a different shape with different props): the title row with Close, the toolbar, the scroll region\nand the footer (`docs/design/ingredientSpecialization.md` §S8.1).\n\nIt alone applies the collapse. On native, focus is not read: a sheet with a toolbar holds no other text input\n(`SheetProps.children`), so an open keyboard in such a sheet means focus is in the toolbar's controls. Collapsed,\nthe title is visually hidden (the dialog is still named by it), the heading moves into the title row, and the\nfooter hides. ⛔ Close and the controls never change position in the tree, so the focused input never remounts.\n\nThe footer is pinned below the scroll region until everything pinned above the region (the title row and the toolbar)\nand the footer together take more than half the sheet (`isFooterUnpinned`, owner ruling on I7); past that it becomes\nthe scroll region's last child and scrolls with the content, while Close stays pinned in the title row. Heights come\nfrom `onLayout` (`usePinnedFooter`, `@commise/ui/layout`), and the region sits in `PinnedFooterScrollRegion`, which\nkeeps it one control tall through the layout pass that decision lags (issue #192). A footer that holds a\n`DialogActions` changes height with its form, so the panel holds the actions' width memento above the move\n(`dialogActions/dialogActionsWidth.ts`) and wraps only the footer in it: the remounted actions start as the form they\nhad, and `layout/pinnedFooter.ts`'s no-flip-back argument holds. ⚠️ Moving\nthe footer remounts it, so a screen-reader cursor resting on `Done` is lost when a rotation or the keyboard flips\nthe decision; React Native has no sticky footer in a plain `ScrollView` that would keep the node in place.\n\nIt owns the device insets: the whole sheet by the part of each side inset it reaches (`sheetSideInsetPadding`); the\nfooter by the bottom inset, or, with no footer, the end of the scroll region. The top inset is the backdrop's. A downward swipe on the title row or the toolbar's\nheading row dismisses it; the scroll region keeps its own scrolling.\n\nA render component: it reads the device's insets, width and keyboard, and holds no domain state.",
+                    "moduleDoc": "@commise/ui/sheet — the native sheet's skeleton, a bottom-anchored panel (native only: the web sheet's\npanel is `SheetPanel.tsx`, a different shape with different props): the title row with Close, the toolbar, the scroll region\nand the footer (`docs/design/ingredientSpecialization.md` §S8.1).\n\nIt alone applies the collapse. On native, focus is not read: a sheet with a toolbar holds no other text input\n(`SheetProps.children`), so an open keyboard in such a sheet means focus is in the toolbar's controls. Collapsed,\nthe title is visually hidden (the dialog is still named by it), the heading moves into the title row, and the\nfooter hides. ⛔ Close and the controls never change position in the tree, so the focused input never remounts.\n\nThe footer is pinned below the scroll region until everything pinned above the region (the title row and the toolbar)\nand the footer together take more than half the sheet (`isFooterUnpinned`, owner ruling on I7); past that it becomes\nthe scroll region's last child and scrolls with the content, while Close stays pinned in the title row. Heights come\nfrom `onLayout` (`usePinnedFooter`, `@commise/ui/layout`), and the region sits in `PinnedFooterScrollRegion`, which\nkeeps it one control tall through the layout pass that decision lags (issue #192). A footer that holds a\n`DialogActions` changes height with its form, so the panel holds the actions' width memento above the move\n(`dialogActions/dialogActionsWidth.ts`) and wraps only the footer in it: the remounted actions start as the form they\nhad, and `layout/pinnedFooter.ts`'s no-flip-back argument holds. ⚠️ Moving\nthe footer remounts it, so a screen-reader cursor resting on `Done` is lost when a rotation or the keyboard flips\nthe decision; React Native has no sticky footer in a plain `ScrollView` that would keep the node in place.\n\nIt owns the device insets: the whole sheet by the part of each side inset it reaches (`sheetSideInsetPadding`); the\nfooter by the bottom inset, or, with no footer, the end of the scroll region. The top inset is the backdrop's. A downward swipe on the title row or the toolbar's\nheading row dismisses it; the scroll region keeps its own scrolling.\n\nIt reads the device's insets, width and keyboard, holds no domain state, and moves the footer and the toolbar\nheading with the keyboard.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -20742,7 +20742,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -20898,7 +20898,7 @@
                         "useRef"
                     ],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -21473,7 +21473,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/sheet/SheetPanel.tsx",
                     "dir": "packages/apps/commise/ui/src/sheet",
-                    "moduleDoc": "@commise/ui/sheet — the web sheet's skeleton: the title row with Close, the toolbar, the scroll region\nand the footer (`docs/design/ingredientSpecialization.md` §S8.1).\n\nIt alone applies the collapse (`isToolbarCollapsed`): with an on-screen keyboard open and focus in the toolbar's\ncontrols, the title is visually hidden (it still names the dialog), the heading moves into the title row, and the\nfooter hides. ⛔ Close and the controls never change position in the tree: a remounted input loses focus, the\nkeyboard closes, and the sheet expands again, over and over. The heading's two slots are the only moving part.\n\nThe footer is the scroll region's LAST CHILD, always. While pinned it is `sticky` at the region's bottom, opaque, so\nthe content scrolls beneath it; once the title row and the footer together take more than half the sheet\n(`isFooterUnpinned`, owner ruling on I7) it drops into normal flow and scrolls with the content, while Close stays\npinned in the title row. Pinned or not, it is the same node in the same place, so keyboard focus on a footer control\nsurvives the flip (SC 2.4.3). Heights come from `usePinnedFooter` (`@commise/ui/pinned-footer`).\n\nMounted once per open (inside `Dialog.Content`), so its focus and measurement state start fresh each time.\n\nA render component: its only state is whether focus is in the toolbar, and the measured heights.",
+                    "moduleDoc": "@commise/ui/sheet — the web sheet's skeleton: the title row with Close, the toolbar, the scroll region\nand the footer (`docs/design/ingredientSpecialization.md` §S8.1).\n\nIt alone applies the collapse (`isToolbarCollapsed`): with an on-screen keyboard open and focus in the toolbar's\ncontrols, the title is visually hidden (it still names the dialog), the heading moves into the title row, and the\nfooter hides. ⛔ Close and the controls never change position in the tree: a remounted input loses focus, the\nkeyboard closes, and the sheet expands again, over and over. The heading's two slots are the only moving part.\n\nThe footer is the scroll region's LAST CHILD, always. While pinned it is `sticky` at the region's bottom, opaque, so\nthe content scrolls beneath it; once the title row and the footer together take more than half the sheet\n(`isFooterUnpinned`, owner ruling on I7) it drops into normal flow and scrolls with the content, while Close stays\npinned in the title row. Pinned or not, it is the same node in the same place, so keyboard focus on a footer control\nsurvives the flip (SC 2.4.3). Heights come from `usePinnedFooter` (`@commise/ui/pinned-footer`).\n\nMounted once per open (inside `Dialog.Content`), so its focus and measurement state start fresh each time.\n\nIts only state is whether focus is in the toolbar, and the measured heights; `usePinnedFooter` decides whether the\nfooter is pinned or the last item in the scroller.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -21488,7 +21488,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -21560,7 +21560,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -23769,7 +23769,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -23799,7 +23799,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },

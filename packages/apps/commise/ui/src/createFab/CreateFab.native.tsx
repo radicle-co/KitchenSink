@@ -9,8 +9,7 @@
  * While a snackbar shows it rises above it by the snackbar's height plus 8 (`fabLiftOver`), read from the host's
  * `SnackbarClearanceContext`.
  *
- * Render about data — it fetches and mutates nothing — though its presentation reads the screen's scroll,
- * keyboard and window.
+ * It fetches and mutates nothing, though its presentation reads the screen's scroll, keyboard and window.
  *
  * @pattern Policy — `createFabPolicy` decides, the leaf draws
  * @pattern Adapter over `View.focus()` — a level-triggered focus request, acknowledged once taken. It is the one reason

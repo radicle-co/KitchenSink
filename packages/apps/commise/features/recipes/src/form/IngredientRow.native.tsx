@@ -145,7 +145,7 @@ const OpenControl: FC<{
 /**
  * One ingredient row.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const IngredientRow: FC<IngredientRowProps> = ({
     row,

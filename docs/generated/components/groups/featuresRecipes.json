@@ -12,7 +12,7 @@
         "implementationsWithComponentDoc": 246,
         "documentedProps": 1893,
         "implementationsWithKind": 282,
-        "componentsWithPatternTag": 103,
+        "componentsWithPatternTag": 108,
         "crossPlatformComponents": 146
     },
     "components": [
@@ -2139,7 +2139,9 @@
             "packageName": "@commise/features-recipes",
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/collections",
-            "patterns": [],
+            "patterns": [
+                "Provider — hands the header to the list through `RecipeListHeaderContext`"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -2252,18 +2254,22 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionListFrame.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/collections",
-                    "moduleDoc": "@commise/features-recipes — native collection-list FRAME (render).\n\nThe React Native leaf of `CollectionListFrame`: the large title (slice 3) and the floating \"New collection\", around\nwhatever the list's suspense boundary renders as `children`, so a pending or failed read never unmounts them. It\nfetches nothing.\n\nThe large title and the segments are not drawn here: the frame hands them to the one list below it through\n`RecipeListHeaderContext` (the same slot the Recipes frame uses), and the list draws them as its first child, so they\nscroll away with the content (designer finding C-2) and never unmount when the read changes state. The search field is the\none thing that stays (designer ruling 2026-11-02): where the list has one it is drawn ONCE here, over a spacer the header\nholds, slides with the scroll and pins at the top on a band, through `@commise/ui/pinned-search`, the same parts the Recipes\nframe uses.\n\nWhen `headingFocusSignal` advances — a retry from the refresh notice inside the boundary succeeded and removed the\nbutton the viewer pressed — the screen-reader cursor moves to the heading.",
+                    "moduleDoc": "@commise/features-recipes — native collection-list FRAME.\n\nThe React Native leaf of `CollectionListFrame`: the large title (slice 3) and the floating \"New collection\", around\nwhatever the list's suspense boundary renders as `children`, so a pending or failed read never unmounts them. It\nfetches nothing.\n\nThe large title and the segments are not drawn here: the frame hands them to the one list below it through\n`RecipeListHeaderContext` (the same slot the Recipes frame uses), and the list draws them as its first child, so they\nscroll away with the content (designer finding C-2) and never unmount when the read changes state. The search field is the\none thing that stays (designer ruling 2026-11-02): where the list has one it is drawn ONCE here, over a spacer the header\nholds, slides with the scroll and pins at the top on a band, through `@commise/ui/pinned-search`, the same parts the Recipes\nframe uses.\n\nWhen `headingFocusSignal` advances — a retry from the refresh notice inside the boundary succeeded and removed the\nbutton the viewer pressed — the screen-reader cursor moves to the heading.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-recipes — native collection-list FRAME (render)."
+                            "text": "@commise/features-recipes — native collection-list FRAME."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Provider — hands the header to the list through `RecipeListHeaderContext`"
                         }
                     ],
                     "description": "",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2344,7 +2350,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -14531,7 +14537,8 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/discovery",
             "patterns": [
-                "Layout slot — the chrome pinned above the discovery suspense boundary, which arrives as children"
+                "Policy — `useCompactHeight` chooses the title: the heading shares the field's row in compact height",
+                "State — `searchFocused` discloses the recent-search panel while focus is inside the search area and\n    nothing is searched"
             ],
             "platforms": [
                 "web",
@@ -14554,7 +14561,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Layout slot — the chrome pinned above the discovery suspense boundary, which arrives as children"
+                            "text": "State — `searchFocused` discloses the recent-search panel while focus is inside the search area and\n    nothing is searched"
                         }
                     ],
                     "description": "",
@@ -14675,7 +14682,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Layout slot — the chrome pinned above the discovery suspense boundary, which arrives as children"
+                            "text": "Policy — `useCompactHeight` chooses the title: the heading shares the field's row in compact height"
                         }
                     ],
                     "description": "",
@@ -15844,7 +15851,8 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/editor",
             "patterns": [
-                "Adapter over the screen-reader focus move — its ref is the hook's, attached to the heading it moves to"
+                "Adapter over the screen-reader focus move — its ref is the hook's, attached to the heading it moves to",
+                "Provider — tells the leaves inside whether it is the section the cook is in, through\n    `SectionPresenceContext`"
             ],
             "platforms": [
                 "web",
@@ -15864,13 +15872,17 @@
                         {
                             "name": "module",
                             "text": "@commise/features-recipes/editor — one editor section (build spec §7.1, §7.10): a region named by its H2, the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Provider — tells the leaves inside whether it is the section the cook is in, through\n    `SectionPresenceContext`"
                         }
                     ],
                     "description": "One section of the web editor.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -15929,7 +15941,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "EditorSection",
@@ -15945,13 +15957,17 @@
                         {
                             "name": "pattern",
                             "text": "Adapter over the screen-reader focus move — its ref is the hook's, attached to the heading it moves to"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Provider — tells the leaves inside whether it is the section the cook is in, through\n    `SectionPresenceContext`"
                         }
                     ],
                     "description": "One section of the native editor.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -16010,7 +16026,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -16735,7 +16751,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/editor",
             "patterns": [
-                "Command — the choice is held and handed off after the sheet's dismissal"
+                "State — a two-state statechart (idle, choosing): Choose now arms the hand-off, and the sheet's dismissal\n    fires it once"
             ],
             "platforms": [
                 "web",
@@ -16750,7 +16766,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/editor/PublishOpenChoicesSheet.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/editor",
-                    "moduleDoc": "@commise/features-recipes/editor — `PublishOpenChoicesSheet` (web): what the editor asks before publishing a\nrecipe whose lines have no food yet (`docs/design/uiRefreshWorkshop5/redesignCanvas/ingredientMatching.md`, R23).\nPublishing stays allowed. The sheet says the open lines are saved as written and do not count toward nutrition, names\na line still being checked, and says how many lines count; Choose now and Publish anyway are the two ways on.\n\nOn the design-system `Sheet`, not `ConfirmDialog`: that primitive is for a destructive step, and publishing is not one.\nAt narrow the two actions stack, Publish anyway LAST, nearest the thumb; from the `nav` width they share a row, the\nprimary at its end. The DOM order is the visual order at every width, so Tab and the eye agree (U11).\n\nChoose now hands off AFTER the sheet is gone (`onDismissed`), not on the press: the host opens the first open line and asks\nit for focus, and the sheet's own close then returns focus to its opener (Publish). Handing off on the press lost that\nrace and left the cook on Publish. The state is only the intent to hand off, so the component still renders props.\n\nProps in, markup out; the words are `openChoicesCopyOf`'s. The native leaf is\n`./PublishOpenChoicesSheet.native.tsx`.",
+                    "moduleDoc": "@commise/features-recipes/editor — `PublishOpenChoicesSheet` (web): what the editor asks before publishing a\nrecipe whose lines have no food yet (`docs/design/uiRefreshWorkshop5/redesignCanvas/ingredientMatching.md`, R23).\nPublishing stays allowed. The sheet says the open lines are saved as written and do not count toward nutrition, names\na line still being checked, and says how many lines count; Choose now and Publish anyway are the two ways on.\n\nOn the design-system `Sheet`, not `ConfirmDialog`: that primitive is for a destructive step, and publishing is not one.\nAt narrow the two actions stack, Publish anyway LAST, nearest the thumb; from the `nav` width they share a row, the\nprimary at its end. The DOM order is the visual order at every width, so Tab and the eye agree (U11).\n\nChoose now hands off AFTER the sheet is gone (`onDismissed`), not on the press: the host opens the first open line and asks\nit for focus, and the sheet's own close then returns focus to its opener (Publish). Handing off on the press lost that\nrace and left the cook on Publish. The state is only the intent to hand off.\n\nThe words are `openChoicesCopyOf`'s. The native leaf is `./PublishOpenChoicesSheet.native.tsx`; it hands off on the\npress, because the native `Sheet` leaves the return of focus to its host.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -16758,7 +16774,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Command — the choice is held and handed off after the sheet's dismissal"
+                            "text": "State — a two-state statechart (idle, choosing): Choose now arms the hand-off, and the sheet's dismissal\n    fires it once"
                         }
                     ],
                     "description": "The publish-with-open-choices sheet.",
@@ -20972,7 +20988,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -21055,7 +21071,7 @@
                         "useRef"
                     ],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -25463,7 +25479,9 @@
             "packageName": "@commise/features-recipes",
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/import",
-            "patterns": [],
+            "patterns": [
+                "Specification — `usePinnedFooter` decides whether the action bar is pinned or the last item in the scroll\n    region"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -25577,13 +25595,17 @@
                         {
                             "name": "module",
                             "text": "@commise/features-recipes/import — `ImportModeChoice` (native): the React Native leaf of"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Specification — `usePinnedFooter` decides whether the action bar is pinned or the last item in the scroll\n    region"
                         }
                     ],
                     "description": "The mode choice before a bulk import.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -25660,7 +25682,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -26448,7 +26470,9 @@
             "packageName": "@commise/features-recipes",
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/import",
-            "patterns": [],
+            "patterns": [
+                "Specification — `usePinnedFooter` decides whether the action bar is pinned or the last item in the scroll\n    region"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -26602,13 +26626,17 @@
                         {
                             "name": "module",
                             "text": "@commise/features-recipes/import — `ImportWizardStep` (native): the React Native leaf of"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Specification — `usePinnedFooter` decides whether the action bar is pinned or the last item in the scroll\n    region"
                         }
                     ],
                     "description": "One step of the import review.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -26725,7 +26753,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -28355,7 +28383,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -28373,7 +28401,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -33480,7 +33508,10 @@
             "packageName": "@commise/features-recipes",
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/list",
-            "patterns": [],
+            "patterns": [
+                "Policy — `useCompactHeight` decides the one-row or the stacked header",
+                "Provider — hands the header to the list through `RecipeListHeaderContext`"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -33593,18 +33624,26 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/list/RecipeListFrame.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/list",
-                    "moduleDoc": "@commise/features-recipes — native recipe-list FRAME (render).\n\nThe React Native leaf of `RecipeListFrame`: the title, the source switcher and the search field,\npinned above whatever the list's suspense boundary renders as `children`, so a pending or failed read never\nunmounts them. It fetches nothing.\n\nWhen `headingFocusSignal` advances — a retry from the refresh notice inside the boundary succeeded and removed the\nbutton the viewer pressed — the screen-reader cursor moves to the heading.\n\n## Reading order\n\nThe drawn field sits in an overlay after the list, so a screen reader would reach it behind every card. The header's\nspacer is therefore the field's accessible stand-in, a `search` role named for the search that sits where the field\nshows (after the segments, before the chips). Pressing it advances `focusSignal` on the field. Exactly one of the two\nis reachable: the field while it has focus, holds a query or the page has scrolled (the stand-in has left the screen\nand the pinned field is what shows), the stand-in otherwise. Which order VoiceOver and TalkBack\nreally swipe in, and focusing a field that was hidden from accessibility, are physical-device checks.\n\n## Compact height (`docs/design/compactHeightLayout.md` §5)\n\nOn a phone held sideways the stacked header (title, then the field) took too much of 369 dp before one recipe. In\ncompact height (`useCompactHeight`) the heading shares one wrapping row with the field, and the gaps tighten. ⛔ The field is ALWAYS the last child of one header group, whatever the layout, so it never changes\nparent or index: a remounted field would lose focus and its keyboard, which changes the layout back. While the\nwindow is compact AND a keyboard is open the screen's other chrome steps aside (the tab bar, the quick filters, the\ncreate button — `RecipeListResults`); this frame keeps only the heading and the field.\n\nSlice 4 of the UI overhaul (`docs/design/uiOverhaul/buildSpec.md` §4.3): the My recipes · Collections segments\nreplace the source tabs, the field is the design-system `SearchField`, and it hides on the first run. Slice 3: the\nheading is the shell's `LargeTitleHeader`, with the avatar and the segments.",
+                    "moduleDoc": "@commise/features-recipes — native recipe-list FRAME.\n\nThe React Native leaf of `RecipeListFrame`: the title, the source switcher and the search field,\npinned above whatever the list's suspense boundary renders as `children`, so a pending or failed read never\nunmounts them. It fetches nothing.\n\nWhen `headingFocusSignal` advances — a retry from the refresh notice inside the boundary succeeded and removed the\nbutton the viewer pressed — the screen-reader cursor moves to the heading.\n\n## Reading order\n\nThe drawn field sits in an overlay after the list, so a screen reader would reach it behind every card. The header's\nspacer is therefore the field's accessible stand-in, a `search` role named for the search that sits where the field\nshows (after the segments, before the chips). Pressing it advances `focusSignal` on the field. Exactly one of the two\nis reachable: the field while it has focus, holds a query or the page has scrolled (the stand-in has left the screen\nand the pinned field is what shows), the stand-in otherwise. Which order VoiceOver and TalkBack\nreally swipe in, and focusing a field that was hidden from accessibility, are physical-device checks.\n\n## Compact height (`docs/design/compactHeightLayout.md` §5)\n\nOn a phone held sideways the stacked header (title, then the field) took too much of 369 dp before one recipe. In\ncompact height (`useCompactHeight`) the heading shares one wrapping row with the field, and the gaps tighten. ⛔ The field is ALWAYS the last child of one header group, whatever the layout, so it never changes\nparent or index: a remounted field would lose focus and its keyboard, which changes the layout back. While the\nwindow is compact AND a keyboard is open the screen's other chrome steps aside (the tab bar, the quick filters, the\ncreate button — `RecipeListResults`); this frame keeps only the heading and the field.\n\nSlice 4 of the UI overhaul (`docs/design/uiOverhaul/buildSpec.md` §4.3): the My recipes · Collections segments\nreplace the source tabs, the field is the design-system `SearchField`, and it hides on the first run. Slice 3: the\nheading is the shell's `LargeTitleHeader`, with the avatar and the segments.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-recipes — native recipe-list FRAME (render)."
+                            "text": "@commise/features-recipes — native recipe-list FRAME."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Provider — hands the header to the list through `RecipeListHeaderContext`"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Policy — `useCompactHeight` decides the one-row or the stacked header"
                         }
                     ],
                     "description": "",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -33685,7 +33724,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -35688,7 +35727,9 @@
             "packageName": "@commise/features-recipes",
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/versions",
-            "patterns": [],
+            "patterns": [
+                "State — `useConflictView` holds the options and the merge mode, and the view swaps its whole tree on\n    `merging`"
+            ],
             "platforms": [
                 "web",
                 "native"
@@ -35707,13 +35748,17 @@
                         {
                             "name": "module",
                             "text": "@commise/features-recipes — web concurrent-edit conflict view (T070 / C-005 / W7 building block)."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "State — `useConflictView` holds the options and the merge mode, and the view swaps its whole tree on\n    `merging`"
                         }
                     ],
                     "description": "",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -35830,7 +35875,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "RecipeConflictView",
@@ -35842,13 +35887,17 @@
                         {
                             "name": "module",
                             "text": "@commise/features-recipes — native concurrent-edit conflict view (T070 / C-005 / W7 building"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "State — `useConflictView` holds the options and the merge mode, and the view swaps its whole tree on\n    `merging`"
                         }
                     ],
                     "description": "",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -35965,7 +36014,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -36816,8 +36865,9 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/versions",
             "patterns": [
-                "Adapter over the house Radix `Dialog`, mirroring `PullUpdatesDialog.tsx` structurally and behaviourally —\n    `open` is the caller's and this leaf stays a controlled `props → JSX` render.",
-                "Composition over the shared `FullScreenSheet` Decorator, which owns the modal window and its safe-area\n    padding, rendering the same controlled contract as the web leaf."
+                "Adapter over the house Radix `Dialog`, mirroring `PullUpdatesDialog.tsx` structurally and behaviourally —\n    `open` is the caller's.",
+                "Composition over the shared `FullScreenSheet` Decorator, which owns the modal window and its safe-area\n    padding, rendering the same controlled contract as the web leaf.",
+                "Specification — `usePinnedFooter` decides whether the actions are pinned or the last item in the body"
             ],
             "platforms": [
                 "web",
@@ -36832,7 +36882,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/versions/VersionPreviewModal.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/versions",
-                    "moduleDoc": "@commise/features-recipes — web version preview modal (W6 Task 3 / FR-007b).\n\nRender (pure props → JSX) version of the wireframe's \"Version Preview Modal\": a past version's\nfull content plus a \"changed from current\" summary. Built on the house **Radix `Dialog`**, MIRRORING\n`PullUpdatesDialog.tsx` (W5 Task 10, C2 / FR-011) structurally and behaviourally — Radix owns the focus\ntrap, Escape-to-dismiss, and background inert; `open` is driven entirely by the caller and `onOpenChange`\nmaps every Radix close path onto the same `onCancel` the explicit \"Keep current version\" control uses, so\nthere is exactly ONE exit path, not two.\n\nFocus-return is handled explicitly, NOT left to Radix's default, for the SAME reason `PullUpdatesDialog`\ndoes it: this dialog is opened by a sibling control (the version list's \"Preview\" row action, W6 Task 5),\nnot an owned `Dialog.Trigger`, so Radix's built-in `onCloseAutoFocus` (which only restores an OWNED\ntrigger — see `DialogContentModal` in `@radix-ui/react-dialog`) would silently focus nothing.\n`triggerRef` captures `document.activeElement` at the render where `open` flips true — BEFORE\n`Dialog.Content` (and its autofocus-on-mount) ever commits — and `onCloseAutoFocus` restores it,\n`preventDefault()`ing Radix's own no-op default.\n\nThe order, top to bottom: the title; the load state or load error, then the restore error (an error about the cook's\nlast press comes first); the \"Changed from current\" line, pinned; the recipe body, the ONLY part that scrolls; the\ntwo actions, pinned under it through the design-system `DialogActions`, which stacks them full width on a narrow\ndialog. The native leaf has the same order.\n\nPast half the dialog (large text on a short phone) the pinned top and the actions would leave the body a sliver, so the\nactions become the last item of the scroller (`usePinnedFooter`); the title, errors and summary stay pinned.\n\nA discriminated three-way state (mutually exclusive, matching {@link VersionPreviewModalProps}'s JSDoc):\n(1) a `role=\"status\"` progress affordance while `isLoading`; (2) a `role=\"alert\"` for a failed lookup —\neither an explicit `error` or, per B21, nothing pending and still no `version` — deliberately NOT a dead\nend: \"Keep current version\" still closes the modal, so the composing container (W6 Task 5) can retry;\n(3) the loaded `version` — the snapshot's title,\ndescription, servings, prep/cook/total time, and ingredient lines (calorie chip only when the line carries\na `userCalories` override — never fabricated), plus the \"Changed from current\" summary when\n`diffFromCurrent` was supplied, and the count-templated Restore action.\n\nA snackbar shown while it is open is drawn inside it (`WindowScope`), 16 above the pinned actions: the actions' box\ncarries the dialog's bottom padding, so its height is the whole foot.",
+                    "moduleDoc": "@commise/features-recipes — web version preview modal (W6 Task 3 / FR-007b).\n\nVersion of the wireframe's \"Version Preview Modal\": a past version's\nfull content plus a \"changed from current\" summary. Built on the house **Radix `Dialog`**, MIRRORING\n`PullUpdatesDialog.tsx` (W5 Task 10, C2 / FR-011) structurally and behaviourally — Radix owns the focus\ntrap, Escape-to-dismiss, and background inert; `open` is driven entirely by the caller and `onOpenChange`\nmaps every Radix close path onto the same `onCancel` the explicit \"Keep current version\" control uses, so\nthere is exactly ONE exit path, not two.\n\nFocus-return is handled explicitly, NOT left to Radix's default, for the SAME reason `PullUpdatesDialog`\ndoes it: this dialog is opened by a sibling control (the version list's \"Preview\" row action, W6 Task 5),\nnot an owned `Dialog.Trigger`, so Radix's built-in `onCloseAutoFocus` (which only restores an OWNED\ntrigger — see `DialogContentModal` in `@radix-ui/react-dialog`) would silently focus nothing.\n`triggerRef` captures `document.activeElement` at the render where `open` flips true — BEFORE\n`Dialog.Content` (and its autofocus-on-mount) ever commits — and `onCloseAutoFocus` restores it,\n`preventDefault()`ing Radix's own no-op default.\n\nThe order, top to bottom: the title; the load state or load error, then the restore error (an error about the cook's\nlast press comes first); the \"Changed from current\" line, pinned; the recipe body, the ONLY part that scrolls; the\ntwo actions, pinned under it through the design-system `DialogActions`, which stacks them full width on a narrow\ndialog. The native leaf has the same order.\n\nPast half the dialog (large text on a short phone) the pinned top and the actions would leave the body a sliver, so the\nactions become the last item of the scroller (`usePinnedFooter`); the title, errors and summary stay pinned.\n\nA discriminated three-way state (mutually exclusive, matching {@link VersionPreviewModalProps}'s JSDoc):\n(1) a `role=\"status\"` progress affordance while `isLoading`; (2) a `role=\"alert\"` for a failed lookup —\neither an explicit `error` or, per B21, nothing pending and still no `version` — deliberately NOT a dead\nend: \"Keep current version\" still closes the modal, so the composing container (W6 Task 5) can retry;\n(3) the loaded `version` — the snapshot's title,\ndescription, servings, prep/cook/total time, and ingredient lines (calorie chip only when the line carries\na `userCalories` override — never fabricated), plus the \"Changed from current\" summary when\n`diffFromCurrent` was supplied, and the count-templated Restore action.\n\nA snackbar shown while it is open is drawn inside it (`WindowScope`), 16 above the pinned actions: the actions' box\ncarries the dialog's bottom padding, so its height is the whole foot.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -36840,14 +36890,18 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Adapter over the house Radix `Dialog`, mirroring `PullUpdatesDialog.tsx` structurally and behaviourally —\n    `open` is the caller's and this leaf stays a controlled `props → JSX` render."
+                            "text": "Adapter over the house Radix `Dialog`, mirroring `PullUpdatesDialog.tsx` structurally and behaviourally —\n    `open` is the caller's."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Specification — `usePinnedFooter` decides whether the actions are pinned or the last item in the body"
                         }
                     ],
                     "description": "",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -36946,7 +37000,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "VersionPreviewModal",

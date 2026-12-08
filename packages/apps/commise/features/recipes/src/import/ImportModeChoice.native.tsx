@@ -11,6 +11,9 @@
  * `PinnedFooterScrollRegion`, which keeps it one control tall through the layout pass that decision lags (§3.3).
  *
  * The host decides what Start does. Painted from the theme's roles, so it reads in both themes.
+ *
+ * @pattern Specification — `usePinnedFooter` decides whether the action bar is pinned or the last item in the scroll
+ *     region
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -31,7 +34,7 @@ import type { ImportModeChoiceProps } from './props.js';
 /**
  * The mode choice before a bulk import.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const ImportModeChoice: FC<ImportModeChoiceProps> = ({
     fileName,

@@ -35,7 +35,7 @@ export interface WindowScopeProps {
  *
  * @param props - The window's content and, when it has one, the height of its pinned foot.
  * @returns The content, then the outlet.
- * @componentKind render
+ * @componentKind orchestration
  */
 export const WindowScope: FC<WindowScopeProps> = ({ children, footHeight }) => {
     const depth = useContext(OverlayDepthContext) + 1;

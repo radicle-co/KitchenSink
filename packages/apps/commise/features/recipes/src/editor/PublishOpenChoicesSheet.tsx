@@ -12,12 +12,13 @@
  *
  * Choose now hands off AFTER the sheet is gone (`onDismissed`), not on the press: the host opens the first open line and asks
  * it for focus, and the sheet's own close then returns focus to its opener (Publish). Handing off on the press lost that
- * race and left the cook on Publish. The state is only the intent to hand off, so the component still renders props.
+ * race and left the cook on Publish. The state is only the intent to hand off.
  *
- * Props in, markup out; the words are `openChoicesCopyOf`'s. The native leaf is
- * `./PublishOpenChoicesSheet.native.tsx`.
+ * The words are `openChoicesCopyOf`'s. The native leaf is `./PublishOpenChoicesSheet.native.tsx`; it hands off on the
+ * press, because the native `Sheet` leaves the return of focus to its host.
  *
- * @pattern Command — the choice is held and handed off after the sheet's dismissal
+ * @pattern State — a two-state statechart (idle, choosing): Choose now arms the hand-off, and the sheet's dismissal
+ *     fires it once
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';

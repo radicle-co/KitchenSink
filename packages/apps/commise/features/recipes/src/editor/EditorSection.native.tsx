@@ -9,6 +9,8 @@
  * Props → JSX; the focus move is the design system's `useScreenReaderFocusOnSignal`.
  *
  * @pattern Adapter over the screen-reader focus move — its ref is the hook's, attached to the heading it moves to
+ * @pattern Provider — tells the leaves inside whether it is the section the cook is in, through
+ *     `SectionPresenceContext`
  */
 import { nativeTokens } from '@commise/ui/native';
 import { useScreenReaderFocusOnSignal } from '@commise/ui/screen-reader-focus';
@@ -23,7 +25,7 @@ import { SectionPresenceContext } from './sectionPresence.js';
 /**
  * One section of the native editor.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const EditorSection: FC<EditorSectionProps> = ({ title, action, focusSignal = 0, current, children }) => {
     const heading = useScreenReaderFocusOnSignal<ComponentRef<typeof Text>>(focusSignal);

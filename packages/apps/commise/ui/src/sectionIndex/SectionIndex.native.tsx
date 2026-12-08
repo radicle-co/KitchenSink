@@ -14,7 +14,7 @@
  * surfaces are solid `paperRaised` (D12: the editor's only glass is its action bar). Every `ScrollView` here sets
  * `scrollsToTop={false}`: the status-bar tap belongs to the screen's one scroller (§3.6).
  *
- * Render about data: props → elements; its one piece of state is the open sheet and its pending jump.
+ * Its one piece of state is the open sheet and its pending jump.
  *
  * @pattern Strategy — one item list, three presentations chosen by the container class
  * @pattern Mediator client — a choice is handed to the screen's `ScrollHost`, which performs the jump

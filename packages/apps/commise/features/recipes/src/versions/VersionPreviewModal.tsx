@@ -3,7 +3,7 @@
 /**
  * @module @commise/features-recipes — web version preview modal (W6 Task 3 / FR-007b).
  *
- * Render (pure props → JSX) version of the wireframe's "Version Preview Modal": a past version's
+ * Version of the wireframe's "Version Preview Modal": a past version's
  * full content plus a "changed from current" summary. Built on the house **Radix `Dialog`**, MIRRORING
  * `PullUpdatesDialog.tsx` (W5 Task 10, C2 / FR-011) structurally and behaviourally — Radix owns the focus
  * trap, Escape-to-dismiss, and background inert; `open` is driven entirely by the caller and `onOpenChange`
@@ -39,7 +39,8 @@
  * carries the dialog's bottom padding, so its height is the whole foot.
  *
  * @pattern Adapter over the house Radix `Dialog`, mirroring `PullUpdatesDialog.tsx` structurally and behaviourally —
- *     `open` is the caller's and this leaf stays a controlled `props → JSX` render.
+ *     `open` is the caller's.
+ * @pattern Specification — `usePinnedFooter` decides whether the actions are pinned or the last item in the body
  */
 import { fillTemplate } from '@commise/i18n';
 import { Button, buttonSurfaceClass } from '@commise/ui/button';
@@ -82,7 +83,7 @@ const CONTENT_CLASS = [
 ].join(' ');
 
 /**
- * @componentKind render
+ * @componentKind orchestration
  */
 export const VersionPreviewModal: FC<VersionPreviewModalProps> = ({
     open,

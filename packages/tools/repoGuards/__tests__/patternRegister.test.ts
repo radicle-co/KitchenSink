@@ -349,6 +349,10 @@ const LAYER_UNSTATED_CENSUS = 177;
 // TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
 // children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.
+// Not pinned, though one platform's leaf is orchestration: the pin checks every declared leaf of an id, and the
+// twin of each of these is render (Sheet, CollectionListFrame, IngredientRow, ImportModeChoice, ImportWizardStep,
+// RecipeListFrame, VersionPreviewModal, CondensedTitleBar). Pinning them waits for a pin that holds web and native
+// apart.
 /**
  * Every component obliged under {@link owesPatternEntry}'s clause 4.
  *
@@ -363,6 +367,18 @@ const LAYER_UNSTATED_CENSUS = 177;
  * `TEST-CHANGE (KINDS)` note beside this list that names the id and says why, as the note above does.
  */
 const DECLARED_ORCHESTRATION: readonly string[] = [
+    'designSystem/backToTop/BackToTop',
+    'designSystem/keepAwake/KeepAwakeToggle',
+    'designSystem/layout/BottomChromeFrame',
+    'designSystem/modal/Modal',
+    'designSystem/overlay/WindowScope',
+    'designSystem/sheet/BottomSheetPanel',
+    'designSystem/sheet/SheetPanel',
+    'designSystem/tamagui/DesignSystemTheme',
+    'featuresRecipes/editor/EditorSection',
+    'featuresRecipes/layout/MainColumn',
+    'featuresRecipes/versions/RecipeConflictView',
+    'mobile/components/auth/AuthScreenFrame',
     'designSystem/actionMenu/ActionMenu',
     'designSystem/combobox/Combobox',
     'designSystem/createFab/CreateFab',

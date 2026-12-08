@@ -19,6 +19,9 @@
  * Colour comes from the theme's roles at render (D15); the `StyleSheet` holds layout only. A card is level 1, `paper`
  * inside a `lineDivider` edge (`darkTheme.md` §4); the stale-base warning is the design system's caution surface
  * (`StandIn`: an `attention` edge on the `attentionTint` fill under `ink`).
+ *
+ * @pattern State — `useConflictView` holds the options and the merge mode, and the view swaps its whole tree on
+ *     `merging`
  */
 import { fillTemplate } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -209,7 +212,7 @@ const StaleBaseWarning: FC<StaleBaseWarningProps> = ({ warning, confirmLabel, co
 };
 
 /**
- * @componentKind render
+ * @componentKind orchestration
  */
 export const RecipeConflictView: FC<RecipeConflictViewProps> = ({
     server,

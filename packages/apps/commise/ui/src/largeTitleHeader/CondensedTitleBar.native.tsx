@@ -39,7 +39,7 @@ const PARENT_LABEL_MAX_WIDTH = '40%';
 /**
  * The native design-system condensed title bar.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CondensedTitleBar: FC<CondensedTitleBarProps> = ({ title, back, menu, surfaceShown, titleShown }) => {
     // From a tablet's width the control names its parent too ("‹ Collections"); a phone shows the chevron alone.

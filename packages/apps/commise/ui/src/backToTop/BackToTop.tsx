@@ -7,7 +7,8 @@
  * Pressing it scrolls to the top (instant under reduced motion, the host's rule) and hands focus back to the H1. Place
  * it LAST in DOM order.
  *
- * Render about data: it fetches and mutates nothing; it reads the page's scroll host and the keyboard.
+ * It fetches and mutates nothing; it reads the page's scroll host and the keyboard, and draws nothing while the
+ * keyboard is open.
  *
  * @pattern Policy — `backToTopPolicy` decides, the leaf draws
  */
@@ -22,7 +23,7 @@ import type { BackToTopProps } from './props.js';
 /**
  * The web design-system "Back to top".
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const BackToTop: FC<BackToTopProps> = ({ label, onReturn, aboveFab = false }) => {
     const host = useScrollHost();

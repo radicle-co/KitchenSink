@@ -14,6 +14,9 @@
  * the top of the page (staff-ux 2026-10-25).
  *
  * The host decides what each action does.
+ *
+ * @pattern Specification — `usePinnedFooter` decides whether the action bar is pinned or the last item in the scroll
+ *     region
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -36,7 +39,7 @@ const RAIL_WIDTH = 256;
 /**
  * One step of the import review.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const ImportWizardStep: FC<ImportWizardStepProps> = ({
     recipeTitle,

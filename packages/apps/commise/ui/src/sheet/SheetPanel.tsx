@@ -15,7 +15,8 @@
  *
  * Mounted once per open (inside `Dialog.Content`), so its focus and measurement state start fresh each time.
  *
- * A render component: its only state is whether focus is in the toolbar, and the measured heights.
+ * Its only state is whether focus is in the toolbar, and the measured heights; `usePinnedFooter` decides whether the
+ * footer is pinned or the last item in the scroller.
  *
  * @pattern Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)
  */
@@ -47,7 +48,7 @@ export interface SheetPanelProps {
 }
 
 /**
- * @componentKind render
+ * @componentKind orchestration
  */
 export const SheetPanel: FC<SheetPanelProps> = ({
     title,

@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native collection-list FRAME (render).
+ * @module @commise/features-recipes — native collection-list FRAME.
  *
  * The React Native leaf of `CollectionListFrame`: the large title (slice 3) and the floating "New collection", around
  * whatever the list's suspense boundary renders as `children`, so a pending or failed read never unmounts them. It
@@ -14,6 +14,8 @@
  *
  * When `headingFocusSignal` advances — a retry from the refresh notice inside the boundary succeeded and removed the
  * button the viewer pressed — the screen-reader cursor moves to the heading.
+ *
+ * @pattern Provider — hands the header to the list through `RecipeListHeaderContext`
  */
 import { useMessages } from '@commise/i18n/react';
 import { CreateFab } from '@commise/ui/create-fab';
@@ -30,7 +32,7 @@ import { collectionMessages } from './messages.js';
 import type { CollectionListFrameProps } from './model.js';
 
 /**
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CollectionListFrame: FC<CollectionListFrameProps> = ({
     onCreate,

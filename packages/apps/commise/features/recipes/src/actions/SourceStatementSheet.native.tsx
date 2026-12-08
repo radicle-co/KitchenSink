@@ -44,6 +44,7 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
     failureText,
     onConfirm,
     onDismiss,
+    onDismissed,
 }) => {
     const { sourceStatement: m, visibility } = useMessages(recipeActionMessages);
     const { source } = useMessages(editorMessages);
@@ -71,6 +72,7 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
             size="content"
             presentation="dialog"
             busy={view.busy}
+            {...(onDismissed === undefined ? {} : { onDismissed })}
             footer={
                 <Footer>
                     <Text typeRole="meta" color="$inkMuted">

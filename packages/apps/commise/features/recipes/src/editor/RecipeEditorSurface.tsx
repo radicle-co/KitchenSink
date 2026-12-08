@@ -182,6 +182,8 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
     // ADR-0100: the Source row's own sheet. `rowSheet` is which of its three purposes is open; the sheet is the same one.
     const [downgraded, setDowngraded] = useState<{ readonly text: string; readonly n: number } | undefined>(undefined);
     const [rowSheet, setRowSheet] = useState<SourceRowSheet | undefined>(undefined);
+    // The downgrade's focus waits for the sheet to leave: the cook's focus is on its Confirm until then, and focus never moves from there.
+    const [focusedDowngrade, setFocusedDowngrade] = useState(0);
     const rowStatementSheet = useStatementSheet({
         locale,
         surface: rowSheet ?? 'firstAnswer',
@@ -380,7 +382,7 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
                                 setRowSheet(sheet);
                             }}
                             askHref={askHref}
-                            focusSignal={downgraded?.n ?? 0}
+                            focusSignal={focusedDowngrade}
                         />
                         {/* Kept mounted: the first refusal is a change of its signal, so it takes focus and the scroll. */}
                         <PastedSourceNotice
@@ -538,6 +540,9 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
                 state={rowStatementSheet.state}
                 dispatch={rowStatementSheet.dispatch}
                 onConfirm={rowStatementSheet.confirm}
+                onDismissed={() => {
+                    setFocusedDowngrade(downgraded?.n ?? 0);
+                }}
                 onDismiss={() => {
                     setRowSheet(undefined);
                     rowStatementSheet.reset();

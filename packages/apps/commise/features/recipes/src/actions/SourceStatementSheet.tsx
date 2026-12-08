@@ -38,6 +38,7 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
     failureText,
     onConfirm,
     onDismiss,
+    onDismissed,
 }) => {
     const { sourceStatement: m, visibility } = useMessages(recipeActionMessages);
     const { source } = useMessages(editorMessages);
@@ -69,6 +70,7 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
             size="content"
             presentation="dialog"
             busy={view.busy}
+            {...(onDismissed === undefined ? {} : { onDismissed })}
             footer={
                 <div className="flex flex-col gap-3">
                     <p id={effectId} className="text-meta text-ink-muted">

@@ -27,4 +27,9 @@ export interface SourceStatementSheetProps {
      * and none does while the change is in flight.
      */
     readonly onDismiss: () => void;
+    /**
+     * The sheet has left the screen and focus is back where it was (the design-system `Sheet`'s `onDismissed`): a host whose
+     * answer replaced the control that opened the sheet moves focus to the answer then, not while the sheet still holds it.
+     */
+    readonly onDismissed?: () => void;
 }

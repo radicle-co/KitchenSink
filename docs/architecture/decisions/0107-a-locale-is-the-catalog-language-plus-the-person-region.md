@@ -43,7 +43,9 @@ region.
    250 codes, generated into recipe-core and committed. It only grows, because an address is a one-way door. It is
    never a runtime check: `Intl.DisplayNames` also names private-use, grouping and withdrawn codes (`ZZ`, `EU`, `SU`),
    and each ICU build differs. A first segment that is not a
-   route locale (`isRouteLocale`) is not a locale, so `/en-XK/` and `/en-001/` pass and `/en-150/` does not. A lower-case segment (`/en-gb/`) redirects to its canonical case.
+   route locale (`isRouteLocale`) is not a locale, so `/en-XK/` and `/en-001/` pass and `/en-150/` does not. A first segment in the wrong case is folded first. If the folded segment is a route locale, it redirects to
+   that case (`/en-gb/` goes to `/en-GB/` whatever `Accept-Language` says). Otherwise it takes the negotiated redirect,
+   so no address is redirected twice.
 4. **The format tag is resolved once, from data.** A region with its own English data in CLDR formats as
    `en-<region>`. A region without it formats as `en-001` (international English, "8 Dec 2026, 3:04 pm"), never the
    US form. The map is derived from the Unicode CLDR package (`cldr-core`). So the server, the browser and the phone

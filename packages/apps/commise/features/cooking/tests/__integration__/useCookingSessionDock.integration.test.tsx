@@ -9,7 +9,6 @@ import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
 import { timerDockRows } from '../../src/timer/timerDockRows.js';
-import type { TimerDockRow } from '../../src/timer/useCookingTimerDock.js';
 import { useCookingSessionDock } from '../../src/useCookingSessionDock.js';
 
 afterEach(() => {
@@ -91,7 +90,7 @@ describe('useCookingSessionDock over the real timer store and focus store', () =
     });
 
     const cancelTheOnlyRow = (result: { readonly current: ReturnType<typeof useCookingSessionDock> }) => {
-        const row: TimerDockRow | undefined = result.current.timerDock.rows[0];
+        const row = result.current.timerDock.rows.at(0);
 
         act(() => {
             if (row !== undefined && row.kind !== 'done') {

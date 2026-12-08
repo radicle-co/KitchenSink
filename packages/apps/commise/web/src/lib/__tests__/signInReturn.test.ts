@@ -40,6 +40,7 @@ describe('safeReturnPath', () => {
         ['a backslash deeper in', '/en-US/collections\\..\\evil'],
         ['a path with no leading slash', 'en/collections'],
         ['another locale', '/de/collections'],
+        ['the old /en locale (a sign-in link stored before en-US shipped loses its return once)', '/en/collections'],
         ['a longer segment that begins with the locale', '/english/collections'],
         ['an encoded slash after the locale', '/en%2F..%2Fevil'],
         ['an encoded host', '/%2F%2Fevil.com'],

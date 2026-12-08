@@ -147,6 +147,11 @@ export const ALLOWED_LINES: readonly AllowedLine[] = [
         reason: REDIRECT_INPUT,
     },
     {
+        file: 'packages/apps/commise/web/src/lib/__tests__/signInReturn.test.ts',
+        line: "['the old /en locale (a sign-in link stored before en-US shipped loses its return once)', '/en/collections'],",
+        reason: REDIRECT_INPUT,
+    },
+    {
         file: 'packages/apps/commise/web/tests/e2e/utils/navigationTrace.ts',
         line: '* `commise.app/en` bounced forever between `/en` and `/en/sign-in?redirect_url=%2Fen`. Every test passed.',
         reason: HISTORY,

@@ -2,7 +2,9 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-08
-- **Amends:** 003A D12, FR-015, FR-015a and FR-015b (`specs/003A-signed-out-reading`). The route locale `en-US`
+- **Amends:** 003A D12, FR-015, FR-015a and FR-015b (`specs/003A-signed-out-reading`), and 021-FR-010's one canonical address
+  (one canonical address per format tag, decision 5). Before any page is indexable, 021 decides hreflang and
+  which format addresses are indexed. The route locale `en-US`
   stays the default address. It is no longer the only one, and the region is no longer dropped.
 - **Drivers:** the owner's rulings of 2026-12-08: "Just show localized dates; dates, currency, etc should already be
   properly localized just as our text content", "The locale in the url (or the browser region) determines what
@@ -28,7 +30,8 @@ region.
    inside English sentences.
 2. **Where the region comes from.** On the web, the address's first segment. A request with no locale, or an old
    `/en/` path, gets one `307` to `en-<region>` negotiated from `Accept-Language`. The rule takes the tags in q-order
-   and uses the first whose region is a route region, never `maximize()`. The render reads only the address, so the
+   and uses the first whose region is a route region or one of the five below, never `maximize()`. A region that is
+   neither (`es-419`) counts as no region. The render reads only the address, so the
    page never depends on `Accept-Language` and has no `Vary` header. On the web, the format locale is always the
    address's locale at render time. The `307` is sent with `Cache-Control: private, no-store` and
    `Vercel-CDN-Cache-Control: no-store`, so no cache serves one person's region to another. On the phone, the region
@@ -50,7 +53,7 @@ region.
    Formatters receive the resolved format tag, never the raw address tag.
 5. **Duplicate pages.** `/en-BR/...` and `/en-001/...` print the same page. Each address is served with a `200`, its
    own `<html lang>`, and a `rel=canonical` to the address of the format tag it used. The canonical link guides
-   search engines only. It never redirects, so every region's address stays valid. hreflang belongs to 021.
+   search engines only. It never redirects, so every region's address stays valid. A share link built from the canonical address (021) therefore names the format tag's address. hreflang belongs to 021.
 6. **What stays.** One list of catalog languages in recipe-core, `CATALOG_LANGUAGES = ['en']`, beside the
    route-locale Specification and the format Factory, because recipe-service reads them too. `DEFAULT_LOCALE = 'en'` as the catalog key.
    `DEFAULT_ROUTE_LOCALE = 'en-US'`. The public-confirmation record keeps the catalog locale `en` (`servedLocaleOf`).

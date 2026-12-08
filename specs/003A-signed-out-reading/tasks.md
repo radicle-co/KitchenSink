@@ -64,7 +64,7 @@ and needs every other unit.
 
 ## Phase 2: Foundational (blocks every story)
 
-### U12: Shipped locales and the move to `en-US` (lands first, as its own PR)
+### U12: Locales and the move to `en-US` (lands first, as its own PR)
 
 Amended 2026-12-08 by ADR-0107. A locale is the catalog language `en` plus the person's region. Each row asserts an
 exact value. Rows that expect `/en-US/` hold for a request with no `Accept-Language`.
@@ -82,14 +82,14 @@ exact value. Rows that expect `/en-US/` hold for a request with no `Accept-Langu
     - An integration row proves `@commise/i18n` and recipe-service read the real recipe-core exports.
 - [ ] T006 {U12} [P] Unit tests in `WEB/tests/lib/i18n.test.ts` and `WEB/tests/middleware.test.ts`, and integration rows against the real `next/server` (KTD3).
     - With no `Accept-Language`: `/en/recipes?utm_source=share` answers `307` to exactly `/en-US/recipes?utm_source=share`; the query `?a=1&b=x%20y` is kept byte for byte, in its order; a path with no query gets no trailing `?`; signed out, `/en/recipes` answers one `307` to `/en-US/recipes`, which then sends the visitor to sign-in, and the sign-in return address is `/en-US/collections/abc` for a visit to `/en/collections/abc`.
-    - With `Accept-Language: en-GB`, `/en/recipes` answers `307` to `/en-GB/recipes`. With `fr-FR`, to `/en-FR/recipes`. With a first readable region of `IC`, to `/en-001/recipes`.
-    - `/en-GB/recipes`, `/en-BR/recipes`, `/en-XK/recipes` and `/en-001/recipes` pass with no redirect. `/en-gb/recipes` answers `307` to `/en-GB/recipes`. `/en-ZZ/`, `/en-EU/`, `/en-UK/` and `/en-AA/` are redirected like an old English segment. `/en-150/recipes` is not a locale and is not redirected (it is not `en-` plus two letters), so it answers `404`.
+    - With `Accept-Language: en-GB`, `/en/recipes` answers `307` to `/en-GB/recipes`. With `fr-FR`, to `/en-FR/recipes`. With `es-IC`, to `/en-001/recipes`. With `es-IC, fr-FR`, to `/en-001/recipes`.
+    - `/en-GB/recipes`, `/en-BR/recipes`, `/en-XK/recipes` and `/en-001/recipes` pass with no redirect. `/en-gb/recipes` answers `307` to `/en-GB/recipes`, also with `Accept-Language: fr-FR`. With no `Accept-Language`, `/en-ZZ/recipes`, `/en-EU/recipes`, `/en-UK/recipes`, `/en-AA/recipes`, `/en-zz/recipes` and `/EN/recipes` each answer one `307` to `/en-US/recipes`. `/en-150/recipes` is not a locale segment, so it is locale-less: one `307` to `/en-US/en-150/recipes`, which answers `404`.
     - `/recipes` is never read as a locale. No redirect target redirects again. `en-XA` routes only in a pseudo build.
     - Every locale `307` carries `Cache-Control: private, no-store` and `Vercel-CDN-Cache-Control: no-store`.
     - A preview row: two `Accept-Language` values on one URL give two `Location` values, and the `307` never shows `x-vercel-cache: HIT`.
 - [ ] T006a {U12} [P] Component tests for the provider, in `packages/apps/commise/i18n/src/__tests__/`. The context value is `{ route, format }`, built from the route locale. `useLocale()` returns `format`. `useRouteLocale()` returns `route`. Text resolves from `route`: a provider at `en-XA` shows the accented pseudo text and an `en-US` date, and a provider at `en-GB` shows the plain `en` text and a UK date.
-- [ ] T006b {U12} [P] Guard tests in `RG/`: no path or address builder reads `useLocale()`; no `Intl` constructor in app source takes anything other than the format tag; no `suppressHydrationWarning` sits on a formatted value. Each guard has one fixture it must flag, and asserts its scanned file count is not zero.
-- [ ] T006c {U12} [P] Web component tests. `<html lang>` is the address's locale. The canonical link's exact `href` is the format locale's address, path kept and every query parameter dropped: `/en-GB/...` names itself, `/en-BR/...` names `/en-001/...`, `/en-001/...` names itself, `/en-XK/...` names `/en-001/...`. A page at `/en-GB/` in a test browser whose region is US shows the UK date before and after hydration. At `/en-GB/collections`, `afterSignOutUrl` is exactly `/en-GB/sign-in` and `signInFallbackRedirectUrl` exactly `/en-GB/recipes`, so a hard-coded `/en-US/` fails. `generateStaticParams` in `[locale]/layout.tsx` returns `en-US` only, and `layout.test.tsx:148` is rewritten to pin that (qse writes its test-change record first).
+- [ ] T006b {U12} [P] Guard tests in `RG/`: no file that calls `useLocale()` builds a path (a template literal or string that starts with `/` and holds the value it returned); every `new Intl.*` and `toLocale*String` call in app source takes a value from `useLocale()` or `formatTagFor()` as its first argument; no `suppressHydrationWarning` sits on a formatted value. Each guard has one fixture it must flag, and asserts its scanned file count is not zero.
+- [ ] T006c {U12} [P] Web component tests. `<html lang>` is the address's locale. The canonical link's exact `href` is the format locale's address, path kept and every query parameter dropped: `/en-GB/...` names itself, `/en-BR/...` names `/en-001/...`, `/en-001/...` names itself, `/en-XK/...` names `/en-001/...`. At `/en-GB/` in a test browser whose region is US, a date formatted on the server and passed as text shows the UK form before and after hydration. At `/en-GB/collections`, `afterSignOutUrl` is exactly `/en-GB/sign-in` and `signInFallbackRedirectUrl` exactly `/en-GB/recipes`, so a hard-coded `/en-US/` fails. `generateStaticParams` in `[locale]/layout.tsx` returns `en-US` only, and `layout.test.tsx:148` is rewritten to pin that (qse writes its test-change record first).
 - [ ] T007 {U12} [P] Mobile unit and component tests, in `MOB/tests/`.
     - `resolveDeviceLocale` returns `en` plus the phone's region: `en-GB` for GB, `en-FR` for a French phone, `en-XK` for XK, `en-001` for each of `IC`, `EA`, `AC`, `TA`, `DG`, and `en-US` for a null `regionCode`, an unknown region or an empty list.
     - The polyfills are forced and only the app's loaded data is present: under `en-GB`, a list prints "a, b and c" and a narrow relative time prints "3 wk ago". It fails while only `en` data loads. The loaded data list comes from the same generated file as T004.
@@ -107,13 +107,15 @@ exact value. Rows that expect `/en-US/` hold for a request with no `Accept-Langu
     | `1\u00A0234,5`     | refused | refused | 1234.5  | refused  |
     | `1 234,5` (U+0020) | refused | refused | 1234.5  | refused  |
     | `1,23,456.5`       | refused | refused | refused | 123456.5 |
-    - The rules, in this order. First, a value with both a dot and a comma is read only when they are the region's own group mark and then its decimal mark, else it is refused. Second, a region whose group mark is a space (U+00A0 or U+202F) also accepts a plain space (U+0020) there. Third, a single mark the region does not use as its group mark ("." under en-ZA) is the decimal.
+    | `1,234,567`        | 1234567 | refused | refused | refused  |
+    | `1.234.567`        | refused | 1234567 | refused | refused  |
+    - The rules, in this order. First, a region whose group mark is a space (U+00A0 or U+202F) also accepts a plain space (U+0020) in its place. Second, any other space is refused (U+00A0 under en-US or en-DE). Third, a value with two different marks is read only when they are the region's own group mark and then its decimal mark, and every group has the region's size (three digits, or for en-IN three digits last and two before), else it is refused. Fourth, a single dot or comma that is not the region's group mark ("." under en-ZA) is the decimal. A mark that appears more than once is read only when it is the region's group mark and every group has the region's size, else it is refused.
     - A mark followed by one or two final digits is always the decimal. A mark followed by three digits takes the region's reading, and the field shows the stored value back in the region's form when it loses focus.
     - A refused value keeps the cook's text and shows the field's existing invalid-number message.
-    - Each field runs display, edit, save and display again. One component row under `en-DE` sends the Android keyboard's "." key and asserts the stored value.
+    - Each field runs display, edit, save and display again. One component row under `en-DE` types `2.5` with the Android keyboard's "." key and asserts the stored value 2.5.
 
 - [ ] T008 {U12} Implement T004 and T005: in `RC/src/locales/`, the generated data file and its generator script, `CATALOG_LANGUAGES`, `DEFAULT_ROUTE_LOCALE`, `isRouteLocale`, the five-region list, the negotiation rule and `formatTagFor`, behind the `./locales/shipped-locales` subpath. Declare recipe-core in `packages/apps/commise/i18n/package.json`, re-export from `locales.ts`, move every reader of the old `SUPPORTED_LOCALES` (about 17 files, including `web/src/lib/i18n.ts`) to the list it means, and change `matcher.ts` to the negotiation rule (`negotiator` reads the header, `Intl.Locale` reads the region).
-- [ ] T009 {U12} Change `WEB/src/lib/i18n.ts`, `WEB/src/middleware.ts`, the provider, `appDocument.tsx` and `[locale]/layout.tsx` for T006, T006a and T006c.
+- [ ] T009 {U12} Change `WEB/src/lib/i18n.ts`, `WEB/src/middleware.ts`, the provider, `appDocument.tsx` and `[locale]/layout.tsx` for T006, T006a and T006c. Move the files that build paths from `useLocale()` to `useRouteLocale()`: `[locale]/legal/sources/SourcesContent.tsx`, `components/home/RecipeWidgetSlot.tsx`, `components/home/HomeWidgetSurface.tsx`, `components/app/RouteNotFoundState.tsx` and `components/profile/ProfileSurface.tsx`.
 - [ ] T010a {U12} [P] New guard first, in `RG/noBareEnLocalePath.test.ts`: no non-test source file under `WEB/` (and `packages/tools/designArtifact/src/shims/`) holds a `/en/` path literal. Test files are out of scope, because T006, T049 and T072 use `/en/` as the old-locale input. One fixture with `/en/recipes` must be flagged, and the test asserts the scanned file count is not zero. It covers the files below that have no test of their own.
 - [ ] T010 {U12} Move every hard-coded `/en/` to the default route locale, in these files. Sign-out and the sign-in fallback take the address's own locale (T006c), never a literal.
     - `WEB/src/app/global-not-found.tsx` and `global-error.tsx`
@@ -284,10 +286,10 @@ the full recipe, with no cookie set. While dark, the page shows not available, a
     - The middleware drops an over-long `utm_source`, a malformed `utm_source` and an unknown parameter.
     - It strips `_rsc` without `RSC: 1`, and drops a malformed share mark.
     - Two share marks keep the first one: a `308` to the address with only the first mark (staff decision: refusing a shared link breaks the reader for a harmless duplicate).
-    - `/en/recipe/{id}?junk=1` reaches `/en-US/recipe/{id}` in one redirect. The middleware builds one target that fixes the locale and strips the query.
+    - With no `Accept-Language`, `/en/recipe/{id}?junk=1` reaches `/en-US/recipe/{id}` in one `307` with `Cache-Control: private, no-store` and `Vercel-CDN-Cache-Control: no-store`. The middleware builds one target that fixes the locale and strips the query.
     - The guard rows: `/{locale}/recipe/` is never wrapped by Clerk, `/.well-known/` is never redirected, and `/recipes/` still goes through Clerk.
     - Write T049 and T072 in sequence, because they edit one file.
-- [ ] T050 {U6} [P] [US1] Page test: the page reads no `searchParams`, cookies or headers. In a pseudo build it calls the API with `DEFAULT_ROUTE_LOCALE`.
+- [ ] T050 {U6} [P] [US1] Page test: the page reads no `searchParams`, cookies or headers. At `/en-GB/recipe/{id}` it calls the API with `en-GB`. In a pseudo build it calls the API with `DEFAULT_ROUTE_LOCALE`.
     - `SignedInLayer.tsx` (Proxy, `React.lazy`): with no Clerk cookie the layer's module is never loaded, and with one it loads and renders once.
 - [ ] T050a {U6} [P] [US1] Integration test (mocked HTTP) in `WEB/tests/__integration__/publicRecipeLoader.integration.test.ts`: `publicRecipeLoader` calls the recipe API at the right path with no credential, maps `404` and `410`, and treats a failed call as not available.
     - The middleware's U13 state call and the association routes are covered here too, with mocked HTTP.
@@ -349,7 +351,7 @@ without credentials.
 - [ ] T059 {U4} [US3] Integration test (mocked) in `RS/__tests__/integration/publicRead/publicRecipes.integration.test.ts`.
     - Malformed, private, draft, deleted and missing ids get one `404`.
     - The bytes are the same with and without `Authorization`, and `no-store`.
-    - The address without a locale answers `404`. An unshipped or malformed locale answers the one `404` body.
+    - The address without a locale answers `404`. `en-GB`, `en-XK` and `en-001` answer `200`. `en-ZZ`, `en-gb`, `en-150` and a malformed locale answer the one `404` body.
     - No query string or header changes the answer.
     - If `contentOpen` closes, no remote call runs.
 - [ ] T060 {U5} [US5] Synth tests:

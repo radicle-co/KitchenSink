@@ -19,6 +19,7 @@ import { useRef, type FC } from 'react';
 
 import { refusedPressProps } from '../button/busyControlProps.js';
 import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
+import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
 import { Icon } from '../icon/Icon.js';
 import { PressScale } from '../pressScale/PressScale.js';
@@ -55,15 +56,18 @@ export const IconButton: FC<IconButtonProps> = ({
     disabled = false,
     focusRequested = false,
     onFocusRequestHandled,
+    focusId,
 }) => {
     const node = useRef<HTMLButtonElement>(null);
     useFocusRequest(focusRequested, () => node.current?.focus(), onFocusRequestHandled);
+    const focusHandlers = useFocusTarget(focusId, () => node.current?.focus());
 
     return (
         <PressScale>
             <button
                 ref={node}
                 type="button"
+                {...focusHandlers}
                 aria-label={accessibilityLabel}
                 className={`${ICON_BUTTON_CLASS} ${ICON_BUTTON_TONE_CLASS[tone]} ${ICON_BUTTON_DISABLED_CLASS}`}
                 {...refusedPressProps({

@@ -31,6 +31,7 @@
 import { useId, useRef, type FC } from 'react';
 
 import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
+import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
 import { Icon } from '../icon/Icon.js';
 import { PressScale } from '../pressScale/index.js';
 import { Spinner } from '../spinner/Spinner.js';
@@ -56,6 +57,7 @@ export const Button: FC<ButtonProps> = (props) => {
         iconPlacement = 'start',
         focusRequested = false,
         onFocusRequestHandled,
+        focusId,
     } = props;
     const { variant, tone } = surfaceOf(props);
     const surface =
@@ -63,6 +65,7 @@ export const Button: FC<ButtonProps> = (props) => {
     const node = useRef<HTMLButtonElement>(null);
     const descriptionId = useId();
     useFocusRequest(focusRequested, () => node.current?.focus(), onFocusRequestHandled);
+    const focusHandlers = useFocusTarget(focusId, () => node.current?.focus());
 
     const glyphClass = buttonGlyphClass(variant, glyphToneOf(props));
     const glyph =
@@ -85,6 +88,7 @@ export const Button: FC<ButtonProps> = (props) => {
                     // ⛔ BUSY IS NOT NATIVE `disabled` — the control that goes busy is the one just pressed, and a browser
                     // drops focus from a disabled control. The rule, and why the click is cancelled, is `busyControlProps`'s.
                     {...busyControlProps({ busy, refused, blocked: disabled, onClick: () => onPress?.() })}
+                    {...focusHandlers}
                     aria-label={accessibilityLabel}
                     aria-expanded={expanded}
                     aria-describedby={description === undefined ? undefined : descriptionId}

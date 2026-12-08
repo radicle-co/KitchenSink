@@ -99,6 +99,23 @@ describe.each(controls)('%s (web) with a focusId', (_name, make) => {
         expect(isFocusRequestProviderMissingError(thrown)).toBe(true);
     });
 
+    it('reports its focus and blur to the store by id', () => {
+        const store = mount();
+        const button = screen.getByRole('button', { name: 'Add ingredient' });
+
+        act(() => {
+            button.focus();
+        });
+
+        expect(store.focusedId()).toBe('add');
+
+        act(() => {
+            button.blur();
+        });
+
+        expect(store.focusedId()).toBeNull();
+    });
+
     it('renders with no id and no provider', () => {
         render(make());
 

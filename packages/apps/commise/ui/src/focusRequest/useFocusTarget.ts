@@ -13,6 +13,12 @@ import { useContext, useSyncExternalStore } from 'react';
 import { FocusRequestContext, FocusRequestProviderMissingError } from './focusRequestContext.js';
 import { useFocusRequest } from './useFocusRequest.js';
 
+/** The handlers a control puts on its node. */
+export interface FocusTargetHandlers {
+    readonly onFocus: () => void;
+    readonly onBlur: () => void;
+}
+
 const NEVER = (): boolean => false;
 const NO_SUBSCRIPTION = (): (() => void) => () => undefined;
 
@@ -21,10 +27,11 @@ const NO_SUBSCRIPTION = (): (() => void) => () => undefined;
  *
  * @param focusId - The id this control answers to, if any.
  * @param take - Moves focus: the control's own `.focus()`.
+ * @returns The focus and blur handlers the control puts on its node, which report to the store where focus is.
  * @throws FocusRequestProviderMissingError - When `focusId` is set and no provider is above.
  * @sideEffect Subscribes to the store; calls `take` and settles the request.
  */
-export function useFocusTarget(focusId: string | undefined, take: () => void): void {
+export function useFocusTarget(focusId: string | undefined, take: () => void): FocusTargetHandlers {
     const store = useContext(FocusRequestContext);
 
     if (focusId !== undefined && store === null) {
@@ -42,4 +49,17 @@ export function useFocusTarget(focusId: string | undefined, take: () => void): v
             store?.settle(focusId);
         }
     });
+
+    return {
+        onFocus: () => {
+            if (focusId !== undefined) {
+                store?.reportFocus(focusId);
+            }
+        },
+        onBlur: () => {
+            if (focusId !== undefined) {
+                store?.reportBlur(focusId);
+            }
+        },
+    };
 }

@@ -18,6 +18,7 @@ import type { View as NativeView } from 'react-native';
 import { styled, View } from 'tamagui';
 
 import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
+import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
 import { Icon } from '../icon/Icon.native.js';
 import { touchFloor } from '../layout/touchFloor.native.js';
 import { PressScale } from '../pressScale/PressScale.native.js';
@@ -73,6 +74,7 @@ export const IconButton: FC<IconButtonNativeProps> = ({
     description,
     focusRequested = false,
     onFocusRequestHandled,
+    focusId,
 }) => {
     const node = useRef<NativeView>(null);
     // The host's own `ref` and this button's focus request name the same node.
@@ -84,11 +86,15 @@ export const IconButton: FC<IconButtonNativeProps> = ({
         },
         onFocusRequestHandled,
     );
+    const focusHandlers = useFocusTarget(focusId, () => {
+        moveScreenReaderFocus(node.current);
+    });
 
     return (
         <PressScale
             ref={composed}
             onPress={onPress}
+            {...focusHandlers}
             disabled={disabled}
             accessibilityLabel={accessibilityLabel}
             accessibilityHint={description}

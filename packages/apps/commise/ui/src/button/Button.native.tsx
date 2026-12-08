@@ -35,6 +35,7 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { useSurfaceTone } from '../surfaceTone/surfaceToneContext.js';
 import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
+import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
 import { Icon } from '../icon/Icon.native.js';
 import { Spinner } from '../spinner/Spinner.native.js';
 import { touchFloor } from '../layout/touchFloor.native.js';
@@ -101,6 +102,7 @@ export const Button: FC<ButtonProps> = (props) => {
         width = 'auto',
         iconPlacement = 'start',
         focusRequested = false,
+        focusId,
         onFocusRequestHandled,
     } = props;
     const { variant, tone: destructiveTone } = surfaceOf(props);
@@ -116,6 +118,7 @@ export const Button: FC<ButtonProps> = (props) => {
     const theme = useTheme();
     const node = useRef<View>(null);
     useFocusRequest(focusRequested, () => moveScreenReaderFocus(node.current), onFocusRequestHandled);
+    const focusHandlers = useFocusTarget(focusId, () => moveScreenReaderFocus(node.current));
 
     // A busy or refused control is also disabled so an in-flight action cannot be double-fired; a disabled `Pressable`
     // keeps screen-reader focus on device, so native needs no web-style focus guard.
@@ -162,6 +165,7 @@ export const Button: FC<ButtonProps> = (props) => {
         <PressScale
             ref={node}
             onPress={onPress}
+            {...focusHandlers}
             disabled={inactive}
             busy={busy}
             accessibilityRole="button"

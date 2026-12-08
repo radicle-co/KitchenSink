@@ -18,6 +18,12 @@ export interface FocusRequestStore {
     readonly settle: (id: string) => void;
     /** Whether `id` is the pending request. */
     readonly isPending: (id: string) => boolean;
+    /** A control with a focus id got focus. The store keeps only the id. */
+    readonly reportFocus: (id: string) => void;
+    /** A control with a focus id lost focus. Clears only while `id` is the focused one. */
+    readonly reportBlur: (id: string) => void;
+    /** The id of the control that holds focus, or `null`. A snapshot for `useSyncExternalStore`. */
+    readonly focusedId: () => string | null;
     /** Calls `listener` after each change. Returns its unsubscribe. */
     readonly subscribe: (listener: () => void) => () => void;
 }
@@ -30,7 +36,14 @@ export interface FocusRequestStore {
  */
 export function createFocusRequestStore(): FocusRequestStore {
     let pending: string | undefined;
+    let focused: string | null = null;
     const listeners = new Set<() => void>();
+
+    const notify = (): void => {
+        listeners.forEach((listener) => {
+            listener();
+        });
+    };
 
     const set = (next: string | undefined): void => {
         if (next === pending) {
@@ -38,9 +51,16 @@ export function createFocusRequestStore(): FocusRequestStore {
         }
 
         pending = next;
-        listeners.forEach((listener) => {
-            listener();
-        });
+        notify();
+    };
+
+    const setFocused = (next: string | null): void => {
+        if (next === focused) {
+            return;
+        }
+
+        focused = next;
+        notify();
     };
 
     return {
@@ -53,6 +73,15 @@ export function createFocusRequestStore(): FocusRequestStore {
             }
         },
         isPending: (id) => pending === id,
+        reportFocus: (id) => {
+            setFocused(id);
+        },
+        reportBlur: (id) => {
+            if (focused === id) {
+                setFocused(null);
+            }
+        },
+        focusedId: () => focused,
         subscribe: (listener) => {
             listeners.add(listener);
 

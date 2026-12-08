@@ -58,3 +58,45 @@ describe('createFocusRequestStore', () => {
         expect(listener).toHaveBeenCalledTimes(2);
     });
 });
+
+describe('createFocusRequestStore focus report (section 10)', () => {
+    it('knows nothing is focused at first', () => {
+        expect(createFocusRequestStore().focusedId()).toBeNull();
+    });
+
+    it('reportFocus records the focused id and notifies', () => {
+        const store = createFocusRequestStore();
+        const listener = vi.fn();
+        store.subscribe(listener);
+
+        store.reportFocus('a');
+
+        expect(store.focusedId()).toBe('a');
+        expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    it('reportBlur clears only while that id is the focused one', () => {
+        const store = createFocusRequestStore();
+        store.reportFocus('b');
+
+        store.reportBlur('a');
+
+        expect(store.focusedId()).toBe('b');
+
+        store.reportBlur('b');
+
+        expect(store.focusedId()).toBeNull();
+    });
+
+    it('does not notify when the report changes nothing', () => {
+        const store = createFocusRequestStore();
+        store.reportFocus('a');
+        const listener = vi.fn();
+        store.subscribe(listener);
+
+        store.reportFocus('a');
+        store.reportBlur('zzz');
+
+        expect(listener).not.toHaveBeenCalled();
+    });
+});

@@ -59,6 +59,7 @@ const FLOUR = `${SCOPE}-flour`;
 const WEB = 0;
 const BOOK = 1;
 const HELD = 2;
+const PERSON = 3;
 
 let booted: BootedRecipeApp;
 let pool: pg.Pool;
@@ -152,6 +153,7 @@ interface RecipeRow {
     readonly source_type: string;
     readonly source_kind: string | null;
     readonly source_url: string | null;
+    readonly statement_kind: string | null;
 }
 
 describe('the bulk import saves through the real create path (LOCAL e2e, real Postgres)', () => {
@@ -159,6 +161,7 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
     let lineIds: Map<number, string>;
     let items: ItemRow[];
     let recipes: RecipeRow[];
+    let privateBefore: number;
 
     beforeAll(async () => {
         food = await startFoodFake();
@@ -199,6 +202,11 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
                 recipe: recipe('no servings', ['2 cups flour']),
                 statement: { kind: 'authored' },
             },
+            {
+                ordinal: PERSON,
+                recipe: recipe('aunt soup', ['2 cups flour'], 4),
+                statement: { kind: 'fromPerson' },
+            },
         ]);
         // Paid and parsed: the save is what this suite is about, and a parse job lives in another service's queue.
         await pool.query(
@@ -219,6 +227,7 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
         await itemsDal.snapshot(importId, WEB, [flourLine]);
         await itemsDal.snapshot(importId, BOOK, [line(`a pinch of ${SCOPE} mix`, `${SCOPE} mix`, { quantity: null })]);
         await itemsDal.snapshot(importId, HELD, [flourLine]);
+        await itemsDal.snapshot(importId, PERSON, [flourLine]);
 
         const snapshotted = await pool.query<{ ordinal: number; id: string }>(
             `SELECT ordinal, id::text AS id FROM recipe_import_lines WHERE import_id = $1`,
@@ -229,6 +238,15 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
 
         const advance = composeAdvance(booted.app, db);
         const caller = CallerToken.fromAuthorizationHeader(bearerFor(COOK));
+
+        privateBefore = Number(
+            (
+                await pool.query<{ n: string }>(
+                    `SELECT COUNT(*) AS n FROM recipes WHERE owner_id = $1 AND visibility = 'private'`,
+                    [COOK],
+                )
+            ).rows[0]?.n,
+        );
 
         // Each advance does a bounded step; three is more than three items need.
         for (let step = 0; step < 3; step += 1) {
@@ -244,7 +262,7 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
         ).rows;
         recipes = (
             await pool.query<RecipeRow>(
-                `SELECT id::text AS id, title, visibility, source_type, source_kind, source_url
+                `SELECT id::text AS id, title, visibility, source_type, source_kind, source_url, statement_kind
                    FROM recipes WHERE owner_id = $1 ORDER BY title`,
                 [COOK],
             )
@@ -290,6 +308,20 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
             source_type: 'imported_physical',
             source_kind: 'book',
         });
+    });
+
+    it('⛔ saves "From another person" as a PRIVATE recipe with statement_kind fromPerson and no attestation row (S004-F)', async () => {
+        expect(recipeTitled('aunt soup')).toMatchObject({ visibility: 'private', statement_kind: 'fromPerson' });
+        expect(itemAt(PERSON)).toMatchObject({ saved: true, recipe_id: recipeTitled('aunt soup')?.id });
+        expect(
+            (
+                await pool.query(`SELECT 1 FROM recipe_statement_attestations WHERE recipe_id = $1`, [
+                    recipeTitled('aunt soup')?.id,
+                ])
+            ).rowCount,
+        ).toBe(0);
+        // The saved item holds a slot like the other two private saves: three more private recipes than before the advance.
+        expect(recipes.filter((row) => row.visibility === 'private').length - privateBefore).toBe(3);
     });
 
     it('writes the line origins: a bound line is autoBest with its link, a line kept as written has its link only', async () => {

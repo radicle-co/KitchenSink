@@ -51,8 +51,8 @@
  *     item, `1..{@link MAX_IMPORT_ITEMS_PER_REQUEST}` items per request (a larger file is several `PUT`s; the 100 kB body
  *     limit answers an oversized chunk with `413`, and one recipe is capped so a single-item request always fits). There is
  *     NO per-file cap (owner ruling, second round): the ordinal's ceiling, {@link MAX_IMPORT_ITEMS}, is `int4`'s own.
- *  3. **The statement is four forms and nothing else** (ADR-0072 §9): "I wrote this" carries no citation; a public web page
- *     carries its URL; a book and a paid site carry a citation. The server derives the recipe's `sourceType` from it.
+ *  3. **The statement is a closed set of forms** (ADR-0072 §9, ADR-0108): "I wrote this" and "From another person" carry no
+ *     citation; a public web page carries its URL; a book and a paid site carry a citation. The server derives the recipe's `sourceType` from it.
  *  4. **No food names are stored, so none are published from storage.** A name on the wire was resolved at read time, as
  *     the caller, by the same match view the paste screen uses ({@link parseProposalMatchSchema}).
  *  5. **A flag is derived, never stored** (`importFlagOf`), and `version` is a digest of what the view was built from,
@@ -77,6 +77,7 @@ import {
     authoredStatementSchema,
     bookStatementSchema,
     createRecipeRequestSchema,
+    fromPersonStatementSchema,
     paidSiteStatementSchema,
     publicWebStatementSchema,
     recipeStatementSchema,
@@ -158,8 +159,8 @@ const bookStatement = bookStatementSchema;
 const paidSiteStatement = paidSiteStatementSchema;
 
 /**
- * What the cook says about ONE recipe, as the REQUEST carries it. The server stores it as `statement_kind` (`authored` or
- * `source`) plus a source kind, and derives the recipe's `sourceType` from it: `authored` → `user_created`, `public_web` →
+ * What the cook says about ONE recipe, as the REQUEST carries it. The server stores it as `statement_kind` (`authored`, `source` or
+ * `fromPerson`) plus a source kind, and derives the recipe's `sourceType` from it: `authored` and `fromPerson` → `user_created`, `public_web` →
  * `imported_public`, `book` → `imported_physical`, `paid_site` → `imported_paid`.
  *
  * ⚠️ A DISCRIMINATED UNION of strict members, not an object with an optional `citation`: "I wrote this" with a citation, or
@@ -171,6 +172,7 @@ const paidSiteStatement = paidSiteStatementSchema;
  */
 export const importStatementSchema = z.discriminatedUnion('kind', [
     authoredStatementSchema.strict(),
+    fromPersonStatementSchema.strict(),
     // The REFINED member: the import refuses our own domain, localhost and an IP exactly as a recipe's own statement does.
     recipeStatementSchema,
     bookStatement.strict(),
@@ -205,7 +207,7 @@ const hasUnknownKind = (value: unknown): boolean =>
     !KNOWN_STATEMENT_KINDS.includes(value.kind);
 
 /**
- * The same four forms as a RESPONSE reads them: loose, so a newer server's field does not break an installed client.
+ * The same forms as a RESPONSE reads them: loose, so a newer server's field does not break an installed client.
  *
  * ⚠️ The statement kind is the ONE open vocabulary on the way out (lead ruling 2026-11-11), so a new kind is an
  * expand-first union change with the server deployed first. Only an UNKNOWN kind reads as `unrecognised`: a broken KNOWN
@@ -217,6 +219,7 @@ export const importStatementViewSchema = z.preprocess(
     (value) => (hasUnknownKind(value) ? { kind: 'unrecognised' } : value),
     z.discriminatedUnion('kind', [
         authoredStatementSchema,
+        fromPersonStatementSchema,
         publicWebStatement,
         bookStatement,
         paidSiteStatement,

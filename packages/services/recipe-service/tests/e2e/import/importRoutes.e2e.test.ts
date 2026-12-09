@@ -131,6 +131,25 @@ describe('the bulk import routes against a real database (LOCAL e2e)', () => {
         expect(importViewSchema.parse(view.json).items).toHaveLength(1);
     });
 
+    it('⛔ stores "From another person" on an item and reads it back as `fromPerson` through the view (S004-F AE1)', async () => {
+        const id = '66666666-6666-4666-8666-0000000000f1';
+        const created = await call(COOK, 'POST', '', {
+            ...createBody,
+            id,
+            items: [{ ordinal: 0, recipe, statement: { kind: 'fromPerson' } }],
+        });
+        const view = await call(COOK, 'GET', `/${id}`);
+        const stored = await pool.query<{
+            statement_kind: string;
+            citation: string | null;
+            source_kind: string | null;
+        }>(`SELECT statement_kind, citation, source_kind FROM recipe_import_items WHERE import_id = $1`, [id]);
+
+        expect(created.status).toBe(201);
+        expect(importViewSchema.parse(view.json).items[0]?.statement).toStrictEqual({ kind: 'fromPerson' });
+        expect(stored.rows).toStrictEqual([{ statement_kind: 'fromPerson', citation: null, source_kind: null }]);
+    });
+
     it('⛔ a second cook gets 404 on every read and write of the first cook’s import', async () => {
         for (const [method, path, body] of [
             ['GET', `/${IMPORT_ID}`, undefined],

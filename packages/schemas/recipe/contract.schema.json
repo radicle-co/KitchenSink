@@ -1970,6 +1970,19 @@
                                     {
                                         "additionalProperties": false,
                                         "properties": {
+                                            "kind": {
+                                                "const": "fromPerson",
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "kind"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    {
+                                        "additionalProperties": false,
+                                        "properties": {
                                             "citation": {
                                                 "format": "uri",
                                                 "maxLength": 2000,
@@ -3022,6 +3035,20 @@
             ],
             "type": "string"
         },
+        "fromPersonStatementSchema": {
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "additionalProperties": false,
+            "properties": {
+                "kind": {
+                    "const": "fromPerson",
+                    "type": "string"
+                }
+            },
+            "required": [
+                "kind"
+            ],
+            "type": "object"
+        },
         "getImportQuerySchema": {
             "$schema": "https://json-schema.org/draft/2020-12/schema",
             "additionalProperties": false,
@@ -3962,6 +3989,19 @@
                         {
                             "additionalProperties": false,
                             "properties": {
+                                "kind": {
+                                    "const": "fromPerson",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "kind"
+                            ],
+                            "type": "object"
+                        },
+                        {
+                            "additionalProperties": false,
+                            "properties": {
                                 "citation": {
                                     "format": "uri",
                                     "maxLength": 2000,
@@ -4099,6 +4139,19 @@
                                     "properties": {
                                         "kind": {
                                             "const": "authored",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "kind"
+                                    ],
+                                    "type": "object"
+                                },
+                                {
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "kind": {
+                                            "const": "fromPerson",
                                             "type": "string"
                                         }
                                     },
@@ -4964,6 +5017,19 @@
                                         {
                                             "additionalProperties": false,
                                             "properties": {
+                                                "kind": {
+                                                    "const": "fromPerson",
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "kind"
+                                            ],
+                                            "type": "object"
+                                        },
+                                        {
+                                            "additionalProperties": false,
+                                            "properties": {
                                                 "citation": {
                                                     "format": "uri",
                                                     "maxLength": 2000,
@@ -5243,6 +5309,19 @@
                 {
                     "additionalProperties": false,
                     "properties": {
+                        "kind": {
+                            "const": "fromPerson",
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
                         "citation": {
                             "format": "uri",
                             "maxLength": 2000,
@@ -5307,6 +5386,19 @@
                     "properties": {
                         "kind": {
                             "const": "authored",
+                            "type": "string"
+                        }
+                    },
+                    "required": [
+                        "kind"
+                    ],
+                    "type": "object"
+                },
+                {
+                    "additionalProperties": false,
+                    "properties": {
+                        "kind": {
+                            "const": "fromPerson",
                             "type": "string"
                         }
                     },
@@ -6293,6 +6385,19 @@
                                 {
                                     "additionalProperties": false,
                                     "properties": {
+                                        "kind": {
+                                            "const": "fromPerson",
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "kind"
+                                    ],
+                                    "type": "object"
+                                },
+                                {
+                                    "additionalProperties": false,
+                                    "properties": {
                                         "citation": {
                                             "format": "uri",
                                             "maxLength": 2000,
@@ -7014,6 +7119,19 @@
                                                 "properties": {
                                                     "kind": {
                                                         "const": "authored",
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "required": [
+                                                    "kind"
+                                                ],
+                                                "type": "object"
+                                            },
+                                            {
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                    "kind": {
+                                                        "const": "fromPerson",
                                                         "type": "string"
                                                     }
                                                 },
@@ -9777,6 +9895,19 @@
                                         "properties": {
                                             "kind": {
                                                 "const": "authored",
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "kind"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    {
+                                        "additionalProperties": false,
+                                        "properties": {
+                                            "kind": {
+                                                "const": "fromPerson",
                                                 "type": "string"
                                             }
                                         },
@@ -14130,6 +14261,19 @@
                                     {
                                         "additionalProperties": false,
                                         "properties": {
+                                            "kind": {
+                                                "const": "fromPerson",
+                                                "type": "string"
+                                            }
+                                        },
+                                        "required": [
+                                            "kind"
+                                        ],
+                                        "type": "object"
+                                    },
+                                    {
+                                        "additionalProperties": false,
+                                        "properties": {
                                             "citation": {
                                                 "format": "uri",
                                                 "maxLength": 2000,
@@ -14247,6 +14391,19 @@
                             "properties": {
                                 "kind": {
                                     "const": "authored",
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "kind"
+                            ],
+                            "type": "object"
+                        },
+                        {
+                            "additionalProperties": false,
+                            "properties": {
+                                "kind": {
+                                    "const": "fromPerson",
                                     "type": "string"
                                 }
                             },

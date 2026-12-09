@@ -13,6 +13,7 @@ const URL_CITATION = 'https://example.com/pancakes';
 describe('the stored columns round-trip the statement', () => {
     it.each([
         [{ kind: 'authored' }, { statementKind: 'authored', citation: null, sourceKind: null }],
+        [{ kind: 'fromPerson' }, { statementKind: 'fromPerson', citation: null, sourceKind: null }],
         [
             { kind: 'public_web', citation: URL_CITATION },
             { statementKind: 'source', citation: URL_CITATION, sourceKind: 'public_web' },
@@ -38,6 +39,8 @@ describe('the stored columns round-trip the statement', () => {
         expect(() => statementOfColumns({ statementKind: 'source', citation: null, sourceKind: 'book' })).toThrow();
         expect(() => statementOfColumns({ statementKind: 'source', citation: 'x', sourceKind: null })).toThrow();
         expect(() => statementOfColumns({ statementKind: 'authored', citation: 'x', sourceKind: null })).toThrow();
+        expect(() => statementOfColumns({ statementKind: 'fromPerson', citation: 'x', sourceKind: null })).toThrow();
+        expect(() => statementOfColumns({ statementKind: 'fromPerson', citation: null, sourceKind: 'book' })).toThrow();
         expect(() => statementOfColumns({ statementKind: 'wat', citation: null, sourceKind: null })).toThrow();
     });
 });

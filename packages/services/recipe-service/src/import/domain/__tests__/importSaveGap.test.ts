@@ -187,6 +187,13 @@ describe('importSaveGapOf: the first thing the save still needs, or the facts th
         expect(gap({ cuisine: null })).toBe('cuisine');
     });
 
+    it('⛔ needs a cuisine for "From another person" exactly as for "I wrote this" (ADR-0108)', () => {
+        for (const statement of [{ kind: 'fromPerson' }, { kind: 'authored' }] as const) {
+            expect(gap({ statement, cuisine: null })).toBe('cuisine');
+            expect(gap({ statement })).toBeNull();
+        }
+    });
+
     it('needs servings when none is known', () => {
         expect(gap({ servings: null })).toBe('servings');
     });

@@ -2,8 +2,10 @@
  * Whether the visibility policy refuses an import item's requested visibility for the label its statement sets (ADR-0072 §9).
  *
  * The policy (`evaluateVisibility`) is the authority and is tested on its own; this pins the ONE seam the importer reads it
- * through, and the derived `visibilityRefused` issue the view shows. The mutation: judging the request against the wrong
- * label (a book recipe judged as the cook's own, which a free cook may keep public).
+ * through, and the derived `visibilityRefused` issue the view shows. The mutations these rows catch: a Public request
+ * allowed for any label (the `requested === 'public'` refusal in `visibilityRefusedFor`, which the "can never be public" rows
+ * hit, `fromPerson` included), and a web link that is not a usable source let through. Judging a Private request against the
+ * wrong label is not caught here: the policy's own tests carry it.
  *
  * The public web rows were REWRITTEN to the rule in force: a web recipe may be private on any plan, using a slot
  * (owner ruling 2026-10-29, ADR-0077 §6). They used to assert that it needed Premium and a substantive edit. The slot
@@ -20,6 +22,7 @@ const BOOK = { kind: 'book', citation: 'Joy, p. 12' } as const;
 const PAID = { kind: 'paid_site', citation: 'site' } as const;
 const WEB = { kind: 'public_web', citation: 'https://example.com/r' } as const;
 const MINE = { kind: 'authored' } as const;
+const PERSON = { kind: 'fromPerson' } as const;
 const OWN_SITE = { kind: 'public_web', citation: 'https://commise.app/r/1' } as const;
 
 describe('visibilityFactsOf: the cook as the policy reads them', () => {
@@ -65,6 +68,10 @@ describe('visibilityRefusedFor', () => {
             'public',
             true,
         ],
+        ['⛔ a from-another-person recipe can never be public (ADR-0108)', FREE, PERSON, 'public', true],
+        ['…not even for a Premium cook', PREMIUM, PERSON, 'public', true],
+        ['a from-another-person recipe may be private on any plan', FREE, PERSON, 'private', false],
+        ['…and for a Premium cook', PREMIUM, PERSON, 'private', false],
         ['your own recipe may be private', FREE, MINE, 'private', false],
         [
             '⛔ your own recipe private on the free plan: the slot is the save’s question, not this seam’s',

@@ -5489,3 +5489,130 @@ describe('the Source row’s link sends no wording (ADR-0095)', () => {
         expect(input.statement).toEqual({ kind: 'public_web', citation: 'https://www.allrecipes.com/recipe/1/soup/' });
     });
 });
+
+/** qse #488 round 2, finding 4: what a SOURCE_LOCKED refusal and the row's answers do to the draft. */
+describe('the Source lock refusal and the row answer’s side effects (qse #488 round 2)', () => {
+    const STORED_PAGE = 'https://www.bbcgoodfood.com/recipes/soup';
+    const TYPED_PAGE = 'https://www.allrecipes.com/recipe/1/soup/';
+    const fromPerson = {
+        statement: { kind: 'fromPerson', wording: { version: 'statementFromPerson.v2', locale: 'en' } },
+        visibility: RecipeVisibility.PRIVATE,
+    } as const;
+    const storedFromPage = () =>
+        makeRecipeDetail({
+            id: 'rec_1',
+            currentVersion: 3,
+            status: RecipeStatus.DRAFT,
+            visibility: RecipeVisibility.PRIVATE,
+            sourceType: 'imported_public',
+            sourceKind: 'public_web',
+            sourceUrl: STORED_PAGE,
+        });
+
+    it('⛔ a refused write puts the field back to the stored link and forgets the answer, so the next write sends neither', async () => {
+        const stored = storedFromPage();
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        act(() => {
+            view.result.current.setValues({ ...view.result.current.values, sourceLink: TYPED_PAGE });
+        });
+        act(() => {
+            view.result.current.answerRowStatement(fromPerson, 'change');
+        });
+        await settle();
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+        const sent = view.port.submitted.length;
+
+        expect(view.result.current.values.sourceLink).toBe(STORED_PAGE);
+        expect(view.result.current.rowStated).toBeUndefined();
+
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.checkpoint('sectionChange');
+        });
+        await settle();
+
+        const next = JSON.stringify(view.port.submitted.slice(sent));
+
+        expect(next).not.toContain('statement');
+        expect(next).not.toContain(TYPED_PAGE);
+    });
+
+    it('"I wrote this" in the change sheet leaves a Public draft Public: only a Private answer moves it', () => {
+        const stored = makeRecipeDetail({
+            id: 'rec_1',
+            status: RecipeStatus.PUBLISHED,
+            firstPublishedAt: '2026-11-01T00:00:00.000Z',
+            visibility: RecipeVisibility.PUBLIC,
+            statementKind: 'authored',
+            sourceConfirmed: false,
+        });
+        const { result } = mount({ recipe: stored });
+
+        act(() => {
+            result.current.answerRowStatement(
+                {
+                    statement: { kind: 'authored', wording: { version: 'statementAuthored.v1', locale: 'en' } },
+                    visibility: RecipeVisibility.PUBLIC,
+                },
+                'change',
+            );
+        });
+
+        expect(result.current.values.visibility).toBe(RecipeVisibility.PUBLIC);
+    });
+
+    it('⛔ editing the Source link after a refusal clears the stale notice, and editing the title does not', async () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.publish('');
+        });
+        await settle();
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+        expect(view.result.current.sourceLockRefused).toBe(true);
+
+        typeTitle(view.result, 'Renamed again');
+
+        expect(view.result.current.sourceLockRefused).toBe(true);
+
+        act(() => {
+            view.result.current.dispatch({ kind: 'setSourceLink', link: TYPED_PAGE });
+        });
+
+        expect(view.result.current.sourceLockRefused).toBe(false);
+    });
+
+    it('a second refusal of the same write is counted again, so it is spoken again', async () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        for (const expected of [1, 2]) {
+            typeTitle(view.result, `Renamed soup ${expected}`);
+            act(() => {
+                view.result.current.publish('');
+            });
+            await settle();
+            act(() => {
+                view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+            });
+            await settle();
+            await settle();
+
+            expect(view.result.current.sourceLockRefusals).toBe(expected);
+        }
+    });
+});

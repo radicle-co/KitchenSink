@@ -30,7 +30,7 @@ const mockedAuth = vi.mocked(auth);
 const { default: CollectionDetailPage } = await import('../[locale]/collections/[id]/page');
 
 const COLLECTION_ID = '0a6c2f4e-8b1d-4c3a-9e2f-1d2c3b4a5f60';
-const params = Promise.resolve({ locale: 'en', id: COLLECTION_ID });
+const params = Promise.resolve({ locale: 'en-US', id: COLLECTION_ID });
 
 function mockAuthed(): void {
     mockedAuth.mockResolvedValue({

@@ -107,10 +107,10 @@ describe('CollectionListResults (web) — populated state', () => {
 
     it('makes each card one link when the host gives an href, reporting a plain click', async () => {
         const onSelect = vi.fn();
-        renderList({ collections: threeCollections, onSelect, hrefOf: (id) => `/en/collections/${id}` });
+        renderList({ collections: threeCollections, onSelect, hrefOf: (id) => `/en-US/collections/${id}` });
 
         const link = screen.getByRole('link', { name: 'Holiday Baking' });
-        expect(link.getAttribute('href')).toBe('/en/collections/col_2');
+        expect(link.getAttribute('href')).toBe('/en-US/collections/col_2');
 
         await userEvent.click(link);
 

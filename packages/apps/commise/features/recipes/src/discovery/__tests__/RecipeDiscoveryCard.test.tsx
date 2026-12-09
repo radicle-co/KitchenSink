@@ -66,7 +66,7 @@ describe('RecipeDiscoveryCard (web)', () => {
     );
 
     it('opens the recipe from its one link, and saves a copy from its own button without opening the recipe', () => {
-        const props = renderCard({ href: '/en/recipes/rec_1' });
+        const props = renderCard({ href: '/en-US/recipes/rec_1' });
 
         fireEvent.click(screen.getByRole('button', { name: 'Save a copy of Lamb Shoulder' }));
 
@@ -79,7 +79,7 @@ describe('RecipeDiscoveryCard (web)', () => {
     });
 
     it('keeps the Save a copy control out of the card’s link', () => {
-        renderCard({ href: '/en/recipes/rec_1' });
+        renderCard({ href: '/en-US/recipes/rec_1' });
 
         expect(
             screen

@@ -62,7 +62,7 @@ beforeEach(() => {
 const noop = () => undefined;
 
 /** The source switcher's destinations. Native ignores them (its shell has no URLs) — see the control's JSDoc. */
-const HREF = { mine: '/en/recipes', collections: '/en/collections' } as const;
+const HREF = { mine: '/en-US/recipes', collections: '/en-US/collections' } as const;
 
 /**
  * The frame draws no header of its own: it hands it to the one list below it (`RecipeListHeaderContext`), which draws it

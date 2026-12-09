@@ -71,11 +71,11 @@ describe('Vercel Web Analytics redaction, end to end through the vendor pipeline
         const event = registeredBeforeSend()({
             type: 'pageview',
             url:
-                'https://commise.app/en/discover?query=diabetic%20dinner&dietaryFlags=vegan' +
+                'https://commise.app/en-US/discover?query=diabetic%20dinner&dietaryFlags=vegan' +
                 '&dietaryFlags=gluten-free&tags=weeknight&cuisine=indian&ingredientName=paneer',
         });
 
-        expect(event).toEqual({ type: 'pageview', url: 'https://commise.app/en/discover' });
+        expect(event).toEqual({ type: 'pageview', url: 'https://commise.app/en-US/discover' });
     });
 
     it('strips the Clerk handshake/ticket params while keeping the auth page view', () => {
@@ -83,26 +83,28 @@ describe('Vercel Web Analytics redaction, end to end through the vendor pipeline
 
         const beforeSend = registeredBeforeSend();
 
-        expect(beforeSend({ type: 'pageview', url: 'https://commise.app/en?__clerk_handshake=a.b.c' })?.url).toBe(
-            'https://commise.app/en',
+        expect(beforeSend({ type: 'pageview', url: 'https://commise.app/en-US?__clerk_handshake=a.b.c' })?.url).toBe(
+            'https://commise.app/en-US',
         );
         expect(
-            beforeSend({ type: 'pageview', url: 'https://commise.app/en/sign-in?__clerk_ticket=abc123def456' })?.url,
-        ).toBe('https://commise.app/en/sign-in');
+            beforeSend({ type: 'pageview', url: 'https://commise.app/en-US/sign-in?__clerk_ticket=abc123def456' })?.url,
+        ).toBe('https://commise.app/en-US/sign-in');
     });
 
     it('drops an unparseable URL rather than forwarding it', () => {
         render(<RedactedAnalytics />);
 
-        expect(registeredBeforeSend()({ type: 'pageview', url: '/en/discover?query=insulin' })).toBeNull();
+        expect(registeredBeforeSend()({ type: 'pageview', url: '/en-US/discover?query=insulin' })).toBeNull();
     });
 
     it('leaves an already-clean page view intact, so the pathname still reaches the report', () => {
         render(<RedactedAnalytics />);
 
-        expect(registeredBeforeSend()({ type: 'pageview', url: 'https://commise.app/en/recipes/01HZY8QK7M' })).toEqual({
+        expect(
+            registeredBeforeSend()({ type: 'pageview', url: 'https://commise.app/en-US/recipes/01HZY8QK7M' }),
+        ).toEqual({
             type: 'pageview',
-            url: 'https://commise.app/en/recipes/01HZY8QK7M',
+            url: 'https://commise.app/en-US/recipes/01HZY8QK7M',
         });
     });
 

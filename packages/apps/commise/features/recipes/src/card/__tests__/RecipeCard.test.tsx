@@ -91,7 +91,7 @@ describe.each(VARIANTS)('RecipeCard (web, %s) — what every variant keeps', (va
                     status: RecipeStatus.PUBLISHED,
                     visibility: RecipeVisibility.PUBLIC,
                 })}
-                href="/en/recipes/rec_42"
+                href="/en-US/recipes/rec_42"
                 onSelect={onSelect}
             />,
         );
@@ -99,7 +99,7 @@ describe.each(VARIANTS)('RecipeCard (web, %s) — what every variant keeps', (va
         const links = screen.getAllByRole('link');
         expect(links).toHaveLength(1);
         expect(links[0]).toHaveProperty('textContent', 'Herb Risotto');
-        expect(links[0]?.getAttribute('href')).toBe('/en/recipes/rec_42');
+        expect(links[0]?.getAttribute('href')).toBe('/en-US/recipes/rec_42');
 
         const plain = fireEvent.click(links[0]!, { button: 0 });
 
@@ -114,7 +114,7 @@ describe.each(VARIANTS)('RecipeCard (web, %s) — what every variant keeps', (va
                 headingLevel={3}
                 variant={variant}
                 recipe={model({ id: 'rec_42' })}
-                href="/en/recipes/rec_42"
+                href="/en-US/recipes/rec_42"
                 onSelect={onSelect}
             />,
         );
@@ -533,7 +533,7 @@ describe('RecipeCard (web) — slots for a surface’s own controls', () => {
                         status: RecipeStatus.PUBLISHED,
                         visibility: RecipeVisibility.PUBLIC,
                     })}
-                    href="/en/recipes/rec_1"
+                    href="/en-US/recipes/rec_1"
                     onSelect={onSelect}
                     footer={footerButton(onCopy)}
                 />,
@@ -557,7 +557,7 @@ describe('RecipeCard (web) — slots for a surface’s own controls', () => {
                 headingLevel={3}
                 variant="compact"
                 recipe={model({ title: 'Herb Risotto' })}
-                href="/en/recipes/x"
+                href="/en-US/recipes/x"
                 footer={footerButton(vi.fn())}
             />,
         );
@@ -589,7 +589,7 @@ describe('RecipeCard (web) — slots for a surface’s own controls', () => {
                 headingLevel={3}
                 variant="row"
                 recipe={model({ title: 'Herb Risotto' })}
-                href="/en/recipes/x"
+                href="/en-US/recipes/x"
                 note={<span>Added by you</span>}
                 trailing={
                     <button type="button" onClick={onMenu}>

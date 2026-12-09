@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PSEUDO_LOCALE, pseudoString, resolveMessages, SUPPORTED_LOCALES } from '@commise/i18n';
+import { PSEUDO_LOCALE, pseudoString, resolveMessages, CATALOG_LANGUAGES } from '@commise/i18n';
 import { nativeTokens } from '@commise/ui/native';
 import { scaledTypeSize } from '@commise/ui/scaled-type';
 import { asLoadedFace, measureTextWidth } from '@commise/ui/testing/measure-text';
@@ -27,7 +27,7 @@ const GUTTER = nativeTokens.spacing[4];
 const GAP = nativeTokens.spacing[2];
 const MARGIN = 1.04;
 
-const LOCALES = [...SUPPORTED_LOCALES, PSEUDO_LOCALE] as const;
+const LOCALES = [...CATALOG_LANGUAGES, PSEUDO_LOCALE] as const;
 
 const textsOf = (locale: string) => {
     const pseudo = locale === PSEUDO_LOCALE;

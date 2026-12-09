@@ -17,7 +17,7 @@ import { webMessages } from '@/i18n/messages';
 import { HomeSidebar } from '../HomeSidebar';
 import { HomeTabBar } from '../HomeTabBar';
 
-vi.mock('next/navigation', () => ({ usePathname: () => '/en' }));
+vi.mock('next/navigation', () => ({ usePathname: () => '/en-US' }));
 
 const chrome = { ...homeMessages.en.chrome, ...webMessages.en.home.chrome };
 
@@ -41,7 +41,7 @@ describe('home chrome navigation landmark names', () => {
             <ScrollHost>
                 <HomeSidebar
                     chrome={chrome}
-                    locale="en"
+                    locale="en-US"
                     liveCapabilities={[RECIPE_HOME_WIDGET_CAPABILITY]}
                     activeId="home"
                     profile={{ status: 'ready', name: 'Eliza' }}
@@ -51,7 +51,7 @@ describe('home chrome navigation landmark names', () => {
                 />
                 <HomeTabBar
                     chrome={chrome}
-                    locale="en"
+                    locale="en-US"
                     liveCapabilities={[RECIPE_HOME_WIDGET_CAPABILITY]}
                     activeId="home"
                     profile={{ status: 'ready', name: 'Eliza' }}

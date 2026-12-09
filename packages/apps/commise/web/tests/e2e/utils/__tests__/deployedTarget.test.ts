@@ -34,7 +34,7 @@ describe('deployedTargetOrigin', () => {
     });
 
     it('drops a path or trailing slash: the target is an ORIGIN', () => {
-        expect(deployedTargetOrigin(withBase('https://commise.app/en/'))).toBe('https://commise.app');
+        expect(deployedTargetOrigin(withBase('https://commise.app/en-US/'))).toBe('https://commise.app');
     });
 
     it.each([undefined, '', '   '])('is absent when PLAYWRIGHT_BASE_URL is %j', (value) => {
@@ -53,7 +53,7 @@ describe('deployedTargetOrigin', () => {
         expect(deployedTargetOrigin(withBase(value))).toBeUndefined();
     });
 
-    it.each(['not a url', 'ftp://commise.app', '/en/sign-in'])(
+    it.each(['not a url', 'file://commise.app', '/en-US/sign-in'])(
         'throws for %j rather than skipping as if nothing were deployed',
         (value) => {
             let thrown: unknown;

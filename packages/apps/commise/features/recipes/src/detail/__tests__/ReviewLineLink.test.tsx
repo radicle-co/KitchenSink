@@ -16,10 +16,10 @@ afterEach(cleanup);
 
 describe('ReviewLineLink (web)', () => {
     it('is one link with one full name, holding the pill and the chevron', () => {
-        render(<ReviewLineLink href="/en/recipes/r/edit#ingredients/3.1" food="Smoked Paprika" />);
+        render(<ReviewLineLink href="/en-US/recipes/r/edit#ingredients/3.1" food="Smoked Paprika" />);
         const link = screen.getByRole('link', { name: 'Needs review: Smoked Paprika' });
 
-        expect(link.getAttribute('href')).toBe('/en/recipes/r/edit#ingredients/3.1');
+        expect(link.getAttribute('href')).toBe('/en-US/recipes/r/edit#ingredients/3.1');
         expect(screen.getAllByRole('link')).toHaveLength(1);
         // The chevron is decorative: no second named or focusable element inside the control.
         expect(link.querySelectorAll('a, button, [tabindex], [role="img"], img')).toHaveLength(0);

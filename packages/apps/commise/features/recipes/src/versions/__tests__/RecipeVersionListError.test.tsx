@@ -32,7 +32,11 @@ describe('RecipeVersionListError (web) — a final failure', () => {
     // hiddenViews R10: a 404 is final, so the alert says its sentence and draws no retry; the header's Back stays.
     it('draws no Try again when it is given no retry, and keeps Back', () => {
         render(
-            <RecipeVersionListError title="This recipe isn’t available." onBack={vi.fn()} backHref="/en/recipes/r1" />,
+            <RecipeVersionListError
+                title="This recipe isn’t available."
+                onBack={vi.fn()}
+                backHref="/en-US/recipes/r1"
+            />,
         );
 
         expect(screen.getByRole('alert').textContent).toContain('This recipe isn’t available.');
@@ -51,7 +55,7 @@ describe('RecipeVersionListError (web)', () => {
                 retryLabel="Try again"
                 onRetry={vi.fn()}
                 onBack={vi.fn()}
-                backHref="/en/recipes/r1"
+                backHref="/en-US/recipes/r1"
             />,
         );
         const classes = (document.querySelector('.max-w-list') as HTMLElement).className.split(' ');
@@ -67,7 +71,7 @@ describe('RecipeVersionListError (web)', () => {
                 retryLabel="Try again"
                 onRetry={vi.fn()}
                 onBack={vi.fn()}
-                backHref="/en/recipes/r1"
+                backHref="/en-US/recipes/r1"
             />,
         );
 
@@ -85,7 +89,7 @@ describe('RecipeVersionListError (web)', () => {
                 retryLabel="Try again"
                 onRetry={vi.fn()}
                 onBack={vi.fn()}
-                backHref="/en/recipes/r1"
+                backHref="/en-US/recipes/r1"
             />,
         );
 
@@ -102,7 +106,7 @@ describe('RecipeVersionListError (web)', () => {
                 retryLabel="Try again"
                 onRetry={vi.fn()}
                 onBack={onBack}
-                backHref="/en/recipes/r1"
+                backHref="/en-US/recipes/r1"
             />,
         );
         const eyebrow = eyebrowBack();

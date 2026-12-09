@@ -13,7 +13,7 @@ import { recipeLoadMessages } from '../messages.js';
 
 afterEach(cleanup);
 
-const back = { label: 'Back to My recipes', icon: 'chevronLeft', onPress: vi.fn(), href: '/en/recipes' } as const;
+const back = { label: 'Back to My recipes', icon: 'chevronLeft', onPress: vi.fn(), href: '/en-US/recipes' } as const;
 
 describe('RecipeLoadError', () => {
     it('⛔ says a missing recipe is not available and offers NO retry: a 404 is final', () => {
@@ -39,7 +39,7 @@ describe('RecipeLoadError', () => {
             <RecipeLoadError error={new NotFoundError('gone')} onRetry={vi.fn()} back={back} />,
         );
 
-        expect(screen.getByRole('link', { name: 'Back to My recipes' }).getAttribute('href')).toBe('/en/recipes');
+        expect(screen.getByRole('link', { name: 'Back to My recipes' }).getAttribute('href')).toBe('/en-US/recipes');
 
         rerender(<RecipeLoadError error={new Error('x')} onRetry={vi.fn()} back={back} />);
 

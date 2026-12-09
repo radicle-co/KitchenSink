@@ -21,10 +21,10 @@ describe('collectionsBackOf', () => {
     });
 
     it('carries the list’s address for a real link, and only when it has one', () => {
-        const withHref = collectionsBackOf(messages, vi.fn(), '/en/collections');
+        const withHref = collectionsBackOf(messages, vi.fn(), '/en-US/collections');
         const withoutHref = collectionsBackOf(messages, vi.fn());
 
-        expect(withHref.href).toBe('/en/collections');
+        expect(withHref.href).toBe('/en-US/collections');
         // Absent, not `undefined`: `HeaderBack.href?` rejects an explicit `undefined`.
         expect('href' in withoutHref).toBe(false);
     });

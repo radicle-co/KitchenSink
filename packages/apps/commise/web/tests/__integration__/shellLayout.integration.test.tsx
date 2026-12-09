@@ -18,7 +18,7 @@ import { AppShell } from '@/components/app/AppShell';
 vi.mock('next/navigation', async (importOriginal) => ({
     ...(await importOriginal<typeof import('next/navigation')>()),
     useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
-    usePathname: () => '/en/recipes',
+    usePathname: () => '/en-US/recipes',
 }));
 vi.mock('@/hooks/useUserProfile', () => ({
     useUserProfile: () => ({ isPending: false, isError: false, data: { user: { displayName: 'Eliza Mendes' } } }),
@@ -60,11 +60,11 @@ describe('the web shell, composed', () => {
                 .getAllByRole('link')
                 .map((link) => link.querySelector('.text-caption')?.textContent),
         ).toEqual(['Home', 'Recipes', 'Discover', 'You']);
-        expect(within(tabBar as HTMLElement).getByRole('link', { name: 'You' })).toHaveAttribute('href', '/en/profile');
+        expect(within(tabBar).getByRole('link', { name: 'You' })).toHaveAttribute('href', '/en-US/profile');
 
         const profileRow = screen.getByRole('link', { name: 'Profile, Eliza Mendes' });
         const newRecipe = screen.getByRole('button', { name: 'New recipe' });
-        expect(profileRow).toHaveAttribute('href', '/en/profile');
+        expect(profileRow).toHaveAttribute('href', '/en-US/profile');
         expect(profileRow.compareDocumentPosition(newRecipe) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(
             newRecipe.compareDocumentPosition(sidebarNav as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING,

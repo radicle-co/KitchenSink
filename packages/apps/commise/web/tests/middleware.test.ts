@@ -8,7 +8,7 @@ vi.mock('@clerk/nextjs/server', () => ({
 
 vi.mock('next/server', () => ({
     NextResponse: {
-        redirect: (url: URL) => ({ type: 'redirect', location: url.toString() }),
+        redirect: (url: URL, status?: number) => ({ type: 'redirect', location: url.toString(), status }),
         rewrite: (url: URL) => ({ type: 'rewrite', location: url.toString() }),
         next: () => ({ type: 'next' }),
     },
@@ -24,7 +24,7 @@ function makeReq(pathname: string, acceptLanguage = 'en-US,en;q=0.9') {
     };
 }
 
-type Handler = (auth: unknown, req: unknown) => Promise<{ type: string; location?: string }>;
+type Handler = (auth: unknown, req: unknown) => Promise<{ type: string; location?: string; status?: number }>;
 
 describe('middleware (locale gate)', () => {
     it('exports a middleware function and matcher config', async () => {
@@ -40,7 +40,32 @@ describe('middleware (locale gate)', () => {
         const res = await (mod.default as unknown as Handler)(undefined, makeReq('/profile'));
 
         expect(res.type).toBe('redirect');
-        expect(res.location).toBe('https://app.test/en/profile');
+        expect(res.location).toBe('https://app.test/en-US/profile');
+    });
+
+    it('redirects an old /en/ address to /en-US/, keeping the path and the query', async () => {
+        const mod = await import('@/middleware');
+        const handler = mod.default as unknown as Handler;
+
+        expect((await handler(undefined, makeReq('/en/recipes?utm_source=share'))).location).toBe(
+            'https://app.test/en-US/recipes?utm_source=share',
+        );
+        expect((await handler(undefined, makeReq('/en'))).location).toBe('https://app.test/en-US');
+        expect((await handler(undefined, makeReq('/en/recipes'))).status).toBe(307);
+        expect((await handler(undefined, makeReq('/EN-GB/recipes'))).location).toBe('https://app.test/en-US/recipes');
+    });
+
+    it('does not read /recipes as a locale, and never redirects a redirect target again', async () => {
+        const mod = await import('@/middleware');
+        const handler = mod.default as unknown as Handler;
+
+        expect((await handler(undefined, makeReq('/recipes'))).location).toBe('https://app.test/en-US/recipes');
+
+        for (const path of ['/en/recipes', '/en', '/recipes', '/EN/x']) {
+            const target = new URL((await handler(undefined, makeReq(path))).location as string);
+
+            expect((await handler(undefined, makeReq(target.pathname))).type, path).toBe('next');
+        }
     });
 
     it('redirects the bare root to /{locale} (no trailing slash)', async () => {
@@ -48,14 +73,14 @@ describe('middleware (locale gate)', () => {
 
         const res = await (mod.default as unknown as Handler)(undefined, makeReq('/'));
 
-        expect(res.location).toBe('https://app.test/en');
+        expect(res.location).toBe('https://app.test/en-US');
     });
 
     it('passes a locale-prefixed path through unchanged', async () => {
         const mod = await import('@/middleware');
 
-        expect((await (mod.default as unknown as Handler)(undefined, makeReq('/en/profile'))).type).toBe('next');
-        expect((await (mod.default as unknown as Handler)(undefined, makeReq('/en'))).type).toBe('next');
+        expect((await (mod.default as unknown as Handler)(undefined, makeReq('/en-US/profile'))).type).toBe('next');
+        expect((await (mod.default as unknown as Handler)(undefined, makeReq('/en-US'))).type).toBe('next');
     });
 
     it('never locale-redirects API/tRPC routes', async () => {
@@ -72,7 +97,7 @@ describe('middleware (locale gate)', () => {
         const protect = vi.fn();
         const fakeAuth = Object.assign(() => Promise.resolve({ protect }), { protect });
 
-        await (mod.default as unknown as Handler)(fakeAuth, makeReq('/en/profile'));
+        await (mod.default as unknown as Handler)(fakeAuth, makeReq('/en-US/profile'));
 
         expect(protect).not.toHaveBeenCalled();
     });
@@ -94,7 +119,7 @@ describe('middleware matcher config', () => {
         expect(config.matcher).toContain('/');
         const assetMatcher = config.matcher.find((m) => m.includes('_next/static'))!;
         const re = new RegExp(`^${assetMatcher}$`);
-        expect(re.test('/en/profile')).toBe(true);
+        expect(re.test('/en-US/profile')).toBe(true);
         expect(re.test('/_next/static/chunk.js')).toBe(false);
         expect(re.test('/sentry-tunnel')).toBe(false);
     });
@@ -103,7 +128,7 @@ describe('middleware matcher config', () => {
      * `/_vercel/*` is the PLATFORM's own path namespace, not an app route, and it is where Vercel Web
      * Analytics both loads its script and posts its beacons. If the matcher admits it, this middleware
      * locale-redirects it: `/_vercel/insights/script.js` is not `/api`, carries no locale prefix, and so
-     * falls through to `NextResponse.redirect(/en/_vercel/insights/script.js)` — a path that does not
+     * falls through to `NextResponse.redirect(/en-US/_vercel/insights/script.js)` — a path that does not
      * exist. The script 404s, `inject()` never arms, and NOT ONE page view is ever recorded.
      *
      * The failure is invisible from inside the app: no error, no console warning in production, no failed
@@ -127,7 +152,7 @@ describe('middleware matcher config', () => {
 
     /**
      * Next serves `public/` at the ROOT (`public/images/auth/authFood.jpg` is `/images/auth/authFood.jpg`), so a
-     * static file never carries a locale. If the matcher admits it, the handler redirects it to `/en/images/…`, a
+     * static file never carries a locale. If the matcher admits it, the handler redirects it to `/en-US/images/…`, a
      * path that does not exist, and the image optimiser answers "not a valid image": the sign-in photo rendered as a
      * broken image at 1024 px and wider (evaluateFinal F3). A file with a static extension is never an app route.
      */
@@ -151,7 +176,7 @@ describe('middleware matcher config', () => {
 
         // Pages, including a locale-less one with no extension, still reach the locale redirect.
         expect(re.test('/images')).toBe(true);
-        expect(re.test('/en/recipes/01JAAAAAAAAAAAAAAAAAAAAAAA')).toBe(true);
+        expect(re.test('/en-US/recipes/01JAAAAAAAAAAAAAAAAAAAAAAA')).toBe(true);
         expect(re.test('/recipes/new')).toBe(true);
     });
 
@@ -164,7 +189,7 @@ describe('middleware matcher config', () => {
         const re = new RegExp(`^${assetMatcher}$`);
 
         expect(re.test('/recipes/_vercel-cake')).toBe(true);
-        expect(re.test('/en/recipes/sentry-tunnel-soup')).toBe(true);
+        expect(re.test('/en-US/recipes/sentry-tunnel-soup')).toBe(true);
     });
 });
 
@@ -191,7 +216,7 @@ describe('middleware handler — platform paths must not be locale-redirected', 
             const res = await (mod.default as unknown as Handler)(undefined, makeReq(path));
 
             expect(res.type).toBe('redirect');
-            expect(res.location).toBe(`https://app.test/en${path}`);
+            expect(res.location).toBe(`https://app.test/en-US${path}`);
         }
     });
 });
@@ -202,21 +227,21 @@ describe('middleware handler — platform paths must not be locale-redirected', 
  * matches — the app's global not-found then answers 404 in the first HTML. The URL the cook typed stays in the bar.
  */
 describe('middleware handler — a recipe path that names no recipe', () => {
-    it('rewrites /en/recipes/parse to the 404', async () => {
+    it('rewrites /en-US/recipes/parse to the 404', async () => {
         const mod = await import('@/middleware');
 
-        const res = await (mod.default as unknown as Handler)(undefined, makeReq('/en/recipes/parse'));
+        const res = await (mod.default as unknown as Handler)(undefined, makeReq('/en-US/recipes/parse'));
 
-        expect(res).toEqual({ type: 'rewrite', location: 'https://app.test/en/_not-a-recipe' });
+        expect(res).toEqual({ type: 'rewrite', location: 'https://app.test/en-US/_not-a-recipe' });
     });
 
     it('passes a recipe id and the static new-recipe route through', async () => {
         const mod = await import('@/middleware');
         const handler = mod.default as unknown as Handler;
 
-        expect((await handler(undefined, makeReq('/en/recipes/0a6c2f4e-8b1d-4c3a-9e2f-1d2c3b4a5f60'))).type).toBe(
+        expect((await handler(undefined, makeReq('/en-US/recipes/0a6c2f4e-8b1d-4c3a-9e2f-1d2c3b4a5f60'))).type).toBe(
             'next',
         );
-        expect((await handler(undefined, makeReq('/en/recipes/new'))).type).toBe('next');
+        expect((await handler(undefined, makeReq('/en-US/recipes/new'))).type).toBe('next');
     });
 });

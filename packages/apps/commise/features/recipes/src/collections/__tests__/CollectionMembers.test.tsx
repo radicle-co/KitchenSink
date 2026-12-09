@@ -44,7 +44,7 @@ function renderMembers(over: Partial<CollectionMembersProps> = {}) {
         viewMode: 'list',
         onViewModeChange: vi.fn(),
         variant: 'row',
-        hrefOf: (id) => `/en/recipes/${id}`,
+        hrefOf: (id) => `/en-US/recipes/${id}`,
         onSelectRecipe: vi.fn(),
         onRemoveRecipe: vi.fn(),
         onAddRecipes: vi.fn(),
@@ -70,7 +70,7 @@ describe('CollectionMembers (web) — the list', () => {
 
         expect(screen.getByText('2 recipes')).toBeTruthy();
         expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(2);
-        expect(screen.getByRole('link', { name: 'Recipe 1' }).getAttribute('href')).toBe('/en/recipes/rec_1');
+        expect(screen.getByRole('link', { name: 'Recipe 1' }).getAttribute('href')).toBe('/en-US/recipes/rec_1');
     });
 
     it('says “1 recipe” for one', () => {

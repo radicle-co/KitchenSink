@@ -85,7 +85,7 @@ describe('CollectionHeader (web) — what it says', () => {
 
     it('goes back to the collections list from “Back to Collections”', async () => {
         const user = userEvent.setup();
-        const props = renderHeader({ backHref: '/en/recipes?segment=collections' });
+        const props = renderHeader({ backHref: '/en-US/recipes?segment=collections' });
 
         await user.click(screen.getByRole('link', { name: 'Back to Collections' }));
 

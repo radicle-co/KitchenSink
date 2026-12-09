@@ -52,7 +52,7 @@ const view = (owner = true): ReactElement => (
     <RecipeDetailView
         unreachableRetry={idleUnreachableRetry}
         recipe={recipe}
-        editHref="/en/recipes/r1/edit"
+        editHref="/en-US/recipes/r1/edit"
         {...(owner ? { viewerIsOwner: true } : {})}
     />
 );

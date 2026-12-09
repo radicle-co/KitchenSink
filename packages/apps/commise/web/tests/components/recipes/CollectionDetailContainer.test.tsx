@@ -121,7 +121,7 @@ describe('CollectionDetailContainer — states', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'getCollectionById').mockReturnValue(new Promise(() => {}));
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
 
         const status = screen.getByRole('status', { name: 'Loading collection…' });
         expect(status).toBeInTheDocument();
@@ -132,10 +132,10 @@ describe('CollectionDetailContainer — states', () => {
     it('renders the collection with its member recipes, as links, when it loads', async () => {
         const client = clientSeededWith(makeCollectionWithRecipes({ name: 'Weeknight dinners' }));
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
 
         expect(await screen.findByRole('heading', { level: 1, name: 'Weeknight dinners' })).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Weeknight Pasta' })).toHaveAttribute('href', '/en/recipes/rec_1');
+        expect(screen.getByRole('link', { name: 'Weeknight Pasta' })).toHaveAttribute('href', '/en-US/recipes/rec_1');
         expect(screen.getByRole('link', { name: 'Sunday Roast' })).toBeInTheDocument();
         // The meta line and the list's own count both say it.
         expect(screen.getAllByText('2 recipes')).toHaveLength(2);
@@ -145,7 +145,7 @@ describe('CollectionDetailContainer — states', () => {
         it('CHOSEN: shows the view the account holds', async () => {
             useRecipeViewSettingMock.mockReturnValue({ viewChoice: 'grid', chooseView: vi.fn(), saveFailed: false });
             renderWithSnackbar(
-                <CollectionDetailContainer id="col_1" locale="en" />,
+                <CollectionDetailContainer id="col_1" locale="en-US" />,
                 clientSeededWith(makeCollectionWithRecipes()),
             );
 
@@ -157,7 +157,7 @@ describe('CollectionDetailContainer — states', () => {
             useRecipeViewSettingMock.mockReturnValue({ viewChoice: 'grid', chooseView, saveFailed: false });
             const user = userEvent.setup();
             renderWithSnackbar(
-                <CollectionDetailContainer id="col_1" locale="en" />,
+                <CollectionDetailContainer id="col_1" locale="en-US" />,
                 clientSeededWith(makeCollectionWithRecipes()),
             );
 
@@ -170,7 +170,7 @@ describe('CollectionDetailContainer — states', () => {
         it('FAILED: says the choice was not saved, in an alert', async () => {
             useRecipeViewSettingMock.mockReturnValue({ viewChoice: 'grid', chooseView: vi.fn(), saveFailed: true });
             renderWithSnackbar(
-                <CollectionDetailContainer id="col_1" locale="en" />,
+                <CollectionDetailContainer id="col_1" locale="en-US" />,
                 clientSeededWith(makeCollectionWithRecipes()),
             );
 
@@ -181,7 +181,7 @@ describe('CollectionDetailContainer — states', () => {
         it('FAILED: puts the notice after the header, as native does, so the heading comes first in reading order', async () => {
             useRecipeViewSettingMock.mockReturnValue({ viewChoice: 'grid', chooseView: vi.fn(), saveFailed: true });
             renderWithSnackbar(
-                <CollectionDetailContainer id="col_1" locale="en" />,
+                <CollectionDetailContainer id="col_1" locale="en-US" />,
                 clientSeededWith(makeCollectionWithRecipes()),
             );
             const heading = await screen.findByRole('heading', { level: 1 });
@@ -192,7 +192,7 @@ describe('CollectionDetailContainer — states', () => {
 
         it('SAVED: shows no alert', async () => {
             renderWithSnackbar(
-                <CollectionDetailContainer id="col_1" locale="en" />,
+                <CollectionDetailContainer id="col_1" locale="en-US" />,
                 clientSeededWith(makeCollectionWithRecipes()),
             );
 
@@ -205,28 +205,28 @@ describe('CollectionDetailContainer — states', () => {
         const user = userEvent.setup();
         const client = clientSeededWith(makeCollectionWithRecipes());
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
         await user.click(await screen.findByRole('link', { name: 'Weeknight Pasta' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
     });
 
     it('goes back to the collections list', async () => {
         const user = userEvent.setup();
         const client = clientSeededWith(makeCollectionWithRecipes());
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
         await screen.findByRole('heading', { level: 1 });
         await user.click(expectOneBackInBarAndOneInHeader('Back to Collections').bar);
 
-        expect(pushMock).toHaveBeenCalledWith('/en/collections');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/collections');
     });
 
     describe('the pinned back bar', () => {
         it('settled: one Back in the bar (gone from 840) and the header’s eyebrow (hidden below it)', async () => {
             const client = clientSeededWith(makeCollectionWithRecipes({ name: 'Weeknight dinners' }));
 
-            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
             await screen.findByRole('heading', { level: 1, name: 'Weeknight dinners' });
 
             expectOneBackInBarAndOneInHeader('Back to Collections');
@@ -236,7 +236,7 @@ describe('CollectionDetailContainer — states', () => {
         it('settled: the bar is titled with the collection, and the ⋯ menu stays in the header, not the bar', async () => {
             const client = clientSeededWith(makeCollectionWithRecipes({ name: 'Weeknight dinners' }));
 
-            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
             await screen.findByRole('heading', { level: 1, name: 'Weeknight dinners' });
             const bar = document.querySelector('[data-condensed]') as HTMLElement;
 
@@ -259,7 +259,7 @@ describe('CollectionDetailContainer — states', () => {
             );
             const client = clientSeededWith(makeCollectionWithRecipes({ name: 'Weeknight dinners' }));
 
-            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
             const heading = await screen.findByRole('heading', { level: 1, name: 'Weeknight dinners' });
 
             expect(watched).toContain(heading);
@@ -270,7 +270,7 @@ describe('CollectionDetailContainer — states', () => {
             const client = createFakeRecipeServiceClient();
             vi.spyOn(client, 'getCollectionById').mockReturnValue(new Promise(() => {}));
 
-            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
             const bar = document.querySelector('[data-condensed]') as HTMLElement;
 
             expect(within(bar).getByRole('link', { name: 'Back to Collections', hidden: true })).toBeInTheDocument();
@@ -284,7 +284,7 @@ describe('CollectionDetailContainer — states', () => {
             const client = createFakeRecipeServiceClient();
             vi.spyOn(client, 'getCollectionById').mockReturnValue(new Promise(() => {}));
 
-            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
 
             expectOneBackInBarAndOneInHeader('Back to Collections');
         });
@@ -294,10 +294,10 @@ describe('CollectionDetailContainer — states', () => {
             const client = createFakeRecipeServiceClient();
             vi.spyOn(client, 'getCollectionById').mockReturnValue(new Promise(() => {}));
 
-            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
             await user.click(expectOneBackInBarAndOneInHeader('Back to Collections').bar);
 
-            expect(pushMock).toHaveBeenCalledWith('/en/collections');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/collections');
         });
 
         // REWRITES "error: no bar, and the notice keeps its one Back" and its not-found twin. The failed read now sits in
@@ -308,7 +308,7 @@ describe('CollectionDetailContainer — states', () => {
             const client = createFakeRecipeServiceClient();
             vi.spyOn(client, 'getCollectionById').mockRejectedValue(new Error('network down'));
 
-            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+            renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
             const alert = await screen.findByRole('alert');
             const bar = document.querySelector('[data-condensed]') as HTMLElement;
 
@@ -324,7 +324,7 @@ describe('CollectionDetailContainer — states', () => {
             const client = createFakeRecipeServiceClient();
             vi.spyOn(client, 'getCollectionById').mockRejectedValue(new NotFoundError());
 
-            renderWithSnackbar(<CollectionDetailContainer id="missing" locale="en" />, client);
+            renderWithSnackbar(<CollectionDetailContainer id="missing" locale="en-US" />, client);
             await screen.findByText(/couldn.t find that collection/i);
             const bar = document.querySelector('[data-condensed]') as HTMLElement;
             const backs = screen.getAllByRole('link', { name: 'Back to Collections', hidden: true });
@@ -344,7 +344,7 @@ describe('CollectionDetailContainer — states', () => {
         const client = createFakeRecipeServiceClient();
         const getCollectionSpy = vi.spyOn(client, 'getCollectionById').mockRejectedValue(new Error('network down'));
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client);
 
         expect(await screen.findByRole('alert')).toBeInTheDocument();
         expect(screen.getByText(/couldn.t load this collection/i)).toBeInTheDocument();
@@ -360,7 +360,7 @@ describe('CollectionDetailContainer — states', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'getCollectionById').mockRejectedValue(new NotFoundError());
 
-        renderWithSnackbar(<CollectionDetailContainer id="missing" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="missing" locale="en-US" />, client);
 
         expect(await screen.findByText(/couldn.t find that collection/i)).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
@@ -368,7 +368,7 @@ describe('CollectionDetailContainer — states', () => {
         // The bar's Back comes first, in the frame; the notice's own action is the last of the two.
         await user.click(screen.getAllByRole('link', { name: 'Back to Collections' }).at(-1) as HTMLElement);
 
-        expect(pushMock).toHaveBeenCalledWith('/en/collections');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/collections');
     });
 
     it('reports a failure instead of spinning forever for an id that cannot be read (B21)', () => {
@@ -376,7 +376,7 @@ describe('CollectionDetailContainer — states', () => {
         const getCollectionSpy = vi.spyOn(client, 'getCollectionById');
         const unreadableId = '';
 
-        renderWithSnackbar(<CollectionDetailContainer id={unreadableId} locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id={unreadableId} locale="en-US" />, client);
 
         expect(getCollectionSpy).not.toHaveBeenCalled();
         expect(screen.getByRole('alert')).toBeInTheDocument();
@@ -388,11 +388,11 @@ describe('CollectionDetailContainer — states', () => {
         const client = clientSeededWith(makeCollectionWithRecipes());
 
         const html = renderToString(
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <QueryClientProvider client={new QueryClient()}>
                     <RecipeServiceProvider client={client}>
                         <SnackbarHost>
-                            <CollectionDetailContainer id="col_1" locale="en" />
+                            <CollectionDetailContainer id="col_1" locale="en-US" />
                         </SnackbarHost>
                     </RecipeServiceProvider>
                 </QueryClientProvider>
@@ -408,7 +408,7 @@ describe('CollectionDetailContainer — states', () => {
         const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
         const client = clientSeededWith(makeCollectionWithRecipes({ id: 'col_1', name: 'Weeknight dinners' }));
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en" />, client, { queryClient });
+        renderWithSnackbar(<CollectionDetailContainer id="col_1" locale="en-US" />, client, { queryClient });
         await screen.findByRole('heading', { level: 1, name: 'Weeknight dinners' });
 
         vi.mocked(client.getCollectionById).mockRejectedValueOnce(new Error('network down'));
@@ -438,14 +438,14 @@ describe('CollectionDetailContainer — states', () => {
             }),
         );
 
-        const { rerender } = renderWithSnackbar(<CollectionDetailContainer id="col_a" locale="en" />, client);
+        const { rerender } = renderWithSnackbar(<CollectionDetailContainer id="col_a" locale="en-US" />, client);
         const menu = await openMenu(user, 'Collection A');
         await user.click(menu.getByRole('menuitem', { name: 'Delete collection' }));
         expect(await screen.findByRole('alertdialog', { name: 'Delete Collection A?' })).toBeInTheDocument();
 
         rerender(
             <SnackbarHost>
-                <CollectionDetailContainer id="col_b" locale="en" />
+                <CollectionDetailContainer id="col_b" locale="en-US" />
             </SnackbarHost>,
         );
 
@@ -467,7 +467,7 @@ describe('CollectionDetailContainer — removing a member, with Undo', () => {
         const client = clientSeededWith(makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners' }));
         const removeSpy = vi.spyOn(client, 'removeRecipeFromCollection').mockResolvedValue(undefined);
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await removePasta(user);
 
         await waitFor(() => expect(screen.queryByRole('link', { name: 'Weeknight Pasta' })).not.toBeInTheDocument());
@@ -481,7 +481,7 @@ describe('CollectionDetailContainer — removing a member, with Undo', () => {
         const client = clientSeededWith(makeCollectionWithRecipes({ id: 'col_9' }));
         const removeSpy = vi.spyOn(client, 'removeRecipeFromCollection').mockResolvedValue(undefined);
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await removePasta(user);
         await user.click(await screen.findByRole('button', { name: 'Undo' }));
 
@@ -495,7 +495,7 @@ describe('CollectionDetailContainer — removing a member, with Undo', () => {
         const client = clientSeededWith(makeCollectionWithRecipes({ id: 'col_9' }));
         const removeSpy = vi.spyOn(client, 'removeRecipeFromCollection').mockResolvedValue(undefined);
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await removePasta(user);
         await act(async () => {
             await vi.advanceTimersByTimeAsync(6000);
@@ -558,7 +558,7 @@ describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet'
             return makeCollectionWithRecipes();
         });
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Make private' }));
 
         expect(await screen.findByText('Collection is now private.')).toBeInTheDocument();
@@ -579,7 +579,7 @@ describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet'
         );
         const update = vi.spyOn(client, 'updateCollection');
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Make private' }));
 
         const sheet = await screen.findByRole('dialog', { name: 'Private collections are part of Pro.' });
@@ -605,7 +605,7 @@ describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet'
             makeCollectionWithPrivateMember({ id: 'col_9', name: 'Dinners', visibility: 'public' }),
         );
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         const menu = await openMenu(user, 'Dinners');
 
         expect(menu.queryByRole('menuitem', { name: 'Make private' })).toBeNull();
@@ -631,7 +631,7 @@ describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet'
             );
             const update = vi.spyOn(client, 'updateCollection');
 
-            renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+            renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
             await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Make public' }));
 
             const dialog = await screen.findByRole('alertdialog', { name: 'Make this collection public?' });
@@ -656,7 +656,7 @@ describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet'
         );
         const update = vi.spyOn(client, 'updateCollection').mockResolvedValue(makeCollectionWithRecipes());
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Make public' }));
         await user.click(
             within(await screen.findByRole('alertdialog', { name: 'Make this collection public?' })).getByRole(
@@ -678,7 +678,7 @@ describe('CollectionDetailContainer — visibility, with Undo and the Pro sheet'
         );
         const update = vi.spyOn(client, 'updateCollection').mockResolvedValue(makeCollectionWithRecipes());
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Make public' }));
 
         await waitFor(() => expect(update).toHaveBeenCalledWith('col_9', { visibility: 'public' }));
@@ -694,7 +694,7 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         );
         const update = vi.spyOn(client, 'updateCollection').mockResolvedValue(makeCollectionWithRecipes());
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Rename' }));
         const sheet = await screen.findByRole('dialog', { name: 'Rename collection' });
         const name = within(sheet).getByRole<HTMLInputElement>('textbox', { name: 'Name' });
@@ -716,7 +716,7 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         const client = clientSeededWith(makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners' }));
         vi.spyOn(client, 'updateCollection').mockRejectedValue(new Error('nope'));
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Rename' }));
         await user.click(await screen.findByRole('button', { name: 'Save name' }));
 
@@ -729,7 +729,7 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         const client = clientSeededWith(makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners' }));
         const deleteSpy = vi.spyOn(client, 'deleteCollection').mockResolvedValue(undefined);
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Delete collection' }));
         await user.click(await screen.findByRole('button', { name: 'Keep collection' }));
 
@@ -739,7 +739,9 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         expect(await screen.findByText('The 2 recipes stay in your library.')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'Delete collection' }));
 
-        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en/collections'));
+        await vi.waitFor(() => {
+            expect(pushMock).toHaveBeenCalledWith('/en-US/collections');
+        });
         expect(deleteSpy).toHaveBeenCalledWith('col_9');
     });
 
@@ -754,11 +756,13 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
             dialogOpenWhenLeaving.push(isOpen(screen.queryByRole('alertdialog')));
         });
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Delete collection' }));
         await user.click(await screen.findByRole('button', { name: 'Delete collection' }));
 
-        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en/collections'));
+        await vi.waitFor(() => {
+            expect(pushMock).toHaveBeenCalledWith('/en-US/collections');
+        });
         expect(dialogOpenWhenLeaving).toEqual([false]);
     });
 
@@ -767,7 +771,7 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         const client = clientSeededWith(makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners' }));
         vi.spyOn(client, 'deleteCollection').mockRejectedValue(new Error('nope'));
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Delete collection' }));
         await user.click(await screen.findByRole('button', { name: 'Delete collection' }));
 
@@ -782,10 +786,12 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
             .spyOn(client, 'cloneCollection')
             .mockResolvedValue(makeCollectionWithRecipes({ id: 'col_copy' }));
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Save a copy' }));
 
-        await vi.waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en/collections/col_copy'));
+        await vi.waitFor(() => {
+            expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_copy');
+        });
         expect(cloneSpy).toHaveBeenCalledWith('col_9', undefined);
     });
 
@@ -794,7 +800,7 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         const client = clientSeededWith(makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners' }));
         vi.spyOn(client, 'cloneCollection').mockRejectedValue(new Error('nope'));
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Save a copy' }));
 
         expect(await screen.findByText('We couldn’t save a copy of this collection. Try again.')).toBeInTheDocument();
@@ -807,7 +813,7 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
             .spyOn(client, 'previewPullFromSource')
             .mockResolvedValue({ added: ['rec_new'], removed: [], unchanged: ['rec_1'] });
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await openMenu(user, 'Dinners')).getByRole('menuitem', { name: 'Pull updates' }));
 
         expect(await screen.findByRole('heading', { name: 'Pull Updates from Source Collection' })).toBeInTheDocument();
@@ -819,7 +825,7 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         const user = userEvent.setup();
         const client = clientSeededWith(makeCollectionWithRecipes({ id: 'col_9', name: 'Dinners' }));
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
 
         expect((await openMenu(user, 'Dinners')).queryByRole('menuitem', { name: 'Pull updates' })).toBeNull();
     });
@@ -828,14 +834,14 @@ describe('CollectionDetailContainer — rename, delete and Save a copy', () => {
         const user = userEvent.setup();
         const client = clientSeededWith(makeClonedCollection());
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click(
             await screen.findByRole('button', {
                 name: 'Copied from \u2068@sourcechef\u2069 (\u2068Source Chef\u2069)',
             }),
         );
 
-        expect(pushMock).toHaveBeenCalledWith('/en/collections/col_src');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_src');
     });
 });
 
@@ -883,7 +889,7 @@ describe('CollectionDetailContainer — the add-recipes picker', () => {
 
     it('opens a sheet "Add to Dinners" with the cook’s recipes, the members already checked', async () => {
         const user = userEvent.setup();
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, pickerClient());
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, pickerClient());
 
         await user.click(await screen.findByRole('button', { name: 'Add recipes' }));
         const sheet = await screen.findByRole('dialog', { name: 'Add to Dinners' });
@@ -900,7 +906,7 @@ describe('CollectionDetailContainer — the add-recipes picker', () => {
         const client = pickerClient();
         const add = vi.mocked(client.addRecipeToCollection);
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click(await screen.findByRole('button', { name: 'Add recipes' }));
         const sheet = await screen.findByRole('dialog', { name: 'Add to Dinners' });
 
@@ -921,7 +927,7 @@ describe('CollectionDetailContainer — the add-recipes picker', () => {
         const client = pickerClient();
         vi.mocked(client.addRecipeToCollection).mockRejectedValue(new Error('nope'));
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click(await screen.findByRole('button', { name: 'Add recipes' }));
         const sheet = await screen.findByRole('dialog', { name: 'Add to Dinners' });
         await user.click(await within(sheet).findByRole('checkbox', { name: 'Tomato Soup' }));
@@ -935,7 +941,7 @@ describe('CollectionDetailContainer — the add-recipes picker', () => {
         const user = userEvent.setup();
         const client = pickerClient();
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click(await screen.findByRole('button', { name: 'Add recipes' }));
         const sheet = await screen.findByRole('dialog', { name: 'Add to Dinners' });
         const soup = await within(sheet).findByRole('checkbox', { name: 'Tomato Soup' });
@@ -948,7 +954,7 @@ describe('CollectionDetailContainer — the add-recipes picker', () => {
 
     it('narrows the rows by the search, and Done closes the sheet', async () => {
         const user = userEvent.setup();
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, pickerClient());
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, pickerClient());
 
         await user.click(await screen.findByRole('button', { name: 'Add recipes' }));
         const sheet = await screen.findByRole('dialog', { name: 'Add to Dinners' });
@@ -981,11 +987,11 @@ describe('CollectionDetailContainer — creating a recipe from the empty picker'
             pickerOpenWhenLeaving.push(isOpen(screen.queryByRole('dialog', { name: 'Add to Dinners' })));
         });
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
         await user.click((await screen.findAllByRole('button', { name: 'Add recipes' }))[1] as HTMLElement);
         await user.click(await screen.findByRole('button', { name: 'Add a recipe' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/new');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/new');
         expect(pickerOpenWhenLeaving).toEqual([false]);
     });
 });
@@ -1002,7 +1008,7 @@ describe('CollectionDetailContainer — an empty collection', () => {
             hasMore: false,
         });
 
-        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en" />, client);
+        renderWithSnackbar(<CollectionDetailContainer id="col_9" locale="en-US" />, client);
 
         expect(await screen.findByRole('heading', { level: 2, name: 'No recipes here yet' })).toBeInTheDocument();
 

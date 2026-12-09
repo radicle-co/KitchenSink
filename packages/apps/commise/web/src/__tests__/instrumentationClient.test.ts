@@ -45,9 +45,9 @@ describe('instrumentation-client', () => {
 
         expect(started).toEqual(expect.any(String));
 
-        window.history.replaceState(null, '', '/en/discover');
-        window.history.replaceState(null, '', '/en/discover?query=soup');
-        window.history.pushState(null, '', '/en/recipes/1');
+        window.history.replaceState(null, '', '/en-US/discover');
+        window.history.replaceState(null, '', '/en-US/discover?query=soup');
+        window.history.pushState(null, '', '/en-US/recipes/1');
 
         expect(Sentry.getIsolationScope().getSession()?.sid).toBe(started);
     });

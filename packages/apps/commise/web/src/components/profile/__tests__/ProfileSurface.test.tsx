@@ -164,11 +164,11 @@ describe('ProfileSurface — the page', () => {
 
         const link = screen.getByRole('link', { name: /Food data sources/ });
 
-        expect(link.getAttribute('href')).toBe('/en/legal/sources');
+        expect(link.getAttribute('href')).toBe('/en-US/legal/sources');
 
         await userEvent.click(link);
 
-        expect(push).toHaveBeenCalledWith('/en/legal/sources');
+        expect(push).toHaveBeenCalledWith('/en-US/legal/sources');
     });
 
     it('lays the groups out in order: account, preferences, your foods (its own group, after preferences), sign out, danger zone', () => {
@@ -381,7 +381,7 @@ describe('ProfileSurface — keyboard shortcuts (a setting on the server, D19 / 
 
         await userEvent.click(await screen.findByRole('link', { name: 'Your foods' }));
 
-        expect(push).toHaveBeenCalledWith('/en/foods');
+        expect(push).toHaveBeenCalledWith('/en-US/foods');
     });
 
     it('⛔ names the row for the new decisions and draws the dot only when there are some', async () => {

@@ -112,7 +112,7 @@ const settle = async (): Promise<void> => {
 };
 
 const renderList = async (client: ReturnType<typeof clientWithNutrition>['client']) => {
-    renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+    renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
     await settle();
 };
 
@@ -162,7 +162,7 @@ describe('RecipeListContainer — the deferred calorie lookup', () => {
                 throw new Error('food service unavailable');
             });
 
-            renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+            renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
             // TWO turns, in order. The list is a SUSPENSE read, so its rows — and with them the batch — commit only when
             // `act` flushes; a single advance would spend its whole window before the first attempt existed, and the
             // retry scheduled behind it would never run.
@@ -206,7 +206,7 @@ describe('RecipeListContainer — the deferred calorie lookup', () => {
         vi.spyOn(client, 'listRecipes').mockResolvedValue(makeRecipesPage([]));
         const batch = vi.spyOn(client, 'getRecipeNutrition');
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         await settle();
 
         expect(screen.getByText('Your recipe box is empty')).toBeInTheDocument();
@@ -272,10 +272,10 @@ describe('RecipeListContainer — the deferred calorie lookup across the server 
 
     function page(client: ReturnType<typeof clientWithNutrition>['client'], queryClient: QueryClient): ReactNode {
         return (
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <QueryClientProvider client={queryClient}>
                     <RecipeServiceProvider client={client}>
-                        <RecipeListContainer locale="en" />
+                        <RecipeListContainer locale="en-US" />
                     </RecipeServiceProvider>
                 </QueryClientProvider>
             </LocaleProvider>

@@ -147,7 +147,7 @@ describe('CollectionListFrame (native) — the floating create button (UI overha
                 headingFocusSignal={0}
                 segments={{
                     current: 'collections',
-                    href: { mine: '/en/recipes', collections: '/en/collections' },
+                    href: { mine: '/en-US/recipes', collections: '/en-US/collections' },
                     onSelect: noop,
                 }}
             >
@@ -204,7 +204,7 @@ describe('CollectionListFrame (native) — the pinned search', () => {
                 search={{ value: props.searchValue ?? '', onChange: noop, visible: props.searchVisible ?? true }}
                 segments={{
                     current: 'collections',
-                    href: { mine: '/en/recipes', collections: '/en/collections' },
+                    href: { mine: '/en-US/recipes', collections: '/en-US/collections' },
                     onSelect: noop,
                 }}
             >

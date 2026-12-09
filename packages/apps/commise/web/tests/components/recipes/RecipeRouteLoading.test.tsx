@@ -15,7 +15,7 @@ import { RecipeVersionsRouteLoading } from '@/components/recipes/RecipeVersionsR
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
-    useParams: () => ({ locale: 'en', id: 'rec_1' }),
+    useParams: () => ({ locale: 'en-US', id: 'rec_1' }),
     useRouter: () => ({ push: pushMock }),
 }));
 
@@ -24,7 +24,7 @@ afterEach(() => {
     vi.clearAllMocks();
 });
 
-const inLocale = (ui: React.ReactElement) => render(<LocaleProvider locale="en">{ui}</LocaleProvider>);
+const inLocale = (ui: React.ReactElement) => render(<LocaleProvider locale="en-US">{ui}</LocaleProvider>);
 
 describe('RecipeDetailRouteLoading', () => {
     it('is the recipe page’s skeleton, named for what is loading', () => {
@@ -47,6 +47,6 @@ describe('RecipeVersionsRouteLoading', () => {
         expect(container.querySelectorAll('[data-condensed]')).toHaveLength(1);
         await user.click(expectOneBackInBarAndOneInHeader('Back to recipe').bar);
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
     });
 });

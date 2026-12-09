@@ -20,6 +20,7 @@
         "@commise/features-account": "*",
         "@commise/features-core": "*",
         "@commise/features-recipes": "*",
+        "@commise/i18n": "*",
         "@commise/ui": "*",
         "@expo-google-fonts/inter": "^0.4.2",
         "@expo-google-fonts/manrope": "^0.4.2",

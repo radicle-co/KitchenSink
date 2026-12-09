@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, waitFor } from '@testing-library/react';
 
-import { useMessages } from '@commise/i18n/react';
+import { useLocale, useMessages } from '@commise/i18n/react';
 import type { LocalizedMessages } from '@commise/i18n';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { useRecipeServiceClient, useRecipes } from '@kitchensink/recipe-service-client/hooks';
@@ -58,6 +58,16 @@ describe('renderWithRecipeClient', () => {
 
         expect(screen.getByText('Recipes')).toBeTruthy();
         expect(screen.getByText('has-client')).toBeTruthy();
+    });
+
+    it('defaults to the route locale, en-US, when none is supplied', () => {
+        function LocaleProbe() {
+            return <span>{useLocale()}</span>;
+        }
+
+        renderWithRecipeClient(<LocaleProbe />, createFakeRecipeServiceClient());
+
+        expect(screen.getByText('en-US')).toBeTruthy();
     });
 
     it('honors an explicit locale option', () => {

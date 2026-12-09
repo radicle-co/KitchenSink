@@ -49,9 +49,9 @@ describe('RedactedAnalytics', () => {
         expect(
             beforeSend({
                 type: 'pageview',
-                url: 'https://commise.app/en/discover?query=diabetic%20dinner&dietaryFlags=vegan&tags=weeknight',
+                url: 'https://commise.app/en-US/discover?query=diabetic%20dinner&dietaryFlags=vegan&tags=weeknight',
             }),
-        ).toEqual({ type: 'pageview', url: 'https://commise.app/en/discover' });
+        ).toEqual({ type: 'pageview', url: 'https://commise.app/en-US/discover' });
     });
 
     it('keeps the same hook identity across renders, so the vendor does not re-register it', () => {

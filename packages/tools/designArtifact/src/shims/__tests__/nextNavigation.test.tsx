@@ -9,14 +9,14 @@ afterEach(() => {
 });
 
 describe('next/navigation Adapter', () => {
-    it('answers /en as the pathname by default', () => {
-        expect(renderHook(() => usePathname()).result.current).toBe('/en');
+    it('answers /en-US as the pathname by default', () => {
+        expect(renderHook(() => usePathname()).result.current).toBe('/en-US');
     });
 
     it('answers the pathname the artifact globals set', () => {
-        window.__commisePath = '/en/recipes';
+        window.__commisePath = '/en-US/recipes';
 
-        expect(renderHook(() => usePathname()).result.current).toBe('/en/recipes');
+        expect(renderHook(() => usePathname()).result.current).toBe('/en-US/recipes');
     });
 
     it('gives a router whose methods do nothing and which is the same object every render', () => {
@@ -68,8 +68,11 @@ describe('next/navigation Adapter', () => {
         expect(params.toString()).toBe('');
     });
 
-    it('answers the en locale param', () => {
-        expect(renderHook(() => useParams()).result.current).toEqual({ locale: 'en' });
+    it('answers the en-US locale param, the one the default pathname starts with', () => {
+        const { locale } = renderHook(() => useParams()).result.current;
+
+        expect(locale).toBe('en-US');
+        expect(renderHook(() => usePathname()).result.current.split('/')[1]).toBe(locale);
     });
 
     it('redirects and not-found do nothing on a static artboard', () => {

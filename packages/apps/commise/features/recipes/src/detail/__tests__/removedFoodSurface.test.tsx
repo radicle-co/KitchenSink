@@ -51,7 +51,7 @@ describe('RecipeDetailView (web) — one ingredient whose food was withdrawn', (
     it('badges the affected LINE, so a cook sees WHICH ingredient it is', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={oneRemoved()}
             />,
@@ -63,7 +63,7 @@ describe('RecipeDetailView (web) — one ingredient whose food was withdrawn', (
     it('⛔ NAMES the ingredient in the tile — a complete answer with no scanning', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={oneRemoved()}
             />,
@@ -75,7 +75,7 @@ describe('RecipeDetailView (web) — one ingredient whose food was withdrawn', (
     it('⛔ carries the reassurance — the answer to "is my recipe broken?"', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={oneRemoved()}
             />,
@@ -87,7 +87,7 @@ describe('RecipeDetailView (web) — one ingredient whose food was withdrawn', (
     it('⛔ is a `note`, NOT a live region — this is present on first render, not an update', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={oneRemoved()}
             />,
@@ -102,7 +102,7 @@ describe('RecipeDetailView (web) — one ingredient whose food was withdrawn', (
     it('⛔ sits INSIDE the Ingredients section, not above the recipe', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={oneRemoved()}
             />,
@@ -127,7 +127,7 @@ describe('RecipeDetailView (web) — several removed, but not all', () => {
     it('COUNTS them rather than naming one and implying that is the whole story', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={someRemoved()}
             />,
@@ -142,7 +142,7 @@ describe('RecipeDetailView (web) — several removed, but not all', () => {
     it('marks EACH of them in the list, which is what the tile points at', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={someRemoved()}
             />,
@@ -158,7 +158,7 @@ describe('RecipeDetailView (web) — every ingredient removed', () => {
     it('uses its own sentence, which does not point at badges', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={allRemoved()}
             />,
@@ -170,7 +170,7 @@ describe('RecipeDetailView (web) — every ingredient removed', () => {
     it('⛔ SUPPRESSES the per-line badges — a badge on every row is wallpaper, not signal', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={allRemoved()}
             />,
@@ -184,7 +184,7 @@ describe('RecipeDetailView (web) — the states that must stay silent', () => {
     it('says nothing for an ordinary recipe', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeIngredientView()] })}
             />,
@@ -197,7 +197,7 @@ describe('RecipeDetailView (web) — the states that must stay silent', () => {
     it('says nothing for a recipe with NO ingredients — the empty list is not "all removed"', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [] })}
             />,
@@ -213,7 +213,7 @@ describe('RecipeDetailView (web) — the states that must stay silent', () => {
         // PRIVATE stand-in (rewritten from the old "Details unavailable" badge, which the stand-in replaced).
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -236,7 +236,7 @@ describe('RecipeDetailView (web) — the states that must stay silent', () => {
     it('⛔ says nothing for a terminal NOT_FOUND line — a food no source ever had', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [

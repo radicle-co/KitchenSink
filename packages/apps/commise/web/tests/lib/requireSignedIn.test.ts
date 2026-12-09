@@ -4,7 +4,7 @@
  * signed-in one their session.
  *
  * Why the refusal comes first: the middleware matcher skips a path that names a static file, so `clerkMiddleware`
- * never ran for it, and `auth()` throws without it. `/en/collections/cover.png` reached the page and answered 500.
+ * never ran for it, and `auth()` throws without it. `/en-US/collections/cover.png` reached the page and answered 500.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -38,8 +38,8 @@ function signedIn(): void {
 
 describe('requireSignedIn — refuses an address that is not a page, before auth()', () => {
     it.each([
-        ['a static-file name in an id segment', 'en', '/en/collections/cover.png'],
-        ['a static-file name with a path after it', 'en', '/en/collections/cover.png/more'],
+        ['a static-file name in an id segment', 'en-US', '/en-US/collections/cover.png'],
+        ['a static-file name with a path after it', 'en-US', '/en-US/collections/cover.png/more'],
         ['a static-file name where the locale goes', 'x.png', '/x.png/profile'],
         ['a locale this build does not route', 'zz', '/zz/profile'],
     ])('%s', async (_what, locale, returnPath) => {
@@ -50,7 +50,9 @@ describe('requireSignedIn — refuses an address that is not a page, before auth
     it('does not mistake a file name in the QUERY for a file request', async () => {
         signedIn();
 
-        await expect(requireSignedIn('en', '/en/discover?q=cover.png')).resolves.toMatchObject({ userId: 'usr_1' });
+        await expect(requireSignedIn('en-US', '/en-US/discover?q=cover.png')).resolves.toMatchObject({
+            userId: 'usr_1',
+        });
     });
 });
 
@@ -58,15 +60,15 @@ describe('requireSignedIn — the visitor', () => {
     it('sends a signed-out visitor to sign-in, carrying where they were going', async () => {
         signedOut();
 
-        await expect(requireSignedIn('en', '/en/collections/abc')).rejects.toThrow(
-            'NEXT_REDIRECT:/en/sign-in?redirect_url=%2Fen%2Fcollections%2Fabc',
+        await expect(requireSignedIn('en-US', '/en-US/collections/abc')).rejects.toThrow(
+            'NEXT_REDIRECT:/en-US/sign-in?redirect_url=%2Fen-US%2Fcollections%2Fabc',
         );
     });
 
     it('hands a signed-in visitor their id and their session token reader', async () => {
         signedIn();
 
-        const session = await requireSignedIn('en', '/en/recipes');
+        const session = await requireSignedIn('en-US', '/en-US/recipes');
 
         expect(session.userId).toBe('usr_1');
         await expect(session.getToken()).resolves.toBe('tok_1');

@@ -9,12 +9,12 @@ const hrefOf = (name: string): string | null => screen.getByRole('link', { name 
 
 describe('next/link Adapter', () => {
     const cases = [
-        { name: 'string href', href: '/en/recipes', expected: '/en/recipes' },
-        { name: 'pathname only', href: { pathname: '/en/recipes' }, expected: '/en/recipes' },
+        { name: 'string href', href: '/en-US/recipes', expected: '/en-US/recipes' },
+        { name: 'pathname only', href: { pathname: '/en-US/recipes' }, expected: '/en-US/recipes' },
         {
             name: 'pathname and object query',
-            href: { pathname: '/en/recipes', query: { q: 'soup', page: 2 } },
-            expected: '/en/recipes?q=soup&page=2',
+            href: { pathname: '/en-US/recipes', query: { q: 'soup', page: 2 } },
+            expected: '/en-US/recipes?q=soup&page=2',
         },
         {
             name: 'a repeated query key',

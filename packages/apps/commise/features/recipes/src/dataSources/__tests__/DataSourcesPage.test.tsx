@@ -45,7 +45,7 @@ describe('DataSourcesPage (web)', () => {
         render(
             <DataSourcesPage
                 headingFocusSignal={0}
-                back={{ label: 'Back to Profile', parent: 'Profile', href: '/en/profile', onPress }}
+                back={{ label: 'Back to Profile', parent: 'Profile', href: '/en-US/profile', onPress }}
             >
                 {null}
             </DataSourcesPage>,
@@ -53,7 +53,7 @@ describe('DataSourcesPage (web)', () => {
 
         const back = expectOneBackInBarAndOneInHeader(BACK_NAME).eyebrow;
 
-        expect(back.getAttribute('href')).toBe('/en/profile');
+        expect(back.getAttribute('href')).toBe('/en-US/profile');
 
         await userEvent.click(back);
 
@@ -61,7 +61,7 @@ describe('DataSourcesPage (web)', () => {
     });
 
     describe('with a way back, on the pinned bar', () => {
-        const props = { label: 'Back to Profile', parent: 'Profile', href: '/en/profile', onPress: vi.fn() };
+        const props = { label: 'Back to Profile', parent: 'Profile', href: '/en-US/profile', onPress: vi.fn() };
 
         it('has one Back in the pinned bar, gone from 840, and the header’s eyebrow, shown from it', () => {
             render(

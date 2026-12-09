@@ -45,6 +45,9 @@ export type SourceFieldView =
           readonly error?: string;
       };
 
+/** What the field row draws: the one kind of {@link SourceFieldView} that is a field. */
+export type SourceInputView = Extract<SourceFieldView, { readonly kind: 'field' }>;
+
 /** A citation with nothing in it is not drawn. */
 const citationOf = (citation: string | undefined): string | undefined =>
     citation === undefined || citation === '' ? undefined : citation;

@@ -59,7 +59,7 @@ describe('SourceStatementSheet (native) — choosing', () => {
         const texts = [...(sheet?.querySelectorAll('[name="CommiseText"]') ?? [])];
 
         expect(texts.length).toBeGreaterThan(0);
-        expect(texts.filter((text) => (text.textContent ?? '') === '')).toEqual([]);
+        expect(texts.filter((text) => text.textContent === '')).toEqual([]);
     });
 
     it('is a dialog titled "Where is this recipe from?" with the body and the effect line drawn', () => {

@@ -44,7 +44,7 @@ function renderField(over: Partial<StatementFieldView> = {}, busy = false) {
 }
 
 const theField = () => {
-    const [recorded] = [...recordedTextInputs.values()];
+    const recorded = [...recordedTextInputs.values()].at(0);
 
     if (recorded === undefined) {
         throw new Error('no text input rendered');

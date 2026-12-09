@@ -461,6 +461,7 @@ const MIXED_KIND_IDS: readonly string[] = [
     'designSystem/sheet/Sheet',
     'featuresRecipes/collections/CollectionListFrame',
     'featuresRecipes/form/IngredientRow',
+    'featuresRecipes/form/SourceOutsideLink',
     'featuresRecipes/import/ImportModeChoice',
     'featuresRecipes/import/ImportWizardStep',
     'featuresRecipes/list/RecipeListFrame',

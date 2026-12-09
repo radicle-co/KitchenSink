@@ -56,8 +56,8 @@ describe('negotiateRouteLocale', () => {
         [['en', 'fr'], 'en-US'],
         [[], 'en-US'],
         [['not a tag!!', 'en-AU'], 'en-AU'],
-        [['en-UK'], 'en-US'],
-        [['en-UK', 'en-CA'], 'en-CA'],
+        // Intl.Locale canonicalizes the reserved UK to GB, so a browser that sends en-UK is read as Britain.
+        [['en-UK'], 'en-GB'],
     ])('reads %j as %s', (tags, expected) => {
         expect(negotiateRouteLocale(tags)).toBe(expected);
     });

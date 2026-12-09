@@ -8,7 +8,6 @@
  * @pattern Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another
  * @pattern Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so
  *     the dock and the controls never reach for each other
- * @componentKind orchestration
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { FocusRequestProvider } from '@commise/ui/focus-request';

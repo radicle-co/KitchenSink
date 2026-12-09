@@ -6,7 +6,6 @@
  * Presentational: props → JSX.
  *
  * @pattern Composite — the row is the frame, and the caller nests its body inside
- * @componentKind render
  */
 import type { FC } from 'react';
 
@@ -14,7 +13,11 @@ import { IconButton } from '../iconButton/IconButton.js';
 import type { RunningTimerRowProps } from './props.js';
 import { TIMER_ROW_FRAME_CLASS } from './timerRowFrameClass.js';
 
-/** The Running row. */
+/**
+ * The Running row.
+ *
+ * @componentKind orchestration
+ */
 export const RunningTimerRow: FC<RunningTimerRowProps> = ({ pause, cancel, children }) => (
     <div className={TIMER_ROW_FRAME_CLASS}>
         {children}

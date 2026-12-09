@@ -1,14 +1,13 @@
 {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "counts": {
-        "ambiguous-layer-signal": 9,
         "boolean-prop-selects-subtree": 10,
         "cross-platform-props-diverge": 33,
-        "missing-component-doc": 167,
+        "missing-component-doc": 166,
         "missing-module-doc": 24,
         "platform-singleton": 118,
         "ref-api": 24,
-        "unclassified-layer": 96,
+        "undeclared-kind": 177,
         "undocumented-prop": 246
     },
     "findings": [
@@ -21,14 +20,6 @@
             "evidence": [
                 "useRef"
             ]
-        },
-        {
-            "rule": "ambiguous-layer-signal",
-            "severity": "review",
-            "component": "designSystem/backIntercept/BackInterceptProvider",
-            "sourcePath": "packages/apps/commise/ui/src/backIntercept/BackInterceptProvider.native.tsx",
-            "message": "the docblock names BOTH layers; the catalogue resolved it to orchestration",
-            "evidence": []
         },
         {
             "rule": "platform-singleton",
@@ -91,6 +82,16 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/button/Button",
+            "sourcePath": "packages/apps/commise/ui/src/button/Button.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `Button` in packages/apps/commise/ui/src/button/Button.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/button/Button.native.tsx#Button"
+            ]
+        },
+        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "designSystem/button/Button",
@@ -131,6 +132,26 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/checkBoxGlyph/CheckBoxGlyph",
+            "sourcePath": "packages/apps/commise/ui/src/checkBoxGlyph/CheckBoxGlyph.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CheckBoxGlyph` in packages/apps/commise/ui/src/checkBoxGlyph/CheckBoxGlyph.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/checkBoxGlyph/CheckBoxGlyph.native.tsx#CheckBoxGlyph"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/chip/Chip",
+            "sourcePath": "packages/apps/commise/ui/src/chip/Chip.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `Chip` in packages/apps/commise/ui/src/chip/Chip.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/chip/Chip.native.tsx#Chip"
+            ]
+        },
+        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "designSystem/chip/Chip",
@@ -148,6 +169,16 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "kind"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/chip/ChipRow",
+            "sourcePath": "packages/apps/commise/ui/src/chip/ChipRow.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ChipRow` in packages/apps/commise/ui/src/chip/ChipRow.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/chip/ChipRow.native.tsx#ChipRow"
             ]
         },
         {
@@ -239,12 +270,24 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/confirmDialog/ConfirmDialog",
+            "sourcePath": "packages/apps/commise/ui/src/confirmDialog/ConfirmDialog.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ConfirmDialog` in packages/apps/commise/ui/src/confirmDialog/ConfirmDialog.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/confirmDialog/ConfirmDialog.native.tsx#ConfirmDialog"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "designSystem/confirmDialog/ConfirmDialog",
             "sourcePath": "packages/apps/commise/ui/src/confirmDialog/ConfirmDialog.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ConfirmDialog` in packages/apps/commise/ui/src/confirmDialog/ConfirmDialog.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/confirmDialog/ConfirmDialog.tsx#ConfirmDialog"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -493,12 +536,24 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/difficultyBadge/DifficultyBadge",
+            "sourcePath": "packages/apps/commise/ui/src/difficultyBadge/DifficultyBadge.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DifficultyBadge` in packages/apps/commise/ui/src/difficultyBadge/DifficultyBadge.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/difficultyBadge/DifficultyBadge.native.tsx#DifficultyBadge"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "designSystem/difficultyBadge/DifficultyBadge",
             "sourcePath": "packages/apps/commise/ui/src/difficultyBadge/DifficultyBadge.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DifficultyBadge` in packages/apps/commise/ui/src/difficultyBadge/DifficultyBadge.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/difficultyBadge/DifficultyBadge.tsx#DifficultyBadge"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -515,6 +570,16 @@
             "sourcePath": "packages/apps/commise/ui/src/durationField/DurationField.tsx",
             "message": "the component declaration has no JSDoc summary",
             "evidence": []
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/durationField/DurationField",
+            "sourcePath": "packages/apps/commise/ui/src/durationField/DurationField.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DurationField` in packages/apps/commise/ui/src/durationField/DurationField.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/durationField/DurationField.native.tsx#DurationField"
+            ]
         },
         {
             "rule": "platform-singleton",
@@ -644,6 +709,16 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/icon/Icon",
+            "sourcePath": "packages/apps/commise/ui/src/icon/Icon.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `Icon` in packages/apps/commise/ui/src/icon/Icon.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/icon/Icon.native.tsx#Icon"
+            ]
+        },
+        {
             "rule": "cross-platform-props-diverge",
             "severity": "review",
             "component": "designSystem/iconButton/IconButton",
@@ -675,6 +750,16 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/input/FieldLabel",
+            "sourcePath": "packages/apps/commise/ui/src/input/FieldLabel.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `FieldLabel` in packages/apps/commise/ui/src/input/FieldLabel.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/input/FieldLabel.native.tsx#FieldLabel"
+            ]
+        },
+        {
             "rule": "ref-api",
             "severity": "violation",
             "component": "designSystem/input/Input",
@@ -695,12 +780,34 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/input/Input",
+            "sourcePath": "packages/apps/commise/ui/src/input/Input.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `Input` in packages/apps/commise/ui/src/input/Input.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/input/Input.native.tsx#Input"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/input/Stepper",
+            "sourcePath": "packages/apps/commise/ui/src/input/Stepper.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `Stepper` in packages/apps/commise/ui/src/input/Stepper.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/input/Stepper.native.tsx#Stepper"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "designSystem/input/Stepper",
             "sourcePath": "packages/apps/commise/ui/src/input/Stepper.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `Stepper` in packages/apps/commise/ui/src/input/Stepper.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/input/Stepper.tsx#Stepper"
+            ]
         },
         {
             "rule": "platform-singleton",
@@ -733,12 +840,34 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/input/TextArea",
+            "sourcePath": "packages/apps/commise/ui/src/input/TextArea.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `TextArea` in packages/apps/commise/ui/src/input/TextArea.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/input/TextArea.native.tsx#TextArea"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "designSystem/input/TextArea",
             "sourcePath": "packages/apps/commise/ui/src/input/TextArea.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `TextArea` in packages/apps/commise/ui/src/input/TextArea.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/input/TextArea.tsx#TextArea"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/keepAwake/KeepAwakeToggle",
+            "sourcePath": "packages/apps/commise/ui/src/keepAwake/KeepAwakeToggle.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `KeepAwakeToggle` in packages/apps/commise/ui/src/keepAwake/KeepAwakeToggle.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/keepAwake/KeepAwakeToggle.native.tsx#KeepAwakeToggle"
+            ]
         },
         {
             "rule": "platform-singleton",
@@ -916,6 +1045,16 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/liveRegion/LiveRegion",
+            "sourcePath": "packages/apps/commise/ui/src/liveRegion/LiveRegion.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `LiveRegion` in packages/apps/commise/ui/src/liveRegion/LiveRegion.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/liveRegion/LiveRegion.tsx#LiveRegion"
+            ]
+        },
+        {
             "rule": "missing-component-doc",
             "severity": "gap",
             "component": "designSystem/liveRegion/LiveRegionText",
@@ -951,6 +1090,16 @@
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/motion/EnterTransition",
+            "sourcePath": "packages/apps/commise/ui/src/motion/EnterTransition.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `EnterTransition` in packages/apps/commise/ui/src/motion/EnterTransition.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/motion/EnterTransition.native.tsx#EnterTransition"
             ]
         },
         {
@@ -1089,6 +1238,26 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/pressScale/PressScale",
+            "sourcePath": "packages/apps/commise/ui/src/pressScale/PressScale.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PressScale` in packages/apps/commise/ui/src/pressScale/PressScale.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/pressScale/PressScale.native.tsx#PressScale"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/progressBar/ProgressBar",
+            "sourcePath": "packages/apps/commise/ui/src/progressBar/ProgressBar.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ProgressBar` in packages/apps/commise/ui/src/progressBar/ProgressBar.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/progressBar/ProgressBar.native.tsx#ProgressBar"
+            ]
+        },
+        {
             "rule": "platform-singleton",
             "severity": "review",
             "component": "designSystem/radioList/RadioMark",
@@ -1175,12 +1344,24 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/recipeCover/RecipeCover",
+            "sourcePath": "packages/apps/commise/ui/src/recipeCover/RecipeCover.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeCover` in packages/apps/commise/ui/src/recipeCover/RecipeCover.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/recipeCover/RecipeCover.native.tsx#RecipeCover"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "designSystem/recipeCover/RecipeCover",
             "sourcePath": "packages/apps/commise/ui/src/recipeCover/RecipeCover.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeCover` in packages/apps/commise/ui/src/recipeCover/RecipeCover.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/recipeCover/RecipeCover.tsx#RecipeCover"
+            ]
         },
         {
             "rule": "platform-singleton",
@@ -1224,12 +1405,44 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/searchField/SearchField",
+            "sourcePath": "packages/apps/commise/ui/src/searchField/SearchField.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SearchField` in packages/apps/commise/ui/src/searchField/SearchField.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/searchField/SearchField.native.tsx#SearchField"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "designSystem/searchField/SearchField",
             "sourcePath": "packages/apps/commise/ui/src/searchField/SearchField.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SearchField` in packages/apps/commise/ui/src/searchField/SearchField.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/searchField/SearchField.tsx#SearchField"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/sectionSwitch/SectionSwitch",
+            "sourcePath": "packages/apps/commise/ui/src/sectionSwitch/SectionSwitch.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SectionSwitch` in packages/apps/commise/ui/src/sectionSwitch/SectionSwitch.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/sectionSwitch/SectionSwitch.native.tsx#SectionSwitch"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/segmentedControl/SegmentedControl",
+            "sourcePath": "packages/apps/commise/ui/src/segmentedControl/SegmentedControl.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SegmentedControl` in packages/apps/commise/ui/src/segmentedControl/SegmentedControl.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/segmentedControl/SegmentedControl.native.tsx#SegmentedControl"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -1422,12 +1635,14 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "designSystem/sheet/FullScreenSheet",
             "sourcePath": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `FullScreenSheet` in packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx#FullScreenSheet"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -1527,6 +1742,16 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/snackbar/SnackbarHost",
+            "sourcePath": "packages/apps/commise/ui/src/snackbar/SnackbarHost.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SnackbarHost` in packages/apps/commise/ui/src/snackbar/SnackbarHost.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/snackbar/SnackbarHost.native.tsx#SnackbarHost"
+            ]
+        },
+        {
             "rule": "cross-platform-props-diverge",
             "severity": "review",
             "component": "designSystem/snackbar/SnackbarOutlet",
@@ -1535,6 +1760,26 @@
             "evidence": [
                 "web: depth footHeight",
                 "native: depth presenting sheetFacts"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/snackbar/SnackbarOutlet",
+            "sourcePath": "packages/apps/commise/ui/src/snackbar/SnackbarOutlet.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SnackbarOutlet` in packages/apps/commise/ui/src/snackbar/SnackbarOutlet.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/snackbar/SnackbarOutlet.tsx#SnackbarOutlet"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/snackbar/UndoSnackbar",
+            "sourcePath": "packages/apps/commise/ui/src/snackbar/UndoSnackbar.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `UndoSnackbar` in packages/apps/commise/ui/src/snackbar/UndoSnackbar.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/snackbar/UndoSnackbar.native.tsx#UndoSnackbar"
             ]
         },
         {
@@ -1578,6 +1823,16 @@
             "evidence": [
                 "web: className scaleWith",
                 "native: color scaleWith"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "designSystem/statusBadge/StatusBadge",
+            "sourcePath": "packages/apps/commise/ui/src/statusBadge/StatusBadge.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `StatusBadge` in packages/apps/commise/ui/src/statusBadge/StatusBadge.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/ui/src/statusBadge/StatusBadge.native.tsx#StatusBadge"
             ]
         },
         {
@@ -1772,6 +2027,16 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/actions/SourceStatementSheet",
+            "sourcePath": "packages/apps/commise/features/recipes/src/actions/SourceStatementSheet.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SourceStatementSheet` in packages/apps/commise/features/recipes/src/actions/SourceStatementSheet.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/actions/SourceStatementSheet.native.tsx#SourceStatementSheet"
+            ]
+        },
+        {
             "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresRecipes/card/MetaLeadContext",
@@ -1782,12 +2047,14 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/card/MetaLeadContext",
             "sourcePath": "packages/apps/commise/features/recipes/src/card/metaLine.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `MetaLeadContext` in packages/apps/commise/features/recipes/src/card/metaLine.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/card/metaLine.tsx#MetaLeadContext"
+            ]
         },
         {
             "rule": "platform-singleton",
@@ -1800,12 +2067,14 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/card/MetaLine",
             "sourcePath": "packages/apps/commise/features/recipes/src/card/metaLine.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `MetaLine` in packages/apps/commise/features/recipes/src/card/metaLine.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/card/metaLine.tsx#MetaLine"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -1831,6 +2100,16 @@
                 "note",
                 "recipe",
                 "trailing"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/card/RecipeCardGridSkeleton",
+            "sourcePath": "packages/apps/commise/features/recipes/src/card/RecipeCardGridSkeleton.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeCardGridSkeleton` in packages/apps/commise/features/recipes/src/card/RecipeCardGridSkeleton.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/card/RecipeCardGridSkeleton.native.tsx#RecipeCardGridSkeleton"
             ]
         },
         {
@@ -1939,6 +2218,16 @@
             "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionHeader.tsx",
             "message": "the component declaration has no JSDoc summary",
             "evidence": []
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/collections/CollectionHeader",
+            "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionHeader.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CollectionHeader` in packages/apps/commise/features/recipes/src/collections/CollectionHeader.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/collections/CollectionHeader.native.tsx#CollectionHeader"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -2063,6 +2352,16 @@
             "evidence": []
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/collections/CollectionListResults",
+            "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionListResults.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CollectionListResults` in packages/apps/commise/features/recipes/src/collections/CollectionListResults.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/collections/CollectionListResults.tsx#CollectionListResults"
+            ]
+        },
+        {
             "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresRecipes/collections/CollectionLoadError",
@@ -2099,12 +2398,24 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/collections/CollectionMemberRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionMemberRow.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CollectionMemberRow` in packages/apps/commise/features/recipes/src/collections/CollectionMemberRow.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/collections/CollectionMemberRow.native.tsx#CollectionMemberRow"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/collections/CollectionMemberRow",
             "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionMemberRow.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CollectionMemberRow` in packages/apps/commise/features/recipes/src/collections/CollectionMemberRow.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/collections/CollectionMemberRow.tsx#CollectionMemberRow"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -2252,14 +2563,6 @@
             "evidence": [
                 "recipe"
             ]
-        },
-        {
-            "rule": "ambiguous-layer-signal",
-            "severity": "review",
-            "component": "featuresRecipes/collections/CollectionPickerToggleRow",
-            "sourcePath": "packages/apps/commise/features/recipes/src/collections/CollectionPickerToggleRow.tsx",
-            "message": "the docblock names BOTH layers; the catalogue resolved it to orchestration",
-            "evidence": []
         },
         {
             "rule": "missing-component-doc",
@@ -2535,12 +2838,24 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/components/RecentRecipeGrid",
+            "sourcePath": "packages/apps/commise/features/recipes/src/components/RecentRecipeGrid.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecentRecipeGrid` in packages/apps/commise/features/recipes/src/components/RecentRecipeGrid.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/components/RecentRecipeGrid.native.tsx#RecentRecipeGrid"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/components/RecentRecipeGrid",
             "sourcePath": "packages/apps/commise/features/recipes/src/components/RecentRecipeGrid.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecentRecipeGrid` in packages/apps/commise/features/recipes/src/components/RecentRecipeGrid.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/components/RecentRecipeGrid.tsx#RecentRecipeGrid"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -2581,12 +2896,24 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/components/RecipeWidgetCard",
+            "sourcePath": "packages/apps/commise/features/recipes/src/components/RecipeWidgetCard.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeWidgetCard` in packages/apps/commise/features/recipes/src/components/RecipeWidgetCard.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/components/RecipeWidgetCard.native.tsx#RecipeWidgetCard"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/components/RecipeWidgetCard",
             "sourcePath": "packages/apps/commise/features/recipes/src/components/RecipeWidgetCard.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeWidgetCard` in packages/apps/commise/features/recipes/src/components/RecipeWidgetCard.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/components/RecipeWidgetCard.tsx#RecipeWidgetCard"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -2625,12 +2952,24 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/components/RecipeWidgetEmptyState",
+            "sourcePath": "packages/apps/commise/features/recipes/src/components/RecipeWidgetEmptyState.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeWidgetEmptyState` in packages/apps/commise/features/recipes/src/components/RecipeWidgetEmptyState.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/components/RecipeWidgetEmptyState.native.tsx#RecipeWidgetEmptyState"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/components/RecipeWidgetEmptyState",
             "sourcePath": "packages/apps/commise/features/recipes/src/components/RecipeWidgetEmptyState.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeWidgetEmptyState` in packages/apps/commise/features/recipes/src/components/RecipeWidgetEmptyState.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/components/RecipeWidgetEmptyState.tsx#RecipeWidgetEmptyState"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -2649,12 +2988,24 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/components/RecipeWidgetLoadError",
+            "sourcePath": "packages/apps/commise/features/recipes/src/components/RecipeWidgetLoadError.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeWidgetLoadError` in packages/apps/commise/features/recipes/src/components/RecipeWidgetLoadError.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/components/RecipeWidgetLoadError.native.tsx#RecipeWidgetLoadError"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/components/RecipeWidgetLoadError",
             "sourcePath": "packages/apps/commise/features/recipes/src/components/RecipeWidgetLoadError.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeWidgetLoadError` in packages/apps/commise/features/recipes/src/components/RecipeWidgetLoadError.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/components/RecipeWidgetLoadError.tsx#RecipeWidgetLoadError"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -2675,12 +3026,14 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/components/RecipeWidgetLoadingCard",
             "sourcePath": "packages/apps/commise/features/recipes/src/components/RecipeWidgetLoadingCard.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeWidgetLoadingCard` in packages/apps/commise/features/recipes/src/components/RecipeWidgetLoadingCard.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/components/RecipeWidgetLoadingCard.tsx#RecipeWidgetLoadingCard"
+            ]
         },
         {
             "rule": "cross-platform-props-diverge",
@@ -2792,12 +3145,14 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/dataSources/DataSourcesStates",
             "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DataSourcesStates` in packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx#DataSourcesStates"
+            ]
         },
         {
             "rule": "platform-singleton",
@@ -2953,6 +3308,16 @@
             "evidence": []
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/detail/PhotoCarousel",
+            "sourcePath": "packages/apps/commise/features/recipes/src/detail/PhotoCarousel.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PhotoCarousel` in packages/apps/commise/features/recipes/src/detail/PhotoCarousel.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/detail/PhotoCarousel.native.tsx#PhotoCarousel"
+            ]
+        },
+        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresRecipes/detail/PhotoCarousel",
@@ -3003,6 +3368,16 @@
             "evidence": [
                 "web: children facts onOpenChange open",
                 "native: facts onOpenChange open scrimLabel"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/detail/PinnedIngredientsBar",
+            "sourcePath": "packages/apps/commise/features/recipes/src/detail/PinnedIngredientsBar.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PinnedIngredientsBar` in packages/apps/commise/features/recipes/src/detail/PinnedIngredientsBar.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/detail/PinnedIngredientsBar.tsx#PinnedIngredientsBar"
             ]
         },
         {
@@ -3139,6 +3514,16 @@
             "evidence": []
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/detail/RecipeSourceLine",
+            "sourcePath": "packages/apps/commise/features/recipes/src/detail/RecipeSourceLine.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeSourceLine` in packages/apps/commise/features/recipes/src/detail/RecipeSourceLine.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/detail/RecipeSourceLine.native.tsx#RecipeSourceLine"
+            ]
+        },
+        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresRecipes/detail/RecipeVisibilityNotice",
@@ -3197,12 +3582,14 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/detail/ServingScaleControl",
             "sourcePath": "packages/apps/commise/features/recipes/src/detail/ServingScaleControl.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ServingScaleControl` in packages/apps/commise/features/recipes/src/detail/ServingScaleControl.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/detail/ServingScaleControl.tsx#ServingScaleControl"
+            ]
         },
         {
             "rule": "platform-singleton",
@@ -3349,6 +3736,16 @@
             "sourcePath": "packages/apps/commise/features/recipes/src/discovery/DiscoveryFooter.tsx",
             "message": "the component declaration has no JSDoc summary",
             "evidence": []
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/discovery/DiscoveryFooter",
+            "sourcePath": "packages/apps/commise/features/recipes/src/discovery/DiscoveryFooter.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DiscoveryFooter` in packages/apps/commise/features/recipes/src/discovery/DiscoveryFooter.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/discovery/DiscoveryFooter.native.tsx#DiscoveryFooter"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -3726,6 +4123,16 @@
             "evidence": []
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/discovery/RecipeDiscoveryCard",
+            "sourcePath": "packages/apps/commise/features/recipes/src/discovery/RecipeDiscoveryCard.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeDiscoveryCard` in packages/apps/commise/features/recipes/src/discovery/RecipeDiscoveryCard.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/discovery/RecipeDiscoveryCard.native.tsx#RecipeDiscoveryCard"
+            ]
+        },
+        {
             "rule": "missing-component-doc",
             "severity": "gap",
             "component": "featuresRecipes/discovery/RecipeDiscoveryFrame",
@@ -3962,12 +4369,14 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/editor/IngredientStatusPoller",
             "sourcePath": "packages/apps/commise/features/recipes/src/editor/IngredientStatusPoller.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `IngredientStatusPoller` in packages/apps/commise/features/recipes/src/editor/IngredientStatusPoller.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/editor/IngredientStatusPoller.tsx#IngredientStatusPoller"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -3992,6 +4401,16 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/editor/PublishBlockedSheet",
+            "sourcePath": "packages/apps/commise/features/recipes/src/editor/PublishBlockedSheet.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PublishBlockedSheet` in packages/apps/commise/features/recipes/src/editor/PublishBlockedSheet.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/editor/PublishBlockedSheet.native.tsx#PublishBlockedSheet"
+            ]
+        },
+        {
             "rule": "undocumented-prop",
             "severity": "gap",
             "component": "featuresRecipes/editor/PublishLine",
@@ -4012,6 +4431,16 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/editor/PublishOpenChoicesSheet",
+            "sourcePath": "packages/apps/commise/features/recipes/src/editor/PublishOpenChoicesSheet.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PublishOpenChoicesSheet` in packages/apps/commise/features/recipes/src/editor/PublishOpenChoicesSheet.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/editor/PublishOpenChoicesSheet.native.tsx#PublishOpenChoicesSheet"
+            ]
+        },
+        {
             "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresRecipes/editor/RecipeEditorSurface",
@@ -4022,12 +4451,14 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/editor/RecipeEditorSurface",
             "sourcePath": "packages/apps/commise/features/recipes/src/editor/RecipeEditorSurface.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeEditorSurface` in packages/apps/commise/features/recipes/src/editor/RecipeEditorSurface.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/editor/RecipeEditorSurface.tsx#RecipeEditorSurface"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -4496,12 +4927,24 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/ChipInput",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/ChipInput.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ChipInput` in packages/apps/commise/features/recipes/src/form/ChipInput.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/ChipInput.native.tsx#ChipInput"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/form/ChipInput",
             "sourcePath": "packages/apps/commise/features/recipes/src/form/ChipInput.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ChipInput` in packages/apps/commise/features/recipes/src/form/ChipInput.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/ChipInput.tsx#ChipInput"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -4801,12 +5244,94 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/PasteChoicePane",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/PasteChoicePane.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PasteChoicePane` in packages/apps/commise/features/recipes/src/form/PasteChoicePane.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/PasteChoicePane.native.tsx#PasteChoicePane"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/PastedReadingRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/PastedReadingRow.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PastedReadingRow` in packages/apps/commise/features/recipes/src/form/PastedReadingRow.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/PastedReadingRow.native.tsx#PastedReadingRow"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/PasteListSheet",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/PasteListSheet.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PasteListSheet` in packages/apps/commise/features/recipes/src/form/PasteListSheet.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/PasteListSheet.native.tsx#PasteListSheet"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/PasteMatchedBlock",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/PasteMatchedBlock.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PasteMatchedBlock` in packages/apps/commise/features/recipes/src/form/PasteMatchedBlock.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/PasteMatchedBlock.native.tsx#PasteMatchedBlock"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/PasteMatchNotice",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/PasteMatchNotice.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PasteMatchNotice` in packages/apps/commise/features/recipes/src/form/PasteMatchNotice.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/PasteMatchNotice.native.tsx#PasteMatchNotice"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/PasteMatchSummary",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/PasteMatchSummary.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PasteMatchSummary` in packages/apps/commise/features/recipes/src/form/PasteMatchSummary.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/PasteMatchSummary.native.tsx#PasteMatchSummary"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/PasteProgressBlock",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/PasteProgressBlock.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PasteProgressBlock` in packages/apps/commise/features/recipes/src/form/PasteProgressBlock.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/PasteProgressBlock.native.tsx#PasteProgressBlock"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/PasteStepsControl",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/PasteStepsControl.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PasteStepsControl` in packages/apps/commise/features/recipes/src/form/PasteStepsControl.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/PasteStepsControl.native.tsx#PasteStepsControl"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/form/PasteStepsControl",
             "sourcePath": "packages/apps/commise/features/recipes/src/form/PasteStepsControl.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PasteStepsControl` in packages/apps/commise/features/recipes/src/form/PasteStepsControl.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/PasteStepsControl.tsx#PasteStepsControl"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -4829,6 +5354,26 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/RecipeBasicsFields",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/RecipeBasicsFields.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeBasicsFields` in packages/apps/commise/features/recipes/src/form/RecipeBasicsFields.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/RecipeBasicsFields.native.tsx#RecipeBasicsFields"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/RecipeInstructionsFields",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/RecipeInstructionsFields.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeInstructionsFields` in packages/apps/commise/features/recipes/src/form/RecipeInstructionsFields.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/RecipeInstructionsFields.native.tsx#RecipeInstructionsFields"
+            ]
+        },
+        {
             "rule": "cross-platform-props-diverge",
             "severity": "review",
             "component": "featuresRecipes/form/RecipeSourceField",
@@ -4840,12 +5385,24 @@
             ]
         },
         {
-            "rule": "ambiguous-layer-signal",
-            "severity": "review",
-            "component": "featuresRecipes/form/ShortlistPanel",
-            "sourcePath": "packages/apps/commise/features/recipes/src/form/ShortlistPanel.tsx",
-            "message": "the docblock names BOTH layers; the catalogue resolved it to orchestration",
-            "evidence": []
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/RecipeSourceField",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/RecipeSourceField.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeSourceField` in packages/apps/commise/features/recipes/src/form/RecipeSourceField.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/RecipeSourceField.native.tsx#RecipeSourceField"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/form/RecipeVisibilityField",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/RecipeVisibilityField.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeVisibilityField` in packages/apps/commise/features/recipes/src/form/RecipeVisibilityField.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/form/RecipeVisibilityField.native.tsx#RecipeVisibilityField"
+            ]
         },
         {
             "rule": "platform-singleton",
@@ -4904,6 +5461,76 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/import/ImportFlaggedList",
+            "sourcePath": "packages/apps/commise/features/recipes/src/import/ImportFlaggedList.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ImportFlaggedList` in packages/apps/commise/features/recipes/src/import/ImportFlaggedList.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/import/ImportFlaggedList.native.tsx#ImportFlaggedList"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/import/ImportLineList",
+            "sourcePath": "packages/apps/commise/features/recipes/src/import/ImportLineList.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ImportLineList` in packages/apps/commise/features/recipes/src/import/ImportLineList.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/import/ImportLineList.native.tsx#ImportLineList"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/import/ImportLineOptionsPane",
+            "sourcePath": "packages/apps/commise/features/recipes/src/import/ImportLineOptionsPane.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ImportLineOptionsPane` in packages/apps/commise/features/recipes/src/import/ImportLineOptionsPane.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/import/ImportLineOptionsPane.native.tsx#ImportLineOptionsPane"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/import/ImportLineOptionsSheet",
+            "sourcePath": "packages/apps/commise/features/recipes/src/import/ImportLineOptionsSheet.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ImportLineOptionsSheet` in packages/apps/commise/features/recipes/src/import/ImportLineOptionsSheet.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/import/ImportLineOptionsSheet.native.tsx#ImportLineOptionsSheet"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/import/ImportReviewRail",
+            "sourcePath": "packages/apps/commise/features/recipes/src/import/ImportReviewRail.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ImportReviewRail` in packages/apps/commise/features/recipes/src/import/ImportReviewRail.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/import/ImportReviewRail.native.tsx#ImportReviewRail"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/import/ImportSummary",
+            "sourcePath": "packages/apps/commise/features/recipes/src/import/ImportSummary.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ImportSummary` in packages/apps/commise/features/recipes/src/import/ImportSummary.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/import/ImportSummary.native.tsx#ImportSummary"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/import/ImportWizardLeave",
+            "sourcePath": "packages/apps/commise/features/recipes/src/import/ImportWizardLeave.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ImportWizardLeave` in packages/apps/commise/features/recipes/src/import/ImportWizardLeave.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/import/ImportWizardLeave.native.tsx#ImportWizardLeave"
+            ]
+        },
+        {
             "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresRecipes/import/ImportWizardNotice",
@@ -4914,6 +5541,66 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/ingredientMatching/FoodChoiceList",
+            "sourcePath": "packages/apps/commise/features/recipes/src/ingredientMatching/FoodChoiceList.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `FoodChoiceList` in packages/apps/commise/features/recipes/src/ingredientMatching/FoodChoiceList.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/ingredientMatching/FoodChoiceList.native.tsx#FoodChoiceList"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/ingredientMatching/MatchClosedRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/ingredientMatching/MatchClosedRow.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `MatchClosedRow` in packages/apps/commise/features/recipes/src/ingredientMatching/MatchClosedRow.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/ingredientMatching/MatchClosedRow.native.tsx#MatchClosedRow"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/ingredientMatching/MatchFailureLine",
+            "sourcePath": "packages/apps/commise/features/recipes/src/ingredientMatching/MatchFailureLine.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `MatchFailureLine` in packages/apps/commise/features/recipes/src/ingredientMatching/MatchFailureLine.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/ingredientMatching/MatchFailureLine.native.tsx#MatchFailureLine"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/ingredientMatching/MatchLineList",
+            "sourcePath": "packages/apps/commise/features/recipes/src/ingredientMatching/MatchLineList.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `MatchLineList` in packages/apps/commise/features/recipes/src/ingredientMatching/MatchLineList.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/ingredientMatching/MatchLineList.native.tsx#MatchLineList"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/ingredientMatching/MatchLineText",
+            "sourcePath": "packages/apps/commise/features/recipes/src/ingredientMatching/MatchLineText.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `MatchLineText` in packages/apps/commise/features/recipes/src/ingredientMatching/MatchLineText.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/ingredientMatching/MatchLineText.native.tsx#MatchLineText"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/ingredientMatching/MatchOpenRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/ingredientMatching/MatchOpenRow.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `MatchOpenRow` in packages/apps/commise/features/recipes/src/ingredientMatching/MatchOpenRow.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/ingredientMatching/MatchOpenRow.native.tsx#MatchOpenRow"
+            ]
+        },
+        {
             "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresRecipes/ingredientMatching/MatchRow",
@@ -4921,6 +5608,16 @@
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "web"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/ingredientMatching/MatchSettledRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/ingredientMatching/MatchSettledRow.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `MatchSettledRow` in packages/apps/commise/features/recipes/src/ingredientMatching/MatchSettledRow.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/ingredientMatching/MatchSettledRow.native.tsx#MatchSettledRow"
             ]
         },
         {
@@ -5010,12 +5707,24 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/list/LibrarySortMenu",
+            "sourcePath": "packages/apps/commise/features/recipes/src/list/LibrarySortMenu.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `LibrarySortMenu` in packages/apps/commise/features/recipes/src/list/LibrarySortMenu.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/list/LibrarySortMenu.native.tsx#LibrarySortMenu"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/list/LibrarySortMenu",
             "sourcePath": "packages/apps/commise/features/recipes/src/list/LibrarySortMenu.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `LibrarySortMenu` in packages/apps/commise/features/recipes/src/list/LibrarySortMenu.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/list/LibrarySortMenu.tsx#LibrarySortMenu"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -5238,12 +5947,24 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/list/RecipeCreateButton",
+            "sourcePath": "packages/apps/commise/features/recipes/src/list/RecipeCreateButton.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeCreateButton` in packages/apps/commise/features/recipes/src/list/RecipeCreateButton.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/list/RecipeCreateButton.native.tsx#RecipeCreateButton"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/list/RecipeCreateButton",
             "sourcePath": "packages/apps/commise/features/recipes/src/list/RecipeCreateButton.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeCreateButton` in packages/apps/commise/features/recipes/src/list/RecipeCreateButton.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/list/RecipeCreateButton.tsx#RecipeCreateButton"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -5336,12 +6057,24 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/list/RecipeListResults",
+            "sourcePath": "packages/apps/commise/features/recipes/src/list/RecipeListResults.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeListResults` in packages/apps/commise/features/recipes/src/list/RecipeListResults.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/list/RecipeListResults.native.tsx#RecipeListResults"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/list/RecipeListResults",
             "sourcePath": "packages/apps/commise/features/recipes/src/list/RecipeListResults.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeListResults` in packages/apps/commise/features/recipes/src/list/RecipeListResults.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/list/RecipeListResults.tsx#RecipeListResults"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -5376,20 +6109,44 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/nutrition/RecipeCalorieChip",
+            "sourcePath": "packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieChip.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeCalorieChip` in packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieChip.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieChip.native.tsx#RecipeCalorieChip"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/nutrition/RecipeCalorieChip",
             "sourcePath": "packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieChip.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeCalorieChip` in packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieChip.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieChip.tsx#RecipeCalorieChip"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/nutrition/RecipeCalorieSkeleton",
+            "sourcePath": "packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieSkeleton.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeCalorieSkeleton` in packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieSkeleton.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieSkeleton.native.tsx#RecipeCalorieSkeleton"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/nutrition/RecipeCalorieSkeleton",
             "sourcePath": "packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieSkeleton.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeCalorieSkeleton` in packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieSkeleton.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/nutrition/RecipeCalorieSkeleton.tsx#RecipeCalorieSkeleton"
+            ]
         },
         {
             "rule": "platform-singleton",
@@ -5418,28 +6175,44 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/rating/RatingSection",
+            "sourcePath": "packages/apps/commise/features/recipes/src/rating/RatingSection.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RatingSection` in packages/apps/commise/features/recipes/src/rating/RatingSection.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/rating/RatingSection.native.tsx#RatingSection"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/rating/RatingSection",
             "sourcePath": "packages/apps/commise/features/recipes/src/rating/RatingSection.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RatingSection` in packages/apps/commise/features/recipes/src/rating/RatingSection.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/rating/RatingSection.tsx#RatingSection"
+            ]
         },
         {
-            "rule": "ambiguous-layer-signal",
-            "severity": "review",
-            "component": "featuresRecipes/rating/RecipeRatingDisplay",
-            "sourcePath": "packages/apps/commise/features/recipes/src/rating/RecipeRatingDisplay.tsx",
-            "message": "the docblock names BOTH layers; the catalogue resolved it to orchestration",
-            "evidence": []
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/rating/StarShape",
+            "sourcePath": "packages/apps/commise/features/recipes/src/rating/StarShape.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `StarShape` in packages/apps/commise/features/recipes/src/rating/StarShape.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/rating/StarShape.native.tsx#StarShape"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/rating/StarShape",
             "sourcePath": "packages/apps/commise/features/recipes/src/rating/StarShape.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `StarShape` in packages/apps/commise/features/recipes/src/rating/StarShape.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/rating/StarShape.tsx#StarShape"
+            ]
         },
         {
             "rule": "platform-singleton",
@@ -5476,6 +6249,16 @@
             "evidence": [
                 "web: backHref currentVersion now onBack onCompare onPreview onRestore recipeTitle restoreError restoringVersion versions",
                 "native: currentVersion now onCompare onPreview onRestore recipeTitle restoreError restoringVersion versions"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/versions/RecipeVersionList",
+            "sourcePath": "packages/apps/commise/features/recipes/src/versions/RecipeVersionList.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeVersionList` in packages/apps/commise/features/recipes/src/versions/RecipeVersionList.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/versions/RecipeVersionList.native.tsx#RecipeVersionList"
             ]
         },
         {
@@ -5571,6 +6354,16 @@
             ]
         },
         {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/versions/VersionCompareView",
+            "sourcePath": "packages/apps/commise/features/recipes/src/versions/VersionCompareView.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `VersionCompareView` in packages/apps/commise/features/recipes/src/versions/VersionCompareView.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/versions/VersionCompareView.native.tsx#VersionCompareView"
+            ]
+        },
+        {
             "rule": "missing-component-doc",
             "severity": "gap",
             "component": "featuresRecipes/versions/VersionPreviewModal",
@@ -5606,12 +6399,24 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresRecipes/widget/RecipeHomeWidget",
+            "sourcePath": "packages/apps/commise/features/recipes/src/widget/RecipeHomeWidget.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeHomeWidget` in packages/apps/commise/features/recipes/src/widget/RecipeHomeWidget.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/widget/RecipeHomeWidget.native.tsx#RecipeHomeWidget"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresRecipes/widget/RecipeHomeWidget",
             "sourcePath": "packages/apps/commise/features/recipes/src/widget/RecipeHomeWidget.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeHomeWidget` in packages/apps/commise/features/recipes/src/widget/RecipeHomeWidget.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/recipes/src/widget/RecipeHomeWidget.tsx#RecipeHomeWidget"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -5664,14 +6469,6 @@
             "evidence": []
         },
         {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "featuresAccount/danger/AccountEraseDialog",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
-        },
-        {
             "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresAccount/danger/ErasePrivateFoodsNotice",
@@ -5692,12 +6489,24 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresAccount/profile/DisplayNameSheet",
+            "sourcePath": "packages/apps/commise/features/account/src/profile/DisplayNameSheet.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DisplayNameSheet` in packages/apps/commise/features/account/src/profile/DisplayNameSheet.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/account/src/profile/DisplayNameSheet.native.tsx#DisplayNameSheet"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresAccount/profile/DisplayNameSheet",
             "sourcePath": "packages/apps/commise/features/account/src/profile/DisplayNameSheet.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DisplayNameSheet` in packages/apps/commise/features/account/src/profile/DisplayNameSheet.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/account/src/profile/DisplayNameSheet.tsx#DisplayNameSheet"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -5760,12 +6569,24 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresAccount/profile/ProfileHeader",
+            "sourcePath": "packages/apps/commise/features/account/src/profile/ProfileHeader.native.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ProfileHeader` in packages/apps/commise/features/account/src/profile/ProfileHeader.native.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/account/src/profile/ProfileHeader.native.tsx#ProfileHeader"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "featuresAccount/profile/ProfileHeader",
             "sourcePath": "packages/apps/commise/features/account/src/profile/ProfileHeader.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ProfileHeader` in packages/apps/commise/features/account/src/profile/ProfileHeader.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/account/src/profile/ProfileHeader.tsx#ProfileHeader"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -5785,6 +6606,16 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "read"
+            ]
+        },
+        {
+            "rule": "undeclared-kind",
+            "severity": "gap",
+            "component": "featuresAccount/profile/ProfileRow",
+            "sourcePath": "packages/apps/commise/features/account/src/profile/ProfileRow.tsx",
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ProfileRow` in packages/apps/commise/features/account/src/profile/ProfileRow.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/features/account/src/profile/ProfileRow.tsx#ProfileRow"
             ]
         },
         {
@@ -6058,12 +6889,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/collections/[id]/CollectionDetailPage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/collections/[id]/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CollectionDetailPage` in packages/apps/commise/web/src/app/[locale]/collections/[id]/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/collections/[id]/page.tsx#CollectionDetailPage"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6084,12 +6917,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/collections/CollectionsError",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/collections/error.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CollectionsError` in packages/apps/commise/web/src/app/[locale]/collections/error.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/collections/error.tsx#CollectionsError"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6111,12 +6946,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/collections/CollectionsLoading",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/collections/loading.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CollectionsLoading` in packages/apps/commise/web/src/app/[locale]/collections/loading.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/collections/loading.tsx#CollectionsLoading"
+            ]
         },
         {
             "rule": "missing-module-doc",
@@ -6127,12 +6964,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/collections/CollectionsPage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/collections/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CollectionsPage` in packages/apps/commise/web/src/app/[locale]/collections/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/collections/page.tsx#CollectionsPage"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6153,12 +6992,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/discover/DiscoverError",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/discover/error.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DiscoverError` in packages/apps/commise/web/src/app/[locale]/discover/error.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/discover/error.tsx#DiscoverError"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6180,12 +7021,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/discover/DiscoverLoading",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/discover/loading.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DiscoverLoading` in packages/apps/commise/web/src/app/[locale]/discover/loading.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/discover/loading.tsx#DiscoverLoading"
+            ]
         },
         {
             "rule": "missing-module-doc",
@@ -6196,12 +7039,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/discover/DiscoverPage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/discover/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DiscoverPage` in packages/apps/commise/web/src/app/[locale]/discover/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/discover/page.tsx#DiscoverPage"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6259,12 +7104,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/HomePage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `HomePage` in packages/apps/commise/web/src/app/[locale]/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/page.tsx#HomePage"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6293,12 +7140,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/legal/sources/DataSourcesRoute",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `DataSourcesRoute` in packages/apps/commise/web/src/app/[locale]/legal/sources/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/legal/sources/page.tsx#DataSourcesRoute"
+            ]
         },
         {
             "rule": "missing-module-doc",
@@ -6309,12 +7158,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/legal/sources/SourcesContent",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/SourcesContent.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SourcesContent` in packages/apps/commise/web/src/app/[locale]/legal/sources/SourcesContent.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/legal/sources/SourcesContent.tsx#SourcesContent"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -6325,12 +7176,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/LocaleError",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/error.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `LocaleError` in packages/apps/commise/web/src/app/[locale]/error.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/error.tsx#LocaleError"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6352,12 +7205,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/LocaleLayout",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/layout.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `LocaleLayout` in packages/apps/commise/web/src/app/[locale]/layout.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/layout.tsx#LocaleLayout"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -6368,12 +7223,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/LocaleLoading",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/loading.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `LocaleLoading` in packages/apps/commise/web/src/app/[locale]/loading.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/loading.tsx#LocaleLoading"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -6384,12 +7241,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/LocaleNotFound",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/not-found.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `LocaleNotFound` in packages/apps/commise/web/src/app/[locale]/not-found.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/not-found.tsx#LocaleNotFound"
+            ]
         },
         {
             "rule": "missing-module-doc",
@@ -6400,12 +7259,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/profile/ProfileContent",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/profile/ProfileContent.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ProfileContent` in packages/apps/commise/web/src/app/[locale]/profile/ProfileContent.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/profile/ProfileContent.tsx#ProfileContent"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -6424,12 +7285,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/profile/ProfilePage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/profile/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ProfilePage` in packages/apps/commise/web/src/app/[locale]/profile/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/profile/page.tsx#ProfilePage"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -6440,12 +7303,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/[id]/cook/CookingError",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook/error.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CookingError` in packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook/error.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook/error.tsx#CookingError"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6467,12 +7332,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/[id]/cook/CookingLoading",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook/loading.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CookingLoading` in packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook/loading.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook/loading.tsx#CookingLoading"
+            ]
         },
         {
             "rule": "missing-module-doc",
@@ -6483,12 +7350,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/[id]/cook/CookingPage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `CookingPage` in packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook/page.tsx#CookingPage"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6509,12 +7378,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/[id]/edit/EditRecipePage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/edit/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `EditRecipePage` in packages/apps/commise/web/src/app/[locale]/recipes/[id]/edit/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/[id]/edit/page.tsx#EditRecipePage"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6535,12 +7406,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/[id]/edit/RecipeEditLoading",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/edit/loading.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeEditLoading` in packages/apps/commise/web/src/app/[locale]/recipes/[id]/edit/loading.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/[id]/edit/loading.tsx#RecipeEditLoading"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -6551,12 +7424,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/[id]/RecipeDetailError",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/error.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeDetailError` in packages/apps/commise/web/src/app/[locale]/recipes/[id]/error.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/[id]/error.tsx#RecipeDetailError"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6578,12 +7453,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/[id]/RecipeDetailLoading",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/loading.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeDetailLoading` in packages/apps/commise/web/src/app/[locale]/recipes/[id]/loading.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/[id]/loading.tsx#RecipeDetailLoading"
+            ]
         },
         {
             "rule": "missing-module-doc",
@@ -6594,12 +7471,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/[id]/RecipeDetailPage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeDetailPage` in packages/apps/commise/web/src/app/[locale]/recipes/[id]/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/[id]/page.tsx#RecipeDetailPage"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6620,12 +7499,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/[id]/versions/RecipeVersionsLoading",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/versions/loading.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeVersionsLoading` in packages/apps/commise/web/src/app/[locale]/recipes/[id]/versions/loading.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/[id]/versions/loading.tsx#RecipeVersionsLoading"
+            ]
         },
         {
             "rule": "missing-module-doc",
@@ -6636,12 +7517,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/[id]/versions/RecipeVersionsPage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/versions/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeVersionsPage` in packages/apps/commise/web/src/app/[locale]/recipes/[id]/versions/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/[id]/versions/page.tsx#RecipeVersionsPage"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6662,12 +7545,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/new/NewRecipePage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/new/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `NewRecipePage` in packages/apps/commise/web/src/app/[locale]/recipes/new/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/new/page.tsx#NewRecipePage"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6688,12 +7573,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/RecipesError",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/error.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipesError` in packages/apps/commise/web/src/app/[locale]/recipes/error.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/error.tsx#RecipesError"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6715,12 +7602,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/RecipesLoading",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/loading.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipesLoading` in packages/apps/commise/web/src/app/[locale]/recipes/loading.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/loading.tsx#RecipesLoading"
+            ]
         },
         {
             "rule": "missing-module-doc",
@@ -6731,12 +7620,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/recipes/RecipesPage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipesPage` in packages/apps/commise/web/src/app/[locale]/recipes/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/recipes/page.tsx#RecipesPage"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6757,12 +7648,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/sign-in/[[...sign-in]]/SignInPage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/sign-in/[[...sign-in]]/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SignInPage` in packages/apps/commise/web/src/app/[locale]/sign-in/[[...sign-in]]/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/sign-in/[[...sign-in]]/page.tsx#SignInPage"
+            ]
         },
         {
             "rule": "missing-module-doc",
@@ -6773,12 +7666,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/[locale]/sign-up/[[...sign-up]]/SignUpPage",
             "sourcePath": "packages/apps/commise/web/src/app/[locale]/sign-up/[[...sign-up]]/page.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SignUpPage` in packages/apps/commise/web/src/app/[locale]/sign-up/[[...sign-up]]/page.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/[locale]/sign-up/[[...sign-up]]/page.tsx#SignUpPage"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -6789,12 +7684,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/GlobalError",
             "sourcePath": "packages/apps/commise/web/src/app/global-error.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `GlobalError` in packages/apps/commise/web/src/app/global-error.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/global-error.tsx#GlobalError"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6816,20 +7713,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/app/GlobalNotFound",
             "sourcePath": "packages/apps/commise/web/src/app/global-not-found.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
-        },
-        {
-            "rule": "ambiguous-layer-signal",
-            "severity": "review",
-            "component": "web/components/app/RouteErrorBoundary",
-            "sourcePath": "packages/apps/commise/web/src/components/app/RouteErrorBoundary.tsx",
-            "message": "the docblock names BOTH layers; the catalogue resolved it to orchestration",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `GlobalNotFound` in packages/apps/commise/web/src/app/global-not-found.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/app/global-not-found.tsx#GlobalNotFound"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -6864,12 +7755,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/auth/AccountStateGate",
             "sourcePath": "packages/apps/commise/web/src/components/auth/AccountStateGate.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `AccountStateGate` in packages/apps/commise/web/src/components/auth/AccountStateGate.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/auth/AccountStateGate.tsx#AccountStateGate"
+            ]
         },
         {
             "rule": "missing-module-doc",
@@ -6906,12 +7799,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/auth/LoginButton",
             "sourcePath": "packages/apps/commise/web/src/components/auth/LoginButton.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `LoginButton` in packages/apps/commise/web/src/components/auth/LoginButton.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/auth/LoginButton.tsx#LoginButton"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -6932,20 +7827,24 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/auth/SignInForm",
             "sourcePath": "packages/apps/commise/web/src/components/auth/SignInForm.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SignInForm` in packages/apps/commise/web/src/components/auth/SignInForm.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/auth/SignInForm.tsx#SignInForm"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/auth/SignUpForm",
             "sourcePath": "packages/apps/commise/web/src/components/auth/SignUpForm.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SignUpForm` in packages/apps/commise/web/src/components/auth/SignUpForm.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/auth/SignUpForm.tsx#SignUpForm"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -7005,76 +7904,94 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/home/HomeGreeting",
             "sourcePath": "packages/apps/commise/web/src/components/home/HomeGreeting.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `HomeGreeting` in packages/apps/commise/web/src/components/home/HomeGreeting.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/home/HomeGreeting.tsx#HomeGreeting"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/home/HomeWidgetErrorNotice",
             "sourcePath": "packages/apps/commise/web/src/components/home/HomeWidgetErrorNotice.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `HomeWidgetErrorNotice` in packages/apps/commise/web/src/components/home/HomeWidgetErrorNotice.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/home/HomeWidgetErrorNotice.tsx#HomeWidgetErrorNotice"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/home/HomeWidgetSurface",
             "sourcePath": "packages/apps/commise/web/src/components/home/HomeWidgetSurface.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `HomeWidgetSurface` in packages/apps/commise/web/src/components/home/HomeWidgetSurface.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/home/HomeWidgetSurface.tsx#HomeWidgetSurface"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/home/RecipeWidgetSlot",
             "sourcePath": "packages/apps/commise/web/src/components/home/RecipeWidgetSlot.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeWidgetSlot` in packages/apps/commise/web/src/components/home/RecipeWidgetSlot.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/home/RecipeWidgetSlot.tsx#RecipeWidgetSlot"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/home/skeletons/MealPlanWidgetSkeleton",
             "sourcePath": "packages/apps/commise/web/src/components/home/skeletons/MealPlanWidgetSkeleton.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `MealPlanWidgetSkeleton` in packages/apps/commise/web/src/components/home/skeletons/MealPlanWidgetSkeleton.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/home/skeletons/MealPlanWidgetSkeleton.tsx#MealPlanWidgetSkeleton"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/home/skeletons/NutritionWidgetSkeleton",
             "sourcePath": "packages/apps/commise/web/src/components/home/skeletons/NutritionWidgetSkeleton.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `NutritionWidgetSkeleton` in packages/apps/commise/web/src/components/home/skeletons/NutritionWidgetSkeleton.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/home/skeletons/NutritionWidgetSkeleton.tsx#NutritionWidgetSkeleton"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/home/skeletons/PlaceholderWidgetCard",
             "sourcePath": "packages/apps/commise/web/src/components/home/skeletons/PlaceholderWidgetCard.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PlaceholderWidgetCard` in packages/apps/commise/web/src/components/home/skeletons/PlaceholderWidgetCard.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/home/skeletons/PlaceholderWidgetCard.tsx#PlaceholderWidgetCard"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/home/skeletons/ResumeCookingWidgetSkeleton",
             "sourcePath": "packages/apps/commise/web/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCookingWidgetSkeleton` in packages/apps/commise/web/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx#ResumeCookingWidgetSkeleton"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/home/SubscriptionNudge",
             "sourcePath": "packages/apps/commise/web/src/components/home/SubscriptionNudge.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SubscriptionNudge` in packages/apps/commise/web/src/components/home/SubscriptionNudge.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/home/SubscriptionNudge.tsx#SubscriptionNudge"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -7085,28 +8002,24 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/recipes/RecipeDetailRouteLoading",
             "sourcePath": "packages/apps/commise/web/src/components/recipes/RecipeDetailRouteLoading.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeDetailRouteLoading` in packages/apps/commise/web/src/components/recipes/RecipeDetailRouteLoading.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/recipes/RecipeDetailRouteLoading.tsx#RecipeDetailRouteLoading"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/recipes/RecipeGridRouteLoading",
             "sourcePath": "packages/apps/commise/web/src/components/recipes/RecipeGridRouteLoading.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
-        },
-        {
-            "rule": "ambiguous-layer-signal",
-            "severity": "review",
-            "component": "web/components/recipes/RecipePhotoUploaderContainer",
-            "sourcePath": "packages/apps/commise/web/src/components/recipes/RecipePhotoUploaderContainer.tsx",
-            "message": "the docblock names BOTH layers; the catalogue resolved it to orchestration",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeGridRouteLoading` in packages/apps/commise/web/src/components/recipes/RecipeGridRouteLoading.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/recipes/RecipeGridRouteLoading.tsx#RecipeGridRouteLoading"
+            ]
         },
         {
             "rule": "ref-api",
@@ -7130,14 +8043,6 @@
             ]
         },
         {
-            "rule": "ambiguous-layer-signal",
-            "severity": "review",
-            "component": "web/components/recipes/RecipeReadError",
-            "sourcePath": "packages/apps/commise/web/src/components/recipes/RecipeReadError.tsx",
-            "message": "the docblock names BOTH layers; the catalogue resolved it to orchestration",
-            "evidence": []
-        },
-        {
             "rule": "missing-component-doc",
             "severity": "gap",
             "component": "web/components/recipes/RecipeVersionsRouteLoading",
@@ -7146,12 +8051,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "web/components/recipes/RecipeVersionsRouteLoading",
             "sourcePath": "packages/apps/commise/web/src/components/recipes/RecipeVersionsRouteLoading.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeVersionsRouteLoading` in packages/apps/commise/web/src/components/recipes/RecipeVersionsRouteLoading.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/web/src/components/recipes/RecipeVersionsRouteLoading.tsx#RecipeVersionsRouteLoading"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -7170,20 +8077,24 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/AppRoot",
             "sourcePath": "packages/apps/commise/mobile/App.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `AppRoot` in packages/apps/commise/mobile/App.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/App.tsx#AppRoot"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/components/AlertBanner",
             "sourcePath": "packages/apps/commise/mobile/src/components/AlertBanner.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `AlertBanner` in packages/apps/commise/mobile/src/components/AlertBanner.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/AlertBanner.tsx#AlertBanner"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -7236,28 +8147,34 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/components/AuthGate",
             "sourcePath": "packages/apps/commise/mobile/src/components/AuthGate.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `AuthGate` in packages/apps/commise/mobile/src/components/AuthGate.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/AuthGate.tsx#AuthGate"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/components/home/HomeWidgetErrorNotice",
             "sourcePath": "packages/apps/commise/mobile/src/components/home/HomeWidgetErrorNotice.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `HomeWidgetErrorNotice` in packages/apps/commise/mobile/src/components/home/HomeWidgetErrorNotice.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/home/HomeWidgetErrorNotice.tsx#HomeWidgetErrorNotice"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/components/home/HomeWidgetSurface",
             "sourcePath": "packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `HomeWidgetSurface` in packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/home/HomeWidgetSurface.tsx#HomeWidgetSurface"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -7268,44 +8185,54 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/components/home/skeletons/MealPlanWidgetSkeleton",
             "sourcePath": "packages/apps/commise/mobile/src/components/home/skeletons/MealPlanWidgetSkeleton.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `MealPlanWidgetSkeleton` in packages/apps/commise/mobile/src/components/home/skeletons/MealPlanWidgetSkeleton.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/home/skeletons/MealPlanWidgetSkeleton.tsx#MealPlanWidgetSkeleton"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/components/home/skeletons/NutritionWidgetSkeleton",
             "sourcePath": "packages/apps/commise/mobile/src/components/home/skeletons/NutritionWidgetSkeleton.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `NutritionWidgetSkeleton` in packages/apps/commise/mobile/src/components/home/skeletons/NutritionWidgetSkeleton.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/home/skeletons/NutritionWidgetSkeleton.tsx#NutritionWidgetSkeleton"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/components/home/skeletons/PlaceholderWidgetCard",
             "sourcePath": "packages/apps/commise/mobile/src/components/home/skeletons/PlaceholderWidgetCard.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `PlaceholderWidgetCard` in packages/apps/commise/mobile/src/components/home/skeletons/PlaceholderWidgetCard.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/home/skeletons/PlaceholderWidgetCard.tsx#PlaceholderWidgetCard"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/components/home/skeletons/ResumeCookingWidgetSkeleton",
             "sourcePath": "packages/apps/commise/mobile/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ResumeCookingWidgetSkeleton` in packages/apps/commise/mobile/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/home/skeletons/ResumeCookingWidgetSkeleton.tsx#ResumeCookingWidgetSkeleton"
+            ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/components/home/SubscriptionNudge",
             "sourcePath": "packages/apps/commise/mobile/src/components/home/SubscriptionNudge.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SubscriptionNudge` in packages/apps/commise/mobile/src/components/home/SubscriptionNudge.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/home/SubscriptionNudge.tsx#SubscriptionNudge"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -7319,12 +8246,14 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/components/SuspensionBanner",
             "sourcePath": "packages/apps/commise/mobile/src/components/SuspensionBanner.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SuspensionBanner` in packages/apps/commise/mobile/src/components/SuspensionBanner.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/components/SuspensionBanner.tsx#SuspensionBanner"
+            ]
         },
         {
             "rule": "missing-module-doc",
@@ -7332,14 +8261,6 @@
             "component": "mobile/i18n/LocaleProvider",
             "sourcePath": "packages/apps/commise/mobile/src/i18n/LocaleProvider.tsx",
             "message": "the file has no module docblock",
-            "evidence": []
-        },
-        {
-            "rule": "ambiguous-layer-signal",
-            "severity": "review",
-            "component": "mobile/navigation/AppTabBar",
-            "sourcePath": "packages/apps/commise/mobile/src/navigation/AppTabBar.tsx",
-            "message": "the docblock names BOTH layers; the catalogue resolved it to orchestration",
             "evidence": []
         },
         {
@@ -7388,14 +8309,6 @@
             "evidence": []
         },
         {
-            "rule": "ambiguous-layer-signal",
-            "severity": "review",
-            "component": "mobile/navigation/TabsNavigator",
-            "sourcePath": "packages/apps/commise/mobile/src/navigation/TabsNavigator.tsx",
-            "message": "the docblock names BOTH layers; the catalogue resolved it to orchestration",
-            "evidence": []
-        },
-        {
             "rule": "missing-component-doc",
             "severity": "gap",
             "component": "mobile/navigation/TabsNavigator",
@@ -7404,12 +8317,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/screens/AppRoot",
             "sourcePath": "packages/apps/commise/mobile/src/screens/AppRoot.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `AppRoot` in packages/apps/commise/mobile/src/screens/AppRoot.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/screens/AppRoot.tsx#AppRoot"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -7420,12 +8335,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/screens/LoginScreen",
             "sourcePath": "packages/apps/commise/mobile/src/screens/login.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `LoginScreen` in packages/apps/commise/mobile/src/screens/login.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/screens/login.tsx#LoginScreen"
+            ]
         },
         {
             "rule": "undocumented-prop",
@@ -7448,12 +8365,14 @@
             ]
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/screens/RecipeEditorScreen",
             "sourcePath": "packages/apps/commise/mobile/src/screens/RecipeEditorScreen.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeEditorScreen` in packages/apps/commise/mobile/src/screens/RecipeEditorScreen.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/screens/RecipeEditorScreen.tsx#RecipeEditorScreen"
+            ]
         },
         {
             "rule": "missing-component-doc",
@@ -7464,12 +8383,14 @@
             "evidence": []
         },
         {
-            "rule": "unclassified-layer",
+            "rule": "undeclared-kind",
             "severity": "gap",
             "component": "mobile/screens/SignUpScreen",
             "sourcePath": "packages/apps/commise/mobile/src/screens/signup.tsx",
-            "message": "no docblock says whether this is a presentational or an orchestration component",
-            "evidence": []
+            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `SignUpScreen` in packages/apps/commise/mobile/src/screens/signup.tsx (docs/CODING_STANDARDS.md §11.2)",
+            "evidence": [
+                "packages/apps/commise/mobile/src/screens/signup.tsx#SignUpScreen"
+            ]
         },
         {
             "rule": "undocumented-prop",

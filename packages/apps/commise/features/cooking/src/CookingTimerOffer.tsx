@@ -4,8 +4,6 @@
  * @module CookingTimerOffer — the "Time 20 min" offer under a step: one house button.
  *
  * Presentational: props → JSX.
- *
- * @componentKind render
  */
 import { Button } from '@commise/ui/button';
 import type { TimerRowAction } from '@commise/ui/cooking-timer-row';
@@ -16,7 +14,11 @@ export interface CookingTimerOfferProps {
     readonly offer: TimerRowAction;
 }
 
-/** The web offer. */
+/**
+ * The web offer.
+ *
+ * @componentKind render
+ */
 export const CookingTimerOffer: FC<CookingTimerOfferProps> = ({ offer }) => (
     <div className="px-2">
         <Button variant="secondary" onPress={offer.onPress} focusId={offer.focusId}>

@@ -7,14 +7,17 @@
  * The nearest provider wins. The server snapshot of a control's selector is `false`, so nothing takes focus in SSR.
  *
  * @pattern Dependency Injection through a React context — the screen provides its store; controls read it
- * @componentKind orchestration
  */
 import type { FC, ReactNode } from 'react';
 
 import { FocusRequestContext } from './focusRequestContext.js';
 import type { FocusRequestStore } from './focusRequestStore.js';
 
-/** Provides `store` to every control below. */
+/**
+ * Provides `store` to every control below.
+ *
+ * @componentKind orchestration
+ */
 export const FocusRequestProvider: FC<{ readonly store: FocusRequestStore; readonly children: ReactNode }> = ({
     store,
     children,

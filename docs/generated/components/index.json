@@ -1,5 +1,5 @@
 {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "generatedBy": "@kitchensink/docgen-components",
     "totals": {
         "components": 500,
@@ -7,10 +7,10 @@
         "props": 4614,
         "documentedComponents": 496,
         "implementationsWithModuleDoc": 712,
-        "implementationsWithComponentDoc": 569,
+        "implementationsWithComponentDoc": 570,
         "documentedProps": 3612,
-        "classifiedComponents": 404,
-        "componentsWithPatternTag": 287,
+        "implementationsWithKind": 559,
+        "componentsWithPatternTag": 300,
         "crossPlatformComponents": 237
     },
     "groups": [
@@ -28,7 +28,7 @@
                 "implementationsWithModuleDoc": 176,
                 "implementationsWithComponentDoc": 162,
                 "documentedProps": 1302,
-                "classifiedComponents": 105,
+                "implementationsWithKind": 144,
                 "componentsWithPatternTag": 111,
                 "crossPlatformComponents": 64
             }
@@ -47,8 +47,8 @@
                 "implementationsWithModuleDoc": 357,
                 "implementationsWithComponentDoc": 246,
                 "documentedProps": 1893,
-                "classifiedComponents": 189,
-                "componentsWithPatternTag": 101,
+                "implementationsWithKind": 282,
+                "componentsWithPatternTag": 108,
                 "crossPlatformComponents": 146
             }
         },
@@ -64,9 +64,9 @@
                 "props": 97,
                 "documentedComponents": 10,
                 "implementationsWithModuleDoc": 18,
-                "implementationsWithComponentDoc": 16,
+                "implementationsWithComponentDoc": 17,
                 "documentedProps": 74,
-                "classifiedComponents": 8,
+                "implementationsWithKind": 13,
                 "componentsWithPatternTag": 4,
                 "crossPlatformComponents": 8
             }
@@ -85,7 +85,7 @@
                 "implementationsWithModuleDoc": 40,
                 "implementationsWithComponentDoc": 40,
                 "documentedProps": 129,
-                "classifiedComponents": 22,
+                "implementationsWithKind": 40,
                 "componentsWithPatternTag": 10,
                 "crossPlatformComponents": 19
             }
@@ -104,8 +104,8 @@
                 "implementationsWithModuleDoc": 67,
                 "implementationsWithComponentDoc": 63,
                 "documentedProps": 63,
-                "classifiedComponents": 39,
-                "componentsWithPatternTag": 34,
+                "implementationsWithKind": 39,
+                "componentsWithPatternTag": 36,
                 "crossPlatformComponents": 0
             }
         },
@@ -123,8 +123,8 @@
                 "implementationsWithModuleDoc": 54,
                 "implementationsWithComponentDoc": 42,
                 "documentedProps": 151,
-                "classifiedComponents": 41,
-                "componentsWithPatternTag": 27,
+                "implementationsWithKind": 41,
+                "componentsWithPatternTag": 31,
                 "crossPlatformComponents": 0
             }
         }

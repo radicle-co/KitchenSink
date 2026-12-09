@@ -5,8 +5,6 @@
  *     their 44 circles sit 8 apart on both platforms and the frames never overlap. Styled with Tamagui only (ADR-0080).
  *
  * Presentational: props → JSX.
- *
- * @componentKind render
  */
 import type { FC, ReactNode } from 'react';
 import { styled, View } from 'tamagui';
@@ -23,7 +21,11 @@ const Row = styled(View, {
     alignItems: 'center',
 });
 
-/** The row frame: its children in one line, apart by the circle gap. */
+/**
+ * The row frame: its children in one line, apart by the circle gap.
+ *
+ * @componentKind render
+ */
 export const TimerRowFrame: FC<{ readonly children: ReactNode }> = ({ children }) => (
     <Row gap={CIRCLE_GAP_PX - (touchFloor() - ICON_BUTTON_CIRCLE_PX)}>{children}</Row>
 );

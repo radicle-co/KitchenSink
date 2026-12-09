@@ -6,7 +6,6 @@
  * Presentational: props → JSX.
  *
  * @pattern Composite — the row is the frame, and the caller nests its body inside
- * @componentKind render
  */
 import type { FC } from 'react';
 
@@ -14,7 +13,11 @@ import { IconButton } from '../iconButton/IconButton.js';
 import type { DoneTimerRowProps } from './props.js';
 import { TIMER_ROW_FRAME_CLASS } from './timerRowFrameClass.js';
 
-/** The Done row. */
+/**
+ * The Done row.
+ *
+ * @componentKind orchestration
+ */
 export const DoneTimerRow: FC<DoneTimerRowProps> = ({ stop, children }) => (
     <div className={TIMER_ROW_FRAME_CLASS}>
         {children}

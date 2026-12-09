@@ -47,7 +47,11 @@ export function useFootRef(): (node: HTMLElement | null) => void {
     return useContext(FootRefContext);
 }
 
-/** The cooking screen's foot, as the snackbar host reads it. */
+/**
+ * The cooking screen's foot, as the snackbar host reads it.
+ *
+ * @componentKind orchestration
+ */
 export const CookingFootInsets: FC<{ readonly children: ReactNode }> = ({ children }) => {
     // The foot's node, held as state, so a remounted foot (the step to Done swaps the frame's tree) changes the reader and
     // the watch, and the provider registers them again.

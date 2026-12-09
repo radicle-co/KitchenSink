@@ -3,15 +3,17 @@
  *     in the foot.
  *
  * Presentational: props → JSX.
- *
- * @componentKind render
  */
 import type { FC } from 'react';
 import { YStack } from 'tamagui';
 
 import type { CookingTimerDockProps } from './CookingTimerDock.js';
 
-/** The native timer dock. */
+/**
+ * The native timer dock.
+ *
+ * @componentKind render
+ */
 export const CookingTimerDock: FC<CookingTimerDockProps> = ({ children }) => (
     <YStack testID="cooking-timer-dock" gap="$2" paddingHorizontal="$4">
         {children}

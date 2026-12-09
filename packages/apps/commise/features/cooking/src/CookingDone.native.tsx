@@ -37,7 +37,11 @@ const DoneHeading: FC<Pick<CookingDoneProps, 'title'>> = ({ title }) => {
     );
 };
 
-/** The native Done body. */
+/**
+ * The native Done body.
+ *
+ * @componentKind render
+ */
 export const CookingDone: FC<CookingDoneProps> = ({ title, enjoy, screenNote }) => (
     <YStack gap="$3" paddingHorizontal="$4" paddingVertical="$5">
         <DoneHeading title={title} />

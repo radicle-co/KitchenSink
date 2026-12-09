@@ -6,8 +6,6 @@
  *     / Next.
  *
  * Presentational: props → JSX.
- *
- * @componentKind render
  */
 import type { FC, ReactNode } from 'react';
 
@@ -17,7 +15,11 @@ export interface CookingTimerDockProps {
     readonly children: ReactNode;
 }
 
-/** The web timer dock. */
+/**
+ * The web timer dock.
+ *
+ * @componentKind render
+ */
 export const CookingTimerDock: FC<CookingTimerDockProps> = ({ children }) => (
     <div className="flex flex-col gap-2 px-4">{children}</div>
 );

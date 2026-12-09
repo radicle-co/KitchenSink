@@ -1161,7 +1161,7 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
             await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
 
             expect(answerRowStatement).not.toHaveBeenCalled();
-            expect(within(sheet).getByText(/5/u)).toBeTruthy();
+            expect(within(sheet).getByText('Not available. All 5 of your private slots are in use.')).toBeTruthy();
             expect(screen.queryByText(/Only Commise can change/u)).toBeNull();
         });
 

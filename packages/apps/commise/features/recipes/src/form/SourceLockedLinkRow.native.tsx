@@ -12,22 +12,19 @@ import { YStack } from 'tamagui';
 import { editorMessages } from '../editor/messages.js';
 import { SourceHelpLink } from './SourceHelpLink.native.js';
 import { SourceOutsideLink } from './SourceOutsideLink.native.js';
-
-/** Props for `SourceLockedLinkRow`. */
-export interface SourceLockedLinkRowNativeProps {
-    readonly site: string;
-    readonly url: string;
-    readonly askHref?: string;
-    /** Open an address in the browser. */
-    readonly onOpen: (url: string) => void;
-}
+import type { SourceLockedLinkRowProps, SourceNativeProps } from './sourceRowProps.js';
 
 /**
  * The Source row of a locked web page.
  *
  * @componentKind render
  */
-export const SourceLockedLinkRow: FC<SourceLockedLinkRowNativeProps> = ({ site, url, askHref, onOpen }) => {
+export const SourceLockedLinkRow: FC<SourceNativeProps<SourceLockedLinkRowProps>> = ({
+    site,
+    url,
+    askHref,
+    onOpen,
+}) => {
     const { source: m } = useMessages(editorMessages);
 
     return (

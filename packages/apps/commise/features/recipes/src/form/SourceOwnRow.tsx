@@ -9,14 +9,7 @@ import type { FC } from 'react';
 
 import { editorMessages } from '../editor/messages.js';
 import { SourceHelpLink } from './SourceHelpLink.js';
-
-/** Props for `SourceOwnRow`. */
-export interface SourceOwnRowProps {
-    readonly answer: string;
-    readonly askHref?: string;
-    /** The cook asked to change the answer. */
-    readonly onChangeAnswer: () => void;
-}
+import type { SourceOwnRowProps } from './sourceRowProps.js';
 
 /**
  * The Source row of a confirmed "I wrote this".

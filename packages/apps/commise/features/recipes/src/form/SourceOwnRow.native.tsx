@@ -10,23 +10,14 @@ import { YStack } from 'tamagui';
 import { editorMessages } from '../editor/messages.js';
 import { SourceHelpLink } from './SourceHelpLink.native.js';
 import { SourceStartButton } from './SourceStartButton.native.js';
-
-/** Props for `SourceOwnRow`. */
-export interface SourceOwnRowNativeProps {
-    readonly answer: string;
-    readonly askHref?: string;
-    /** Open the support page in the browser. */
-    readonly onOpen: (url: string) => void;
-    /** The cook asked to change the answer. */
-    readonly onChangeAnswer: () => void;
-}
+import type { SourceOwnRowProps, SourceNativeProps } from './sourceRowProps.js';
 
 /**
  * The Source row of a confirmed "I wrote this".
  *
  * @componentKind render
  */
-export const SourceOwnRow: FC<SourceOwnRowNativeProps> = ({ answer, askHref, onOpen, onChangeAnswer }) => {
+export const SourceOwnRow: FC<SourceNativeProps<SourceOwnRowProps>> = ({ answer, askHref, onOpen, onChangeAnswer }) => {
     const { source: m } = useMessages(editorMessages);
 
     return (

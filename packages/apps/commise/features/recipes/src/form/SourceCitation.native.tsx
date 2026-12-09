@@ -4,12 +4,7 @@
  */
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
-
-/** Props for `SourceCitation`. */
-export interface SourceCitationProps {
-    /** The citation, or `undefined` when there is none: then nothing is drawn. */
-    readonly text?: string;
-}
+import type { SourceCitationProps } from './sourceRowProps.js';
 
 /**
  * A citation, when there is one.

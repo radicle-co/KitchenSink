@@ -3,13 +3,7 @@
  * The native leaf is `./SourceHelpLink.native.tsx`.
  */
 import type { FC } from 'react';
-
-/** Props for `SourceHelpLink`. */
-export interface SourceHelpLinkProps {
-    /** The support page for this recipe, or `undefined` when no address is configured: then nothing is drawn. */
-    readonly href?: string;
-    readonly text: string;
-}
+import type { SourceHelpLinkProps } from './sourceRowProps.js';
 
 /**
  * A text link to ask us, opening in a new tab: left-aligned, never a button.

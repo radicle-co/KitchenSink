@@ -9,13 +9,7 @@ import type { FC } from 'react';
 
 import { editorMessages } from '../editor/messages.js';
 import { SourceHelpLink } from './SourceHelpLink.js';
-
-/** Props for `SourceLockedLinkRow`. */
-export interface SourceLockedLinkRowProps {
-    readonly site: string;
-    readonly url: string;
-    readonly askHref?: string;
-}
+import type { SourceLockedLinkRowProps } from './sourceRowProps.js';
 
 /**
  * The Source row of a locked web page.

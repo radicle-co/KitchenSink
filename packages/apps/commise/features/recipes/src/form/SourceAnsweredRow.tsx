@@ -9,14 +9,7 @@ import type { FC } from 'react';
 
 import { editorMessages } from '../editor/messages.js';
 import { SourceCitation } from './SourceCitation.js';
-
-/** Props for `SourceAnsweredRow`. */
-export interface SourceAnsweredRowProps {
-    readonly answer: string;
-    readonly citation?: string;
-    /** The cook asked to change the answer. */
-    readonly onChangeAnswer: () => void;
-}
+import type { SourceAnsweredRowProps } from './sourceRowProps.js';
 
 /**
  * The Source row of an answer not confirmed yet.

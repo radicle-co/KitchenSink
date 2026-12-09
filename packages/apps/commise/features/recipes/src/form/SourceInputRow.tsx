@@ -13,20 +13,7 @@ import type { FC } from 'react';
 import { editorMessages } from '../editor/messages.js';
 import { sourceErrorId, sourceNoteId, sourceWarningId } from './fieldErrorIds.js';
 import { describedByOf, sourceFieldId } from './fieldIds.js';
-import type { SourceInputView } from './sourceFieldView.js';
-
-/** Props for `SourceInputRow`. */
-export interface SourceInputRowProps {
-    readonly view: SourceInputView;
-    /** The cook typed in the field. */
-    readonly onChange: (text: string) => void;
-    /** The cook left the field, or pressed its Done key. */
-    readonly onTouched: () => void;
-    /** "Remove source". */
-    readonly onRemove: () => void;
-    /** The cook asked to say where the recipe is from. */
-    readonly onSayWhere: () => void;
-}
+import type { SourceInputRowProps } from './sourceRowProps.js';
 
 /**
  * The field: empty, filled, unusable or a Commise link.

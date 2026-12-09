@@ -5,22 +5,14 @@
 import type { FC } from 'react';
 
 import { SourceOutsideLink } from './SourceOutsideLink.native.js';
-
-/** Props for `SourceHelpLink`. */
-export interface SourceHelpLinkNativeProps {
-    /** The support page for this recipe, or `undefined` when no address is configured: then nothing is drawn. */
-    readonly href?: string;
-    readonly text: string;
-    /** Open the address in the browser. */
-    readonly onOpen: (url: string) => void;
-}
+import type { SourceHelpLinkProps, SourceNativeProps } from './sourceRowProps.js';
 
 /**
  * A link to ask us, opening in the browser.
  *
  * @componentKind render
  */
-export const SourceHelpLink: FC<SourceHelpLinkNativeProps> = ({ href, text, onOpen }) =>
+export const SourceHelpLink: FC<SourceNativeProps<SourceHelpLinkProps>> = ({ href, text, onOpen }) =>
     href === undefined ? null : (
         <SourceOutsideLink
             text={text}

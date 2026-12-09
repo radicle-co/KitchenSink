@@ -14,25 +14,14 @@ import { YStack } from 'tamagui';
 import { editorMessages } from '../editor/messages.js';
 import { SourceCitation } from './SourceCitation.native.js';
 import { SourceHelpLink } from './SourceHelpLink.native.js';
-
-/** Props for `SourceLockedAnswerRow`. */
-export interface SourceLockedAnswerRowNativeProps {
-    /** The answer in words, or `undefined` when this app cannot word it: then no answer line is drawn. */
-    readonly answer?: string;
-    readonly citation?: string;
-    readonly askHref?: string;
-    /** Open the support page in the browser. */
-    readonly onOpen: (url: string) => void;
-    /** A counter the host advances when the answer is to take focus. */
-    readonly focusSignal: number;
-}
+import type { SourceLockedAnswerRowProps, SourceNativeProps } from './sourceRowProps.js';
 
 /**
  * The Source row of a locked answer.
  *
  * @componentKind render
  */
-export const SourceLockedAnswerRow: FC<SourceLockedAnswerRowNativeProps> = ({
+export const SourceLockedAnswerRow: FC<SourceNativeProps<SourceLockedAnswerRowProps>> = ({
     answer,
     citation,
     askHref,

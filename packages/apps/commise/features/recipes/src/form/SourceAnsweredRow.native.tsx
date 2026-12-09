@@ -10,14 +10,7 @@ import { YStack } from 'tamagui';
 import { editorMessages } from '../editor/messages.js';
 import { SourceCitation } from './SourceCitation.native.js';
 import { SourceStartButton } from './SourceStartButton.native.js';
-
-/** Props for `SourceAnsweredRow`. */
-export interface SourceAnsweredRowProps {
-    readonly answer: string;
-    readonly citation?: string;
-    /** The cook asked to change the answer. */
-    readonly onChangeAnswer: () => void;
-}
+import type { SourceAnsweredRowProps } from './sourceRowProps.js';
 
 /**
  * The Source row of an answer not confirmed yet.

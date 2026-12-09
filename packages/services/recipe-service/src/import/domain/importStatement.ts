@@ -103,6 +103,7 @@ export function statementOfColumns(columns: StoredStatementColumns): KnownImport
 
             return { kind: source, citation };
         }
+
         default:
             throw new Error(`unreachable import statement kind: ${String(kind satisfies never)}`);
     }

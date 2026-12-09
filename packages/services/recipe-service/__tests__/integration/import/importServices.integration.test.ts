@@ -578,6 +578,7 @@ describe('the import services under the real injector', () => {
             const provenance = imported?.provenance;
 
             expect(provenance).toBeDefined();
+
             if (provenance === undefined) {
                 return;
             }

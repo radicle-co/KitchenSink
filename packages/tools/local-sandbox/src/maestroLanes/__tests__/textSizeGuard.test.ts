@@ -30,6 +30,10 @@ async function drive<T>(work: Promise<T>): Promise<T> {
         await vi.advanceTimersByTimeAsync(1);
     }
 
+    if (!settled) {
+        throw new Error('drive: the work did not settle within 10000 fake ms');
+    }
+
     return tracked;
 }
 
@@ -1132,7 +1136,7 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
 
         await drive(session.prepare(lane1));
         await drive(session.readEnd(lane1));
-        await session.prepare(lane2).catch(() => undefined);
+        await drive(session.prepare(lane2).catch(() => undefined));
 
         expect(session.endsAsRequested()).toBe(false);
     });
@@ -1155,6 +1159,6 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
         });
 
         await drive(session.prepare(lane1).catch(() => undefined));
-        await expect(session.finish(lane1)).resolves.toBeUndefined();
+        await expect(drive(session.finish(lane1))).resolves.toBeUndefined();
     });
 });

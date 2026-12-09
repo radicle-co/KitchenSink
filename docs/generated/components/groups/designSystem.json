@@ -12919,7 +12919,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/modal/Modal.native.tsx",
                     "dir": "packages/apps/commise/ui/src/modal",
-                    "moduleDoc": "@commise/ui/modal — the one React Native `Modal` the apps open.\n\nReact Native's `Modal` opens a window of its own. On iOS that window supports portrait only unless\n`supportedOrientations` names more (React Native 0.86, `RCTModalHostViewComponentView.mm`), so a sheet, menu or\ndialog opened in landscape would turn the screen back to portrait, which fails WCAG 2.2 SC 1.3.4 the moment any\nmodal opens. This adapter fixes the prop to every orientation and takes it out of the API, so no caller can lock one\nagain. Android ignores the prop.\n\nIt also keeps Android's Back from doing two things at once. With a field focused in the modal, the input method takes\nthe Back key's DOWN and hides the keyboard, and the modal's dialog then takes the key's UP and asks to close (React\nNative 0.86 `ReactModalHostView`, which closes on `ACTION_UP`). So one Back, meant for the keyboard, also closed a\nsheet or raised its discard question (measured on the API 34 emulator). Here a close request that arrives while the\nkeyboard is still open closes the keyboard only, as Back does on every other screen; the next Back closes the modal.\niOS is left alone: its close request is a gesture on the sheet, never the keyboard's key. Every other prop passes\nthrough.\n\nIt is the field reveal's boundary too. A field reveal is a scroller showing a field inside it (`@commise/ui/field-reveal`),\nand no scroller outside the modal's window can show a field in it, though React context crosses the window: the row\neditor sheet's Unit combobox, rendered inside the recipe editor's scroller, scrolled the editor away under the sheet.\nSo the modal hands its contents the Null Object revealer.\n\nA raw `Modal` import from `react-native` anywhere else in the apps fails\n`packages/tools/repoGuards/__tests__/modalAdapterImports.test.ts`.",
+                    "moduleDoc": "@commise/ui/modal — the one React Native `Modal` the apps open.\n\nReact Native's `Modal` opens a window of its own. On iOS that window supports portrait only unless\n`supportedOrientations` names more (React Native 0.86, `RCTModalHostViewComponentView.mm`), so a sheet, menu or\ndialog opened in landscape would turn the screen back to portrait, which fails WCAG 2.2 SC 1.3.4 the moment any\nmodal opens. This adapter fixes the prop to every orientation and takes it out of the API, so no caller can lock one\nagain. Android ignores the prop.\n\nIt also keeps Android's Back from doing two things at once. With a field focused in the modal, the input method takes\nthe Back key's DOWN and hides the keyboard, and the modal's dialog then takes the key's UP and asks to close (React\nNative 0.86 `ReactModalHostView`, which closes on `ACTION_UP`). So one Back, meant for the keyboard, also closed a\nsheet or raised its discard question (measured on the API 34 emulator). Here a close request that arrives while the\nkeyboard is still open closes the keyboard only, as Back does on every other screen; the next Back closes the modal.\niOS is left alone: its close request is a gesture on the sheet, never the keyboard's key. Every other prop passes\nthrough.\n\nIt is the field reveal's boundary too. A field reveal is a scroller showing a field inside it (`@commise/ui/field-reveal`),\nand no scroller outside the modal's window can show a field in it, though React context crosses the window: the row\neditor sheet's Unit combobox, rendered inside the recipe editor's scroller, scrolled the editor away under the sheet.\nSo the modal hands its contents the Null Object revealer. A scroller INSIDE the window (the native `Sheet`'s) hosts its\nown reveal and provides its own revealer over its own contents, which shadows this one for them.\n\nA raw `Modal` import from `react-native` anywhere else in the apps fails\n`packages/tools/repoGuards/__tests__/modalAdapterImports.test.ts`.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -20713,6 +20713,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/sheet",
             "patterns": [
+                "Mediator — the panel hosts the field reveal over its one scroller, and names its unpinned footer as the end",
                 "Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)"
             ],
             "platforms": [
@@ -20736,6 +20737,10 @@
                         {
                             "name": "pattern",
                             "text": "Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Mediator — the panel hosts the field reveal over its one scroller, and names its unpinned footer as the end"
                         }
                     ],
                     "description": "",

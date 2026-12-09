@@ -407,3 +407,26 @@ describe('SourceStatementSheet (native) — the footer actions', () => {
         expect(resolvedStyle(rowOf('Keep as draft'), 'flexDirection')).toBe('column-reverse');
     });
 });
+
+describe('SourceStatementSheet (native) — onDismissed (qse #488 round 2, finding 2)', () => {
+    it('hands the host onDismissed: called once when the sheet has closed, never while it is open', () => {
+        const onDismissed = vi.fn();
+        const props = {
+            surface: 'editor',
+            state: initialSheet(),
+            dispatch: vi.fn(),
+            onConfirm: vi.fn(),
+            onDismiss: vi.fn(),
+            onDismissed,
+        } as const;
+        const { rerender } = render(<SourceStatementSheet open {...props} />);
+
+        expect(onDismissed).not.toHaveBeenCalled();
+
+        act(() => {
+            rerender(<SourceStatementSheet open={false} {...props} />);
+        });
+
+        expect(onDismissed).toHaveBeenCalledTimes(1);
+    });
+});

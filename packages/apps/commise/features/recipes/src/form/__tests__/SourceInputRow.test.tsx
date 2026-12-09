@@ -18,7 +18,7 @@ afterEach(cleanup);
 function renderInput(view: Partial<Parameters<typeof SourceInputRow>[0]['view']> = {}) {
     const handlers = { onChange: vi.fn(), onTouched: vi.fn(), onRemove: vi.fn(), onSayWhere: vi.fn() };
 
-    render(<SourceInputRow view={{ kind: 'field', text: '', status: m.hint, pasted: false, ...view }} {...handlers} />);
+    render(<SourceInputRow view={{ kind: 'field', text: '', status: m.hint, ...view }} {...handlers} />);
 
     return handlers;
 }
@@ -43,7 +43,7 @@ describe('SourceInputRow (web)', () => {
         expect(screen.queryByRole('button', { name: m.remove })).toBeNull();
         cleanup();
 
-        const filled = renderInput({ text: URL });
+        const filled = renderInput({ text: URL, removeLabel: m.remove });
         await userEvent.click(screen.getByRole('button', { name: m.remove }));
 
         expect(filled.onRemove).toHaveBeenCalledOnce();
@@ -59,7 +59,7 @@ describe('SourceInputRow (web)', () => {
     });
 
     it('draws the paste note, the warning and the error when it has them, the error tied to the field', () => {
-        renderInput({ text: URL, pasted: true, warning: m.lockWarning, error: m.invalid });
+        renderInput({ text: URL, pastedNote: m.fromPaste, warning: m.lockWarning, error: m.invalid });
 
         expect(screen.getByText(m.fromPaste)).toBeTruthy();
         expect(screen.getByText(m.lockWarning)).toBeTruthy();

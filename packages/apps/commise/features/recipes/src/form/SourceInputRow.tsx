@@ -35,7 +35,7 @@ export interface SourceInputRowProps {
  */
 export const SourceInputRow: FC<SourceInputRowProps> = ({ view, onChange, onTouched, onRemove, onSayWhere }) => {
     const { source: m } = useMessages(editorMessages);
-    const { status, warning, error, pasted } = view;
+    const { status, warning, error, pastedNote, removeLabel } = view;
 
     return (
         // Leaving the field is the cook being done typing: the blur bubbles to here, so the leaf needs no ref.
@@ -52,18 +52,18 @@ export const SourceInputRow: FC<SourceInputRowProps> = ({ view, onChange, onTouc
                 invalid={error !== undefined}
                 describedBy={describedByOf(
                     fieldHintId(sourceFieldId),
-                    pasted ? sourceNoteId : undefined,
+                    pastedNote === undefined ? undefined : sourceNoteId,
                     warning === undefined ? undefined : sourceWarningId,
                     error === undefined ? undefined : sourceErrorId,
                 )}
                 onChangeText={onChange}
                 onSubmit={onTouched}
             />
-            {pasted ? (
+            {pastedNote === undefined ? null : (
                 <p id={sourceNoteId} className="text-caption text-ink-muted">
-                    {m.fromPaste}
+                    {pastedNote}
                 </p>
-            ) : null}
+            )}
             {warning === undefined ? null : (
                 <p id={sourceWarningId} className="text-caption text-ink-muted">
                     {warning}
@@ -74,10 +74,10 @@ export const SourceInputRow: FC<SourceInputRowProps> = ({ view, onChange, onTouc
                     {error}
                 </p>
             )}
-            {view.text === '' ? null : (
+            {removeLabel === undefined ? null : (
                 <div>
                     <Button variant="ghost" onPress={onRemove}>
-                        {m.remove}
+                        {removeLabel}
                     </Button>
                 </div>
             )}

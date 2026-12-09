@@ -36,8 +36,8 @@ export interface SourceInputRowProps {
  */
 export const SourceInputRow: FC<SourceInputRowProps> = ({ view, onChange, onTouched, onRemove, onSayWhere }) => {
     const { source: m } = useMessages(editorMessages);
-    const { status, warning, error, pasted } = view;
-    const hint = [status, pasted ? m.fromPaste : undefined, warning].filter((part) => part !== undefined).join(' ');
+    const { status, warning, error, pastedNote, removeLabel } = view;
+    const hint = [status, pastedNote, warning].filter((part) => part !== undefined).join(' ');
 
     return (
         <SourceColumn>
@@ -56,11 +56,11 @@ export const SourceInputRow: FC<SourceInputRowProps> = ({ view, onChange, onTouc
                 onChangeText={onChange}
                 onSubmit={onTouched}
             />
-            {pasted ? (
+            {pastedNote === undefined ? null : (
                 <Text nativeID={sourceNoteId} typeRole="meta" color="$inkMuted">
-                    {m.fromPaste}
+                    {pastedNote}
                 </Text>
-            ) : null}
+            )}
             {warning === undefined ? null : (
                 <Text nativeID={sourceWarningId} typeRole="meta" color="$inkMuted">
                     {warning}
@@ -71,7 +71,7 @@ export const SourceInputRow: FC<SourceInputRowProps> = ({ view, onChange, onTouc
                     {error}
                 </Text>
             )}
-            {view.text === '' ? null : <SourceStartButton label={m.remove} onPress={onRemove} />}
+            {removeLabel === undefined ? null : <SourceStartButton label={removeLabel} onPress={onRemove} />}
             <SourceStartButton label={m.sayWhere} onPress={onSayWhere} />
         </SourceColumn>
     );

@@ -60,7 +60,6 @@ describe('sourceFieldViewOf', () => {
                 kind: 'field',
                 text: '',
                 status: m.hint,
-                pasted: false,
             });
         });
 
@@ -69,7 +68,7 @@ describe('sourceFieldViewOf', () => {
                 kind: 'field',
                 text: 'https://a.com/x',
                 status: m.rightsLabel.replace('{site}', 'a.com'),
-                pasted: false,
+                removeLabel: m.remove,
                 warning: m.lockWarning,
             });
         });
@@ -77,7 +76,15 @@ describe('sourceFieldViewOf', () => {
         it('a filled row on a confirmed answer warns that the next save locks it, and a paste adds its note', () => {
             expect(
                 viewOf({ kind: 'filled', text: 'https://a.com/x', site: 'a.com', fromPaste: true, confirmed: true }),
-            ).toMatchObject({ pasted: true, warning: m.lockWarningSave });
+            ).toMatchObject({ pastedNote: m.fromPaste, warning: m.lockWarningSave });
+        });
+
+        it('Remove is offered only when there is text, and the paste note only for a paste', () => {
+            expect(viewOf({ kind: 'empty', text: '' })).not.toHaveProperty('removeLabel');
+            expect(viewOf({ kind: 'invalid', text: 'nope' })).toMatchObject({ removeLabel: m.remove });
+            expect(
+                viewOf({ kind: 'filled', text: 'https://a.com/x', site: 'a.com', fromPaste: false }),
+            ).not.toHaveProperty('pastedNote');
         });
 
         it('an unusable address and a Commise link each carry their own error', () => {

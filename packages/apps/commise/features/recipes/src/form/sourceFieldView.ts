@@ -16,6 +16,8 @@ export interface SourceFieldWords {
     readonly ownSite: string;
     readonly lockWarning: string;
     readonly lockWarningSave: string;
+    readonly fromPaste: string;
+    readonly remove: string;
 }
 
 /** The statement sheet's answer labels. */
@@ -38,8 +40,10 @@ export type SourceFieldView =
           readonly text: string;
           /** The line under the label: the hint when nothing is filled, the site when it is. */
           readonly status: string;
-          /** The paste filled the field: its note is drawn. */
-          readonly pasted: boolean;
+          /** The words said when the paste filled the field; absent otherwise. */
+          readonly pastedNote?: string;
+          /** The words of the Remove button; absent when there is no text to remove. */
+          readonly removeLabel?: string;
           /** When publishing, or the next save, locks the link. */
           readonly warning?: string;
           readonly error?: string;
@@ -47,6 +51,10 @@ export type SourceFieldView =
 
 /** What the field row draws: the one kind of {@link SourceFieldView} that is a field. */
 export type SourceInputView = Extract<SourceFieldView, { readonly kind: 'field' }>;
+
+/** Remove is offered only when there is text to remove. */
+const removable = (text: string, m: SourceFieldWords): { readonly removeLabel?: string } =>
+    text === '' ? {} : { removeLabel: m.remove };
 
 /** A citation with nothing in it is not drawn. */
 const citationOf = (citation: string | undefined): string | undefined =>
@@ -89,15 +97,16 @@ export function sourceFieldViewOf(
                 kind: 'field',
                 text: row.text,
                 status: fillTemplate(m.rightsLabel, { site: row.site }),
-                pasted: row.fromPaste,
+                ...(row.fromPaste ? { pastedNote: m.fromPaste } : {}),
+                ...removable(row.text, m),
                 // Only a filled link is something the lock will hold: the warning says when (publish, or the next save once confirmed).
                 warning: row.confirmed === true ? m.lockWarningSave : m.lockWarning,
             };
         case 'invalid':
-            return { kind: 'field', text: row.text, status: m.hint, pasted: false, error: m.invalid };
+            return { kind: 'field', text: row.text, status: m.hint, error: m.invalid, ...removable(row.text, m) };
         case 'ownSite':
-            return { kind: 'field', text: row.text, status: m.hint, pasted: false, error: m.ownSite };
+            return { kind: 'field', text: row.text, status: m.hint, error: m.ownSite, ...removable(row.text, m) };
         case 'empty':
-            return { kind: 'field', text: row.text, status: m.hint, pasted: false };
+            return { kind: 'field', text: row.text, status: m.hint, ...removable(row.text, m) };
     }
 }

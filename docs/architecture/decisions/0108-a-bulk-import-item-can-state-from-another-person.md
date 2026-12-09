@@ -23,8 +23,8 @@ request and view schemas admitted only `authored` and `source`.
    `fromPerson`. A new CHECK `recipe_import_items_statement_from_person` requires `citation` and `source_kind` to be NULL for
    it. Migration 0101 widens the CHECK and adds the new one, both `NOT VALID`; 0102 validates them.
 2. **A wire member.** The import's request statement gains a strict `fromPerson` member (no citation, no other key). The
-   response statement gains a loose one, so a reader tolerates a newer server's field. The member is on the three import routes
-   that take a statement, because they share one schema.
+   response statement gains a loose one, so a reader tolerates a newer server's field. The member is on every import route
+   that takes a statement, because they share one schema.
 3. **Mappers are exhaustive switches.** `columnsOfStatement` and `statementOfColumns` have no default branch, so a new kind
    is a compile error. A stored `fromPerson` row holding a citation or a source kind throws.
 4. **Nothing else changes.** The save makes a private recipe with `statement_kind = 'fromPerson'` and uses a slot (the limit

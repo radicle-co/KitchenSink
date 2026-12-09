@@ -373,22 +373,43 @@ describe('⛔ "From another person" on every route that takes a statement (S004-
             'PUT',
             `/${IMPORT_ID}/items`,
             (statement: unknown) => ({ items: [{ ordinal: 1, recipe, statement }] }),
+            200,
         ],
-        ['POST /import/:id/items/:ordinal', 'POST', `/${IMPORT_ID}/items/0`, (statement: unknown) => ({ statement })],
+        [
+            'POST /import',
+            'POST',
+            '',
+            (statement: unknown) => ({
+                id: IMPORT_ID,
+                expectedTotal: 1,
+                matchMode: 'keepAsWritten',
+                visibility: 'private',
+                items: [{ ordinal: 0, recipe, statement }],
+            }),
+            201,
+        ],
+        [
+            'POST /import/:id/items/:ordinal',
+            'POST',
+            `/${IMPORT_ID}/items/0`,
+            (statement: unknown) => ({ statement }),
+            200,
+        ],
         [
             'POST /import/:id/choices',
             'POST',
             `/${IMPORT_ID}/choices`,
             (statement: unknown) => ({ items: [{ ordinal: 0, statement }] }),
+            200,
         ],
     ] as const;
 
     it.each(routes)(
         'AE1: %s accepts it and hands the store the statement untouched',
-        async (_name, method, path, bodyOf) => {
+        async (_name, method, path, bodyOf, okStatus) => {
             const { status } = await call(COOK, method, path, bodyOf(FROM_PERSON));
 
-            expect(status).toBe(200);
+            expect(status).toBe(okStatus);
             expect(
                 JSON.stringify([
                     ...items.upsertItems.mock.calls,

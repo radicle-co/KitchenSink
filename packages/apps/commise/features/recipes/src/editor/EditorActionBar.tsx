@@ -19,7 +19,7 @@
  * It sits on the bottom edge of a short page too (`mt-auto` in the page's column): while a finish waits, the page shows
  * only Photos & publish, and the bar holding the one way on must not float under it.
  *
- * Presentational: props → JSX. Its node leaves through `placeRef`, so the page can measure it.
+ * Its node leaves through `placeRef`, so the page can measure it.
  *
  * @pattern Adapter over external DOM geometry — the node reaches `usePinnedFooter` through a callback ref into state
  */
@@ -38,7 +38,11 @@ export interface WebEditorActionBarProps extends EditorActionBarProps {
     readonly placeRef?: (node: HTMLElement | null) => void;
 }
 
-/** The web editor's action bar. */
+/**
+ * The web editor's action bar.
+ *
+ * @componentKind render
+ */
 export const EditorActionBar: FC<WebEditorActionBarProps> = ({
     label,
     previewLabel,

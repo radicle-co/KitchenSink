@@ -84,6 +84,8 @@ const PinnedServingsLabel: FC<{ readonly text: string }> = ({ text }) => {
  * the scaled recipe, the notice state and the owner's Edit actions.
  *
  * Exported for tests and for its shell; deliberately NOT on the package barrel — an app composes `RecipeDetailView`.
+ *
+ * @componentKind orchestration
  */
 export const RecipeDetailBody: FC<RecipeDetailBodyNativeProps> = ({
     recipe,

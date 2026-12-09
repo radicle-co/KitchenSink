@@ -8,7 +8,7 @@
  *  - **native** (`PressScale.native.tsx`) OWNS the interaction: it renders the `Pressable` and animates a
  *    `transform` scale from its `pressed` state, so it consumes {@link PressScaleProps.onPress},
  *    {@link PressScaleProps.disabled}, {@link PressScaleProps.busy} and the `accessibility*` props.
- *  - **web** (`PressScale.tsx`) is PRESENTATIONAL: it wraps its child in a span carrying a
+ *  - **web** (`PressScale.tsx`) is RENDER: it wraps its child in a span carrying a
  *    `motion-safe:not-has-aria-disabled:active:scale-[0.98]` utility. CSS puts an activated element's
  *    ANCESTORS into `:active`, so the wrapped interactive child (e.g. a `<button>`) drives the scale while
  *    itself owning press semantics and accessibility; an `aria-disabled` child plays no scale. The interaction/accessibility props are therefore ignored on web —

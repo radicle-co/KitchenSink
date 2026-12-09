@@ -3,8 +3,6 @@
  * steps give amounts for another serving count, in the small muted type that marks it as not part of the step. While
  * the screen gives it `onOpen`, one quiet button under it opens the ingredients. It holds no state, and it has no live
  * region because it arrives with the step.
- *
- * Presentational: props → JSX.
  */
 import { Button } from '@commise/ui/button';
 import { Icon } from '@commise/ui/icon';
@@ -14,7 +12,11 @@ import { XStack, YStack } from 'tamagui';
 
 import type { CookingScaleNoteProps } from './cookingScaleNoteProps.js';
 
-/** The native scale note. */
+/**
+ * The native scale note.
+ *
+ * @componentKind render
+ */
 export const CookingScaleNote: FC<CookingScaleNoteProps> = ({ note, openLabel, onOpen }) => (
     <YStack role="note" collapsable={false} gap="$2" alignItems="flex-start">
         <XStack gap="$2" alignItems="flex-start">

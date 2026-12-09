@@ -17,7 +17,7 @@
  * When a pick leaves nothing open, the host asks Next recipe to take focus (`nextFocus`), so focus is never dropped to
  * the top of the page (staff-ux 2026-10-25).
  *
- * Presentational: the host decides what each action does. The native leaf is `./ImportWizardStep.native.tsx`.
+ * The host decides what each action does. The native leaf is `./ImportWizardStep.native.tsx`.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -29,7 +29,11 @@ import { importMessages } from './messages.js';
 import type { ImportWizardStepProps } from './props.js';
 import { backTargetOf, progressTextOf } from './wizardCopy.js';
 
-/** One step of the import review. */
+/**
+ * One step of the import review.
+ *
+ * @componentKind render
+ */
 export const ImportWizardStep: FC<ImportWizardStepProps> = ({
     recipeTitle,
     position,

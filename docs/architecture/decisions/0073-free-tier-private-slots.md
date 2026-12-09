@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-26
+- **Amended by:** the owner's ruling of 2026-12-06, "let's update the max free recipes for free accounts to be 15". A free cook's limit is 15, not 50, wherever this ADR states the number for it (§1, the Consequences and the Residual risks). Section 3's rule for cooks over the limit is the rule for the move from 50 to 15: every private recipe a cook holds stays, and no new one can be made private until the cook is under 15. The Consequences' first line now reads: a free cook can keep a recipe private, up to 15, and 015 starts from a live base of 15. Every other part stands.
 - **Superseded in part by:** [ADR-0105](0105-a-held-recipe-is-hidden-never-made-private.md): §11, the bullets "Not approved becomes private, and uses a slot" and "A blocked save with no free slot is refused", and §7's refusal of a create with no free slot.
 - **Amended by:** [ADR-0093](0093-imported-recipes-go-public-only-as-a-commise-written-version.md) (owner ruling,
   2026-11-15). Where this ADR says a book, paid-site or web recipe can never go public, it means the cook's private

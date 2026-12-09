@@ -16,6 +16,9 @@ import { DataSourcesStates } from './DataSourcesStates.native.js';
 import type { DataSourcesScreenNativeProps } from './model.js';
 import { useDataSourcesView } from './useDataSourcesView.js';
 
+/**
+ * @componentKind orchestration
+ */
 export const DataSourcesScreen: FC<DataSourcesScreenNativeProps> = ({ onRequestClose }) => {
     const { view, failures, recoveries, onRetry } = useDataSourcesView();
 

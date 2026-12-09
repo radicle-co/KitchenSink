@@ -9,7 +9,7 @@
  *
  * A review with no recipe to review ends here directly, with 0 reviewed: that is the review's empty state.
  *
- * Presentational. The native leaf is `./ImportSummary.native.tsx`.
+ * Render. The native leaf is `./ImportSummary.native.tsx`.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -35,7 +35,11 @@ const Row: FC<{ readonly title: string; readonly detail: string; readonly action
     </li>
 );
 
-/** The end of a bulk import. */
+/**
+ * The end of a bulk import.
+ *
+ * @componentKind render
+ */
 export const ImportSummary: FC<ImportSummaryProps> = ({ onSeeAdded, onFixUnreadable, onChooseFoods, ...counts }) => {
     const { summary: s } = useMessages(importMessages);
     const locale = useLocale();

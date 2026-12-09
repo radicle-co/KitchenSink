@@ -4,7 +4,7 @@
  * buttons of equal size side by side, nothing pre-selected (DSA Art. 25). The host closes the sheet on See Premium: the
  * subscription surface is not built yet (010).
  *
- * Presentational: it sends nothing; the host decides what follows.
+ * It sends nothing; the host decides what follows.
  *
  * @pattern Adapter over the design-system `Sheet`
  */
@@ -20,6 +20,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { CollectionUpsellSheetProps } from './detailModel.js';
 import { collectionMessages } from './messages.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionUpsellSheet: FC<CollectionUpsellSheetProps> = ({ open, onOpenChange, onSeePremium }) => {
     const { dialogs } = useMessages(collectionMessages);
     const { colors } = useTheme();

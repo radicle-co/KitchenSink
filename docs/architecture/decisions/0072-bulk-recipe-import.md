@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-26
+- **Amended by:** [ADR-0073](0073-free-tier-private-slots.md): the free private limit is 15, not 50 (owner ruling, 2026-12-06). Where this ADR says 50 private slots, it means 15. Every other part stands.
 - **Amended by:** [ADR-0093](0093-imported-recipes-go-public-only-as-a-commise-written-version.md): §8, §9 and the
   Related work (owner ruling, 2026-11-15). Every user-facing import draws on one import allowance (200 a day on Free,
   1,000 on a paid plan), and test principals have no limit. The cook chooses Private, Public (a Commise-written
@@ -20,6 +21,7 @@
   `POST /api/v1/recipes`.
 - **Amended by:** [ADR-0097](0097-a-recipe-has-one-state-model-and-only-commise-changes-a-confirmed-source.md): §9, the Label column of the statement and label table.
 - **Amended by:** [ADR-0082](0082-recipes-are-an-open-library-of-facts-cooks-words-and-gated-public-domain.md): §9. A private bulk import is usable at once, and only going public waits for review. So §3 no longer holds a private import in review.
+- **Amended by:** [ADR-0108](0108-a-bulk-import-item-can-state-from-another-person.md): §9. An import item gains a third stored kind, `fromPerson`, saved private and using a slot. Every other part stands.
 - **Relates to:** [ADR-0071](0071-paste-matches-are-proposals.md): matching runs as the cook, and a paste match is a
   proposal. [ADR-0070](0070-catalog-ranking-head-noun-and-defaults.md): defaults serve imports and are never selected
   for the cook. [ADR-0024](0024-llm-spend-ceiling-reserve-then-settle.md): the one spend pool, and the exception this

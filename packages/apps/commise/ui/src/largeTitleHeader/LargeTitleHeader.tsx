@@ -13,8 +13,6 @@
  *
  * The H1's focus ref is `useFocusOnSignal`'s, sanctioned in the ref register: `.focus()` has no declarative form.
  *
- * Presentational: props → JSX.
- *
  * @pattern Layout slot — a title block with one end-of-row action group
  */
 import type { FC, ReactNode } from 'react';
@@ -34,7 +32,11 @@ function actionOf(action: HeaderAction): ReactNode {
     );
 }
 
-/** The web design-system large title header. */
+/**
+ * The web design-system large title header.
+ *
+ * @componentKind render
+ */
 export const LargeTitleHeader: FC<LargeTitleHeaderProps> = ({
     headingId,
     title,

@@ -2,7 +2,7 @@
  * @module @commise/features-recipes/collections — the props of the collection detail's pieces and of the add-recipes
  * picker, shared by both platforms' leaves (`docs/design/uiOverhaul/buildSpec.md` §5.2, §5.3).
  *
- * Each piece is presentational: it fetches nothing and sends nothing. The hooks (`useMemberRemoval`,
+ * Each piece is render: it fetches nothing and sends nothing. The hooks (`useMemberRemoval`,
  * `useCollectionVisibility`, `useMemberToggle`, `useCollectionPull`) run the requests; the containers and screens connect
  * the two.
  */
@@ -206,7 +206,7 @@ export function collectionMenuPropsOf(detail: CollectionMenuSource): CollectionM
  * where a copy came from), the description, and the one primary (Add recipes) with the ⋯ menu.
  *
  * The pair sits at the end of the title row from a 600 container and under the description below it, which the host
- * decides (`actionsPlacement`) from the container class. Presentational: it sends nothing.
+ * decides (`actionsPlacement`) from the container class. It sends nothing.
  */
 export interface CollectionHeaderProps extends CollectionMenuActions {
     /** The host asks the ⋯ trigger to take focus (the rename sheet closed); the header acknowledges via `onMenuFocusHandled`. */

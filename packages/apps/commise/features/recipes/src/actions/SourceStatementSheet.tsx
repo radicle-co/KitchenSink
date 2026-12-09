@@ -10,7 +10,7 @@
  * (the recipe page) none of them does, and the list and the dismiss are disabled. The confirm is drawn as unavailable, and
  * stays focusable, until an answer is chosen.
  *
- * Presentational: props in, markup out. What it draws is `sheetViewOf`'s, shared with the native leaf
+ * What it draws is `sheetViewOf`'s, shared with the native leaf
  * (`./SourceStatementSheet.native.tsx`); the state is `useStatementSheet`'s.
  *
  * @pattern Adapter over the design-system `Sheet` — the ask's words and its one dismiss path on the house sheet
@@ -28,7 +28,11 @@ import { recipeActionMessages } from './messages.js';
 import { sheetViewOf } from './sourceStatementSheetModel.js';
 import type { SourceStatementSheetProps } from './sourceStatementSheetProps.js';
 
-/** The source-statement dialog. */
+/**
+ * The source-statement dialog.
+ *
+ * @componentKind render
+ */
 export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
     open,
     surface,

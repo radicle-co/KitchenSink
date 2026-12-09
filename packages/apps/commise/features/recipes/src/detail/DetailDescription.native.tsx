@@ -3,8 +3,6 @@
 /**
  * @module @commise/features-recipes — the native recipe page's description: the whole text from the two-column layout,
  * and four lines with a More / Less toggle below it when the text is long. Draws nothing for an empty description.
- *
- * Presentational: props → JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -27,7 +25,11 @@ export interface DetailDescriptionProps {
     readonly onToggle: () => void;
 }
 
-/** The native description. */
+/**
+ * The native description.
+ *
+ * @componentKind render
+ */
 export const DetailDescription: FC<DetailDescriptionProps> = ({ description, expanded, twoColumns, onToggle }) => {
     const { detail } = useMessages(recipeMessages);
 

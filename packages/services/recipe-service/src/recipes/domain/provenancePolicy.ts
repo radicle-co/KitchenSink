@@ -154,7 +154,7 @@ const AUTHORED: ResolvedProvenance = { ...UNDECLARED, statementKind: 'authored' 
  * with no kind reads as the curator's public-domain text, which may be public: that is the hazard ADR-0089 closes. These
  * pairs are also what the `recipes_source_kind_pairs_source_type` CHECK accepts, so a write built from this cannot violate it.
  *
- * @param statement - The statement: the import's four forms, of which a recipe's own `statement` is the web member.
+ * @param statement - The statement: the import's request forms, of which a recipe's own `statement` is the web member.
  * @returns The provenance to store, or `undefined` for a web link that is not a usable source. Pure.
  */
 export function resolveStatementProvenance(

@@ -18,10 +18,10 @@
  * Pairing is by DIRECTORY + component NAME, never by filename alone: two components called `Header` in
  * different features are different components, and a `.native.tsx` leaf always sits beside its sibling.
  */
-import { kindFromSignals, patternsFrom } from './classify.js';
+import { patternsFrom } from './classify.js';
 import type { ComponentGroup, Platform } from './config.js';
 import { DocgenError } from './errors.js';
-import type { ComponentEntry, ComponentImplementation, LayerSignals } from './model.js';
+import type { ComponentEntry, ComponentImplementation } from './model.js';
 
 /** The one `@platform` value: a bare file whose imports resolve per platform. */
 const SHARED_PLATFORM = 'shared';
@@ -73,7 +73,7 @@ function isSharedLeaf(leaf: ComponentImplementation): boolean {
         if (text !== SHARED_PLATFORM) {
             throw new DocgenError(
                 `${leaf.sourcePath}: text after @platform ${SHARED_PLATFORM} leaves the description; ` +
-                    'write the tag last, after the layer line',
+                    'write the tag last',
             );
         }
     }
@@ -140,19 +140,6 @@ function propsDiverge(implementations: readonly ComponentImplementation[]): bool
 }
 
 /**
- * OR the layer signals across every leaf — one leaf documenting the split documents the component.
- *
- * @param implementations - Every leaf of one component.
- * @returns The combined signals.
- */
-function combinedSignals(implementations: readonly ComponentImplementation[]): LayerSignals {
-    return {
-        presentational: implementations.some((leaf) => leaf.docSignals.presentational),
-        orchestration: implementations.some((leaf) => leaf.docSignals.orchestration),
-    };
-}
-
-/**
  * Assemble a group's leaves into components.
  *
  * @param group - The group being documented.
@@ -185,7 +172,6 @@ export function buildEntries(
             (platform) => shared || leaves.some((leaf) => leaf.platform === platform),
         );
         const path = idPath(first.dir, group.packageDir);
-        const signals = combinedSignals(leaves);
 
         entries.push({
             id: `${group.id}/${path === '' ? '' : `${path}/`}${first.name}`,
@@ -194,7 +180,6 @@ export function buildEntries(
             packageName: group.packageName,
             layer: group.layer,
             dir: first.dir,
-            kind: kindFromSignals(signals),
             patterns: patternsFrom(leaves.flatMap((leaf) => [leaf.moduleTags, leaf.tags])),
             platforms,
             crossPlatform: platforms.length > 1,

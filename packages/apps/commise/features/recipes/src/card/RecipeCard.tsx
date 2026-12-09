@@ -440,7 +440,11 @@ const RecipeCardRoot: FC<RecipeCardProps> = (props) => {
     );
 };
 
-/** The compound card: `<RecipeCard>` plus its parts. */
+/**
+ * The compound card: `<RecipeCard>` plus its parts.
+ *
+ * @componentKind orchestration
+ */
 // PLATFORM-FORK: the compound's part names are the public contract both leaves must expose identically, so a
 // surface's custom arrangement works on either platform.
 export const RecipeCard = Object.assign(RecipeCardRoot, {

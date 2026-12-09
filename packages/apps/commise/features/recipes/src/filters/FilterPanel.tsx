@@ -8,7 +8,7 @@
  *
  * Colour is read from roles, so the panel follows the browser's scheme (D15).
  *
- * Presentational: it draws the facet groups in a panel and reports every change.
+ * It draws the facet groups in a panel and reports every change.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -19,6 +19,9 @@ import { FilterGroups } from './FilterGroups.js';
 import type { FilterPanelProps } from './filtersModel.js';
 import { filterMessages } from './messages.js';
 
+/**
+ * @componentKind render
+ */
 export const FilterPanel: FC<FilterPanelProps> = ({ view, ingredientSearch, onFilterAction }) => {
     const m = useMessages(filterMessages);
 

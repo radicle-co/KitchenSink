@@ -10,7 +10,7 @@
  * reason `hardwareBack.native.ts` gives: that package depends on `@commise/ui`, so the design system cannot import
  * it back without a cycle. It is the ONE copy; every native suite aliases this file.
  *
- * Its two components are presentational pass-throughs: they render their children and hold no state.
+ * Its two components are render pass-throughs: they render their children and hold no state.
  *
  * @pattern Stub — a test double presenting `react-native-safe-area-context`'s exported surface
  */
@@ -33,6 +33,8 @@ export const useSafeAreaInsets = (): EdgeInsets => STUB_INSETS;
 /**
  * The context the real package publishes the insets through, holding {@link STUB_INSETS}. React Navigation reads it
  * directly (`SafeAreaInsetsContext.Consumer` in its bottom tabs, `useContext` in its provider shim), not the hook.
+ *
+ * @componentKind render
  */
 export const SafeAreaInsetsContext = createContext<EdgeInsets | null>(STUB_INSETS);
 
@@ -42,10 +44,18 @@ export const initialWindowMetrics = {
     insets: STUB_INSETS,
 } as const;
 
-/** Pass-through provider: the stub serves a constant and needs no context. */
+/**
+ * Pass-through provider: the stub serves a constant and needs no context.
+ *
+ * @componentKind render
+ */
 export const SafeAreaProvider: FC<{ readonly children?: ReactNode }> = ({ children }) => <>{children}</>;
 
-/** Pass-through `SafeAreaView`, rendered as a plain react-native-web `View`. */
+/**
+ * Pass-through `SafeAreaView`, rendered as a plain react-native-web `View`.
+ *
+ * @componentKind render
+ */
 export const SafeAreaView: FC<ViewProps & { readonly children?: ReactNode }> = ({ children, ...rest }) => (
     <View {...rest}>{children}</View>
 );

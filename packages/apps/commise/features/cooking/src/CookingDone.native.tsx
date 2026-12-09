@@ -5,7 +5,7 @@
  * screen-reader focus moves to the title, once per mount, never on a re-render; the screen keys this body when a
  * Cancel or Stop takes a row off Done, so it lands there again after the button it was on is gone.
  *
- * Presentational: props → JSX, apart from that one focus move.
+ * Props → JSX, apart from that one focus move.
  *
  * @pattern Adapter — the heading's ref wraps the platform's screen-reader focus event (`useScreenReaderFocusOnMount`),
  *     an external system with no declarative form; it holds nothing the render reads
@@ -18,7 +18,11 @@ import { YStack } from 'tamagui';
 
 import type { CookingDoneProps } from './cookingViewProps.js';
 
-/** The title as the screen's heading. Mounting it moves the cursor onto it. */
+/**
+ * The title as the screen's heading. Mounting it moves the cursor onto it.
+ *
+ * @componentKind render
+ */
 const DoneHeading: FC<Pick<CookingDoneProps, 'title'>> = ({ title }) => {
     const heading = useScreenReaderFocusOnMount<View>();
 

@@ -256,7 +256,7 @@ export interface RecipeBrowseRailView {
     readonly body: ReactNode;
     /**
      * Changes whenever this rail's OWN Try again is pressed. That button unmounts as the rail reloads, so the rail's
-     * heading takes focus instead of `<body>` (SC 2.4.3). A plain counter, so the view stays presentational: the
+     * heading takes focus instead of `<body>` (SC 2.4.3). A plain counter, so the view stays render: the
      * container that owns the retry counts it.
      */
     readonly headingFocusSignal: number;
@@ -269,7 +269,7 @@ export interface RecipeBrowseCuisineShortcut {
 }
 
 /**
- * Props for the curated browse-rails block (U7) — the presentational body discovery renders while nothing is searched:
+ * Props for the curated browse-rails block (U7) — the render body discovery renders while nothing is searched:
  * each rail's heading and "see all" over its body, then the cuisine shortcuts derived from the search facets. It fetches
  * nothing; the composing container gives every rail its own read boundary.
  */
@@ -316,7 +316,7 @@ export interface RecipeBrowseRailLoadErrorProps {
 }
 
 /**
- * The recent-search memory offered on the keyword field (U7). The view is purely presentational about it: it
+ * The recent-search memory offered on the keyword field (U7). The view is purely render about it: it
  * decides only WHEN the panel is visible (the search field focused AND the query blank — the idle/browse
  * state) and renders one button per query; the container owns the history itself via `useRecentSearches`
  * (what gets recorded, de-duplication, the cap, persistence).
@@ -338,7 +338,7 @@ export interface RecipeDiscoverySortControl {
 
 /**
  * Props for the footer of a Discover card: the author (or the source of an imported recipe), and the Save a copy control
- * in the state the copy is in. Presentational — it sends nothing itself.
+ * in the state the copy is in. Render — it sends nothing itself.
  */
 export interface DiscoveryFooterProps {
     /** The recipe's title, so the control is named for the recipe it copies. */

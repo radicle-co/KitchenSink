@@ -4,8 +4,6 @@
  *
  * The two items sit in a wrapping row 16 apart each way, with no separator glyph (designer ruling): when the pair wraps
  * at 2x text, each stands on its own line, and nothing has to be measured.
- *
- * Presentational: props to JSX.
  */
 import { Button } from '@commise/ui/button';
 import { Icon } from '@commise/ui/icon';
@@ -30,7 +28,11 @@ export interface DetailStatusRowProps {
     readonly onViewVersions: (() => void) | undefined;
 }
 
-/** The native status row. */
+/**
+ * The native status row.
+ *
+ * @componentKind render
+ */
 export const DetailStatusRow: FC<DetailStatusRowProps> = ({ status, onViewVersions }) => {
     const { detail } = useMessages(recipeMessages);
 

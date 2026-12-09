@@ -19,6 +19,7 @@ import {
     makeRecipeStepRow,
     PUBLIC_CONFIRMATION_AS_SHOWN,
 } from '../../../src/__fixtures__/index.js';
+import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../../src/recipes/domain/privateSlotPolicy.js';
 import { FAKE_TX } from '../../../src/recipes/__fixtures__/recipesDal.fixture.js';
 import type { RecipeRow } from '../../../src/database/schema/index.js';
 import type { FoodLookupArm } from '../../../src/database/schema/foodLookupArm.js';
@@ -302,9 +303,9 @@ describe('PATCH /api/v1/recipes/{id} with heldSave "private" (heldPublicSave U8)
     });
 
     it.each([
-        [49, 200],
-        [50, 403],
-    ])('at %i private recipes the answer is %i (the 49/50 pair)', async (used, status) => {
+        [LIMIT - 1, 200],
+        [LIMIT, 403],
+    ])('at %i private recipes the answer is %i (the LIMIT - 1/LIMIT pair)', async (used, status) => {
         stored = heldRow();
         webEvidence();
         slotsUsed = used;

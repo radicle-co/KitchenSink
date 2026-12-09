@@ -6,7 +6,7 @@
  * "Add {n} ingredients", disabled at 0 and busy while the parse job is created. A send that did not take is said as an
  * alert and keeps the text. Its state is `usePasteListSheet`'s; what it sends to is `usePasteIntoIngredients`.
  *
- * Presentational: props in, markup out. The native leaf is `./PasteListSheet.native.tsx`.
+ * The native leaf is `./PasteListSheet.native.tsx`.
  */
 import { pluralOf } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -20,7 +20,11 @@ import type { PasteListSheetProps } from './pasteListSheetProps.js';
 import { pasteListFieldId } from './fieldIds.js';
 import { recipeFormMessages } from './messages.js';
 
-/** The Paste a list sheet. */
+/**
+ * The Paste a list sheet.
+ *
+ * @componentKind render
+ */
 export const PasteListSheet: FC<PasteListSheetProps> = ({ sheet, submitting, failed, offersSource = false }) => {
     const { ingredients: t, source } = useMessages(editorMessages);
     const hint = offersSource ? `${t.pasteHint} ${t.pasteLinkHint}` : t.pasteHint;

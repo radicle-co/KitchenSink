@@ -1,6 +1,6 @@
 /**
  * Component tests for the mobile RecipePhotoUploader (react-native-web under jsdom — see
- * `vitest.native.config.ts`). The uploader composes the shared, presentational `RecipePhotoManager` block
+ * `vitest.native.config.ts`). The uploader composes the shared, render `RecipePhotoManager` block
  * (its native leaf) with the native image picker and the `useRecipePhotoUploadQueue` layer (w3/e4) over the
  * single-flight presign → PUT → confirm upload orchestration.
  *

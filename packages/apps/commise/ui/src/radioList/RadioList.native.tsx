@@ -11,7 +11,7 @@
  *
  * Controlled with no default: `value` `undefined` checks nothing, and a press reports to `onChange` only.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  */
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -24,7 +24,11 @@ import type { RadioListProps } from './props.js';
 import { RadioMark, RadioRowContent } from './RadioRowContent.native.js';
 import { usePressFill } from '../surfaceTone/usePressFill.native.js';
 
-/** The native design-system option list. */
+/**
+ * The native design-system option list.
+ *
+ * @componentKind render
+ */
 export function RadioList<Id extends string>({
     label,
     options,

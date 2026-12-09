@@ -9,7 +9,7 @@
  * Controlled with no default: `value` `undefined` is held as Radix's controlled empty value, so a click reports to
  * `onChange` and checks nothing until the host passes the new value back.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Adapter over `@radix-ui/react-radio-group` — the house option list on the library's radio group, which owns
  *     the roving focus and the keyboard
@@ -20,7 +20,11 @@ import { useId } from 'react';
 import type { RadioListProps } from './props.js';
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
 
-/** The web design-system option list. */
+/**
+ * The web design-system option list.
+ *
+ * @componentKind render
+ */
 export function RadioList<Id extends string>({
     label,
     options,

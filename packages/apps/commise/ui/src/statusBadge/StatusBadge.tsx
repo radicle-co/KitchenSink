@@ -11,7 +11,7 @@
  * - ⛔ It wraps at spaces inside itself and is never truncated or `nowrap`.
  * - 24 px tall with the `sm` radius (§1.6): it is not pressable, so it is never a pill.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Registry consumer — the status picks its pair and glyph from closed `Record`s (`BADGE_GLYPH`, the tones)
  */
@@ -43,7 +43,11 @@ const STATUS_CLASS: Readonly<Record<BadgeStatus, string>> = {
     attention: 'bg-attention-tint text-ink',
 };
 
-/** The status badge: inline, filled, and as wide as its words allow. */
+/**
+ * The status badge: inline, filled, and as wide as its words allow.
+ *
+ * @componentKind render
+ */
 export const StatusBadge: FC<StatusBadgeProps> = ({ status, children }) => {
     const glyph = BADGE_GLYPH[status];
 

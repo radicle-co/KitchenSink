@@ -4,8 +4,6 @@
  * live here once.
  *
  * Colour comes from the theme at render, so both screens follow the system scheme.
- *
- * Presentational: props → JSX.
  */
 import { authSurfaceMessages } from '@commise/features-account';
 import { useMessages } from '@commise/i18n/react';
@@ -25,6 +23,7 @@ export interface AuthHeaderProps {
 /**
  * @param props - The H1.
  * @returns The mark, the H1 and the brand line.
+ * @componentKind render
  */
 export function AuthHeader({ title }: AuthHeaderProps): JSX.Element {
     const { auth } = useMessages(mobileMessages);

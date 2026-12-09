@@ -9,8 +9,8 @@
 `GET /api/v1/public/{locale}/recipes/{id}` on recipe-service, in the new `src/publicRead/` module. No `/v1` alias (FR-011).
 
 ⚠️ One-way door (owner 2026-11-20): the locale is a PATH segment, because the web forwards no query. Native
-builds in the wild call this path, so it is never renamed. The locale must be in the shipped set; an unshipped or
-malformed locale answers the one `404` body. The route is pinned by 003A U4's integration test (plan, test table).
+builds in the wild call this path, so it is never renamed. The locale must be a route locale (`isRouteLocale`, ADR-0107);
+any other or malformed locale answers the one `404` body. The route is pinned by 003A U4's integration test (plan, test table).
 
 - It is excluded from the Clerk `AuthMiddleware`, and only this path and method are excluded.
 - It reads no `Authorization` header, cookie or session. It takes no `@CallerBearerToken()` and no

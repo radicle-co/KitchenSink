@@ -7,7 +7,7 @@
  * skipped one says so in its own name, not by look alone; under the list, how many recipes needed nothing and are
  * already in.
  *
- * Presentational: the host picks the window (never all of a long library) and opens a recipe. The native leaf is
+ * The host picks the window (never all of a long library) and opens a recipe. The native leaf is
  * `./ImportReviewRail.native.tsx`.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -18,7 +18,11 @@ import { importMessages } from './messages.js';
 import type { ImportReviewRailProps } from './props.js';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 
-/** The review's recipe rail. */
+/**
+ * The review's recipe rail.
+ *
+ * @componentKind render
+ */
 export const ImportReviewRail: FC<ImportReviewRailProps> = ({
     total,
     recipes,

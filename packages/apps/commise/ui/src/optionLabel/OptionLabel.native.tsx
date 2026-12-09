@@ -5,7 +5,7 @@
  * shrinks (`flexShrink: 1`, `minWidth: 0`), so nothing is cut off or pushes the row sideways. Colours come from the theme
  * at render.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Facade — one label over `StatusBadge` and `VariantPartsLine`, so every list of options draws a tagged,
  *     parted name the same way
@@ -19,7 +19,11 @@ import { nativeTokens } from '../tokens/native.js';
 import { VariantPartsLine } from '../variantPartsLine/VariantPartsLine.native.js';
 import type { OptionLabelProps, OptionLabelSize } from './props.js';
 
-/** The native option label. */
+/**
+ * The native option label.
+ *
+ * @componentKind render
+ */
 export const OptionLabel: FC<OptionLabelProps> = ({ label, tag, detailParts, textSize }) => {
     const { colors } = useTheme();
 

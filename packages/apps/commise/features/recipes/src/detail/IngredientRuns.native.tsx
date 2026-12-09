@@ -12,7 +12,11 @@ import { IngredientGroupLabel } from './ingredientFrames.native.js';
 import { IngredientCheckRow } from './IngredientCheckRow.native.js';
 import type { IngredientRunsProps } from './IngredientRuns.js';
 
-/** The grouped ingredient rows. Presentational: props → JSX, no state of its own. */
+/**
+ * The grouped ingredient rows. Props → JSX, no state of its own.
+ *
+ * @componentKind render
+ */
 export const IngredientRuns: FC<IngredientRunsProps> = ({
     ingredients,
     checked,

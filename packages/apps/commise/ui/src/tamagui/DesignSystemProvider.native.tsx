@@ -22,6 +22,7 @@ import { DesignSystemTheme } from './DesignSystemTheme.native.js';
  *
  * @param props - The subtree to theme.
  * @returns `children` inside Tamagui's provider.
+ * @componentKind orchestration
  */
 export function DesignSystemProvider({ children }: { readonly children: ReactNode }): JSX.Element {
     return (

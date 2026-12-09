@@ -6,8 +6,6 @@
  * The row wraps first, so the link moves under its prompt on a narrow screen. When the link alone is wider than the
  * screen, at the system's largest text, its label wraps too: a control's label is never cut off (owner ruling; it read
  * "Create an accou.." at Android font_scale 3.1). Its target is 48 px tall.
- *
- * Presentational: props → JSX.
  */
 import { nativeTokens } from '@commise/ui/native';
 import { PressScale } from '@commise/ui/press-scale';
@@ -30,6 +28,7 @@ export interface AuthSwitchLinkProps {
 /**
  * @param props - The prompt, the link text and its handler.
  * @returns A wrapping row of the prompt and the link.
+ * @componentKind render
  */
 export function AuthSwitchLink({ prompt, label, onPress, disabled = false }: AuthSwitchLinkProps): JSX.Element {
     return (

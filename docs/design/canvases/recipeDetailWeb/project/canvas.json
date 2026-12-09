@@ -605,19 +605,19 @@
       "h": 3422,
       "title": "Recipe detail, cooking in progress (web, 390)"
     },
-    "RecipeDetailExitSnackbarS3bWeb.dc.html": {
+    "RecipeDetailExitSnackbarWeb.dc.html": {
       "x": 0,
       "y": 12980,
       "w": 2800,
       "h": 3984,
-      "title": "Recipe detail, S3b exit-from-cooking-mode snackbar (web)"
+      "title": "Recipe detail, exit-from-cooking-mode snackbar (web)"
     },
-    "RecipeDetailDockS4bWeb.dc.html": {
+    "RecipeDetailTimerDockWeb.dc.html": {
       "x": 0,
       "y": 17284,
       "w": 2800,
       "h": 5298,
-      "title": "Recipe detail, S4b timer dock (web: 1280, 1024, 768, 390, 320 at 200%)"
+      "title": "Recipe detail, timer dock (web: 1280, 1024, 768, 390, 320 at 200%)"
     },
     "RecipePublicVersionWeb1280.dc.html": {
       "x": 0,
@@ -972,8 +972,8 @@
     "RecipeVersionPreviewStatesWeb390.dc.html",
     "RecipeVersionCompareWeb390.dc.html",
     "RecipeDetailCookingWeb390.dc.html",
-    "RecipeDetailExitSnackbarS3bWeb.dc.html",
-    "RecipeDetailDockS4bWeb.dc.html",
+    "RecipeDetailExitSnackbarWeb.dc.html",
+    "RecipeDetailTimerDockWeb.dc.html",
     "RecipePublicVersionWeb1280.dc.html",
     "RecipePublicVersionOwnerWeb1280.dc.html",
     "RecipePublicVersionStatesWeb1280.dc.html",
@@ -1042,17 +1042,17 @@
       "kind": "title1",
       "maxW": 2400
     },
-    "nRecipeDetailExitSnackbarS3bWeb": {
+    "nRecipeDetailExitSnackbarWeb": {
       "x": 0,
       "y": 12720,
-      "text": "Recipe detail: S3b exit snackbar (plan 0111)",
+      "text": "Recipe detail: exit snackbar",
       "kind": "title1",
       "maxW": 2400
     },
-    "nRecipeDetailDockS4bWeb": {
+    "nRecipeDetailTimerDockWeb": {
       "x": 0,
       "y": 17024,
-      "text": "Recipe detail: S4b timer dock on the recipe page",
+      "text": "Recipe detail: timer dock on the recipe page",
       "kind": "title1",
       "maxW": 2400
     },
@@ -1094,7 +1094,7 @@
     "rowD14recipeDetailWeb": {
       "x": 0,
       "y": 54641,
-      "text": "About this recipe, and the action area at 320 px (D14)",
+      "text": "About this recipe, and the action area at 320 px",
       "kind": "title1",
       "maxW": 2400
     }

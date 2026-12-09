@@ -12,7 +12,7 @@
  * - The check never carries the state alone: the caller's name says ", chosen" (1.4.1).
  * - The row draws no edge of its own: the list it sits in draws its box and the dividers between rows.
  *
- * Presentational: props → JSX; the focus request is the one effect, and the one reason this leaf holds a ref. The
+ * Props → JSX; the focus request is the one effect, and the one reason this leaf holds a ref. The
  * native leaf is `./ChoiceRow.native.tsx`.
  *
  * @pattern Slot — the caller hands in the label, so a tagged food and the quiet keep row share one row
@@ -32,7 +32,11 @@ import { PRESS_FILL_CLASS } from '../surfaceTone/surfaceToneClass.js';
 /** The row: a 48 px button across its list. */
 const ROW_CLASS = `flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset} ${BUSY_CONTROL_CLASS}`;
 
-/** The web choice row. */
+/**
+ * The web choice row.
+ *
+ * @componentKind render
+ */
 export const ChoiceRow: FC<ChoiceRowProps> = ({
     children,
     accessibilityLabel,

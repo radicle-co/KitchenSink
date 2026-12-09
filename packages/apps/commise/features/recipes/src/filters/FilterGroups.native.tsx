@@ -12,7 +12,7 @@
  * group's name just above the search field. It moves the reading cursor only, so no keyboard rises, and a change nobody
  * pressed moves nothing.
  *
- * Presentational: it draws the facet groups from the view and reports every change.
+ * It draws the facet groups from the view and reports every change.
  *
  * @pattern Visitor — an exhaustive switch over the group view's kinds
  */
@@ -55,6 +55,9 @@ const GroupFrame: FC<{ readonly name: string; readonly children: ReactNode }> = 
     </View>
 );
 
+/**
+ * @componentKind orchestration
+ */
 export const FilterGroups: FC<FilterGroupsProps> = ({ view, chipOverflow, ingredientSearch, onFilterAction }) => {
     const m = useMessages(filterMessages);
     const locale = useLocale();

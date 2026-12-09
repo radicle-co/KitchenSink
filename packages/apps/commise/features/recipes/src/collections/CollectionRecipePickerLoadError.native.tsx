@@ -3,7 +3,7 @@
  * twin of the web leaf: the failure and a Try again, with the frame (the search field, Done) still around it. The message
  * is an assertive `LiveRegion` — `accessibilityRole="alert"` alone is silent on iOS. Colour is read from the theme (D15).
  *
- * Presentational: it sends nothing; the host retries.
+ * It sends nothing; the host retries.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -16,6 +16,9 @@ import { StyleSheet, View } from 'react-native';
 import { collectionMessages } from './messages.js';
 import type { CollectionRecipePickerLoadErrorProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionRecipePickerLoadError: FC<CollectionRecipePickerLoadErrorProps> = ({ onRetry }) => {
     const { picker } = useMessages(collectionMessages);
     const { colors } = useTheme();

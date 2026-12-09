@@ -1,7 +1,7 @@
 /**
  * @module @commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog
  * (CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the
- * SAME controlled, presentational contract, phrase gate, and donate election as the web leaf, so the two
+ * SAME controlled, render contract, phrase gate, and donate election as the web leaf, so the two
  * platforms can never drift on behaviour or on which inputs enable the destructive confirm.
  *
  * Renders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because
@@ -35,6 +35,9 @@ import type { AccountEraseDialogProps } from './model.js';
 /** The hardware-back handler while submitting: the dialog stays open. */
 const ignoreDismissal = (): void => undefined;
 
+/**
+ * @componentKind render
+ */
 export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     open,
     donatableRecipes,

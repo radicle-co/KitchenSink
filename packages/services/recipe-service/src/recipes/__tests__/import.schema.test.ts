@@ -533,11 +533,30 @@ describe('the vocabularies', () => {
         expect([...importMatchModeSchema.options].sort()).toStrictEqual([...MATCH_MODES].sort());
     });
 
-    it('the statement\'s four kinds are "authored" plus the three source kinds the table stores', () => {
-        const kinds = importStatementSchema.options.map((member) => member.shape.kind.value).sort();
+    // TEST-CHANGE (decisions/fromPersonImport-qse.md record 2): the vocabulary moved from two stored kinds to three.
+    // KTD-3: KNOWN_STATEMENT_KINDS is derived from the request, so a known kind with no view member would be a parse error and
+    // not `unrecognised`. The two unions are compared by their members, never by a hand list.
+    it('every request statement kind has a view member, and the view adds only `unrecognised`', () => {
+        const requestKinds = importStatementSchema.options
+            .map((member) => member.shape.kind.value)
+            .sort((a, b) => a.localeCompare(b));
+        const viewKinds = importStatementViewSchema.out.options.map((member) => member.shape.kind.value);
 
-        expect(kinds).toStrictEqual(['authored', ...IMPORT_SOURCE_KINDS].sort());
-        expect(IMPORT_STATEMENT_KINDS).toStrictEqual(['authored', 'source']);
+        expect(viewKinds.filter((kind) => kind !== 'unrecognised').sort((a, b) => a.localeCompare(b))).toStrictEqual(
+            requestKinds,
+        );
+        expect(viewKinds.filter((kind) => kind === 'unrecognised')).toHaveLength(1);
+    });
+
+    it('the request kinds are "authored", "fromPerson" and the source kinds, and the stored kinds are IMPORT_STATEMENT_KINDS', () => {
+        const kinds = importStatementSchema.options
+            .map((member) => member.shape.kind.value)
+            .sort((a, b) => a.localeCompare(b));
+
+        expect(kinds).toStrictEqual(
+            ['authored', 'fromPerson', ...IMPORT_SOURCE_KINDS].sort((a, b) => a.localeCompare(b)),
+        );
+        expect(IMPORT_STATEMENT_KINDS).toStrictEqual(['authored', 'source', 'fromPerson']);
         expect(IMPORT_VISIBILITIES).toStrictEqual(['public', 'private']);
     });
 });
@@ -608,8 +627,12 @@ describe('responses are loose and reuse the paste match view', () => {
             expect(importStatementViewSchema.parse({ kind: 'family' })).toEqual({ kind: 'unrecognised' });
         });
 
-        it('reads the four known kinds exactly as before', () => {
+        it('reads the known kinds exactly as before, and "fromPerson" as itself (an extra field is dropped, the view is loose)', () => {
             expect(importStatementViewSchema.parse({ kind: 'authored' })).toEqual({ kind: 'authored' });
+            expect(importStatementViewSchema.parse({ kind: 'fromPerson' })).toEqual({ kind: 'fromPerson' });
+            expect(importStatementViewSchema.parse({ kind: 'fromPerson', citation: 'x' })).toEqual({
+                kind: 'fromPerson',
+            });
             expect(importStatementViewSchema.parse({ kind: 'book', citation: 'Joy, p. 12' })).toEqual({
                 kind: 'book',
                 citation: 'Joy, p. 12',
@@ -628,6 +651,12 @@ describe('responses are loose and reuse the paste match view', () => {
         it('⛔ the REQUEST stays closed: a client never sends a kind the server does not take', () => {
             expect(importStatementSchema.safeParse({ kind: 'adapted' }).success).toBe(false);
             expect(importStatementSchema.safeParse({ kind: 'unrecognised' }).success).toBe(false);
+        });
+
+        it('⛔ the REQUEST member "fromPerson" is strict: no citation, no source kind, no other key', () => {
+            expect(importStatementSchema.safeParse({ kind: 'fromPerson' }).success).toBe(true);
+            expect(importStatementSchema.safeParse({ kind: 'fromPerson', citation: 'x' }).success).toBe(false);
+            expect(importStatementSchema.safeParse({ kind: 'fromPerson', sourceKind: 'book' }).success).toBe(false);
         });
     });
 

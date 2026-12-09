@@ -8,7 +8,7 @@
  * ⚠️ NO FOCUS MOVE ON DISMISS. React Native cannot read where the screen-reader cursor is, and VoiceOver and TalkBack
  * re-anchor when a focused node goes. A device check is owed (specSharedSystem §17).
  *
- * A presentational leaf: the caller owns whether the card shows.
+ * A render leaf: the caller owns whether the card shows.
  *
  * @pattern Facade over a polite, visually hidden `LiveRegion` and one card with a Dismiss `Button` — the same contract
  *     as the web leaf
@@ -23,7 +23,11 @@ import { useTheme } from '../theme/useTheme.native.js';
 import { nativeTokens } from '../tokens/native.js';
 import type { UnreadableWorkNoticeProps } from './props.js';
 
-/** The notice: a silent region until work was set aside, then the card with its Dismiss. */
+/**
+ * The notice: a silent region until work was set aside, then the card with its Dismiss.
+ *
+ * @componentKind render
+ */
 export const UnreadableWorkNotice: FC<UnreadableWorkNoticeProps> = ({
     shown,
     title,

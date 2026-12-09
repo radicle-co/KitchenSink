@@ -4,7 +4,7 @@
  * control here would be a duplicate with the same accessible name. It exists so the package export resolves on both
  * platforms, as `LargeTitleHeader.native` keeps its `back` prop and draws no Back.
  *
- * Presentational: props → null.
+ * Props → null.
  *
  * @pattern Null Object — draws nothing where the pinned bar owns Back
  */
@@ -12,5 +12,9 @@ import type { FC } from 'react';
 
 import type { HeaderEyebrowBackProps } from './HeaderEyebrowBack.js';
 
-/** The native eyebrow Back: it draws nothing. */
+/**
+ * The native eyebrow Back: it draws nothing.
+ *
+ * @componentKind render
+ */
 export const HeaderEyebrowBack: FC<HeaderEyebrowBackProps> = () => null;

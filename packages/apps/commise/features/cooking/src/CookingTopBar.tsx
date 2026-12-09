@@ -8,8 +8,6 @@
  * The place is plain text. The bar is one tree in the order Exit, Ingredients, place: under 360 wide the place drops
  * to its own full-width row under Exit and Ingredients, which stay side by side while they fit, and the Exit label
  * stays. Wide, an `order` class moves Ingredients after the place, so the place takes the free space.
- *
- * Presentational: props → JSX.
  */
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
@@ -18,7 +16,11 @@ import type { CookingTopBarProps } from './cookingViewProps.js';
 import { nameOf } from './cookingCopy.js';
 import { NARROW_ROW, TWO_COLUMN } from './cookingLayout.js';
 
-/** The web cooking top bar. */
+/**
+ * The web cooking top bar.
+ *
+ * @componentKind render
+ */
 export const CookingTopBar: FC<CookingTopBarProps> = ({ exit, place, ingredients }) => (
     <header className="flex flex-wrap items-center gap-1 px-3 py-2">
         <Button variant="quiet" icon="x" onPress={exit.onPress} {...nameOf(exit)}>

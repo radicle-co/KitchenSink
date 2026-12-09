@@ -4,7 +4,7 @@
  * 14 px `meta` role, muted, is announced once on opening (`onOpen`), and closes on a second tap. Painted from the theme's
  * roles (D15).
  *
- * Orchestration: it holds the open state, so it is not a pure render leaf.
+ * It holds the open state, so it is not a pure render leaf.
  *
  * @pattern Disclosure — a button with an expanded state that reveals its region in place
  */
@@ -16,7 +16,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { SeeWhyProps } from './seeWhyProps.js';
 
-/** The See why disclosure. */
+/**
+ * The See why disclosure.
+ *
+ * @componentKind orchestration
+ */
 export const SeeWhy: FC<SeeWhyProps> = ({ label, name, reason, onOpen }) => {
     const { colors } = useTheme();
     const [open, setOpen] = useState(false);

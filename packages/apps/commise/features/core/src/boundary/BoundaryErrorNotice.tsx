@@ -9,7 +9,7 @@
  * whose crash is not transient; the app gives none when Home is what crashed, where it would do exactly what Try again
  * does.
  *
- * Reporting stays in the app's boundary: this is the presentational half.
+ * Reporting stays in the app's boundary: this is the render half.
  *
  * @pattern Adapter over the design system's `StateNotice` — fixes its title and labels to the boundary's copy
  */
@@ -29,7 +29,7 @@ export interface BoundaryErrorNoticeProps {
     readonly onBackToHome?: () => void;
 }
 
-/** The crash fallback: presentational, props → JSX. */
+/** The crash fallback: render, props → JSX. */
 export const BoundaryErrorNotice: FC<BoundaryErrorNoticeProps> = ({ body, onRetry, onBackToHome }) => {
     const copy = useMessages(boundaryMessages);
 

@@ -71,7 +71,11 @@ const loadingFrame = ({ copy, phase, narrow, onLeave }: LoadingFrameInput) => (
     />
 );
 
-/** The native cooking screen. */
+/**
+ * The native cooking screen.
+ *
+ * @componentKind orchestration
+ */
 export const CookingScreen: FC<CookingScreenProps> = ({ read, recipeId, ...routeWays }) => {
     const copy = useMessages(cookingMessages);
     const { recipeUnavailable: unavailable } = useMessages(commonMessages);

@@ -12,10 +12,11 @@
  *
  * Choose now hands off AFTER the sheet is gone (`onDismissed`), not on the press: the host opens the first open line and asks
  * it for focus, and the sheet's own close then returns focus to its opener (Publish). Handing off on the press lost that
- * race and left the cook on Publish. The state is only the intent to hand off, so the component still renders props.
+ * race and left the cook on Publish. The state is only the intent to hand off.
  *
- * Presentational: props in, markup out; the words are `openChoicesCopyOf`'s. The native leaf is
- * `./PublishOpenChoicesSheet.native.tsx`.
+ * The words are `openChoicesCopyOf`'s.
+ *
+ * @pattern Command — the choice is held and handed off after dismissal
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -26,7 +27,11 @@ import { editorMessages } from './messages.js';
 import { openChoicesCopyOf } from './openChoicesCopy.js';
 import type { PublishOpenChoicesSheetProps } from './publishOpenChoicesSheetProps.js';
 
-/** The publish-with-open-choices sheet. */
+/**
+ * The publish-with-open-choices sheet.
+ *
+ * @componentKind orchestration
+ */
 export const PublishOpenChoicesSheet: FC<PublishOpenChoicesSheetProps> = ({
     open,
     facts,

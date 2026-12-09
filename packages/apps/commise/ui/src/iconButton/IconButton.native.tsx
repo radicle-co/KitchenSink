@@ -5,7 +5,7 @@
  * with the text: an icon-only control keeps its pixel size. A press fills the circle with the surface's press row, and
  * a disabled control dims to 40% and cannot be pressed. Styled with Tamagui only (ADR-0080).
  *
- * Presentational: props → JSX, with no data and no mutation. Its one effect is the host's focus request, taken once
+ * Props → JSX, with no data and no mutation. Its one effect is the host's focus request, taken once
  * through `useFocusRequest`.
  *
  * @pattern Decorator — `PressScale` adds the press motion and owns the one `Pressable`
@@ -63,7 +63,11 @@ export interface IconButtonNativeProps extends IconButtonProps {
     readonly description?: string;
 }
 
-/** The native design-system icon button. */
+/**
+ * The native design-system icon button.
+ *
+ * @componentKind render
+ */
 export const IconButton: FC<IconButtonNativeProps> = ({
     icon,
     accessibilityLabel,

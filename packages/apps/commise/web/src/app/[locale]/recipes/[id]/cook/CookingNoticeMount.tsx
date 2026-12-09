@@ -5,7 +5,7 @@
  * reconnect), handed to the cooking surface's notice slot, which draws it first inside the surface, above the top bar.
  * It also hands the open windows the title, so the window on top speaks it while the page below is hidden.
  *
- * Orchestration: it reads the app's offline copy and mounts the host, and draws no markup of its own.
+ * It reads the app's offline copy and mounts the host, and draws no markup of its own.
  *
  * @pattern Adapter — the app's host and copy, to the cooking package's notice slot
  */
@@ -22,7 +22,11 @@ interface CookingNoticeMountProps {
     readonly children: ReactNode;
 }
 
-/** Supplies the cooking-form offline notice to every cooking frame below. */
+/**
+ * Supplies the cooking-form offline notice to every cooking frame below.
+ *
+ * @componentKind orchestration
+ */
 export const CookingNoticeMount: FC<CookingNoticeMountProps> = ({ children }) => {
     const copy = useMessages(offlineNoticeMessages);
 

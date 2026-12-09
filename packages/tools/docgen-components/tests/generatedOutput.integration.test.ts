@@ -74,6 +74,38 @@ describe('the committed component + design documentation', () => {
         }
     });
 
+    // KINDS (catalogue schema 2): the kind belongs to each LEAF, so an entry carries none, and every leaf states
+    // one of the two kinds or `null` (not yet declared). A schema-1 reader must fail, not read "all undeclared".
+    it('emits catalogue schema 2 with a kind on every leaf and none on any entry', () => {
+        const index = JSON.parse(artifacts.get('docs/generated/components/index.json') ?? '{}') as {
+            readonly schemaVersion?: number;
+        };
+
+        expect(index.schemaVersion).toBe(2);
+
+        for (const group of COMPONENT_GROUPS) {
+            const catalogue = JSON.parse(
+                artifacts.get(`docs/generated/components/groups/${group.id}.json`) ?? '{}',
+            ) as {
+                readonly schemaVersion?: number;
+                readonly components: readonly {
+                    readonly kind?: unknown;
+                    readonly implementations: readonly { readonly kind?: unknown }[];
+                }[];
+            };
+
+            expect(catalogue.schemaVersion).toBe(2);
+
+            for (const entry of catalogue.components) {
+                expect(entry).not.toHaveProperty('kind');
+
+                for (const leaf of entry.implementations) {
+                    expect([null, 'render', 'orchestration']).toContain(leaf.kind);
+                }
+            }
+        }
+    });
+
     // THE gate. Every difference is named at once rather than stopping at the first, so a regeneration is one
     // round trip instead of one per file.
     it('matches what regenerating from the current sources produces, byte for byte', () => {

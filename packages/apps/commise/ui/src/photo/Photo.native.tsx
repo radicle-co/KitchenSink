@@ -8,8 +8,6 @@
  *
  * Native only, like the text and the modal: the web leaves draw their photos through `<img>`.
  *
- * Presentational: props → JSX.
- *
  * @pattern Adapter over expo-image's Image — a disk-cached native image behind Tamagui's style system
  * @pattern Variant — the boolean `fill`, as a Tamagui variant, not a branch
  */

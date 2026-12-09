@@ -13,7 +13,9 @@
  * When a pick leaves nothing open, the host asks Next recipe to take focus (`nextFocus`), so focus is never dropped to
  * the top of the page (staff-ux 2026-10-25).
  *
- * Presentational: the host decides what each action does.
+ * The host decides what each action does.
+ *
+ * @pattern Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -33,7 +35,11 @@ import { backTargetOf, progressTextOf } from './wizardCopy.js';
 /** The rail's width beside the step at the wide class, dp. */
 const RAIL_WIDTH = 256;
 
-/** One step of the import review. */
+/**
+ * One step of the import review.
+ *
+ * @componentKind orchestration
+ */
 export const ImportWizardStep: FC<ImportWizardStepProps> = ({
     recipeTitle,
     position,

@@ -49,6 +49,7 @@ export interface DiscoveryScreenProps extends Omit<DiscoveryCardActions, 'saveCo
  *
  * @param props - The two ports, the navigation the host owns, and the optional title action and scroll bind.
  * @returns The discovery frame around the search's read boundary.
+ * @componentKind orchestration
  */
 export const DiscoveryScreen: FC<DiscoveryScreenProps> = ({
     criteria,

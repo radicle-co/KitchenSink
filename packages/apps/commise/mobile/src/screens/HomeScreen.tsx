@@ -42,6 +42,7 @@ export interface HomeScreenProps {
  *
  * @param props - The scroller's bind and the navigation intents.
  * @returns The Home surface, with the create button over it.
+ * @componentKind orchestration
  */
 export function HomeScreen({
     scrollBind,

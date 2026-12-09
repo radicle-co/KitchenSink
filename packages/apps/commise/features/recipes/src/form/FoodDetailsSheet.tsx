@@ -5,7 +5,7 @@
  * details (build spec §7.5.1). A healthy row shows no glyph, so its nutrition and explanation panels open here. Titled by
  * the row's food; its own focus return goes back to the `⋯` that opened it.
  *
- * Presentational: it frames the row's panel body over the field group's Food details view.
+ * It frames the row's panel body over the field group's Food details view.
  *
  * @pattern Decorator — the sheet frame around the row's one panel body
  */
@@ -22,7 +22,11 @@ export interface FoodDetailsSheetProps {
     readonly children: ReactNode;
 }
 
-/** The Food details sheet. */
+/**
+ * The Food details sheet.
+ *
+ * @componentKind render
+ */
 export const FoodDetailsSheet: FC<FoodDetailsSheetProps> = ({ view, closeLabel, children }) => (
     <Sheet
         open={view.open}

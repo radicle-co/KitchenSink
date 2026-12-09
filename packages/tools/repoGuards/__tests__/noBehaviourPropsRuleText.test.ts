@@ -40,8 +40,15 @@ const LAW =
 
 const KIND =
     'Every component declares its kind with `@componentKind render` or `@componentKind orchestration` as the last tag ' +
-    'of the JSDoc directly above it. Until the KINDS PR lands, its docblock also states the layer in words ' +
-    '(orchestration or presentational), which is what the current census reads.';
+    'of the JSDoc directly above it.';
+
+/** The sentence KINDS removed: it told authors to keep the layer word beside the tag until the census read tags. */
+const KIND_TRANSITION = 'Until the KINDS PR lands';
+
+/** What §11.2 says about undeclared components once the generator reads the tag (rev 5, PR 3 row). */
+const CENSUS_CLAIM =
+    'except a `styled()` binding, which is render by construction. Undeclared components on main are counted by the ' +
+    'census, which only falls';
 
 const STATUS = 'Owner law 2026-12-06. Enforced in review until the NOPROPS guard lands.';
 
@@ -253,5 +260,26 @@ describe('ENGINEERING_EXCELLENCE', () => {
             'Every component is a render component or an orchestration component, never both (`docs/CODING_STANDARDS.md` §11.1)',
         );
         expect(EXCELLENCE).not.toContain('Keep components either presentational or container, not both');
+    });
+});
+
+// TEST-CHANGE (KINDS): the transition sentence is gone, and §11.2 now states the census claim that is true at
+// this head.
+describe('the kind declaration after the KINDS PR', () => {
+    const SECTION_11_2 = STANDARDS.slice(STANDARDS.indexOf('### 11.2 '));
+
+    it.each([
+        ['CODING_STANDARDS', STANDARDS],
+        ['CLAUDE.md', CLAUDE_MD],
+    ])('%s no longer tells authors to keep the layer word beside the tag', (_name, text) => {
+        expect(text).not.toContain(KIND_TRANSITION);
+    });
+
+    it('states the census claim in §11.2, with no figure from the generated catalogue beside it', () => {
+        expect(SECTION_11_2).toContain(CENSUS_CLAIM);
+        expect(SECTION_11_2).toContain('Module-local components are checked from NOPROPS T4.');
+        expect(SECTION_11_2).not.toContain('129 components stating no layer');
+        expect(SECTION_11_2).not.toContain('`classifiedComponents`');
+        expect(CLAUDE_MD).not.toContain('`classifiedComponents`');
     });
 });

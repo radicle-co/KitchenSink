@@ -6,7 +6,7 @@
  * icon-only control keeps its pixel size. A press scales the control through {@link PressScale} and fills it with the
  * neutral press row. A disabled control is refused but stays focusable, and dims to 40%.
  *
- * Presentational: props → JSX, with no data and no mutation. Its one effect is the host's focus request, taken once
+ * Props → JSX, with no data and no mutation. Its one effect is the host's focus request, taken once
  * through `useFocusRequest`.
  *
  * @pattern Decorator — `PressScale` adds the press motion around the button
@@ -48,7 +48,11 @@ export const ICON_BUTTON_TONE_CLASS: Readonly<Record<IconButtonTone, string>> = 
 /** The unavailable look: 40% like every disabled control, and a cursor that says so. */
 export const ICON_BUTTON_DISABLED_CLASS = 'aria-disabled:cursor-not-allowed aria-disabled:opacity-40';
 
-/** The design-system icon button. */
+/**
+ * The design-system icon button.
+ *
+ * @componentKind render
+ */
 export const IconButton: FC<IconButtonProps> = ({
     icon,
     accessibilityLabel,

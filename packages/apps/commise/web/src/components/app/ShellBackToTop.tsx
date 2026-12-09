@@ -24,6 +24,7 @@ export interface ShellBackToTopProps {
 /**
  * @param props - Whether the page floats a create button.
  * @returns The page's "Back to top".
+ * @componentKind orchestration
  */
 export function ShellBackToTop({ aboveFab = false }: ShellBackToTopProps): JSX.Element {
     const { home } = useMessages(webMessages);

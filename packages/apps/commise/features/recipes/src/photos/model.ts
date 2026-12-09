@@ -3,7 +3,7 @@
  * building block (T067, wireframe step 4; w3/e4 per-file queue grid).
  *
  * Platform-neutral contract shared by the web (`.tsx`) and native (`.native.tsx`) leaves. The block is
- * PRESENTATIONAL: it renders the current photos MERGED with any in-flight queue items (the wireframe's
+ * RENDER: it renders the current photos MERGED with any in-flight queue items (the wireframe's
  * 3-column grid — confirmed photos plus queued/uploading/failed files, each with its own status badge), a
  * per-photo remove control, and busy/error affordances, and it renders a caller-supplied `addControl` (the
  * platform's own image-acquisition control — a web file input or a native picker button) so the block itself
@@ -29,7 +29,7 @@ export { MAX_RECIPE_PHOTOS };
  */
 export const MAX_RECIPE_PHOTO_UPLOAD_MB = MAX_RECIPE_PHOTO_UPLOAD_BYTES / (1024 * 1024);
 
-/** Props for the recipe photo manager. Purely presentational — no fetching, no platform APIs. */
+/** Props for the recipe photo manager. Purely render — no fetching, no platform APIs. */
 export interface RecipePhotoManagerProps {
     /** The recipe's confirmed photos in display order. */
     readonly photos: readonly RecipePhoto[];
@@ -68,8 +68,8 @@ export interface RecipePhotoManagerProps {
      */
     readonly onSetCover?: (photoId: string) => void;
     /**
-     * Move the photo with this id one place earlier or later (2026-10-17 owner ruling: the tile's ⋯ menu). Presentational:
-     * the manager disables Move earlier on the first photo and Move later on the last, and reports the rest upward; the
+     * Move the photo with this id one place earlier or later (2026-10-17 owner ruling: the tile's ⋯ menu).
+     * The manager disables Move earlier on the first photo and Move later on the last, and reports the rest upward; the
      * container runs `reorderRecipePhotos` with the whole new order. Omitted on a surface that does not offer reordering.
      */
     readonly onMovePhoto?: (photoId: string, direction: PhotoMoveDirection) => void;
@@ -79,7 +79,7 @@ export interface RecipePhotoManagerProps {
      */
     readonly reordering?: boolean;
     /**
-     * Replace the photo with this id (U6). Presentational only: the manager renders a per-photo "Replace"
+     * Replace the photo with this id (U6). Render only: the manager renders a per-photo "Replace"
      * control and reports the id upward; the container owns the platform image-acquisition glue (web: a
      * dedicated hidden single-select file input; native: `expo-image-picker`).
      *

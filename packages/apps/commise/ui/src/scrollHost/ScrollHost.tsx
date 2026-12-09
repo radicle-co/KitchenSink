@@ -94,7 +94,11 @@ function freeArea(): { readonly clearTop: number; readonly viewport: number } {
     return { clearTop, viewport: window.innerHeight - clearTop - pxOf(padding.scrollPaddingBottom) };
 }
 
-/** The web design-system scroll host. */
+/**
+ * The web design-system scroll host.
+ *
+ * @componentKind orchestration
+ */
 export const ScrollHost: FC<ScrollHostWebProps> = ({
     headingId,
     sections,

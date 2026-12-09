@@ -165,7 +165,7 @@ second element with that name.
 history its parent's name, exist only once the read settles. So loading, error and settled each render
 `PushedPageFrame` with the same `back`, and the bar sits in the same place in all three. When the read settles, the
 bar remounts. That is the accepted cost. It is invisible, because the control's position and name do not change. The
-frame belongs to the route, not to the presentational leaves (`RecipeVersionsFrame.tsx`,
+frame belongs to the route, not to the render leaves (`RecipeVersionsFrame.tsx`,
 `CollectionDetailContainer.tsx`, `RecipeVersionsScreen.tsx`, `CollectionDetailScreen.tsx`).
 
 **Web from 840, a state with no header** (collection loading and collection generic error). The bar is hidden there,

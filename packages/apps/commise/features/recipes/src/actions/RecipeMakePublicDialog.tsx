@@ -15,7 +15,7 @@
  * ADR-0095: the dialog always carries the passive line the confirmation records: as the body when there is nothing to free,
  * else as a second paragraph under the cost.
  *
- * Presentational: props → JSX, no data, no mutation, no effect of its own.
+ * Props → JSX, no data, no mutation, no effect of its own.
  *
  * @pattern Adapter over the design-system `ConfirmDialog` — the recipe's make-public copy on the house confirmation
  */
@@ -26,7 +26,11 @@ import type { FC } from 'react';
 import { recipeActionMessages } from './messages.js';
 import type { RecipeMakePublicDialogProps } from './model.js';
 
-/** "Make this recipe public?": the cost, said plainly, then Keep private or Make public. */
+/**
+ * "Make this recipe public?": the cost, said plainly, then Keep private or Make public.
+ *
+ * @componentKind render
+ */
 export const RecipeMakePublicDialog: FC<RecipeMakePublicDialogProps> = ({
     open,
     consequence,

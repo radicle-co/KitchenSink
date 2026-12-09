@@ -63,7 +63,11 @@ const Frame: FC<
     );
 };
 
-/** The web design-system pushed-page frame. */
+/**
+ * The web design-system pushed-page frame.
+ *
+ * @componentKind orchestration
+ */
 export const PushedPageFrame: FC<PushedPageFrameProps> = ({ headingId, back, title, menu, children }) => {
     const [bar, setBar] = useState<HTMLElement | null>(null);
     const barHeight = useRenderedHeight(bar, PINNED_BAR_HEIGHT);

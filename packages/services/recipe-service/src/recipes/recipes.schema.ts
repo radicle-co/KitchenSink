@@ -313,6 +313,13 @@ const citationUrlSchema = z.url({ protocol: /^https?$/ }).max(SOURCE_LINK_MAX_LE
  */
 export const authoredStatementSchema = z.object({ kind: z.literal('authored') });
 
+/**
+ * "From another person" (ADR-0108, amending ADR-0072 section 9): the cook says the recipe is someone else's. Like
+ * {@link authoredStatementSchema} it carries no citation. Loose: the bulk import applies `.strict()` to its request member
+ * and reads the response loose.
+ */
+export const fromPersonStatementSchema = z.object({ kind: z.literal('fromPerson') });
+
 /** The longest citation a statement carries: a book's or a paid site's, the same bound as a web address. */
 export const STATEMENT_CITATION_MAX_LENGTH = SOURCE_LINK_MAX_LENGTH;
 
@@ -411,10 +418,7 @@ export const recipeOwnStatementSchema = z.discriminatedUnion('kind', [
     ownWebStatementSchema,
     bookStatementSchema.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.book) }).strict(),
     paidSiteStatementSchema.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.paidSite) }).strict(),
-    z.strictObject({
-        kind: z.literal('fromPerson'),
-        wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.fromPerson),
-    }),
+    fromPersonStatementSchema.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.fromPerson) }).strict(),
 ]);
 
 /** A recipe's statement, as a create or an update request carries it. */
@@ -603,7 +607,7 @@ export const SOURCE_CORRECT_SCOPE = 'recipes:source:correct';
  */
 export const sourceCorrectionAnswerSchema = z.discriminatedUnion('kind', [
     authoredStatementSchema.strict(),
-    z.strictObject({ kind: z.literal('fromPerson') }),
+    fromPersonStatementSchema.strict(),
     recipeStatementSchema,
     bookStatementSchema.strict(),
     paidSiteStatementSchema.strict(),
@@ -704,11 +708,12 @@ export type SetRecipeVisibilityRequest = z.infer<typeof setRecipeVisibilityReque
 
 /**
  * Response of `GET /api/v1/recipes/private-slots` (ADR-0073): the caller's private-slot standing, for the editor and the
- * visibility control to show "N of 50 private slots left".
+ * visibility control to show "N of {limit} private slots left".
  *
- * A discriminated union, so Premium cannot be mistaken for a free cook with a large number: `unlimited` carries no count and
- * no limit, and a surface that wants to show one has nothing to show. `limit` is stated by the SERVER (the 50 lives in one
- * pure module there and in no client), and `used` can exceed it for a cook who lost Premium with more than the limit.
+ * A discriminated union, so Premium cannot be mistaken for a free cook with a large number: `unlimited` carries no
+ * count and no limit, and a surface that wants to show one has nothing to show. `limit` is stated by the SERVER (the
+ * number lives in one pure module there and in no client), and `used` can exceed it for a cook who lost Premium with
+ * more than the limit.
  *
  * ⛔ A DISPLAY fact. It is counted without the per-user lock, so it may be a moment stale; a private write is never withheld
  * on it, because the server decides every write under the lock.

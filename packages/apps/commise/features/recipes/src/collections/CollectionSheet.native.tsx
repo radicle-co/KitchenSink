@@ -7,7 +7,7 @@
  * at 280, an inline error for an empty name, an inline alert for a server failure that keeps the input, and a discard
  * confirmation for a typed name. Colours come from the theme at render.
  *
- * Presentational: it holds only what the cook is typing (the draft is UI state); the host runs the request.
+ * It holds only what the cook is typing (the draft is UI state); the host runs the request.
  *
  * @pattern Adapter over the design-system `Sheet`, holding the form's own transient state
  */
@@ -29,6 +29,9 @@ import { useCollectionSheetDraft } from './useCollectionSheetDraft.js';
 
 export type { CollectionCreateSheetProps, CollectionRenameSheetProps, CollectionSheetProps } from './sheetModel.js';
 
+/**
+ * @componentKind orchestration
+ */
 export const CollectionSheet: FC<CollectionSheetProps> = (props) => {
     const { open, submitting, failed } = props;
     const { sheet, rename } = useMessages(collectionMessages);

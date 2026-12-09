@@ -365,6 +365,80 @@ describe('⛔ a stranger gets a 404, exactly as for an absent import', () => {
     });
 });
 
+describe('⛔ "From another person" on every route that takes a statement (S004-F, ADR-0108)', () => {
+    const FROM_PERSON = { kind: 'fromPerson' };
+    const routes = [
+        [
+            'PUT /import/:id/items',
+            'PUT',
+            `/${IMPORT_ID}/items`,
+            (statement: unknown) => ({ items: [{ ordinal: 1, recipe, statement }] }),
+            200,
+        ],
+        [
+            'POST /import',
+            'POST',
+            '',
+            (statement: unknown) => ({
+                id: IMPORT_ID,
+                expectedTotal: 1,
+                matchMode: 'keepAsWritten',
+                visibility: 'private',
+                items: [{ ordinal: 0, recipe, statement }],
+            }),
+            201,
+        ],
+        [
+            'POST /import/:id/items/:ordinal',
+            'POST',
+            `/${IMPORT_ID}/items/0`,
+            (statement: unknown) => ({ statement }),
+            200,
+        ],
+        [
+            'POST /import/:id/choices',
+            'POST',
+            `/${IMPORT_ID}/choices`,
+            (statement: unknown) => ({ items: [{ ordinal: 0, statement }] }),
+            200,
+        ],
+    ] as const;
+
+    it.each(routes)(
+        'AE1: %s accepts it and hands the store the statement untouched',
+        async (_name, method, path, bodyOf, okStatus) => {
+            const { status } = await call(COOK, method, path, bodyOf(FROM_PERSON));
+
+            expect(status).toBe(okStatus);
+            expect(
+                JSON.stringify([
+                    ...items.upsertItems.mock.calls,
+                    ...items.recordChoices.mock.calls,
+                    ...items.recordChoicesBatch.mock.calls,
+                ]),
+            ).toContain('"kind":"fromPerson"');
+        },
+    );
+
+    it.each(routes)(
+        'AE2: %s refuses it with a citation or a source kind, and reaches no store',
+        async (_name, method, path, bodyOf) => {
+            for (const statement of [
+                { kind: 'fromPerson', citation: 'Aunt May' },
+                { kind: 'fromPerson', sourceKind: 'book' },
+            ]) {
+                const { status } = await call(COOK, method, path, bodyOf(statement));
+
+                expect(status).toBe(400);
+            }
+
+            expect(items.upsertItems).not.toHaveBeenCalled();
+            expect(items.recordChoices).not.toHaveBeenCalled();
+            expect(items.recordChoicesBatch).not.toHaveBeenCalled();
+        },
+    );
+});
+
 describe('a request the contract refuses is a 400 and reaches no store', () => {
     it.each([
         ['POST /import with a key the client invented', 'POST', '', { id: IMPORT_ID, boundBy: 'x' }],

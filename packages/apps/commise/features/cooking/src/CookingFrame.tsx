@@ -17,7 +17,7 @@
  * The route's offline notice (`CookingNoticeSlot`) is the first thing in the centred column, above the top bar and
  * starting where it starts.
  *
- * Presentational: props → JSX, plus the notice slot it reads from context.
+ * Props → JSX, plus the notice slot it reads from context.
  */
 import type { FC } from 'react';
 
@@ -30,7 +30,11 @@ import { CookingTwoColumnLayout } from './CookingTwoColumnLayout.js';
 /** The id of the cooking surface's `main`. */
 const COOKING_SURFACE_ID = 'cooking-surface';
 
-/** The web cooking surface. */
+/**
+ * The web cooking surface.
+ *
+ * @componentKind render
+ */
 export const CookingFrame: FC<CookingFrameProps> = ({ topBar, body, foot, busy, column, children }) => {
     const notice = useCookingNotice();
     const footRef = useFootRef();

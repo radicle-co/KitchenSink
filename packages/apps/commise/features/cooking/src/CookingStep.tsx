@@ -6,8 +6,6 @@
  * Top to bottom: the step track, the record of ticked lines behind a Show disclosure, the line count, the focus line, the
  * "Then" lines, and, once every line is ticked, Up next: the next step, its first line at the focus size. The one-line preview is not here: it is pinned in the foot. The body is a region named by the place, and the lines are checkboxes named by their text, in reading order. Which line is the
  * focus, and every string, are decided by the screen.
- *
- * Presentational: props → JSX.
  */
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import type { FC } from 'react';
@@ -45,7 +43,11 @@ const OtherLines: FC<{ readonly lines: readonly CookingLineView[] }> = ({ lines 
     </ul>
 );
 
-/** The web cooking step body. */
+/**
+ * The web cooking step body.
+ *
+ * @componentKind render
+ */
 export const CookingStep: FC<CookingStepProps> = ({ label, track, lineOf, ticked, focus, then, upNext, children }) => (
     <section aria-label={label} className="flex flex-col gap-4 px-2 py-4">
         <CookingStepTrack {...track} />

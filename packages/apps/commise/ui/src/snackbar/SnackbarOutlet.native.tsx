@@ -34,7 +34,7 @@ import { NO_SHEET_FACTS, snackbarLiftOf, type SnackbarSheetFacts } from './snack
 import { SnackbarOutletContext } from './snackbarOutletContext.js';
 import { WindowAnnouncementSlot } from './WindowAnnouncementSlot.js';
 
-/** Presentational: the region across the window's foot that the snackbar centres in. It takes no touches itself. */
+/** The region across the window's foot that the snackbar centres in. It takes no touches itself. */
 const OutletRegion = styled(View, {
     name: 'SnackbarOutletRegion',
     // The status region must keep its own native node, or a screen reader cannot find it to announce into.
@@ -49,7 +49,7 @@ const OutletRegion = styled(View, {
 });
 
 /**
- * Presentational: the box around the snackbar, mounted only while one shows, so its height is the snackbar's and a new
+ * The box around the snackbar, mounted only while one shows, so its height is the snackbar's and a new
  * snackbar is measured at mount. It keeps the bar's own width rule (it fills the region and centres the bar).
  */
 const SnackbarBox = styled(View, { name: 'SnackbarOutletBox', width: '100%', alignItems: 'center' });
@@ -74,6 +74,7 @@ export interface SnackbarOutletProps {
  * @returns The window's status region, holding the snackbar when this outlet is on top; nothing outside a host or
  *     while the window does not present.
  * @sideEffect Registers the outlet with the host while the window presents.
+ * @componentKind orchestration
  */
 export const SnackbarOutlet: FC<SnackbarOutletProps> = ({ presenting, depth, sheetFacts = NO_SHEET_FACTS }) => {
     const outlets = useContext(SnackbarOutletContext);

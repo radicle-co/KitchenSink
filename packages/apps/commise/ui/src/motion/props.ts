@@ -5,7 +5,7 @@
  * `EnterTransition` gives a section the brand enter gesture — a short rise + fade as it appears — and owns
  * the reduce-motion gate so no consumer has to. The two leaves reach the same gesture differently, and the
  * asymmetry is intrinsic:
- *  - **web** (`EnterTransition.tsx`) is PRESENTATIONAL: it wraps its children in a element carrying the
+ *  - **web** (`EnterTransition.tsx`) is RENDER: it wraps its children in a element carrying the
  *    `motion-safe:animate-section-enter` utility. CSS runs the keyframe without JavaScript, so the content is
  *    never hidden behind hydration, and under `prefers-reduced-motion: reduce` the utility is not emitted at
  *    all — a clean gate rather than a specificity fight.

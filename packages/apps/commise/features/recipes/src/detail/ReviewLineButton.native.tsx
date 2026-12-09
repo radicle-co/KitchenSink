@@ -5,8 +5,6 @@
  * mirror of `ReviewLineLink.tsx`. A press surface with the attention badge and a chevron, at least 44 pt tall, named
  * "Needs review: {food}". It is drawn BESIDE the row's check control (`IngredientCheckRow`'s `reviewAction` slot), so
  * pressing it never ticks the line.
- *
- * Presentational: props → JSX.
  */
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
@@ -27,7 +25,11 @@ export interface ReviewLineButtonProps {
     readonly onPress: () => void;
 }
 
-/** The owner's way from a line that needs review to that line in the editor. */
+/**
+ * The owner's way from a line that needs review to that line in the editor.
+ *
+ * @componentKind render
+ */
 export const ReviewLineButton: FC<ReviewLineButtonProps> = ({ food, onPress }) => {
     const { detail } = useMessages(recipeMessages);
 

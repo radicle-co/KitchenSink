@@ -6,7 +6,7 @@
  * It is not a live region. Its accessible name is the caller's `accessibilityLabel`: the visible text is hidden from
  * assistive technology and a sibling `sr-only` span carries the name, so the time is not read as digits.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Composite — a part nested as the row frame's children
  */
@@ -16,7 +16,11 @@ import { Icon } from '../icon/Icon.js';
 import { leadingGlyphWebStyle } from '../text/scaledType.js';
 import type { CookingTimerSummaryProps } from './props.js';
 
-/** The cooking timer summary part. */
+/**
+ * The cooking timer summary part.
+ *
+ * @componentKind render
+ */
 export const CookingTimerSummary: FC<CookingTimerSummaryProps> = ({ figure, status, meta, accessibilityLabel }) => (
     <div className="flex min-w-0 flex-1 items-center gap-3">
         <span aria-hidden="true" className="flex shrink-0 items-center text-ink" style={leadingGlyphWebStyle()}>

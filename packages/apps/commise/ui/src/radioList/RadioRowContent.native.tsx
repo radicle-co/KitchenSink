@@ -7,7 +7,7 @@
  * The mark is a fixed 18 dp circle in a slot one scaled `cardTitle` line tall, so it stays beside the first line at
  * every text size; unlike `CheckBoxGlyph`, its box does not grow with the text.
  *
- * Presentational: layout and a mark, with no state of its own.
+ * Layout and a mark, with no state of its own.
  *
  * @pattern Decorator — the layout wrapped around a row's mark and words
  * @pattern Glyph — a fixed 18 dp mark placed (not sized) by its row's `cardTitle` line
@@ -56,7 +56,11 @@ const RadioMarkFrame = styled(XStack, {
     } as const,
 });
 
-/** The row's radio circle. Hidden from assistive technology: the row is the radio. */
+/**
+ * The row's radio circle. Hidden from assistive technology: the row is the radio.
+ *
+ * @componentKind render
+ */
 export const RadioMark: FC<{ readonly checked: boolean }> = ({ checked }) => {
     const { textScale } = TextScaleContext.useStyledContext();
 

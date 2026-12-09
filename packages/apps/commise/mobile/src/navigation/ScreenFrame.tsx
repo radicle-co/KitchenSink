@@ -6,8 +6,6 @@
  * owns the bottom edge instead.
  *
  * Transparent, so the root `AppCanvas` wash shows through (issue #145).
- *
- * Presentational: props → JSX.
  */
 import type { JSX, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -23,6 +21,7 @@ export interface ScreenFrameProps {
 /**
  * @param props - Whether the frame owns the bottom edge, and the screen.
  * @returns The screen inside the safe-area insets.
+ * @componentKind render
  */
 export function ScreenFrame({ ownsBottom, children }: ScreenFrameProps): JSX.Element {
     const insets = useSafeAreaInsets();

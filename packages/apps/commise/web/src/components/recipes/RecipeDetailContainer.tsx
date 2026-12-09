@@ -2,7 +2,7 @@
 
 /**
  * Container for the recipe-detail route: reads a single recipe under a suspense boundary and renders the
- * shared, presentational `RecipeDetailView` once it settles, plus the recipe-action building blocks below it —
+ * shared, render `RecipeDetailView` once it settles, plus the recipe-action building blocks below it —
  * owner-only delete (T068) and visibility (T074), and a public-recipe clone (T075). The fetch-state
  * affordances belong to the boundary, not the building blocks: `Suspense` renders the loading status, the error
  * boundary renders a distinct not-found message (no retry) or the generic error with a retry that refetches, and
@@ -32,6 +32,8 @@
  * eyebrow link above the meta line and ⋯ sits in the action row. Both placements are drawn and one is hidden by a
  * VIEWPORT query (`nav:`), the same pairing the view uses for Screen on. The cook's marks, the serving scale and
  * Screen on are bound by the view itself; this container reads the marks only to offer Clear checks.
+ *
+ * @pattern Humble Object — the thin shell over `useRecipeDetailController`, which makes every decision the page takes
  */
 import { useAuth } from '@clerk/nextjs';
 import {
@@ -79,6 +81,7 @@ export interface RecipeDetailContainerProps {
  *
  * @param props - The recipe id to load.
  * @returns The boundary rendering the loading status, a not-found or retrying error, or the settled detail.
+ * @componentKind orchestration
  */
 export const RecipeDetailContainer: FC<RecipeDetailContainerProps> = ({ id }) => {
     const client = useRecipeServiceClient();

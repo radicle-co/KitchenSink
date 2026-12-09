@@ -4,7 +4,7 @@
  * @module @commise/features-recipes/form — `GroupNameField` (web): the inline name field of "+ Add a group" and Rename
  * group (build spec §7.5.5): a labelled field, Save and Cancel. Enter saves; Escape cancels. It takes focus as it shows.
  *
- * Presentational: `props → JSX` over the field's view (`GroupNameFieldView`).
+ * `props → JSX` over the field's view (`GroupNameFieldView`).
  */
 import { Button } from '@commise/ui/button';
 import { FieldLabel, Input } from '@commise/ui/input';
@@ -12,7 +12,11 @@ import type { FC } from 'react';
 
 import type { GroupNameFieldView } from './useIngredientGroups.js';
 
-/** The inline group-name field. */
+/**
+ * The inline group-name field.
+ *
+ * @componentKind render
+ */
 export const GroupNameField: FC<{ readonly field: GroupNameFieldView }> = ({ field }) => (
     <div
         className="flex flex-col gap-2"

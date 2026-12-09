@@ -15,7 +15,7 @@
  * paired with NO `aria-busy` on the results (JAWS hides busy content): nothing is announced while results are pending,
  * and the settled results are what gets announced.
  *
- * A presentational leaf: `pending` in, bar out.
+ * A render leaf: `pending` in, bar out.
  *
  * @pattern Delayed reveal — CSS animation-delay on web, a timer child on native
  */
@@ -24,7 +24,11 @@ import type { FC } from 'react';
 import { PENDING_BAR_DELAY_MS } from './pendingDelay.js';
 import type { PendingBarProps } from './props.js';
 
-/** The pending-results bar: nothing while nothing is pending, then the delayed still bar. */
+/**
+ * The pending-results bar: nothing while nothing is pending, then the delayed still bar.
+ *
+ * @componentKind render
+ */
 export const PendingBar: FC<PendingBarProps> = ({ pending }) =>
     pending ? (
         <div

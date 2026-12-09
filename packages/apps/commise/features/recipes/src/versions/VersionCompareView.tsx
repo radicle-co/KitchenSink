@@ -6,7 +6,7 @@
  * A Radix Dialog drawn as a right-side panel (menus and sheets are the navigation and control layer). The caller
  * computes the diff (`compareWithCurrent`), so this leaf only lists it: each changed field or element with what the
  * version said and what the recipe says now, "None" where one side has no such element, or one line when they match.
- * Focus returns to the row menu’s trigger on close. Presentational: props → JSX, apart from the dialog’s own focus handling.
+ * Focus returns to the row menu’s trigger on close. Props → JSX, apart from the dialog’s own focus handling.
  *
  * @pattern Adapter over Radix Dialog — the panel's focus trap, Escape and return focus come from the primitive
  */
@@ -29,7 +29,11 @@ const CONTENT_CLASS = [
     'shadow-lg',
 ].join(' ');
 
-/** The web compare panel. */
+/**
+ * The web compare panel.
+ *
+ * @componentKind render
+ */
 export const VersionCompareView: FC<VersionCompareViewProps> = ({ open, version, diff, onClose }) => {
     const { compare, conflict } = useMessages(recipeVersionMessages);
     const onCloseAutoFocus = useReturnFocusOnClose(open);

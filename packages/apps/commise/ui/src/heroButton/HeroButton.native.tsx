@@ -5,7 +5,7 @@
  * The pressable takes a `ref` (React 19's plain prop) so a host can move the screen-reader cursor onto it, and reports
  * `aria-expanded` when the control opens something.
  *
- * Presentational: props → JSX. Which device it is on is read, not decided.
+ * Which device it is on is read, not decided.
  *
  * @pattern Adapter over `expo-glass-effect`, with a solid fallback where the platform has no glass
  */
@@ -28,7 +28,11 @@ export interface HeroButtonNativeProps extends HeroButtonProps {
     readonly ref?: Ref<View>;
 }
 
-/** The native control over a photo. */
+/**
+ * The native control over a photo.
+ *
+ * @componentKind render
+ */
 export const HeroButton: FC<HeroButtonNativeProps> = ({ icon, label, onPress, expanded, disabled = false, ref }) => {
     const { colors } = useTheme();
     const glyph = <Icon name={icon} size={24} tone="ink" />;

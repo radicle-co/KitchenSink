@@ -318,40 +318,40 @@
       "h": 844,
       "title": "Cooking mode, done (web, 390)"
     },
-    "CookingModeDockRowS3Web.dc.html": {
+    "CookingModeDockRowWeb.dc.html": {
       "x": 0,
       "y": 2820,
       "w": 2400,
       "h": 3018,
-      "title": "Cooking mode, S3 dock row (web: 1024, 320 at 200%)"
+      "title": "Cooking mode, dock row (web: 1024, 320 at 200%)"
     },
-    "CookingModeAlarmGoToStepS3bWeb.dc.html": {
+    "CookingModeAlarmGoToStepWeb.dc.html": {
       "x": 0,
       "y": 6280,
       "w": 2400,
       "h": 1992,
-      "title": "Cooking mode, S3b alarm with \"Stop and go to step\" (web)"
+      "title": "Cooking mode, alarm with \"Stop and go to step\" (web)"
     },
-    "CookingModeIngredientsS2Web.dc.html": {
+    "CookingModeIngredientsServingsWeb.dc.html": {
       "x": 0,
       "y": 8692,
       "w": 2400,
       "h": 8638,
-      "title": "Cooking mode, S2 ingredients and servings (web: 390, 768, 1024, 1280, 320 at 200%)"
+      "title": "Cooking mode, ingredients and servings (web: 390, 768, 1024, 1280, 320 at 200%)"
     },
-    "CookingModeAddTimerS3aWeb.dc.html": {
+    "CookingModeAddTimerWeb.dc.html": {
       "x": 0,
       "y": 17750,
       "w": 2400,
       "h": 3744,
-      "title": "Cooking mode, S3a Add a timer (web: 390, 1024, 1280, 320 at 200%)"
+      "title": "Cooking mode, Add a timer (web: 390, 1024, 1280, 320 at 200%)"
     },
-    "CookingModeResumeS4aWeb.dc.html": {
+    "CookingModeLeaveAndReturnWeb.dc.html": {
       "x": 0,
       "y": 21914,
       "w": 2800,
       "h": 3220,
-      "title": "Cooking mode, S4a leave and come back (web: 390, 768, 1024, 1280, 320 at 200%)"
+      "title": "Cooking mode, leave and come back (web: 390, 768, 1024, 1280, 320 at 200%)"
     }
   },
   "order": [
@@ -399,11 +399,11 @@
     "CookingModeIngredientsWeb390.dc.html",
     "CookingModeAllStepsWeb390.dc.html",
     "CookingModeDoneWeb390.dc.html",
-    "CookingModeDockRowS3Web.dc.html",
-    "CookingModeAlarmGoToStepS3bWeb.dc.html",
-    "CookingModeIngredientsS2Web.dc.html",
-    "CookingModeAddTimerS3aWeb.dc.html",
-    "CookingModeResumeS4aWeb.dc.html"
+    "CookingModeDockRowWeb.dc.html",
+    "CookingModeAlarmGoToStepWeb.dc.html",
+    "CookingModeIngredientsServingsWeb.dc.html",
+    "CookingModeAddTimerWeb.dc.html",
+    "CookingModeLeaveAndReturnWeb.dc.html"
   ],
   "notes": {
     "row0": {
@@ -423,35 +423,35 @@
     "row2": {
       "x": 0,
       "y": 2720,
-      "text": "Cooking mode: S3 dock row (plan 0110)",
+      "text": "Cooking mode: dock row",
       "kind": "title1",
       "maxW": 2400
     },
-    "nCookingModeAlarmGoToStepS3bWeb": {
+    "nCookingModeAlarmGoToStepWeb": {
       "x": 0,
       "y": 6020,
-      "text": "Cooking mode: S3b alarm outside cooking mode (plan 0111)",
+      "text": "Cooking mode: alarm outside cooking mode",
       "kind": "title1",
       "maxW": 2400
     },
-    "nCookingModeIngredientsS2Web": {
+    "nCookingModeIngredientsServingsWeb": {
       "x": 0,
       "y": 8432,
-      "text": "Cooking mode: S2 ingredients and servings, the built one-list shape (Luna designer D16-D18)",
+      "text": "Cooking mode: ingredients and servings, the built one-list shape",
       "kind": "title1",
       "maxW": 2400
     },
-    "nCookingModeAddTimerS3aWeb": {
+    "nCookingModeAddTimerWeb": {
       "x": 0,
       "y": 17490,
-      "text": "Cooking mode: S3a Add a timer (SPECIFY S36, KTD16)",
+      "text": "Cooking mode: Add a timer",
       "kind": "title1",
       "maxW": 2400
     },
-    "nCookingModeResumeS4aWeb": {
+    "nCookingModeLeaveAndReturnWeb": {
       "x": 0,
       "y": 21654,
-      "text": "Cooking mode: S4a leave and come back, the Resume lines, the Done row and the entry meta lines (Luna plan 0003, designer D16-D24 and D37)",
+      "text": "Cooking mode: leave and come back, the Resume lines, the Done row and the entry meta lines",
       "kind": "title1",
       "maxW": 2400
     }

@@ -1,8 +1,6 @@
 /**
  * @module @commise/features-recipes/editor — the native editor's alert for a write the outbox parked (build spec §7.8,
  * ADR-0057). Same props as the web leaf.
- *
- * Presentational: props → JSX.
  */
 import { Button } from '@commise/ui/button';
 import { nativeTokens } from '@commise/ui/native';
@@ -13,7 +11,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { FailureAlertProps } from './frameProps.js';
 
-/** A write the outbox parked: what happened, and what the cook can do. */
+/**
+ * A write the outbox parked: what happened, and what the cook can do.
+ *
+ * @componentKind render
+ */
 export const FailureAlert: FC<FailureAlertProps> = ({ body, primary, secondary }) => {
     const { colors } = useTheme();
 

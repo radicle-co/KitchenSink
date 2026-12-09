@@ -42,7 +42,7 @@ import {
 import * as scale from '@commise/ui/scale';
 import ts from 'typescript';
 
-import { REPO_ROOT, SCHEMA_VERSION, UI_TOKENS_DIR } from './config.js';
+import { DESIGN_SCHEMA_VERSION, REPO_ROOT, UI_TOKENS_DIR } from './config.js';
 import { readDeclarationDocs } from './docblock.js';
 
 /** What a token's VALUE is, derived from the value itself so the classification cannot go stale. */
@@ -241,5 +241,5 @@ export function buildDesignTokens(repoRoot: string = REPO_ROOT): DesignTokenDocu
         groups.push({ id: groupSource.id, source, doc, tokens: toTokens(values) });
     }
 
-    return { schemaVersion: SCHEMA_VERSION, source: '@commise/ui', groups };
+    return { schemaVersion: DESIGN_SCHEMA_VERSION, source: '@commise/ui', groups };
 }

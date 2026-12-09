@@ -50,7 +50,11 @@ export interface CookingSessionScreenProps {
     readonly onLeave: () => void;
 }
 
-/** The web cooking session. */
+/**
+ * The web cooking session.
+ *
+ * @componentKind orchestration
+ */
 export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, onLeave }) => {
     const model = useCookingSessionScreen({ recipe, onLeave, holding: useHoldingTimer() });
     const panel = useCookingIngredientsPanel({

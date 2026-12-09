@@ -73,7 +73,11 @@ const BoundScreen: FC<{ readonly render: (bind: ScrollBind) => ReactNode; readon
     bind,
 }) => render(bind);
 
-/** The native design-system scroll host. */
+/**
+ * The native design-system scroll host.
+ *
+ * @componentKind orchestration
+ */
 export const ScrollHost: FC<ScrollHostProps> = ({ sections = NO_SECTIONS, activationOffset = 0, children }) => {
     const [scroller, setScroller] = useState<ScrollTarget | null>(null);
     const last = useRef<{ y: number; current: string | undefined }>({ y: 0, current: undefined });

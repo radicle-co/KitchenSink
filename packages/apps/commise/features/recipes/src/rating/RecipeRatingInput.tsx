@@ -5,7 +5,7 @@
  * upsert that replaces on re-rate, Sc7) and a remove affordance (idempotent, Sc10), with in-flight and honest
  * error surfaces.
  *
- * Controlled + presentational: it owns no remote state and fetches nothing. Accessibility is first-class — a
+ * Controlled + render: it owns no remote state and fetches nothing. Accessibility is first-class — a
  * real radiogroup of labelled radios (arrow-key operable natively), not clickable divs, and state rides on the
  * radios' checked/disabled semantics + text, never colour. The one hover transition is disabled under
  * `prefers-reduced-motion` (`motion-reduce:transition-none`).
@@ -31,6 +31,7 @@ import { STAR_VALUES, formatStarOptionLabel, type RecipeRatingInputProps } from 
  *
  * @param props - The community aggregate, the viewer's own selection, and the rate/remove callbacks.
  * @returns The rating section with the star radiogroup.
+ * @componentKind render
  */
 export const RecipeRatingInput: FC<RecipeRatingInputProps> = ({
     average,

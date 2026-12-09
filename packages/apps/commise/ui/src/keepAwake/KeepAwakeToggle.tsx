@@ -10,7 +10,7 @@
  *
  * It presses as `Button` does: the same `PressScale` wrapper.
  *
- * Presentational apart from one capability read: with no Wake Lock API (an older browser, an insecure context) it
+ * It reads one capability: with no Wake Lock API (an older browser, an insecure context) it
  * renders nothing at all. It is never shown disabled, because a control the cook can never use is noise.
  *
  * @pattern Null Object — renders nothing where the page cannot keep the screen awake
@@ -23,7 +23,11 @@ import { PressScale } from '../pressScale/PressScale.js';
 import { KEEP_AWAKE_LABEL_ROLE, type KeepAwakeToggleProps } from './props.js';
 import { useKeepAwakeAvailable } from './useKeepAwakeAvailable.js';
 
-/** The web "Screen on" switch. */
+/**
+ * The web "Screen on" switch.
+ *
+ * @componentKind orchestration
+ */
 export const KeepAwakeToggle: FC<KeepAwakeToggleProps> = ({ on, onChange, label, hint }) => {
     const available = useKeepAwakeAvailable();
 

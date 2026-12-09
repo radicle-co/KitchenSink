@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native discovery LOAD ERROR body (presentational; slice 5 of the UI overhaul).
+ * @module @commise/features-recipes — native discovery LOAD ERROR body (render; slice 5 of the UI overhaul).
  *
  * The React Native twin of `RecipeDiscoveryLoadError`: "We couldn't search right now." and a Try again under the field,
  * for any cause, with the results that were on screen before the failure kept under it (`previous`). The message is an
@@ -16,6 +16,9 @@ import { StyleSheet, View } from 'react-native';
 import { discoveryMessages } from './messages.js';
 import type { RecipeDiscoveryLoadErrorProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeDiscoveryLoadError: FC<RecipeDiscoveryLoadErrorProps> = ({ onRetry, previous }) => {
     const discovery = useMessages(discoveryMessages);
     const { colors } = useTheme();

@@ -4,10 +4,8 @@
  * later by the host. A standing line is plain muted text, never a live region. A separate polite hidden region,
  * mounted empty, carries the one announcement (KTD-6, designer DN-1).
  *
- * A presentational component: it draws the owner's slot from its props, and nothing at all for a viewer who is not
+ * A render component: it draws the owner's slot from its props, and nothing at all for a viewer who is not
  * the owner. The page renders it once.
- *
- * @pattern Presentational component — pure props to JSX; the notice and the announcement are decided in the controller
  */
 import { LiveRegion } from '@commise/ui/live-region';
 import type { FC } from 'react';
@@ -23,7 +21,11 @@ export interface RecipeVisibilityNoticeProps {
     readonly announcement: string | undefined;
 }
 
-/** The owner's visibility notice (web). */
+/**
+ * The owner's visibility notice (web).
+ *
+ * @componentKind render
+ */
 export const RecipeVisibilityNotice: FC<RecipeVisibilityNoticeProps> = ({ owner, notice, announcement }) =>
     owner ? (
         <>

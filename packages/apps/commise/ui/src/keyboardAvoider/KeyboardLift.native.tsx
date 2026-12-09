@@ -81,6 +81,9 @@ function useKeyboardFrame(): KeyboardFrame | null {
     return top;
 }
 
+/**
+ * @componentKind orchestration
+ */
 export const KeyboardLift: FC<KeyboardLiftProps> = ({ children, topInset, bottomInset }) => {
     const frame = useKeyboardFrame();
     // A ref, the sanctioned kind: measuring a host node's place in the window has no declarative form.

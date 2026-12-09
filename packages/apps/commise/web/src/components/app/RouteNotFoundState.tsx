@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module components/app/RouteNotFoundState — the localized, presentational body of the app's 404 page, framed by
+ * @module components/app/RouteNotFoundState — the localized, render body of the app's 404 page, framed by
  * `NotFoundSurface` (B18, E2). Links back to the Home of the document's locale, read from the `LocaleProvider` — not
  * from the route params, because the global 404 page (`global-not-found.tsx`) renders outside every route and has none.
  */
@@ -15,7 +15,11 @@ import type { FC } from 'react';
 
 import { webMessages } from '@/i18n/messages';
 
-/** The 404 page's body: localized "page not found" copy with a way back home. */
+/**
+ * The 404 page's body: localized "page not found" copy with a way back home.
+ *
+ * @componentKind render
+ */
 export const RouteNotFoundState: FC = () => {
     const { boundary } = useMessages(webMessages);
     const locale = useLocale();

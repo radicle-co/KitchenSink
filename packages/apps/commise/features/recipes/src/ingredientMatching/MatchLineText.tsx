@@ -5,13 +5,17 @@
  * once it is matched) and everything under it at 14. One block of text, so it reads as one line and can sit inside a
  * control, and it wraps rather than truncating.
  *
- * Presentational: props in, markup out. The native leaf is `./MatchLineText.native.tsx`.
+ * The native leaf is `./MatchLineText.native.tsx`.
  */
 import type { FC } from 'react';
 
 import type { MatchLineTextProps } from './matchLineTextProps.js';
 
-/** The line as the cook wrote it. */
+/**
+ * The line as the cook wrote it.
+ *
+ * @componentKind render
+ */
 export const MatchLineText: FC<MatchLineTextProps> = ({ line }) => (
     <span className="block break-words text-body text-ink">
         {line.measure === '' ? null : <span className="font-semibold">{line.measure}</span>}

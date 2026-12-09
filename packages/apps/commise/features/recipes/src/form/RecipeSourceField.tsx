@@ -1,7 +1,7 @@
 /**
  * @module @commise/features-recipes/form — `RecipeSourceField` (web): the Source row in Photos & publish (ADR-0089), the web
- * page a recipe was copied from. A presentational render of the row's state (`sourceRowOf`): the editor's session owns the text, the
- * paste's caption and the focus request, and this leaf holds none.
+ * page a recipe was copied from. A render view of the row's state (`sourceRowOf`): the editor's session owns the
+ * text, the paste's caption and the focus request, and this leaf holds none.
  *
  * A single-line URL field under its label, with the hint or status under it (the hint when empty, "Copied from a public web
  * page · {site}" when filled) and a "Remove source" text button once there is text. A locked source
@@ -26,7 +26,11 @@ import { describedByOf, sourceFieldId } from './fieldIds.js';
 import { lockedAnswerLabel } from './sourceLink.js';
 import type { RecipeSourceFieldProps } from './sourceFieldProps.js';
 
-/** The Source row. */
+/**
+ * The Source row.
+ *
+ * @componentKind render
+ */
 export const RecipeSourceField: FC<RecipeSourceFieldProps> = ({ row, onChange, onRemove, onTouched }) => {
     const { source: m } = useMessages(editorMessages);
     const { sourceStatement: answers } = useMessages(recipeActionMessages);

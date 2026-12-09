@@ -7,7 +7,7 @@
  * where the numbers came from, with the link to the Data sources sheet. With nothing counted the figures are left out,
  * not drawn as four dashes: the explanation lines say why.
  *
- * Presentational: props → JSX. The one effect it owns is the screen-reader cursor: the Data sources sheet returns it to
+ * The one effect it owns is the screen-reader cursor: the Data sources sheet returns it to
  * the link that opened it (§S16).
  */
 import { fillTemplate } from '@commise/i18n';
@@ -54,7 +54,11 @@ export interface DetailNutritionSectionProps {
     readonly returnFocusSignal: number;
 }
 
-/** The native nutrition section. */
+/**
+ * The native nutrition section.
+ *
+ * @componentKind render
+ */
 export const DetailNutritionSection: FC<DetailNutritionSectionProps> = ({
     recipe,
     expanded,

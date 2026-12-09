@@ -24,6 +24,8 @@ export type RecipeWidgetErrorReporter = (error: unknown) => void;
 /**
  * The reporter the surface provides. `null` outside a surface: a no-op default would drop the slot's failures silently
  * (B23), so the host refuses to render without one, as the mobile host does.
+ *
+ * @componentKind orchestration
  */
 export const RecipeWidgetErrorContext = createContext<RecipeWidgetErrorReporter | null>(null);
 
@@ -32,6 +34,7 @@ export const RecipeWidgetErrorContext = createContext<RecipeWidgetErrorReporter 
  *
  * @returns The recipe slot, wired to the surface's reporter.
  * @throws {Error} Outside a Home surface, which provides the reporter.
+ * @componentKind orchestration
  */
 export function RecipeWidgetHost(): JSX.Element {
     const onWidgetError = useContext(RecipeWidgetErrorContext);

@@ -85,6 +85,7 @@ function useCollectionsBack(locale: string): HeaderBack {
  *
  * @param props - The collection id to load and the active locale.
  * @returns The boundary: loading, not-found or a retrying error, and the composed detail view once the read settles.
+ * @componentKind orchestration
  */
 export const CollectionDetailContainer: FC<CollectionDetailContainerProps> = ({ id, locale }) => {
     const { detail } = useMessages(collectionMessages);

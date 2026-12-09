@@ -19,6 +19,7 @@ import {
     TIMER_OFFER_FOCUS_ID,
     timerCancelFocusId,
     timerPrimaryFocusId,
+    COOKING_DONE_TITLE_FOCUS_ID,
 } from '../../cookingFocusIds.js';
 import { AlarmSoundContext, type AlarmSound } from '../alarmSound.js';
 import { TimerStoreContext } from '../timerContext.js';
@@ -434,14 +435,14 @@ describe('useCookingTimerDock: Stop on a step follows Cancel’s focus rule (des
         expect(focus.isPending(TIMER_OFFER_FOCUS_ID)).toBe(false);
     });
 
-    it('asks for nothing on Done, and advances the title signal instead', () => {
+    it('asks for the Done title on Done, and for no control', () => {
         const { dock, focus } = ringing({ finished: true });
 
         press(primaryOf(dock().rows[0]));
 
         expect(focus.isPending(COOKING_FORWARD_FOCUS_ID)).toBe(false);
         expect(focus.isPending(TIMER_OFFER_FOCUS_ID)).toBe(false);
-        expect(dock().doneTitleSignal).toBe(1);
+        expect(focus.isPending(COOKING_DONE_TITLE_FOCUS_ID)).toBe(true);
     });
 });
 
@@ -486,7 +487,7 @@ describe('useCookingTimerDock: a screen', () => {
     });
 });
 
-describe('useCookingTimerDock: the Done title signal', () => {
+describe('useCookingTimerDock: the Done title request', () => {
     const started = (finished: boolean) => {
         const made = setup({ finished });
 
@@ -495,18 +496,18 @@ describe('useCookingTimerDock: the Done title signal', () => {
         return made;
     };
 
-    it('advances when Cancel is pressed on Done, and not before', () => {
-        const { dock } = started(true);
+    it('asks for the title when Cancel is pressed on Done, and not before', () => {
+        const { dock, focus } = started(true);
 
-        expect(dock().doneTitleSignal).toBe(0);
+        expect(focus.isPending(COOKING_DONE_TITLE_FOCUS_ID)).toBe(false);
 
         press(cancelOf(dock().rows[0]));
 
-        expect(dock().doneTitleSignal).toBe(1);
+        expect(focus.isPending(COOKING_DONE_TITLE_FOCUS_ID)).toBe(true);
     });
 
-    it('advances when Stop is pressed on a ringing row on Done', () => {
-        const { dock, real } = started(true);
+    it('asks for the title when Stop is pressed on a ringing row on Done', () => {
+        const { dock, real, focus } = started(true);
 
         act(() => {
             vi.advanceTimersByTime(21 * MINUTE);
@@ -516,15 +517,15 @@ describe('useCookingTimerDock: the Done title signal', () => {
 
         press(primaryOf(dock().rows[0]));
 
-        expect(dock().doneTitleSignal).toBe(1);
+        expect(focus.isPending(COOKING_DONE_TITLE_FOCUS_ID)).toBe(true);
     });
 
-    it('stays 0 for a Cancel on a step, where Next takes focus', () => {
-        const { dock } = started(false);
+    it('never asks for the title on a step, where Next takes focus', () => {
+        const { dock, focus } = started(false);
 
         press(cancelOf(dock().rows[0]));
 
-        expect(dock().doneTitleSignal).toBe(0);
+        expect(focus.isPending(COOKING_DONE_TITLE_FOCUS_ID)).toBe(false);
     });
 });
 

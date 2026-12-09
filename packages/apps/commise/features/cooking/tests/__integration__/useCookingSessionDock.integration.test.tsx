@@ -4,7 +4,7 @@ import { act, cleanup, render, renderHook, screen } from '@testing-library/react
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { TIMER_OFFER_FOCUS_ID } from '../../src/cookingFocusIds.js';
+import { COOKING_DONE_TITLE_FOCUS_ID, TIMER_OFFER_FOCUS_ID } from '../../src/cookingFocusIds.js';
 import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
@@ -113,16 +113,14 @@ describe('useCookingSessionDock over the real timer store and focus store', () =
         expect(result.current.focusStore).toBe(store);
     });
 
-    it('on Done, Cancel advances the title signal and asks for no focus', () => {
+    it('on Done, Cancel asks for the title and for no control', () => {
         const { result, rerender } = mount(2);
 
         act(() => result.current.timerDock.offer?.onPress());
         rerender({ position: 2, finished: true });
-        const before = result.current.timerDock.doneTitleSignal;
-
         cancelTheOnlyRow(result);
 
-        expect(result.current.timerDock.doneTitleSignal).toBe(before + 1);
+        expect(result.current.focusStore.isPending(COOKING_DONE_TITLE_FOCUS_ID)).toBe(true);
         expect(result.current.focusStore.isPending(TIMER_OFFER_FOCUS_ID)).toBe(false);
     });
 });

@@ -1834,7 +1834,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, pinned in\n    the foot above the Next preview and the actions. The rows share the foot's 16 px gutter with the preview and Back\n    / Next.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, pinned in\n    the foot above the Next preview and the actions. The rows share the foot's 16 px gutter with the preview and Back\n    / Next.\n\nProps → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1870,7 +1870,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerDock.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned\n    in the foot.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned\n    in the foot.\n\nProps → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1924,7 +1924,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button.\n\nProps → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1960,7 +1960,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button.\n\nProps → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",

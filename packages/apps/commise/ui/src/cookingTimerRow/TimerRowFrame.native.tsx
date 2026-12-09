@@ -4,7 +4,7 @@
  *     Each action's frame is the touch floor (48 dp on Android), and the gap between two is `8 - (floor - 44)`, so
  *     their 44 circles sit 8 apart on both platforms and the frames never overlap. Styled with Tamagui only (ADR-0080).
  *
- * Presentational: props → JSX.
+ * Props → JSX.
  */
 import type { FC, ReactNode } from 'react';
 import { styled, View } from 'tamagui';

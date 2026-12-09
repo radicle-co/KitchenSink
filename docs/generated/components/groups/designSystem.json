@@ -3470,7 +3470,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Done timer row: the body nested as children, then Stop alone.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Done timer row: the body nested as children, then Stop alone.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nProps → JSX: it nests the action buttons it is given.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3510,7 +3510,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Done timer row: the body nested as children, then Stop alone.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Done timer row: the body nested as children, then Stop alone.\nEvery string comes from the caller, already localised. The frame has no role and no name of its own and is not a live\nregion: the controls and the body name themselves.\n\nProps → JSX: it nests the action buttons it is given.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3570,7 +3570,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Paused timer row: the body nested as children, then Resume then\n    Cancel. Every string comes from the caller, already localised. The frame has no role and no name of its own and\n    is not a live region: the controls and the body name themselves.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Paused timer row: the body nested as children, then Resume then\n    Cancel. Every string comes from the caller, already localised. The frame has no role and no name of its own and\n    is not a live region: the controls and the body name themselves.\n\nProps → JSX: it nests the action buttons it is given.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3619,7 +3619,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Paused timer row: the body nested as children, then Resume then\n    Cancel. Every string comes from the caller, already localised. The frame has no role and no name of its own and\n    is not a live region: the controls and the body name themselves.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Paused timer row: the body nested as children, then Resume then\n    Cancel. Every string comes from the caller, already localised. The frame has no role and no name of its own and\n    is not a live region: the controls and the body name themselves.\n\nProps → JSX: it nests the action buttons it is given.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3688,7 +3688,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Running timer row: the body nested as children, then Pause then\n    Cancel. Every string comes from the caller, already localised. The frame has no role and no name of its own and\n    is not a live region: the controls and the body name themselves.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the web Running timer row: the body nested as children, then Pause then\n    Cancel. Every string comes from the caller, already localised. The frame has no role and no name of its own and\n    is not a live region: the controls and the body name themselves.\n\nProps → JSX: it nests the action buttons it is given.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3737,7 +3737,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Running timer row: the body nested as children, then Pause then\n    Cancel. Every string comes from the caller, already localised. The frame has no role and no name of its own and\n    is not a live region: the controls and the body name themselves.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native Running timer row: the body nested as children, then Pause then\n    Cancel. Every string comes from the caller, already localised. The frame has no role and no name of its own and\n    is not a live region: the controls and the body name themselves.\n\nProps → JSX: it nests the action buttons it is given.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3803,7 +3803,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/TimerRowFrame.native.tsx",
                     "dir": "packages/apps/commise/ui/src/cookingTimerRow",
-                    "moduleDoc": "@commise/ui/cooking-timer-row — the native timer row's frame, shared by the three rows: the body, then the\n    actions. The frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own.\n    Each action's frame is the touch floor (48 dp on Android), and the gap between two is `8 - (floor - 44)`, so\n    their 44 circles sit 8 apart on both platforms and the frames never overlap. Styled with Tamagui only (ADR-0080).\n\nPresentational: props → JSX.",
+                    "moduleDoc": "@commise/ui/cooking-timer-row — the native timer row's frame, shared by the three rows: the body, then the\n    actions. The frame is NOT `accessible` (that would fold its buttons into one element) and has no name of its own.\n    Each action's frame is the touch floor (48 dp on Android), and the gap between two is `8 - (floor - 44)`, so\n    their 44 circles sit 8 apart on both platforms and the frames never overlap. Styled with Tamagui only (ADR-0080).\n\nProps → JSX.",
                     "moduleTags": [
                         {
                             "name": "module",

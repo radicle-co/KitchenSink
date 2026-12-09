@@ -2,7 +2,7 @@
  * @module CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned
  *     in the foot.
  *
- * Presentational: props → JSX.
+ * Props → JSX.
  */
 import type { FC } from 'react';
 import { YStack } from 'tamagui';

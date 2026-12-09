@@ -434,7 +434,7 @@ describe('sourceRowOf: a paid website is locked, with no link', () => {
         sourceAttribution: 'Sam’s Subscription Kitchen',
     });
 
-    it('a paid-site recipe with no attribution draws an empty citation, not a missing one', () => {
+    it('a paid-site recipe with no attribution keeps an empty citation for the view to drop', () => {
         const bare = makeRecipeDetail({ ...paid, sourceAttribution: undefined });
 
         expect(

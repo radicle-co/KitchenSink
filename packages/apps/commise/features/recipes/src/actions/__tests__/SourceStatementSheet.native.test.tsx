@@ -4,7 +4,7 @@
  * busy, error, and every dismiss route.
  *
  * The rows a mutant must not survive: the confirm is refused until an answer is chosen; the editor offers six answers and
- * the recipe page four; the field and its error are the answer's own; busy disables the list and ignores the platform back
+ * the recipe page five; the field and its error are the answer's own; busy disables the list and ignores the platform back
  * route; the effect line is always drawn in the footer.
  */
 import { reportResize, resizeObserver as observer } from '@commise/ui/testing/resize-observer';

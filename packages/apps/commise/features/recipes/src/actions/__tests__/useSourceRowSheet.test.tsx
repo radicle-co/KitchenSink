@@ -150,6 +150,25 @@ describe('useSourceRowSheet', () => {
         expect(result.current.announcement?.n).toBe(2);
     });
 
+    it('⛔ a second Confirm while the sheet is leaving sends nothing again', () => {
+        const { result, answerRowStatement } = mount(OPEN);
+
+        act(() => {
+            result.current.ask('downgrade');
+        });
+        answerWithBook(result);
+
+        expect(answerRowStatement).toHaveBeenCalledOnce();
+
+        // The closing sheet still holds its Confirm (its words are kept while it leaves): pressing it again is no new answer.
+        act(() => {
+            result.current.binding.confirm();
+        });
+
+        expect(answerRowStatement).toHaveBeenCalledOnce();
+        expect(result.current.announcement?.n).toBe(1);
+    });
+
     it('sends a first answer with every slot used, and says nothing of a downgrade', () => {
         const { result, answerRowStatement } = mount(FULL);
 

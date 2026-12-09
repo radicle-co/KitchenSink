@@ -6,7 +6,8 @@ import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { touchFloor } from '@commise/ui/layout';
-import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
+import { rgb, rolesFor } from '@commise/ui/testing/system-color-scheme';
+import { renderWithTamagui, render, resolvedColour, resolvedStyle } from '@commise/ui/testing/tamagui';
 
 import { SourceOutsideLink } from '../SourceOutsideLink.native.js';
 
@@ -28,9 +29,20 @@ describe('SourceOutsideLink (native)', () => {
         const link = screen.getByRole('link', { name: 'Ask us' });
         const words = screen.getByText('Ask us');
 
-        expect(Number.parseFloat(resolvedStyle(link.firstElementChild ?? link, 'minHeight'))).toBeGreaterThanOrEqual(
-            touchFloor(),
-        );
+        const touch = link.firstElementChild;
+
+        expect(touch).not.toBeNull();
+        expect(Number.parseFloat(resolvedStyle(touch as Element, 'minHeight'))).toBeGreaterThanOrEqual(touchFloor());
+        expect(resolvedStyle(touch as Element, 'justifyContent')).toBe('center');
         expect(resolvedStyle(words, 'textDecorationLine')).toContain('underline');
+    });
+
+    it.each(['light', 'dark'] as const)('paints its words in actionText in the %s scheme', (scheme) => {
+        renderWithTamagui(
+            <SourceOutsideLink text="Ask us" href="https://commise.app/support" onOpen={vi.fn()} />,
+            scheme,
+        );
+
+        expect(resolvedColour(screen.getByText('Ask us'), 'color')).toBe(rgb(rolesFor(scheme).actionText));
     });
 });

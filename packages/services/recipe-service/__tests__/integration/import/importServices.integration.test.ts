@@ -29,7 +29,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sourceLockOf } from '@kitchensink/recipe-core';
 import { importStepResponseSchema, importViewSchema } from '@kitchensink/schema-recipe';
 
-import type { ResolvedProvenance } from '../../../src/recipes/domain/provenancePolicy.js';
+import { resolveStatementProvenance } from '../../../src/recipes/domain/provenancePolicy.js';
 
 import { CallerToken } from '../../../src/auth/CallerToken.js';
 import { ImportAllowanceDal } from '../../../src/common/dal/importAllowance.dal.js';
@@ -512,10 +512,10 @@ describe('the import services under the real injector', () => {
         /** A slot port that reads the free-cook rule over `used` private recipes: the limit comes from the constant. */
         const asked = vi.fn();
         const slotsUsed = (used: number): PrivateSlotsPort => ({
-            hasAvailable: async (principal) => {
+            hasAvailable: (principal) => {
                 asked(principal);
 
-                return hasFreePrivateSlot(privateSlotAllowanceOf({ isPremium: false }), used);
+                return Promise.resolve(hasFreePrivateSlot(privateSlotAllowanceOf({ isPremium: false }), used));
             },
         });
 
@@ -574,10 +574,11 @@ describe('the import services under the real injector', () => {
 
             await advancer.advance(COOK, CALLER, IMPORT_ID);
 
-            const imported: { provenance: ResolvedProvenance } | undefined = recipes.create.mock.calls[0]?.[3];
-            const provenance = imported?.provenance;
+            const provenance = resolveStatementProvenance({ kind: 'fromPerson' });
 
+            // What the import hands the create is the policy's own reading of the statement; the lock is judged on it.
             expect(provenance).toBeDefined();
+            expect(recipes.create.mock.calls[0]?.[3]).toMatchObject({ provenance });
 
             if (provenance === undefined) {
                 return;

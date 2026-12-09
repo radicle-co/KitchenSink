@@ -430,7 +430,7 @@ describe('ImportViewBuilder', () => {
         it('names a "From another person" item, which is private, as paused for want of a slot', async () => {
             const answered = await view(
                 {
-                    slots: { hasAvailable: async () => false },
+                    slots: { hasAvailable: () => Promise.resolve(false) },
                     unsavedPrivate: 1,
                     items: [
                         makeListedItem({

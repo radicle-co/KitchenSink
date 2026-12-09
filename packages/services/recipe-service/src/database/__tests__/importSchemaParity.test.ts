@@ -94,7 +94,7 @@ describe('the bulk-import CHECK vocabularies are the code vocabularies', () => {
         // One entry per migration that states or drops the CHECK, in order: its sorted values, or `'dropped'` for a drop with no re-add.
         const statements = readdirSync(migrationsDir)
             .filter((file) => file.endsWith('.sql'))
-            .sort()
+            .sort((a, b) => a.localeCompare(b))
             .flatMap((file): (string[] | 'dropped')[] => {
                 const text = read(file);
                 const values =
@@ -102,7 +102,7 @@ describe('the bulk-import CHECK vocabularies are the code vocabularies', () => {
                     inListOf(text, 'CREATE TABLE recipe_import_items', 'statement_kind')?.map((v) => [v, v]);
 
                 if (values !== undefined) {
-                    return [[...values].map((value) => value[1] ?? '').sort()];
+                    return [[...values].map((value) => value[1] ?? '').sort((a, b) => a.localeCompare(b))];
                 }
 
                 return dropped.test(text) ? ['dropped'] : [];

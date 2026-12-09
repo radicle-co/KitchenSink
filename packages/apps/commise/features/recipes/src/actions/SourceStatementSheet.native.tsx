@@ -17,22 +17,24 @@
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
-import { FieldLabel, Input } from '@commise/ui/input';
-import { LiveRegion } from '@commise/ui/live-region';
 import { RadioList } from '@commise/ui/radio-list';
 import { Sheet } from '@commise/ui/sheet';
 import { Text } from '@commise/ui/text';
-import { useId, type FC } from 'react';
+import type { FC } from 'react';
 import { styled, YStack } from 'tamagui';
 
 import { recipeActionMessages } from './messages.js';
+import { StatementAnswerField } from './StatementAnswerField.native.js';
 import type { SourceStatementSheetProps } from './sourceStatementSheetProps.js';
 
 const Body = styled(YStack, { name: 'SourceStatementBody', gap: '$4' });
-const Field = styled(YStack, { name: 'SourceStatementField', gap: '$1' });
 const Footer = styled(YStack, { name: 'SourceStatementFooter', gap: '$3' });
 
-/** The source-statement sheet. */
+/**
+ * The source-statement sheet.
+ *
+ * @componentKind orchestration
+ */
 export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
     open,
     view,
@@ -42,7 +44,6 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
     onDismissed,
 }) => {
     const { sourceStatement: m } = useMessages(recipeActionMessages);
-    const fieldId = useId();
     const { field } = view;
 
     return (
@@ -97,30 +98,7 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
                     onChange={(answer) => dispatch({ type: 'choose', answer })}
                 />
                 {field === undefined ? null : (
-                    <Field>
-                        <FieldLabel forId={fieldId} label={field.label} />
-                        {/* Said above the field: below it, the keyboard and the pinned footer leave it off screen. */}
-                        {/* Mounted before there is an error, so the screen reader hears the error appear. */}
-                        <LiveRegion politeness="assertive" typeRole="caption" tone="dangerText">
-                            {field.error ?? ''}
-                        </LiveRegion>
-                        <Input
-                            id={fieldId}
-                            label={field.label}
-                            value={field.value}
-                            invalid={field.error !== undefined}
-                            {...(field.error === undefined ? {} : { error: field.error })}
-                            inputMode={field.inputMode}
-                            {...(field.maxLength === undefined ? {} : { maxLength: field.maxLength })}
-                            autoCapitalize={field.autoCapitalize}
-                            {...(field.autoCorrect === undefined ? {} : { autoCorrect: field.autoCorrect })}
-                            disabled={view.busy}
-                            focusRequested={field.focusRequested}
-                            onFocusRequestHandled={() => dispatch({ type: 'focusHandled' })}
-                            onChangeText={(text) => dispatch({ type: field.kind, text })}
-                            onSubmit={onConfirm}
-                        />
-                    </Field>
+                    <StatementAnswerField field={field} busy={view.busy} dispatch={dispatch} onConfirm={onConfirm} />
                 )}
                 {view.errorText === undefined ? null : (
                     <Text role="alert" typeRole="body" color="$dangerText">

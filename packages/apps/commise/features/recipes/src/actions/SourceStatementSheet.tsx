@@ -18,18 +18,18 @@
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
-import { FieldLabel, fieldErrorId, Input } from '@commise/ui/input';
 import { RadioList } from '@commise/ui/radio-list';
 import { Sheet } from '@commise/ui/sheet';
 import { useId, type FC } from 'react';
 
 import { recipeActionMessages } from './messages.js';
+import { StatementAnswerField } from './StatementAnswerField.js';
 import type { SourceStatementSheetProps } from './sourceStatementSheetProps.js';
 
 /**
  * The source-statement dialog.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
     open,
@@ -43,7 +43,6 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
     const ids = useId();
     const bodyId = `${ids}-body`;
     const effectId = `${ids}-effect`;
-    const fieldId = `${ids}-field`;
     const { field } = view;
 
     return (
@@ -99,29 +98,7 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
                     onChange={(answer) => dispatch({ type: 'choose', answer })}
                 />
                 {field === undefined ? null : (
-                    <div className="flex flex-col gap-1">
-                        <FieldLabel forId={fieldId} label={field.label} />
-                        <Input
-                            id={fieldId}
-                            value={field.value}
-                            invalid={field.error !== undefined}
-                            {...(field.error === undefined ? {} : { describedBy: fieldErrorId(fieldId) })}
-                            inputMode={field.inputMode}
-                            {...(field.maxLength === undefined ? {} : { maxLength: field.maxLength })}
-                            autoCapitalize={field.autoCapitalize}
-                            {...(field.autoCorrect === undefined ? {} : { autoCorrect: field.autoCorrect })}
-                            disabled={view.busy}
-                            focusRequested={field.focusRequested}
-                            onFocusRequestHandled={() => dispatch({ type: 'focusHandled' })}
-                            onChangeText={(text) => dispatch({ type: field.kind, text })}
-                            onSubmit={onConfirm}
-                        />
-                        {field.error === undefined ? null : (
-                            <p id={fieldErrorId(fieldId)} className="text-caption text-danger-text">
-                                {field.error}
-                            </p>
-                        )}
-                    </div>
+                    <StatementAnswerField field={field} busy={view.busy} dispatch={dispatch} onConfirm={onConfirm} />
                 )}
                 {view.errorText === undefined ? null : (
                     <p role="alert" className="text-body text-danger-text">

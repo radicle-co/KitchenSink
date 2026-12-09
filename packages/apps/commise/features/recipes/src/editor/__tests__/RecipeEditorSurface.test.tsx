@@ -1203,6 +1203,27 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
             expect(answerRowStatement.mock.calls[0][0].statement?.wording?.version).toBe('statementBook.v1');
         });
 
+        it('a first answer on a confirmed recipe with no answer yet records the lock-note wording, and draws it (qse #488 round 2)', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
+            const confirmedNoAnswer = makeRecipeDetail({
+                ...OWN_CONFIRMED,
+                statementKind: undefined,
+                sourceConfirmed: true,
+            });
+            mount({
+                seed: { recipe: confirmedNoAnswer },
+                editorOver: { answerRowStatement, storedRecipe: confirmedNoAnswer },
+                slotStandingOver: open,
+            });
+
+            const { sheet, radio } = await openBookSheet(user, FIRST_ANSWER);
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(radio.textContent).toContain(LOCK_NOTE);
+            expect(answerRowStatement.mock.calls[0][0].statement?.wording?.version).toBe('statementBook.v2');
+        });
+
         it('a downgrade of a confirmed recipe records the wording with the lock note, and draws it', async () => {
             const user = userEvent.setup();
             const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();

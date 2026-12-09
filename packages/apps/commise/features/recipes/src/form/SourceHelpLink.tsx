@@ -3,6 +3,7 @@
  * The native leaf is `./SourceHelpLink.native.tsx`.
  */
 import type { FC } from 'react';
+import { SourceOutsideLink } from './SourceOutsideLink.js';
 import type { SourceHelpLinkProps } from './sourceRowProps.js';
 
 /**
@@ -11,13 +12,4 @@ import type { SourceHelpLinkProps } from './sourceRowProps.js';
  * @componentKind render
  */
 export const SourceHelpLink: FC<SourceHelpLinkProps> = ({ href, text }) =>
-    href === undefined ? null : (
-        <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="min-h-11 min-w-0 self-start py-2 text-body-sm font-medium text-action-text underline underline-offset-2"
-        >
-            {text}
-        </a>
-    );
+    href === undefined ? null : <SourceOutsideLink href={href} text={text} />;

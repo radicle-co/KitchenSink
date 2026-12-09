@@ -4,10 +4,10 @@
  * `./SourceOwnRow.native.tsx`.
  */
 import { useMessages } from '@commise/i18n/react';
-import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
 
 import { editorMessages } from '../editor/messages.js';
+import { SourceStartButton } from './SourceStartButton.js';
 import { SourceHelpLink } from './SourceHelpLink.js';
 import type { SourceOwnRowProps } from './sourceRowProps.js';
 
@@ -23,11 +23,7 @@ export const SourceOwnRow: FC<SourceOwnRowProps> = ({ answer, askHref, onChangeA
         <div className="flex flex-col gap-1">
             <span className="text-label text-ink-muted">{m.label}</span>
             <span className="text-body-sm font-medium text-ink">{answer}</span>
-            <div>
-                <Button variant="ghost" onPress={onChangeAnswer}>
-                    {m.changeOwn}
-                </Button>
-            </div>
+            <SourceStartButton label={m.changeOwn} onPress={onChangeAnswer} />
             <SourceHelpLink href={askHref} text={m.askOtherWeb} />
         </div>
     );

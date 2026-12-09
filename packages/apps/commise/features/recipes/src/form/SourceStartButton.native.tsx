@@ -6,11 +6,7 @@ import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
 import { YStack } from 'tamagui';
 
-/** Props for `SourceStartButton`. */
-export interface SourceStartButtonProps {
-    readonly label: string;
-    readonly onPress: () => void;
-}
+import type { SourceStartButtonProps } from './sourceRowProps.js';
 
 /**
  * A ghost button at the start of the column.

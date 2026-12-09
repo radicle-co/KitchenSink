@@ -32,12 +32,7 @@ export const SourceLockedLinkRow: FC<SourceNativeProps<SourceLockedLinkRowProps>
             <Text typeRole="label" color="$inkMuted">
                 {m.label}
             </Text>
-            <SourceOutsideLink
-                text={fillTemplate(m.openLinkNative, { site })}
-                onPress={() => {
-                    onOpen(url);
-                }}
-            />
+            <SourceOutsideLink text={fillTemplate(m.openLinkNative, { site })} href={url} onOpen={onOpen} />
             <Text typeRole="meta" color="$inkMuted" flexShrink={1}>
                 {url}
             </Text>

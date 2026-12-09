@@ -4,10 +4,10 @@
  * it. The native leaf is `./SourceAnsweredRow.native.tsx`.
  */
 import { useMessages } from '@commise/i18n/react';
-import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
 
 import { editorMessages } from '../editor/messages.js';
+import { SourceStartButton } from './SourceStartButton.js';
 import { SourceCitation } from './SourceCitation.js';
 import type { SourceAnsweredRowProps } from './sourceRowProps.js';
 
@@ -25,11 +25,7 @@ export const SourceAnsweredRow: FC<SourceAnsweredRowProps> = ({ answer, citation
             <span className="text-body-sm font-medium text-ink">{answer}</span>
             <SourceCitation text={citation} />
             <p className="text-caption text-ink-muted">{m.lockWarning}</p>
-            <div>
-                <Button variant="ghost" onPress={onChangeAnswer}>
-                    {m.changeAnswer}
-                </Button>
-            </div>
+            <SourceStartButton label={m.changeAnswer} onPress={onChangeAnswer} />
         </div>
     );
 };

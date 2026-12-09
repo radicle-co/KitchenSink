@@ -5,12 +5,12 @@
  * `./SourceInputRow.native.tsx`.
  */
 import { useMessages } from '@commise/i18n/react';
-import { Button } from '@commise/ui/button';
 import { FieldLabel, Input, fieldHintId } from '@commise/ui/input';
 import { SOURCE_LINK_INPUT_MAX_LENGTH } from '@kitchensink/recipe-core';
 import type { FC } from 'react';
 
 import { editorMessages } from '../editor/messages.js';
+import { SourceStartButton } from './SourceStartButton.js';
 import { sourceErrorId, sourceNoteId, sourceWarningId } from './fieldErrorIds.js';
 import { describedByOf, sourceFieldId } from './fieldIds.js';
 import type { SourceInputRowProps } from './sourceRowProps.js';
@@ -61,18 +61,8 @@ export const SourceInputRow: FC<SourceInputRowProps> = ({ view, onChange, onTouc
                     {error}
                 </p>
             )}
-            {removeLabel === undefined ? null : (
-                <div>
-                    <Button variant="ghost" onPress={onRemove}>
-                        {removeLabel}
-                    </Button>
-                </div>
-            )}
-            <div>
-                <Button variant="ghost" onPress={onSayWhere}>
-                    {m.sayWhere}
-                </Button>
-            </div>
+            {removeLabel === undefined ? null : <SourceStartButton label={removeLabel} onPress={onRemove} />}
+            <SourceStartButton label={m.sayWhere} onPress={onSayWhere} />
         </div>
     );
 };

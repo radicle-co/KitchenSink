@@ -10,6 +10,8 @@ import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
 import { styled, YStack } from 'tamagui';
 
+import type { SourceNativeProps, SourceOutsideLinkProps } from './sourceRowProps.js';
+
 // The site is often a short string, and a link that small is unhittable under the touch floor.
 const LinkTouch = styled(YStack, { name: 'SourceLinkTouch', justifyContent: 'center', minHeight: touchFloor() });
 
@@ -21,20 +23,19 @@ const LinkText = styled(Text, {
     textDecorationLine: 'underline',
 });
 
-/** Props for `SourceOutsideLink`. */
-export interface SourceOutsideLinkProps {
-    readonly text: string;
-    /** The cook pressed the link. */
-    readonly onPress: () => void;
-}
-
 /**
  * A link that opens in the browser.
  *
  * @componentKind orchestration
  */
-export const SourceOutsideLink: FC<SourceOutsideLinkProps> = ({ text, onPress }) => (
-    <PressScale accessibilityRole="link" accessibilityLabel={text} onPress={onPress}>
+export const SourceOutsideLink: FC<SourceNativeProps<SourceOutsideLinkProps>> = ({ text, href, onOpen }) => (
+    <PressScale
+        accessibilityRole="link"
+        accessibilityLabel={text}
+        onPress={() => {
+            onOpen(href);
+        }}
+    >
         <LinkTouch>
             <LinkText>{text}</LinkText>
         </LinkTouch>

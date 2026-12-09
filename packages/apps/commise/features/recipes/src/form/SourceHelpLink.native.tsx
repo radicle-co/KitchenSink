@@ -13,11 +13,4 @@ import type { SourceHelpLinkProps, SourceNativeProps } from './sourceRowProps.js
  * @componentKind render
  */
 export const SourceHelpLink: FC<SourceNativeProps<SourceHelpLinkProps>> = ({ href, text, onOpen }) =>
-    href === undefined ? null : (
-        <SourceOutsideLink
-            text={text}
-            onPress={() => {
-                onOpen(href);
-            }}
-        />
-    );
+    href === undefined ? null : <SourceOutsideLink text={text} href={href} onOpen={onOpen} />;

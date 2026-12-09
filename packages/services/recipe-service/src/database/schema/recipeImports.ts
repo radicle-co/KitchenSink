@@ -47,7 +47,8 @@ export const IMPORT_ITEM_REVIEWS = ['pending', 'reviewed', 'skipped'] as const;
 
 /**
  * The stored forms of the per-recipe statement (ADR-0072 §9, amended by ADR-0108): "I wrote this", "From a source" and
- * "From another person". The request has five kinds (a source splits by source kind); a row stores these three.
+ * "From another person". A source splits by `IMPORT_SOURCE_KINDS` on the wire, so a request has more kinds than a row.
+ * Kept apart from recipe-core's `RECIPE_STATEMENT_KINDS` on purpose: this one is the import table's CHECK and changes with its migrations.
  */
 export const IMPORT_STATEMENT_KINDS = ['authored', 'source', 'fromPerson'] as const;
 

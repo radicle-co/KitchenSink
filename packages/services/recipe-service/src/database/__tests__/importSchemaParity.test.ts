@@ -90,16 +90,22 @@ describe('the bulk-import CHECK vocabularies are the code vocabularies', () => {
     it('recipe_import_items.statement_kind: the latest migration that states the CHECK equals IMPORT_STATEMENT_KINDS', () => {
         const named =
             /ADD CONSTRAINT recipe_import_items_statement_kind_check\s+CHECK \(statement_kind IN \(([^)]*)\)\)/u;
+        const dropped = /DROP CONSTRAINT (?:IF EXISTS )?recipe_import_items_statement_kind_check/u;
+        // One entry per migration that states or drops the CHECK, in order: its sorted values, or `'dropped'` for a drop with no re-add.
         const statements = readdirSync(migrationsDir)
             .filter((file) => file.endsWith('.sql'))
             .sort()
-            .flatMap((file) => {
+            .flatMap((file): (string[] | 'dropped')[] => {
                 const text = read(file);
                 const values =
                     named.exec(text)?.[1]?.matchAll(/'([^']*)'/gu) ??
                     inListOf(text, 'CREATE TABLE recipe_import_items', 'statement_kind')?.map((v) => [v, v]);
 
-                return values === undefined ? [] : [[...values].map((value) => value[1] ?? '').sort()];
+                if (values !== undefined) {
+                    return [[...values].map((value) => value[1] ?? '').sort()];
+                }
+
+                return dropped.test(text) ? ['dropped'] : [];
             });
 
         expect(statements.length).toBeGreaterThan(0);

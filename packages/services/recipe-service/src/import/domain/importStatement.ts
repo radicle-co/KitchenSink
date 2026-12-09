@@ -41,7 +41,8 @@ export interface StoredStatementColumns {
  * The columns a statement is stored in.
  *
  * DESIGN PATTERN: Visitor, as an exhaustive `switch` over the request's discriminated union with NO default: a new kind is a
- * compile error (TS2366) here, never a silent fall into the source branch.
+ * compile error (TS2366) here, never a silent fall into the source branch. `statementOfColumns` closes its switch with a `never`
+ * check instead, because its return type includes `undefined`.
  *
  * @param statement - A request's statement.
  * @returns The three columns. Pure and total.
@@ -102,5 +103,7 @@ export function statementOfColumns(columns: StoredStatementColumns): KnownImport
 
             return { kind: source, citation };
         }
+        default:
+            throw new Error(`unreachable import statement kind: ${String(kind satisfies never)}`);
     }
 }

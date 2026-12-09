@@ -149,7 +149,7 @@ const paidSiteStatement = paidSiteStatementSchema;
 
 /**
  * What the cook says about ONE recipe, as the REQUEST carries it. The server stores it as `statement_kind` (`authored`, `source` or
- * `fromPerson`) plus a source kind, and derives the recipe's `sourceType` from it: `authored` → `user_created`, `public_web` →
+ * `fromPerson`) plus a source kind, and derives the recipe's `sourceType` from it: `authored` and `fromPerson` → `user_created`, `public_web` →
  * `imported_public`, `book` → `imported_physical`, `paid_site` → `imported_paid`.
  *
  * ⚠️ A DISCRIMINATED UNION of strict members, not an object with an optional `citation`: "I wrote this" with a citation, or

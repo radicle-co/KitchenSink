@@ -429,10 +429,7 @@ export const recipeOwnStatementSchema = z.discriminatedUnion('kind', [
     ownWebStatementSchema,
     bookStatementSchema.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.book) }).strict(),
     paidSiteStatementSchema.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.paidSite) }).strict(),
-    z.strictObject({
-        kind: z.literal('fromPerson'),
-        wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.fromPerson),
-    }),
+    fromPersonStatementSchema.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.fromPerson) }).strict(),
 ]);
 
 /** A recipe's statement, as a create or an update request carries it. */
@@ -621,7 +618,7 @@ export const SOURCE_CORRECT_SCOPE = 'recipes:source:correct';
  */
 export const sourceCorrectionAnswerSchema = z.discriminatedUnion('kind', [
     authoredStatementSchema.strict(),
-    z.strictObject({ kind: z.literal('fromPerson') }),
+    fromPersonStatementSchema.strict(),
     recipeStatementSchema,
     bookStatementSchema.strict(),
     paidSiteStatementSchema.strict(),

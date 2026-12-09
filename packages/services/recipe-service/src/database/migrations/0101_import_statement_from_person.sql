@@ -2,7 +2,7 @@
 --
 -- The stored statement vocabulary moves from two kinds to three: `statement_kind` may now be `fromPerson`, which carries no
 -- citation and no source kind, as `authored` does. The save path already passes the kind through to the recipe's
--- `statement_kind`; only this table refused it. Nothing calls `/api/v1/import` yet, so the new kind is unreachable.
+-- `statement_kind`; only this table refused it.
 --
 -- Expand-only (ADR-0035): the running release writes only the two old kinds and the wider CHECK accepts them. Both CHECKs
 -- are added NOT VALID, which binds every new write at once; 0102 scans the existing rows under a lighter lock (the pattern of

@@ -26,7 +26,10 @@ import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { sourceLockOf } from '@kitchensink/recipe-core';
 import { importStepResponseSchema, importViewSchema } from '@kitchensink/schema-recipe';
+
+import type { ResolvedProvenance } from '../../../src/recipes/domain/provenancePolicy.js';
 
 import { CallerToken } from '../../../src/auth/CallerToken.js';
 import { ImportAllowanceDal } from '../../../src/common/dal/importAllowance.dal.js';
@@ -550,6 +553,31 @@ describe('the import services under the real injector', () => {
             await advancer.advance(COOK, CALLER, IMPORT_ID);
 
             expect(recipes.create).not.toHaveBeenCalled();
+        });
+
+        it('AE7: the recipe the import creates is source-locked: the cook cannot change it to "I wrote this"', async () => {
+            items.findSaveCandidates.mockResolvedValue([fromPerson()]);
+            const { advancer } = await compile();
+
+            await advancer.advance(COOK, CALLER, IMPORT_ID);
+
+            const imported: { provenance: ResolvedProvenance } | undefined = recipes.create.mock.calls[0]?.[3];
+            const provenance = imported?.provenance;
+
+            expect(provenance).toBeDefined();
+            if (provenance === undefined) {
+                return;
+            }
+
+            expect(
+                sourceLockOf({
+                    sourceType: provenance.sourceType,
+                    sourceKind: provenance.sourceKind,
+                    statementKind: provenance.statementKind,
+                    clonedFromId: null,
+                    sourceConfirmed: false,
+                }),
+            ).toBe('locked');
         });
 
         it('AE9: a missing cuisine holds it exactly as it holds "I wrote this"', async () => {

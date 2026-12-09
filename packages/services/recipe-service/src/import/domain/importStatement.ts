@@ -86,17 +86,12 @@ export function statementOfColumns(columns: StoredStatementColumns): KnownImport
 
     switch (kind) {
         case 'authored':
-            if (citation !== null || sourceKind !== null) {
-                throw new Error('an import item says "I wrote this" and also holds a citation');
-            }
-
-            return { kind: 'authored' };
         case 'fromPerson':
             if (citation !== null || sourceKind !== null) {
-                throw new Error('an import item says "From another person" and also holds a citation');
+                throw new Error(`an import item states ${kind} and also holds a citation or a source kind`);
             }
 
-            return { kind: 'fromPerson' };
+            return { kind };
 
         case 'source': {
             const source = IMPORT_SOURCE_KINDS.find((candidate) => candidate === sourceKind);

@@ -1,6 +1,6 @@
 # Data Model: Public Versions of Imported Recipes
 
-Recipe database. One migration plus its `_validate` twin (next free numbers at build time). Expand-only (ADR-0035).
+Recipe database. One migration plus its `_validate` twin (next free numbers at build time, after ADR-0104's expand migration). Expand-only (ADR-0035).
 Owner, migrator and service roles per ADR-0039. Every one-way door below is recorded in the feature ADR, [ADR-0102](../../docs/architecture/decisions/0102-public-versions-of-imported-recipes.md), before code.
 
 ## `recipe_source_records` (append-only, never shown)
@@ -129,19 +129,19 @@ Rules:
   record's `source_key`, and `paid` reads no site (FR-060, FR-018). One-way door, named in the feature ADR, [ADR-0102](../../docs/architecture/decisions/0102-public-versions-of-imported-recipes.md).
 - `recipes.source_record_id uuid NULL`: the text derives from this source record. It is set on a public version, and on a cook's copy of one. FK `recipe_source_records`, no cascade. It keys the FR-050 wording check, the credit and the CC BY-SA licence and the reader-market term.
 - `recipes.source_page_key text NULL`: the page key. Only a public version holds it.
-- `source_type = 'commise_written'` marks a public version; it keys the public-version label and the page key.
-- CHECKs (each `NOT VALID`, then validated by T030): (1) `recipes_public_version_has_record`: `source_type <> 'commise_written' OR source_record_id IS NOT NULL`; (2) `recipes_page_key_only_public_version`: `source_page_key IS NULL OR source_type = 'commise_written'`; (3) `recipes_record_source_types`: `source_record_id IS NULL OR source_type IN ('commise_written', 'user_created')`. T029 adds them under these names and T026 asserts the names.
-- A copy of a public version (`RecipesService.clone`) is `user_created`. It keeps `source_record_id` and `public_credit`, starts private and as a draft, and shows the FR-060 credit. It has a NULL `source_page_key`, so it never holds a page key and never counts for `publicExists` (FR-034). Its source is locked (`sourceIsCorrectable`), so it takes no statement. **The guard (FR-062a):** every public door refuses a `user_created` recipe that has `source_record_id`, and the guard keys on `source_record_id`, never on `cloned_from_id`, which erasure can clear. A copy going public as the cook's adaptation is parked with `021-FR-005`.
-- A partial `UNIQUE (source_page_key) WHERE source_page_key IS NOT NULL` gives one
-  public version per source page (FR-034) and is Publish's idempotency key. The key is released (set to NULL) in the same
-  transaction as its cause: delete (the row goes), a 020 rejection, or a publisher opt-out
-  (FR-034a).
-- Provenance: a public version has `source_type = 'commise_written'`, no `source_kind` and no `statement_kind`. The
-  existing `source_type` CHECKs gain the value. `public_web` + `imported_public` is wrong, because it reads as a web
-  copy. One-way door, named in the feature ADR, [ADR-0102](../../docs/architecture/decisions/0102-public-versions-of-imported-recipes.md).
-- The rights label "Steps written by Commise" (016-FR-015c) is derived from `source_type` in `recipe-core`
-  (`rightsLabelOf`), and the licence `cc-by-sa-4.0` from `source_record_id IS NOT NULL` (`licenceOf`, FR-062), so a cook's
-  copy keeps the licence and not the label. There is no column for either.
+- `origin = 'commiseWritten'` marks a public version (ADR-0104 D5). The expand change adds the value, and this feature
+  adds no value to any CHECK and names no value of the old triple. It keys the public-version label and the page key.
+  Publish passes no provenance to `create`, so it writes no `recipe_source_evidence` row, `content_pasted_at` is NULL
+  and `cloned_from_id` is NULL.
+- CHECKs (each `NOT VALID`, then validated by T030): (1) `recipes_public_version_has_record`: `origin <> 'commiseWritten' OR source_record_id IS NOT NULL`; (2) `recipes_page_key_only_public_version`: `source_page_key IS NULL OR origin = 'commiseWritten'`; (3) `recipes_record_origins`: `source_record_id IS NULL OR origin IN ('commiseWritten', 'unstated')`; (4) `recipes_commise_written_not_clone`: `origin <> 'commiseWritten' OR cloned_from_id IS NULL`; (5) `recipes_wording_hold_public_version`: `NOT wording_hold OR origin = 'commiseWritten'`. T029 adds them under these names and T026 asserts the names.
+- `recipes.wording_hold boolean NOT NULL DEFAULT false` is the wording hold (`HOLD_WORDING_TOO_CLOSE`, FR-034b). It is set only by an editor write the check refuses, with `heldSave: 'hide'` and no free slot, and a write whose check passes clears it. `recipe_held_from_readers` gains one line, `OR coalesce(r.wording_hold, false)`, with its signature and key format unchanged. A clone never copies it, and no clone trigger may.
+- A copy of a public version (`RecipesService.clone`) is an `unstated` recipe with `source_record_id`. It keeps `source_record_id` and `public_credit`, starts private and as a draft, and shows the FR-060 credit. It has a NULL `source_page_key`, so it never holds a page key and never counts for `publicExists` (FR-034). Its source is locked (`sourceLockOf` answers locked when `source_record_id` is set), so it takes no statement. **The guard (FR-062a):** every public door refuses a recipe that has `source_record_id` and is not `commiseWritten`, with `REFUSAL_PUBLIC_VERSION_COPY`, and the guard keys on `source_record_id`, never on `cloned_from_id`, which erasure can clear. A publish of the copy saves the draft and refuses. A copy going public as the cook's adaptation is parked with `021-FR-005`.
+- A partial `UNIQUE (source_page_key) WHERE source_page_key IS NOT NULL` gives one public version per source page (FR-034) and is Publish's idempotency key. The key is held for the life of the row and only delete releases it (FR-034a).
+- Truth table of `recipe_held_from_readers`: a public version and its copy are readable under every term (no evidence, not private-only, not from-person, no correction, no wording hold), and a wording-held one is held.
+- The rights label "Written by Commise" (016-FR-015c) is derived from `origin` in `recipe-core` (`rightsLabelOf`), and the
+  licence `cc-by-sa-4.0` from `source_record_id IS NOT NULL` (`licenceOf`, FR-062), so a cook's copy keeps the licence and
+  not the label. There is no column for either. No rewritten-fact edge applies to a recipe with `source_record_id`.
+- The attestation (FR-093, ADR-0109, after the MVP): the append-only table `recipe_giver_permissions` (acts `granted`, `revoked`, `namingWithdrawn`, each keyed on `recipe_ref`, with a partial unique key per act; a grant stores the wording key and version, its locale and the terms version; `revoke_reason` is a closed list), and `recipes.giver_name text NULL` (CHECK `recipes_giver_name_shape`: trimmed, 1 to 100 characters) behind a deferred consent trigger. The fourth read term is reached through the wrapper `recipe_from_person_unpermitted`.
 - Discard: a paste import has no discard column. An explicit discard deletes the import through `ImportService.delete` in its own transaction (above), so a discarded paste is not listed because it no longer exists. The list of unfinished imports excludes an item whose `saved_at` is set, and a recipe id on the item wins over everything (FR-044a). The reopen checks `saved_at` first, then the latest job's state.
 - Import item `public_attempts smallint NOT NULL DEFAULT 0 CHECK (public_attempts BETWEEN 0 AND 3)`: the writer attempts
   made for this item across all of its `public` jobs (C-7). A column and not a sum over the jobs, because finished jobs are deleted

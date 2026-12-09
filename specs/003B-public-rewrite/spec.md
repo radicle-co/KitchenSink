@@ -175,7 +175,9 @@ refused with `blocked.bodyBoth`. A reader of the public page sees the credit, th
 
 1. **Given** a save of the steps or title of a recipe with `source_record_id` set that leaves it published and public, or moves it there, **Then** the wording check of FR-050 runs before the save
    is accepted. A write that leaves the recipe private or a draft runs no check.
-2. **Given** the check refuses, **Then** nothing is saved, and the cook sees `blocked.body` (public path) or
+2. **Given** the check refuses an editor write, **Then** the save is refused with the ADR-0105 D5 sheet (`400 INVALID_VISIBILITY`,
+   cause `tooClose`), which offers "make it private and save" and, with no free slot, "save it and hide it"
+   (`heldSave: 'hide'`, the wording hold of FR-034b). The job's Publish answers `422 tooSimilar` instead, with nothing saved, and the cook sees `blocked.body` (public path) or
    `blocked.bodyBoth` (Both path) with "Write it again" and the path's not-now key. At 3 attempts "Write it again" is
    hidden, and `blocked.bodyFinal` (`blocked.bodyFinalBoth` on the Both path) shows with the not-now key only.
 3. **Given** a reader, signed in or out, **Then** the page shows the credit line (`credit.written`, or `credit.writtenNoCook` where the credit names no cook), `credit.basedOn` (free site), `review.licence` and
@@ -205,6 +207,22 @@ visibility ("Who can see it?"), and the public recipe shows the licence's credit
 
 Bulk import ("Make the rest public") belongs to spec 004. In this feature a file-import recipe saves private, and the cook shares each one later through FR-092's later route.
 
+### User Story 7 - Share a recipe someone gave me, with their agreement (Priority: P3, dark, after the MVP)
+
+A cook who states a recipe is "From another person" can make it public when they confirm that the person agreed, and can
+add that person's name. It ships dark behind its own release toggle (ADR-0109). The rule is FR-093.
+
+**Independent Test**: With the toggle on in the local stack, state a recipe as "From another person", tick the
+confirmation, make it public, and read it signed out. Revoke it as staff and read it again.
+
+**Acceptance Scenarios**:
+
+1. **Given** a recipe stated as "From another person", **When** the cook has not ticked the confirmation, **Then** it saves private and the public choice
+   refuses with `publicRefusal.fromPersonNoPermission` (toggle on) or `publicRefusal.fromPerson` (toggle off).
+2. **Given** an open grant, **Then** the recipe can be public and readable signed out, whatever the toggle says.
+3. **Given** a staff revoke, **Then** the recipe is hidden from readers (not made private), the name is cleared, and the cook sees `publicRefusal.fromPersonRevoked`.
+4. **Given** the cook made the recipe private and then public again, **Then** no new tick is asked.
+
 ### Edge Cases
 
 - **The source is detected but the cook states "I wrote this"**: the statement does not lift the rewrite rule unless the
@@ -226,7 +244,7 @@ Bulk import ("Make the rest public") belongs to spec 004. In this feature a file
 - **A paid page with no publication date**: the hold counts from the first import of that page by any cook (FR-017).
 - **A public version from a source later added to the paid list**: read live at the next public door (ADR-0082 §8).
   It is not withdrawn by this feature. A later publisher opt-out withdraws it (`016`, ADR-0093 §5). (C-12)
-- **Account erasure**: the erasure's publish election never publishes a recipe with `source_record_id` set (FR-062a) (2026-11-20). The worker cannot run the wording check (FR-050), so it fails closed and removes such a private row with the owner-only set. A derived row the cook left published and public stays open with no author name, as any such recipe (003A Q8).
+- **Account erasure**: the erasure's publish election never publishes a recipe with `source_record_id` set (FR-062a) (2026-11-20). The worker cannot run the wording check (FR-050), so it fails closed and removes such a private row with the owner-only set. A derived row the cook left published and public stays open with no author name, as any such recipe (003A Q8), and not held from readers.
 - **A cook copies a public version**: the copy is private and a draft, keeps `source_record_id` and the FR-060 credit, and no public door accepts it (FR-062a). A copy going public as the cook's adaptation is parked with `021-FR-005`.
 - **Commise text pasted by hand into a new recipe**: it has no source record, so the switch does not cover it. A cook who falsely states "I wrote this" is bound by the existing statement attestation.
 - **A cook's account is closed, suspended or erased**: a suspended or closed cook keeps their name. An erased cook reads "a former member": the server decides "erased" and the recipe read sends the closed fact `author: { kind: 'former' }` (003A's `PublicAuthor` arm), with no author name, username, handle or id, and the byline maps it to `former`; the credit line says `credit.writtenNoCook` (contract, T407, T408, T113). Where a name shows at all, 003A and `021-FR-024` decide.
@@ -430,12 +448,15 @@ Bulk import ("Make the rest public") belongs to spec 004. In this feature a file
   same version. A later cook who chooses "For everyone" or "Both" while one holds the page is shown it (`publicExists.published`,
   `publicExists.link`) and can keep a private copy. That cook never writes a second one. A cook's own "Adapted by you"
   recipe (FR-015, door two) is not a public version and does not hold the page. A cook's copy of a public version (`RecipesService.clone`) never holds or takes the page key and never counts for `publicExists`.
-- **FR-034a**: A public version holds its page through the source page key. The key MUST be released, in the same
-  transaction as its cause, when the version is (a) deleted, (b) not approved by 020 (it becomes private,
-  ADR-0074), or (c) withdrawn by a publisher opt-out (`016`).
-  After a release a later cook sees the normal choice and may write a new version, except under (c), where the cook
-  sees `privateOnly.line` and Private only. While a version is hidden by a report or held in 020's review it keeps the key,
-  and a later cook sees `publicExists.inReview` and Private only. (C-27)
+- **FR-034a**: A public version holds its page through the source page key. The key MUST be held for the life of the row
+  and released only when the version is deleted. No hide, review outcome, publisher opt-out or move to private releases it,
+  because an overturned decision would otherwise collide on the unique index. A later cook sees the normal choice after a
+  delete. While the version is hidden, held in 020's review or private, a later cook sees `publicExists.inReview` and
+  Private only (C-27, ADR-0102 decision 3).
+- **FR-034b**: The wording hold (`HOLD_WORDING_TOO_CLOSE`) is one stored fact, `recipes.wording_hold`, read by the one
+  read function `recipe_held_from_readers` as a fifth term. It is set only by an editor write that the check refuses, with
+  `heldSave: 'hide'` and no free slot. In 003B only a write whose check passes clears it. A clone never copies it, it uses no slot,
+  and it writes no `recipe_source_hold_clears` row. 003B builds no staff clear (ADR-0102 decision 6).
 - **FR-035**: Start and Publish MUST each check the `shownOffer` the client sends against the offer the server
   computes now, with one pure function, `publishGate(offer, shownOffer)`, and answer `409 offerChanged` when it
   refuses. `shownOffer` is `{ kind: 'choice' | 'publicOnly', credit: 'free' | 'paid' }` and nothing else, because a
@@ -516,8 +537,8 @@ Bulk import ("Make the rest public") belongs to spec 004. In this feature a file
   not the current one, the save runs the check with the stored version's key. Keys are never deleted, so a missing key
   version is an operator fault. On a later edit, a version restore, `setVisibility` or the publish of a draft that leaves the recipe public, that write answers a retryable
   `503 { code: 'checkUnavailable' }` and raises an alarm. The editor keeps the cook's edit in its device draft (DD26), so
-  nothing is lost, and saves it once the check works again. The cook can still choose "Keep it just for me" (the version
-  becomes private). That save does not run the wording check, so it always works. At Publish, a key version the service
+  nothing is lost, and saves it once the check works again. The cook can still make the version private when a slot is free (Free cooks), or save and hide it. A `503` writes nothing.
+  That save does not run the wording check, so it always works. At Publish, a key version the service
   cannot read answers the same retryable `503 { code: 'checkUnavailable' }` and raises the same alarm. The job stays
   `ready` and no attempt is spent, because a new writer call cannot repair a missing key. The cook sees
   `checkUnavailable.body` (`checkUnavailable.bodyBoth` on the Both path) with Publish, enabled, to try again and the path's
@@ -548,14 +569,14 @@ Bulk import ("Make the rest public") belongs to spec 004. In this feature a file
   linked or read for display, and its schema.org data carries no `isBasedOn` (FR-018). `{cook}` is the display name,
   or the username. The wording is in research R8. For `free`, the schema.org data carries `isBasedOn` with the source
   address.
-- **FR-061**: A public version's rights label MUST be a new derived label, "Steps written by Commise", never "Written by
+- **FR-061**: A public version's rights label MUST be the derived label "Written by Commise" (`ORIGIN_COMMISE_WRITTEN`), never "Written by
   you" and never "Adapted by you" (`016-FR-015i`). It is open to the web (`021-FR-002`). Adding the value is a one-way
   door and needs an ADR before code. (C-11) A cook's copy of a public version does not take it (FR-062a).
 - **FR-062**: The text of a recipe with `source_record_id` set (a public version, or a cook's copy of one) carries the licence and credit of ADR-0093 §4, and the cook's later edits are
   under the same licence. The terms of service say who owns the written steps and the cook's edits. `review.licence`
   links to them. "Publish" is the cook's acceptance of that licence for their edits, recorded as the Publish
   confirmation row (wording `publicVersionConfirm.v1`, data-model "Columns on existing tables").
-- **FR-062a**: A cook's copy of a public version (`RecipesService.clone`) keeps `source_record_id` and `public_credit`, starts private and as a draft, and shows the FR-060 credit. Every public door refuses a `user_created` recipe that has `source_record_id`: Make public, Publish, Both, the later route, an import's public choice and the erasure's publish election. The guard keys on `source_record_id`, never on `cloned_from_id`, which erasure can clear. A copy going public as the cook's adaptation is parked with `021-FR-005`.
+- **FR-062a**: A cook's copy of a public version (`RecipesService.clone`) keeps `source_record_id` and `public_credit`, starts private and as a draft, and shows the FR-060 credit. It is an `unstated` recipe with `source_record_id`. Every public door refuses a recipe that has `source_record_id` and is not `commiseWritten`: Make public, Publish, Both, the later route, an import's public choice and the erasure's publish election. The guard keys on `source_record_id`, never on `cloned_from_id`, which erasure can clear. A copy going public as the cook's adaptation is parked with `021-FR-005`. The refusal ships as `details.reason: 'REFUSAL_PUBLIC_VERSION_COPY'` from the start, answered first by `refusalOf` from `source_record_id IS NOT NULL AND origin <> 'commiseWritten'`, and a publish of the copy saves the draft and refuses (ADR-0105 D6).
 - **FR-063**: A public version MUST show "Report a problem" (`publicPage.report`). A report hides the version until
   staff look and decide, as ADR-0093 §4 and `020-FR-082` say. 020 owns the hide, the decision and the statement of
   reasons. While it is hidden the owner sees `publicPage.hiddenOwner`, and a reader sees
@@ -656,6 +677,29 @@ Bulk import ("Make the rest public") belongs to spec 004. In this feature a file
   `private_digest`. If the offer changes before Start, the `409 offerChanged` of Start covers it (FR-035). See
   `contracts/publicVersion.api.md`.
 
+- **FR-093**: The "from another person" confirmation (User Story 7, ADR-0109) follows one rule, stated here whole.
+    - The confirmation wording is versioned. A grant stores the wording key and version, its locale and the terms
+      version (`GIVER_PERMISSION_TERMS_VERSION`). This spec names the wording by key and version only. The designer's boards own the text.
+      A new text is a new version.
+    - Every act goes to the append-only record `recipe_giver_permissions`: `granted`, `revoked` and `namingWithdrawn`.
+      No act is updated or deleted.
+    - The box is never pre-ticked, on any platform. A grant is only ever the cook's own tick.
+    - The confirmation is never a save condition. A from-person recipe saves private without it, and the offer's
+      `privateOnly` reason for it asks for none. Only going public needs an open grant (an offer input), and the offer
+      refuses nothing for want of one.
+    - A grant belongs to the recipe. Private and then public again asks for no new tick, and an edit never asks for one.
+      Edits still pass the wording and source checks.
+    - Only staff revoke, and a revoke is final: no re-grant and no staff lift. A revoke hides the recipe and never makes
+      it private. A cook takes a granted recipe from view only by making it private, under the slot rules. The cook can
+      withdraw the giver's name, which is final for that recipe.
+    - Turning the release toggle off leaves granted recipes public. It gates only the grant Command.
+    - Erasure keeps a granted recipe public, tokenizes the cook id on its acts and clears the name.
+    - With an open grant no refusal shows and the public choice is enabled, toggle on or off. With the toggle on and no
+      grant the refusal is `publicRefusal.fromPersonNoPermission`, and with a revoked grant `publicRefusal.fromPersonRevoked`.
+    - The change that turns the toggle on replaces two shipped strings in `features/recipes/src/actions/messages.ts`,
+      `hintPerson` by `hintPersonShareable` and `publicRefusal.fromPerson` by the two keys above. Both old strings stay true while
+      the feature is dark and are false once it is on.
+
 ### UI states and localisation keys
 
 Keys are under `importMessages.choice.*` unless marked **reuse**. Every state exists on web and mobile. Copy is the
@@ -696,7 +740,7 @@ is never charged to a cook's uses (FR-081).
 ### Key Entities
 
 - **Import choice**: the cook's answer for one import item: `private`, `public` or `both`. Stored on the item.
-- **Public version**: a recipe row owned by the cook, public, label "Steps written by Commise", licence CC BY-SA 4.0,
+- **Public version**: a recipe row owned by the cook, public, label "Written by Commise", licence CC BY-SA 4.0,
   linked to its import item (or, on the later route, its private copy) and its source record, and (Both) to the private copy.
 - **Public-version job**: one writer job for one import item or one private copy: `pending`, `writing`, `ready`, `checkRefused`,
   `budgetSpent`, `failed`, `cancelled`, `published`.
@@ -804,7 +848,7 @@ Recorded in the T004 ADRs, the feature ADR [ADR-0102](../../docs/architecture/de
   After publish, edits are free (FR-052). Owner to confirm.
 - **C-10. With no copy kept, what does the similarity check compare against?** Assumed: a hashed wording fingerprint
   of the source's steps and title in the source record, never the text. Owner to confirm.
-- **C-11. Label?** Assumed: a new label "Steps written by Commise", open to the web, needing an ADR. Owner to confirm.
+- **C-11. Label?** Assumed: the label "Written by Commise", derived from `origin`, open to the web, needing an ADR. Owner to confirm.
 - **C-12. Review for registered publishers?** Ruled 2026-11-15: none (ADR-0093 §6a). A publisher who opts out later has
   its public versions withdrawn (`016`).
 - **C-13. Monitoring numbers?** Assumed: an alarm at 20 public versions from one source in 24 hours, with no cap. Configuration. Owner to confirm.
@@ -840,8 +884,7 @@ Recorded in the T004 ADRs, the feature ADR [ADR-0102](../../docs/architecture/de
   A key is never deleted, so a missing one is an operator fault: the save answers a retryable `checkUnavailable` and
   raises an alarm (FR-050a).
   Owner to confirm.
-- **C-27. When is a page key released?** Assumed: on delete, a 020 rejection or a publisher
-  opt-out, as FR-034a lists. Owner to confirm.
+- **C-27. When is a page key released?** Assumed: only on delete, as FR-034a says. Owner to confirm.
 - **C-28. A Free cook with no free slot, where a public version already exists?** Decided, by the 2026-11-17 slot
   rulings: a public version never uses a private slot. The cook sees the existing public version and its link
   (`publicExists.*`). "Save my copy" shows only when a slot is free, which the screen reads from the same slot count as

@@ -55,7 +55,12 @@ import { ImportAdvanceService } from '../../../src/import/importAdvance.service.
 import { ImportLineView } from '../../../src/import/importLineView.js';
 import { ImportStepService } from '../../../src/import/importStep.service.js';
 import { ImportViewBuilder } from '../../../src/import/importView.builder.js';
-import { PRIVATE_SLOTS } from '../../../src/import/privateSlots.port.js';
+import { PRIVATE_SLOTS, type PrivateSlotsPort } from '../../../src/import/privateSlots.port.js';
+import {
+    FREE_PRIVATE_SLOT_LIMIT,
+    hasFreePrivateSlot,
+    privateSlotAllowanceOf,
+} from '../../../src/recipes/domain/privateSlotPolicy.js';
 import { UNLIMITED_PRIVATE_SLOTS } from '../../../src/import/__fixtures__/importFixtures.js';
 import { IngredientRebindService } from '../../../src/recipes/ingredientRebind.service.js';
 import { MatchProposalService, PARSE_JOB_MATCHES_DAL } from '../../../src/recipes/matchProposal.service.js';
@@ -115,7 +120,7 @@ const recipes = { create: vi.fn() };
 const verdicts = { findBandsByKeys: vi.fn(), findExhaustedKeys: vi.fn(), findBudgetSpentKeys: vi.fn() };
 const refs = { resolve: vi.fn() };
 
-async function compile() {
+async function compile(slots: PrivateSlotsPort = UNLIMITED_PRIVATE_SLOTS) {
     const module = await Test.createTestingModule({
         providers: [
             ImportViewBuilder,
@@ -128,7 +133,7 @@ async function compile() {
             { provide: RECIPE_IMPORT_LINES_DAL, useValue: lines },
             { provide: ImportAllowanceDal, useValue: allowance },
             { provide: DrizzleProvider, useValue: DB },
-            { provide: PRIVATE_SLOTS, useValue: UNLIMITED_PRIVATE_SLOTS },
+            { provide: PRIVATE_SLOTS, useValue: slots },
             { provide: IMPORT_ADVANCE_LIMITS, useValue: DEFAULT_IMPORT_ADVANCE_LIMITS },
             { provide: RECIPE_LINE_VERIFICATIONS_DAL, useValue: verdicts },
             { provide: CURATION_DISAGREEMENT_SINK, useValue: curationSink },
@@ -480,6 +485,96 @@ describe('the import services under the real injector', () => {
                 prepTimeMinutes: 0,
                 cookTimeMinutes: 30,
             });
+        });
+    });
+    describe('⛔ "From another person" (S004-F, ADR-0108): saved private, uses a slot, writes no attestation', () => {
+        const fromPerson = (patch: Parameters<typeof makeItem>[0] = {}) =>
+            makeItem({
+                stage: 'matched',
+                matchedAt: new Date(Date.now() - 60_000),
+                allowanceSpentAt: new Date(),
+                statementKind: 'fromPerson',
+                decisionRev: 4,
+                servings: 3,
+                prepTimeMinutes: 0,
+                cookTimeMinutes: 25,
+                payload: {
+                    title: 'Soup',
+                    cuisine: 'Thai',
+                    ingredientLines: ['2 cups milk'],
+                    steps: [{ instruction: 'Heat.' }],
+                },
+                ...patch,
+            });
+        /** A slot port that reads the free-cook rule over `used` private recipes: the limit comes from the constant. */
+        const slotsUsed = (used: number): PrivateSlotsPort => ({
+            hasAvailable: async () => hasFreePrivateSlot(privateSlotAllowanceOf({ isPremium: false }), used),
+        });
+
+        beforeEach(() => {
+            lines.findForItem.mockResolvedValue([makeLine({ id: 'L0' })]);
+        });
+
+        it('AE4: an advance saves it PRIVATE with statement kind fromPerson and no attestation (no `statement` on the create)', async () => {
+            items.findSaveCandidates.mockResolvedValue([fromPerson()]);
+            const { advancer } = await compile();
+
+            await advancer.advance(COOK, CALLER, IMPORT_ID);
+
+            expect(recipes.create).toHaveBeenCalledTimes(1);
+            expect(recipes.create.mock.calls[0]?.[1]).toMatchObject({ visibility: 'private' });
+            expect(recipes.create.mock.calls[0]?.[1]).not.toHaveProperty('statement');
+            expect(recipes.create.mock.calls[0]?.[3]).toMatchObject({ provenance: { statementKind: 'fromPerson' } });
+        });
+
+        it('AE5: it uses a slot, exactly like "I wrote this": saved at the limit minus one, paused at the limit', async () => {
+            for (const statementKind of ['fromPerson', 'authored'] as const) {
+                recipes.create.mockClear();
+                items.deferItem.mockClear();
+                items.findSaveCandidates.mockResolvedValue([fromPerson({ statementKind })]);
+
+                await (await compile(slotsUsed(FREE_PRIVATE_SLOT_LIMIT - 1))).advancer.advance(COOK, CALLER, IMPORT_ID);
+                expect(recipes.create).toHaveBeenCalledTimes(1);
+
+                recipes.create.mockClear();
+                await (await compile(slotsUsed(FREE_PRIVATE_SLOT_LIMIT))).advancer.advance(COOK, CALLER, IMPORT_ID);
+                expect(recipes.create).not.toHaveBeenCalled();
+                expect(items.deferItem).toHaveBeenCalledWith(IMPORT_ID, 0);
+            }
+        });
+
+        it('AE6: a Public request is refused: nothing is created and the item is not changed', async () => {
+            items.findSaveCandidates.mockResolvedValue([fromPerson({ visibility: 'public' })]);
+            const { advancer } = await compile();
+
+            await advancer.advance(COOK, CALLER, IMPORT_ID);
+
+            expect(recipes.create).not.toHaveBeenCalled();
+        });
+
+        it('AE9: a missing cuisine holds it exactly as it holds "I wrote this"', async () => {
+            items.findSaveCandidates.mockResolvedValue([
+                fromPerson({
+                    payload: { title: 'Soup', ingredientLines: ['2 cups milk'], steps: [{ instruction: 'Heat.' }] },
+                }),
+            ]);
+            const { advancer } = await compile();
+
+            await advancer.advance(COOK, CALLER, IMPORT_ID);
+
+            expect(items.holdItem).toHaveBeenCalledWith(IMPORT_ID, 0, 4, { reason: 'item', cookKey: null });
+            expect(recipes.create).not.toHaveBeenCalled();
+        });
+
+        it('AE1: the view carries the statement as `fromPerson` and parses against the published contract', async () => {
+            items.findPage.mockResolvedValue([
+                makeListedItem({ stage: 'matched', matchedAt: new Date(), statementKind: 'fromPerson' }),
+            ]);
+            const { service } = await compile();
+            const view = await service.getView(COOK, IMPORT_ID, {});
+
+            expect(importViewSchema.parse(view)).toEqual(view);
+            expect(view.items[0]?.statement).toStrictEqual({ kind: 'fromPerson' });
         });
     });
 });

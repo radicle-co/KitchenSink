@@ -1,8 +1,9 @@
 /**
- * U12: version history prints the SHIPPED locale's date, never the device's. The screen runs under the real mobile
- * `LocaleProvider` with `expo-localization` reporting a British phone (`en-GB`). The fixture instant
- * `2026-04-01T09:00:00Z` prints `Apr 1, 2026, 9:00 AM` in en-US and `1 Apr 2026, 09:00` in en-GB, so a date formatted
- * with the device locale fails the first assertion, and a catalog or provider that kept the device tag fails it too.
+ * A pin on today's phone output, temporary: the phone is not yet wired to the person's region (ADR-0107), so a British
+ * phone still prints the en-US date. The screen runs under the real mobile `LocaleProvider` with `expo-localization`
+ * reporting `en-GB`. The fixture instant `2026-04-01T09:00:00Z` prints `Apr 1, 2026, 9:00 AM` in en-US and
+ * `1 Apr 2026, 09:00` in en-GB. When the phone resolves the person's region (U12 S4, T007), this test flips to expect
+ * the UK date, under a TEST-CHANGE record.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
@@ -20,7 +21,7 @@ vi.mock('expo-localization', () => ({ useLocales: () => [{ languageTag: 'en-GB' 
 afterEach(cleanup);
 
 describe('RecipeVersionsScreen on a British device', () => {
-    it('prints the US medium date, not the device locale date', async () => {
+    it('still prints the US medium date on a British device, until the phone reads the region', async () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipeVersions').mockResolvedValue([
             makeRecipeVersion({ id: 'ver_1', versionNumber: 1 }),

@@ -5,16 +5,18 @@
  * hosted nothing, so a focused field below the fold stayed there (WCAG 2.4.11).
  *
  * react-native-web has no native layout, so the field's measured place is scripted at the Adapter
- * (`measureField.native.ts`) and the scroll is recorded; the visible area is the scroll region's `onLayout`.
+ * (`measureField.native.ts`) and the scroll is recorded; the visible area is the scroll region's `onLayout`, served by
+ * the recording `ResizeObserver` as in `SheetFooterPinning.native.test.tsx`.
  */
+import { nearestAncestorHolding } from '../../testing/ancestorHolding.js';
 import { present } from '../../testing/present.js';
 import { reportResize } from '../../testing/resizeObserver.js';
 import { act, cleanup, screen } from '@testing-library/react';
-import { createElement, useContext, useEffect, useRef, type ComponentProps, type FC } from 'react';
+import { createElement, useContext, useEffect, type ComponentProps, type FC } from 'react';
 import { Text, View, type ScrollView as ScrollViewType } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FieldRevealContext, type FieldRevealer, type RevealTarget } from '../../fieldReveal/fieldRevealContext.js';
+import { FieldRevealContext, type RevealRequest, type RevealTarget } from '../../fieldReveal/fieldRevealContext.js';
 import type { FieldMeasure } from '../../fieldReveal/measureField.native.js';
 import { render } from '../../testing/tamaguiTesting.native.js';
 import { Sheet } from '../Sheet.native.js';
@@ -58,30 +60,16 @@ afterEach(() => {
 
 const field: RevealTarget = { measureLayout: () => undefined };
 
-/** What the field inside the sheet is handed: the revealer in force there. */
-const seen: { revealer: FieldRevealer | undefined } = { revealer: undefined };
-
-/** A field that asks for a `focus` reveal on mount, as `Input` does when it gains focus. */
-const FocusedField: FC = () => {
+/** A field that sends one request on mount, as `Input` sends a `focus` when it gains focus. */
+const AskingField: FC<{ readonly request: RevealRequest }> = ({ request }) => {
     const reveal = useContext(FieldRevealContext);
-    const asked = useRef(false);
 
-    useEffect(() => {
-        seen.revealer = reveal;
-
-        if (!asked.current) {
-            asked.current = true;
-
-            return reveal({ kind: 'focus', field });
-        }
-
-        return undefined;
-    }, [reveal]);
+    useEffect(() => reveal(request), [reveal, request]);
 
     return <Text>Website</Text>;
 };
 
-function renderSheet(): void {
+function renderSheet(request: RevealRequest): void {
     render(
         <Sheet
             open
@@ -92,22 +80,35 @@ function renderSheet(): void {
             footer={<Text accessibilityRole="button">Confirm</Text>}
         >
             <View>
-                <FocusedField />
+                <AskingField request={request} />
             </View>
         </Sheet>,
     );
 }
 
-/** The scroll region's own node: its `onLayout` is the host's visible area. */
-const scroller = (): HTMLElement =>
-    present(
-        screen.getByRole('dialog', { hidden: true }).querySelector('[data-scroll-region]')?.firstElementChild,
-        'the scroll region',
-    ) as HTMLElement;
+const dialog = (): HTMLElement =>
+    screen.getByRole('heading', { name: 'Source' }).closest('[role="dialog"]') as HTMLElement;
+const scrollRegion = (): HTMLElement =>
+    present(dialog().querySelector('[data-scroll-region]'), 'the scroll region') as HTMLElement;
+/** The scroll view's own node: its `onLayout` is the host's visible area. */
+const scroller = (): HTMLElement => present(scrollRegion().firstElementChild, 'the scroller') as HTMLElement;
+const footer = (): HTMLElement => screen.getByRole('button', { name: 'Confirm' }).parentElement as HTMLElement;
+const topBlock = (): HTMLElement => {
+    const row = nearestAncestorHolding(
+        screen.getByRole('button', { name: 'Close source' }),
+        screen.getByRole('heading', { name: 'Source' }),
+        'the title',
+    );
 
-/** Report the visible area's height. */
-async function layOutViewport(height: number): Promise<void> {
-    Object.defineProperty(scroller(), 'offsetHeight', { value: height, configurable: true });
+    return present(row.parentElement?.parentElement, 'the top block');
+};
+
+/** Report each node's height through the observer, then let react-native-web's deferred measurement and the host's checks run. */
+async function layOut(heights: ReadonlyArray<readonly [HTMLElement, number]>): Promise<void> {
+    for (const [node, height] of heights) {
+        Object.defineProperty(node, 'offsetHeight', { value: height, configurable: true });
+    }
+
     act(() => {
         reportResize();
     });
@@ -118,27 +119,39 @@ async function layOutViewport(height: number): Promise<void> {
 }
 
 describe('Sheet (native) — it hosts the field reveal over its scroll region', () => {
-    it('hands a field in the body a live revealer, not the modal boundary', async () => {
-        renderSheet();
-        await layOutViewport(200);
-
-        expect(seen.revealer).toBeDefined();
-        // The Modal's boundary is `revealNothing`, which answers every request with a release and nothing else.
-        expect(String(seen.revealer)).not.toBe(String(createRevealNothingProbe()));
-    });
-
     it('scrolls a focused field below the fold into the visible area', async () => {
         // The field's top sits 500 below the visible area's top, 47 tall; the visible area is 200.
         seam.measure = { top: 500, height: 47, offset: 0 };
-        renderSheet();
-        await layOutViewport(200);
+        renderSheet({ kind: 'focus', field });
+        await layOut([[scroller(), 200]]);
 
         // spanTarget: bottom 547 + the 8 dp gap, less the 200 visible = 355.
         expect(seam.scrolls).toEqual([{ y: 355, animated: true }]);
     });
-});
 
-/** The modal boundary's answer, for comparing its identity-free behaviour. */
-function createRevealNothingProbe(): FieldRevealer {
-    return () => () => undefined;
-}
+    it('lays the reveal space after the unpinned footer, as the last thing in the scroller', async () => {
+        // The field is in the visible area but its list does not fit below it: the host lays out the space.
+        seam.measure = { top: 150, height: 47, offset: 0 };
+        renderSheet({ kind: 'list', field, below: 200 });
+        // 300 sheet, 64 pinned top, 92 footer: past half, so the footer scrolls with the content.
+        await layOut([
+            [dialog(), 300],
+            [topBlock(), 64],
+            [footer(), 92],
+            [scroller(), 200],
+        ]);
+
+        const content = present(
+            scroller().querySelector('[data-scroll-region] > div > div') ?? scroller().firstElementChild,
+            'the content',
+        );
+        const last = present(content.lastElementChild, 'the last child of the scroller content');
+
+        expect(last.getAttribute('aria-hidden')).toBe('true');
+        expect(
+            present(last.previousElementSibling, 'the child before the space').contains(
+                screen.getByRole('button', { name: 'Confirm' }),
+            ),
+        ).toBe(true);
+    });
+});

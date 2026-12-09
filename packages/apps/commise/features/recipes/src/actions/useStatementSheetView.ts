@@ -20,8 +20,8 @@ export interface UseStatementSheetViewOptions {
     readonly surface: StatementSurface;
     /** What the cook has done in this opening. */
     readonly state: StatementSheetState;
-    /** The recipe's source is confirmed already, so a web page and a book show the lock note too. Defaults to `false`. */
-    readonly recipeConfirmed?: boolean;
+    /** The recipe's source is confirmed already, so a web page and a book show the lock note too. */
+    readonly recipeConfirmed: boolean;
     /** What to say when the last change failed, in place of the general failure (the slots-full refusal, a lock refusal). */
     readonly failureText?: string;
 }
@@ -41,6 +41,6 @@ export function useStatementSheetView(options: UseStatementSheetViewOptions): St
         state: options.state,
         messages,
         shared: { source, failure: options.failureText ?? visibility.error },
-        ...(options.recipeConfirmed === undefined ? {} : { recipeConfirmed: options.recipeConfirmed }),
+        recipeConfirmed: options.recipeConfirmed,
     });
 }

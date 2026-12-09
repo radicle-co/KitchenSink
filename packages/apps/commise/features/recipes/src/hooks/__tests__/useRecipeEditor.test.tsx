@@ -5724,6 +5724,66 @@ describe('the Source row answer and the refusal clear what they should and no mo
         expect(JSON.stringify(view.port.submitted.slice(sent))).not.toContain('fromPerson');
     });
 
+    it('⛔ a refusal forgets the row answer at once, while the re-read of the recipe is still on its way', async () => {
+        const view = mount({ recipe: storedFromPage() });
+        view.rereadRecipe.mockReturnValue(new Promise(() => undefined));
+
+        act(() => {
+            view.result.current.answerRowStatement(fromPerson, 'change');
+        });
+        await settle();
+
+        expect(view.result.current.rowStated).toBeDefined();
+
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+
+        expect(view.rereadRecipe).toHaveBeenCalled();
+        expect(view.result.current.rowStated).toBeUndefined();
+    });
+
+    it('⛔ a refusal forgets the Publish sheet’s paid-site answer at once, while the re-read is still on its way', async () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockReturnValue(new Promise(() => undefined));
+        const paid = {
+            statement: {
+                kind: 'paid_site',
+                citation: 'Sam’s Subscription Kitchen',
+                wording: { version: 'statementPaidSite.v1', locale: 'en' },
+            },
+            visibility: RecipeVisibility.PRIVATE,
+        } as const;
+
+        act(() => {
+            view.result.current.setValues({
+                ...complete(),
+                visibility: RecipeVisibility.PUBLIC,
+                pasted: true,
+            });
+        });
+        act(() => {
+            view.result.current.publish('');
+        });
+        act(() => {
+            view.result.current.answerStatement(paid);
+        });
+
+        expect(view.result.current.rowStated?.statement).toEqual(paid.statement);
+
+        await settle();
+
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+
+        expect(view.rereadRecipe).toHaveBeenCalled();
+        expect(view.result.current.rowStated).toBeUndefined();
+    });
+
     it('⛔ an edit that is not to the Source link leaves the lock notice up', async () => {
         const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
         const view = mount({ recipe: stored });

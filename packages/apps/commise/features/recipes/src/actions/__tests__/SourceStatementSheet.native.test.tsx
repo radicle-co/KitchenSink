@@ -25,14 +25,16 @@ afterEach(cleanup);
 function Asked({
     surface,
     state,
-    recipeConfirmed,
+    recipeConfirmed = false,
     failureText,
     ...rest
-}: UseStatementSheetViewOptions & Omit<SourceStatementSheetProps, 'view'>) {
+}: Omit<UseStatementSheetViewOptions, 'recipeConfirmed'> & {
+    readonly recipeConfirmed?: boolean;
+} & Omit<SourceStatementSheetProps, 'view'>) {
     const view = useStatementSheetView({
         surface,
         state,
-        ...(recipeConfirmed === undefined ? {} : { recipeConfirmed }),
+        recipeConfirmed,
         ...(failureText === undefined ? {} : { failureText }),
     });
 

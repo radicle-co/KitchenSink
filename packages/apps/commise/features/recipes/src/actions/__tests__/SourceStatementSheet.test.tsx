@@ -24,14 +24,16 @@ afterEach(cleanup);
 function Asked({
     surface,
     state,
-    recipeConfirmed,
+    recipeConfirmed = false,
     failureText,
     ...rest
-}: UseStatementSheetViewOptions & Omit<SourceStatementSheetProps, 'view'>) {
+}: Omit<UseStatementSheetViewOptions, 'recipeConfirmed'> & {
+    readonly recipeConfirmed?: boolean;
+} & Omit<SourceStatementSheetProps, 'view'>) {
     const view = useStatementSheetView({
         surface,
         state,
-        ...(recipeConfirmed === undefined ? {} : { recipeConfirmed }),
+        recipeConfirmed,
         ...(failureText === undefined ? {} : { failureText }),
     });
 
@@ -76,13 +78,18 @@ describe('SourceStatementSheet (web) — choosing', () => {
         ).toBeTruthy();
     });
 
-    it('a row sheet draws no empty paragraph: no body line and no body id', () => {
+    it('a row sheet draws no empty paragraph and no body id, and describes itself by its effect line only', () => {
         renderSheet({ surface: 'firstAnswer' });
 
         const empty = [...dialog().querySelectorAll('p')].filter((p) => p.textContent === '');
 
         expect(empty).toEqual([]);
         expect(dialog().querySelectorAll('[id$="-body"]')).toHaveLength(0);
+        // The dialog describes itself by the one line it has (the effect), never by a body id that names nothing.
+        const described = (dialog().getAttribute('aria-describedby') ?? '').split(' ');
+
+        expect(described).toHaveLength(1);
+        expect(document.getElementById(described[0] ?? '')?.textContent).toBeTruthy();
     });
 
     it('renders nothing while closed', () => {

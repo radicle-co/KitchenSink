@@ -7,7 +7,8 @@ import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { recordedTextInputs } from '@commise/ui/testing/record-text-inputs';
-import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
+import { nativeTokens } from '@commise/ui/native';
+import { render, renderedRoot, resolvedStyle } from '@commise/ui/testing/tamagui';
 
 // react-native-web drops `accessibilityHint`, so the field is wrapped to record what a screen reader is given.
 vi.mock('@commise/ui/text-input', async (importOriginal) => {
@@ -151,5 +152,13 @@ describe('StatementAnswerField (native)', () => {
         renderField({ kind: 'bookTitle', inputMode: 'text', autoCorrect: undefined });
 
         expect(theField().autoCorrect).toBeUndefined();
+    });
+
+    it('stacks its label, live region and input space-1 apart', () => {
+        const { container } = render(
+            <StatementAnswerField field={LINK} busy={false} dispatch={vi.fn()} onConfirm={vi.fn()} />,
+        );
+
+        expect(resolvedStyle(renderedRoot(container), 'gap')).toBe(`${String(nativeTokens.spacing[1])}px`);
     });
 });

@@ -1183,6 +1183,36 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
             );
             expect(screen.getByText(/Source set to Joy of Cooking\. This recipe is private now\./u)).toBeTruthy();
         });
+
+        it('⛔ the same downgrade said again is spoken again: the notice moves to the other live region', async () => {
+            const user = userEvent.setup();
+            const { container } = mount({
+                seed: { recipe: OWN },
+                editorOver: { answerRowStatement: vi.fn(), storedRecipe: OWN },
+                slotStandingOver: { kind: 'open', used: 1, limit: 5, left: 4 },
+            });
+            const spokenIn = () =>
+                [...container.querySelectorAll('[role="status"]')]
+                    .map((region, index) => ({ index, text: region.textContent ?? '' }))
+                    .filter(({ text }) => /Source set to Joy of Cooking/u.test(text))
+                    .map(({ index }) => index);
+
+            const where: (number | undefined)[] = [];
+
+            for (let turn = 0; turn < 2; turn += 1) {
+                const sheet = await downgradeToBook(user);
+                await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+                await waitFor(() => {
+                    expect(spokenIn()).toHaveLength(1);
+                });
+                where.push(spokenIn()[0]);
+            }
+
+            // Each occurrence lands on the region the last one left empty, so a screen reader hears a change.
+            expect(where[0]).not.toBeUndefined();
+            expect(where[1]).not.toBeUndefined();
+            expect(where[1]).not.toBe(where[0]);
+        });
     });
 
     describe('the Source row sheet follows what the recipe has confirmed (qse #488 round 1, findings 1 and 2)', () => {

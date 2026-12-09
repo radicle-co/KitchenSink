@@ -19,12 +19,12 @@ function view(
         readonly failureText?: string;
     } = {},
 ) {
-    const { state, recipeConfirmed, failureText } = over;
+    const { state, recipeConfirmed = false, failureText } = over;
     const { result } = renderHook(() =>
         useStatementSheetView({
             surface,
             state: { ...initialSheet(), ...state },
-            ...(recipeConfirmed === undefined ? {} : { recipeConfirmed }),
+            recipeConfirmed,
             ...(failureText === undefined ? {} : { failureText }),
         }),
     );

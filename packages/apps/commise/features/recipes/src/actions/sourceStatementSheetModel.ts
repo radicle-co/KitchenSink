@@ -199,9 +199,9 @@ export function sheetViewOf(input: {
     readonly messages: SourceStatementMessages;
     readonly shared: StatementSharedCopy;
     /** The recipe's source is confirmed already, so a web page and a book lock when stated too. */
-    readonly recipeConfirmed?: boolean;
+    readonly recipeConfirmed: boolean;
 }): StatementSheetView {
-    const { surface, state, messages: m, shared, recipeConfirmed = false } = input;
+    const { surface, state, messages: m, shared, recipeConfirmed } = input;
     const phase = phaseOf(state);
     const words = WORDS_BY_SURFACE[surface](m);
 

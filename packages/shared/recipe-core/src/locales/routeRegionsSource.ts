@@ -22,7 +22,7 @@ const REGION_WITHOUT_OWN_ENTRY = 'US';
  *
  * @sideEffect Reads two JSON files from node_modules.
  */
-export function readRouteRegions(): { readonly routeRegions: string[]; readonly englishFormatRegions: string[] } {
+function readRouteRegions(): { readonly routeRegions: string[]; readonly englishFormatRegions: string[] } {
     const rows = require('i18n-iso-countries/codes.json') as readonly CountryCodeRow[];
     const { availableLocales } = require('cldr-core/availableLocales.json') as CldrAvailableLocales;
     const cldrRegions = availableLocales.full.flatMap((tag) => /^en-([A-Z]{2})$/.exec(tag)?.[1] ?? []);

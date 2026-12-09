@@ -28,7 +28,7 @@ const WORLD_ENGLISH = 'en-001';
  * Regions a phone offers but ISO 3166-1 has not assigned. They are never addresses: a person who reports one is
  * served the world English route (`en-001`).
  */
-export const UNASSIGNED_PHONE_REGIONS: readonly string[] = ['IC', 'EA', 'AC', 'TA', 'DG'];
+const UNASSIGNED_PHONE_REGIONS: readonly string[] = ['IC', 'EA', 'AC', 'TA', 'DG'];
 
 const ROUTE_REGION_SET: ReadonlySet<string> = new Set(ROUTE_REGIONS);
 const ENGLISH_FORMAT_REGION_SET: ReadonlySet<string> = new Set(ENGLISH_FORMAT_REGIONS);
@@ -57,7 +57,7 @@ function regionOf(tag: string): string | undefined {
 /**
  * The route locale for a person's languages, in order of preference (the `Accept-Language` tags in q-order, or the
  * phone's locales): the first tag whose region is a route region gives `en-<region>`, and one of
- * {@link UNASSIGNED_PHONE_REGIONS} gives `en-001`. A tag with no region (`en`) or an unknown one (`419`, `UK`) is
+ * the unassigned phone regions gives `en-001`. A tag with no region (`en`) or an unknown one (`419`, `UK`) is
  * skipped, and `en-US` is the answer when none is left. Never maximizes, so a bare `zh` is not read as `zh-Hans-CN`.
  * Pure.
  */

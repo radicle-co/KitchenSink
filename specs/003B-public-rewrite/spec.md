@@ -685,8 +685,8 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
       No act is updated or deleted.
     - The box is never pre-ticked, on any platform. A grant is only ever the cook's own tick.
     - The confirmation is never a save condition. A from-person recipe saves private without it, and the offer's
-      `privateOnly` reason for it asks for none. Only going public needs an open grant (an offer input), and the offer
-      refuses nothing for want of one.
+      `privateOnly` reason for it asks for none. Only going public needs an open grant (an offer input), and the
+      private save refuses nothing for want of one.
     - A grant belongs to the recipe. Private and then public again asks for no new tick, and an edit never asks for one.
       Edits still pass the wording and source checks.
     - Only staff revoke, and a revoke is final: no re-grant and no staff lift. A revoke hides the recipe and never makes

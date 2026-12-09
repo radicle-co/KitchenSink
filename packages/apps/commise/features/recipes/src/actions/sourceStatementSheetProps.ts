@@ -1,25 +1,20 @@
 /**
  * @module @commise/features-recipes/actions — the contract `SourceStatementSheet`'s web and native leaves share (ADR-0095).
  */
-import type { StatementSheetAction, StatementSheetState, StatementSurface } from './sourceStatement.js';
+import type { StatementSheetAction } from './sourceStatement.js';
+import type { StatementSheetView } from './sourceStatementSheetModel.js';
 
 /**
- * Props for `SourceStatementSheet`: a pure render of the sheet's state. The state is held by `useStatementSheet`, so the
- * two leaves cannot differ about what a phase is.
+ * Props for `SourceStatementSheet`: a pure render of the view the host built from the sheet's state. The state is held
+ * by `useStatementSheet`, so the two leaves cannot differ about what a phase is.
  */
 export interface SourceStatementSheetProps {
     /** Whether the sheet is shown; closed, it renders nothing. */
     readonly open: boolean;
-    /** Why it is asked: Publish, Make public, or one of the Source row's three sheets (ADR-0100). */
-    readonly surface: StatementSurface;
-    /** What the cook has done in this opening. */
-    readonly state: StatementSheetState;
+    /** What it draws: plain data built by the host (`useStatementSheetView`), which owns why the sheet is asked. */
+    readonly view: StatementSheetView;
     /** Report what the cook did. */
     readonly dispatch: (action: StatementSheetAction) => void;
-    /** The recipe's source is confirmed already, so a web page and a book show the lock note too. Defaults to `false`. */
-    readonly recipeConfirmed?: boolean;
-    /** What to say when the last change failed, in place of the general failure (the slots-full refusal, a lock refusal). */
-    readonly failureText?: string;
     /** The cook pressed the confirm. */
     readonly onConfirm: () => void;
     /**

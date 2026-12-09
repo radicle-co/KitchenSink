@@ -47,6 +47,7 @@ import { SourceStatementSheet } from '../actions/SourceStatementSheet.js';
 import { PUBLISH_SHEET_SURFACE } from '../actions/sourceStatement.js';
 import { useSourceRowSheet } from '../actions/useSourceRowSheet.js';
 import { useStatementSheet } from '../actions/useStatementSheet.js';
+import { useStatementSheetView } from '../actions/useStatementSheetView.js';
 import { RecipeVisibilityField } from '../form/RecipeVisibilityField.js';
 import { publicOfferOf } from './publishBlockedCopy.js';
 import { entryFieldIdOf } from '../form/fieldIds.js';
@@ -178,6 +179,11 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
         surface: PUBLISH_SHEET_SURFACE,
         recipeConfirmed: editor.storedRecipe?.sourceConfirmed === true,
         onAnswer: editor.answerStatement,
+    });
+    const statementView = useStatementSheetView({
+        surface: PUBLISH_SHEET_SURFACE,
+        state: statementSheet.state,
+        recipeConfirmed: editor.storedRecipe?.sourceConfirmed === true,
     });
     const askHref = editor.recipeId === undefined ? undefined : supportLinkOf(supportAddress, editor.recipeId);
     // Kept while the sheet closes, so its words do not change under its own animation.
@@ -487,9 +493,7 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
             )}
             <SourceStatementSheet
                 open={editor.statementAsk}
-                surface={PUBLISH_SHEET_SURFACE}
-                recipeConfirmed={editor.storedRecipe?.sourceConfirmed === true}
-                state={statementSheet.state}
+                view={statementView}
                 dispatch={statementSheet.dispatch}
                 onConfirm={statementSheet.confirm}
                 onDismiss={() => {
@@ -499,10 +503,7 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
             />
             <SourceStatementSheet
                 open={rowSheet.open}
-                surface={rowSheet.surface}
-                recipeConfirmed={editor.storedRecipe?.sourceConfirmed === true}
-                {...(rowSheet.failureText === undefined ? {} : { failureText: rowSheet.failureText })}
-                state={rowSheet.binding.state}
+                view={rowSheet.view}
                 dispatch={rowSheet.binding.dispatch}
                 onConfirm={rowSheet.binding.confirm}
                 onDismissed={rowSheet.dismissed}

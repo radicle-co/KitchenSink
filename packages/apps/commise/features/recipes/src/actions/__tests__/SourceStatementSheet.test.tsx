@@ -15,8 +15,28 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useStatementSheet } from '../useStatementSheet.js';
 import { initialSheet, type StatementSheetState, type StatementSurface } from '../sourceStatement.js';
 import { SourceStatementSheet } from '../SourceStatementSheet.js';
+import type { SourceStatementSheetProps } from '../sourceStatementSheetProps.js';
+import { useStatementSheetView, type UseStatementSheetViewOptions } from '../useStatementSheetView.js';
 
 afterEach(cleanup);
+
+/** The host: it owns why the sheet is asked, so it builds the view; the leaf draws plain data. */
+function Asked({
+    surface,
+    state,
+    recipeConfirmed,
+    failureText,
+    ...rest
+}: UseStatementSheetViewOptions & Omit<SourceStatementSheetProps, 'view'>) {
+    const view = useStatementSheetView({
+        surface,
+        state,
+        ...(recipeConfirmed === undefined ? {} : { recipeConfirmed }),
+        ...(failureText === undefined ? {} : { failureText }),
+    });
+
+    return <SourceStatementSheet view={view} {...rest} />;
+}
 
 function renderSheet(
     over: { readonly surface?: StatementSurface; readonly state?: Partial<StatementSheetState> } = {},
@@ -24,12 +44,7 @@ function renderSheet(
     const handlers = { dispatch: vi.fn(), onConfirm: vi.fn(), onDismiss: vi.fn() };
 
     render(
-        <SourceStatementSheet
-            open
-            surface={over.surface ?? 'editor'}
-            state={{ ...initialSheet(), ...over.state }}
-            {...handlers}
-        />,
+        <Asked open surface={over.surface ?? 'editor'} state={{ ...initialSheet(), ...over.state }} {...handlers} />,
     );
 
     return handlers;
@@ -63,7 +78,7 @@ describe('SourceStatementSheet (web) — choosing', () => {
 
     it('renders nothing while closed', () => {
         render(
-            <SourceStatementSheet
+            <Asked
                 open={false}
                 surface="editor"
                 state={initialSheet()}
@@ -333,7 +348,7 @@ describe('SourceStatementSheet (web) — focus on a failed Confirm', () => {
         const sheet = useStatementSheet({ locale: 'en', surface: 'editor', recipeConfirmed: false, onAnswer: vi.fn() });
 
         return (
-            <SourceStatementSheet
+            <Asked
                 open
                 surface="editor"
                 state={sheet.state}

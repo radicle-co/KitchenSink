@@ -25,9 +25,7 @@ import { Text } from '@commise/ui/text';
 import { useId, type FC } from 'react';
 import { styled, YStack } from 'tamagui';
 
-import { editorMessages } from '../editor/messages.js';
 import { recipeActionMessages } from './messages.js';
-import { sheetViewOf } from './sourceStatementSheetModel.js';
 import type { SourceStatementSheetProps } from './sourceStatementSheetProps.js';
 
 const Body = styled(YStack, { name: 'SourceStatementBody', gap: '$4' });
@@ -37,24 +35,13 @@ const Footer = styled(YStack, { name: 'SourceStatementFooter', gap: '$3' });
 /** The source-statement sheet. */
 export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
     open,
-    surface,
-    state,
+    view,
     dispatch,
-    recipeConfirmed = false,
-    failureText,
     onConfirm,
     onDismiss,
     onDismissed,
 }) => {
-    const { sourceStatement: m, visibility } = useMessages(recipeActionMessages);
-    const { source } = useMessages(editorMessages);
-    const view = sheetViewOf({
-        surface,
-        state,
-        messages: m,
-        shared: { source, failure: failureText ?? visibility.error },
-        recipeConfirmed,
-    });
+    const { sourceStatement: m } = useMessages(recipeActionMessages);
     const fieldId = useId();
     const { field } = view;
 
@@ -126,7 +113,7 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
                             inputMode={field.inputMode}
                             {...(field.maxLength === undefined ? {} : { maxLength: field.maxLength })}
                             autoCapitalize={field.autoCapitalize}
-                            {...(field.kind === 'link' ? { autoCorrect: false } : {})}
+                            {...(field.autoCorrect === undefined ? {} : { autoCorrect: field.autoCorrect })}
                             disabled={view.busy}
                             focusRequested={field.focusRequested}
                             onFocusRequestHandled={() => dispatch({ type: 'focusHandled' })}

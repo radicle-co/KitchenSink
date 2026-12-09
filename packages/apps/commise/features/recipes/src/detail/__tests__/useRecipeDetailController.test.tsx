@@ -738,7 +738,14 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
 
         act(() => makePublicItem(mounted)?.onSelect());
 
-        expect(mounted.result.current.dialogs.statement).toMatchObject({ open: true, surface: 'recipePage' });
+        expect(mounted.result.current.dialogs.statement.open).toBe(true);
+        expect(mounted.result.current.dialogs.statement.view.options.map((option) => option.id)).toEqual([
+            'authored',
+            'publicWeb',
+            'paidSite',
+            'book',
+            'fromPerson',
+        ]);
         expect(mounted.result.current.dialogs.makePublic.open).toBe(false);
     });
 
@@ -837,7 +844,7 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
         act(() => makePublicItem(mounted)?.onSelect());
 
         expect(mounted.result.current.dialogs.statement.open).toBe(true);
-        expect(mounted.result.current.dialogs.statement.state.status).toBe('idle');
+        expect(mounted.result.current.dialogs.statement.view).toMatchObject({ busy: false, errorText: undefined });
     });
 
     it('a failed answer says so inside the sheet, and Confirm retries', async () => {
@@ -848,7 +855,9 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
         act(() => mounted.result.current.dialogs.statement.dispatch({ type: 'choose', answer: 'authored' }));
         await act(async () => mounted.result.current.dialogs.statement.onConfirm());
 
-        await waitFor(() => expect(mounted.result.current.dialogs.statement.state.status).toBe('failed'));
+        await waitFor(() =>
+            expect(mounted.result.current.dialogs.statement.view.errorText).toEqual(expect.any(String)),
+        );
     });
 
     it('offers NO Make public on a recipe the server holds out of Public, and says why', () => {
@@ -876,14 +885,15 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
             const confirmed = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN } });
             const unconfirmed = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN, sourceConfirmed: false } });
 
-            expect(confirmed.result.current.dialogs.statement).toMatchObject({
-                surface: 'recipePageOwn',
-                recipeConfirmed: true,
-            });
-            expect(unconfirmed.result.current.dialogs.statement).toMatchObject({
-                surface: 'recipePage',
-                recipeConfirmed: false,
-            });
+            const idsOf = (mounted: typeof confirmed) =>
+                mounted.result.current.dialogs.statement.view.options.map((option) => option.id);
+            const bookHintOf = (mounted: typeof confirmed) =>
+                mounted.result.current.dialogs.statement.view.options.find((option) => option.id === 'book')?.hint ??
+                '';
+
+            expect(idsOf(confirmed)).toEqual(['authored', 'book', 'paidSite']);
+            expect(bookHintOf(confirmed)).toContain('Once you confirm, this answer is locked.');
+            expect(idsOf(unconfirmed)).toEqual(['authored', 'publicWeb', 'paidSite', 'book', 'fromPerson']);
         });
 
         it('says a refused change inside the sheet as the locked copy, never as the generic failure, and reads the recipe again', async () => {
@@ -902,7 +912,7 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
             });
 
             await waitFor(() => {
-                expect(mounted.result.current.dialogs.statement.failureText).toBe(
+                expect(mounted.result.current.dialogs.statement.view.errorText).toBe(
                     'That source change wasn’t saved. Only Commise can change this source.',
                 );
             });
@@ -924,7 +934,9 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
             await waitFor(() => {
                 expect(mounted.result.current.dialogs.makePublic.error).toBe(true);
             });
-            expect(mounted.result.current.dialogs.statement.failureText).toBeUndefined();
+            expect(mounted.result.current.dialogs.statement.view.errorText).not.toBe(
+                'That source change wasn’t saved. Only Commise can change this source.',
+            );
         });
     });
 
@@ -982,7 +994,7 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
 
             await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
             expect(mounted.result.current.dialogs.statement.open).toBe(true);
-            expect(mounted.result.current.dialogs.statement.state.status).toBe('busy');
+            expect(mounted.result.current.dialogs.statement.view.busy).toBe(true);
             expect(mounted.result.current.dialogs.makePublic.open).toBe(false);
         });
 

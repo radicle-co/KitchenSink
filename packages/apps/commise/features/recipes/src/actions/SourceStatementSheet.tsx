@@ -10,7 +10,7 @@
  * (the recipe page) none of them does, and the list and the dismiss are disabled. The confirm is drawn as unavailable, and
  * stays focusable, until an answer is chosen.
  *
- * What it draws is `sheetViewOf`'s, shared with the native leaf
+ * What it draws is `view`'s, built by the host with `useStatementSheetView` and shared with the native leaf
  * (`./SourceStatementSheet.native.tsx`); the state is `useStatementSheet`'s.
  *
  * @pattern Adapter over the design-system `Sheet` — the ask's words and its one dismiss path on the house sheet
@@ -23,9 +23,7 @@ import { RadioList } from '@commise/ui/radio-list';
 import { Sheet } from '@commise/ui/sheet';
 import { useId, type FC } from 'react';
 
-import { editorMessages } from '../editor/messages.js';
 import { recipeActionMessages } from './messages.js';
-import { sheetViewOf } from './sourceStatementSheetModel.js';
 import type { SourceStatementSheetProps } from './sourceStatementSheetProps.js';
 
 /**
@@ -35,24 +33,13 @@ import type { SourceStatementSheetProps } from './sourceStatementSheetProps.js';
  */
 export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
     open,
-    surface,
-    state,
+    view,
     dispatch,
-    recipeConfirmed = false,
-    failureText,
     onConfirm,
     onDismiss,
     onDismissed,
 }) => {
-    const { sourceStatement: m, visibility } = useMessages(recipeActionMessages);
-    const { source } = useMessages(editorMessages);
-    const view = sheetViewOf({
-        surface,
-        state,
-        messages: m,
-        shared: { source, failure: failureText ?? visibility.error },
-        recipeConfirmed,
-    });
+    const { sourceStatement: m } = useMessages(recipeActionMessages);
     const ids = useId();
     const bodyId = `${ids}-body`;
     const effectId = `${ids}-effect`;
@@ -122,7 +109,7 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
                             inputMode={field.inputMode}
                             {...(field.maxLength === undefined ? {} : { maxLength: field.maxLength })}
                             autoCapitalize={field.autoCapitalize}
-                            {...(field.kind === 'link' ? { autoCorrect: false } : {})}
+                            {...(field.autoCorrect === undefined ? {} : { autoCorrect: field.autoCorrect })}
                             disabled={view.busy}
                             focusRequested={field.focusRequested}
                             onFocusRequestHandled={() => dispatch({ type: 'focusHandled' })}

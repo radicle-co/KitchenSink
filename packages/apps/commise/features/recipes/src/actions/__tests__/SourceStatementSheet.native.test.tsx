@@ -15,9 +15,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { initialSheet, type StatementSheetState, type StatementSurface } from '../sourceStatement.js';
 import { SourceStatementSheet } from '../SourceStatementSheet.native.js';
+import type { SourceStatementSheetProps } from '../sourceStatementSheetProps.js';
+import { useStatementSheetView, type UseStatementSheetViewOptions } from '../useStatementSheetView.js';
 import { pressFrameOf, render, renderWithTamagui, resolvedStyle } from '@commise/ui/testing/tamagui';
 
 afterEach(cleanup);
+
+/** The host: it owns why the sheet is asked, so it builds the view; the leaf draws plain data. */
+function Asked({
+    surface,
+    state,
+    recipeConfirmed,
+    failureText,
+    ...rest
+}: UseStatementSheetViewOptions & Omit<SourceStatementSheetProps, 'view'>) {
+    const view = useStatementSheetView({
+        surface,
+        state,
+        ...(recipeConfirmed === undefined ? {} : { recipeConfirmed }),
+        ...(failureText === undefined ? {} : { failureText }),
+    });
+
+    return <SourceStatementSheet view={view} {...rest} />;
+}
 
 function renderSheet(
     over: { readonly surface?: StatementSurface; readonly state?: Partial<StatementSheetState> } = {},
@@ -25,12 +45,7 @@ function renderSheet(
     const handlers = { dispatch: vi.fn(), onConfirm: vi.fn(), onDismiss: vi.fn() };
 
     render(
-        <SourceStatementSheet
-            open
-            surface={over.surface ?? 'editor'}
-            state={{ ...initialSheet(), ...over.state }}
-            {...handlers}
-        />,
+        <Asked open surface={over.surface ?? 'editor'} state={{ ...initialSheet(), ...over.state }} {...handlers} />,
     );
 
     return handlers;
@@ -53,7 +68,7 @@ describe('SourceStatementSheet (native) — choosing', () => {
 
     it('renders nothing while closed', () => {
         render(
-            <SourceStatementSheet
+            <Asked
                 open={false}
                 surface="editor"
                 state={initialSheet()}
@@ -337,7 +352,7 @@ describe('SourceStatementSheet — paid website', () => {
  */
 describe('SourceStatementSheet (native) — the footer actions', () => {
     const element = (surface: StatementSurface) => (
-        <SourceStatementSheet
+        <Asked
             open
             surface={surface}
             state={initialSheet()}
@@ -419,12 +434,12 @@ describe('SourceStatementSheet (native) — onDismissed (qse #488 round 2, findi
             onDismiss: vi.fn(),
             onDismissed,
         } as const;
-        const { rerender } = render(<SourceStatementSheet open {...props} />);
+        const { rerender } = render(<Asked open {...props} />);
 
         expect(onDismissed).not.toHaveBeenCalled();
 
         act(() => {
-            rerender(<SourceStatementSheet open={false} {...props} />);
+            rerender(<Asked open={false} {...props} />);
         });
 
         expect(onDismissed).toHaveBeenCalledTimes(1);

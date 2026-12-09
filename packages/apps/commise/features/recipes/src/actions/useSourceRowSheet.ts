@@ -12,9 +12,11 @@ import { useState } from 'react';
 import type { SourceRowSheet } from '../form/sourceFieldProps.js';
 
 import { recipePrivateChoice } from './recipePrivateGate.js';
-import type { StatementSurface, StatementWrite } from './sourceStatement.js';
+import type { StatementWrite } from './sourceStatement.js';
+import type { StatementSheetView } from './sourceStatementSheetModel.js';
 import type { PrivateChoice } from './usePrivateChoice.js';
 import { useStatementSheet, type StatementSheetBinding } from './useStatementSheet.js';
+import { useStatementSheetView } from './useStatementSheetView.js';
 
 /** What {@link useSourceRowSheet} reads. */
 export interface UseSourceRowSheetOptions {
@@ -34,9 +36,9 @@ export interface UseSourceRowSheetOptions {
 /** What {@link useSourceRowSheet} hands the host. */
 export interface SourceRowSheetBinding {
     readonly open: boolean;
-    readonly surface: StatementSurface;
+    /** What the sheet draws for the purpose that is open. */
+    readonly view: StatementSheetView;
     readonly binding: StatementSheetBinding;
-    readonly failureText: string | undefined;
     readonly announcement: { readonly text: string; readonly n: number } | undefined;
     readonly focusSignal: number;
     readonly ask: (sheet: SourceRowSheet) => void;
@@ -93,11 +95,19 @@ export function useSourceRowSheet(options: UseSourceRowSheetOptions): SourceRowS
     });
     const { standing } = privateField.facts;
 
+    const view = useStatementSheetView({
+        surface: sheet ?? 'firstAnswer',
+        state: binding.state,
+        recipeConfirmed: options.recipeConfirmed,
+        ...(standing.kind === 'full'
+            ? { failureText: fillTemplate(slotsFullTemplate, { total: standing.limit }) }
+            : {}),
+    });
+
     return {
         open: sheet !== undefined,
-        surface: sheet ?? 'firstAnswer',
+        view,
         binding,
-        failureText: standing.kind === 'full' ? fillTemplate(slotsFullTemplate, { total: standing.limit }) : undefined,
         announcement,
         focusSignal,
         ask: (next) => {

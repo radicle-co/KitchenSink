@@ -48,6 +48,7 @@ import { useRecipePrivate } from '../actions/useRecipePrivate.js';
 import { publicWordingOf, type StatementSheetState } from '../actions/sourceStatement.js';
 import { useServerRefusedPrivate } from '../actions/useServerRefusedPrivate.js';
 import { useStatementSheet } from '../actions/useStatementSheet.js';
+import { useStatementSheetView } from '../actions/useStatementSheetView.js';
 import { visibilityNoticeOf, type VisibilityNotice } from '../actions/visibilityNotice.js';
 import { editorMessages } from '../editor/messages.js';
 import { chipOf } from '../recipeState/chipOf.js';
@@ -308,6 +309,14 @@ export function useRecipeDetailController(input: RecipeDetailControllerInput): R
                 { onSuccess: () => setStatementOpen(false), onError: afterRefusal },
             ),
     });
+    // Busy and failed are the write's own status, never stored beside it. A refusal that is not this sheet's to say (a client
+    // bug) is said inside it, as the generic failure.
+    const statementView = useStatementSheetView({
+        surface: sheetSurface,
+        recipeConfirmed,
+        ...(lockRefused ? { failureText: sourceCopy.lockedRefused } : {}),
+        state: { ...sheet.state, status: sheetStatusOf(setVisibility.isPending, genericFailure || lockRefused) },
+    });
 
     // Making a recipe public ALWAYS asks (ADR-0095): the passive line the confirmation records is on screen when the cook
     // confirms. With nothing to free, the dialog's body is that line.
@@ -471,15 +480,7 @@ export function useRecipeDetailController(input: RecipeDetailControllerInput): R
             },
             statement: {
                 open: statementOpen,
-                surface: sheetSurface,
-                recipeConfirmed,
-                ...(lockRefused ? { failureText: sourceCopy.lockedRefused } : {}),
-                // Busy and failed are the write's own status, never stored beside it. A refusal that is not this sheet's to
-                // say (a client bug) is said inside it, as the generic failure.
-                state: {
-                    ...sheet.state,
-                    status: sheetStatusOf(setVisibility.isPending, genericFailure || lockRefused),
-                },
+                view: statementView,
                 dispatch: sheet.dispatch,
                 onConfirm: sheet.confirm,
                 onDismiss: () => {

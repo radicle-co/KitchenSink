@@ -62,7 +62,13 @@ describe('useSourceRowSheet', () => {
         });
 
         expect(result.current.open).toBe(true);
-        expect(result.current.surface).toBe('change');
+        expect(result.current.view.body).toBeUndefined();
+
+        act(() => {
+            result.current.ask('downgrade');
+        });
+
+        expect(result.current.view.body).toEqual(expect.any(String));
     });
 
     it('refuses a downgrade for a cook with every slot used: nothing is sent, the sheet fails and stays open', () => {
@@ -79,9 +85,19 @@ describe('useSourceRowSheet', () => {
         expect(result.current.announcement).toBeUndefined();
     });
 
-    it('words the refusal with the cook’s limit, and only while the slots are full', () => {
-        expect(mount(FULL).result.current.failureText).toBe('All 15 slots used');
-        expect(mount(OPEN).result.current.failureText).toBeUndefined();
+    it('says the refusal in the sheet with the cook’s limit, and says nothing while the slots are not full', () => {
+        const full = mount(FULL);
+        const open = mount(OPEN);
+
+        for (const { result } of [full, open]) {
+            act(() => {
+                result.current.ask('downgrade');
+            });
+            answerWithBook(result);
+        }
+
+        expect(full.result.current.view.errorText).toBe('All 15 slots used');
+        expect(open.result.current.view.errorText).toBeUndefined();
     });
 
     it('downgrades a recipe that is already private even with every slot used', () => {

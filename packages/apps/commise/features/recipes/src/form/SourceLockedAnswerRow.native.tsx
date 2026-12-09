@@ -9,10 +9,10 @@ import { useMessages } from '@commise/i18n/react';
 import { useScreenReaderFocusOnSignal } from '@commise/ui/screen-reader-focus';
 import { Text } from '@commise/ui/text';
 import type { ComponentRef, FC } from 'react';
+import { YStack } from 'tamagui';
 
 import { editorMessages } from '../editor/messages.js';
 import { SourceCitation } from './SourceCitation.native.js';
-import { SourceColumn } from './SourceColumn.native.js';
 import { SourceHelpLink } from './SourceHelpLink.native.js';
 
 /** Props for `SourceLockedAnswerRow`. */
@@ -43,7 +43,7 @@ export const SourceLockedAnswerRow: FC<SourceLockedAnswerRowNativeProps> = ({
     const focusTarget = useScreenReaderFocusOnSignal<ComponentRef<typeof Text>>(focusSignal);
 
     return (
-        <SourceColumn>
+        <YStack gap="$1">
             <Text typeRole="label" color="$inkMuted">
                 {m.label}
             </Text>
@@ -57,6 +57,6 @@ export const SourceLockedAnswerRow: FC<SourceLockedAnswerRowNativeProps> = ({
                 {m.locked}
             </Text>
             <SourceHelpLink href={askHref} text={m.askChangeNative} onOpen={onOpen} />
-        </SourceColumn>
+        </YStack>
     );
 };

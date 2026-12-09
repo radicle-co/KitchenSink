@@ -2,13 +2,13 @@
     "schemaVersion": 2,
     "counts": {
         "boolean-prop-selects-subtree": 10,
-        "cross-platform-props-diverge": 33,
+        "cross-platform-props-diverge": 37,
         "missing-component-doc": 166,
         "missing-module-doc": 24,
-        "platform-singleton": 115,
+        "platform-singleton": 117,
         "ref-api": 24,
-        "undeclared-kind": 177,
-        "undocumented-prop": 237
+        "undeclared-kind": 176,
+        "undocumented-prop": 251
     },
     "findings": [
         {
@@ -5293,16 +5293,6 @@
         {
             "rule": "undeclared-kind",
             "severity": "gap",
-            "component": "featuresRecipes/form/RecipeSourceField",
-            "sourcePath": "packages/apps/commise/features/recipes/src/form/RecipeSourceField.native.tsx",
-            "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeSourceField` in packages/apps/commise/features/recipes/src/form/RecipeSourceField.native.tsx (docs/CODING_STANDARDS.md §11.2)",
-            "evidence": [
-                "packages/apps/commise/features/recipes/src/form/RecipeSourceField.native.tsx#RecipeSourceField"
-            ]
-        },
-        {
-            "rule": "undeclared-kind",
-            "severity": "gap",
             "component": "featuresRecipes/form/RecipeVisibilityField",
             "sourcePath": "packages/apps/commise/features/recipes/src/form/RecipeVisibilityField.native.tsx",
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `RecipeVisibilityField` in packages/apps/commise/features/recipes/src/form/RecipeVisibilityField.native.tsx (docs/CODING_STANDARDS.md §11.2)",
@@ -5318,6 +5308,221 @@
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "web"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceAnsweredRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceAnsweredRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "answer",
+                "citation"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceAnsweredRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceAnsweredRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "answer",
+                "citation"
+            ]
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresRecipes/form/SourceHelpLink",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceHelpLink.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: href text",
+                "native: href onOpen text"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceHelpLink",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceHelpLink.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "text"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceHelpLink",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceHelpLink.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "text"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceInputRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceInputRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "view"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceInputRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceInputRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "view"
+            ]
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresRecipes/form/SourceLockedAnswerRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: answer askHref citation focusSignal",
+                "native: answer askHref citation focusSignal onOpen"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceLockedAnswerRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "askHref",
+                "citation"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceLockedAnswerRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "askHref",
+                "citation"
+            ]
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresRecipes/form/SourceLockedLinkRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceLockedLinkRow.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: askHref site url",
+                "native: askHref onOpen site url"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceLockedLinkRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceLockedLinkRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "askHref",
+                "site",
+                "url"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceLockedLinkRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceLockedLinkRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "askHref",
+                "site",
+                "url"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresRecipes/form/SourceOutsideLink",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceOutsideLink.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceOutsideLink",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceOutsideLink.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "text"
+            ]
+        },
+        {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresRecipes/form/SourceOwnRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceOwnRow.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: answer askHref onChangeAnswer",
+                "native: answer askHref onChangeAnswer onOpen"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceOwnRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceOwnRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "answer",
+                "askHref"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceOwnRow",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceOwnRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "answer",
+                "askHref"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresRecipes/form/SourceStartButton",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceStartButton.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresRecipes/form/SourceStartButton",
+            "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceStartButton.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "label",
+                "onPress"
             ]
         },
         {

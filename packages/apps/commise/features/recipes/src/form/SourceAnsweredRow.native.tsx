@@ -5,10 +5,10 @@
 import { useMessages } from '@commise/i18n/react';
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
+import { YStack } from 'tamagui';
 
 import { editorMessages } from '../editor/messages.js';
 import { SourceCitation } from './SourceCitation.native.js';
-import { SourceColumn } from './SourceColumn.native.js';
 import { SourceStartButton } from './SourceStartButton.native.js';
 
 /** Props for `SourceAnsweredRow`. */
@@ -28,7 +28,7 @@ export const SourceAnsweredRow: FC<SourceAnsweredRowProps> = ({ answer, citation
     const { source: m } = useMessages(editorMessages);
 
     return (
-        <SourceColumn>
+        <YStack gap="$1">
             <Text typeRole="label" color="$inkMuted">
                 {m.label}
             </Text>
@@ -40,6 +40,6 @@ export const SourceAnsweredRow: FC<SourceAnsweredRowProps> = ({ answer, citation
                 {m.lockWarning}
             </Text>
             <SourceStartButton label={m.changeAnswer} onPress={onChangeAnswer} />
-        </SourceColumn>
+        </YStack>
     );
 };

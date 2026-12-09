@@ -7,9 +7,9 @@ import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
+import { YStack } from 'tamagui';
 
 import { editorMessages } from '../editor/messages.js';
-import { SourceColumn } from './SourceColumn.native.js';
 import { SourceHelpLink } from './SourceHelpLink.native.js';
 import { SourceOutsideLink } from './SourceOutsideLink.native.js';
 
@@ -31,7 +31,7 @@ export const SourceLockedLinkRow: FC<SourceLockedLinkRowNativeProps> = ({ site, 
     const { source: m } = useMessages(editorMessages);
 
     return (
-        <SourceColumn>
+        <YStack gap="$1">
             <Text typeRole="label" color="$inkMuted">
                 {m.label}
             </Text>
@@ -48,6 +48,6 @@ export const SourceLockedLinkRow: FC<SourceLockedLinkRowNativeProps> = ({ site, 
                 {m.locked}
             </Text>
             <SourceHelpLink href={askHref} text={m.askChangeNative} onOpen={onOpen} />
-        </SourceColumn>
+        </YStack>
     );
 };

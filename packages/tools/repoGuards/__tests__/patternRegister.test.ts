@@ -346,7 +346,7 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
  * `undeclared-kind` finding (`docs/generated/components/findings.json`), and the test below holds the two equal
  * as SETS. The NOPROPS guard replaces this count with the K1 keys of its baseline.
  */
-const LAYER_UNSTATED_CENSUS = 177;
+const LAYER_UNSTATED_CENSUS = 176;
 
 /**
  * Trigger 4 of the kinds rule: render-tagged leaves that put element children inside one of our own components. Under

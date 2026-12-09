@@ -1,6 +1,8 @@
 /**
  * @module @commise/features-recipes/form — `SourceOutsideLink` (native): a link-role press target that opens an address in the
  * browser, for the Source row's site and help link. Styled with Tamagui only (ADR-0080).
+ *
+ * @pattern Adapter over `PressScale` — a link-role press target that opens an address in the browser
  */
 import { touchFloor } from '@commise/ui/layout';
 import { PressScale } from '@commise/ui/press-scale';
@@ -29,7 +31,7 @@ export interface SourceOutsideLinkProps {
 /**
  * A link that opens in the browser.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const SourceOutsideLink: FC<SourceOutsideLinkProps> = ({ text, onPress }) => (
     <PressScale accessibilityRole="link" accessibilityLabel={text} onPress={onPress}>

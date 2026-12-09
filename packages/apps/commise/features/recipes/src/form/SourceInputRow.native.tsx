@@ -8,11 +8,11 @@ import { FieldLabel, Input } from '@commise/ui/input';
 import { Text } from '@commise/ui/text';
 import { SOURCE_LINK_INPUT_MAX_LENGTH } from '@kitchensink/recipe-core';
 import type { FC } from 'react';
+import { YStack } from 'tamagui';
 
 import { editorMessages } from '../editor/messages.js';
 import { sourceErrorId, sourceNoteId, sourceWarningId } from './fieldErrorIds.js';
 import { sourceFieldId } from './fieldIds.js';
-import { SourceColumn } from './SourceColumn.native.js';
 import { SourceStartButton } from './SourceStartButton.native.js';
 import type { SourceInputView } from './sourceFieldView.js';
 
@@ -40,7 +40,7 @@ export const SourceInputRow: FC<SourceInputRowProps> = ({ view, onChange, onTouc
     const hint = [status, pastedNote, warning].filter((part) => part !== undefined).join(' ');
 
     return (
-        <SourceColumn>
+        <YStack gap="$1">
             <FieldLabel forId={sourceFieldId} label={m.label} hint={status} />
             <Input
                 id={sourceFieldId}
@@ -73,6 +73,6 @@ export const SourceInputRow: FC<SourceInputRowProps> = ({ view, onChange, onTouc
             )}
             {removeLabel === undefined ? null : <SourceStartButton label={removeLabel} onPress={onRemove} />}
             <SourceStartButton label={m.sayWhere} onPress={onSayWhere} />
-        </SourceColumn>
+        </YStack>
     );
 };

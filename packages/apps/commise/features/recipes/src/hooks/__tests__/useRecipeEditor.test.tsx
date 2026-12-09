@@ -5616,3 +5616,135 @@ describe('the Source lock refusal and the row answer’s side effects (qse #488 
         }
     });
 });
+
+/** qse #488 round 4, findings 1 and 2: the side effects of a row answer and of a refusal, each pinned against its mutant. */
+describe('the Source row answer and the refusal clear what they should and no more (qse #488 round 4)', () => {
+    const STORED_PAGE = 'https://www.bbcgoodfood.com/recipes/soup';
+    const WEB_PAGE = 'https://x.example/r';
+    const bookRow = {
+        statement: {
+            kind: 'book',
+            citation: 'Salt Fat Acid Heat',
+            wording: { version: 'statementBook.v2', locale: 'en' },
+        },
+        visibility: RecipeVisibility.PRIVATE,
+    } as const;
+    const webRow = {
+        statement: {
+            kind: 'public_web',
+            citation: WEB_PAGE,
+            wording: { version: 'statementPublicWeb.v1', locale: 'en' },
+        },
+        visibility: RecipeVisibility.PRIVATE,
+    } as const;
+    const fromPerson = {
+        statement: { kind: 'fromPerson', wording: { version: 'statementFromPerson.v2', locale: 'en' } },
+        visibility: RecipeVisibility.PRIVATE,
+    } as const;
+    const storedFromPage = () =>
+        makeRecipeDetail({
+            id: 'rec_1',
+            currentVersion: 3,
+            status: RecipeStatus.DRAFT,
+            visibility: RecipeVisibility.PRIVATE,
+            sourceType: 'imported_public',
+            sourceKind: 'public_web',
+            sourceUrl: STORED_PAGE,
+        });
+
+    it('⛔ a row answer that nothing refused leaves the lock notice off, and an answer after a refusal turns it off', async () => {
+        const stored = storedFromPage();
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        act(() => {
+            view.result.current.answerRowStatement(bookRow, 'firstAnswer');
+        });
+
+        expect(view.result.current.sourceLockRefused).toBe(false);
+
+        await settle();
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+
+        expect(view.result.current.sourceLockRefused).toBe(true);
+
+        act(() => {
+            view.result.current.answerRowStatement(bookRow, 'firstAnswer');
+        });
+
+        expect(view.result.current.sourceLockRefused).toBe(false);
+    });
+
+    it('⛔ a web page given in the change sheet becomes the Source link and replaces the row answer before it', () => {
+        const { result } = mount();
+
+        act(() => {
+            result.current.answerRowStatement(bookRow, 'firstAnswer');
+        });
+
+        expect(result.current.rowStated?.statement).toEqual(bookRow.statement);
+
+        act(() => {
+            result.current.answerRowStatement(webRow, 'change');
+        });
+
+        expect(result.current.values.sourceLink).toBe(WEB_PAGE);
+        expect(result.current.rowStated).toBeUndefined();
+    });
+
+    it('⛔ a plain 403 on a write that carried a row answer is not resent with that answer', async () => {
+        const stored = storedFromPage();
+        const view = mount({ recipe: stored });
+
+        act(() => {
+            view.result.current.answerRowStatement(fromPerson, 'change');
+        });
+        await settle();
+
+        expect(JSON.stringify(view.port.submitted)).toContain('fromPerson');
+
+        const sent = view.port.submitted.length;
+
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403);
+        });
+        await settle();
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.retry();
+        });
+        await settle();
+        await settle();
+
+        expect(view.port.submitted.length).toBeGreaterThan(sent);
+        expect(JSON.stringify(view.port.submitted.slice(sent))).not.toContain('fromPerson');
+    });
+
+    it('⛔ an edit that is not to the Source link leaves the lock notice up', async () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.publish('');
+        });
+        await settle();
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+        expect(view.result.current.sourceLockRefused).toBe(true);
+
+        act(() => {
+            view.result.current.dispatch({ kind: 'addStep' });
+        });
+
+        expect(view.result.current.sourceLockRefused).toBe(true);
+    });
+});

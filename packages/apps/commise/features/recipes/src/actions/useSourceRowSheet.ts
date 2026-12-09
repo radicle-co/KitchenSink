@@ -10,6 +10,7 @@ import { fillTemplate } from '@commise/i18n';
 import { useState } from 'react';
 
 import type { SourceRowSheet } from '../form/sourceFieldProps.js';
+import { useLastDefined } from '../hooks/useLastDefined.js';
 
 import { recipePrivateChoice } from './recipePrivateGate.js';
 import type { StatementWrite } from './sourceStatement.js';
@@ -95,8 +96,10 @@ export function useSourceRowSheet(options: UseSourceRowSheetOptions): SourceRowS
     });
     const { standing } = privateField.facts;
 
+    // Kept while the sheet leaves, so its words do not change under its own animation.
+    const purpose = useLastDefined(sheet) ?? 'firstAnswer';
     const view = useStatementSheetView({
-        surface: sheet ?? 'firstAnswer',
+        surface: purpose,
         state: binding.state,
         recipeConfirmed: options.recipeConfirmed,
         ...(standing.kind === 'full'

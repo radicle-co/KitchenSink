@@ -195,4 +195,18 @@ describe('useSourceRowSheet', () => {
 
         expect(result.current.binding.state.answer).toBeUndefined();
     });
+
+    it('keeps the closed sheet’s words while it leaves, so they do not change under its own animation', () => {
+        const { result } = mount(OPEN);
+
+        act(() => {
+            result.current.ask('downgrade');
+        });
+        const downgradeBody = result.current.view.body;
+        answerWithBook(result);
+
+        expect(result.current.open).toBe(false);
+        expect(result.current.view.body).toBe(downgradeBody);
+        expect(downgradeBody).toEqual(expect.any(String));
+    });
 });

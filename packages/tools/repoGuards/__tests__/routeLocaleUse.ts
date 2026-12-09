@@ -135,6 +135,28 @@ export function pathsBuiltFromFormatTag(fileName: string, source: string): reado
     return found;
 }
 
+/** The first argument of `new Intl.X(...)` or `value.toLocale*String(...)`, or nothing when `node` is neither. Pure. */
+function formatterFirstArgument(node: ts.Node): ts.Expression | undefined {
+    if (
+        ts.isNewExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        ts.isIdentifier(node.expression.expression) &&
+        node.expression.expression.text === 'Intl'
+    ) {
+        return node.arguments?.[0];
+    }
+
+    if (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        /^toLocale\w*String$/u.test(node.expression.name.text)
+    ) {
+        return node.arguments[0];
+    }
+
+    return undefined;
+}
+
 /**
  * Where an `Intl` constructor or a `toLocale*String` call takes the route tag, the catalog language or a default as its
  * first argument. Only the format tag (`useLocale()`, `formatTagFor()`, or a parameter that carries one) is allowed
@@ -150,17 +172,7 @@ export function intlTakingNonFormatTag(fileName: string, source: string): readon
             (ts.isIdentifier(argument) && (routeBound.has(argument.text) || NON_FORMAT_NAMES.has(argument.text))));
 
     for (const node of everyNode(file)) {
-        const isIntl =
-            ts.isNewExpression(node) &&
-            ts.isPropertyAccessExpression(node.expression) &&
-            ts.isIdentifier(node.expression.expression) &&
-            node.expression.expression.text === 'Intl';
-        const isToLocale =
-            ts.isCallExpression(node) &&
-            ts.isPropertyAccessExpression(node.expression) &&
-            /^toLocale\w*String$/u.test(node.expression.name.text);
-
-        if ((isIntl || isToLocale) && refused((node as ts.CallExpression | ts.NewExpression).arguments?.[0])) {
+        if (refused(formatterFirstArgument(node))) {
             found.push({
                 line: lineOf(file, node),
                 reason: 'a formatter takes the route tag; it takes the format tag',

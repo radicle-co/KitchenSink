@@ -7,11 +7,11 @@
  * client'` directive marks this a client module for Next; React Native ignores it.
  */
 
-import { formatTagFor, isRouteLocale, type RouteLocale } from '@kitchensink/recipe-core/locales/route-locales';
+import { formatTagFor, isRouteLocale } from '@kitchensink/recipe-core/locales/route-locales';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 import { resolveMessages, type LocalizedMessages } from './dictionary.js';
-import { DEFAULT_LOCALE, PSEUDO_LOCALE, type Locale } from './locales.js';
+import { DEFAULT_LOCALE, type Locale } from './locales.js';
 
 /** What the provider carries (R2-KTD4): the route tag names the address and picks the text, the format tag picks dates and numbers. */
 interface LocaleTags {
@@ -30,9 +30,7 @@ export function LocaleProvider({ locale, children }: { readonly locale: Locale; 
     const tags = useMemo<LocaleTags>(
         () => ({
             route: locale,
-            format: isRouteLocale(locale, { pseudo: locale === PSEUDO_LOCALE })
-                ? formatTagFor(locale as RouteLocale)
-                : locale,
+            format: isRouteLocale(locale, { pseudo: true }) ? formatTagFor(locale) : locale,
         }),
         [locale],
     );

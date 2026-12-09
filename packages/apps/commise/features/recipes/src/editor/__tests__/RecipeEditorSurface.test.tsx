@@ -1027,6 +1027,30 @@ describe('RecipeEditorSurface — the Source (ADR-0089)', () => {
         expect(within(stepsSection()).queryByRole('button', { name: 'Remove' })).toBeNull();
     });
 
+    it('a link pasted into a confirmed "I wrote this" recipe is left out, and the cook is told why (qse #488 round 2)', async () => {
+        mount({
+            seed: {
+                recipe: makeRecipeDetail({
+                    id: 'rec_1',
+                    status: RecipeStatus.PUBLISHED,
+                    firstPublishedAt: '2026-11-01T00:00:00.000Z',
+                    visibility: RecipeVisibility.PUBLIC,
+                    statementKind: 'authored',
+                    sourceConfirmed: true,
+                    cuisine: 'Italian',
+                }),
+            },
+        });
+
+        await pasteSteps(`Boil the water.\n${LINK}`);
+
+        expect(
+            within(stepsSection()).getByText(
+                'Left out the link, because this recipe says you wrote it. If it came from that page, use the link under Source to ask us.',
+            ),
+        ).toBeTruthy();
+    });
+
     it('a half-typed address is no error while the cook types, and is one when they leave the field', async () => {
         mount({ seed: { recipe: neverPublished() } });
         const user = userEvent.setup();

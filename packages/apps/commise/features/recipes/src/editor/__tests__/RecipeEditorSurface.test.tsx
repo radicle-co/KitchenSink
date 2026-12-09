@@ -1193,7 +1193,7 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
             });
             const spokenIn = () =>
                 [...container.querySelectorAll('[role="status"]')]
-                    .map((region, index) => ({ index, text: region.textContent ?? '' }))
+                    .map((region, index) => ({ index, text: region.textContent }))
                     .filter(({ text }) => /Source set to Joy of Cooking/u.test(text))
                     .map(({ index }) => index);
 

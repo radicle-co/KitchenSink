@@ -5490,24 +5490,25 @@ describe('the Source row’s link sends no wording (ADR-0095)', () => {
     });
 });
 
+const STORED_PAGE = 'https://www.bbcgoodfood.com/recipes/soup';
+const storedFromPage = () =>
+    makeRecipeDetail({
+        id: 'rec_1',
+        currentVersion: 3,
+        status: RecipeStatus.DRAFT,
+        visibility: RecipeVisibility.PRIVATE,
+        sourceType: 'imported_public',
+        sourceKind: 'public_web',
+        sourceUrl: STORED_PAGE,
+    });
+
 /** qse #488 round 2, finding 4: what a SOURCE_LOCKED refusal and the row's answers do to the draft. */
 describe('the Source lock refusal and the row answer’s side effects (qse #488 round 2)', () => {
-    const STORED_PAGE = 'https://www.bbcgoodfood.com/recipes/soup';
     const TYPED_PAGE = 'https://www.allrecipes.com/recipe/1/soup/';
     const fromPerson = {
         statement: { kind: 'fromPerson', wording: { version: 'statementFromPerson.v2', locale: 'en' } },
         visibility: RecipeVisibility.PRIVATE,
     } as const;
-    const storedFromPage = () =>
-        makeRecipeDetail({
-            id: 'rec_1',
-            currentVersion: 3,
-            status: RecipeStatus.DRAFT,
-            visibility: RecipeVisibility.PRIVATE,
-            sourceType: 'imported_public',
-            sourceKind: 'public_web',
-            sourceUrl: STORED_PAGE,
-        });
 
     it('⛔ a refused write puts the field back to the stored link and forgets the answer, so the next write sends neither', async () => {
         const stored = storedFromPage();
@@ -5619,7 +5620,6 @@ describe('the Source lock refusal and the row answer’s side effects (qse #488 
 
 /** qse #488 round 4, findings 1 and 2: the side effects of a row answer and of a refusal, each pinned against its mutant. */
 describe('the Source row answer and the refusal clear what they should and no more (qse #488 round 4)', () => {
-    const STORED_PAGE = 'https://www.bbcgoodfood.com/recipes/soup';
     const WEB_PAGE = 'https://x.example/r';
     const bookRow = {
         statement: {
@@ -5641,16 +5641,6 @@ describe('the Source row answer and the refusal clear what they should and no mo
         statement: { kind: 'fromPerson', wording: { version: 'statementFromPerson.v2', locale: 'en' } },
         visibility: RecipeVisibility.PRIVATE,
     } as const;
-    const storedFromPage = () =>
-        makeRecipeDetail({
-            id: 'rec_1',
-            currentVersion: 3,
-            status: RecipeStatus.DRAFT,
-            visibility: RecipeVisibility.PRIVATE,
-            sourceType: 'imported_public',
-            sourceKind: 'public_web',
-            sourceUrl: STORED_PAGE,
-        });
 
     it('⛔ a row answer that nothing refused leaves the lock notice off, and an answer after a refusal turns it off', async () => {
         const stored = storedFromPage();

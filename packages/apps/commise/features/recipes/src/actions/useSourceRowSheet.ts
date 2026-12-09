@@ -62,9 +62,11 @@ export function useSourceRowSheet(options: UseSourceRowSheetOptions): SourceRowS
     );
     // The downgrade's focus waits for the sheet to leave: the cook's focus is on its Confirm until then, and focus never moves from there.
     const [focusSignal, setFocusSignal] = useState(0);
+    // Kept while the sheet leaves, so its words do not change under its own animation. One source for the sheet's words and its record.
+    const purpose = useLastDefined(sheet) ?? 'firstAnswer';
     const binding = useStatementSheet({
         locale: options.locale,
-        surface: sheet ?? 'firstAnswer',
+        surface: purpose,
         recipeConfirmed: options.recipeConfirmed,
         onAnswer: (write) => {
             if (sheet === undefined) {
@@ -96,8 +98,6 @@ export function useSourceRowSheet(options: UseSourceRowSheetOptions): SourceRowS
     });
     const { standing } = privateField.facts;
 
-    // Kept while the sheet leaves, so its words do not change under its own animation.
-    const purpose = useLastDefined(sheet) ?? 'firstAnswer';
     const view = useStatementSheetView({
         surface: purpose,
         state: binding.state,

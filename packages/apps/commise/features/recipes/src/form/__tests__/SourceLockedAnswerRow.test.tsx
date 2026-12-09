@@ -27,8 +27,8 @@ describe('SourceLockedAnswerRow (web)', () => {
         expect(screen.queryByRole('button')).toBeNull();
     });
 
-    it('draws no answer line when this app cannot word the answer, and no citation line when it is empty', () => {
-        const { container } = render(<SourceLockedAnswerRow citation="" focusSignal={0} />);
+    it('draws no answer line when this app cannot word the answer, and no citation line when there is none', () => {
+        const { container } = render(<SourceLockedAnswerRow focusSignal={0} />);
 
         expect(container.textContent).toBe(`${m.label}${m.locked}`);
     });

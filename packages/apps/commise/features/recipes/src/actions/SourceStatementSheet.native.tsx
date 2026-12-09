@@ -1,6 +1,6 @@
 /**
  * @module @commise/features-recipes/actions — `SourceStatementSheet` (native): the React Native leaf of
- * `./SourceStatementSheet.tsx`, on the same props, the same view model (`sheetViewOf`) and the same words. A bottom sheet on a
+ * `./SourceStatementSheet.tsx`, on the same props: the view (`useStatementSheetView`, built by the host) and the same words. A bottom sheet on a
  * phone and a centred dialog from the tablet width, on the design-system `Sheet`. Styled with Tamagui only (ADR-0080).
  *
  * What differs from web, and why:

@@ -1,6 +1,6 @@
 /**
  * @module @commise/features-recipes/form — `sourceFieldViewOf`: what each kind of Source row draws, decided once for both
- * platforms' leaves (ADR-0089). The leaves switch on the result and hold no rule of their own.
+ * platforms' leaves (ADR-0089). The orchestrator picks one leaf from the result, and the leaves hold no rule of their own.
  *
  * @pattern Specification — one pure rule from the row model and the words to the view the leaves draw
  */

@@ -7,7 +7,7 @@ import type { FC } from 'react';
 
 /** Props for `SourceCitation`. */
 export interface SourceCitationProps {
-    /** The citation, or `undefined` or empty when there is none: then nothing is drawn. */
+    /** The citation, or `undefined` when there is none: then nothing is drawn. */
     readonly text?: string;
 }
 
@@ -17,7 +17,7 @@ export interface SourceCitationProps {
  * @componentKind render
  */
 export const SourceCitation: FC<SourceCitationProps> = ({ text }) =>
-    text === undefined || text === '' ? null : (
+    text === undefined ? null : (
         <Text typeRole="meta" color="$inkMuted" flexShrink={1}>
             {text}
         </Text>

@@ -35,9 +35,7 @@ describe('SourceAnsweredRow (native)', () => {
     });
 
     it('draws no citation when it is empty: the lines are the label, the answer, the warning and the control', () => {
-        const { container } = render(
-            <SourceAnsweredRow answer="From another person" citation="" onChangeAnswer={vi.fn()} />,
-        );
+        const { container } = render(<SourceAnsweredRow answer="From another person" onChangeAnswer={vi.fn()} />);
 
         expect(container.textContent).toBe(`${m.label}From another person${m.lockWarning}${m.changeAnswer}`);
     });

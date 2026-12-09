@@ -7,7 +7,7 @@ import type { SourceRowModel } from './sourceLink.js';
 /** The three sheets the Source row opens: the first answer, a change of an answer not yet confirmed, and the downgrade of "I wrote this". */
 export type SourceRowSheet = Extract<StatementSurface, 'firstAnswer' | 'change' | 'downgrade'>;
 
-/** Props for `RecipeSourceField`. A pure render of {@link SourceRowModel}: the editor's session owns every state. */
+/** Props for `RecipeSourceField`. The orchestration over {@link SourceRowModel}: it picks the row to draw, and the editor session owns every state. */
 export interface RecipeSourceFieldProps {
     /** What the row draws. */
     readonly row: SourceRowModel;

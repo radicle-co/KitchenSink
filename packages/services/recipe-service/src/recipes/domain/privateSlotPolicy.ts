@@ -23,11 +23,12 @@ import { RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
 import type { RecipeSourceType } from '@kitchensink/recipe-core';
 
 /**
- * The private recipes a free cook may hold: the owner ruling of 2026-10-26. The ONLY place the number is stated.
+ * The private recipes a free cook may hold: the owner ruling of 2026-12-06 (it replaced 50). The ONLY place the number
+ * is stated.
  *
  * Raising it is free; lowering it leaves cooks over the limit (they keep their recipes, and cannot add more).
  */
-export const FREE_PRIVATE_SLOT_LIMIT = 50;
+export const FREE_PRIVATE_SLOT_LIMIT = 15;
 
 /** How many private slots a cook may use: a number, or no limit at all (Premium). */
 export type PrivateSlotAllowance =
@@ -46,8 +47,8 @@ export function privateSlotAllowanceOf(input: { readonly isPremium: boolean }): 
 /**
  * Whether a cook who already holds `used` private recipes may hold one more. Pure.
  *
- * The boundary: with a limit of 50, holding 49 leaves a slot and holding 50 does not. A downgraded cook over the limit
- * (60) has none, and keeps all 60.
+ * The boundary: with a limit of 15, holding 14 leaves a slot and holding 15 does not. A downgraded cook over the limit
+ * (20) has none, and keeps all 20.
  *
  * @param allowance - The cook's allowance.
  * @param used - The live count of the cook's private, undeleted recipes.

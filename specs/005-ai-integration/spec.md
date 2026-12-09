@@ -127,6 +127,8 @@ class, and it is not claimed to be more.
     > recipe. A week's plan made in one call has a much longer answer, so one use can cost several times that. The
     > one-call-one-use rule stands. The plan for `006-FR-026` MUST measure the real cost of a plan call and cap its
     > output tokens under ADR-0024's reservation rule.
+    >
+    > _Superseded by owner ruling 2026-12-06 (ADR-0073): the free private limit is 15, not 50. The quote above stays as given._
 
 - **FR-016**: System MUST call the user's configured AI provider to generate recipes based on criteria (ingredients, dietary restrictions, cuisine, calorie targets) and return results within the app.
 - **FR-017**: System MUST allow users to preview AI-generated recipes before optionally saving them to their collection.

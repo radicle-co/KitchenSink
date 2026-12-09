@@ -3,11 +3,11 @@
 /**
  * @module CookingDone — the web Done body.
  *
- * The title is the page's h1 in the largeTitle role, focusable (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`). The host moves focus to it when Done opens;
- * after that, the focus-request store asks for it (`COOKING_DONE_TITLE_FOCUS_ID`) when a Cancel or Stop takes the last row
- * off Done. The screen-off line shows
- * only where the screen was kept on. Done's two actions are not here: they are pinned in the foot by
- * `CookingDoneActions`, where Back and Next sit on a step.
+ * The title is the page's h1 in the largeTitle role, focusable (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`). The host
+ * moves focus to it when Done opens; after that, the focus-request store asks for it (`COOKING_DONE_TITLE_FOCUS_ID`)
+ * when a Cancel or Stop takes the last row off Done. The screen-off line shows only where the screen was kept on.
+ * Done's two actions are not here: they are pinned in the foot by `CookingDoneActions`, where Back and Next sit on a
+ * step.
  */
 import { LARGE_TITLE_CLASS } from '@commise/ui/large-title-header';
 import { useFocusTarget } from '@commise/ui/focus-request';

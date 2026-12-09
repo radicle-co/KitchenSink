@@ -30,5 +30,5 @@ export function timerCancelFocusId(timerId: string): string {
     return `cooking-timer-cancel:${timerId}`;
 }
 
-/** Done's title: the screen's heading, which takes the focus a Cancel or Stop lost when it took the last row off Done. */
+/** Done's title: the heading that takes the focus a Cancel or Stop lost when it took the last row off Done. */
 export const COOKING_DONE_TITLE_FOCUS_ID = 'cooking-done-title';

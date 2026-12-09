@@ -1,15 +1,14 @@
 /**
  * @module @commise/features-recipes/actions — `SourceStatementSheet` (native): the React Native leaf of
- * `./SourceStatementSheet.tsx`, on the same props: the view (`useStatementSheetView`, built by the host) and the same words. A bottom sheet on a
- * phone and a centred dialog from the tablet width, on the design-system `Sheet`. Styled with Tamagui only (ADR-0080).
+ * `./SourceStatementSheet.tsx`, on the same props: the view (`useStatementSheetView`, built by the host) and the same
+ * words. A bottom sheet on a phone and a centred dialog from the tablet width, on the design-system `Sheet`. Styled with
+ * Tamagui only (ADR-0080). The field an answer reveals is `StatementAnswerField`.
  *
  * What differs from web, and why:
  * - The effect line is pinned in the footer, above the buttons, so it is read before the confirm at any text size; the body
  *   scrolls and the title and footer stay put.
  * - The two footer actions are the house `DialogActions` in equal shares: side by side from 400 in text units (a phone
  *   stacks at every text size, a tablet dialog stacks once the larger text no longer fits), Publish on top when stacked.
- * - React Native has no `aria-describedby`: a field's error is its accessibility hint (`error`) as well as drawn, and the message
- *   above the field is an assertive live region, so it is spoken as it appears.
  * - The platform back route is the dismiss, and does nothing while the change is in flight.
  *
  * @pattern Adapter over the design-system `Sheet` — the platform expression of the web leaf

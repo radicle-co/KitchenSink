@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-27
-- **Superseded in part by:** [ADR-0109(0109-a-recipe-from-another-person-can-be-public-with-the-cooks-recorded-confirmation.md): Decision 7, the sentence on a cleared correction and a "from another person" recipe, and the clause that PR 5 adds that term. The rest stands.
+- **Superseded in part by:** [ADR-0109(0109-a-recipe-from-another-person-is-public-with-an-open-grant.md): Decision 7, the sentence on a cleared correction and a "from another person" recipe, and the clause that PR 5 adds that term. The rest stands.
 - **Supersedes:** [ADR-0073](0073-free-tier-private-slots.md) §11, the bullet "Not approved becomes private, and uses a
   slot", and the bullet "A blocked save with no free slot is refused". Also §7's refusal of a create with no free slot.
   The rest of ADR-0073 stands, including the slot count, the lock and `PRIVATE_SLOTS_FULL` for a move the cook chooses.

@@ -115,7 +115,11 @@ const SourceInput: FC<{
     );
 };
 
-/** The Source row. */
+/**
+ * The Source row.
+ *
+ * @componentKind render
+ */
 export const RecipeSourceField: FC<RecipeSourceFieldProps> = ({
     row,
     onChange,

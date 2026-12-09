@@ -95,7 +95,7 @@ function templateBuildsPath(node: ts.TemplateExpression, held: (expression: ts.E
     return node.templateSpans.some(
         (span, index) =>
             held(span.expression) &&
-            (index === 0 ? node.head.text : node.templateSpans[index - 1]!.literal.text).endsWith('/'),
+            (index === 0 ? node.head.text : node.templateSpans[index - 1].literal.text).endsWith('/'),
     );
 }
 

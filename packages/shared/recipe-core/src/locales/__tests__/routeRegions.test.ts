@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ENGLISH_FORMAT_REGIONS, ROUTE_REGIONS } from '../routeRegions.generated.js';
 import { renderRouteRegionsModule } from '../routeRegionsSource.js';
 
-import { PINNED_ROUTE_REGIONS } from './pinnedRouteRegions.js';
+import { PINNED_ROUTE_REGIONS } from '../__fixtures__/pinnedRouteRegions.js';
 
 describe('the generated route regions', () => {
     it('holds the 250 codes of i18n-iso-countries, sorted, with no duplicate', () => {

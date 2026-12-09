@@ -27,9 +27,15 @@ function readRouteRegions(): { readonly routeRegions: string[]; readonly english
     const { availableLocales } = require('cldr-core/availableLocales.json') as CldrAvailableLocales;
     const cldrRegions = availableLocales.full.flatMap((tag) => /^en-([A-Z]{2})$/.exec(tag)?.[1] ?? []);
 
+    const routeRegions = rows.map(([alpha2]) => alpha2).sort();
+    const routeRegionSet = new Set(routeRegions);
+
     return {
-        routeRegions: rows.map(([alpha2]) => alpha2).sort(),
-        englishFormatRegions: [...new Set([...cldrRegions, REGION_WITHOUT_OWN_ENTRY])].sort(),
+        routeRegions,
+        // Only route regions: CLDR also has `en-DG`, but `DG` is no address, so a format tag never names it.
+        englishFormatRegions: [...new Set([...cldrRegions, REGION_WITHOUT_OWN_ENTRY])]
+            .filter((region) => routeRegionSet.has(region))
+            .sort(),
     };
 }
 
@@ -53,7 +59,7 @@ export function renderRouteRegionsModule(): string {
         ),
         renderList(
             'ENGLISH_FORMAT_REGIONS',
-            'The regions whose English formats CLDR holds (`en-<region>`), sorted. Every other region formats as `en-001`.',
+            'The route regions whose English formats CLDR holds (`en-<region>`), sorted. Every other region formats as `en-001`.',
             englishFormatRegions,
         ),
     ].join('\n');

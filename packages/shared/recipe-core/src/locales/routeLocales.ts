@@ -5,7 +5,8 @@
  *
  * @pattern Specification: {@link isRouteLocale} says which tags may start an address.
  * @pattern Factory: {@link formatTagFor} makes the tag every formatter takes from a route locale.
- * @pattern Policy: {@link negotiateRouteLocale} picks the route locale for a person's language list, and nothing else does.
+ * @pattern Policy: {@link negotiateRouteLocale} picks the route locale for a person's language list. It becomes the only
+ * rule once the web and phone callers move to it; until then `matchLocale` still answers `en-US` for them.
  */
 import { ENGLISH_FORMAT_REGIONS, ROUTE_REGIONS } from './routeRegions.generated.js';
 
@@ -18,8 +19,11 @@ export const DEFAULT_ROUTE_LOCALE = 'en-US';
 /** A route locale: `en-` plus a region or `001`. A type for readers, not a check; {@link isRouteLocale} checks. */
 export type RouteLocale = `en-${string}`;
 
+/** A tag a date or number formatter takes: what {@link formatTagFor} answers. Never an address. */
+export type FormatTag = `en-${string}`;
+
 /** The pseudo-locale of a pseudo build: accented text, US formats. */
-const PSEUDO_ROUTE_LOCALE = 'en-XA';
+export const PSEUDO_ROUTE_LOCALE = 'en-XA';
 
 /** The world region: English formats with no country in them. The format tag of any region CLDR lacks. */
 const WORLD_ENGLISH = 'en-001';
@@ -57,8 +61,9 @@ function regionOf(tag: string): string | undefined {
 /**
  * The route locale for a person's languages, in order of preference (the `Accept-Language` tags in q-order, or the
  * phone's locales): the first tag whose region is a route region gives `en-<region>`, and one of
- * the unassigned phone regions gives `en-001`. A tag with no region (`en`) or an unknown one (`419`, `UK`) is
- * skipped, and `en-US` is the answer when none is left. Never maximizes, so a bare `zh` is not read as `zh-Hans-CN`.
+ * the unassigned phone regions gives `en-001`. A tag with no region (`en`) or an unknown one (`419`) is skipped, and
+ * `en-US` is the answer when none is left. Canonical aliases follow `Intl.Locale`, so `UK` reads as `GB` (`en-UK`
+ * negotiates to `en-GB`, though `/en-UK/` is no address). Never maximizes, so a bare `zh` is not read as `zh-Hans-CN`.
  * Pure.
  */
 export function negotiateRouteLocale(tags: readonly string[]): RouteLocale {
@@ -87,15 +92,21 @@ function resolvedByEngine(tag: string): string {
  * the region, else `en-001`; `en-XA` formats as `en-US`. If the running engine lacks the tag and resolves it to bare
  * `en`, the answer is `en-001`, never the US form (`en-US` itself is bare `en`'s data, so it stays). Pure given the
  * engine, which a test replaces.
+ *
+ * Builds an `Intl.DateTimeFormat` on each call, so a caller resolves it once per route locale (ADR-0107 section 4:
+ * resolved once, by the provider) and never once per row.
  */
-export function formatTagFor(route: string, engineResolves: (tag: string) => string = resolvedByEngine): RouteLocale {
+export function formatTagFor(
+    route: RouteLocale,
+    engineResolves: (tag: string) => string = resolvedByEngine,
+): FormatTag {
     const region = route.slice(3);
 
     if (route === PSEUDO_ROUTE_LOCALE || region === 'US') {
         return DEFAULT_ROUTE_LOCALE;
     }
 
-    const tag: RouteLocale = ENGLISH_FORMAT_REGION_SET.has(region) ? `en-${region}` : WORLD_ENGLISH;
+    const tag: FormatTag = ENGLISH_FORMAT_REGION_SET.has(region) ? `en-${region}` : WORLD_ENGLISH;
 
     return engineResolves(tag) === 'en' ? WORLD_ENGLISH : tag;
 }

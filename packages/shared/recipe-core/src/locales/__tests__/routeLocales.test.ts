@@ -6,7 +6,9 @@ import {
     formatTagFor,
     isRouteLocale,
     negotiateRouteLocale,
+    type RouteLocale,
 } from '../routeLocales.js';
+import { ENGLISH_FORMAT_REGIONS } from '../routeRegions.generated.js';
 
 const INSTANT = new Date(Date.UTC(2026, 11, 8, 15, 4));
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' };
@@ -87,14 +89,14 @@ describe('formatTagFor', () => {
     });
 
     it('resolves to the tag it answers, through resolvedOptions as well as the string', () => {
-        for (const route of ['en-GB', 'en-BR', 'en-US', 'en-FR']) {
+        for (const route of ['en-GB', 'en-BR', 'en-US', 'en-FR', 'en-XA'] as const) {
             const tag = formatTagFor(route);
             expect(new Intl.DateTimeFormat(tag).resolvedOptions().locale).toBe(tag);
         }
     });
 
     it('prints a fixed instant in each region exactly', () => {
-        const format = (route: string): string =>
+        const format = (route: RouteLocale): string =>
             new Intl.DateTimeFormat(formatTagFor(route), DATE_OPTIONS).format(INSTANT);
         expect(format('en-GB')).toBe('8 Dec 2026, 15:04');
         expect(format('en-BR')).toBe('8 Dec 2026, 3:04 pm');
@@ -103,8 +105,14 @@ describe('formatTagFor', () => {
     });
 
     it('prints a number with the region marks', () => {
-        expect(new Intl.NumberFormat(formatTagFor('en-FR')).format(1234.5)).toBe('1 234,5');
+        expect(new Intl.NumberFormat(formatTagFor('en-FR')).format(1234.5)).toBe('1\u202F234,5');
         expect(new Intl.NumberFormat(formatTagFor('en-DE')).format(1234.5)).toBe('1.234,5');
+    });
+
+    it('names only route regions, so no format tag is read as an address it is not', () => {
+        for (const region of ENGLISH_FORMAT_REGIONS) {
+            expect(isRouteLocale(`en-${region}`), region).toBe(true);
+        }
     });
 
     it('uses en-001, never the US form, when the engine resolves the tag to bare en', () => {

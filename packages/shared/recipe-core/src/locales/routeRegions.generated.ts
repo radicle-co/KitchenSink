@@ -254,7 +254,7 @@ export const ROUTE_REGIONS = [
     'ZW',
 ] as const;
 
-/** The regions whose English formats CLDR holds (`en-<region>`), sorted. Every other region formats as `en-001`. */
+/** The route regions whose English formats CLDR holds (`en-<region>`), sorted. Every other region formats as `en-001`. */
 export const ENGLISH_FORMAT_REGIONS = [
     'AE',
     'AG',
@@ -278,7 +278,6 @@ export const ENGLISH_FORMAT_REGIONS = [
     'CY',
     'CZ',
     'DE',
-    'DG',
     'DK',
     'DM',
     'EE',

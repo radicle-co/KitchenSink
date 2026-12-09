@@ -63,8 +63,8 @@ it is too large for review and for the CI GATE. So the work follows the slices t
   CLAUDE.md model rules.
 - The spec's own Build Order and task text are authoritative. When this plan and `tasks.md` differ, `tasks.md` wins,
   and this plan is corrected.
-- New ADR numbers start after the highest number on main (0100 today). The old branch `docs/003b-d0-adrs`, which was
-  never merged, used 0096 and 0097, and those numbers are now taken on main, so it is not reused.
+- ADR and migration numbers are taken at merge, after the highest number on main. ADR-0101, ADR-0102 and ADR-0109 are
+  this feature's; a later merge on main renames them on rebase, with their links.
 
 ---
 
@@ -104,10 +104,12 @@ tests come first, in the tiers its tasks name.
 **Goal:** close Phase 0 so code can start.
 **Requirements:** R1, R4.
 **Dependencies:** none.
-**Files:** `specs/003B-public-rewrite/plan.md`, `specs/003B-public-rewrite/tasks.md`, the two new ADRs under
-`docs/architecture/decisions/`, an amendment line on ADR-0072.
+**Files:** `specs/003B-public-rewrite/` (spec, plan, data model, contract, tasks), ADR-0101, ADR-0102 and ADR-0109
+under `docs/architecture/decisions/`, and the amendment lines on the ADRs they amend.
 **Approach:**
 
+- The documents agree with ADR-0103 to ADR-0106, the owner's answers of 2026-12-07 and ADR-0109 (the attestation, built
+  after the MVP). The constraints below bind every slice.
 - T001 records the built table and column names of migrations 0086 and 0088.
 - T004 writes the paste-and-link import ADR and the public-versions feature ADR, plus ADR-0072's amendments.
 - When the design spec's board tables carry no redraw note, T409 is marked done. Check this against the boards that
@@ -227,6 +229,17 @@ pairs.
   **Test scenarios:** as listed in `tasks.md`. T385 and T196 fail first, then T386, which stays red until T383.
   **Verification:** the tiers pass after the blockers land.
 
+### U12. The attestation slice (after the MVP, dark)
+
+**Goal:** the "from another person" confirmation of ADR-0109: the table, the wrapper, the grant and revoke routes, the
+name removal, the erasure step and the clients.
+**Requirements:** R1.
+**Dependencies:** the MVP and the origin expand. The designer's attestation boards come first (constraint 7a).
+**Approach:** its own plan, signed after the boards. It ships behind `GIVER_PERMISSION_ENABLED` and switches on in a
+separate reviewed change.
+**Test scenarios:** the attestation rows of `tasks.md`.
+**Verification:** the dark-switch integration test passes, and a local end-to-end run proves the open path.
+
 ### U11. L1 and UW: seed, launch and the e2e wrap-up
 
 **Goal:** seed and launch the feature (L1), then write and run every MVP story's Playwright spec and Maestro flow
@@ -238,6 +251,39 @@ pairs.
 - T402's flows for US1 to US5.
 - They run once, at the final head, through the npm e2e doors, selected by the script.
   **Verification:** the wrap-up PR's e2e passes, and device runs happen once at its final head.
+
+---
+
+## Cross-plan constraints
+
+Each constraint binds the slices named. A slice that breaks one without knowing it fails late.
+
+1. ADR-0104's expand change (the origin expand plan) merges first, and T029, the first migration slice, waits for it.
+2. The `commiseWritten` read mapping ships one release before the first writer of `commiseWritten`, because the expand
+   release is the rollback target. P6's repoGuards row enforces it: it fails when the head adds a writer of
+   `commiseWritten` while the merge base's `originCodec.ts` (read with `git show`) does not decode it. The CI checkout
+   needs enough fetch depth to reach the base.
+3. P10's `heldSave: 'hide'` is on main before any cook-reachable publish path. P6 carries a CI integration row on
+   Publish that stays red while the arm is absent. The row proves behaviour: a failed check after Publish takes the
+   hide path and sets the hold. A `hide` arm added to the union as a stub keeps the row red.
+4. FREE15 lands before the slot rows. Those rows read `FREE_PRIVATE_SLOT_LIMIT`, never a literal.
+5. The wording term (the wording hold's fifth read term), then the attestation wrapper, each copy the newest body of
+   `recipe_held_from_readers` when they merge, never an earlier one. The `heldFromReadersBody` guard asserts every term
+   (the from-person call or wrapper, and `wording_hold`) and the `r.source_type || ':' || source_kind` key arm. Each
+   restatement keeps that arm until the contract change.
+6. The designer's hold boards come before the plan of the slice that shows the hold: the save-and-hide slice (T412,
+   T413 and the client hold surfaces).
+7. The attestation slice comes after the MVP and after the expand change, and ships dark (ADR-0109). It switches on in its
+   own reviewed change, once the confirmation wording is approved and the worker precondition holds.
+   7a. The designer's attestation boards come before the attestation slice's plan is signed: the inline checkboxes and
+   name field, the inline remove confirm, the public line and the takedown notice.
+8. The Playwright spec and Maestro flow for each of US1 to US5 are owned by UW (T402).
+9. The 6-year retention purge of the attestation acts is a named slice, not designed here.
+10. Migration and ADR numbers are taken at merge.
+
+Task placement for the acceptance rows is in `tasks.md`: the slot slice carries AE2 and AE4, the save-and-hide slice AE3,
+AE3a and AE3b, the copy slice AE5, the publish slice the Q-B and read-mapping gates, and the attestation slice AE6 and
+AE8 to AE10.
 
 ---
 

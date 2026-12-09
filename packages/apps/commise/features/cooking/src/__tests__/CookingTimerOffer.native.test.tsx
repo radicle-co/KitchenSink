@@ -21,5 +21,7 @@ describe('CookingTimerOffer (native)', () => {
         }
 
         expect(getComputedStyle(wrapper).alignItems).toBe('flex-start');
+        // The pill sits on the checkbox gutter the foot already gives; an inset of its own would push it right.
+        expect(getComputedStyle(wrapper).paddingInline).toBe('');
     });
 });

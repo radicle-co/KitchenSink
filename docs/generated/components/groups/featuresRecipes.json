@@ -4,16 +4,16 @@
     "packageName": "@commise/features-recipes",
     "layer": "feature",
     "coverage": {
-        "components": 220,
-        "implementations": 373,
-        "props": 2522,
-        "documentedComponents": 220,
-        "implementationsWithModuleDoc": 373,
-        "implementationsWithComponentDoc": 262,
-        "documentedProps": 1927,
-        "implementationsWithKind": 299,
+        "components": 221,
+        "implementations": 377,
+        "props": 2521,
+        "documentedComponents": 221,
+        "implementationsWithModuleDoc": 377,
+        "implementationsWithComponentDoc": 266,
+        "documentedProps": 1951,
+        "implementationsWithKind": 304,
         "componentsWithPatternTag": 111,
-        "crossPlatformComponents": 153
+        "crossPlatformComponents": 156
     },
     "components": [
         {
@@ -429,7 +429,7 @@
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -492,14 +492,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "SourceStatementSheet",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/actions/SourceStatementSheet.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/actions",
-                    "moduleDoc": "@commise/features-recipes/actions — `SourceStatementSheet` (native): the React Native leaf of\n`./SourceStatementSheet.tsx`, on the same props, the same view model (`sheetViewOf`) and the same words. A bottom sheet on a\nphone and a centred dialog from the tablet width, on the design-system `Sheet`. Styled with Tamagui only (ADR-0080).\n\nWhat differs from web, and why:\n- The effect line is pinned in the footer, above the buttons, so it is read before the confirm at any text size; the body\n  scrolls and the title and footer stay put.\n- The two footer actions are the house `DialogActions` in equal shares: side by side from 400 in text units (a phone\n  stacks at every text size, a tablet dialog stacks once the larger text no longer fits), Publish on top when stacked.\n- React Native has no `aria-describedby`: a field's error is its accessibility hint (`error`) as well as drawn, and the message\n  above the field is an assertive live region, so it is spoken as it appears.\n- The platform back route is the dismiss, and does nothing while the change is in flight.",
+                    "moduleDoc": "@commise/features-recipes/actions — `SourceStatementSheet` (native): the React Native leaf of\n`./SourceStatementSheet.tsx`, on the same props: the view (`useStatementSheetView`, built by the host) and the same words. A bottom sheet on a\nphone and a centred dialog from the tablet width, on the design-system `Sheet`. Styled with Tamagui only (ADR-0080).\n\nWhat differs from web, and why:\n- The effect line is pinned in the footer, above the buttons, so it is read before the confirm at any text size; the body\n  scrolls and the title and footer stay put.\n- The two footer actions are the house `DialogActions` in equal shares: side by side from 400 in text units (a phone\n  stacks at every text size, a tablet dialog stacks once the larger text no longer fits), Publish on top when stacked.\n- React Native has no `aria-describedby`: a field's error is its accessibility hint (`error`) as well as drawn, and the message\n  above the field is an assertive live region, so it is spoken as it appears.\n- The platform back route is the dismiss, and does nothing while the change is in flight.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -511,7 +511,12 @@
                         }
                     ],
                     "description": "The source-statement sheet.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -572,7 +577,151 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": null
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "featuresRecipes/actions/StatementAnswerField",
+            "name": "StatementAnswerField",
+            "group": "featuresRecipes",
+            "packageName": "@commise/features-recipes",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/recipes/src/actions",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "StatementAnswerField",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/recipes/src/actions/StatementAnswerField.tsx",
+                    "dir": "packages/apps/commise/features/recipes/src/actions",
+                    "moduleDoc": "@commise/features-recipes/actions — `StatementAnswerField` (web): the field an answer reveals in the statement\nsheet (ADR-0095): a label, the input, and its error tied to it. The native leaf is `./StatementAnswerField.native.tsx`.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-recipes/actions — `StatementAnswerField` (web): the field an answer reveals in the statement"
+                        }
+                    ],
+                    "description": "The field an answer reveals.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "busy",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The change is in flight: the field cannot be used.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/actions/statementAnswerFieldProps.ts"
+                        },
+                        {
+                            "name": "dispatch",
+                            "type": "(action: StatementSheetAction) => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Report what the cook did: typed, or the requested focus was taken.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/actions/statementAnswerFieldProps.ts"
+                        },
+                        {
+                            "name": "field",
+                            "type": "StatementFieldView",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What the field draws.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/actions/statementAnswerFieldProps.ts"
+                        },
+                        {
+                            "name": "onConfirm",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The cook pressed the field's Done or Enter key.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/actions/statementAnswerFieldProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "StatementAnswerField",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/recipes/src/actions/StatementAnswerField.native.tsx",
+                    "dir": "packages/apps/commise/features/recipes/src/actions",
+                    "moduleDoc": "@commise/features-recipes/actions — `StatementAnswerField` (native): the field an answer reveals in the statement\nsheet (ADR-0095). React Native has no `aria-describedby`, so the error is the field's accessibility hint and is also said\nabove the field as an assertive live region, where the keyboard cannot hide it.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-recipes/actions — `StatementAnswerField` (native): the field an answer reveals in the statement"
+                        }
+                    ],
+                    "description": "The field an answer reveals.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "busy",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The change is in flight: the field cannot be used.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/actions/statementAnswerFieldProps.ts"
+                        },
+                        {
+                            "name": "dispatch",
+                            "type": "(action: StatementSheetAction) => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Report what the cook did: typed, or the requested focus was taken.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/actions/statementAnswerFieldProps.ts"
+                        },
+                        {
+                            "name": "field",
+                            "type": "StatementFieldView",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What the field draws.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/actions/statementAnswerFieldProps.ts"
+                        },
+                        {
+                            "name": "onConfirm",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The cook pressed the field's Done or Enter key.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/actions/statementAnswerFieldProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
                 }
             ]
         },
@@ -23685,7 +23834,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/form/RecipeSourceField.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/form",
-                    "moduleDoc": "@commise/features-recipes/form — `RecipeSourceField` (web): the Source row in Photos & publish (ADR-0089,\nADR-0100). It reads the row's state (`sourceRowOf`), decides which row to draw and nests it; each row is a render\ncomponent with its own words and its one command, so no row takes a purpose to pick.\n\nThe native leaf is `./RecipeSourceField.native.tsx`.",
+                    "moduleDoc": "@commise/features-recipes/form — `RecipeSourceField` (web): the Source row in Photos & publish (ADR-0089,\nADR-0100). It reads its binding from `SourceRowContext` (the editor surface provides it, so the row is its own data), decides which row to draw and nests it; each row is a render\ncomponent with its own words and its one command, so no row takes a purpose to pick.\n\nThe native leaf is `./RecipeSourceField.native.tsx`.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -23705,71 +23854,7 @@
                     ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "askHref",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The support page for THIS recipe (`supportLinkOf`), or `undefined` when no address is configured: the help link is then\nnot drawn, and the locked line still reads true.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "focusSignal",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "0",
-                            "description": "A counter the host advances when the sheet that changed this row closed: the answer takes focus (it was the sheet's trigger's neighbour).",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "onAsk",
-                            "type": "(sheet: SourceRowSheet) => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The cook asked to say, or change, where the recipe is from: open the statement sheet for this purpose.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "onChange",
-                            "type": "(text: string) => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The cook typed in the field.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "onRemove",
-                            "type": "() => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "\"Remove source\".",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "onTouched",
-                            "type": "() => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The cook left the field, or pressed its Done key: an unusable address is an error from now on.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "row",
-                            "type": "SourceRowModel",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "What the row draws.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        }
-                    ],
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"
@@ -23779,7 +23864,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/form/RecipeSourceField.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/form",
-                    "moduleDoc": "@commise/features-recipes/form — `RecipeSourceField` (native): the Source row in Photos & publish (ADR-0089,\nADR-0100), the React Native leaf of `./RecipeSourceField.tsx`, on the same props, the same row model and the same copy.\nIt reads the row's state, decides which row to draw and nests it; each row is a render component with its own words and its\none command. React Native has no declarative link, so opening an address is injected as `onOpen`, which defaults to the\nplatform's URL opener.",
+                    "moduleDoc": "@commise/features-recipes/form — `RecipeSourceField` (native): the Source row in Photos & publish (ADR-0089,\nADR-0100), the React Native leaf of `./RecipeSourceField.tsx`, on the same row model and the same copy.\nIt reads its binding from `SourceRowContext` (the editor surface provides it), decides which row to draw and nests it; each row is a render component with its own words and its\none command. React Native has no declarative link, so opening an address is injected as `onOpen`, which defaults to the\nplatform's URL opener.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -23805,75 +23890,12 @@
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "askHref",
-                            "type": "string",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": null,
-                            "description": "The support page for THIS recipe (`supportLinkOf`), or `undefined` when no address is configured: the help link is then\nnot drawn, and the locked line still reads true.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "focusSignal",
-                            "type": "number",
-                            "typeDetail": null,
-                            "required": false,
-                            "defaultValue": "0",
-                            "description": "A counter the host advances when the sheet that changed this row closed: the answer takes focus (it was the sheet's trigger's neighbour).",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "onAsk",
-                            "type": "(sheet: SourceRowSheet) => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The cook asked to say, or change, where the recipe is from: open the statement sheet for this purpose.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "onChange",
-                            "type": "(text: string) => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The cook typed in the field.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
                             "name": "onOpen",
                             "type": "((url: string) => void)",
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
                             "description": "Open the locked site's address in the browser. Defaults to the platform's URL opener.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "onRemove",
-                            "type": "() => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "\"Remove source\".",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "onTouched",
-                            "type": "() => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The cook left the field, or pressed its Done key: an unusable address is an error from now on.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
-                        },
-                        {
-                            "name": "row",
-                            "type": "SourceRowModel",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "What the row draws.",
                             "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceFieldProps.ts"
                         }
                     ],
@@ -24388,8 +24410,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceAnsweredRow.tsx"
+                            "description": "The answer in words.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "citation",
@@ -24397,8 +24419,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceAnsweredRow.tsx"
+                            "description": "The citation, or `undefined` when there is none.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onChangeAnswer",
@@ -24407,7 +24429,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The cook asked to change the answer.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceAnsweredRow.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -24442,8 +24464,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceAnsweredRow.native.tsx"
+                            "description": "The answer in words.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "citation",
@@ -24451,8 +24473,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceAnsweredRow.native.tsx"
+                            "description": "The citation, or `undefined` when there is none.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onChangeAnswer",
@@ -24461,7 +24483,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The cook asked to change the answer.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceAnsweredRow.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -24514,8 +24536,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "The citation, or `undefined` or empty when there is none: then nothing is drawn.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceCitation.tsx"
+                            "description": "The citation, or `undefined` when there is none: then nothing is drawn.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -24550,8 +24572,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "The citation, or `undefined` or empty when there is none: then nothing is drawn.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceCitation.native.tsx"
+                            "description": "The citation, or `undefined` when there is none: then nothing is drawn.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -24605,7 +24627,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "The support page for this recipe, or `undefined` when no address is configured: then nothing is drawn.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceHelpLink.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "text",
@@ -24613,8 +24635,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceHelpLink.tsx"
+                            "description": "The link's words.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -24650,7 +24672,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "The support page for this recipe, or `undefined` when no address is configured: then nothing is drawn.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceHelpLink.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onOpen",
@@ -24658,8 +24680,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Open the address in the browser.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceHelpLink.native.tsx"
+                            "description": "Open an address in the browser.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "text",
@@ -24667,8 +24689,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceHelpLink.native.tsx"
+                            "description": "The link's words.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -24722,7 +24744,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The cook typed in the field.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceInputRow.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onRemove",
@@ -24731,7 +24753,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "\"Remove source\".",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceInputRow.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onSayWhere",
@@ -24740,7 +24762,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The cook asked to say where the recipe is from.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceInputRow.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onTouched",
@@ -24749,7 +24771,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The cook left the field, or pressed its Done key.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceInputRow.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "view",
@@ -24757,8 +24779,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceInputRow.tsx"
+                            "description": "What the field draws.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -24794,7 +24816,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The cook typed in the field.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceInputRow.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onRemove",
@@ -24803,7 +24825,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "\"Remove source\".",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceInputRow.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onSayWhere",
@@ -24812,7 +24834,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The cook asked to say where the recipe is from.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceInputRow.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onTouched",
@@ -24821,7 +24843,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The cook left the field, or pressed its Done key.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceInputRow.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "view",
@@ -24829,8 +24851,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceInputRow.native.tsx"
+                            "description": "What the field draws.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -24891,7 +24913,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "The answer in words, or `undefined` when this app cannot word it: then no answer line is drawn.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "askHref",
@@ -24899,8 +24921,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.tsx"
+                            "description": "The support page, or `undefined` when no address is configured.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "citation",
@@ -24908,8 +24930,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.tsx"
+                            "description": "The citation, or `undefined` when there is none.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "focusSignal",
@@ -24918,7 +24940,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "A counter the host advances when the answer is to take focus.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -24958,7 +24980,7 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "The answer in words, or `undefined` when this app cannot word it: then no answer line is drawn.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "askHref",
@@ -24966,8 +24988,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.native.tsx"
+                            "description": "The support page, or `undefined` when no address is configured.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "citation",
@@ -24975,8 +24997,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.native.tsx"
+                            "description": "The citation, or `undefined` when there is none.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "focusSignal",
@@ -24985,7 +25007,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "A counter the host advances when the answer is to take focus.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onOpen",
@@ -24993,8 +25015,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Open the support page in the browser.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedAnswerRow.native.tsx"
+                            "description": "Open an address in the browser.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -25047,8 +25069,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedLinkRow.tsx"
+                            "description": "The support page, or `undefined` when no address is configured.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "site",
@@ -25056,8 +25078,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedLinkRow.tsx"
+                            "description": "The site's name.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "url",
@@ -25065,8 +25087,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedLinkRow.tsx"
+                            "description": "The address of the page.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -25101,8 +25123,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedLinkRow.native.tsx"
+                            "description": "The support page, or `undefined` when no address is configured.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onOpen",
@@ -25111,7 +25133,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "Open an address in the browser.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedLinkRow.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "site",
@@ -25119,8 +25141,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedLinkRow.native.tsx"
+                            "description": "The site's name.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "url",
@@ -25128,8 +25150,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceLockedLinkRow.native.tsx"
+                            "description": "The address of the page.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -25146,15 +25168,66 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/form",
             "patterns": [
-                "Adapter over `PressScale` — a link-role press target that opens an address in the browser"
+                "Adapter over `PressScale` — a link-role press target that opens an address in the browser",
+                "Adapter over the platform link — the house words and look on a plain anchor"
             ],
             "platforms": [
+                "web",
                 "native"
             ],
-            "crossPlatform": false,
-            "propsDiverge": false,
+            "crossPlatform": true,
+            "propsDiverge": true,
             "documented": true,
             "implementations": [
+                {
+                    "name": "SourceOutsideLink",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceOutsideLink.tsx",
+                    "dir": "packages/apps/commise/features/recipes/src/form",
+                    "moduleDoc": "@commise/features-recipes/form — `SourceOutsideLink` (web): a link to another page, opened in a new tab without\nhanding it this page. The native leaf is `./SourceOutsideLink.native.tsx`.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-recipes/form — `SourceOutsideLink` (web): a link to another page, opened in a new tab without"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Adapter over the platform link — the house words and look on a plain anchor"
+                        }
+                    ],
+                    "description": "A link that opens in a new tab.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "href",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The address it opens in the browser.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
+                        },
+                        {
+                            "name": "text",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The link's words.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
                 {
                     "name": "SourceOutsideLink",
                     "platform": "native",
@@ -25182,13 +25255,22 @@
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "onPress",
-                            "type": "() => void",
+                            "name": "href",
+                            "type": "string",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The cook pressed the link.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceOutsideLink.native.tsx"
+                            "description": "The address it opens in the browser.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
+                        },
+                        {
+                            "name": "onOpen",
+                            "type": "(url: string) => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Open an address in the browser.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "text",
@@ -25196,8 +25278,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceOutsideLink.native.tsx"
+                            "description": "The link's words.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -25250,8 +25332,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceOwnRow.tsx"
+                            "description": "The answer in words: \"I wrote this\".",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "askHref",
@@ -25259,8 +25341,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceOwnRow.tsx"
+                            "description": "The support page, or `undefined` when no address is configured.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onChangeAnswer",
@@ -25269,7 +25351,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The cook asked to change the answer.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceOwnRow.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -25304,8 +25386,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceOwnRow.native.tsx"
+                            "description": "The answer in words: \"I wrote this\".",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "askHref",
@@ -25313,8 +25395,8 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceOwnRow.native.tsx"
+                            "description": "The support page, or `undefined` when no address is configured.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onChangeAnswer",
@@ -25323,7 +25405,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The cook asked to change the answer.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceOwnRow.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onOpen",
@@ -25331,8 +25413,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Open the support page in the browser.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceOwnRow.native.tsx"
+                            "description": "Open an address in the browser.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -25350,12 +25432,58 @@
             "dir": "packages/apps/commise/features/recipes/src/form",
             "patterns": [],
             "platforms": [
+                "web",
                 "native"
             ],
-            "crossPlatform": false,
+            "crossPlatform": true,
             "propsDiverge": false,
             "documented": true,
             "implementations": [
+                {
+                    "name": "SourceStartButton",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/recipes/src/form/SourceStartButton.tsx",
+                    "dir": "packages/apps/commise/features/recipes/src/form",
+                    "moduleDoc": "@commise/features-recipes/form — `SourceStartButton` (web): a ghost button hugging its label at the start of the\ncolumn, for the Source row's commands. The native leaf is `./SourceStartButton.native.tsx`.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-recipes/form — `SourceStartButton` (web): a ghost button hugging its label at the start of the"
+                        }
+                    ],
+                    "description": "A ghost button at the start of the column.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The button's words.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
+                        },
+                        {
+                            "name": "onPress",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The cook pressed it.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
                 {
                     "name": "SourceStartButton",
                     "platform": "native",
@@ -25384,8 +25512,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceStartButton.native.tsx"
+                            "description": "The button's words.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         },
                         {
                             "name": "onPress",
@@ -25393,8 +25521,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/SourceStartButton.native.tsx"
+                            "description": "The cook pressed it.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
                         }
                     ],
                     "usesRefApi": [],

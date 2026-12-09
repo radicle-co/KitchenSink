@@ -181,7 +181,8 @@ include `Origin`. Otherwise the cache serves one origin's allow header to anothe
 locale). A wrong or missing slug redirects with `308` only when the recipe is open. `/.well-known/` is excluded from the
 middleware. `/{locale}/recipe/*` is handled by the middleware before Clerk and never reaches `clerkMiddleware`. A
 locale-less address redirects to the locale `Accept-Language` negotiates, and a browser that matches no shipped locale
-goes to `en-US`, the default route locale (U12). A bare `en` is redirected to the negotiated locale. The page's own words follow the locale in the address, and the page sends `Vercel-CDN-Cache-Control` (`s-maxage`) with no `Vary: Accept-Language`. One
+goes to `en-US`, the default route locale (U12). (Amended 2026-12-08 by ADR-0107: the negotiated locale keeps the
+browser's region, and only a browser with no readable region goes to `en-US`.) A bare `en` is redirected to the negotiated locale. The page's own words follow the locale in the address, and the page sends `Vercel-CDN-Cache-Control` (`s-maxage`) with no `Vary: Accept-Language`. One
 pure parser, `parsePublicRecipePath`, serves the web route, the middleware exclusion, the native
 gate, the native link config and the association files. The in-app address `/{locale}/recipes/{id}` and this public
 address stay two addresses (owner 2026-11-20).

@@ -19,7 +19,7 @@ Nothing here runs today. The feature is planned, not built.
    with a credit that names no site. A page on the paid list with no clear signal, and a page whose paywall cannot be
    read, show the choice with `credit.written` only, no site named and no hold. A page from a site not on the paid
    list with no signal shows `credit.basedOn`.
-9. Fill 50 private slots on a Free test cook. Paste a paid-site page. The dead end shows. Try "Not now".
+9. Fill 15 private slots on a Free test cook. Paste a paid-site page. The dead end shows. Try "Not now".
 10. Repeat 4 to 9 on Android and iOS through the mobile app.
 
 Clean up: stop the local stack, delete the test cook's recipes, and remove any stub writer files.

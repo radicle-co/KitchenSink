@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-10-29
+- **Amended by:** [ADR-0073](0073-free-tier-private-slots.md): the free private limit is 15, not 50 (owner ruling, 2026-12-06). Where this ADR says 50 private slots, it means 15. Every other part stands.
 - **Amended by:** [ADR-0082](0082-recipes-are-an-open-library-of-facts-cooks-words-and-gated-public-domain.md): §2:
   family recipes and gated public domain are open to the web. §4 "never blocking" means "never rejected
   automatically". Every other part stands.

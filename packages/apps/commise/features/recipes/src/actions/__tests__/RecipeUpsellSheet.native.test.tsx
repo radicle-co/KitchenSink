@@ -62,6 +62,12 @@ describe('RecipeUpsellSheet (native)', () => {
         expect(screen.getByText(/^All 75 of your private slots are in use\./u)).toBeTruthy();
     });
 
+    it('noSlot: says 15 when the server says 15 (the free limit of 2026-12-06)', () => {
+        upsell({ variant: { kind: 'noSlot', total: 15 } });
+
+        expect(screen.getByText(/^All 15 of your private slots are in use\./u)).toBeTruthy();
+    });
+
     it('⛔ noSlot never uses the retired Pro lines', () => {
         upsell({ variant: { kind: 'noSlot', total: 50 } });
 

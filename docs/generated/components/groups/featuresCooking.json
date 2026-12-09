@@ -39,7 +39,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingDone.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingDone — the web Done body.\n\nThe title is the page's h1 in the largeTitle role, focusable (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`). The host moves focus to it when Done opens;\nafter that, the focus-request store asks for it (`COOKING_DONE_TITLE_FOCUS_ID`) when a Cancel or Stop takes the last row\noff Done. The screen-off line shows\nonly where the screen was kept on. Done's two actions are not here: they are pinned in the foot by\n`CookingDoneActions`, where Back and Next sit on a step.",
+                    "moduleDoc": "CookingDone — the web Done body.\n\nThe title is the page's h1 in the largeTitle role, focusable (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`). The host\nmoves focus to it when Done opens; after that, the focus-request store asks for it (`COOKING_DONE_TITLE_FOCUS_ID`)\nwhen a Cancel or Stop takes the last row off Done. The screen-off line shows only where the screen was kept on.\nDone's two actions are not here: they are pinned in the foot by `CookingDoneActions`, where Back and Next sit on a\nstep.",
                     "moduleTags": [
                         {
                             "name": "module",

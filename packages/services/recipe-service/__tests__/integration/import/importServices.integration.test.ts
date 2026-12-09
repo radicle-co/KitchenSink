@@ -539,6 +539,7 @@ describe('the import services under the real injector', () => {
             for (const statementKind of ['fromPerson', 'authored'] as const) {
                 recipes.create.mockClear();
                 items.deferItem.mockClear();
+                asked.mockClear();
                 items.findSaveCandidates.mockResolvedValue([fromPerson({ statementKind })]);
 
                 await (await compile(slotsUsed(FREE_PRIVATE_SLOT_LIMIT - 1))).advancer.advance(COOK, CALLER, IMPORT_ID);

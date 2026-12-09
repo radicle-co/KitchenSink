@@ -39,8 +39,12 @@ export const StatementAnswerField: FC<StatementAnswerFieldProps> = ({ field, bus
                 {...(field.autoCorrect === undefined ? {} : { autoCorrect: field.autoCorrect })}
                 disabled={busy}
                 focusRequested={field.focusRequested}
-                onFocusRequestHandled={() => dispatch({ type: 'focusHandled' })}
-                onChangeText={(text) => dispatch({ type: field.kind, text })}
+                onFocusRequestHandled={() => {
+                    dispatch({ type: 'focusHandled' });
+                }}
+                onChangeText={(text) => {
+                    dispatch({ type: field.kind, text });
+                }}
                 onSubmit={onConfirm}
             />
         </Field>

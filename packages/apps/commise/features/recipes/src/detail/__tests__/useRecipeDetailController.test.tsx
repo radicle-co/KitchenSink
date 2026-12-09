@@ -860,9 +860,9 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
         act(() => mounted.result.current.dialogs.statement.dispatch({ type: 'choose', answer: 'authored' }));
         await act(async () => mounted.result.current.dialogs.statement.onConfirm());
 
-        await waitFor(() =>
-            expect(mounted.result.current.dialogs.statement.view.errorText).toEqual(expect.any(String)),
-        );
+        await waitFor(() => {
+            expect(mounted.result.current.dialogs.statement.view.errorText).toEqual(expect.any(String));
+        });
     });
 
     it('offers NO Make public on a recipe the server holds out of Public, and says why', () => {

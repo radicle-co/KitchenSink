@@ -39,7 +39,9 @@ function renderRow(row: SourceRowModel, over: Partial<SourceRowBinding> = {}) {
     return {
         ...binding,
         ...view,
-        withBinding: (next: Partial<SourceRowBinding>) => view.rerender(inRow({ ...binding, ...next })),
+        withBinding: (next: Partial<SourceRowBinding>) => {
+            view.rerender(inRow({ ...binding, ...next }));
+        },
     };
 }
 

@@ -223,7 +223,9 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
         row: source.row,
         onChange: source.onChange,
         onTouched: source.onTouched,
-        onRemove: () => source.remove(),
+        onRemove: () => {
+            source.remove();
+        },
         onAsk: rowSheet.ask,
         askHref,
         focusSignal: rowSheet.focusSignal,
@@ -430,7 +432,9 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
                     steps: (
                         <PasteStepsControl
                             onAdd={session.appendSteps}
-                            onSource={(extraction) => source.applyPasted(extraction, 'steps')}
+                            onSource={(extraction) => {
+                                source.applyPasted(extraction, 'steps');
+                            }}
                             offersSource={offersSource}
                             focusRequested={source.pasteFocus === 'steps'}
                             onFocusHandled={source.onPasteFocusHandled}

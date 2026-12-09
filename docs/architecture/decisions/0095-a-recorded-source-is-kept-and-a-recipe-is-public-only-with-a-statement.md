@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-15
-- **Superseded in part by:** [ADR-0109(0109-a-recipe-from-another-person-is-public-with-an-open-grant.md): the rule that a recipe stated as from another person stays out of Public. It can be public with an open grant. The rest stands.
+- **Superseded in part by:** [ADR-0109](0109-a-recipe-from-another-person-is-public-with-an-open-grant.md): the rule that a recipe stated as from another person stays out of Public. It can be public with an open grant. The rest stands.
 - **Amended by:** [ADR-0104](0104-a-recipe-stores-its-origin-in-one-column.md): its `statement_kind` and `source_kind` are now `recipes.origin` (`own`, `person`, `webPage`, `book`, `paidSite`). The rule stands.
 - **Amends:** [ADR-0089](0089-a-pasted-web-link-sets-the-source-and-a-web-copy-stays-private.md) §6. Removing a source
   still leaves visibility alone. But the removed source stays on record and keeps the recipe out of Public.

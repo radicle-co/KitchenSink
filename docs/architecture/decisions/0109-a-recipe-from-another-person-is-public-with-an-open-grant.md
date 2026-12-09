@@ -40,7 +40,7 @@ the feature must ship dark, so that no stage can store a grant until it is switc
    whether it names the giver, and the server's terms version (`GIVER_PERMISSION_TERMS_VERSION`, a constant in
    `recipe-core` until a terms record exists). The table holds no free text.
 2. **The read term is a wrapper.** `recipe_held_from_readers` keeps its signature and key format. Its fourth term becomes
-   `recipe_from_person_unpermitted(r)`: from-person AND NOT (`statement_kind = 'fromPerson'` AND an open grant). An open
+   `recipe_from_person_unpermitted(r)`: from-person AND NOT (`r.origin = 'person'` AND an open grant). An open
    grant is a `granted` act with no `revoked` act. With no grant row the wrapper answers what ADR-0106 answered, so
    schema-ahead and rollback fail closed. A recipe made public again after private asks for no new tick: the grant
    belongs to the recipe. An edit never asks for one. Edits still pass the wording and source checks.
@@ -72,13 +72,13 @@ the feature must ship dark, so that no stage can store a grant until it is switc
    component takes a flag.
 10. **Interim notice route.** The staff revoke is the route that spec 016's notice handling calls later.
 
-| Situation                                          | Effect                                                                                                                                        |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Schema ahead of the service and worker             | An empty table makes the wrapper equal `recipe_is_from_person`, so the read rule is the one of ADR-0106.                                      |
-| Feature dark                                       | The only writer of a grant refuses, so no grant row exists and the lifting arm cannot fire.                                                   |
-| Service rolled back after switch-on                | The database still lifts granted rows. The old write side refuses to keep such a recipe public on edit. That degrades the feature and closes. |
-| Grant row missing or revoked                       | The wrapper is true and the recipe is held.                                                                                                   |
-| Grant on a recipe that does not state `fromPerson` | The insert trigger refuses it, and the wrapper still requires the statement.                                                                  |
+| Situation                                      | Effect                                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Schema ahead of the service and worker         | An empty table makes the wrapper equal `recipe_is_from_person`, so the read rule is the one of ADR-0106.                                      |
+| Feature dark                                   | The only writer of a grant refuses, so no grant row exists and the lifting arm cannot fire.                                                   |
+| Service rolled back after switch-on            | The database still lifts granted rows. The old write side refuses to keep such a recipe public on edit. That degrades the feature and closes. |
+| Grant row missing or revoked                   | The wrapper is true and the recipe is held.                                                                                                   |
+| Grant on a recipe whose origin is not `person` | The insert trigger refuses it, and the wrapper still requires the origin.                                                                     |
 
 ## Consequences
 

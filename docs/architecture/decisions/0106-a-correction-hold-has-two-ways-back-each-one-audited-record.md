@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-28
-- **Superseded in part by:** [ADR-0109(0109-a-recipe-from-another-person-is-public-with-an-open-grant.md): Decision 6. The fourth term is reached through the wrapper `recipe_from_person_unpermitted`. The rest stands.
+- **Superseded in part by:** [ADR-0109](0109-a-recipe-from-another-person-is-public-with-an-open-grant.md): Decision 6. The fourth term is reached through the wrapper `recipe_from_person_unpermitted`. The rest stands.
 - **Supersedes:** [ADR-0095](0095-a-recorded-source-is-kept-and-a-recipe-is-public-only-with-a-statement.md), the write-side
   evidence rule that counts evidence captured as `staffCorrection`. The write side now ignores those rows, as the read side
   does since ADR-0105.

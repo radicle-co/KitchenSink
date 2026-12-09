@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-11-19
-- **Amended by:** [ADR-0109(0109-a-recipe-from-another-person-is-public-with-an-open-grant.md): Decision 2, the bullet "A recipe from another person stays private for now", and this ADR's amendment of ADR-0082 §1 and §5. A recipe from another person can be public with an open grant.
+- **Amended by:** [ADR-0109](0109-a-recipe-from-another-person-is-public-with-an-open-grant.md): Decision 2, the bullet "A recipe from another person stays private for now", and this ADR's amendment of ADR-0082 §1 and §5. A recipe from another person can be public with an open grant.
 - **Superseded in part by:** [ADR-0103](0103-the-recipe-state-model-is-code-and-staff-can-clear-the-correction-hold.md): Decision 1, the model document as the authority. The code is the source now.
 - **Amended by:** [ADR-0104](0104-a-recipe-stores-its-origin-in-one-column.md): Decision 5, the "until its own ADR" clause. The one origin field is `recipes.origin`.
 - **Supersedes:** [ADR-0089](0089-a-pasted-web-link-sets-the-source-and-a-web-copy-stays-private.md) §6: the statement

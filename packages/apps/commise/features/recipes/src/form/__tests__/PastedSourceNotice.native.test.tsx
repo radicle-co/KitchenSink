@@ -21,7 +21,22 @@ vi.mock('react-native', async (importOriginal) => {
     return { ...actual, AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: focus.moved } };
 });
 
+// The page's scroll host, where a case gives one; otherwise the real hook answers (no host, or the real `ScrollHost`).
+const hostSpy = vi.hoisted(() => ({ showIfHidden: vi.fn<(id: string) => boolean>(() => true), present: false }));
+
+vi.mock('@commise/ui/scroll-host', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@commise/ui/scroll-host')>();
+
+    return {
+        ...actual,
+        useOptionalScrollHost: () =>
+            hostSpy.present ? { showIfHidden: hostSpy.showIfHidden } : actual.useOptionalScrollHost(),
+    };
+});
+
 afterEach(() => {
+    hostSpy.present = false;
+    hostSpy.showIfHidden.mockClear();
     cleanup();
     focus.moved.mockClear();
 });
@@ -60,10 +75,21 @@ describe('PastedSourceNotice (native)', () => {
         const { container, rerender } = render(<PastedSourceNotice text="" focusSignal={0} />);
 
         expect(container.textContent).toBe('');
+        expect(container.querySelectorAll('[name="CommiseText"]')).toHaveLength(0);
         rerender(<PastedSourceNotice text={TEXT} focusSignal={1} />);
 
         expect(screen.getByText(TEXT)).toBeTruthy();
         expect(focus.moved).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks the screen to scroll the notice into view, by its own id, when the signal rises and not at mount', () => {
+        hostSpy.present = true;
+        const { rerender } = render(<PastedSourceNotice text={TEXT} focusSignal={0} />);
+
+        expect(hostSpy.showIfHidden).not.toHaveBeenCalled();
+        rerender(<PastedSourceNotice text={TEXT} focusSignal={1} />);
+
+        expect(hostSpy.showIfHidden).toHaveBeenCalledExactlyOnceWith('sourceNotice');
     });
 
     describe('inside a scroll host', () => {

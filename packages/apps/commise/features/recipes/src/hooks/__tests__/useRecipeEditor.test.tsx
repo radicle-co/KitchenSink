@@ -5774,6 +5774,35 @@ describe('the Source row answer and the refusal clear what they should and no mo
         expect(view.result.current.rowStated).toBeUndefined();
     });
 
+    it.each([
+        ['a stored web page with no address', { sourceKind: 'public_web', sourceUrl: undefined }],
+        [
+            'a stored book',
+            { sourceKind: 'book', sourceAttribution: 'Joy of Cooking', sourceUrl: 'https://old.example/' },
+        ],
+    ] as const)(
+        '⛔ a refusal over %s leaves no Source link, not the typed one nor a stale one',
+        async (_name, over) => {
+            const stored = makeRecipeDetail({ ...storedFromPage(), ...over });
+            const view = mount({ recipe: stored });
+            view.rereadRecipe.mockResolvedValue(stored);
+
+            act(() => {
+                view.result.current.setValues({ ...view.result.current.values, sourceLink: 'https://x.example/typed' });
+            });
+            act(() => {
+                view.result.current.answerRowStatement(fromPerson, 'change');
+            });
+            await settle();
+            act(() => {
+                view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+            });
+            await settle();
+
+            expect(view.result.current.values.sourceLink ?? '').toBe('');
+        },
+    );
+
     it('⛔ an edit that is not to the Source link leaves the lock notice up', async () => {
         const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
         const view = mount({ recipe: stored });

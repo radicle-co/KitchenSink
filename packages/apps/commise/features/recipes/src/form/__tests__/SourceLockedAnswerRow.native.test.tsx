@@ -50,6 +50,11 @@ describe('SourceLockedAnswerRow (native)', () => {
 
         expect(screen.getByText(m.locked)).toBeTruthy();
         expect(screen.queryByText(/From a/u)).toBeNull();
+        // Only the label and the reason: no empty line for the missing answer or citation.
+        expect([...document.querySelectorAll('[name="CommiseText"]')].map((text) => text.textContent)).toEqual([
+            m.label,
+            m.locked,
+        ]);
     });
 
     it('opens the support page through onOpen when an address is set', () => {

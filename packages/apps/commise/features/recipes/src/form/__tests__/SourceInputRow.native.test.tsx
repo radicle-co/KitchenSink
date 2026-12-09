@@ -83,4 +83,31 @@ describe('SourceInputRow (native)', () => {
         expect(recordedTextInput(sourceFieldId).accessibilityHint).toContain(m.lockWarning);
         expect(recordedTextInput(sourceFieldId).accessibilityHint).toContain(m.invalid);
     });
+
+    it('turns autocorrect off for a web address', () => {
+        renderInput();
+
+        expect(recordedTextInput(sourceFieldId).autoCorrect).toBe(false);
+    });
+
+    it('draws only "say where it is from" while there is no Remove to offer', () => {
+        renderInput({ text: URL });
+
+        expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([m.sayWhere]);
+    });
+
+    it('draws no empty text for a note, warning or error it does not have', () => {
+        renderInput({ text: URL });
+
+        const texts = [...document.querySelectorAll('[name="CommiseText"]')];
+
+        expect(texts.length).toBeGreaterThan(0);
+        expect(texts.filter((text) => text.textContent === '')).toEqual([]);
+    });
+
+    it('speaks the status, the paste note and the warning to the screen reader as separate words', () => {
+        renderInput({ text: URL, pastedNote: m.fromPaste, warning: m.lockWarning });
+
+        expect(recordedTextInput(sourceFieldId).accessibilityHint).toBe([m.hint, m.fromPaste, m.lockWarning].join(' '));
+    });
 });

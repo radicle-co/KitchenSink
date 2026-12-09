@@ -189,6 +189,14 @@ describe('RecipeSourceField (web)', () => {
         expect(document.activeElement?.textContent).toBe(a.answerBook);
     });
 
+    it('a signal that is already ahead when the locked answer first mounts moves nothing: only an advance after it does', () => {
+        const { withBinding } = renderRow({ kind: 'own' });
+
+        withBinding({ row: { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' }, focusSignal: 1 });
+
+        expect(document.activeElement).toBe(document.body);
+    });
+
     it('rendered outside the editor surface it says so, rather than drawing nothing', () => {
         const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 

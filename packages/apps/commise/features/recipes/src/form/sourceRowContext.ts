@@ -5,7 +5,7 @@
  *
  * @pattern Provider — the editor surface hands the Source row its binding, so the row reads its own state
  */
-import { createContext } from 'react';
+import { createContext, useContext } from 'react';
 
 import type { SourceRowSheet } from './sourceFieldProps.js';
 import type { SourceRowModel } from './sourceLink.js';
@@ -38,5 +38,13 @@ export const SourceRowContext = createContext<SourceRowBinding | undefined>(unde
  * @throws {Error} when the row is rendered outside a `SourceRowContext`.
  */
 export function useSourceRow(): SourceRowBinding {
-    throw new Error('not built');
+    const binding = useContext(SourceRowContext);
+
+    if (binding === undefined) {
+        throw new Error(
+            'RecipeSourceField must be rendered inside <SourceRowContext> (RecipeEditorSurface provides it).',
+        );
+    }
+
+    return binding;
 }

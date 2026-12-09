@@ -43,6 +43,7 @@ const URL = 'https://www.allrecipes.com/recipe/1/soup/';
 
 afterEach(() => {
     cleanup();
+    focus.moved.mockClear();
     recordedTextInputs.clear();
 });
 
@@ -89,6 +90,14 @@ describe('RecipeSourceField (native)', () => {
         withBinding({ row: { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' }, focusSignal: 1 });
 
         expect(focus.moved).toHaveBeenCalledTimes(1);
+    });
+
+    it('a signal that is already ahead when the locked answer first mounts moves nothing: only an advance after it does', () => {
+        const { withBinding } = renderRow({ kind: 'own' });
+
+        withBinding({ row: { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' }, focusSignal: 1 });
+
+        expect(focus.moved).not.toHaveBeenCalled();
     });
 
     it('rendered outside the editor surface it says so, rather than drawing nothing', () => {

@@ -42,7 +42,7 @@ const UNIQUE_VIOLATION = '23505';
 
 type Columns = Record<string, unknown>;
 
-describe('the bulk-import tables (LOCAL e2e; migrations 0059, 0060, 0066, 0074 to 0085, 0089)', () => {
+describe('the bulk-import tables (LOCAL e2e)', () => {
     let pool: pg.Pool;
 
     beforeAll(async () => {
@@ -472,6 +472,19 @@ describe('the bulk-import tables (LOCAL e2e; migrations 0059, 0060, 0066, 0074 t
 
             expect(rows).toEqual([{ convalidated: true }]);
         });
+
+        // 0101 adds both statement CHECKs NOT VALID, for the lock reason above; 0102 validates them.
+        it.each(['recipe_import_items_statement_kind_check', 'recipe_import_items_statement_from_person'])(
+            'recipe_import_items.%s is present and VALIDATED (0101, 0102)',
+            async (name) => {
+                const { rows } = await pool.query<{ convalidated: boolean }>(
+                    `SELECT convalidated FROM pg_constraint WHERE conrelid = 'recipe_import_items'::regclass AND conname = $1`,
+                    [name],
+                );
+
+                expect(rows).toEqual([{ convalidated: true }]);
+            },
+        );
 
         // 0078 adds the refusal and the servings and times CHECKs NOT VALID, for the same lock reason; 0079 validates them.
         it.each([

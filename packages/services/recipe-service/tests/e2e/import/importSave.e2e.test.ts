@@ -161,6 +161,7 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
     let lineIds: Map<number, string>;
     let items: ItemRow[];
     let recipes: RecipeRow[];
+    let privateBefore: number;
 
     beforeAll(async () => {
         food = await startFoodFake();
@@ -238,6 +239,15 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
         const advance = composeAdvance(booted.app, db);
         const caller = CallerToken.fromAuthorizationHeader(bearerFor(COOK));
 
+        privateBefore = Number(
+            (
+                await pool.query<{ n: string }>(
+                    `SELECT COUNT(*) AS n FROM recipes WHERE owner_id = $1 AND visibility = 'private'`,
+                    [COOK],
+                )
+            ).rows[0]?.n,
+        );
+
         // Each advance does a bounded step; three is more than three items need.
         for (let step = 0; step < 3; step += 1) {
             await advance.advance(makePrincipal({ userId: COOK }), caller, importId);
@@ -310,7 +320,8 @@ describe('the bulk import saves through the real create path (LOCAL e2e, real Po
                 ])
             ).rowCount,
         ).toBe(0);
-        expect(recipes.filter((row) => row.visibility === 'private')).toHaveLength(3);
+        // The saved item holds a slot like the other two private saves: three more private recipes than before the advance.
+        expect(recipes.filter((row) => row.visibility === 'private').length - privateBefore).toBe(3);
     });
 
     it('writes the line origins: a bound line is autoBest with its link, a line kept as written has its link only', async () => {

@@ -281,7 +281,7 @@ describe('the screen-on hold while a timer runs, over the real timer store and w
 
         expect(result.current.screen.done).not.toBeNull();
         expect(release).not.toHaveBeenCalled();
-        expect(result.current.screen.done?.screenNote).toMatch(/^The screen stays on until your .+ timer ends\.$/u);
+        expect(result.current.screen.done?.screenNote).toBe('The screen stays on until your Step\u00a01 timer ends.');
     });
 
     it('lets the lock go and says the screen can turn off once the timer is paused', async () => {

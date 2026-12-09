@@ -79,7 +79,7 @@ describe('CookingScreen (native): keep awake with a timer', () => {
         timeThenFinish();
 
         expect(lastHold()).toBe(true);
-        expect(screen.getByText(/The screen stays on until your .+ timer ends\./)).toBeTruthy();
+        expect(screen.getByText('The screen stays on until your Step 2 timer ends.')).toBeTruthy();
         expect(screen.queryByText('The screen can turn off again.')).toBeNull();
     });
 

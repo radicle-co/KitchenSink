@@ -78,7 +78,7 @@ describe('StatementAnswerField (native)', () => {
     it('cannot be used while the change is in flight', () => {
         renderField({}, true);
 
-        expect(input().getAttribute('aria-disabled') === 'true' || input().disabled).toBe(true);
+        expect(input().readOnly).toBe(true);
     });
 
     it('the Done key confirms', () => {

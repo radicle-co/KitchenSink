@@ -510,8 +510,13 @@ describe('the import services under the real injector', () => {
                 ...patch,
             });
         /** A slot port that reads the free-cook rule over `used` private recipes: the limit comes from the constant. */
+        const asked = vi.fn();
         const slotsUsed = (used: number): PrivateSlotsPort => ({
-            hasAvailable: async () => hasFreePrivateSlot(privateSlotAllowanceOf({ isPremium: false }), used),
+            hasAvailable: async (principal) => {
+                asked(principal);
+
+                return hasFreePrivateSlot(privateSlotAllowanceOf({ isPremium: false }), used);
+            },
         });
 
         beforeEach(() => {
@@ -530,13 +535,14 @@ describe('the import services under the real injector', () => {
             expect(recipes.create.mock.calls[0]?.[3]).toMatchObject({ provenance: { statementKind: 'fromPerson' } });
         });
 
-        it('AE5: it uses a slot, exactly like "I wrote this": saved at the limit minus one, paused at the limit', async () => {
+        it('AE5: the save asks the slot port for a fromPerson item as for "I wrote this": it saves while a slot is free and pauses when none is', async () => {
             for (const statementKind of ['fromPerson', 'authored'] as const) {
                 recipes.create.mockClear();
                 items.deferItem.mockClear();
                 items.findSaveCandidates.mockResolvedValue([fromPerson({ statementKind })]);
 
                 await (await compile(slotsUsed(FREE_PRIVATE_SLOT_LIMIT - 1))).advancer.advance(COOK, CALLER, IMPORT_ID);
+                expect(asked).toHaveBeenCalledWith(COOK);
                 expect(recipes.create).toHaveBeenCalledTimes(1);
 
                 recipes.create.mockClear();
@@ -546,13 +552,19 @@ describe('the import services under the real injector', () => {
             }
         });
 
-        it('AE6: a Public request is refused: nothing is created and the item is not changed', async () => {
+        it('AE6: a Public request is refused: nothing is created and the item is held for its visibility', async () => {
             items.findSaveCandidates.mockResolvedValue([fromPerson({ visibility: 'public' })]);
             const { advancer } = await compile();
 
             await advancer.advance(COOK, CALLER, IMPORT_ID);
 
             expect(recipes.create).not.toHaveBeenCalled();
+            // Held at the revision the save read, for the cook's plan (the visibility hold every refused request gets).
+            expect(items.holdItem).toHaveBeenCalledTimes(1);
+            expect(items.holdItem).toHaveBeenCalledWith(IMPORT_ID, 0, 4, {
+                reason: 'visibility',
+                cookKey: 'real/enforce/free',
+            });
         });
 
         it('AE7: the recipe the import creates is source-locked: the cook cannot change it to "I wrote this"', async () => {
@@ -580,18 +592,28 @@ describe('the import services under the real injector', () => {
             ).toBe('locked');
         });
 
-        it('AE9: a missing cuisine holds it exactly as it holds "I wrote this"', async () => {
-            items.findSaveCandidates.mockResolvedValue([
-                fromPerson({
-                    payload: { title: 'Soup', ingredientLines: ['2 cups milk'], steps: [{ instruction: 'Heat.' }] },
-                }),
-            ]);
-            const { advancer } = await compile();
+        it('AE9: a missing cuisine holds it exactly as it holds "I wrote this", and its label is the cook\'s own', async () => {
+            for (const statementKind of ['fromPerson', 'authored'] as const) {
+                items.holdItem.mockClear();
+                items.findSaveCandidates.mockResolvedValue([
+                    fromPerson({
+                        statementKind,
+                        payload: { title: 'Soup', ingredientLines: ['2 cups milk'], steps: [{ instruction: 'Heat.' }] },
+                    }),
+                ]);
+                await (await compile()).advancer.advance(COOK, CALLER, IMPORT_ID);
 
-            await advancer.advance(COOK, CALLER, IMPORT_ID);
+                expect(items.holdItem).toHaveBeenCalledWith(IMPORT_ID, 0, 4, { reason: 'item', cookKey: null });
+            }
+        });
 
-            expect(items.holdItem).toHaveBeenCalledWith(IMPORT_ID, 0, 4, { reason: 'item', cookKey: null });
-            expect(recipes.create).not.toHaveBeenCalled();
+        it("AE9b: the recipe it saves carries the cook's own label (user_created), no source kind", async () => {
+            items.findSaveCandidates.mockResolvedValue([fromPerson()]);
+            await (await compile()).advancer.advance(COOK, CALLER, IMPORT_ID);
+
+            expect(recipes.create.mock.calls[0]?.[3]).toMatchObject({
+                provenance: { sourceType: 'user_created', sourceKind: null },
+            });
         });
 
         it('AE1: the view carries the statement as `fromPerson` and parses against the published contract', async () => {

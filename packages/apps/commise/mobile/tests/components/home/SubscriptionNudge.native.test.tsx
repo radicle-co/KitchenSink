@@ -10,9 +10,10 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dialogTitled } from '@commise/test-utils';
-import { homeMessages } from '@commise/features-core/home';
+import { homeMessages, NUDGE_FOOTER } from '@commise/features-core/home';
 import { nativeTokens } from '@commise/ui/native';
 import { rgb, rolesFor } from '@commise/ui/testing/system-color-scheme';
+import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
 import { expectWindowIsTheModal } from '@commise/ui/testing/window-modal';
 // The copy draws through the design system's Tamagui `Text` (ADR-0080), so the sheet renders in its provider.
 import { render, renderWithTamagui, resolvedColour } from '@commise/ui/testing/tamagui';
@@ -63,8 +64,8 @@ describe('SubscriptionNudge (mobile) — open', () => {
     it('offers both choices as full design-system buttons, the primary last', () => {
         render(<SubscriptionNudge open onDismiss={() => undefined} />);
 
-        const later = screen.getByRole('button', { name: 'Maybe later' });
-        const plans = screen.getByRole('button', { name: 'See plans' });
+        const later = screen.getByRole('button', { name: homeMessages.en.nudge.dismiss });
+        const plans = screen.getByRole('button', { name: homeMessages.en.nudge.upgrade });
 
         expect(later.compareDocumentPosition(plans) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
             Node.DOCUMENT_POSITION_FOLLOWING,
@@ -82,7 +83,7 @@ describe('SubscriptionNudge (mobile) — open', () => {
         const onDismiss = vi.fn();
         render(<SubscriptionNudge open onDismiss={onDismiss} />);
 
-        fireEvent.click(screen.getByText('Maybe later'));
+        fireEvent.click(screen.getByText(homeMessages.en.nudge.dismiss));
 
         expect(onDismiss).toHaveBeenCalledTimes(1);
     });
@@ -91,7 +92,7 @@ describe('SubscriptionNudge (mobile) — open', () => {
         const onDismiss = vi.fn();
         render(<SubscriptionNudge open onDismiss={onDismiss} />);
 
-        fireEvent.click(screen.getByText('See plans'));
+        fireEvent.click(screen.getByText(homeMessages.en.nudge.upgrade));
 
         expect(onDismiss).toHaveBeenCalledTimes(1);
     });
@@ -117,4 +118,13 @@ describe('SubscriptionNudge (mobile) — the copy’s type and colour', () => {
 
         expect(resolvedColour(screen.getByText(body), 'color')).toBe(rgb(rolesFor(scheme).inkMuted));
     });
+});
+
+describeNativeFooter({
+    name: 'SubscriptionNudge',
+    layout: NUDGE_FOOTER,
+    order: [homeMessages.en.nudge.dismiss, homeMessages.en.nudge.upgrade],
+    renderAt: (textScale) => {
+        renderWithTamagui(<SubscriptionNudge open onDismiss={() => undefined} />, 'light', textScale);
+    },
 });

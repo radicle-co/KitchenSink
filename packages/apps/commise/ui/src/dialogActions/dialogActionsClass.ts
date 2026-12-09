@@ -31,6 +31,13 @@ const SLOT: Readonly<Record<DialogActionsSideBySideFrom, string>> = {
     600: 'w-full @[37.5rem]/dialog:w-auto',
 };
 
+/** A slot that shows only where the row is side by side: hidden while stacked, shown from the threshold. */
+const ROW_ONLY: Readonly<Record<DialogActionsSideBySideFrom, string>> = {
+    400: 'hidden @[25rem]/dialog:block',
+    440: 'hidden @[27.5rem]/dialog:block',
+    600: 'hidden @[37.5rem]/dialog:block',
+};
+
 /** The classes of the row the buttons sit in; `'equal'` adds each child's share. Pure. */
 export const dialogActionsRowClass = (
     sideBySideFrom: DialogActionsSideBySideFrom,
@@ -43,3 +50,12 @@ export const dialogActionsRowClass = (
  * Pass the same `sideBySideFrom` the row got. Pure.
  */
 export const dialogActionSlotClass = (sideBySideFrom: DialogActionsSideBySideFrom): string => SLOT[sideBySideFrom];
+
+/**
+ * The classes of an action that shows only where the footer is a row, so a stacked footer on a phone drops it and a row
+ * keeps it. Its one use: put it on the element `DialogActions` lays out as a slot (the row's direct child, with no
+ * wrapper between that slot and the `Button`, or `shares` stops splitting the row). It follows the container, never the
+ * window. Pass the same `sideBySideFrom` the row got. Pure.
+ */
+export const dialogActionRowOnlyClass = (sideBySideFrom: DialogActionsSideBySideFrom): string =>
+    ROW_ONLY[sideBySideFrom];

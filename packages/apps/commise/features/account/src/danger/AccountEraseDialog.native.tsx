@@ -17,7 +17,9 @@
  *     as on web — same dialog, same gate, same actions in every branch.
  */
 import { useMessages } from '@commise/i18n/react';
+import { Button } from '@commise/ui/button';
 import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { DialogFrame } from '@commise/ui/dialog-frame';
 import { Icon } from '@commise/ui/icon';
 import { nativeTokens } from '@commise/ui/native';
@@ -124,33 +126,22 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                 style={[styles.input, { color: colors.ink, borderColor: colors.lineControl }]}
             />
 
-            <View style={styles.actions}>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={erase.cancel}
-                    accessibilityState={{ disabled: submitting }}
-                    disabled={submitting}
-                    onPress={onCancel}
-                    style={styles.cancelButton}
-                >
-                    <Text style={[styles.cancelLabel, { color: colors.inkMuted }]}>{erase.cancel}</Text>
-                </Pressable>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={erase.confirm}
-                    accessibilityState={{ disabled: !canConfirm, busy: submitting }}
-                    aria-busy={submitting || undefined}
+            <DialogActions sideBySideFrom={400}>
+                <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
+                    {erase.cancel}
+                </Button>
+                <Button
+                    variant="destructive"
+                    tone="confirm"
+                    icon="trash"
+                    width="fill"
+                    busy={submitting}
                     disabled={!canConfirm}
                     onPress={onConfirm}
-                    style={[
-                        styles.confirmButton,
-                        { backgroundColor: colors.danger },
-                        !canConfirm && styles.confirmButtonDisabled,
-                    ]}
                 >
-                    <Text style={[styles.confirmLabel, { color: colors.onAction }]}>{erase.confirm}</Text>
-                </Pressable>
-            </View>
+                    {erase.confirm}
+                </Button>
+            </DialogActions>
 
             {submitting && <Text style={body}>{erase.busyLabel}</Text>}
             {submitError && !submitting && <Text style={[styles.error, danger]}>{erase.error}</Text>}
@@ -172,11 +163,5 @@ const styles = StyleSheet.create({
         // The field's old height (a 24 pt line, 16 pt of padding, two edges); its text is the TextInput primitive's.
         minHeight: 42,
     },
-    actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12, marginTop: 4 },
-    cancelButton: { borderRadius: nativeTokens.radius.full, paddingVertical: 8, paddingHorizontal: 16 },
-    cancelLabel: { ...nativeTokens.type.caption },
-    confirmButton: { borderRadius: nativeTokens.radius.full, paddingVertical: 8, paddingHorizontal: 20 },
-    confirmButtonDisabled: { opacity: 0.5 },
-    confirmLabel: { ...nativeTokens.type.label },
     error: { ...nativeTokens.type.meta },
 });

@@ -6,6 +6,7 @@
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { nativeTokens } from '@commise/ui/native';
 import { Sheet } from '@commise/ui/sheet';
 import { useTheme } from '@commise/ui/theme';
@@ -36,14 +37,14 @@ export const PublishOpenChoicesSheet: FC<PublishOpenChoicesSheetProps> = ({
             size="content"
             presentation="dialog"
             footer={
-                <View style={styles.actions}>
+                <DialogActions sideBySideFrom={600}>
                     <Button variant="secondary" icon="list" width="fill" onPress={onChooseNow}>
                         {copy.chooseNow}
                     </Button>
                     <Button icon="check" width="fill" onPress={onPublishAnyway}>
                         {copy.publishAnyway}
                     </Button>
-                </View>
+                </DialogActions>
             }
         >
             <View style={styles.body}>
@@ -61,5 +62,4 @@ const styles = StyleSheet.create({
     body: { gap: nativeTokens.spacing[3] },
     lead: { ...nativeTokens.type.body },
     meta: { ...nativeTokens.type.list },
-    actions: { flexDirection: 'column', gap: nativeTokens.spacing[3] },
 });

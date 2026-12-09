@@ -14,7 +14,10 @@ import { editEntry, loadedRead, makeDetailsModel } from '../__fixtures__/details
 import type { DetailsDialogEntry } from '../detailsDialogMachine.js';
 import type { VariantDetailsDialogModel } from '../useVariantDetailsDialog.js';
 import { VariantDetailsDialog } from '../VariantDetailsDialog.native.js';
-import { render } from '@commise/ui/testing/tamagui';
+import { describeNativeFooter, footerOrder, nativeFooterRow } from '@commise/ui/testing/dialog-actions-footer-native';
+import { pressFrameOf, render, renderWithTamagui } from '@commise/ui/testing/tamagui';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 
 /** The platform and the text size a case stands in for: react-native-web is always `'web'` at font scale 1. */
 const device = vi.hoisted(() => ({ os: 'web' as 'web' | 'ios' | 'android', fontScale: 1 }));
@@ -172,6 +175,14 @@ describe('the short list', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'Remove details' }));
         expect(details.onRemove).toHaveBeenCalledTimes(1);
+    });
+
+    it('edit: Remove details stands alone in the footer', () => {
+        renderDialog(makeDetailsModel({ read: loadedRead(BONELESS_SKINLESS_CHICKEN_THIGHS), entry: editEntry(THIGH) }));
+
+        const row = nativeFooterRow(pressFrameOf(screen.getByRole('button', { name: 'Remove details' })), 'content');
+
+        expect(footerOrder(row)).toStrictEqual(['Remove details']);
     });
 
     it('edit, current variant retired: the cost of a change, and no row marked', () => {
@@ -355,7 +366,9 @@ describe('a row’s parts basis follows the text size', () => {
 });
 
 describe('detailsNoneLeft', () => {
-    it('shows the current line and the consequence, with Close then Remove details', () => {
+    // Rewritten for C2 (TEST-CHANGE, qse; designer SF11): Remove cannot be undone and both are secondary, so Close
+    // takes the main place. The footer is `DialogActions`, Remove details first, Close last.
+    it('shows the current line and the consequence, with Remove details then Close on DialogActions', () => {
         const details = makeDetailsModel({ read: loadedRead([]), entry: editEntry(RETIRED) });
 
         renderDialog(details);
@@ -364,7 +377,7 @@ describe('detailsNoneLeft', () => {
         const close = screen.getByRole('button', { name: 'Close' });
         const remove = screen.getByRole('button', { name: 'Remove details' });
 
-        expect(close.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(remove.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         fireEvent.click(close);
         expect(details.onClose).toHaveBeenCalledTimes(1);
         fireEvent.click(remove);
@@ -422,4 +435,21 @@ describe.each(['light', 'dark'] as const)('the %s scheme', (scheme) => {
         expect(style(within(current).getByText('Current')).color).toBe(rgb(colours.actionText));
         expect(style(within(current).getByText(/cal/u)).color).toBe(rgb(colours.inkMuted));
     });
+});
+
+describeNativeFooter({
+    name: 'VariantDetailsDialog',
+    layout: RECIPE_FOOTERS.variantDetails,
+    order: ['Remove details', 'Close'],
+    renderAt: (textScale) => {
+        renderWithTamagui(
+            <VariantDetailsDialog
+                open
+                foodName="beef brisket"
+                details={makeDetailsModel({ read: loadedRead([]), entry: editEntry(RETIRED) })}
+            />,
+            'light',
+            textScale,
+        );
+    },
 });

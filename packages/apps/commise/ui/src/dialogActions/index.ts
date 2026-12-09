@@ -5,5 +5,5 @@
  */
 export { DialogActions } from './DialogActions.js';
 export { DialogActionsWidthContext, useDialogActionsWidthMemento } from './dialogActionsWidth.js';
-export { dialogActionSlotClass } from './dialogActionsClass.js';
+export { dialogActionRowOnlyClass, dialogActionSlotClass } from './dialogActionsClass.js';
 export type { DialogActionsProps, DialogActionsShares, DialogActionsSideBySideFrom } from './props.js';

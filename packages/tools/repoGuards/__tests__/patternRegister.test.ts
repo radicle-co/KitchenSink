@@ -406,7 +406,6 @@ const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/features/recipes/src/filters/AppliedFilters.native.tsx#AppliedFilters',
     'packages/apps/commise/features/recipes/src/filters/AppliedFilters.tsx#AppliedFilters',
     'packages/apps/commise/features/recipes/src/filters/FilterPanel.native.tsx#FilterPanel',
-    'packages/apps/commise/features/recipes/src/filters/FilterSheet.native.tsx#FilterSheet',
     'packages/apps/commise/features/recipes/src/filters/FilterSheet.tsx#FilterSheet',
     'packages/apps/commise/features/recipes/src/foodPage/FoodEditSheet.native.tsx#FoodEditSheet',
     'packages/apps/commise/features/recipes/src/foodPage/FoodEditSheet.tsx#FoodEditSheet',

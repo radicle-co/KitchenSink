@@ -48,9 +48,8 @@
 #
 # ⚠️ `erase.title`, `erase.trigger` and `erase.confirm` are all the literal string 'Erase my data', so with
 # the dialog open the bare text is ambiguous. The confirm is disambiguated by POSITION — it is the only one
-# sitting to the right of the dialog's 'Cancel' in the actions row (`AccountEraseDialog.native.tsx`'s
-# `styles.actions`: `flexDirection: 'row', justifyContent: 'flex-end'`), and the close dialog is shut by
-# then, so there is exactly one 'Cancel' to anchor on. Do not "simplify" that back to a bare
+# sitting below the dialog's 'Confirmation phrase' field, in the footer, whatever layout the footer takes (the title
+# is above the field and the trigger is behind the modal). Do not "simplify" that back to a bare
 # `tapOn: 'Erase my data'`: the bare form may resolve to the title or to the trigger behind the modal, which
 # means either doing nothing or reopening the dialog — both of which then fail late and opaquely at the
 # landing assertion rather than where the mistake is.
@@ -150,8 +149,8 @@ appId: ${APP_ID}
 # Confirm — the irreversible action. See the selector note above for why this is position-qualified.
 - tapOn:
       text: 'Erase my data'
-      rightOf:
-          text: 'Cancel'
+      below:
+          text: 'Confirmation phrase'
 
 # ⛔ THE ASSERTION THE WHOLE FLOW EXISTS FOR. Both erasure legs were accepted, the session was ended AND
 # VERIFIED (ADR-0009 — a sign-out that resolves without revoking is the defect that command exists for), and

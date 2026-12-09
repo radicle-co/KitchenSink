@@ -15,6 +15,7 @@ import { IconButton } from '@commise/ui/icon-button';
 import { offlineNoticeMessages } from '@commise/features-core/offline';
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { LiveRegion } from '@commise/ui/live-region';
 import { nativeTokens } from '@commise/ui/native';
 import { OfflineReadSlot } from '@commise/ui/offline-notice';
@@ -120,16 +121,17 @@ export const VariantDetailsDialog: FC<VariantDetailsDialogProps> = ({ open, food
 
     const footer =
         details.onRemove === undefined ? undefined : (
-            <View style={styles.footer}>
+            <DialogActions sideBySideFrom={400}>
+                {/* Remove cannot be undone, so Close takes the main place: last is the right of the row. */}
+                <Button variant="secondary" icon="minus" width="fill" onPress={details.onRemove}>
+                    {copy.remove}
+                </Button>
                 {state.name === 'detailsNoneLeft' && (
-                    <Button variant="secondary" icon="x" onPress={details.onClose}>
+                    <Button variant="secondary" icon="x" width="fill" onPress={details.onClose}>
                         {copy.dismiss}
                     </Button>
                 )}
-                <Button variant="secondary" icon="minus" onPress={details.onRemove}>
-                    {copy.remove}
-                </Button>
-            </View>
+            </DialogActions>
         );
 
     const renderBody = (): ReactNode => {
@@ -305,5 +307,4 @@ const styles = StyleSheet.create({
         ...nativeTokens.type.label,
     },
     firstHeader: { paddingTop: nativeTokens.spacing[3] },
-    footer: { gap: nativeTokens.spacing[3] },
 });

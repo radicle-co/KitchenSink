@@ -10,6 +10,10 @@ import { PARSE_JOB_LINE_MAX_CHARS } from '@kitchensink/recipe-core';
 import type { FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { dialogActionRowOnlyClass } from '@commise/ui/dialog-actions';
+import { expectWebFooter, rowSlotOf } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { editorMessages } from '../../editor/messages.js';
 import { makePasteIntoIngredients } from '../../__fixtures__/pasteMatching.js';
 import type { PasteIntoIngredients } from '../../editor/usePasteIntoIngredients.js';
@@ -106,16 +110,28 @@ describe('PasteListSheet (web)', () => {
         expect(isDisabled(addButton('Add 2 ingredients'))).toBe(false);
     });
 
-    // F11 (`evaluateFinal.md`; `buildSpec.md` §5.1): below 840 the primary fills the sheet and the × is the only way out;
-    // at 840+ a ghost Cancel sits beside a content-width primary.
-    it('fills the primary and shows Cancel only from 840', () => {
+    // Below the footer's row threshold the primary fills the sheet and Cancel is hidden (the sheet's × closes it);
+    // from it, a ghost Cancel sits beside a content-width primary. The threshold is the footer container's width
+    // (SF13).
+    it('fills the primary, and Cancel shows only where the footer is a row (the container, not the window)', () => {
         render(<Host paste={fakePaste()} />);
 
         const add = addButton('Add 0 ingredients');
         const cancel = within(dialog()).getByRole('button', { name: t.pasteCancel });
 
         expect(add.className.split(' ')).toContain('w-full');
-        expect((cancel.closest('.hidden') as HTMLElement | null)?.className.split(' ')).toContain('nav:block');
+        expect(rowSlotOf(cancel).className).toBe(dialogActionRowOnlyClass(RECIPE_FOOTERS.pasteList.sideBySideFrom));
+    });
+
+    it('lays Cancel then Add out as DialogActions, Cancel shown only in a row', () => {
+        render(<Host paste={fakePaste()} />);
+
+        const cancel = within(dialog()).getByRole('button', { name: t.pasteCancel });
+
+        expectWebFooter(cancel, RECIPE_FOOTERS.pasteList, [t.pasteCancel, 'Add 0 ingredients']);
+        // SF14: the slot holds only the Button's own root, so `shares` still splits the row.
+        expect(rowSlotOf(cancel).children).toHaveLength(1);
+        expect(cancel.parentElement).toBe(rowSlotOf(cancel).firstElementChild);
     });
 
     it('adding sends the text to the paste', async () => {
@@ -127,6 +143,18 @@ describe('PasteListSheet (web)', () => {
         await user.click(addButton('Add 1 ingredient'));
 
         expect(submit).toHaveBeenCalledWith('1 tsp salt');
+    });
+
+    it('Cancel closes the sheet without adding', async () => {
+        const user = userEvent.setup();
+        const submit = vi.fn();
+        render(<Host paste={fakePaste({ submit })} />);
+        type('1 tsp salt');
+
+        await user.click(within(dialog()).getByRole('button', { name: t.pasteCancel }));
+
+        expect(screen.queryByRole('dialog', { name: t.pasteTitle })).toBeNull();
+        expect(submit).not.toHaveBeenCalled();
     });
 
     it('says which line is too long before any round trip, and adds nothing', () => {

@@ -5,10 +5,19 @@
  * and no upsell for a cook who cannot go private. Every close route means "back to editor"; only the primary action of a
  * cook who can go private sends again as private.
  */
+import {
+    expectNativeFooter,
+    expectNativeFooterStacksAtLargestText,
+    footerOrder,
+    nativeFooterRow,
+} from '@commise/ui/testing/dialog-actions-footer-native';
+import { resizeObserver as observer } from '@commise/ui/testing/resize-observer';
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { render } from '@commise/ui/testing/tamagui';
+import { pressFrameOf, render, renderWithTamagui } from '@commise/ui/testing/tamagui';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 
 import { PrivateFoodsRefusalSheet } from '../PrivateFoodsRefusalSheet.native.js';
 import type { PrivateFoodsRefusalSheetProps } from '../privateFoodsRefusalSheetProps.js';
@@ -102,5 +111,56 @@ describe('PrivateFoodsRefusalSheet (native)', () => {
 
         expect(screen.getByText('1 cup')).toBeTruthy();
         expect(screen.getByText('1 cup').parentElement?.textContent?.replaceAll('\u00a0', ' ')).toBe('1 cup Oat milk');
+    });
+});
+
+describe('PrivateFoodsRefusalSheet (native) footer on DialogActions', () => {
+    const { sideBySideFrom, shares } = RECIPE_FOOTERS.privateFoodsRefusal;
+    const rowOf = (name: string): HTMLElement =>
+        nativeFooterRow(pressFrameOf(screen.getByRole('button', { name })), shares);
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
+        observer.observed.clear();
+    });
+
+    it.each([
+        ['save', ['Back to editor', 'Make private and save']],
+        ['publish', ['Back to editor', 'Publish as private']],
+    ] as const)(
+        'at %s: stacks below the threshold and sits in a row at it, Back to editor then the primary',
+        (door, order) => {
+            renderSheet({ door });
+
+            expectNativeFooter(rowOf('Back to editor'), sideBySideFrom, order);
+        },
+    );
+
+    it('stacks a box at the threshold at the largest text (scale 2)', () => {
+        renderWithTamagui(
+            <PrivateFoodsRefusalSheet
+                open
+                door="save"
+                canGoPrivate
+                lines={LINES}
+                onOpenFood={vi.fn()}
+                onSendAsPrivate={vi.fn()}
+                onClose={vi.fn()}
+            />,
+            'light',
+            2,
+        );
+
+        expectNativeFooterStacksAtLargestText(rowOf('Back to editor'), sideBySideFrom);
+    });
+
+    it('at Make public or Restore the one action stands alone', () => {
+        renderSheet({ door: 'makePublic' });
+
+        expect(footerOrder(rowOf('Close'))).toStrictEqual(['Close']);
     });
 });

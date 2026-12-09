@@ -14,6 +14,8 @@ interface CldrAvailableLocales {
     readonly availableLocales: { readonly full: readonly string[] };
 }
 
+const byCode = (a: string, b: string): number => a.localeCompare(b);
+
 /** `en` is the CLDR root of English and carries the US formats, so `en-US` has no `en-US` entry of its own. */
 const REGION_WITHOUT_OWN_ENTRY = 'US';
 
@@ -27,7 +29,7 @@ function readRouteRegions(): { readonly routeRegions: string[]; readonly english
     const { availableLocales } = require('cldr-core/availableLocales.json') as CldrAvailableLocales;
     const cldrRegions = availableLocales.full.flatMap((tag) => /^en-([A-Z]{2})$/.exec(tag)?.[1] ?? []);
 
-    const routeRegions = rows.map(([alpha2]) => alpha2).sort();
+    const routeRegions = rows.map(([alpha2]) => alpha2).sort(byCode);
     const routeRegionSet = new Set(routeRegions);
 
     return {
@@ -35,7 +37,7 @@ function readRouteRegions(): { readonly routeRegions: string[]; readonly english
         // Only route regions: CLDR also has `en-DG`, but `DG` is no address, so a format tag never names it.
         englishFormatRegions: [...new Set([...cldrRegions, REGION_WITHOUT_OWN_ENTRY])]
             .filter((region) => routeRegionSet.has(region))
-            .sort(),
+            .sort(byCode),
     };
 }
 

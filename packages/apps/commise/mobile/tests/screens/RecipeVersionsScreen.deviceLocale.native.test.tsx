@@ -41,6 +41,6 @@ describe('RecipeVersionsScreen on a British device', () => {
 
         expect(screen.getByText(/Apr 1, 2026, 9:00.AM/u)).toBeTruthy();
         expect(screen.getByText(/Apr 2, 2026, 10:00.AM/u)).toBeTruthy();
-        expect(screen.queryByText(/[0-9] Apr 2026/u)).toBeNull();
+        expect(screen.queryByText(/\d Apr 2026/u)).toBeNull();
     });
 });

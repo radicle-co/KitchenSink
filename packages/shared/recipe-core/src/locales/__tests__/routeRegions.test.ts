@@ -5,10 +5,12 @@ import { renderRouteRegionsModule } from '../routeRegionsSource.js';
 
 import { PINNED_ROUTE_REGIONS } from '../__fixtures__/pinnedRouteRegions.js';
 
+const byCode = (a: string, b: string): number => a.localeCompare(b);
+
 describe('the generated route regions', () => {
     it('holds the 250 codes of i18n-iso-countries, sorted, with no duplicate', () => {
         expect(ROUTE_REGIONS).toHaveLength(250);
-        expect([...ROUTE_REGIONS]).toEqual([...ROUTE_REGIONS].sort());
+        expect([...ROUTE_REGIONS]).toEqual([...ROUTE_REGIONS].sort(byCode));
         expect(new Set(ROUTE_REGIONS).size).toBe(250);
     });
 
@@ -28,7 +30,7 @@ describe('the generated route regions', () => {
         expect(ENGLISH_FORMAT_REGIONS).toContain('FR');
         expect(ENGLISH_FORMAT_REGIONS).not.toContain('BR');
         expect(ENGLISH_FORMAT_REGIONS).not.toContain('XK');
-        expect([...ENGLISH_FORMAT_REGIONS]).toEqual([...ENGLISH_FORMAT_REGIONS].sort());
+        expect([...ENGLISH_FORMAT_REGIONS]).toEqual([...ENGLISH_FORMAT_REGIONS].sort(byCode));
     });
 
     it('matches a fresh regeneration from i18n-iso-countries and cldr-core', async () => {

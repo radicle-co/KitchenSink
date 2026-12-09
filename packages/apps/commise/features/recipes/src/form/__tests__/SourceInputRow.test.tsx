@@ -80,4 +80,14 @@ describe('SourceInputRow (web)', () => {
 
         expect(described).toEqual(expect.arrayContaining([m.fromPaste, m.lockWarning, m.invalid]));
     });
+
+    it('draws no empty paragraph for a note, warning or error it does not have, and names no missing description', () => {
+        renderInput({ text: URL });
+
+        expect([...document.querySelectorAll('p')].filter((p) => p.textContent === '')).toEqual([]);
+        const described = (field().getAttribute('aria-describedby') ?? '').split(' ').filter((id) => id !== '');
+
+        expect(described.map((id) => document.getElementById(id)?.textContent)).not.toContain(undefined);
+        expect(described.map((id) => document.getElementById(id)?.textContent)).not.toContain('');
+    });
 });

@@ -25,7 +25,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { PSEUDO_LOCALE, pseudoString, resolveMessages, SUPPORTED_LOCALES } from '@commise/i18n';
+import { PSEUDO_LOCALE, pseudoString, resolveMessages, CATALOG_LANGUAGES } from '@commise/i18n';
 import { contentWidthOf } from '@commise/ui/container-class';
 import { nativeTokens } from '@commise/ui/native';
 import { scaledTypeSize } from '@commise/ui/scaled-type';
@@ -140,7 +140,7 @@ function misfits(slots: readonly Slot[], cell: Cell, scale: number): readonly st
     });
 }
 
-const LOCALES = [...SUPPORTED_LOCALES, PSEUDO_LOCALE] as const;
+const LOCALES = [...CATALOG_LANGUAGES, PSEUDO_LOCALE] as const;
 const VARIANTS = ['grid', 'compact'] as const;
 
 describe('the card grid cell holds the card strings at the text cap', () => {

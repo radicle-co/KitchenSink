@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { resolveMessages, SUPPORTED_LOCALES } from '@commise/i18n';
+import { resolveMessages, CATALOG_LANGUAGES } from '@commise/i18n';
 import { nativeTokens } from '@commise/ui/native';
 import { scaledTypeSize } from '@commise/ui/scaled-type';
 import { SEGMENT_CHROME_CAP, SEGMENT_LABEL_ROLE, segmentLabelRoom } from '@commise/ui/segmented-control/geometry';
@@ -26,7 +26,7 @@ describe('the Recipes route control fits at the chrome cap', () => {
     const room = segmentLabelRoom({ trackWidth: TRACK_WIDTH, count: 2, withIcon: false });
 
     it.each(
-        SUPPORTED_LOCALES.flatMap((locale) => {
+        CATALOG_LANGUAGES.flatMap((locale) => {
             const { list } = resolveMessages(recipeMessages, locale);
 
             return [list.tabMine, list.tabCollections].map((label) => [locale, label] as const);

@@ -4,7 +4,7 @@
  *
  * ⛔ WHAT THE TYPE SYSTEM ALREADY GUARANTEES, so this file does not re-assert it: `LocalizedMessages<T>` is
  * `{ readonly en: T } & Partial<Record<Locale, T>>`, so a missing `en.ingredientSearch.tooShort` is a
- * COMPILE error, not a test failure. `en` is also the only locale shipped today (`SUPPORTED_LOCALES`).
+ * COMPILE error, not a test failure. `en` is also the only locale shipped today (`CATALOG_LANGUAGES`).
  *
  * ⛔ WHAT IT CANNOT: that a locale which IS present is complete (its entry is `Partial` only at the locale
  * level — the whole `T` must be there, but a translator adding `fr` mid-edit can leave a partial object that

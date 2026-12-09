@@ -48,7 +48,7 @@ export interface RecipeCountLabels {
  * then fills `{count}`. Pure.
  *
  * NOTE: English has only the `one`/`other` categories, so this maps every non-`one` category to `other`.
- * When additional locales ship (SUPPORTED_LOCALES grows), languages with `few`/`many` categories will
+ * When additional locales ship (CATALOG_LANGUAGES grows), languages with `few`/`many` categories will
  * need those templates too — move to a full ICU MessageFormat plural at that point.
  *
  * @param count - The number of recipes.

@@ -27,3 +27,8 @@ export function useLocale(): Locale {
 export function useMessages<T>(messages: LocalizedMessages<T>): T {
     return resolveMessages(messages, useLocale());
 }
+
+/** Red stub (replaced in the green commit). */
+export function useRouteLocale(): Locale {
+    return DEFAULT_LOCALE;
+}

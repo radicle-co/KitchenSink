@@ -13,7 +13,7 @@ import type { CookingTimerOfferProps } from './CookingTimerOffer.js';
 
 /** The native offer. */
 export const CookingTimerOffer: FC<CookingTimerOfferProps> = ({ offer }) => (
-    <View paddingHorizontal="$2">
+    <View paddingHorizontal="$2" alignItems="flex-start">
         <Button variant="secondary" onPress={offer.onPress} focusId={offer.focusId}>
             {offer.label}
         </Button>

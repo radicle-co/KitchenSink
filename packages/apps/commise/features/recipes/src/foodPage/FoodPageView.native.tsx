@@ -6,7 +6,7 @@
  * content, before Withdraw, where the thumb is; from 600 dp they sit under the status panel in a row. Nothing depends on
  * hover. The frame (back, title) is the screen's, so this is the body.
  *
- * Presentational: `props → JSX`; every read, mutation and navigation is the session's (`useFoodPage`).
+ * `props → JSX`; every read, mutation and navigation is the session's (`useFoodPage`).
  *
  * @pattern Visitor — an exhaustive switch over the `FoodPageState` union
  */
@@ -35,7 +35,11 @@ const TABLET_WIDTH = 600;
 /** The glyph each action draws before its words. */
 const ACTION_ICON = { edit: 'pencilLine', ask: 'globe' } as const;
 
-/** The food page body. */
+/**
+ * The food page body.
+ *
+ * @componentKind render
+ */
 export const FoodPageView: FC<FoodPageViewProps> = (props) => {
     const m = useMessages(foodPageMessages);
     const offline = useMessages(offlineNoticeMessages);
@@ -66,7 +70,7 @@ export const FoodPageView: FC<FoodPageViewProps> = (props) => {
     }
 };
 
-/** A state that has a food to show. Presentational: `props → JSX`. */
+/** A state that has a food to show. */
 const FoodShown: FC<FoodPageViewProps & { readonly state: FoodShownState }> = ({
     state,
     ask,
@@ -157,7 +161,7 @@ const FoodShown: FC<FoodPageViewProps & { readonly state: FoodShownState }> = ({
 
 /**
  * The panel's actions: on a phone a full-width column with the primary on top, from 600 dp a row with the primary last,
- * then why they are disabled and whether the ask failed. Presentational: `props → JSX`.
+ * then why they are disabled and whether the ask failed.
  */
 const FoodActions: FC<{
     readonly copy: FoodPageCopy;
@@ -206,7 +210,7 @@ const FoodActions: FC<{
     );
 };
 
-/** "Your edit": each changed field, read as one phrase. Presentational: `props → JSX`. */
+/** "Your edit": each changed field, read as one phrase. */
 const EditComparison: FC<{ readonly comparison: NonNullable<FoodPageCopy['comparison']> }> = ({ comparison }) => (
     <YStack gap="$2">
         <DesignText role="header" typeRole="sectionTitle" color="$ink">
@@ -228,7 +232,7 @@ const EditComparison: FC<{ readonly comparison: NonNullable<FoodPageCopy['compar
     </YStack>
 );
 
-/** "Nutrition per 100 g": the four figures the author wrote, a dash for one the food does not carry. Presentational. */
+/** "Nutrition per 100 g": the four figures the author wrote, a dash for one the food does not carry. Render. */
 const NutritionFigures: FC<{ readonly food: FoodShownState['food'] }> = ({ food }) => {
     const m = useMessages(foodPageMessages);
     const macros = food.authoredMacros;
@@ -258,7 +262,7 @@ const NutritionFigures: FC<{ readonly food: FoodShownState['food'] }> = ({ food 
     );
 };
 
-/** One action of the panel: the primary is the one filled control. Presentational: `props → JSX`. */
+/** One action of the panel: the primary is the one filled control. */
 const ActionButton: FC<{
     readonly action: FoodAction;
     readonly label: string;

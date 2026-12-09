@@ -6,7 +6,7 @@
  * (ghost) once two or more apply. It stands in for the panel below 960, so a cook sees and drops what narrows the
  * results without opening the sheet. With nothing applied it draws nothing.
  *
- * Presentational: it draws the applied-filter chips and reports removals.
+ * It draws the applied-filter chips and reports removals.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -20,6 +20,9 @@ import { filterMessages } from './messages.js';
 /** From this many applied filters, Clear all earns its place. */
 const CLEAR_ALL_FROM = 2;
 
+/**
+ * @componentKind render
+ */
 export const AppliedFilters: FC<AppliedFiltersProps> = ({ view, chipOverflow, onFilterAction }) => {
     const m = useMessages(filterMessages);
     const locale = useLocale();

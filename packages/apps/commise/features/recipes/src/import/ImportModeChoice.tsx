@@ -12,7 +12,7 @@
  * modes. The document's `scroll-padding-bottom` keeps a focused card clear of the pinned bar (`data-import-bar`,
  * `globals.css`).
  *
- * Presentational and controlled: the host holds the mode and starts the import. The native leaf is
+ * Render and controlled: the host holds the mode and starts the import. The native leaf is
  * `./ImportModeChoice.native.tsx`.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -27,7 +27,11 @@ import { modeOfOptionId, modeOptionsOf } from './importMode.js';
 import { importMessages } from './messages.js';
 import type { ImportModeChoiceProps } from './props.js';
 
-/** The mode choice before a bulk import. */
+/**
+ * The mode choice before a bulk import.
+ *
+ * @componentKind render
+ */
 export const ImportModeChoice: FC<ImportModeChoiceProps> = ({
     fileName,
     sourceName,

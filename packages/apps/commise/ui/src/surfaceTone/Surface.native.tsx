@@ -5,7 +5,7 @@
  *
  * Colour is read from the theme at render, never from a static sheet (D15), so the surface repaints with the scheme.
  *
- * A presentational leaf: props to a painted, stated `View`, with no state and no behaviour.
+ * A render leaf: props to a painted, stated `View`, with no state and no behaviour.
  *
  * @pattern Ambient Context — the provider half: a surface states its tone once, and the controls inside read it
  */
@@ -17,7 +17,11 @@ import type { SurfaceProps } from './props.js';
 import { surfaceFill } from './surfaceFill.js';
 import { ToneScope } from './ToneScope.native.js';
 
-/** A native surface: painted, and stated. */
+/**
+ * A native surface: painted, and stated.
+ *
+ * @componentKind render
+ */
 export const Surface: FC<SurfaceProps> = ({
     tone,
     children,

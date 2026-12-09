@@ -148,7 +148,7 @@ export const selectRecipeCalorieState = (
 
 /**
  * How a card SURFACE asks its host for one recipe's nutrition node — the render-prop seam between the
- * presentational grids and the deferred lookup.
+ * render grids and the deferred lookup.
  *
  * **Pattern: Strategy as a render prop.** It exists so a list/grid stays a pure `props → JSX` component that
  * knows nothing about the lookup or the batch endpoint: it calls this once per card and drops the result into

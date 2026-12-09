@@ -1,5 +1,5 @@
 /**
- * @module fixtures/Diverged — the web leaf of a pair whose two leaves declare DIFFERENT props. Presentational.
+ * @module fixtures/Diverged — the web leaf of a pair whose two leaves declare DIFFERENT props. Render.
  */
 import type { FC } from 'react';
 

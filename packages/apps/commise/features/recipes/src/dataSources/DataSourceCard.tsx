@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes/dataSources — web Data sources CARD (presentational; plan R55, design §S16).
+ * @module @commise/features-recipes/dataSources — web Data sources CARD (render; plan R55, design §S16).
  *
  * One source a stored value cites: its heading, its full name and publisher, then edition, licence and credit as a
  * description list, a note when some of its values were converted (R54), and its website. Pure `props → JSX`; the
@@ -54,6 +54,7 @@ const Entry: FC<{ readonly term: string; readonly children: ReactNode }> = ({ te
  *
  * @param props - The source, as the food service sends it.
  * @returns The card.
+ * @componentKind render
  */
 export const DataSourceCard: FC<DataSourceCardProps> = ({ source }) => {
     const messages = useMessages(dataSourcesMessages);

@@ -7,8 +7,6 @@
  * Which line is the focus and which are ticked is decided by the screen from cooking-core's line ticks; this leaf draws
  * what it is handed and reports presses. The track is decoration: the place in the top bar says the same thing, so it is
  * hidden from assistive tech. Up next is read-only text, never a control.
- *
- * Presentational: props → JSX.
  */
 import { Button } from '@commise/ui/button';
 import { Text } from '@commise/ui/text';
@@ -52,7 +50,11 @@ export type NativeCookingStepProps = CookingStepProps & {
     readonly onFocusHandled?: () => void;
 };
 
-/** The native step body. */
+/**
+ * The native step body.
+ *
+ * @componentKind render
+ */
 export const CookingStep: FC<NativeCookingStepProps> = ({
     label,
     track,

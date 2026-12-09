@@ -7,7 +7,7 @@
  * the Combobox's busy option's 60 % (web's `BUSY_CONTROL_CLASS`); only the busy row reads busy. The chosen row takes the
  * selected fill; a pressed row the press fill of the surface it sits on. Colours come from the theme at render.
  *
- * Presentational: props → JSX; the focus request is the one effect, and the one reason this leaf holds a ref.
+ * Props → JSX; the focus request is the one effect, and the one reason this leaf holds a ref.
  *
  * @pattern Slot — the caller hands in the label, so a tagged food and the quiet keep row share one row
  * @pattern Adapter over the screen-reader focus API — a level-triggered focus request moves the cursor to the row
@@ -25,7 +25,11 @@ import { nativeTokens } from '../tokens/native.js';
 import { touchFloor } from '../layout/touchFloor.native.js';
 import { CHOICE_ROW_LABEL_ROLE, type ChoiceRowProps } from './props.js';
 
-/** The native choice row. */
+/**
+ * The native choice row.
+ *
+ * @componentKind render
+ */
 export const ChoiceRow: FC<ChoiceRowProps> = ({
     children,
     accessibilityLabel,

@@ -11,8 +11,6 @@
  * The amount, the name, a variant's parts, the preparation, the notes and the badges are ONE flowing text block, so
  * at 320 px they break only at spaces and a badge wraps under the name (`namelessLineCopy.md` §2c). A stand-in is a
  * chip, not text, so its amount (or a lone unit) is a line of its own above it (`designAnswers.md` #144 item 12).
- *
- * Presentational: props → JSX.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
@@ -38,7 +36,11 @@ import { formatAmount, isLineFoodRemoved, lineTailOf } from './model.js';
 const DIVIDED_ROW =
     'relative before:absolute before:end-0 before:start-[2.875rem] before:top-0 before:h-px before:bg-line-divider';
 
-/** The web checkable ingredient row. */
+/**
+ * The web checkable ingredient row.
+ *
+ * @componentKind render
+ */
 export const IngredientCheckRow: FC<IngredientCheckRowProps> = ({
     ingredient,
     checked,

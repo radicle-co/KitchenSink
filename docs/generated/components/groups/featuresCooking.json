@@ -1,5 +1,5 @@
 {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "group": "featuresCooking",
     "packageName": "@commise/features-cooking",
     "layer": "feature",
@@ -11,7 +11,7 @@
         "implementationsWithModuleDoc": 35,
         "implementationsWithComponentDoc": 35,
         "documentedProps": 122,
-        "classifiedComponents": 19,
+        "implementationsWithKind": 35,
         "componentsWithPatternTag": 9,
         "crossPlatformComponents": 17
     },
@@ -23,7 +23,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "presentational",
             "patterns": [
                 "Adapter — the heading's ref wraps the platform's screen-reader focus event (`useScreenReaderFocusOnMount`),\n    an external system with no declarative form; it holds nothing the render reads"
             ],
@@ -40,7 +39,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingDone.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingDone — the web Done body.\n\nThe title is the page's h1 in the largeTitle role, focusable by the host (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`) so\nfocus can move to it when Done opens; the host moves it, because a focus move is behaviour. The screen-off line shows\nonly where the screen was kept on. Done's two actions are not here: they are pinned in the foot by\n`CookingDoneActions`, where Back and Next sit on a step.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingDone — the web Done body.\n\nThe title is the page's h1 in the largeTitle role, focusable by the host (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`) so\nfocus can move to it when Done opens; the host moves it, because a focus move is behaviour. The screen-off line shows\nonly where the screen was kept on. Done's two actions are not here: they are pinned in the foot by\n`CookingDoneActions`, where Back and Next sit on a step.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -48,7 +47,12 @@
                         }
                     ],
                     "description": "The web Done body.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -82,17 +86,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingDone",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingDone.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingDone — the native Done body: the title as the screen's heading in the large-title role, the\nrecipe line, and \"The screen can turn off again\" only where the screen was kept on. Its two actions are not here: they\nare pinned in the foot by `CookingDoneActions`, where Back and Next sit on a step. When it opens, screen-reader focus\nmoves to the title, once per mount, never on a re-render.\n\nPresentational: props → JSX, apart from that one focus move.",
+                    "moduleDoc": "CookingDone — the native Done body: the title as the screen's heading in the large-title role, the\nrecipe line, and \"The screen can turn off again\" only where the screen was kept on. Its two actions are not here: they\nare pinned in the foot by `CookingDoneActions`, where Back and Next sit on a step. When it opens, screen-reader focus\nmoves to the title, once per mount, never on a re-render.\n\nProps → JSX, apart from that one focus move.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -104,7 +105,12 @@
                         }
                     ],
                     "description": "The native Done body.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -138,10 +144,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -152,7 +155,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -167,7 +169,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingDoneActions.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingDoneActions — Done's two web actions, pinned in the foot where Back and Next were: \"Back to the recipe\" filled, then \"Cook it again\" outlined, each full width.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingDoneActions — Done's two web actions, pinned in the foot where Back and Next were: \"Back to the recipe\" filled, then \"Cook it again\" outlined, each full width.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -175,7 +177,12 @@
                         }
                     ],
                     "description": "Done's web actions.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -200,17 +207,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingDoneActions",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingDoneActions.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingDoneActions — Done's two native actions, pinned in the foot where Back and Next were: Back to the\nrecipe filled, then Cook it again outlined, each full width.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingDoneActions — Done's two native actions, pinned in the foot where Back and Next were: Back to the\nrecipe filled, then Cook it again outlined, each full width.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -218,7 +222,12 @@
                         }
                     ],
                     "description": "Done's native actions.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -243,10 +252,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -257,7 +263,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -272,7 +277,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingFrame.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingFrame — the web cooking surface: full screen, outside AppShell, because cooking is a\nfocused task.\n\nOne centred column at every band: the top bar pinned at the top, the foot pinned at the bottom (the\nNext preview above the actions), and only the body between them scrolls, so a focus line taller than the screen at\nthe largest text never pushes the place or Back / Next away. The foot keeps a gap above it, so a line cut off at the\nbottom of the body reads as more to scroll. The surface is a size container, for the under-360 width rules and the\nshort-screen height rule, and is busy while the recipe loads.\n\nGiven a `column`, the frame sets it beside the whole stack (notice, top bar, body and foot) in\n`CookingTwoColumnLayout`,\nand the stack keeps its own 680 cap there. Without one it is the one centred column above.\n\nThe route's offline notice (`CookingNoticeSlot`) is the first thing in the centred column, above the top bar and\nstarting where it starts.\n\nPresentational: props → JSX, plus the notice slot it reads from context.",
+                    "moduleDoc": "CookingFrame — the web cooking surface: full screen, outside AppShell, because cooking is a\nfocused task.\n\nOne centred column at every band: the top bar pinned at the top, the foot pinned at the bottom (the\nNext preview above the actions), and only the body between them scrolls, so a focus line taller than the screen at\nthe largest text never pushes the place or Back / Next away. The foot keeps a gap above it, so a line cut off at the\nbottom of the body reads as more to scroll. The surface is a size container, for the under-360 width rules and the\nshort-screen height rule, and is busy while the recipe loads.\n\nGiven a `column`, the frame sets it beside the whole stack (notice, top bar, body and foot) in\n`CookingTwoColumnLayout`,\nand the stack keeps its own 680 cap there. Without one it is the one centred column above.\n\nThe route's offline notice (`CookingNoticeSlot`) is the first thing in the centred column, above the top bar and\nstarting where it starts.\n\nProps → JSX, plus the notice slot it reads from context.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -280,7 +285,12 @@
                         }
                     ],
                     "description": "The web cooking surface.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -332,17 +342,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingFrame",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingFrame.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingFrame — the native cooking surface: the screen's main landmark, busy while the recipe loads.\nOne centred column at most 680 wide holds the top bar pinned at the top, the foot pinned at the bottom (the Next preview\nabove the actions), and only the body between them scrolling, so a focus line taller than the screen at the largest text\nnever pushes the place, Back or Next away. The frame owns the foot's layout, so the spacing between the preview and the\nactions lives here, once. The body swipe's responder wraps the whole scrolling area, not the body's content, so the\nempty space below a short step takes a swipe too, while the top bar and the foot stay outside it.\n\nGiven a `column`, the frame sets it beside the whole stack in `CookingTwoColumnLayout`, and the stack keeps its own\n680 cap there.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingFrame — the native cooking surface: the screen's main landmark, busy while the recipe loads.\nOne centred column at most 680 wide holds the top bar pinned at the top, the foot pinned at the bottom (the Next preview\nabove the actions), and only the body between them scrolling, so a focus line taller than the screen at the largest text\nnever pushes the place, Back or Next away. The frame owns the foot's layout, so the spacing between the preview and the\nactions lives here, once. The body swipe's responder wraps the whole scrolling area, not the body's content, so the\nempty space below a short step takes a swipe too, while the top bar and the foot stay outside it.\n\nGiven a `column`, the frame sets it beside the whole stack in `CookingTwoColumnLayout`, and the stack keeps its own\n680 cap there.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -350,7 +357,12 @@
                         }
                     ],
                     "description": "The native cooking surface.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -411,10 +423,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -425,7 +434,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "presentational",
             "patterns": [
                 "Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form"
             ],
@@ -442,7 +450,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingLineRow — one line of a cooking step, as the web checkbox the cook ticks.\n\nThe whole row is the control: a `button` with `role=\"checkbox\"`, named by the line's text, at least 44 px tall, as\nthe recipe page's ingredient row is. Each line is set in its `LINE_TYPE` entry. A ticked line dims to `inkMuted`,\nnever struck through.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingLineRow — one line of a cooking step, as the web checkbox the cook ticks.\n\nThe whole row is the control: a `button` with `role=\"checkbox\"`, named by the line's text, at least 44 px tall, as\nthe recipe page's ingredient row is. Each line is set in its `LINE_TYPE` entry. A ticked line dims to `inkMuted`,\nnever struck through.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -450,7 +458,12 @@
                         }
                     ],
                     "description": "The web cooking line row.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -478,17 +491,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingLineRow",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingLineRow — one line of a cooking step on native: the whole row is ONE checkbox, named by the\nline's own text, at least the platform touch floor tall, with the box drawn by the design system's glyph, which owns its slot and its size\nby the role of the line, so the box sits on the first line however the text wraps.\n\nThe press is the house `PressScale` with the checkbox role and its checked state, so a held row shrinks like every other\nhouse control and a screen reader says \"checked\" or \"not checked\". The row is not given a name: its text is the name,\nso stating it again would be a second stop saying the same thing.\n\nEach line is set in its `LINE_TYPE` entry.\n\nPresentational: props → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).",
+                    "moduleDoc": "CookingLineRow — one line of a cooking step on native: the whole row is ONE checkbox, named by the\nline's own text, at least the platform touch floor tall, with the box drawn by the design system's glyph, which owns its slot and its size\nby the role of the line, so the box sits on the first line however the text wraps.\n\nThe press is the house `PressScale` with the checkbox role and its checked state, so a held row shrinks like every other\nhouse control and a screen reader says \"checked\" or \"not checked\". The row is not given a name: its text is the name,\nso stating it again would be a second stop saying the same thing.\n\nEach line is set in its `LINE_TYPE` entry.\n\nProps → JSX, apart from taking the screen-reader cursor when the screen asks (`focusRequested`).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -500,7 +510,12 @@
                         }
                     ],
                     "description": "The native cooking line row.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -548,10 +563,7 @@
                         "useRef"
                     ],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -562,7 +574,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -577,7 +588,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingLoading.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingLoading — the web loading body.\n\nNothing for the first phase, then three line-shaped blocks (28 tall, then two at 24), then the \"Opening the recipe…\"\nhouse `LoadingNotice` under them. The same height is reserved in every phase, so nothing shifts when the recipe arrives. The phase\ncomes from the shared loading timer; this component only draws it. No shimmer, so reduced motion needs nothing.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingLoading — the web loading body.\n\nNothing for the first phase, then three line-shaped blocks (28 tall, then two at 24), then the \"Opening the recipe…\"\nhouse `LoadingNotice` under them. The same height is reserved in every phase, so nothing shifts when the recipe arrives. The phase\ncomes from the shared loading timer; this component only draws it. No shimmer, so reduced motion needs nothing.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -585,7 +596,12 @@
                         }
                     ],
                     "description": "The web loading body.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -614,17 +630,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingLoading",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingLoading.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingLoading — the cooking loading body on native: nothing for the\nfirst 300 ms, so a quick read never flashes a skeleton; then three line-shaped blocks in `surfaceMuted` (28 tall, then\ntwo at 24) that hold the step's space so nothing shifts when the recipe arrives, hidden from assistive tech; then, after\n1 s, the design system's LoadingNotice as well, which announces it politely. No shimmer, so reduced motion needs nothing\nmore.\n\nPresentational: props → JSX. The timing lives in the screen (`loadingPhase`).",
+                    "moduleDoc": "CookingLoading — the cooking loading body on native: nothing for the\nfirst 300 ms, so a quick read never flashes a skeleton; then three line-shaped blocks in `surfaceMuted` (28 tall, then\ntwo at 24) that hold the step's space so nothing shifts when the recipe arrives, hidden from assistive tech; then, after\n1 s, the design system's LoadingNotice as well, which announces it politely. No shimmer, so reduced motion needs nothing\nmore.\n\nThe timing lives in the screen (`loadingPhase`).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -632,7 +645,12 @@
                         }
                     ],
                     "description": "The native cooking loading body.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -661,10 +679,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -675,7 +690,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "presentational",
             "patterns": [
                 "Variant — `narrow` selects the under-360 layout (no chevrons); display only, no behaviour"
             ],
@@ -692,7 +706,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingNav.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingNav — the web Back / forward pair at the foot of the cooking column.\n\nTwo equal halves of one row, both the house `Button size=\"lg\"` (52). Back is first and forward is last in reading\norder, so forward sits on the reach side. Forward is quiet (the neutral secondary surface) until it is the action\nnow (\"Start step n\", \"Finish\" once every line is ticked); the screen says which with `tone`. Under 360\nwide the chevrons hide and the labels stay whole.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingNav — the web Back / forward pair at the foot of the cooking column.\n\nTwo equal halves of one row, both the house `Button size=\"lg\"` (52). Back is first and forward is last in reading\norder, so forward sits on the reach side. Forward is quiet (the neutral secondary surface) until it is the action\nnow (\"Start step n\", \"Finish\" once every line is ticked); the screen says which with `tone`. Under 360\nwide the chevrons hide and the labels stay whole.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -700,7 +714,12 @@
                         }
                     ],
                     "description": "The web Back / forward pair.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -734,17 +753,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingNav",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingNav.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingNav — Back and Next step on native: a navigation landmark of two equal halves at the foot of the step column, Back first and Next last in reading\norder, both the house `lg` Button (52). Both are the quiet secondary tier with ink chevrons; Next takes the filled\nprimary tier only when its tone says it is the action now (\"Start step n\", or \"Finish\" once every line is ticked).\nUnder 360 wide no chevrons are drawn, so the labels keep one line; a filled Next keeps its glyph, because the primary\ntier requires one.\n\nProps are the shared contract's `CookingNavProps` plus native's `narrow`, read once by the screen, because a leaf never reads the device.\n\nPresentational: props → JSX. The labels and accessible names are resolved by the screen.",
+                    "moduleDoc": "CookingNav — Back and Next step on native: a navigation landmark of two equal halves at the foot of the step column, Back first and Next last in reading\norder, both the house `lg` Button (52). Both are the quiet secondary tier with ink chevrons; Next takes the filled\nprimary tier only when its tone says it is the action now (\"Start step n\", or \"Finish\" once every line is ticked).\nUnder 360 wide no chevrons are drawn, so the labels keep one line; a filled Next keeps its glyph, because the primary\ntier requires one.\n\nProps are the shared contract's `CookingNavProps` plus native's `narrow`, read once by the screen, because a leaf never reads the device.\n\nThe labels and accessible names are resolved by the screen.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -756,7 +772,12 @@
                         }
                     ],
                     "description": "The native nav pair.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -817,10 +838,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -831,7 +849,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "presentational",
             "patterns": [
                 "Variant — `short` selects the one-line cut; it changes how the line is drawn, never what it says"
             ],
@@ -848,7 +865,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingNextPreview.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingNextPreview — the web Next preview: the next step, pinned in the foot above Back and Next while a\nline of this step is unticked. Under a cooking-frame height of 43.75 rem its line\nshows on one line, ending in an ellipsis; the clamp is visual only, so a screen reader still reads the whole line.\nUnder 40 rem it leaves the foot for the end of the scrolling step: the same text is drawn there, whole, and the\nframe's height shows one copy.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingNextPreview — the web Next preview: the next step, pinned in the foot above Back and Next while a\nline of this step is unticked. Under a cooking-frame height of 43.75 rem its line\nshows on one line, ending in an ellipsis; the clamp is visual only, so a screen reader still reads the whole line.\nUnder 40 rem it leaves the foot for the end of the scrolling step: the same text is drawn there, whole, and the\nframe's height shows one copy.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -856,7 +873,12 @@
                         }
                     ],
                     "description": "The web Next preview.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -884,17 +906,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingNextPreview",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingNextPreview.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingNextPreview — the native Next preview: the next step's first line, pinned in the foot above Back and\nNext while a line of this step is unticked. On a short screen (under 700 tall) the line shows on one line, ending in an\nellipsis; the cut is visual only, so a screen reader still reads the whole line. Whether the screen is short is the\nscreen's to say, because a leaf never reads the device.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingNextPreview — the native Next preview: the next step's first line, pinned in the foot above Back and\nNext while a line of this step is unticked. On a short screen (under 700 tall) the line shows on one line, ending in an\nellipsis; the cut is visual only, so a screen reader still reads the whole line. Whether the screen is short is the\nscreen's to say, because a leaf never reads the device.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -906,7 +925,12 @@
                         }
                     ],
                     "description": "The native Next preview.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -931,10 +955,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -945,7 +966,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "orchestration",
             "patterns": [
                 "Dependency Injection — the route supplies the notice; the frame only reads it"
             ],
@@ -961,7 +981,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingNoticeSlot.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingNoticeSlot — the one place on the web cooking surface where the route's offline notice is drawn.\n\nCooking mode's package does not import `@commise/query`, so it cannot mount the notice itself. The route (which does)\nhands the notice in through this slot, and `CookingFrame`, the one frame every cooking screen draws, puts it first in\nthe surface, above the top bar, with no prop threaded through the screens. Without a provider the slot is empty.\n\nOrchestration: it supplies a value to its subtree and draws no markup of its own.",
+                    "moduleDoc": "CookingNoticeSlot — the one place on the web cooking surface where the route's offline notice is drawn.\n\nCooking mode's package does not import `@commise/query`, so it cannot mount the notice itself. The route (which does)\nhands the notice in through this slot, and `CookingFrame`, the one frame every cooking screen draws, puts it first in\nthe surface, above the top bar, with no prop threaded through the screens. Without a provider the slot is empty.\n\nIt supplies a value to its subtree and draws no markup of its own.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -973,7 +993,12 @@
                         }
                     ],
                     "description": "Supplies the notice to every `CookingFrame` below.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -989,10 +1014,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -1003,7 +1025,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "orchestration",
             "patterns": [
                 "Visitor — an exhaustive switch over the read-level screen state, each case picking one render component"
             ],
@@ -1032,7 +1053,12 @@
                         }
                     ],
                     "description": "The web cooking screen.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1084,10 +1110,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CookingScreen",
@@ -1106,7 +1129,12 @@
                         }
                     ],
                     "description": "The native cooking screen.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1158,10 +1186,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -1172,7 +1197,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "orchestration",
             "patterns": [
                 "Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another",
                 "Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another"
@@ -1202,7 +1226,12 @@
                         }
                     ],
                     "description": "The web cooking session.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1227,10 +1256,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CookingSessionScreen",
@@ -1249,7 +1275,12 @@
                         }
                     ],
                     "description": "The native cooking session.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1310,10 +1341,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -1324,7 +1352,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -1339,7 +1366,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingStateNotice.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingStateNotice — the web cooking notices: the load error, no steps and recipe gone. The house `StateNotice`, centred at a max width of 480 in every band.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingStateNotice — the web cooking notices: the load error, no steps and recipe gone. The house `StateNotice`, centred at a max width of 480 in every band.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1347,7 +1374,12 @@
                         }
                     ],
                     "description": "The web cooking notice.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1390,17 +1422,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingStateNotice",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingStateNotice.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingStateNotice — the native cooking notices: the load error, no steps and recipe gone. The house `StateNotice`, centred in a column at most 480 wide in every band.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingStateNotice — the native cooking notices: the load error, no steps and recipe gone. The house `StateNotice`, centred in a column at most 480 wide in every band.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1408,7 +1437,12 @@
                         }
                     ],
                     "description": "The native cooking notice.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1451,10 +1485,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -1465,7 +1496,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -1480,7 +1510,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingStep.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingStep — the web cooking step body.\n\nTop to bottom: the step track, the record of ticked lines behind a Show disclosure, the line count, the focus line, the\n\"Then\" lines, and, once every line is ticked, Up next: the next step, its first line at the focus size. The one-line preview is not here: it is pinned in the foot. The body is a region named by the place, and the lines are checkboxes named by their text, in reading order. Which line is the\nfocus, and every string, are decided by the screen.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingStep — the web cooking step body.\n\nTop to bottom: the step track, the record of ticked lines behind a Show disclosure, the line count, the focus line, the\n\"Then\" lines, and, once every line is ticked, Up next: the next step, its first line at the focus size. The one-line preview is not here: it is pinned in the foot. The body is a region named by the place, and the lines are checkboxes named by their text, in reading order. Which line is the\nfocus, and every string, are decided by the screen.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1488,7 +1518,12 @@
                         }
                     ],
                     "description": "The web cooking step body.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1558,17 +1593,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingStep",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingStep.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingStep — a cooking step's body on native: a region named by the place, holding the step\ntrack, the collapsed record of ticked lines with Show, the \"Line n of N\" overline (absent for a one-line step), the\nfocus line, the \"Then\" lines, and, once every line is ticked, Up next (the next step's first line at the focus size,\nthen its other lines), in that reading order. The preview of the next step is not here: it is pinned in the foot.\n\nWhich line is the focus and which are ticked is decided by the screen from cooking-core's line ticks; this leaf draws\nwhat it is handed and reports presses. The track is decoration: the place in the top bar says the same thing, so it is\nhidden from assistive tech. Up next is read-only text, never a control.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingStep — a cooking step's body on native: a region named by the place, holding the step\ntrack, the collapsed record of ticked lines with Show, the \"Line n of N\" overline (absent for a one-line step), the\nfocus line, the \"Then\" lines, and, once every line is ticked, Up next (the next step's first line at the focus size,\nthen its other lines), in that reading order. The preview of the next step is not here: it is pinned in the foot.\n\nWhich line is the focus and which are ticked is decided by the screen from cooking-core's line ticks; this leaf draws\nwhat it is handed and reports presses. The track is decoration: the place in the top bar says the same thing, so it is\nhidden from assistive tech. Up next is read-only text, never a control.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1576,7 +1608,12 @@
                         }
                     ],
                     "description": "The native step body.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1664,10 +1701,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -1678,7 +1712,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "presentational",
             "patterns": [
                 "Variant — `narrow` selects the under-360 layout (the place on its own row); display only, no behaviour"
             ],
@@ -1695,7 +1728,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingTopBar.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTopBar — the web cooking top bar.\n\nExit, then the place, then, while the screen gives `ingredients`, the quiet Ingredients button with its `listChecks`\nglyph and its label whole. Exit is ONE quiet `md` control, the × and the word together, with one accessible name.\nThe place is plain text. The bar is one tree in the order Exit, Ingredients, place: under 360 wide the place drops\nto its own full-width row under Exit and Ingredients, which stay side by side while they fit, and the Exit label\nstays. Wide, an `order` class moves Ingredients after the place, so the place takes the free space.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingTopBar — the web cooking top bar.\n\nExit, then the place, then, while the screen gives `ingredients`, the quiet Ingredients button with its `listChecks`\nglyph and its label whole. Exit is ONE quiet `md` control, the × and the word together, with one accessible name.\nThe place is plain text. The bar is one tree in the order Exit, Ingredients, place: under 360 wide the place drops\nto its own full-width row under Exit and Ingredients, which stay side by side while they fit, and the Exit label\nstays. Wide, an `order` class moves Ingredients after the place, so the place takes the free space.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1703,7 +1736,12 @@
                         }
                     ],
                     "description": "The web cooking top bar.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1737,17 +1775,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingTopBar",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingTopBar.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTopBar — the native top bar: Exit as ONE control, the × and its visible label together with one\naccessible name, on the quiet `md` house Button (44, lifted to the platform touch floor), then the place as plain\ntext, then, while the screen gives `ingredients`, the quiet Ingredients button with its `listChecks` glyph and its\nlabel whole. Done passes no place, so it shows Exit alone. The bar wraps by whole controls, so no label wraps inside\nits button or is cut. Wide, the order is Exit, the place, Ingredients. Narrow (under 360), the place takes its own\nrow under Exit and Ingredients, which stay side by side while they fit and wrap whole when they do not.\nIngredients sits at the end of the bar: wide, the place takes the free space; narrow, it has an auto start margin.\n\nProps are the shared contract's `CookingTopBarProps` plus native's `narrow`, which the screen reads from the window\nonce, because a leaf never reads the device: web's container query does the same work, so the web leaf has no such\nprop.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingTopBar — the native top bar: Exit as ONE control, the × and its visible label together with one\naccessible name, on the quiet `md` house Button (44, lifted to the platform touch floor), then the place as plain\ntext, then, while the screen gives `ingredients`, the quiet Ingredients button with its `listChecks` glyph and its\nlabel whole. Done passes no place, so it shows Exit alone. The bar wraps by whole controls, so no label wraps inside\nits button or is cut. Wide, the order is Exit, the place, Ingredients. Narrow (under 360), the place takes its own\nrow under Exit and Ingredients, which stay side by side while they fit and wrap whole when they do not.\nIngredients sits at the end of the bar: wide, the place takes the free space; narrow, it has an auto start margin.\n\nProps are the shared contract's `CookingTopBarProps` plus native's `narrow`, which the screen reads from the window\nonce, because a leaf never reads the device: web's container query does the same work, so the web leaf has no such\nprop.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1759,7 +1794,12 @@
                         }
                     ],
                     "description": "The native cooking top bar.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1802,10 +1842,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -1816,7 +1853,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -1831,7 +1867,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingTwoColumnLayout.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTwoColumnLayout — the web two-column layout at L2 and L3: the ingredients column in a slot of\n`INGREDIENTS_COLUMN` width on the left that scrolls on its own, and the step column in the rest, at most\n`COOKING_COLUMN` wide and centred in it, as a flex column that may shrink, so a step body fills its height and keeps\nits footer pinned. The slot is on the canvas with no divider, and its content is inset 16 on every side inside the\nscroll, so the scroll bar stays at the slot edge. It holds no state and reads no script band: the slot is hidden\nunder the two-column band by `TWO_COLUMN.columnWebClassName`, so the\nstep column alone is left, centred, as the one column.\nThe native twin is `CookingTwoColumnLayout.native.tsx`, on the same props.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingTwoColumnLayout — the web two-column layout at L2 and L3: the ingredients column in a slot of\n`INGREDIENTS_COLUMN` width on the left that scrolls on its own, and the step column in the rest, at most\n`COOKING_COLUMN` wide and centred in it, as a flex column that may shrink, so a step body fills its height and keeps\nits footer pinned. The slot is on the canvas with no divider, and its content is inset 16 on every side inside the\nscroll, so the scroll bar stays at the slot edge. It holds no state and reads no script band: the slot is hidden\nunder the two-column band by `TWO_COLUMN.columnWebClassName`, so the\nstep column alone is left, centred, as the one column.\nThe native twin is `CookingTwoColumnLayout.native.tsx`, on the same props.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1839,7 +1875,12 @@
                         }
                     ],
                     "description": "The web two-column layout.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1864,17 +1905,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingTwoColumnLayout",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingTwoColumnLayout.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingTwoColumnLayout — the native two-column layout at L2 and L3: the ingredients column in a slot of\n`INGREDIENTS_COLUMN` width on the left that scrolls on its own, and the step column in the rest, at most\n`COOKING_COLUMN` wide and centred in it. The slot is on the canvas with no divider, and its content is inset 16 on\nevery side inside the scroll, so the scroll bar stays at the slot edge. It holds no state and reads no band: the\nscreen picks it by band. The web twin is `CookingTwoColumnLayout.tsx`, on the same props.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingTwoColumnLayout — the native two-column layout at L2 and L3: the ingredients column in a slot of\n`INGREDIENTS_COLUMN` width on the left that scrolls on its own, and the step column in the rest, at most\n`COOKING_COLUMN` wide and centred in it. The slot is on the canvas with no divider, and its content is inset 16 on\nevery side inside the scroll, so the scroll bar stays at the slot edge. It holds no state and reads no band: the\nscreen picks it by band. The web twin is `CookingTwoColumnLayout.tsx`, on the same props.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1882,7 +1920,12 @@
                         }
                     ],
                     "description": "The native two-column layout.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1907,10 +1950,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -1921,7 +1961,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/ingredients",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -1936,7 +1975,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/ingredients/CookingIngredientsColumn.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/ingredients",
-                    "moduleDoc": "CookingIngredientsColumn — the cooking ingredients list pinned as a column on the left (L2 and L3). It heads\nthe list with the title, which the list does not draw. It has no close and no Done, because it is always open. It\nfills the slot the two-column layout gives it, so the one width lives in the layout.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingIngredientsColumn — the cooking ingredients list pinned as a column on the left (L2 and L3). It heads\nthe list with the title, which the list does not draw. It has no close and no Done, because it is always open. It\nfills the slot the two-column layout gives it, so the one width lives in the layout.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -1944,7 +1983,12 @@
                         }
                     ],
                     "description": "The web ingredients column.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1996,17 +2040,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingIngredientsColumn",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/ingredients/CookingIngredientsColumn.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/ingredients",
-                    "moduleDoc": "CookingIngredientsColumn — the cooking ingredients list pinned as the column on the left (L2 and L3).\nIt heads the list with the title, which the list does not draw. It has no close and no Done, because it is always\nopen. It sets no width: the two-column layout's slot owns it (`INGREDIENTS_COLUMN`), so the column fills the slot.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingIngredientsColumn — the cooking ingredients list pinned as the column on the left (L2 and L3).\nIt heads the list with the title, which the list does not draw. It has no close and no Done, because it is always\nopen. It sets no width: the two-column layout's slot owns it (`INGREDIENTS_COLUMN`), so the column fills the slot.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2014,7 +2055,12 @@
                         }
                     ],
                     "description": "The native ingredients column.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -2066,10 +2112,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -2080,7 +2123,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/ingredients",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -2095,7 +2137,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/ingredients/CookingIngredientsList.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/ingredients",
-                    "moduleDoc": "CookingIngredientsList — the cooking ingredients list on web: the servings stepper, the lines under their\nsection labels and Clear ticks. Every piece is the recipe page's own (`IngredientRuns`, `ServingScaleControl`,\nthrough `@commise/features-recipes/cook`), so cooking mode groups, names and keys a line, sets an amount and counts\nservings exactly as the page does, in the page's own words.\n\nIt holds no state, no frame and no heading: the sheet and the column wrap it and draw the title, and the screen binds\n`useCookingIngredients`. Clear ticks is drawn only while a line of the list is ticked (`view.hasTicks`), because with\nnone ticked it has nothing to do.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingIngredientsList — the cooking ingredients list on web: the servings stepper, the lines under their\nsection labels and Clear ticks. Every piece is the recipe page's own (`IngredientRuns`, `ServingScaleControl`,\nthrough `@commise/features-recipes/cook`), so cooking mode groups, names and keys a line, sets an amount and counts\nservings exactly as the page does, in the page's own words.\n\nIt holds no state, no frame and no heading: the sheet and the column wrap it and draw the title, and the screen binds\n`useCookingIngredients`. Clear ticks is drawn only while a line of the list is ticked (`view.hasTicks`), because with\nnone ticked it has nothing to do.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2103,7 +2145,12 @@
                         }
                     ],
                     "description": "The web cooking ingredients list.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -2155,17 +2202,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingIngredientsList",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/ingredients/CookingIngredientsList.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/ingredients",
-                    "moduleDoc": "CookingIngredientsList — the cooking ingredients list on native: the servings stepper, the lines under their\nsection labels and Clear ticks. Every piece is the recipe page's own (`IngredientRuns`, `ServingScaleControl`,\nthrough `@commise/features-recipes/cook`), so cooking mode groups, names and keys a line, sets an amount and counts\nservings exactly as the page does, in the page's own words.\n\nIt holds no state, no frame and no heading: the sheet and the column wrap it and draw the title, and the screen binds\n`useCookingIngredients`. Clear ticks is drawn only while a line of the list is ticked (`view.hasTicks`), because with\nnone ticked it has nothing to do.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingIngredientsList — the cooking ingredients list on native: the servings stepper, the lines under their\nsection labels and Clear ticks. Every piece is the recipe page's own (`IngredientRuns`, `ServingScaleControl`,\nthrough `@commise/features-recipes/cook`), so cooking mode groups, names and keys a line, sets an amount and counts\nservings exactly as the page does, in the page's own words.\n\nIt holds no state, no frame and no heading: the sheet and the column wrap it and draw the title, and the screen binds\n`useCookingIngredients`. Clear ticks is drawn only while a line of the list is ticked (`view.hasTicks`), because with\nnone ticked it has nothing to do.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2173,7 +2217,12 @@
                         }
                     ],
                     "description": "The native cooking ingredients list.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -2225,10 +2274,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -2239,7 +2285,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/ingredients",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -2254,7 +2299,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/ingredients/CookingIngredientsSheet.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/ingredients",
-                    "moduleDoc": "CookingIngredientsSheet — the cooking ingredients list in the house bottom `Sheet` (L1 and L1w), for web and\nnative alike: the house `Sheet` and the list each resolve to their own platform leaf, so this one file serves both.\nThe sheet's title row draws the title and the × close, named `copy.close`; there is no Done (designer's D73). Every\nclose route reaches `onClose`, because the host answers by changing `open`.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingIngredientsSheet — the cooking ingredients list in the house bottom `Sheet` (L1 and L1w), for web and\nnative alike: the house `Sheet` and the list each resolve to their own platform leaf, so this one file serves both.\nThe sheet's title row draws the title and the × close, named `copy.close`; there is no Done (designer's D73). Every\nclose route reaches `onClose`, because the host answers by changing `open`.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2266,7 +2311,12 @@
                         }
                     ],
                     "description": "The ingredients sheet, on web and native.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -2336,10 +2386,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -2350,7 +2397,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/ingredients",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web",
@@ -2365,7 +2411,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/ingredients/CookingScaleNote.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/ingredients",
-                    "moduleDoc": "CookingScaleNote — the web scale note under a step: a muted info glyph and the sentence that says the steps\ngive amounts for another serving count, in the small muted type that marks it as not part of the step. While the\nscreen gives it `onOpen`, one quiet button under it opens the ingredients. It holds no state, and it has no live\nregion because it arrives with the step.\n\nPresentational: props → JSX. The native twin is `CookingScaleNote.native.tsx`, on the same props.",
+                    "moduleDoc": "CookingScaleNote — the web scale note under a step: a muted info glyph and the sentence that says the steps\ngive amounts for another serving count, in the small muted type that marks it as not part of the step. While the\nscreen gives it `onOpen`, one quiet button under it opens the ingredients. It holds no state, and it has no live\nregion because it arrives with the step.\n\nThe native twin is `CookingScaleNote.native.tsx`, on the same props.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2373,7 +2419,12 @@
                         }
                     ],
                     "description": "The web scale note.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -2407,17 +2458,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 },
                 {
                     "name": "CookingScaleNote",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/ingredients/CookingScaleNote.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/ingredients",
-                    "moduleDoc": "CookingScaleNote — the native scale note under a step: a muted info glyph and the sentence that says the\nsteps give amounts for another serving count, in the small muted type that marks it as not part of the step. While\nthe screen gives it `onOpen`, one quiet button under it opens the ingredients. It holds no state, and it has no live\nregion because it arrives with the step.\n\nPresentational: props → JSX.",
+                    "moduleDoc": "CookingScaleNote — the native scale note under a step: a muted info glyph and the sentence that says the\nsteps give amounts for another serving count, in the small muted type that marks it as not part of the step. While\nthe screen gives it `onOpen`, one quiet button under it opens the ingredients. It holds no state, and it has no live\nregion because it arrives with the step.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2425,7 +2473,12 @@
                         }
                     ],
                     "description": "The native scale note.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -2459,10 +2512,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -2473,7 +2523,6 @@
             "packageName": "@commise/features-cooking",
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src/timer",
-            "kind": "orchestration",
             "patterns": [
                 "Composition root (Facade) over the timer store, which a hook reads through context",
                 "Observer — the store is read with `useSyncExternalStore` in `useCookingTimers`"
@@ -2505,7 +2554,7 @@
                             "text": "Observer — the store is read with `useSyncExternalStore` in `useCookingTimers`"
                         }
                     ],
-                    "description": "Provide the timer store to the subtree. Orchestration: it constructs the store and decides when it ends, and draws\nonly its children.",
+                    "description": "Provide the timer store to the subtree. It constructs the store and decides when it ends, and draws\nonly its children.",
                     "tags": [
                         {
                             "name": "param",
@@ -2518,6 +2567,10 @@
                         {
                             "name": "sideEffect",
                             "text": "Connects the store to the clock and the app focus while mounted, and tells it who is signed in."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2544,10 +2597,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         }

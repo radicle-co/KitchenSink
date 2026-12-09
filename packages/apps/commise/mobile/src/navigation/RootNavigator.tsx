@@ -45,7 +45,11 @@ function TaskLayout({ children }: { readonly children: JSX.Element }): JSX.Eleme
     );
 }
 
-/** The app's navigation and its one snackbar host. */
+/**
+ * The app's navigation and its one snackbar host.
+ *
+ * @componentKind orchestration
+ */
 export function RootNavigator(): JSX.Element {
     // Whom the snackbars belong to: one showing never outlives the cook who raised it (sign-out, account change).
     const { userId } = useAuth();

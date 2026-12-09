@@ -11,7 +11,7 @@
  * carries `aria-expanded` and `aria-controls`. What the row shows is derived once, in `nutritionSectionFacts`, for both
  * platforms.
  *
- * Presentational: props → JSX. The disclosure state is the shell's.
+ * The disclosure state is the shell's.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Icon } from '@commise/ui/icon';
@@ -41,7 +41,11 @@ export interface DetailNutritionSectionProps {
     readonly dataSourcesHref?: string;
 }
 
-/** The web nutrition section. */
+/**
+ * The web nutrition section.
+ *
+ * @componentKind render
+ */
 export const DetailNutritionSection: FC<DetailNutritionSectionProps> = ({
     recipe,
     expanded,

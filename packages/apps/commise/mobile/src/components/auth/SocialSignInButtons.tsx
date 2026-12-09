@@ -10,8 +10,6 @@
  *   (`pointerEvents="none"`) and presses are ignored.
  * - One status slot under the group: a polite "Signing you in…" while a provider is busy (SC 4.1.3), or the
  *   provider's failure as an alert.
- *
- * Presentational: props → JSX.
  */
 import { BUTTON_VISUAL_HEIGHT } from '@commise/ui/button';
 import { nativeTokens } from '@commise/ui/native';
@@ -52,6 +50,7 @@ export interface SocialSignInButtonsProps {
  *
  * @param props - The providers, the busy / locked state, the error and the press handler.
  * @returns The provider group and the "or" divider, or nothing when there is no provider.
+ * @componentKind render
  */
 export function SocialSignInButtons({
     providers,

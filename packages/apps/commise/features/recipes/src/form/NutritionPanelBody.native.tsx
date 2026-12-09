@@ -1,6 +1,6 @@
 /**
  * @module @commise/features-recipes/form — `NutritionPanelBody` (native): the web leaf's job in the row's bottom
- * sheet. The same sub-states, the same figure rows (`nutritionFigureRows`), the same copy. Presentational, like the web
+ * sheet. The same sub-states, the same figure rows (`nutritionFigureRows`), the same copy. Render, like the web
  * leaf. Colour comes from the theme at render (D15): body copy in `ink`, a figure's label in `inkMuted`.
  *
  * Each figure row is ONE accessible element named "label value", so a screen reader reads a pair, not two orphans.
@@ -44,7 +44,11 @@ const FigureList: FC<{
     );
 };
 
-/** The nutrition panel's body. */
+/**
+ * The nutrition panel's body.
+ *
+ * @componentKind render
+ */
 export const NutritionPanelBody: FC<NutritionPanelBodyProps> = ({ state, onRetry }): ReactElement => {
     const m = useMessages(recipeFormMessages);
     const { colors } = useTheme();

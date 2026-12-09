@@ -2,8 +2,6 @@
  * @module @commise/features-recipes — the native photo carousel's dots: one per photo, the current page's in `ink` and
  * the others in the divider tone. Each is named for its photo and states whether it is the current one. Drawn only
  * for more than one photo, because a lone dot conveys nothing.
- *
- * Presentational: props to JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import type { RecipePhoto } from '@kitchensink/recipe-core';
@@ -44,7 +42,11 @@ export interface PhotoDotsProps {
     readonly page: number;
 }
 
-/** The native photo dots. */
+/**
+ * The native photo dots.
+ *
+ * @componentKind render
+ */
 export const PhotoDots: FC<PhotoDotsProps> = ({ photos, title, page }) => {
     const { detail } = useMessages(recipeMessages);
 

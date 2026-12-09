@@ -291,6 +291,7 @@ export interface TabStackProps {
  *
  * @param props - The tab.
  * @returns The stack navigator.
+ * @componentKind orchestration
  */
 export function TabStack({ tab }: TabStackProps): JSX.Element {
     return (

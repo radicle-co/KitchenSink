@@ -11,7 +11,7 @@
  * ⛔ It wraps at spaces inside itself and is never truncated or `nowrap`: at 320 px a stand-in beside a quantity has
  * the width of the name and no more.
  *
- * A presentational leaf: the caller chooses the words and the tone.
+ * A render leaf: the caller chooses the words and the tone.
  *
  * @pattern Value Object contract (`StandInProps`) rendered as a pure `props → JSX` leaf — the chip a caller's Special
  *   Case draws; the caller decides when a value is absent and what stands in for it
@@ -27,7 +27,11 @@ const TONE_CLASS: Readonly<Record<StandInTone, string>> = {
     caution: 'border-attention bg-attention-tint text-ink',
 };
 
-/** The stand-in chip: inline, dashed, and as wide as its words allow. */
+/**
+ * The stand-in chip: inline, dashed, and as wide as its words allow.
+ *
+ * @componentKind render
+ */
 export const StandIn: FC<StandInProps> = ({ tone, children }) => (
     <span
         className={`inline-block max-w-full break-words rounded-sm border border-dashed px-2 py-0.5 text-body-sm font-medium ${TONE_CLASS[tone]}`}

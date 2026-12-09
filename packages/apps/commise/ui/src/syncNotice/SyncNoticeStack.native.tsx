@@ -10,7 +10,7 @@
  * ⛔ IN FLOW, NEVER ABSOLUTE: a sibling in a column gives the screens below less height, so clipping is structurally
  * impossible.
  *
- * A presentational leaf: it renders its children and nothing else.
+ * A render leaf: it renders its children and nothing else.
  *
  * @pattern Adapter over React Native's `View` and the safe-area insets
  */
@@ -21,7 +21,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { nativeTokens } from '../tokens/native.js';
 import type { SyncNoticeStackProps } from './props.js';
 
-/** The notices, in a column that owns the top inset while any of them shows. */
+/**
+ * The notices, in a column that owns the top inset while any of them shows.
+ *
+ * @componentKind render
+ */
 export const SyncNoticeStack: FC<SyncNoticeStackProps> = ({ active, children }) => {
     const insets = useSafeAreaInsets();
 

@@ -16,7 +16,7 @@
  * never blocks the page behind it. Nothing is `inert`, `aria-hidden` or `opacity-0` as a whole: only the material and the
  * title fade, and not under `prefers-reduced-motion`.
  *
- * Presentational: props → JSX; `surfaceShown` and `titleShown` are display derivation.
+ * Props → JSX; `surfaceShown` and `titleShown` are display derivation.
  *
  * @pattern Composite — the back control, the title and the menu over one floating-layer material
  */
@@ -37,7 +37,11 @@ const BACK_CLASS = [
     FOCUS_RING_CLASS.offset,
 ].join(' ');
 
-/** The web design-system condensed title bar. */
+/**
+ * The web design-system condensed title bar.
+ *
+ * @componentKind render
+ */
 export const CondensedTitleBar: FC<CondensedTitleBarWebProps> = ({
     title,
     back,

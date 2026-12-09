@@ -6,8 +6,6 @@
  * The whole row is the control: a `button` with `role="checkbox"`, named by the line's text, at least 44 px tall, as
  * the recipe page's ingredient row is. Each line is set in its `LINE_TYPE` entry. A ticked line dims to `inkMuted`,
  * never struck through.
- *
- * Presentational: props → JSX.
  */
 import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
@@ -20,7 +18,11 @@ import { LINE_TYPE } from './focusLineType.js';
 /** The id of the focus line's row, so focus can be sent to it when the row it was on goes away. */
 export const COOKING_FOCUS_LINE_ID = 'cooking-focus-line';
 
-/** The web cooking line row. */
+/**
+ * The web cooking line row.
+ *
+ * @componentKind render
+ */
 export const CookingLineRow: FC<CookingLineRowProps> = ({ line, emphasis }) => (
     <button
         type="button"

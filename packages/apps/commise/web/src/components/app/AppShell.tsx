@@ -62,6 +62,7 @@ export interface AppShellProps {
  *
  * @param props - The active destination id, the page title id, whether the page is a focused task, and the page.
  * @returns The page in the shared navigation chrome and its scroll host.
+ * @componentKind orchestration
  */
 export const AppShell: FC<AppShellProps> = ({
     activeId,

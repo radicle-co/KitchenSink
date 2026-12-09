@@ -13,7 +13,7 @@
  * error — so the search field keeps its focus and Done stays reachable in every state. A polite live region, always
  * mounted, says "Added {title}" and "Removed {title}".
  *
- * Presentational: the frame of the picker; the host supplies the body and runs every request.
+ * The frame of the picker; the host supplies the body and runs every request.
  *
  * @pattern Adapter over the design-system `Sheet`
  */
@@ -29,6 +29,9 @@ import type { CollectionRecipePickerProps } from './detailModel.js';
 import { collectionMessages } from './messages.js';
 import { doneLabelOf } from './pickerModel.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionRecipePicker: FC<CollectionRecipePickerProps> = ({
     open,
     onClose,

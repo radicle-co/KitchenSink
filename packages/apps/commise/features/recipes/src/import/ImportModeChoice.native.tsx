@@ -10,7 +10,9 @@
  * `docs/design/compactHeightLayout.md` §3.1), the house rule the review wizard shares. The scroll region sits in
  * `PinnedFooterScrollRegion`, which keeps it one control tall through the layout pass that decision lags (§3.3).
  *
- * Presentational: the host decides what Start does. Painted from the theme's roles, so it reads in both themes.
+ * The host decides what Start does. Painted from the theme's roles, so it reads in both themes.
+ *
+ * @pattern Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -28,7 +30,11 @@ import { modeOfOptionId, modeOptionsOf } from './importMode.js';
 import { importMessages } from './messages.js';
 import type { ImportModeChoiceProps } from './props.js';
 
-/** The mode choice before a bulk import. */
+/**
+ * The mode choice before a bulk import.
+ *
+ * @componentKind orchestration
+ */
 export const ImportModeChoice: FC<ImportModeChoiceProps> = ({
     fileName,
     sourceName,

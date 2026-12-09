@@ -4,7 +4,7 @@
  * (`docs/design/uiOverhaul/buildSpec.md` §5.3), so the list does not jump when the rows arrive. Colour is read from the
  * theme at render (D15).
  *
- * Presentational: the picker's loading body.
+ * The picker's loading body.
  */
 import { useMessages } from '@commise/i18n/react';
 import { nativeTokens } from '@commise/ui/native';
@@ -17,6 +17,9 @@ import { collectionMessages } from './messages.js';
 /** How many skeleton rows the loading body draws. */
 const SKELETON_ROWS = 6;
 
+/**
+ * @componentKind render
+ */
 export const CollectionRecipePickerLoading: FC = () => {
     const { picker } = useMessages(collectionMessages);
     const { colors } = useTheme();

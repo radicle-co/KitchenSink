@@ -17,7 +17,7 @@
  *
  * `'use client'`: Radix's roving focus is an effect.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Composite — the row owns the group semantics its chips cannot state alone
  * @pattern Adapter over `@radix-ui/react-radio-group` and `@radix-ui/react-toggle-group`
@@ -105,7 +105,11 @@ const ChoiceRow: FC<ChoiceRowProps> = ({ label, overflow, options, value, onChan
     </Lined>
 );
 
-/** The web design-system chip row. */
+/**
+ * The web design-system chip row.
+ *
+ * @componentKind render
+ */
 export const ChipRow: FC<ChipRowProps> = (props) =>
     props.mode === 'choice' ? (
         <ChoiceRow {...props} />

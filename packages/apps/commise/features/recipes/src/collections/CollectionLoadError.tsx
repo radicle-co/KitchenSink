@@ -32,7 +32,11 @@ export interface CollectionLoadErrorProps {
     readonly back: HeaderBack;
 }
 
-/** A collection read failed: presentational, props → JSX. */
+/**
+ * A collection read failed: render, props → JSX.
+ *
+ * @componentKind render
+ */
 export const CollectionLoadError: FC<CollectionLoadErrorProps> = ({ error, onRetry, back }) => {
     const { detail } = useMessages(collectionMessages);
     const notFound = isNotFoundError(error);

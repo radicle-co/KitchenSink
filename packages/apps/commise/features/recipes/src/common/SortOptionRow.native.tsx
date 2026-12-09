@@ -6,8 +6,6 @@
  * It is a feature-package row and not a design-system one: the web menus are Radix menus with their own item, so a
  * `@commise/ui` row would owe a web leaf nothing would use. It MUST be rendered inside the sheet: `usePressFill` reads
  * the surface the SHEET states (`paperOverlay`), not the one the menu was opened from.
- *
- * Presentational: props → JSX.
  */
 import { Icon } from '@commise/ui/icon';
 import { touchFloor } from '@commise/ui/layout';
@@ -32,6 +30,7 @@ export interface SortOptionRowProps {
  *
  * @param props - The option and whether it is in use.
  * @returns The row.
+ * @componentKind render
  */
 export const SortOptionRow: FC<SortOptionRowProps> = ({ label, chosen, onChoose }) => {
     const { colors } = useTheme();

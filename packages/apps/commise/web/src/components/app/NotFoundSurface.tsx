@@ -19,7 +19,11 @@ import type { FC } from 'react';
 import { AppShell } from '@/components/app/AppShell';
 import { RouteNotFoundState } from '@/components/app/RouteNotFoundState';
 
-/** The app's 404 page, framed for whoever is looking at it. */
+/**
+ * The app's 404 page, framed for whoever is looking at it.
+ *
+ * @componentKind orchestration
+ */
 export const NotFoundSurface: FC = () => {
     const { isLoaded, isSignedIn } = useAuth();
 

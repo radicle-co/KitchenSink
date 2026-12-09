@@ -6,7 +6,7 @@
  * An empty box means "none", so the field never shows a "0". Minutes past 59 carry into the hours on the next render
  * (typing 90 minutes shows 1 h 30 min), which is the arithmetic in `./duration.ts`, shared with the native leaf.
  *
- * Presentational and controlled: it owns no state; the caller holds the seconds.
+ * Render and controlled: it owns no state; the caller holds the seconds.
  *
  * @pattern Adapter — presents a value stored in seconds as an hours/minutes pair, and converts each edit back.
  */
@@ -34,6 +34,9 @@ const box =
  */
 const pair = 'flex items-center gap-1';
 
+/**
+ * @componentKind render
+ */
 export const DurationField: FC<DurationFieldProps> = ({
     label,
     hoursLabel,

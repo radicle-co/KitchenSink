@@ -5,7 +5,7 @@
  * sheet listing the groups and "No group", the line's current one marked with a check and `aria-current`. A choice moves
  * the line and closes the sheet.
  *
- * Presentational: `props → JSX` over the field group's Move to group view.
+ * `props → JSX` over the field group's Move to group view.
  *
  * @pattern Decorator — the sheet frame around a list of choices
  */
@@ -17,7 +17,11 @@ import type { FC } from 'react';
 
 import type { MoveToGroupView } from './useIngredientGroups.js';
 
-/** The Move to group sheet. */
+/**
+ * The Move to group sheet.
+ *
+ * @componentKind render
+ */
 export const MoveToGroupSheet: FC<{ readonly view: MoveToGroupView }> = ({ view }) => (
     <Sheet
         open={view.open}

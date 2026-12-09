@@ -12,11 +12,11 @@ import { styled, View } from 'tamagui';
 
 import { nativeTokens } from '@commise/ui/native';
 
-/** Presentational: a box with the 16 pt side gutter every list child outside the header carries. */
+/** A box with the 16 pt side gutter every list child outside the header carries. */
 export const ListEdge = styled(View, { name: 'RecipeListEdge', paddingHorizontal: '$4' });
 
 /**
- * Presentational: the header group's box: 8 above, and 16 below before the chips, or 8 in compact height (what the screen's
+ * The header group's box: 8 above, and 16 below before the chips, or 8 in compact height (what the screen's
  * top padding and gap gave it before the header became the list's first child).
  */
 export const ListHeaderBox = styled(View, {
@@ -27,8 +27,8 @@ export const ListHeaderBox = styled(View, {
 });
 
 /**
- * Presentational: the header's group: title (or the compact heading) and the search field's spacer, in one box. In compact height, a phone
- * held sideways, the heading shares one wrapping row with the field and the box insets its own sides.
+ * The header's group: title (or the compact heading) and the search field's spacer, in one box. In compact height, a
+ * phone held sideways, the heading shares one wrapping row with the field and the box insets its own sides.
  */
 export const ListHeaderGroup = styled(View, {
     name: 'RecipeListHeaderGroup',
@@ -40,7 +40,7 @@ export const ListHeaderGroup = styled(View, {
     } as const,
 });
 
-/** Presentational: a box that fills the room it is given: the Recipes frame and the content it holds. */
+/** A box that fills the room it is given: the Recipes frame and the content it holds. */
 export const FillBox = styled(View, { name: 'RecipeListFill', flex: 1 });
 
 /** What {@link ListHeaderBox} pads above its group (its `$2`), so the search spacer's y becomes a list-content offset. */

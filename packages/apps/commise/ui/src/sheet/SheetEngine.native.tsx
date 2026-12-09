@@ -21,7 +21,7 @@
  *
  * `onTransition` hands every report to the sheet, which reads the end of a close as the moment the window may leave.
  *
- * A presentational component: controlled by `open`, it holds no state and fetches nothing.
+ * A render component: controlled by `open`, it holds no state and fetches nothing.
  *
  * @pattern Adapter over Tamagui's `Sheet` — its engine props and reports, in this design system's terms
  */
@@ -44,6 +44,9 @@ export interface SheetEngineProps {
 /** The whole window: one snap point at the top, so the frame sits at rest where it is laid out. */
 const FULL_HEIGHT = [100];
 
+/**
+ * @componentKind render
+ */
 export const SheetEngine: FC<SheetEngineProps> = ({ open, onTransition, reduceMotion, children }) => {
     const motion = motionPropsOf(reduceMotion);
 

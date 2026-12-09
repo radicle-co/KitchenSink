@@ -1,7 +1,7 @@
 /**
  * @module @commise/features-recipes — WEB recipe-source (provenance) line.
  *
- * Pattern: **pure presentational (render) component** — `props → JSX`, one responsibility (say where this
+ * Pattern: **pure render component** — `props → JSX`, one responsibility (say where this
  * recipe came from), no state, no fetching, no ref, and on this platform no side effect at all: the browser's
  * own `<a href>` IS the link adapter, so nothing is injected.
  *
@@ -25,6 +25,9 @@ import type { FC } from 'react';
 import { recipeMessages } from '../messages.js';
 import type { RecipeSourceLineProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeSourceLine: FC<RecipeSourceLineProps> = ({ sourceUrl, sourceAttribution }) => {
     const { detail } = useMessages(recipeMessages);
     const safe = sourceUrl === undefined ? null : safeHttpUrl(sourceUrl);

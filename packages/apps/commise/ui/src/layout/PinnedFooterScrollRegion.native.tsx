@@ -11,7 +11,7 @@
  * It grows and shrinks as the bare `ScrollView` did (React Native gives a `ScrollView` `flexGrow: 1, flexShrink: 1`).
  * The `ScrollView` stays React Native's, inside it, so its ref, its scroll events and its own style are unchanged.
  *
- * A presentational component: a styled frame that adds no props and holds no state.
+ * A render component: a styled frame that adds no props and holds no state.
  *
  * @pattern Decorator — a layout floor around a scroll region, which it passes through untouched
  */

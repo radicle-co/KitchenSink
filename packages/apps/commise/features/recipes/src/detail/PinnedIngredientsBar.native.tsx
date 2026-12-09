@@ -129,6 +129,8 @@ const OpenList: FC<{ readonly name: string; readonly children: ReactNode }> = ({
 /**
  * The pinned bar, its scrim and its list. Orchestration of its own back-press seam: whether the list is open is the
  * shell's, handed in as props.
+ *
+ * @componentKind orchestration
  */
 export const PinnedIngredientsBar: FC<
     Omit<PinnedIngredientsBarProps, 'children'> & {

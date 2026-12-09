@@ -15,7 +15,8 @@
  *
  * Mounted once per open (inside `Dialog.Content`), so its focus and measurement state start fresh each time.
  *
- * A presentational component: its only state is whether focus is in the toolbar, and the measured heights.
+ * Its only state is whether focus is in the toolbar, and the measured heights. The collapse swaps the heading and the
+ * footer, and `usePinnedFooter` decides whether the footer is pinned or the last item in the scroller.
  *
  * @pattern Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)
  */
@@ -46,6 +47,9 @@ export interface SheetPanelProps {
     readonly onClose: () => void;
 }
 
+/**
+ * @componentKind orchestration
+ */
 export const SheetPanel: FC<SheetPanelProps> = ({
     title,
     titleId,

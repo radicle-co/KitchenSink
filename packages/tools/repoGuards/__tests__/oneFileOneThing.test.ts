@@ -235,6 +235,20 @@ const GOD_FILE_EXEMPTIONS: readonly GodFileExemption[] = [
             'a forwarding module to re-join the halves, which is the intra-package barrel §4 forbids.',
         files: [{ file: 'packages/tools/designArtifact/src/shims/safeAreaContext.tsx', classes: 0, components: 2 }],
     },
+    {
+        kind: 'test fixture for a multi-component file',
+        why:
+            "The docgen extractor's tests need a file that exports two components with different kinds, to prove " +
+            'each leaf keeps its own `@componentKind`. The file is a fixture, not product code, and splitting it ' +
+            'would remove the very case it exists to hold.',
+        files: [
+            {
+                file: 'packages/tools/docgen-components/src/__fixtures__/components/TwoKindsOneFile.tsx',
+                classes: 0,
+                components: 2,
+            },
+        ],
+    },
 ];
 
 /** `true` when the declaration carries an `export` modifier (which `export default` also sets). */

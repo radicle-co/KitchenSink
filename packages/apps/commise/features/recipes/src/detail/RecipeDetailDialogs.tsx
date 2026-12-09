@@ -34,7 +34,11 @@ export interface RecipeDetailDialogsProps {
     readonly privateFoods?: Pick<PrivateFoodsRefusalSheetProps, 'lines' | 'onOpenFood' | 'onClose'>;
 }
 
-/** The owner-only dialogs of the recipe page: presentational, props → JSX. */
+/**
+ * The owner-only dialogs of the recipe page: render, props → JSX.
+ *
+ * @componentKind render
+ */
 export const RecipeDetailDialogs: FC<RecipeDetailDialogsProps> = ({
     viewerIsOwner,
     recipeTitle,

@@ -76,6 +76,7 @@ export interface HomeTabBarProps {
  *
  * @param props - The chrome copy, locale, live capabilities, active destination and profile read.
  * @returns The fixed bottom navigation (gone from `nav`).
+ * @componentKind orchestration
  */
 export function HomeTabBar({ chrome, locale, liveCapabilities, activeId, profile, ref }: HomeTabBarProps): JSX.Element {
     const pathname = usePathname();

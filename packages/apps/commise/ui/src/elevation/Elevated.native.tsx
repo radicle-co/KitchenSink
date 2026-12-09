@@ -6,7 +6,7 @@
  * view that carries the background, so a part that fills itself is a `styled(Elevated)`, not a child of one.
  * Styled with Tamagui only (ADR-0080).
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Variant — a closed `level` union rendered through Tamagui `variants`, which is the discriminated-union
  *     render map, so no `switch` is written

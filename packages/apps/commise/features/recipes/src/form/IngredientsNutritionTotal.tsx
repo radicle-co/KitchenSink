@@ -6,7 +6,7 @@
  * `prefers-reduced-motion`), never a partial figure; failed is the failure and, where the host offers it, Try again;
  * ready is "612 cal per serving · 7 of 9 counted", or "Nutrition appears as you match ingredients." — never "0 cal".
  *
- * Presentational: `props → JSX` over the total's view (`nutritionTotalViewOf`).
+ * `props → JSX` over the total's view (`nutritionTotalViewOf`).
  *
  * @pattern Visitor — an exhaustive `switch` over the total's view
  */
@@ -26,7 +26,11 @@ export interface IngredientsNutritionTotalProps {
     readonly onRetry?: () => void;
 }
 
-/** The running total. */
+/**
+ * The running total.
+ *
+ * @componentKind render
+ */
 export const IngredientsNutritionTotal: FC<IngredientsNutritionTotalProps> = ({
     view,
     loadingLabel,

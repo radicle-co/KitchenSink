@@ -3,7 +3,7 @@
  * §7.5.5). The React Native leaf of `./MoveToGroupSheet.tsx`: 56 pt rows, the line's current group marked with a check
  * and `selected`.
  *
- * Presentational: `props → JSX` over the field group's Move to group view.
+ * `props → JSX` over the field group's Move to group view.
  *
  * @pattern Decorator — the sheet frame around a list of choices
  */
@@ -17,7 +17,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { MoveToGroupView } from './useIngredientGroups.js';
 import { usePressFill } from '@commise/ui/surface-tone';
 
-/** The Move to group sheet. */
+/**
+ * The Move to group sheet.
+ *
+ * @componentKind render
+ */
 export const MoveToGroupSheet: FC<{ readonly view: MoveToGroupView }> = ({ view }) => {
     const { colors } = useTheme();
     const wash = usePressFill();

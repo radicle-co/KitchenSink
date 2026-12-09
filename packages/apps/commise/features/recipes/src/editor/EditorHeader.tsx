@@ -8,7 +8,7 @@
  *
  * × never asks (Settled 24): the editor saves by itself, so leaving loses nothing.
  *
- * Presentational: props → JSX. Its node leaves through `placeRef`, so the page can measure the pinned chrome.
+ * Its node leaves through `placeRef`, so the page can measure the pinned chrome.
  *
  * @pattern Adapter over external DOM geometry — the node reaches `usePinnedFooter` through a callback ref into state
  */
@@ -25,7 +25,11 @@ export interface WebEditorHeaderProps extends EditorHeaderProps {
     readonly placeRef?: (node: HTMLElement | null) => void;
 }
 
-/** The web editor header. */
+/**
+ * The web editor header.
+ *
+ * @componentKind render
+ */
 export const EditorHeader: FC<WebEditorHeaderProps> = ({ title, status, closeLabel, onClose, menu, placeRef }) => (
     <header
         ref={placeRef}

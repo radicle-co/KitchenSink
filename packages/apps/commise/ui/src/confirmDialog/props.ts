@@ -3,7 +3,7 @@
  * (house pattern B6). The web (`ConfirmDialog.tsx`, Radix `AlertDialog`) and native (`ConfirmDialog.native.tsx`, the
  * design system's `DialogFrame`) leaves both implement this exact surface.
  *
- * A controlled, presentational confirmation of a DESTRUCTIVE step — discarding unsaved edits, closing an account,
+ * A controlled, render confirmation of a DESTRUCTIVE step — discarding unsaved edits, closing an account,
  * deleting a recipe. It owns no state and performs no side effect beyond the two callbacks. Every string is a
  * caller-supplied prop (no i18n import here).
  *

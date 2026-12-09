@@ -4,8 +4,6 @@
  * ellipsis; the cut is visual only, so a screen reader still reads the whole line. Whether the screen is short is the
  * screen's to say, because a leaf never reads the device.
  *
- * Presentational: props → JSX.
- *
  * @pattern Variant — `short` selects the one-line cut; it changes how the line is drawn, never what it says
  */
 import { Text } from '@commise/ui/text';
@@ -19,7 +17,11 @@ export type NativeCookingNextPreviewProps = CookingNextPreviewProps & {
     readonly short: boolean;
 };
 
-/** The native Next preview. */
+/**
+ * The native Next preview.
+ *
+ * @componentKind render
+ */
 export const CookingNextPreview: FC<NativeCookingNextPreviewProps> = ({ preview, short }) => (
     <YStack gap="$1" paddingHorizontal="$4">
         <Text typeRole="label" color="$actionText">

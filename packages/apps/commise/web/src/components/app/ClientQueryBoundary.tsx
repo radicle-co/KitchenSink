@@ -35,7 +35,11 @@ export interface ClientQueryBoundaryProps extends QueryBoundaryProps {
     readonly prefetchedKeys?: readonly QueryKey[];
 }
 
-/** The suspense read boundary, closed until hydration unless the server already holds its data — orchestration. */
+/**
+ * The suspense read boundary, closed until hydration unless the server already holds its data — orchestration.
+ *
+ * @componentKind orchestration
+ */
 export function ClientQueryBoundary({
     loading,
     prefetchedKeys = [],

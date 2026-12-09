@@ -21,6 +21,7 @@ import type { LeaveGuard } from '../screens/RecipeEditorScreen.js';
  *
  * @returns Nothing: the guard is behaviour only.
  * @sideEffect Registers a removal guard on the current screen; `proceed` dispatches the stopped navigation action.
+ * @componentKind orchestration
  */
 export function PreventLeave({ when, onBlocked }: LeaveGuard): null {
     const navigation = useNavigation();

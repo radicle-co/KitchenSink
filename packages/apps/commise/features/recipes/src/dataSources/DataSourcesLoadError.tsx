@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes/dataSources — web Data sources ERROR state (presentational; design §S16).
+ * @module @commise/features-recipes/dataSources — web Data sources ERROR state (render; design §S16).
  *
  * What the read boundary renders when the read failed: the failure, then a quiet Try again that retries it. Try
  * again stays mounted and busy while the retry runs, so focus stays on it. The failure is an `alert`, keyed by the
@@ -19,6 +19,7 @@ import type { DataSourcesLoadErrorProps } from './model.js';
  *
  * @param props - What retrying the read does, whether it runs, and how many reads have failed.
  * @returns The error state.
+ * @componentKind render
  */
 export const DataSourcesLoadError: FC<DataSourcesLoadErrorProps> = ({ onRetry, retrying, failures }) => {
     const messages = useMessages(dataSourcesMessages);

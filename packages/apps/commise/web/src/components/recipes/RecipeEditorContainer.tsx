@@ -84,7 +84,11 @@ function useCookDrafts(): CookDrafts | undefined {
     return cookDraftsOf(webDeviceStore, useAuth().userId);
 }
 
-/** The web recipe editor: new or edit. */
+/**
+ * The web recipe editor: new or edit.
+ *
+ * @componentKind orchestration
+ */
 export const RecipeEditorContainer: FC<RecipeEditorContainerProps> = ({ locale, recipeId }) => {
     const copy = useMessages(recipeLoadMessages);
     const client = useRecipeServiceClient();

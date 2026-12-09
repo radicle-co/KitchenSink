@@ -1,6 +1,6 @@
 /**
  * REWRITTEN for plan 002 S7.8: component tests for the native `CandidatesPanelBody`, rows 6 and 7's panel body
- * (SPECIFY.1), presentational and the web body's twin: it draws the view `shortlistPanelOf` derives from the progressive
+ * (SPECIFY.1), render and the web body's twin: it draws the view `shortlistPanelOf` derives from the progressive
  * food search (built here with the real function, from frame sequences), and hands each press to its host
  * (`docs/design/rowEditorOpenDecisions.md`, S7 list contract P5, P6, P8, P10 and P12).
  */

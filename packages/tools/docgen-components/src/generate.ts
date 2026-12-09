@@ -20,6 +20,7 @@ import {
     DESIGN_OUT_DIR,
     GENERATED_OUTPUT_DIRS,
     REPO_ROOT,
+    DESIGN_SCHEMA_VERSION,
     SCHEMA_VERSION,
 } from './config.js';
 import type { ComponentGroup } from './config.js';
@@ -42,8 +43,8 @@ export interface Coverage {
     /** Leaves whose component declaration carries a JSDoc summary. */
     readonly implementationsWithComponentDoc: number;
     readonly documentedProps: number;
-    /** Components whose docblocks state which side of the orchestration/render split they are on. */
-    readonly classifiedComponents: number;
+    /** Leaves that declare their kind with `@componentKind`. */
+    readonly implementationsWithKind: number;
     /** Components naming a design pattern with an explicit `@pattern` tag. */
     readonly componentsWithPatternTag: number;
     readonly crossPlatformComponents: number;
@@ -72,7 +73,7 @@ function coverageOf(entries: readonly ComponentEntry[]): Coverage {
         implementationsWithModuleDoc: leaves.filter((leaf) => leaf.moduleDoc !== '').length,
         implementationsWithComponentDoc: leaves.filter((leaf) => leaf.description !== '').length,
         documentedProps: props.filter((prop) => prop.description !== '').length,
-        classifiedComponents: entries.filter((entry) => entry.kind !== 'unclassified').length,
+        implementationsWithKind: leaves.filter((leaf) => leaf.kind !== null).length,
         componentsWithPatternTag: entries.filter((entry) => entry.patterns.length > 0).length,
         crossPlatformComponents: entries.filter((entry) => entry.crossPlatform).length,
     };
@@ -88,7 +89,7 @@ function addCoverage(left: Coverage, right: Coverage): Coverage {
         implementationsWithModuleDoc: left.implementationsWithModuleDoc + right.implementationsWithModuleDoc,
         implementationsWithComponentDoc: left.implementationsWithComponentDoc + right.implementationsWithComponentDoc,
         documentedProps: left.documentedProps + right.documentedProps,
-        classifiedComponents: left.classifiedComponents + right.classifiedComponents,
+        implementationsWithKind: left.implementationsWithKind + right.implementationsWithKind,
         componentsWithPatternTag: left.componentsWithPatternTag + right.componentsWithPatternTag,
         crossPlatformComponents: left.crossPlatformComponents + right.crossPlatformComponents,
     };
@@ -103,7 +104,7 @@ const EMPTY_COVERAGE: Coverage = {
     implementationsWithModuleDoc: 0,
     implementationsWithComponentDoc: 0,
     documentedProps: 0,
-    classifiedComponents: 0,
+    implementationsWithKind: 0,
     componentsWithPatternTag: 0,
     crossPlatformComponents: 0,
 };
@@ -208,7 +209,7 @@ export function buildArtifacts(repoRoot: string = REPO_ROOT): ReadonlyMap<string
     artifacts.set(
         `${DESIGN_OUT_DIR}/index.json`,
         toJsonText({
-            schemaVersion: SCHEMA_VERSION,
+            schemaVersion: DESIGN_SCHEMA_VERSION,
             generatedBy: '@kitchensink/docgen-components',
             source: tokens.source,
             tokens: `${DESIGN_OUT_DIR}/tokens.json`,

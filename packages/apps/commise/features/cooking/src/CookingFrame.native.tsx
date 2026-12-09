@@ -8,8 +8,6 @@
  *
  * Given a `column`, the frame sets it beside the whole stack in `CookingTwoColumnLayout`, and the stack keeps its own
  * 680 cap there.
- *
- * Presentational: props → JSX.
  */
 import type { FC } from 'react';
 import { View, type ViewProps } from 'react-native';
@@ -27,7 +25,11 @@ export type NativeCookingFrameProps = CookingFrameProps & {
     readonly bodySwipe?: Pick<ViewProps, 'onMoveShouldSetResponder' | 'onResponderRelease'>;
 };
 
-/** The native cooking surface. */
+/**
+ * The native cooking surface.
+ *
+ * @componentKind render
+ */
 export const CookingFrame: FC<NativeCookingFrameProps> = ({ topBar, body, foot, busy, bodySwipe, column }) => {
     const stack = (
         <YStack testID="cooking-column" flex={1} width="100%" maxWidth={COOKING_COLUMN.maxPx} alignSelf="center">

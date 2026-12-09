@@ -6,7 +6,7 @@
  * not save with Try again (M6), then the same list the sheet shows (the shared `FoodChoiceList`), search first. It has no
  * live region: the flagged list beside it has the page's one.
  *
- * Presentational and controlled. The native leaf is `./ImportLineOptionsPane.native.tsx`.
+ * Render and controlled. The native leaf is `./ImportLineOptionsPane.native.tsx`.
  */
 import { useId, type FC } from 'react';
 
@@ -16,7 +16,11 @@ import { useOpenLineView } from '../ingredientMatching/useOpenLineView.js';
 import { useRetryFocus } from '../ingredientMatching/useRetryFocus.js';
 import type { ImportLineOptionsPaneProps } from './props.js';
 
-/** A flagged line's options, as a pane. */
+/**
+ * A flagged line's options, as a pane.
+ *
+ * @componentKind render
+ */
 export const ImportLineOptionsPane: FC<ImportLineOptionsPaneProps> = ({
     title,
     line,

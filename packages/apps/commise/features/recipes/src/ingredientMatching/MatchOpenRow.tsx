@@ -10,7 +10,7 @@
  * The line is not a card of its own (U2): a rule sits above it, as above every line (U3), and the options' box carries
  * the only border.
  *
- * Presentational: props in, markup out. The native leaf is `./MatchOpenRow.native.tsx`.
+ * The native leaf is `./MatchOpenRow.native.tsx`.
  */
 import type { FC } from 'react';
 
@@ -20,7 +20,11 @@ import { MatchLineText } from './MatchLineText.js';
 import { SeeWhy } from './SeeWhy.js';
 import type { MatchOpenRowProps } from './matchOpenRowProps.js';
 
-/** The expanded line. */
+/**
+ * The expanded line.
+ *
+ * @componentKind render
+ */
 export const MatchOpenRow: FC<MatchOpenRowProps> = ({ line, view, onRetryPick, onSeeWhy, retry, ...list }) => {
     const { why } = view;
 

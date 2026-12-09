@@ -9,8 +9,7 @@
  * While a snackbar shows it rises above it by the snackbar's height plus 8 (`fabLiftOver`), read from the host's
  * `SnackbarClearanceContext`.
  *
- * Presentational about data — it fetches and mutates nothing — though its presentation reads the screen's scroll,
- * keyboard and window.
+ * It fetches and mutates nothing, though its presentation reads the screen's scroll, keyboard and window.
  *
  * @pattern Policy — `createFabPolicy` decides, the leaf draws
  * @pattern Adapter over `View.focus()` — a level-triggered focus request, acknowledged once taken. It is the one reason
@@ -31,7 +30,11 @@ import { FabFace } from './FabFace.native.js';
 import type { CreateFabProps } from './props.js';
 import { useFabPresentation } from './useFabPresentation.native.js';
 
-/** The native design-system floating create button. */
+/**
+ * The native design-system floating create button.
+ *
+ * @componentKind orchestration
+ */
 export const CreateFab: FC<CreateFabProps> = ({
     label,
     icon,

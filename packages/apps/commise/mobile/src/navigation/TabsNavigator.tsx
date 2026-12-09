@@ -4,7 +4,7 @@
  * to Home, and from Home leaves the app (`buildSpec.md` §3.5). You is Profile's own `profile` stack (owner ruling
  * 2026-11-11, N3).
  *
- * ORCHESTRATION: it composes the navigator; the bar it draws is presentational (`HomeTabBar`).
+ * ORCHESTRATION: it composes the navigator; the bar it draws is render (`HomeTabBar`).
  *
  * @pattern Composite — four per-tab stacks under one tab navigator
  */
@@ -27,6 +27,7 @@ export interface TabsNavigatorProps {
 /**
  * @param props - Where the tab bar's height goes.
  * @returns The tabs.
+ * @componentKind orchestration
  */
 export function TabsNavigator({ onTabBarHeight }: TabsNavigatorProps): JSX.Element {
     return (

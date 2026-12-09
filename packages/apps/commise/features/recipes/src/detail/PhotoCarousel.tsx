@@ -55,6 +55,9 @@ function slidePitch(strip: HTMLElement): number {
     return first !== undefined && second !== undefined ? second.offsetLeft - first.offsetLeft : strip.clientWidth;
 }
 
+/**
+ * @componentKind orchestration
+ */
 export const PhotoCarousel: FC<PhotoCarouselProps> = ({ photos, title }) => {
     const { detail } = useMessages(recipeMessages);
     const [activeIndex, setActiveIndex] = useState<number | null>(null);

@@ -505,7 +505,7 @@ Glyphs in `packages/apps/commise/ui/src/icon/glyphs.ts`: `lock`, `clock`, `penci
 
 ### 8.2 New render components (feature package, `features/recipes/src/import/choice/`)
 
-Each has a web leaf and a `.native.tsx` leaf with one shared props file. All are presentational.
+Each has a web leaf and a `.native.tsx` leaf with one shared props file. All are render components.
 
 | Component                 | Props (summary)                                                                   |
 | ------------------------- | --------------------------------------------------------------------------------- |

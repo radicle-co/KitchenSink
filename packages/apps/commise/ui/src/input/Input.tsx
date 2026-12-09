@@ -4,7 +4,7 @@
  * @module @commise/ui/input — the web design-system {@link Input}: a one-line text field on the shared field surface
  * (`FIELD_CLASS`), named by the `FieldLabel` above it through `htmlFor`.
  *
- * Presentational and controlled: it owns no state. `invalid` sets `aria-invalid`, which the surface reads for its
+ * Render and controlled: it owns no state. `invalid` sets `aria-invalid`, which the surface reads for its
  * `danger` edge; `describedBy` names the caller's message. Return in the field calls `onSubmit`.
  *
  * @pattern Template — one field geometry (`FIELD_CLASS`), rendered by both text-field leaves
@@ -26,7 +26,11 @@ function autoCorrectAttribute(autoCorrect: boolean | undefined): 'on' | 'off' | 
     return autoCorrect ? 'on' : 'off';
 }
 
-/** The web design-system one-line text field. */
+/**
+ * The web design-system one-line text field.
+ *
+ * @componentKind render
+ */
 export const Input: FC<InputProps> = ({
     id,
     value,

@@ -20,6 +20,9 @@ import { SignOutRow, useSignOutControl } from '@commise/features-account/profile
 
 import { useSignOutAndLeave } from '@/components/auth/useSignOutAndLeave';
 
+/**
+ * @componentKind orchestration
+ */
 export function LogoutButton() {
     const { signOutAndLeave } = useSignOutAndLeave();
     // An ink row, not red: signing out is not destructive (`buildSpec.md` §9.1). The control owns busy and failed; the

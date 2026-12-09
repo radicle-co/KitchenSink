@@ -38,6 +38,20 @@ import { repoRoot } from './serviceSources.js';
 /** The catalogue's own index — the ONE place group catalogues are enumerated, so this gate enumerates none. */
 export const CATALOGUE_INDEX = 'docs/generated/components/index.json';
 
+/** The catalogue contract version this gate reads; docgen's `SCHEMA_VERSION` is the other end of it. */
+const CATALOGUE_SCHEMA_VERSION = 2;
+
+/**
+ * The two kinds a component may declare. A deliberate copy of docgen's `ComponentKind`: this guard reads the
+ * catalogue as data and does not depend on docgen-components, and `leafKindOf` throws on any other value.
+ */
+type LeafKind = 'render' | 'orchestration';
+
+/** Whether a catalogue `kind` value is one this gate reads: a declared kind, or `null` for a leaf declaring none. */
+function isDeclaredKind(value: unknown): value is LeafKind | null {
+    return value === null || value === 'render' || value === 'orchestration';
+}
+
 /**
  * One component as this gate sees it — a deliberately narrow projection of the catalogue entry.
  *
@@ -51,8 +65,12 @@ export interface RegisteredComponent {
     readonly packageName: string;
     /** The catalogue GROUP's layer — a property of the registry, not of any docblock. */
     readonly layer: string;
-    /** The layer the component's own docblock states, or `unclassified` when it states none. */
-    readonly kind: 'presentational' | 'orchestration' | 'unclassified';
+    /** The component's name, which with a leaf's source path makes that leaf's key. */
+    readonly name: string;
+    /** The kind each leaf declares with `@componentKind`, or `null` for none; paired with `sourcePaths`. */
+    readonly leafKinds: readonly (LeafKind | null)[];
+    /** The `@pattern` texts each leaf's own docblocks name; paired with `sourcePaths`. */
+    readonly leafPatterns: readonly (readonly string[])[];
     /** Patterns the component's docblocks NAME via `@pattern`, as the generator extracted them. */
     readonly patterns: readonly string[];
     /** Ref APIs any leaf reaches for, deduplicated across leaves. Empty for the overwhelming majority. */
@@ -66,12 +84,15 @@ export interface RegisteredComponent {
 /** The shape of a catalogue entry this module reads. Only the fields it uses are declared. */
 interface CatalogueEntry {
     readonly id: string;
+    readonly name: string;
     readonly packageName: string;
     readonly layer: string;
-    readonly kind: string;
     readonly patterns: readonly string[];
     readonly implementations: readonly {
         readonly sourcePath: string;
+        readonly kind?: unknown;
+        readonly moduleTags: readonly { readonly name: string; readonly text: string }[];
+        readonly tags: readonly { readonly name: string; readonly text: string }[];
         readonly usesRefApi: readonly string[];
         readonly booleanPropsSelectingSubtree: readonly string[];
     }[];
@@ -79,6 +100,7 @@ interface CatalogueEntry {
 
 /** The shape of the catalogue index this module reads. */
 interface CatalogueIndex {
+    readonly schemaVersion?: unknown;
     readonly groups: readonly { readonly catalogue: string }[];
 }
 
@@ -94,6 +116,29 @@ export class CatalogueUnreadableError extends Error {
 /** Type guard for {@link CatalogueUnreadableError}. */
 export function isCatalogueUnreadableError(error: unknown): error is CatalogueUnreadableError {
     return error instanceof CatalogueUnreadableError;
+}
+
+/**
+ * One leaf's declared kind, refused when the catalogue does not state it in a form this gate reads.
+ *
+ * ⛔ A missing or unknown `kind` THROWS. Reading an absent field as "undeclared" would make a schema-1 catalogue look
+ * like a tree in which every leaf declares nothing, and every count below would move with no error to explain it.
+ *
+ * @param id - The component the leaf belongs to, for the message.
+ * @param leaf - The catalogue leaf.
+ * @returns The kind, or `null` for a leaf that declares none.
+ * @throws CatalogueUnreadableError when `kind` is absent or not one of the allowed values.
+ */
+function leafKindOf(id: string, leaf: { readonly sourcePath: string; readonly kind?: unknown }): LeafKind | null {
+    if (!Object.hasOwn(leaf, 'kind') || !isDeclaredKind(leaf.kind)) {
+        throw new CatalogueUnreadableError(
+            `${leaf.sourcePath} (${id}) carries no readable \`kind\` (${JSON.stringify(leaf.kind)}); ` +
+                'the catalogue is older than schema 2 or malformed. Regenerate it with ' +
+                '`npm run docs:generate --workspace=packages/tools/docgen-components`.',
+        );
+    }
+
+    return leaf.kind;
 }
 
 /**
@@ -114,6 +159,14 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
         throw new CatalogueUnreadableError(
             `cannot read the component catalogue index at ${CATALOGUE_INDEX} (${String(cause)}). Regenerate ` +
                 'it with `npm run docs:generate --workspace=packages/tools/docgen-components`.',
+        );
+    }
+
+    if (index.schemaVersion !== CATALOGUE_SCHEMA_VERSION) {
+        throw new CatalogueUnreadableError(
+            `${CATALOGUE_INDEX} is schema ${String(index.schemaVersion)}, and this gate reads schema ` +
+                `${String(CATALOGUE_SCHEMA_VERSION)}. Regenerate it with ` +
+                '`npm run docs:generate --workspace=packages/tools/docgen-components`.',
         );
     }
 
@@ -143,9 +196,15 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
         for (const entry of parsed.components as readonly CatalogueEntry[]) {
             components.push({
                 id: entry.id,
+                name: entry.name,
                 packageName: entry.packageName,
                 layer: entry.layer,
-                kind: entry.kind === 'presentational' || entry.kind === 'orchestration' ? entry.kind : 'unclassified',
+                leafKinds: entry.implementations.map((leaf) => leafKindOf(entry.id, leaf)),
+                leafPatterns: entry.implementations.map((leaf) =>
+                    [...leaf.moduleTags, ...leaf.tags]
+                        .filter((tag) => tag.name === 'pattern' && tag.text !== '')
+                        .map((tag) => tag.text),
+                ),
                 patterns: entry.patterns,
                 refApis: [...new Set(entry.implementations.flatMap((leaf) => leaf.usesRefApi))].sort(),
                 booleanSubtreeProps: [
@@ -190,17 +249,14 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
  *     a statechart, a Suspense selector, a Command, an Adapter over a container — is a design decision a
  *     reader cannot recover from the code without re-deriving it.
  *
- * ⛔ CLAUSE 4 IS THE ONLY ONE READ OUT OF PROSE, AND THAT IS A HAZARD, NOT A DETAIL. `kind` is derived by
- * regexing the docblock for layer words, so an obligation resting on it can be ESCAPED BY DELETING A WORD
- * FROM THE DOCBLOCK — the gate would go green because the documentation got worse, silently, and by the
- * hand of exactly the author who did not want to write the tag. It is kept because clauses 2 and 3 miss every
- * composition point in the tree (`RecipeDetailView`, the nutrition boundaries, the sign-out commands, the
- * route error boundary), which is where a pattern name is worth the most. The escape is closed instead by
- * `DECLARED_ORCHESTRATION` in the suite, which pins the components obliged under this clause and fails by
- * NAME when one stops declaring it. Do not add a fifth prose-derived clause without pinning it the same way,
- * and do not "simplify" clauses 2 and 3 into `kind`-based ones.
+ * ⛔ CLAUSE 4 READS A DECLARED TAG, NOT PROSE. A leaf's kind is what its own `@componentKind` states (rev 3 D11),
+ * so deleting a layer word from a docblock no longer sheds the obligation; deleting the tag leaves the leaf
+ * undeclared, which {@link layerUnstated} counts and the census holds exact. Clauses 2 and 3 are not
+ * "simplified" into kind-based ones: they miss every composition point in the tree (`RecipeDetailView`, the
+ * nutrition boundaries, the sign-out commands, the route error boundary), which is where a pattern name is worth
+ * the most.
  *
- * A pure presentational leaf owes nothing, and that is deliberate rather than
+ * A pure render leaf owes nothing, and that is deliberate rather than
  * lenient: its only pattern is the layer, its docblock already states the layer, and
  * `docs/CODING_STANDARDS.md` §8 (owner ruling 2026-08-12) forbids the near-duplicate a
  * `@pattern Presentational Component` tag beside it would be.
@@ -212,7 +268,9 @@ export function readComponentCatalogue(root: string = repoRoot): readonly Regist
  */
 export function owesPatternEntry(component: RegisteredComponent): boolean {
     return (
-        component.refApis.length > 0 || component.booleanSubtreeProps.length > 0 || component.kind === 'orchestration'
+        component.refApis.length > 0 ||
+        component.booleanSubtreeProps.length > 0 ||
+        component.leafKinds.includes('orchestration')
     );
 }
 
@@ -233,7 +291,7 @@ export function stampIsChecked(component: RegisteredComponent): boolean {
 }
 
 /**
- * The ids of every component obliged under the prose-derived clause 4 of {@link owesPatternEntry}.
+ * The ids of every component obliged under clause 4 of {@link owesPatternEntry}: a leaf declares orchestration.
  *
  * Pure.
  *
@@ -241,7 +299,38 @@ export function stampIsChecked(component: RegisteredComponent): boolean {
  * @returns The ids, in catalogue order.
  */
 export function declaresOrchestration(components: readonly RegisteredComponent[]): readonly string[] {
-    return components.filter((component) => component.kind === 'orchestration').map((component) => component.id);
+    return components
+        .filter((component) => component.leafKinds.includes('orchestration'))
+        .map((component) => component.id);
+}
+
+/**
+ * The pinned ids that no longer declare orchestration on EVERY leaf that declares a kind, or that left the
+ * catalogue. A leaf with no kind at all is not read here: the undeclared-kind census counts it, and a pinned
+ * component with no declared leaf is reported.
+ *
+ * Per leaf, because a component with an orchestration leaf and a render twin would pass a "some leaf" test while
+ * the twin had silently shed the claim.
+ *
+ * Pure.
+ *
+ * @param components - The catalogued components.
+ * @param pinned - The recorded component ids.
+ * @returns The pinned ids that fail, in pin order.
+ */
+export function pinnedLeavingOrchestration(
+    components: readonly RegisteredComponent[],
+    pinned: readonly string[],
+): readonly string[] {
+    const byId = new Map(components.map((component) => [component.id, component]));
+
+    return pinned.filter((id) => {
+        const leafKinds = byId.get(id)?.leafKinds;
+
+        const declared = (leafKinds ?? []).filter((kind) => kind !== null);
+
+        return declared.length === 0 || !declared.every((kind) => kind === 'orchestration');
+    });
 }
 
 /**
@@ -273,6 +362,7 @@ const LAYER_RESTATEMENTS: ReadonlySet<string> = new Set([
     'presentational component',
     'pure component',
     'react component',
+    'render',
     'render component',
 ]);
 
@@ -362,19 +452,35 @@ export function registerFindings(components: readonly RegisteredComponent[]): re
 }
 
 /**
- * The ids of every component whose docblock states no layer at all.
+ * The key of one leaf: `<source path>#<component name>`, the form docgen's `undeclared-kind` finding carries as its
+ * evidence, so this gate and the generator name an undeclared leaf with the same string.
  *
- * Silence here is what the scope predicate's clause 4 can be dodged with: a component that never says it
- * orchestrates is never asked what pattern it orchestrates WITH. So the count is ratcheted separately, and
- * the dodge costs the author a failing gate rather than nothing.
+ * Pure.
+ *
+ * @param component - The component the leaf belongs to.
+ * @param index - The leaf's position among the component's leaves.
+ * @returns The leaf's key.
+ */
+export function leafKeyOf(component: RegisteredComponent, index: number): string {
+    return `${component.sourcePaths[index] ?? component.id}#${component.name}`;
+}
+
+/**
+ * The key of every LEAF that declares no `@componentKind`.
+ *
+ * One key per leaf, not per component: when one of two untagged leaves gets its tag the count must fall, and a leaf
+ * that loses its tag must not hide behind its twin gaining one. Owner ruling 2026-12-06: every component declares its
+ * kind, so the set only shrinks; a leaf that stays silent is what the NOPROPS guard later keys as K1.
  *
  * Pure.
  *
  * @param components - The catalogued components.
- * @returns The ids, in catalogue order.
+ * @returns The leaf keys, in catalogue order.
  */
 export function layerUnstated(components: readonly RegisteredComponent[]): readonly string[] {
-    return components.filter((component) => component.kind === 'unclassified').map((component) => component.id);
+    return components.flatMap((component) =>
+        component.leafKinds.flatMap((kind, index) => (kind === null ? [leafKeyOf(component, index)] : [])),
+    );
 }
 
 /**
@@ -657,40 +763,37 @@ export function moduleRegisterFindings(sources: Readonly<Record<string, string>>
 }
 
 /**
- * The layer words a component docblock uses, as `docgen-components/classify.ts` matches them.
+ * The layer words a `@pattern` text must not carry, as the generator matched them in prose before it read tags.
  *
- * ⚠️ A COPY, pinned by use: {@link layerNamedOnlyInAPatternTag} runs over a tree whose `kind` the generator
- * derived with these exact expressions, so the two readings are compared on every run rather than trusted.
+ * ⚠️ A COPY, kept for {@link layerNamedOnlyInAPatternTag} until the NOPROPS guard replaces that check with K1.
  */
 const LAYER_WORDS = /\borchestrat(?:ion|ional|ing|es|or)\b|\bpresentational\b/iu;
 
 /**
- * The ids of every component that names its layer ONLY inside a `@pattern` tag.
+ * The key of every UNDECLARED leaf whose own `@pattern` text names a layer word.
  *
- * ⛔ THE ONE PART OF THE UNSTATED-LAYER CENSUS A GUARD CAN CALL A DEFECT. `classify.ts` derives `kind` from
- * the docblock's PROSE — module summary plus component description — and never from tag text, so a component
- * whose tag reads `Orchestration container over the useRecipeEditor headless hook` is reported
- * `unclassified`: it sits outside {@link owesPatternEntry}'s fourth clause, and outside the pin that guards
- * that clause, while its own documentation says which layer it is. That is a CONTRADICTION rather than a
- * missing sentence, and it is nameable without guessing anything from code shape — which is why it is
- * enforced at 100% while the census around it is only counted.
+ * ⛔ THE ONE PART OF THE UNDECLARED-KIND CENSUS A GUARD CAN CALL A DEFECT. A leaf whose tag reads
+ * `Orchestration container over the useRecipeEditor headless hook` but which declares no `@componentKind` says in
+ * its own documentation which layer it is, and states it nowhere that counts: it sits outside
+ * {@link owesPatternEntry}'s fourth clause. That is a CONTRADICTION rather than a missing sentence, and it is
+ * nameable without guessing anything from code shape, which is why it is enforced at 100% while the census around it
+ * is only counted. It is judged PER LEAF: a declared leaf's tag proves nothing about its undeclared twin.
  *
- * ⛔ Do NOT "fix" it by teaching the classifier to read tags. That was considered and is DISPROVED by this
- * repository's own vocabulary: `Humble Object — the pure render half of the orchestration/render split` sits
- * on a PRESENTATIONAL leaf and contains the word "orchestration", so a tag-reading classifier would file it
- * as orchestration — manufacturing exactly the wrong classification `classify.ts` refuses to guess at. The
- * tag names the PATTERN and the prose names the LAYER; this asserts they have not swapped jobs.
+ * ⛔ Do NOT widen it to read `@pattern` text as the kind: `Humble Object — the pure render half of the
+ * orchestration/render split` sits on a render leaf and contains the word "orchestration". The tag names the
+ * PATTERN, `@componentKind` names the LAYER, and this asserts they have not swapped jobs.
  *
  * Pure.
  *
  * @param components - The catalogued components.
- * @returns The ids, in catalogue order.
+ * @returns The leaf keys, in catalogue order.
  */
 export function layerNamedOnlyInAPatternTag(components: readonly RegisteredComponent[]): readonly string[] {
-    return components
-        .filter(
-            (component) =>
-                component.kind === 'unclassified' && component.patterns.some((pattern) => LAYER_WORDS.test(pattern)),
-        )
-        .map((component) => component.id);
+    return components.flatMap((component) =>
+        component.leafKinds.flatMap((kind, index) =>
+            kind === null && (component.leafPatterns[index] ?? []).some((pattern) => LAYER_WORDS.test(pattern))
+                ? [leafKeyOf(component, index)]
+                : [],
+        ),
+    );
 }

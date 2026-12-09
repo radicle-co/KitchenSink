@@ -8,8 +8,6 @@
  * `progressbar`), and there is no `LiveRegion`: a loading state is not a must-hear message. It enters after 400 ms
  * through `EnterTransition`, which shows it at once under reduced motion.
  *
- * Presentational: props → JSX.
- *
  * @pattern Decorator — `EnterTransition`'s 400 ms hold over a status region, so a fast load never flashes a spinner
  */
 import type { FC } from 'react';
@@ -23,7 +21,11 @@ import type { LoadingNoticeProps } from './props.js';
 /** The hold before the notice shows, so a load that ends inside the Doherty budget never flashes a spinner. */
 const LOADING_NOTICE_DELAY_MS = 400;
 
-/** The native loading notice. */
+/**
+ * The native loading notice.
+ *
+ * @componentKind render
+ */
 export const LoadingNotice: FC<LoadingNoticeProps> = ({ label }) => {
     const { colors } = useTheme();
 

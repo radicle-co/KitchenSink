@@ -2,7 +2,7 @@
 
 /**
  * @module @commise/ui/combobox — the web `Combobox`: a text field with a list of suggestions below it, chosen
- * explicitly (`docs/design/ingredientStatusExplanation.md` §2a, §3, §8d). A presentational design-system primitive:
+ * explicitly (`docs/design/ingredientStatusExplanation.md` §2a, §3, §8d). A design-system primitive:
  * the host owns the text and the suggestions, and this leaf holds only whether the list shows and which option is
  * active.
  *
@@ -308,7 +308,11 @@ const reduceComboboxState = (
     }
 };
 
-/** The combobox. */
+/**
+ * The combobox.
+ *
+ * @componentKind orchestration
+ */
 export const Combobox: FC<ComboboxProps> = ({
     id,
     label,

@@ -4,7 +4,7 @@
  * `./IngredientLineEditor.tsx`: "Counted as" and the food with Change, the cook's own words and the note, Amount (with "+ Add a range"), Unit and Preparation, then Food
  * details. The fields wrap by width: in the sheet Amount and Unit share line 1 and Preparation takes line 2.
  *
- * Presentational: `props → JSX` over the row editor's view (`RowLineEditorView`); every edit is the view's.
+ * `props → JSX` over the row editor's view (`RowLineEditorView`); every edit is the view's.
  *
  * @pattern Template — one field layout, framed by `IngredientLineEditorSheet` and the row's inline panel
  * @pattern Adapter over the screen-reader focus API — the review notice holds the ref the jump's focus request moves
@@ -105,7 +105,11 @@ const ReviewNotice: FC<{
 /** The width from which "Name on the recipe" and "Note" share a row (a tablet). */
 const TABLET_WIDTH = 600;
 
-/** The row editor's fields. */
+/**
+ * The row editor's fields.
+ *
+ * @componentKind render
+ */
 export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, index, m, details }) => {
     // On a phone Name and Note stack full width: side by side the name box showed a few letters at the largest text size
     // and its label wrapped. Each is its own field, so a tablet keeps them in one row.

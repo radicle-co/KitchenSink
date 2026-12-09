@@ -10,7 +10,7 @@
  * returns the DEVICE's insets, not the remaining space — so applying them here double-pads the screen padding
  * this slot already sits inside.
  *
- * A presentational leaf: it renders the message and nothing else — no state, no data, no branching.
+ * A render leaf: it renders the message and nothing else — no state, no data, no branching.
  *
  * @pattern Adapter over React Native's `Text`, DELIBERATELY WITHOUT a live region — the platform's only
  *     equivalent interrupts the screen reader, so parity with the web leaf's polite `status` is reached by
@@ -23,7 +23,11 @@ import { useTheme } from '../theme/useTheme.native.js';
 import { nativeTokens } from '../tokens/native.js';
 import type { OfflineReadSlotProps } from './props.js';
 
-/** The offline read slot: one quiet line where the screen's content would be. */
+/**
+ * The offline read slot: one quiet line where the screen's content would be.
+ *
+ * @componentKind render
+ */
 export const OfflineReadSlot: FC<OfflineReadSlotProps> = ({ message }) => {
     const { colors } = useTheme();
 

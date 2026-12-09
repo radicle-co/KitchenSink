@@ -1,6 +1,6 @@
 /**
  * @module @commise/features-recipes/form — the native `CandidatesPanelBody`, the panel body of rows 6 and 7 (SPECIFY.1),
- * presentational and the web body's twin: it draws the view `shortlistPanelOf` derives from the progressive food search
+ * render and the web body's twin: it draws the view `shortlistPanelOf` derives from the progressive food search
  * and hands each press to its host (`docs/design/rowEditorOpenDecisions.md`, S7 list contract P10 and P12).
  *
  * - The view's own explanation, then what the search holds: one labelled group per source of foods, our database's
@@ -26,7 +26,11 @@ import type { CandidateOption, CandidatesPanelBody as Body, CandidatesPanelBodyP
 import { recipeFormMessages } from './messages.js';
 import { usePressFill } from '@commise/ui/surface-tone';
 
-/** Rows 6 and 7's panel body: the candidates, a pick per candidate, and None of these. */
+/**
+ * Rows 6 and 7's panel body: the candidates, a pick per candidate, and None of these.
+ *
+ * @componentKind render
+ */
 export const CandidatesPanelBody: FC<CandidatesPanelBodyProps> = ({ view, onPick, onRetryRead, onNoneOfThese }) => {
     const m = useMessages(recipeFormMessages);
     // Colour from the theme at render (D15): copy in `ink`, a hint in `inkMuted`, a refused pick in `dangerText` (the

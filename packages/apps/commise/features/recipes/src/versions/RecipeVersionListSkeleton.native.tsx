@@ -6,8 +6,6 @@
  * iOS), and three inert rows kept out of the accessibility tree. The way back is the SCREEN's pinned bar — it is there in
  * every state — and so is the failed state, which is already an alert with Try again, so only the loading
  * state lives here. Inert, not pulsing, as the native list skeletons are.
- *
- * Presentational: props → JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import { LargeTitleHeader } from '@commise/ui/large-title-header';
@@ -31,6 +29,7 @@ export interface RecipeVersionListSkeletonProps {
 /**
  * @param props - The caption.
  * @returns The title, the caption, and three placeholder rows.
+ * @componentKind render
  */
 export const RecipeVersionListSkeleton: FC<RecipeVersionListSkeletonProps> = ({ label }) => {
     const { versionList } = useMessages(recipeVersionMessages);

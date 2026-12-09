@@ -4,7 +4,7 @@
  * line's sheet, the Food details sheet and the row editor's Food details all draw this one body. Calories live here,
  * never on the row (R30).
  *
- * Presentational: it draws the row view it is given; its actions are the row's.
+ * It draws the row view it is given; its actions are the row's.
  *
  * @pattern Visitor — an exhaustive `switch` over the panel body's discriminated union
  */
@@ -21,7 +21,11 @@ import { nutritionPanelOf } from './nutritionPanel.js';
 import { NutritionPanelBody } from './NutritionPanelBody.native.js';
 import { ShortlistPanel } from './ShortlistPanel.js';
 
-/** What a row's panel says. */
+/**
+ * What a row's panel says.
+ *
+ * @componentKind render
+ */
 export const IngredientRowPanelBody: FC<IngredientRowPanelBodyProps> = ({ row, m, nutrition, close }): ReactElement => {
     const { colors } = useTheme();
     const { body } = row;

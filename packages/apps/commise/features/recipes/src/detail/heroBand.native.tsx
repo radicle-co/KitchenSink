@@ -20,7 +20,11 @@ const Box = styled(YStack, {
     overflow: 'hidden',
 });
 
-/** The no-photo band: presentational (props to JSX), and decorative, because the title below names the recipe. */
+/**
+ * The no-photo band: render (props to JSX), and decorative, because the title below names the recipe.
+ *
+ * @componentKind render
+ */
 export const HeroBand: FC = () => (
     <Box aria-hidden>
         <Wash gradient="cover" />

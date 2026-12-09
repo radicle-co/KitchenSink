@@ -21,7 +21,7 @@
  *   BESIDE the glyph and the bar is 48 dp (44 pt on iOS). Both sides pad their safe-area inset, so a cutout or the
  *   3-button navigation bar never covers a tab. The label stays the tab's accessible name.
  *
- * Presentational: props → JSX. `AppTabBar` adapts React Navigation's tab state to it.
+ * `AppTabBar` adapts React Navigation's tab state to it.
  */
 import {
     NAV_ITEM_GLYPH,
@@ -72,6 +72,7 @@ export interface HomeTabBarProps {
  *
  * @param props - The copy, live capabilities, active destination, profile read, press handlers and bottom inset.
  * @returns The tab bar.
+ * @componentKind render
  */
 export function HomeTabBar({
     chrome,

@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — web browse-rail RESULTS (presentational, U7; slice 5 of the UI overhaul).
+ * @module @commise/features-recipes — web browse-rail RESULTS (render, U7; slice 5 of the UI overhaul).
  *
  * What one rail's read boundary renders once that rail has settled: a horizontal, snap-scrolling strip of full grid
  * cards — each `clamp(240px, 78%, 256px)` wide, so the next card peeks at 320 and 390 and the cards stay equal from 390 up
@@ -17,6 +17,9 @@ import { RecipeDiscoveryCard } from './RecipeDiscoveryCard.js';
 import type { RecipeBrowseRailResultsProps } from './model.js';
 import { RailTrack } from './RailTrack.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeBrowseRailResults: FC<RecipeBrowseRailResultsProps> = ({
     results,
     saveCopy,

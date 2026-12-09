@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native recipe-list LOAD-ERROR fallback (presentational): what the list's error
+ * @module @commise/features-recipes — native recipe-list LOAD-ERROR fallback (render): what the list's error
  * boundary renders when the read failed with nothing loaded. Its retry is the boundary's reset, which refetches.
  *
  * It draws no create button: the frame does, outside the read boundary, so it shows here without this body (see
@@ -18,6 +18,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { recipeMessages } from '../messages.js';
 import type { RecipeListLoadErrorProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeListLoadError: FC<RecipeListLoadErrorProps> = ({ onRetry }) => {
     const { list } = useMessages(recipeMessages);
     const fabRoom = useFabReservedBottom();

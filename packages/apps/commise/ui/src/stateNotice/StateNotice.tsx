@@ -4,8 +4,6 @@
  * buttons — a retry is a quiet `Button` whose description is the body, a way back is a real link when it has an `href` — and nothing in it is an unstyled
  * control.
  *
- * Presentational: props → JSX.
- *
  * @pattern Template — one alert layout; the link-or-button choice is `RouteAction`'s Strategy, not this component's
  */
 import type { FC } from 'react';
@@ -60,7 +58,11 @@ const NoticeAction: FC<NoticeActionProps> = ({ action, variant, description }) =
     );
 };
 
-/** The web state notice: presentational, props → JSX. */
+/**
+ * The web state notice: render, props → JSX.
+ *
+ * @componentKind render
+ */
 export const StateNotice: FC<StateNoticeProps> = ({ title, body, primary, secondary }) => (
     <div role="alert" className="flex max-w-reading flex-col items-start gap-4 py-8">
         <h1 className="text-section-title text-ink">{title}</h1>

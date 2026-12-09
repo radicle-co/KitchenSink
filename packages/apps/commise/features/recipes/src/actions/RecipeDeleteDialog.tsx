@@ -10,7 +10,7 @@
  *
  * Focus returns to the sibling control that opened it on close (`ConfirmDialog`'s `useReturnFocusOnClose`).
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Adapter over the design-system `ConfirmDialog` — the recipe's copy on the house confirmation
  */
@@ -22,6 +22,9 @@ import { fillTemplate } from '@commise/i18n';
 import { recipeActionMessages } from './messages.js';
 import type { RecipeDeleteDialogProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeDeleteDialog: FC<RecipeDeleteDialogProps> = ({
     recipeTitle,
     open,

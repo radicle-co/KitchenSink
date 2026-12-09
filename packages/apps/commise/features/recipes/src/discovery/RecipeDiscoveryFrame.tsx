@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — web discovery FRAME (presentational, T076 / US2; slice 5 of the UI overhaul).
+ * @module @commise/features-recipes — web discovery FRAME (T076 / US2; slice 5 of the UI overhaul).
  *
  * The chrome of public discovery, rendered OUTSIDE the discovery suspense boundary, which the composing container passes as
  * `children`: the large title, the search field with its recent-search panel, the filters, back-to-browse, the sort, and
@@ -31,6 +31,8 @@
  * belongs to the container's `useRecentSearches`. The heading takes focus when `headingFocusSignal` advances: a retry from
  * the results' refresh notice (inside the boundary) that succeeds removes the button the viewer pressed, and the container
  * reports that across the boundary.
+ *
+ * @pattern Disclosure — `searchFocused` discloses the recent-search panel while focus is in the search area
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -51,6 +53,9 @@ import {
     type RecipeDiscoveryFrameProps,
 } from './model.js';
 
+/**
+ * @componentKind orchestration
+ */
 export const RecipeDiscoveryFrame: FC<RecipeDiscoveryFrameProps> = ({
     searchValue,
     onSearchChange,

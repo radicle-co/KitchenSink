@@ -2,7 +2,7 @@
 /**
  * The caption under a paste control that says what a pasted link did (ADR-0089). A sighted cook gets the same words the
  * live region speaks, and, when the paste made the recipe private, a Remove that undoes it without leaving the paste
- * control. Presentational: text in, a button out.
+ * control. Text in, a button out.
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

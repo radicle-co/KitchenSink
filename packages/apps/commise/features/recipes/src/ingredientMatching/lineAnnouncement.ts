@@ -8,7 +8,7 @@
  * - a send that failed (M6).
  *
  * A pick the cook just made, a line that opened and a count are not said here: the cook did the first two, and each
- * host words its own counts. The host keeps the snapshot (a presentational leaf holds none) and joins this to its counts.
+ * host words its own counts. The host keeps the snapshot (a render leaf holds none) and joins this to its counts.
  *
  * Pure and platform-agnostic.
  *

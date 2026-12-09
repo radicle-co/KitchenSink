@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes/dataSources — native Data sources PAGE, a full-screen sheet (presentational; plan
+ * @module @commise/features-recipes/dataSources — native Data sources PAGE, a full-screen sheet (render; plan
  * R55, design §S16, §S18).
  *
  * The React Native twin of `DataSourcesPage.tsx` for a host with no stack to push a page onto: the recipe detail opens
@@ -32,6 +32,7 @@ import type { DataSourcesPageNativeProps } from './model.js';
  *
  * @param props - The read's state, and the sheet's one way out.
  * @returns The sheet.
+ * @componentKind render
  */
 export const DataSourcesPage: FC<DataSourcesPageNativeProps> = ({ onRequestClose, children, headingFocusSignal }) => {
     const messages = useMessages(dataSourcesMessages);

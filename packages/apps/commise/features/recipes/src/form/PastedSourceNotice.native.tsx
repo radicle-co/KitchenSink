@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes/form — `PastedSourceNotice` (native): the presentational React Native leaf of
+ * @module @commise/features-recipes/form — `PastedSourceNotice` (native): the render React Native leaf of
  * `./PastedSourceNotice.tsx`, on the same props and words. Styled with Tamagui only (ADR-0080). The Remove hugs its label
  * at the start of the row rather than stretching across it. It holds a ref only so a refusal the cook must read can take the
  * screen reader's focus and be scrolled into view. With no text it shows nothing, so a host can keep it mounted and the
@@ -24,7 +24,11 @@ import type { PastedSourceNoticeProps } from './pastedSourceNoticeProps.js';
 /** The id the screen's scroller counts this notice under; no field shares it. */
 const NOTICE_ID = 'sourceNotice';
 
-/** What a paste did to the Source, under the paste control. */
+/**
+ * What a paste did to the Source, under the paste control.
+ *
+ * @componentKind render
+ */
 export const PastedSourceNotice: FC<PastedSourceNoticeProps> = ({ text, onRemove, focusSignal = 0 }) => {
     const { source: m } = useMessages(editorMessages);
     const notice = useScreenReaderFocusOnSignal<View>(focusSignal);

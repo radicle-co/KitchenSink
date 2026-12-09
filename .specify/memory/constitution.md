@@ -109,7 +109,7 @@ Migration plan (Governance item 3): code and tooling that do not yet meet the am
   5. Undeclared package dependencies (Principle IX(b)). The `turbo boundaries` ratchet runs only
      in the local staff-code-quality GATE, not in CI (owner decision 2026-09-14, recorded in
      `.github/workflows/_ci.yml`). Gap recorded, not changed here.
-  6. Port ownership and dependency direction (Principle IX(b)), presentational purity and the
+  6. Port ownership and dependency direction (Principle IX(b)), render purity and the
      effects rule (Principle IX(c)). No mechanical check exists; they are enforced by review only.
 
 Follow-up TODOs:
@@ -491,7 +491,7 @@ deadline waives it; only a dated owner ruling can.
   `oneHookPerFile.test.ts`; `serverComponentClientApis.test.ts`; the `staff-ux-engineer` agent
   for every user-facing surface (SPECIFY and EVALUATE); the `staff-architect` REVIEW; the
   `staff-code-quality` GATE (refs, effects and other escape hatches). Not mechanical:
-  presentational purity, the effects rule beyond the hooks rules, and whether every state was
+  render purity, the effects rule beyond the hooks rules, and whether every state was
   designed (see the migration plan).
 
 **Rationale**: Patterns give the codebase one vocabulary; seams and deep modules keep each

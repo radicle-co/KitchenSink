@@ -7,8 +7,6 @@
  * disc's border (which made the 24 glyph 28) nor an overlay view: an outline takes no layout room, so the tab's label keeps
  * the other three's baseline.
  *
- * Presentational: props → JSX.
- *
  * @pattern Visitor — an exhaustive switch over the disc's three faces
  * @pattern Variant — the face, the size and the ring are Tamagui variants, the discriminated-union render map
  */
@@ -45,7 +43,11 @@ const Disc = styled(YStack, {
     } as const,
 });
 
-/** The disc, decorative: the control it sits in carries the name. */
+/**
+ * The disc, decorative: the control it sits in carries the name.
+ *
+ * @componentKind render
+ */
 export const AvatarDisc: FC<AvatarDiscProps> = ({ status, initials, size = 'default', active = false }) => {
     const face = avatarFaceOf({ status, initials });
 

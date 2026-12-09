@@ -11,7 +11,7 @@
  * lines still being read is said twice. A status mounted already holding its words may not be spoken by every screen
  * reader, so the host keeps the notice mounted while matching runs where it can.
  *
- * Presentational: props in, markup out; the words are `pasteMatchNoticeOf`'s. The native leaf is
+ * Props in, markup out; the words are `pasteMatchNoticeOf`'s. The native leaf is
  * `./PasteMatchNotice.native.tsx`.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -22,7 +22,11 @@ import { recipeFormMessages } from './messages.js';
 import type { PasteMatchNoticeProps } from './pasteMatchNoticeProps.js';
 import { pasteMatchNoticeOf } from './pasteMatchView.js';
 
-/** The notice above the pasted lines. */
+/**
+ * The notice above the pasted lines.
+ *
+ * @componentKind render
+ */
 export const PasteMatchNotice: FC<PasteMatchNoticeProps> = ({ notice }) => {
     const m = useMessages(recipeFormMessages);
     const locale = useLocale();

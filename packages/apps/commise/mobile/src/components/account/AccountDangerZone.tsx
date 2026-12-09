@@ -109,7 +109,11 @@ function AccountEraseFlow({
     return <AccountEraseDialog {...flow} />;
 }
 
-/** The account danger-zone controls (close + erase) for the mobile account surface. */
+/**
+ * The account danger-zone controls (close + erase) for the mobile account surface.
+ *
+ * @componentKind orchestration
+ */
 export function AccountDangerZone(): JSX.Element {
     const { close, erase } = useMessages(accountDangerMessages);
     const profile = useMessages(profileMessages);

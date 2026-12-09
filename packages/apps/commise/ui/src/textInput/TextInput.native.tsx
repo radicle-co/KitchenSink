@@ -41,7 +41,9 @@ export type TextInputProps = Omit<
 /**
  * React Native's `TextInput`, never in Android's full-screen editor, focusable by its label, and capped at 2× the text
  * size (ADR-0080 §8). It is the one place the app renders React Native's input, so the cap here reaches every field. A
- * presentational component: it renders its props and holds no state. Native only, because only Android has the editor.
+ * render component: it renders its props and holds no state. Native only, because only Android has the editor.
+ *
+ * @componentKind render
  */
 export const TextInput: FC<TextInputProps> = ({ ref, style, ...props }) => {
     const { nativeID, multiline = false } = props;

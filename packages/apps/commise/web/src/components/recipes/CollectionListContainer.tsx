@@ -48,6 +48,7 @@ type CollectionListRead = CollectionsList['read'];
  *
  * @param props - The active locale.
  * @returns The frame around the read boundary.
+ * @componentKind orchestration
  */
 export const CollectionListContainer: FC<CollectionListContainerProps> = ({ locale }) => {
     const router = useRouter();

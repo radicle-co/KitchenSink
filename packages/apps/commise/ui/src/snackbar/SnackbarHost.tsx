@@ -53,7 +53,11 @@ import { useSnackbarQueue } from './useSnackbarQueue.js';
 /** Nothing holds a snackbar on the web, where the outlet never measures. */
 const NO_HOLD = (): void => undefined;
 
-/** The web snackbar host. */
+/**
+ * The web snackbar host.
+ *
+ * @componentKind orchestration
+ */
 export const SnackbarHost: FC<SnackbarHostProps> = ({ children, label, subject }) => {
     const queue = useSnackbarQueue();
     const [placement] = useState(createSnackbarPlacement);

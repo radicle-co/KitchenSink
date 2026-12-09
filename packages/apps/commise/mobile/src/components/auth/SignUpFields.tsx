@@ -6,8 +6,6 @@
  * Native has no `aria-describedby`).
  * The host names the one field that takes focus: the first in error, or the one the return key moved on to.
  * The return key chains the fields in order (`next`), and the last one either submits (`go`) or hands on (`end`).
- *
- * Presentational: props → JSX.
  */
 import { FieldLabel, Input } from '@commise/ui/input';
 import { nativeTokens } from '@commise/ui/native';
@@ -61,6 +59,7 @@ export interface SignUpFieldsProps {
  *
  * @param props - The fields, their values and errors, and the change handler.
  * @returns The labelled fields, each with its error under it.
+ * @componentKind render
  */
 export function SignUpFields({
     fields,

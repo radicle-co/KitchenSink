@@ -1,8 +1,8 @@
 /**
  * ADR-0073 §1, §4 and §9 - the pure private-slot module: the limit, who has one, and when a count is needed at all.
  *
- * Written BEFORE `privateSlotPolicy.ts` (test-first). Every boundary is a literal number from the ADR, not a value
- * read back from the constant under test, so a constant changed to 49 or 51 fails here.
+ * Written BEFORE `privateSlotPolicy.ts` (test-first). The one literal is the pin below (the owner's ruling); every
+ * other row reads the constant, so a wrong constant fails the pin and the rows never need editing for a new limit.
  */
 import { describe, expect, it } from 'vitest';
 import { RecipeSourceType, RecipeStatus, RecipeVisibility } from '@kitchensink/recipe-core';
@@ -18,14 +18,18 @@ import {
 } from '../privateSlotPolicy.js';
 
 describe('FREE_PRIVATE_SLOT_LIMIT', () => {
-    it('is the owner-ruled 50 (2026-10-26)', () => {
-        expect(FREE_PRIVATE_SLOT_LIMIT).toBe(50);
+    // The ONE literal pin: the owner ruled 15 on 2026-12-06 (it replaced 50 of 2026-10-26).
+    it('is the owner-ruled 15 (2026-12-06)', () => {
+        expect(FREE_PRIVATE_SLOT_LIMIT).toBe(15);
     });
 });
 
 describe('privateSlotAllowanceOf', () => {
-    it('gives a free cook the limited base of 50', () => {
-        expect(privateSlotAllowanceOf({ isPremium: false })).toEqual({ kind: 'limited', limit: 50 });
+    it('gives a free cook the limited base of the free limit', () => {
+        expect(privateSlotAllowanceOf({ isPremium: false })).toEqual({
+            kind: 'limited',
+            limit: FREE_PRIVATE_SLOT_LIMIT,
+        });
     });
 
     it('gives a Premium cook no limit', () => {
@@ -34,22 +38,23 @@ describe('privateSlotAllowanceOf', () => {
 });
 
 describe('hasFreePrivateSlot - the count boundary', () => {
-    const free = { kind: 'limited', limit: 50 } as const;
+    const free = { kind: 'limited', limit: FREE_PRIVATE_SLOT_LIMIT } as const;
+    const LIMIT = FREE_PRIVATE_SLOT_LIMIT;
 
     it.each([
         [0, true],
-        [48, true],
-        [49, true],
-        [50, false],
-        [51, false],
-        [60, false],
+        [LIMIT - 2, true],
+        [LIMIT - 1, true],
+        [LIMIT, false],
+        [LIMIT + 1, false],
+        [LIMIT + 10, false],
     ])('a free cook holding %i private recipes has a free slot: %s', (used, expected) => {
         expect(hasFreePrivateSlot(free, used)).toBe(expected);
     });
 
     it('a Premium cook always has one, at any count', () => {
         expect(hasFreePrivateSlot({ kind: 'unlimited' }, 0)).toBe(true);
-        expect(hasFreePrivateSlot({ kind: 'unlimited' }, 5_000)).toBe(true);
+        expect(hasFreePrivateSlot({ kind: 'unlimited' }, LIMIT + 85)).toBe(true);
     });
 });
 
@@ -158,18 +163,22 @@ describe('requiresPrivateSlotCheck - the check runs when a recipe comes to hold 
 });
 
 describe('privateSlotStandingOf - the verdict a write is judged on, with the numbers a refusal states', () => {
-    const free = { kind: 'limited', limit: 50 } as const;
+    const LIMIT = FREE_PRIVATE_SLOT_LIMIT;
+    const free = { kind: 'limited', limit: LIMIT } as const;
 
-    it('has a free slot at 49, and carries no numbers: there is no refusal to state them in', () => {
-        expect(privateSlotStandingOf(free, 49)).toEqual({ hasAvailablePrivateSlot: true });
+    it('has a free slot at LIMIT - 1, and carries no numbers: there is no refusal to state them in', () => {
+        expect(privateSlotStandingOf(free, LIMIT - 1)).toEqual({ hasAvailablePrivateSlot: true });
     });
 
-    it.each([50, 51, 60])('at %i holds none, and carries the count and the limit the refusal states', (used) => {
-        expect(privateSlotStandingOf(free, used)).toEqual({ hasAvailablePrivateSlot: false, used, limit: 50 });
-    });
+    it.each([LIMIT, LIMIT + 1, LIMIT + 10])(
+        'at %i holds none, and carries the count and the limit the refusal states',
+        (used) => {
+            expect(privateSlotStandingOf(free, used)).toEqual({ hasAvailablePrivateSlot: false, used, limit: LIMIT });
+        },
+    );
 
     it('Premium always has one, whatever the count', () => {
-        expect(privateSlotStandingOf({ kind: 'unlimited' }, 5_000)).toEqual({ hasAvailablePrivateSlot: true });
+        expect(privateSlotStandingOf({ kind: 'unlimited' }, LIMIT + 85)).toEqual({ hasAvailablePrivateSlot: true });
     });
 
     it('SLOT_NOT_NEEDED says none is lacking (public, Premium, imported_public, an already private recipe)', () => {

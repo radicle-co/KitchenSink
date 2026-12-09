@@ -6,7 +6,7 @@
  * is guarded by `tests/generatedOutput.integration.test.ts`, which runs in the ordinary `npm test` sweep.
  */
 export { buildEntries } from './catalog.js';
-export { kindFromSignals, layerSignalsOf, patternsFrom } from './classify.js';
+export { componentKindOf, patternsFrom } from './classify.js';
 export { COMPONENTS_OUT_DIR, COMPONENT_GROUPS, DESIGN_OUT_DIR, REPO_ROOT, SCHEMA_VERSION } from './config.js';
 export type { ComponentGroup, GroupLayer, Platform } from './config.js';
 export { discoverComponentFiles, isDocumentedComponentFile, isDocumentedDirectory } from './discovery.js';
@@ -34,7 +34,6 @@ export type {
     DocumentedProp,
     Finding,
     FindingSeverity,
-    LayerSignals,
 } from './model.js';
 export { toJsonText } from './serialize.js';
 export { buildDesignTokens, tokenKindOf } from './tokens.js';

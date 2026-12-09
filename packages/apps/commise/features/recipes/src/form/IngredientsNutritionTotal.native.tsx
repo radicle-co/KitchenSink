@@ -3,7 +3,7 @@
  * total (build spec §7.5.6). The React Native leaf of `./IngredientsNutritionTotal.tsx`. Loading is a still placeholder
  * named for the screen reader (no pulse, so reduced motion has nothing to stop), never a partial figure.
  *
- * Presentational: `props → JSX` over the total's view (`nutritionTotalViewOf`).
+ * `props → JSX` over the total's view (`nutritionTotalViewOf`).
  *
  * @pattern Visitor — an exhaustive `switch` over the total's view
  */
@@ -15,7 +15,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { IngredientsNutritionTotalProps } from './IngredientsNutritionTotal.js';
 
-/** The running total. */
+/**
+ * The running total.
+ *
+ * @componentKind render
+ */
 export const IngredientsNutritionTotal: FC<IngredientsNutritionTotalProps> = ({
     view,
     loadingLabel,

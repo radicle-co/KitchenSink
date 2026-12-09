@@ -6,7 +6,7 @@
  * on the cook — offers Try again (job-wide) and Add the rest as written. It is NOT a live region: up to 200 lines change
  * under it, and the paste's one polite region speaks only at milestones (`usePasteAnnouncement`).
  *
- * Presentational, but it holds a ref: after an action its own control may disappear, and focus must land on the block
+ * Render, but it holds a ref: after an action its own control may disappear, and focus must land on the block
  * rather than on the page (SC 2.4.3). Nothing moves (WCAG 2.2.2). The native leaf is `./PasteProgressBlock.native.tsx`.
  *
  * @pattern Adapter over `useFocusOnSignal` — the DOM focus move the action's signal asks for
@@ -21,7 +21,11 @@ import { recipeFormMessages } from './messages.js';
 import type { PasteProgressBlockProps } from './pasteProgressBlockProps.js';
 import { pasteProgressViewOf } from './pasteStatusCopy.js';
 
-/** The progress block over a paste. */
+/**
+ * The progress block over a paste.
+ *
+ * @componentKind render
+ */
 export const PasteProgressBlock: FC<PasteProgressBlockProps> = ({
     progress,
     onRetryParse,

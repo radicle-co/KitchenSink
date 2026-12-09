@@ -66,6 +66,7 @@ export interface ProfileScreenProps {
  *
  * @param props - The scroller's bind and the ways to Data sources and Your foods.
  * @returns The page.
+ * @componentKind orchestration
  */
 export function ProfileScreen({ scrollBind, onOpenDataSources, onOpenYourFoods }: ProfileScreenProps): JSX.Element {
     useScreenTrace('profile');

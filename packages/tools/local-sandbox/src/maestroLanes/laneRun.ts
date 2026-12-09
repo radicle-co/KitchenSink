@@ -29,6 +29,8 @@ import { laneRunnerEnv, type LaneChild } from './laneProcess.js';
 import type { DeviceAdapter, LanePlatform, LaneSpec, RunContext } from './laneTypes.js';
 import type { SharedServices } from './sharedServices.js';
 import { KILL_WAIT_MS, STOP_GRACE_MS, stopTargets, type StopSignal } from './stopGroups.js';
+import { openTextSizeSession, type TextSizeLaneRecord } from './textSizeGuard.js';
+import type { TextSize } from './textSizeValues.js';
 
 /** `all`, or the flows to run. An empty list selects nothing: it is never read as `all`. */
 export type Selection = 'all' | readonly string[];
@@ -39,6 +41,8 @@ export interface LaneRunRequest {
     readonly requested?: number;
     /** The flows named on the command line or `all` for every platform, or the impact selector's answer for each. */
     readonly selection: Selection | Readonly<Record<LanePlatform, Selection>>;
+    /** `--text-size`: the size every lane runs at. Absent means `default`, written and read back like any other. */
+    readonly textSize?: TextSize;
 }
 
 const selectionFor = (selection: LaneRunRequest['selection'], platform: LanePlatform): Selection =>
@@ -143,6 +147,8 @@ export interface LaneRunDeps {
      * refused. Absent for a run of committed flows.
      */
     stageOneOffs?(): StagedOneOffs;
+    /** Persist one lane's text-size record (`<lane.stateDir>/textSize.json`). Called after every phase. */
+    recordTextSize(lane: LaneSpec, record: TextSizeLaneRecord): void;
     readonly staggerMs: number;
     /** How long a stopped lane has to exit before it is killed. Defaults to {@link STOP_GRACE_MS}. */
     readonly stopGraceMs?: number;
@@ -150,6 +156,9 @@ export interface LaneRunDeps {
     readonly stopKillWaitMs?: number;
     log(line: string): void;
 }
+
+/** The longest the end-of-run size reads and the reset may take per call, so a hung session cannot hold the lock. */
+const FINISH_CALL_TIMEOUT_MS = 30_000;
 
 /** The exit code of a run the operator stopped. */
 const ABORTED = 130;
@@ -257,6 +266,7 @@ async function planPlatform(
  */
 export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Promise<number> {
     const lock = deps.acquireLock();
+    const textSize = request.textSize ?? 'default';
 
     if (lock.reclaimedFrom !== undefined) {
         deps.log(
@@ -276,8 +286,9 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
 
         const lanes = plans.flatMap((plan) => plan.lanes);
         const planned = plans.filter((plan) => plan.flows.length > 0);
+        // No rerun limit for a run at another size (N6): its flows are evidence work, and the limit's key carries no size.
         const refusals =
-            planned.length === 0
+            planned.length === 0 || textSize !== 'default'
                 ? []
                 : (deps.checkRerun?.(planned.map((plan) => ({ platform: plan.adapter.platform, flows: plan.flows }))) ??
                   []);
@@ -301,19 +312,27 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
             await plan.adapter.preflight?.(run);
         }
 
-        const code =
+        const outcome: PlannedRun =
             lanes.length === 0
-                ? 0
+                ? { code: 0, sizesHeld: true }
                 : await runPlanned(
                       deps,
+                      lock,
+                      textSize,
                       run,
                       plans.filter((plan) => plan.lanes.length > 0),
                       lanes,
                   );
 
         // A platform with nothing to run passed nothing, which is not a failure: its stamp may still move.
+        // A run at another size, or one whose size did not hold, moves no stamp: the stamp carries no size.
         for (const plan of plans.filter(
-            (candidate) => candidate.lanes.length === 0 && candidate.oneOffs.length === 0 && !deps.aborted(),
+            (candidate) =>
+                candidate.lanes.length === 0 &&
+                candidate.oneOffs.length === 0 &&
+                !deps.aborted() &&
+                outcome.sizesHeld &&
+                textSize === 'default',
         )) {
             await deps.settleStamp({
                 platform: plan.adapter.platform,
@@ -324,19 +343,27 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
             });
         }
 
-        return code;
+        return outcome.code;
     } finally {
         staged?.remove();
         lock.release();
     }
 }
 
+/** How a planned run ended: its exit code, and whether every lane's text size held. */
+interface PlannedRun {
+    readonly code: number;
+    readonly sizesHeld: boolean;
+}
+
 async function runPlanned(
     deps: LaneRunDeps,
+    lock: HostLock,
+    textSize: TextSize,
     run: RunContext,
     plans: readonly PlatformPlan[],
     lanes: readonly LaneSpec[],
-): Promise<number> {
+): Promise<PlannedRun> {
     const planOf = new Map(plans.flatMap((plan) => plan.lanes.map((lane) => [lane, plan] as const)));
 
     const envOf = (lane: LaneSpec): Env => {
@@ -361,7 +388,7 @@ async function runPlanned(
     }
 
     if (deps.aborted()) {
-        return ABORTED;
+        return { code: ABORTED, sizesHeld: true };
     }
 
     // A lane that started is an attempt; a failure before it is not.
@@ -369,10 +396,13 @@ async function runPlanned(
     // would read it as always false.
     const attempt = { laneStarted: false };
     let recorded = false;
+    // A run at another size, or one whose size was not held to the end, tells the rerun limit nothing: its key carries
+    // no size, so a largest failure would count against the default limit and a largest pass would clear a default one.
+    const outcomes = { allowed: textSize === 'default' };
 
     /** Tell the rerun limit how every planned flow ended, once. */
     const recordRerun = (failedOf: (platform: LanePlatform, flow: string) => boolean): void => {
-        if (deps.recordRerun === undefined || recorded) {
+        if (deps.recordRerun === undefined || recorded || !outcomes.allowed) {
             return;
         }
 
@@ -397,6 +427,35 @@ async function runPlanned(
     const platforms = plans.map((plan) => plan.adapter.platform);
     const started: LaneSpec[] = [];
     const prepared: DeviceAdapter[] = [];
+    const adapterOf = new Map(plans.map((plan) => [plan.adapter.platform, plan.adapter] as const));
+
+    const adapterOfPlatform = (platform: LanePlatform): DeviceAdapter => {
+        const adapter = adapterOf.get(platform);
+
+        if (adapter === undefined) {
+            throw new Error(`text size: no ${platform} adapter in this run`);
+        }
+
+        return adapter;
+    };
+
+    const adapterFor = (lane: LaneSpec): DeviceAdapter => adapterOfPlatform(lane.platform);
+    const sizes = openTextSizeSession<LaneSpec>({
+        lock,
+        lanes,
+        driverOf: (platform) => adapterOfPlatform(platform).textSize,
+        requested: textSize,
+        runStamp: deps.runStamp,
+        log: (line) => {
+            deps.log(line);
+        },
+        record: (lane, record) => {
+            deps.recordTextSize(lane, record);
+        },
+        clockMs: (lane) => adapterFor(lane).shots.nowMs(),
+        shotsBetween: (lane, from, to) => adapterFor(lane).shots.between(from, to),
+        callTimeoutMs: FINISH_CALL_TIMEOUT_MS,
+    });
 
     const runLanes = async (): Promise<number> => {
         await deps.createRunUsers(platforms);
@@ -429,6 +488,11 @@ async function runPlanned(
                 );
             }),
         );
+
+        // The size is written and read back on every started lane before any lane starts (R3, R7, R8): a lane never runs
+        // a flow at a size nobody checked. Settled, not raced, so a failed one leaves no write half done.
+        deps.log(`text size: requested=${textSize} runStamp=${deps.runStamp}`);
+        await settleAll(started.map((lane) => sizes.prepare(lane)));
 
         // Asked once, now: a loss that happened already (a stale forward answered the probe, then the tunnel ended)
         // is still there to read. `setImmediate` settles only after every queued microtask has run, so a loss that is
@@ -530,6 +594,12 @@ async function runPlanned(
             return ABORTED;
         }
 
+        // Read every lane's size at the END, before the screen check, the rerun record and the stamp: a run whose size
+        // was not held to the end earns neither.
+        await Promise.all(started.map((lane) => sizes.readEnd(lane)));
+        const held = sizes.endsAsRequested();
+        outcomes.allowed &&= held;
+
         const runPlans = plans.filter((plan) => plan.lanes.length > 0);
         const checked = await deps.checkScreens(lanes);
         recordRerun(
@@ -552,7 +622,7 @@ async function runPlanned(
         }
 
         // A one-off is not part of the committed suite, so a run of one-offs earns the stamp nothing.
-        for (const plan of plans.filter((candidate) => candidate.oneOffs.length === 0)) {
+        for (const plan of plans.filter((candidate) => candidate.oneOffs.length === 0 && outcomes.allowed)) {
             const { platform } = plan.adapter;
 
             await deps.settleStamp({
@@ -569,8 +639,10 @@ async function runPlanned(
 
     // Every step runs whatever the one before it did. The services stop before the run users go (a lane's reset needs
     // them), and the users go before the devices, so an interrupted teardown leaves no Clerk user behind it.
+    // The size goes back to the default FIRST: it needs the lanes' devices up and the lock held, and it never throws.
     const tearDown = (): Promise<Error | undefined> =>
         firstFailure([
+            () => Promise.all(started.map((lane) => sizes.finish(lane))),
             () => services.stop(lanes),
             () => deps.removeRunUsers(platforms),
             ...started.map((lane) => async () => planOf.get(lane)?.adapter.stopDevice(lane)),
@@ -584,6 +656,10 @@ async function runPlanned(
     } catch (error) {
         // Lanes that ran and ended without a result (a crash, a kill, a lost tunnel) failed every flow they were given.
         if (attempt.laneStarted && !deps.aborted()) {
+            // The lanes ended without a result, so their size is read now: a run whose end is missing or wrong (a lost
+            // tunnel reaches no device) records no outcome (2b).
+            await Promise.all(started.map((lane) => sizes.readEnd(lane)));
+            outcomes.allowed &&= sizes.endsAsRequested();
             recordRerun(() => true);
         }
 
@@ -604,7 +680,7 @@ async function runPlanned(
         throw cleanup;
     }
 
-    return code;
+    return { code: Math.max(code, sizes.failed() ? 1 : 0), sizesHeld: !sizes.failed() };
 }
 
 /**

@@ -46,6 +46,7 @@ function harness(over: Partial<UpPorts> & { readonly held?: Set<string> } = {}):
             calls.push(`lock ${file}`);
 
             return {
+                holds: () => true,
                 release: () => {
                     held.delete(file);
                     calls.push(`unlock ${file}`);

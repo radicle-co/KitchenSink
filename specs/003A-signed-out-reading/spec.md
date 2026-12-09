@@ -380,7 +380,7 @@ The 021 Sessions of 2026-10-27 to 2026-11-04 were read first, and nothing settle
 
 - **One library, signed in and out.** "We should list all public recipes" and "Show them signed out too". `021-FR-002` rule 7 no longer closes a suspended, terminated or closed cook's recipes. Content removed after a copyright notice stays down (rule 8, unchanged). FR-012 is amended.
 - **Names stay.** A suspended or closed cook keeps their name on their recipes and comments. An erased cook reads "a former member", with no name or link. A suspended cook's creator page says "This page isn’t available", with no reason given (`012-FR-020`, `021-FR-013`).
-- **The address carries the locale, and the app moves to `en-US`** (owner 2026-11-20, moved into 003A on 2026-11-21). See FR-015 and FR-015b.
+- **The address carries the locale, and the app moves to `en-US`** (owner 2026-11-20, moved into 003A on 2026-11-21). See FR-015 and FR-015b. Amended 2026-12-08: the locale keeps the person's region, and any assigned region is an address (ADR-0107).
 - **A pending erasure keeps the name** (Q3). While an erasure is pending, the cook's public recipes keep their name. While it runs, they keep their name, unless the erasure notice hides them (`016-FR-012a`). When the recipe's own erasure transaction writes its erasure marker, they read "a former member" (FR-012, and data-model, Erased owner, gives the order).
 - **Locale redirects are `307`** (Q4). Commise never emits a locale-less address. The redirect only catches typed, truncated or old `/en/…` links (FR-015, FR-015b).
 - **Erasure, takedown and anonymity are `016`'s** (`016-FR-010`, `016-FR-012a`, `016-FR-016`, `016-FR-037`). A hide while a takedown request is handled reaches this read through rule 8.
@@ -449,19 +449,23 @@ The 021 Sessions of 2026-10-27 to 2026-11-04 were read first, and nothing settle
   not available, so no closed recipe's title leaks.
   _(Owner ruling 2026-11-21.)_ An address whose id was retired by an erasure's name scrub (`016-FR-037`) answers `410 Gone` with the not-available page and `noindex`, for every slug. It never redirects to the recipe's new address.
 - **FR-015**: The public address MUST be on `commise.app`, on its own route, with the locale, the recipe id and a
-  readable slug: `/{locale}/recipe/{id}/{slug}`. The address is a one-way door. The locale MUST be one of the shipped
-  locales. A locale-less address MUST redirect (`307`) to the locale the browser's `Accept-Language` negotiates, and a browser
-  that matches no shipped locale MUST go to the default route locale, `en-US` (U12). A bare `en` MUST redirect to the
-  negotiated locale (FR-015b). Commise never emits a locale-less address. The redirect only catches a typed, truncated or old link (owner 2026-11-21). The page MUST send `Vercel-CDN-Cache-Control: s-maxage=60, stale-while-revalidate=240` from `next.config` with no `Vary: Accept-Language` header, and use no incremental static regeneration. A `Cache-Control` set there does not hold on a dynamic page, and Vercel removes `s-maxage` from the browser's response, so the browser sees none. Previews are cached per deployment. The page's
+  readable slug: `/{locale}/recipe/{id}/{slug}`. The address is a one-way door. _(Amended 2026-12-08, owner rulings,
+  ADR-0107.)_ The locale MUST be `en-<region>`, where the region is any assigned ISO 3166-1 alpha-2 code ("Any region")
+  or `XK`, or `en-001`. A locale-less address MUST redirect (`307`) to `en-` plus the region the browser's `Accept-Language`
+  negotiates, and a browser with no readable region MUST go to the default route locale, `en-US`. A bare `en` MUST
+  redirect the same way (FR-015b). The page MUST send a `rel=canonical` to the address of the format locale it used
+  (ADR-0107 decision 5), and the address itself MUST stay valid, with no redirect. Commise never emits a locale-less address. The redirect only catches a typed, truncated or old link (owner 2026-11-21). The page MUST send `Vercel-CDN-Cache-Control: s-maxage=60, stale-while-revalidate=240` from `next.config` with no `Vary: Accept-Language` header, and use no incremental static regeneration. A `Cache-Control` set there does not hold on a dynamic page, and Vercel removes `s-maxage` from the browser's response, so the browser sees none. Previews are cached per deployment. The page's
   response MUST NOT depend on a cookie, the `Authorization` header, the `Accept-Language` header or any query parameter,
   so every cached copy of one path holds the same bytes, except Next's own RSC payload for that path (owner 2026-11-20, Q3, amending `021-FR-062`). The CDN keys on
   the full URL, and its key is not configurable. So each distinct query string, a share mark included, is its own cache
   entry holding the same bytes. So the middleware MUST redirect (`308`) any public address that carries a query parameter other than the allowed ones to the same address without it. The allowed ones are one well-formed share mark, 023's named campaign parameters (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `023-FR-002`, and the invite-code parameter whose name and format 023 owns, `023-FR-002` and `023-FR-017`, read from 023's one exported definition, never a second copy; until 023 names it, U6 keeps none), each with a bounded, validated format (a `utm_*` value of at most 100 characters from `[A-Za-z0-9_.~+-]`, which is U6's own validation), and `_rsc`, kept only on a request with the `RSC: 1` header. A malformed or over-long campaign value is dropped. A random or unknown parameter then never makes a new cache entry. Keeping the campaign parameters splits the cache by campaign. The split is bounded by those length and alphabet limits and is accepted (coordinator ruling, 2026-11-20; `023-FR-002`). The public address and the
   in-app address `/{locale}/recipes/{id}` stay two addresses (owner 2026-11-20); merging them is out of scope.
-- **FR-015a**: The page's own words MUST be in the locale in the address, with English as the fallback when a catalog
-  has no copy. The recipe's own text is never translated. The native public view uses the app's own language
-  setting, and a signed-out native read sends that locale in the API path (`GET /api/v1/public/{locale}/recipes/{id}`).
-- **FR-015b** _(owner 2026-11-20)_: The app's route locale is `en-US`. Every web address whose first segment is `en`, or `en-` plus two letters that do not form a shipped locale, MUST redirect (`307`, owner 2026-11-21) to the same path under the negotiated locale, app-wide, and no redirect target is redirected again. The message catalogs stay keyed `en`. The native app resolves `en-US`.
+- **FR-015a**: The page's own words MUST be in the language of the locale in the address, with English as the
+  fallback when a catalog has no copy. Dates, times and numbers MUST follow the locale's region (ADR-0107). The
+  recipe's own text is never translated. The native public view uses the app's resolved locale (`en` plus the
+  device's region), and a signed-out native read sends that locale in the API path
+  (`GET /api/v1/public/{locale}/recipes/{id}`).
+- **FR-015b** _(owner 2026-11-20, amended 2026-12-08, ADR-0107)_: The app's default route locale is `en-US`. A locale is the catalog language `en` plus the person's region. Every web address whose first segment is `en`, or `en-` plus two letters that are not a route locale (`isRouteLocale`, so `/en-XK/` passes), MUST redirect (`307`, owner 2026-11-21) to the same path under the negotiated locale, app-wide, and no redirect target is redirected again. A first segment in the wrong case is folded first: if the folded segment is a route locale, it MUST redirect to that canonical case, and otherwise it takes the negotiated redirect, so no address is redirected twice. The redirect MUST send `Cache-Control: private, no-store` and `Vercel-CDN-Cache-Control: no-store`. A browser or a phone whose first readable region is `IC`, `EA`, `AC`, `TA` or `DG` gets `en-001`. A region with no English formats in CLDR formats as `en-001`. The message catalogs stay keyed `en`. The native app resolves `en` plus the device's region, and `en-US` when the device has none.
 - **FR-016**: Signed-out traffic MUST be rate-limited per client address at the edge of each system that serves it: the
   web host and the API distribution (`021-FR-063`). It MUST NOT count against the per-user throttle, and it MUST NOT
   fall into a bucket that every signed-out reader shares. A rate-limit answer MUST NOT set a cookie or run a challenge
@@ -563,7 +567,8 @@ native public view shows the offline state with Try again. The web page is serve
 - Recipe ids are UUIDs, so they cannot be enumerated in practice. The rate limit, not the id, is the control.
 - The web app is served by Vercel and the recipe API by CloudFront in production only (ADR-0020). Previews have neither
   CloudFront nor WAF.
-- One locale ships: `en-US`, with `en` catalogs (FR-015b).
+- One catalog language ships, `en`. A locale is `en` plus the person's region, and `en-US` is the default address
+  (FR-015b, ADR-0107).
 - "Start cooking" and "Add to plan" wait for 008 and 006, so they are not offered.
 - The plan prices the edge rules and rendering with `cfo-1` (`021-FR-066`). This spec states no cost figures.
 

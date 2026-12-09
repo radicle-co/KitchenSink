@@ -22,6 +22,7 @@ I18nManager.allowRTL(true);
  *
  * @pattern Adapter over the device's locale list — projects `expo-localization`'s tags onto the shared
  *     provider's single-locale contract through the pure `resolveDeviceLocale`.
+ * @componentKind orchestration
  */
 export function LocaleProvider({ children }: { readonly children: ReactNode }) {
     const deviceLocales = useLocales();

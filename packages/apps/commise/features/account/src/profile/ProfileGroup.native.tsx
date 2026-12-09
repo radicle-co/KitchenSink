@@ -3,8 +3,6 @@
  * pattern (`docs/design/uiOverhaul/buildSpec.md` §9.1). The heading is the design system's capped `Text` with the
  * heading role (ADR-0080); the card clips its rows to the radius and draws a hairline between them, its fill and its
  * hairlines coloured from the theme at render.
- *
- * Presentational: props → JSX.
  */
 import { Text } from '@commise/ui/text';
 import { useTheme } from '@commise/ui/theme';
@@ -14,7 +12,11 @@ import { StyleSheet, View } from 'react-native';
 
 import type { ProfileGroupProps } from './props.js';
 
-/** A grouped list of rows. */
+/**
+ * A grouped list of rows.
+ *
+ * @componentKind render
+ */
 export const ProfileGroup: FC<ProfileGroupProps> = ({ heading, children }) => {
     const { colors } = useTheme();
     const rows = Children.toArray(children);

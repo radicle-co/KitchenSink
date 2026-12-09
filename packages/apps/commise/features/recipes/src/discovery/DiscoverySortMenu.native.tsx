@@ -4,7 +4,7 @@
  * "Sort: {choice}") that opens a content-height sheet
  * of four radio rows with a check on the one in use. Choosing a sort closes the sheet.
  *
- * Presentational: it reports the chosen sort and holds only whether the menu is open.
+ * It reports the chosen sort and holds only whether the menu is open.
  *
  * @pattern Adapter over the design-system `Sheet`, carrying a radio group
  */
@@ -20,6 +20,9 @@ import { SortOptionRow } from '../common/SortOptionRow.native.js';
 import { discoveryMessages } from './messages.js';
 import { DISCOVERY_SORTS, discoverySortLabel, type RecipeDiscoverySortControl } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const DiscoverySortMenu: FC<RecipeDiscoverySortControl> = ({ active, onChange }) => {
     const discovery = useMessages(discoveryMessages);
     const [open, setOpen] = useState(false);

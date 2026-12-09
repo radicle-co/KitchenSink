@@ -2,11 +2,11 @@
  * ADR-0073 - the free-tier private slots, as `RecipesService` enforces them on create, update (publish), set-visibility
  * and clone.
  *
- * REWRITTEN for the owner ruling of 2026-10-26 (ADR-0073 section 12, spec 001 FR-003b): a draft holds NO slot. A slot is a
- * private recipe that is PUBLISHED and not deleted, so the check runs when a recipe comes to hold one - a private recipe
- * created published, a published recipe made private, a private draft published - and saving a private DRAFT never checks.
- * The old suite refused a private draft at 50, counted a clone, and had no update (publish) path at all; each of those
- * assertions is replaced below, not edited to pass.
+ * REWRITTEN for the owner ruling of 2026-10-26 (ADR-0073 section 12, spec 001 FR-003b): a draft holds NO slot. A slot
+ * is a private recipe that is PUBLISHED and not deleted, so the check runs when a recipe comes to hold one - a private
+ * recipe created published, a published recipe made private, a private draft published - and saving a private DRAFT
+ * never checks. The old suite refused a private draft at the limit, counted a clone, and had no update (publish) path
+ * at all; each of those assertions is replaced below, not edited to pass.
  *
  * Written BEFORE the service change (test-first). It pins what a fake DAL CAN pin: that the per-user lock + count is the
  * first statement of the write's transaction, that the decision is made from the number it returns, that the refusal is
@@ -24,6 +24,7 @@ import {
     makeRecipeStepRow,
     PUBLIC_CONFIRMATION_AS_SHOWN,
 } from '../../__fixtures__/index.js';
+import { FREE_PRIVATE_SLOT_LIMIT } from '../domain/privateSlotPolicy.js';
 import { CURATOR_IMPORT_SCOPE } from '../recipes.schema.js';
 import type { ReadableRecipeAggregate, RecipeAggregate, RecipesDal } from '../dal/recipes.dal.js';
 import type { CreateRecipeDto } from '../dto/createRecipe.dto.js';
@@ -32,6 +33,8 @@ import { fakeRecipesDal, FAKE_TX } from '../__fixtures__/recipesDal.fixture.js';
 import { makeRecipesService } from '../__fixtures__/recipesService.fixture.js';
 import { isRecipeDomainError, type RecipeDomainError } from '../recipe.error.js';
 
+const LIMIT = FREE_PRIVATE_SLOT_LIMIT;
+const WITH_A_FREE_SLOT = [0, LIMIT - 2, LIMIT - 1];
 const OWNER = '01J000000000000000000FREE0';
 const LINE_LOOKUP_ID = '00000000-0000-4000-8000-0000000000ff';
 
@@ -110,7 +113,7 @@ function dalHolding(used: number, overrides: Partial<RecipesDal> = {}) {
 }
 
 describe('RecipesService.create - private slots (ADR-0073)', () => {
-    it.each([0, 48, 49])('lets a free cook holding %i private recipes create one more private', async (used) => {
+    it.each(WITH_A_FREE_SLOT)('lets a free cook holding %i private recipes create one more private', async (used) => {
         const { dal, create } = dalHolding(used);
 
         const response = await serviceOver(dal).create(
@@ -123,7 +126,7 @@ describe('RecipesService.create - private slots (ADR-0073)', () => {
         expect(response.visibility).toBe('private');
     });
 
-    it.each([50, 51, 60])(
+    it.each([LIMIT, LIMIT + 1, LIMIT + 10])(
         'refuses a free cook holding %i with 403 PRIVATE_SLOTS_FULL carrying used and limit, writing nothing',
         async (used) => {
             const { dal, create } = dalHolding(used);
@@ -133,12 +136,12 @@ describe('RecipesService.create - private slots (ADR-0073)', () => {
             );
 
             expect(error.code).toBe(RecipeErrorCode.PRIVATE_SLOTS_FULL);
-            expect(error.details).toEqual({ used, limit: 50 });
+            expect(error.details).toEqual({ used, limit: LIMIT });
             expect(create).not.toHaveBeenCalled();
         },
     );
 
-    it.each([50, 51, 60])(
+    it.each([LIMIT, LIMIT + 1, LIMIT + 10])(
         'a private DRAFT is saved at %i: a draft holds no slot, so there is no lock, no count and no refusal',
         async (used) => {
             const { dal, lockAndCountPrivateSlots, create } = dalHolding(used);
@@ -160,7 +163,7 @@ describe('RecipesService.create - private slots (ADR-0073)', () => {
     );
 
     it('a private recipe created with an EXPLICIT published status is counted like an omitted one', async () => {
-        const { dal, create } = dalHolding(50);
+        const { dal, create } = dalHolding(LIMIT);
 
         const error = await refusalOf(
             serviceOver(dal).create(
@@ -186,7 +189,10 @@ describe('RecipesService.create - private slots (ADR-0073)', () => {
     });
 
     it('decides from the count read UNDER the lock: an answer that changes between two creates changes the verdict', async () => {
-        const lockAndCountPrivateSlots = vi.fn().mockResolvedValueOnce(49).mockResolvedValueOnce(50);
+        const lockAndCountPrivateSlots = vi
+            .fn()
+            .mockResolvedValueOnce(LIMIT - 1)
+            .mockResolvedValueOnce(LIMIT);
         const create = vi.fn().mockResolvedValue(aggregate({ visibility: 'private' }));
         const service = serviceOver(fakeRecipesDal({ lockAndCountPrivateSlots, create }));
         const dto = { ...CREATE_DTO, visibility: 'private' } as const;
@@ -208,7 +214,7 @@ describe('RecipesService.create - private slots (ADR-0073)', () => {
     });
 
     it('never counts for a PUBLIC create: making a recipe public takes no slot', async () => {
-        const { dal, lockAndCountPrivateSlots, create } = dalHolding(60);
+        const { dal, lockAndCountPrivateSlots, create } = dalHolding(LIMIT + 10);
         create.mockResolvedValue(aggregate({ visibility: 'public' }));
 
         await serviceOver(dal).create(principal(), { ...CREATE_DTO, visibility: 'public' }, undefined);
@@ -217,7 +223,7 @@ describe('RecipesService.create - private slots (ADR-0073)', () => {
     });
 
     it('treats an OMITTED visibility as the public request it defaults to: no count', async () => {
-        const { dal, lockAndCountPrivateSlots, create } = dalHolding(60);
+        const { dal, lockAndCountPrivateSlots, create } = dalHolding(LIMIT + 10);
         create.mockResolvedValue(aggregate({ visibility: 'public' }));
 
         await serviceOver(dal).create(principal(), CREATE_DTO, undefined);
@@ -226,7 +232,7 @@ describe('RecipesService.create - private slots (ADR-0073)', () => {
     });
 
     it('does not mistake a premium SCOPE or PERMISSION for Premium: a full cook is still refused', async () => {
-        const { dal, create } = dalHolding(50);
+        const { dal, create } = dalHolding(LIMIT);
 
         const error = await refusalOf(
             serviceOver(dal).create(
@@ -257,8 +263,8 @@ describe('RecipesService.create - private slots (ADR-0073)', () => {
         expect(create).toHaveBeenCalledTimes(1);
     });
 
-    it('imported_public chosen private by a free cook at 50 is PRIVATE_SLOTS_FULL, not INVALID_VISIBILITY', async () => {
-        const { dal, create } = dalHolding(50);
+    it('imported_public chosen private by a free cook at the limit is PRIVATE_SLOTS_FULL, not INVALID_VISIBILITY', async () => {
+        const { dal, create } = dalHolding(LIMIT);
 
         const error = await refusalOf(
             serviceOver(dal).create(principal({ scopes: [CURATOR_IMPORT_SCOPE] }), IMPORTED_PUBLIC_DTO, undefined),
@@ -269,7 +275,7 @@ describe('RecipesService.create - private slots (ADR-0073)', () => {
     });
 
     it('a contained test principal on a free plan is held to the same count for a private create', async () => {
-        const { dal } = dalHolding(50);
+        const { dal } = dalHolding(LIMIT);
 
         const error = await refusalOf(
             serviceOver(dal).create(
@@ -315,8 +321,8 @@ describe('RecipesService.setVisibility - private slots (ADR-0073)', () => {
         return { dal, setVisibility, lockAndCountPrivateSlots, lockSlotFacts };
     }
 
-    it('lets a free cook holding 49 make a public recipe private, writing in the SAME transaction', async () => {
-        const { dal, setVisibility } = holding(49, 'public');
+    it('lets a free cook holding one under the limit make a public recipe private, writing in the SAME transaction', async () => {
+        const { dal, setVisibility } = holding(LIMIT - 1, 'public');
 
         const response = await serviceOver(dal).setVisibility(principal(), 'r-1', RecipeVisibility.PRIVATE, undefined);
 
@@ -324,30 +330,30 @@ describe('RecipesService.setVisibility - private slots (ADR-0073)', () => {
         expect(response.visibility).toBe('private');
     });
 
-    it('refuses a free cook holding 50 with PRIVATE_SLOTS_FULL (used 50, limit 50), writing nothing', async () => {
-        const { dal, setVisibility } = holding(50, 'public');
+    it('refuses a free cook holding the limit with PRIVATE_SLOTS_FULL (used and limit at the limit), writing nothing', async () => {
+        const { dal, setVisibility } = holding(LIMIT, 'public');
 
         const error = await refusalOf(
             serviceOver(dal).setVisibility(principal(), 'r-1', RecipeVisibility.PRIVATE, undefined),
         );
 
         expect(error.code).toBe(RecipeErrorCode.PRIVATE_SLOTS_FULL);
-        expect(error.details).toEqual({ used: 50, limit: 50 });
+        expect(error.details).toEqual({ used: LIMIT, limit: LIMIT });
         expect(setVisibility).not.toHaveBeenCalled();
     });
 
-    it('DOWNGRADE: a cook holding 60 is refused a new private recipe, and the refusal says 60', async () => {
-        const { dal } = holding(60, 'public');
+    it('DOWNGRADE: a cook holding more than the limit is refused a new private recipe, and the refusal says the count', async () => {
+        const { dal } = holding(LIMIT + 10, 'public');
 
         const error = await refusalOf(
             serviceOver(dal).setVisibility(principal(), 'r-1', RecipeVisibility.PRIVATE, undefined),
         );
 
-        expect(error.details).toEqual({ used: 60, limit: 50 });
+        expect(error.details).toEqual({ used: LIMIT + 10, limit: LIMIT });
     });
 
-    it('DOWNGRADE: asking for private on a recipe that is ALREADY private is a no-op, not a refusal, at 60', async () => {
-        const { dal, setVisibility } = holding(60, 'private');
+    it('DOWNGRADE: asking for private on a recipe that is ALREADY private is a no-op, not a refusal, over the limit', async () => {
+        const { dal, setVisibility } = holding(LIMIT + 10, 'private');
 
         const response = await serviceOver(dal).setVisibility(principal(), 'r-1', RecipeVisibility.PRIVATE, undefined);
 
@@ -357,7 +363,7 @@ describe('RecipesService.setVisibility - private slots (ADR-0073)', () => {
 
     it('decides "already private" from the row read UNDER the lock, not the read before the transaction', async () => {
         // The pre-transaction read says public; by the time the lock is held another request has made it private.
-        const { dal, lockSlotFacts } = holding(60, 'private');
+        const { dal, lockSlotFacts } = holding(LIMIT + 10, 'private');
         (dal.findById as ReturnType<typeof vi.fn>).mockResolvedValue(aggregate({ visibility: 'public' }));
 
         await expect(
@@ -377,7 +383,7 @@ describe('RecipesService.setVisibility - private slots (ADR-0073)', () => {
         expect(error.code).toBe(RecipeErrorCode.RECIPE_NOT_FOUND);
     });
 
-    it.each([50, 60])(
+    it.each([LIMIT, LIMIT + 10])(
         'a DRAFT made private at %i is allowed: a draft holds no slot, so it is not refused and nothing is counted against it',
         async (used) => {
             const { dal, setVisibility } = holding(used, 'public', 'user_created', 'draft');
@@ -391,7 +397,7 @@ describe('RecipesService.setVisibility - private slots (ADR-0073)', () => {
 
     it('decides draft-or-published from the row read UNDER the lock: a draft published meanwhile is counted', async () => {
         // The pre-transaction read says draft; by the time the lock is held an update has published it.
-        const { dal } = holding(50, 'public', 'user_created', 'published');
+        const { dal } = holding(LIMIT, 'public', 'user_created', 'published');
         (dal.findById as ReturnType<typeof vi.fn>).mockResolvedValue(
             aggregate({ visibility: 'public', status: 'draft' }),
         );
@@ -403,10 +409,10 @@ describe('RecipesService.setVisibility - private slots (ADR-0073)', () => {
         expect(error.code).toBe(RecipeErrorCode.PRIVATE_SLOTS_FULL);
     });
 
-    it('imported_physical and imported_paid use a slot too: refused at 50, allowed at 49, no Premium needed', async () => {
+    it('imported_physical and imported_paid use a slot too: refused at the limit, allowed one under it, no Premium needed', async () => {
         for (const sourceType of ['imported_physical', 'imported_paid'] as const) {
-            const allowed = holding(49, 'public', sourceType);
-            const refused = holding(50, 'public', sourceType);
+            const allowed = holding(LIMIT - 1, 'public', sourceType);
+            const refused = holding(LIMIT, 'public', sourceType);
 
             await expect(
                 serviceOver(allowed.dal).setVisibility(principal(), 'r-1', RecipeVisibility.PRIVATE, undefined),
@@ -445,7 +451,7 @@ describe('RecipesService.setVisibility - private slots (ADR-0073)', () => {
     });
 
     it('PUBLIC takes no per-user lock and no count (it frees a slot), whatever the cook holds', async () => {
-        const { dal, lockAndCountPrivateSlots, setVisibility } = holding(60, 'private');
+        const { dal, lockAndCountPrivateSlots, setVisibility } = holding(LIMIT + 10, 'private');
         setVisibility.mockResolvedValue(aggregate({ visibility: 'public' }));
 
         await serviceOver(dal).setVisibility(principal(), 'r-1', RecipeVisibility.PUBLIC, undefined, {
@@ -473,8 +479,8 @@ describe('RecipesService.setVisibility - private slots (ADR-0073)', () => {
         expect(lockAndCountPrivateSlots).toHaveBeenCalled();
     });
 
-    it('an imported_public recipe is refused for want of a slot at 50, never for want of Premium', async () => {
-        const { dal } = holding(50, 'public', 'imported_public');
+    it('an imported_public recipe is refused for want of a slot at the limit, never for want of Premium', async () => {
+        const { dal } = holding(LIMIT, 'public', 'imported_public');
 
         const error = await refusalOf(
             serviceOver(dal).setVisibility(principal(), 'r-1', RecipeVisibility.PRIVATE, undefined),
@@ -485,10 +491,10 @@ describe('RecipesService.setVisibility - private slots (ADR-0073)', () => {
 });
 
 /**
- * REWRITTEN (owner ruling 2026-10-26, ADR-0073 section 12). `clone` always writes `status: draft` (owner 2026-10-13), and a
- * draft holds no slot, so a clone - private or public, any label - is NEVER counted and never refused for slots. The old
- * suite pinned the opposite (a private clone was counted and refused at 50). Its slot is checked later, when the cook
- * publishes the draft (the update describe below).
+ * REWRITTEN (owner ruling 2026-10-26, ADR-0073 section 12). `clone` always writes `status: draft` (owner 2026-10-13),
+ * and a draft holds no slot, so a clone - private or public, any label - is NEVER counted and never refused for slots.
+ * The old suite pinned the opposite (a private clone was counted and refused at the limit). Its slot is checked later,
+ * when the cook publishes the draft (the update describe below).
  */
 describe('RecipesService.clone - a clone is a draft, so it uses no slot (ADR-0073 section 12)', () => {
     function sourceOf(overrides: Partial<Parameters<typeof makeRecipeRow>[0]>): RecipeAggregate {
@@ -504,8 +510,8 @@ describe('RecipesService.clone - a clone is a draft, so it uses no slot (ADR-007
         ['a paid-site recipe (default private)', { visibility: 'private', sourceType: 'imported_paid' } as const],
         ["the owner's own private recipe", { visibility: 'private', sourceType: 'user_created' } as const],
         ['a public recipe', { ownerId: 'someone-else', visibility: 'public', sourceType: 'user_created' } as const],
-    ])('a free cook holding 50 clones %s as a DRAFT: no lock, no count, no refusal', async (_label, source) => {
-        const lockAndCountPrivateSlots = vi.fn(async () => 50);
+    ])('a free cook holding LIMIT clones %s as a DRAFT: no lock, no count, no refusal', async (_label, source) => {
+        const lockAndCountPrivateSlots = vi.fn().mockResolvedValue(LIMIT);
         const create = vi.fn().mockResolvedValue(aggregate({ status: 'draft' }));
         const dal = fakeRecipesDal({
             findById: vi.fn().mockResolvedValue(sourceOf(source)),
@@ -519,11 +525,11 @@ describe('RecipesService.clone - a clone is a draft, so it uses no slot (ADR-007
         expect(create).toHaveBeenCalledWith(expect.objectContaining({ status: 'draft' }), FAKE_TX);
     });
 
-    it('a contained test principal (default private) on a free plan at 50 can clone: the copy is a draft', async () => {
+    it('a contained test principal (default private) on a free plan at the limit can clone: the copy is a draft', async () => {
         const create = vi.fn().mockResolvedValue(aggregate({ status: 'draft' }));
         const dal = fakeRecipesDal({
             findById: vi.fn().mockResolvedValue(sourceOf({ visibility: 'private', sourceType: 'user_created' })),
-            lockAndCountPrivateSlots: vi.fn(async () => 50),
+            lockAndCountPrivateSlots: vi.fn().mockResolvedValue(LIMIT),
             create,
         });
 
@@ -581,7 +587,7 @@ describe('RecipesService.update - publishing a private draft takes a slot (ADR-0
         return { dal, update, lockAndCountPrivateSlots, lockSlotFacts };
     }
 
-    it.each([50, 51, 60])(
+    it.each([LIMIT, LIMIT + 1, LIMIT + 10])(
         'refuses publishing a private draft at %i with PRIVATE_SLOTS_FULL, writing nothing',
         async (used) => {
             const { dal, update } = draftHolding(used, { visibility: 'private', status: 'draft' });
@@ -589,12 +595,12 @@ describe('RecipesService.update - publishing a private draft takes a slot (ADR-0
             const error = await refusalOf(serviceOver(dal).update(principal(), 'r-1', PATCH, undefined));
 
             expect(error.code).toBe(RecipeErrorCode.PRIVATE_SLOTS_FULL);
-            expect(error.details).toEqual({ used, limit: 50 });
+            expect(error.details).toEqual({ used, limit: LIMIT });
             expect(update).not.toHaveBeenCalled();
         },
     );
 
-    it.each([0, 48, 49])('publishes a private draft at %i', async (used) => {
+    it.each([0, LIMIT - 2, LIMIT - 1])('publishes a private draft at %i', async (used) => {
         const { dal, update } = draftHolding(used, { visibility: 'private', status: 'draft' });
 
         await expect(serviceOver(dal).update(principal(), 'r-1', PATCH, undefined)).resolves.toBeDefined();
@@ -612,12 +618,12 @@ describe('RecipesService.update - publishing a private draft takes a slot (ADR-0
         );
     });
 
-    it('saving a private draft AS a draft (no status, or draft) at 50 is never refused and takes no lock', async () => {
+    it('saving a private draft AS a draft (no status, or draft) at the limit is never refused and takes no lock', async () => {
         for (const patch of [
             { expectedVersion: 1, title: 'x' },
             { expectedVersion: 1, status: 'draft' as const },
         ]) {
-            const { dal, lockAndCountPrivateSlots, update } = draftHolding(50, {
+            const { dal, lockAndCountPrivateSlots, update } = draftHolding(LIMIT, {
                 visibility: 'private',
                 status: 'draft',
             });
@@ -628,9 +634,9 @@ describe('RecipesService.update - publishing a private draft takes a slot (ADR-0
         }
     });
 
-    it('publishing a PUBLIC draft at 50 is never counted: the visibility is read under the lock, not before it', async () => {
+    it('publishing a PUBLIC draft at the limit is never counted: the visibility is read under the lock, not before it', async () => {
         // Pre-read says private (stale); under the lock it is public.
-        const { dal, update } = draftHolding(50, { visibility: 'public', status: 'draft' });
+        const { dal, update } = draftHolding(LIMIT, { visibility: 'public', status: 'draft' });
 
         await expect(serviceOver(dal).update(principal(), 'r-1', PATCH, undefined)).resolves.toBeDefined();
         expect(update).toHaveBeenCalledOnce();
@@ -642,7 +648,7 @@ describe('RecipesService.update - publishing a private draft takes a slot (ADR-0
         const dal = fakeRecipesDal({
             findById: vi.fn().mockResolvedValue(found),
             update,
-            lockAndCountPrivateSlots: vi.fn(async () => 50),
+            lockAndCountPrivateSlots: vi.fn().mockResolvedValue(LIMIT),
             lockSlotFacts: vi.fn<RecipesDal['lockSlotFacts']>(() =>
                 Promise.resolve(
                     lockedFactsOf(makeRecipeRow({ visibility: 'private', status: 'draft', sourceConfirmedAt: null })),
@@ -664,7 +670,7 @@ describe('RecipesService.update - publishing a private draft takes a slot (ADR-0
         await expect(serviceOver(free.dal).update(principal(), 'r-1', PATCH, undefined)).resolves.toBeDefined();
         expect(free.lockAndCountPrivateSlots).toHaveBeenCalled();
 
-        const full = draftHolding(50, { visibility: 'private', status: 'draft' }, 'imported_public');
+        const full = draftHolding(LIMIT, { visibility: 'private', status: 'draft' }, 'imported_public');
         const error = await refusalOf(serviceOver(full.dal).update(principal(), 'r-1', PATCH, undefined));
 
         expect(error.code).toBe(RecipeErrorCode.PRIVATE_SLOTS_FULL);
@@ -694,9 +700,9 @@ describe('RecipesService.update - publishing a private draft takes a slot (ADR-0
         expect(lockAndCountPrivateSlots).not.toHaveBeenCalled();
     });
 
-    it('a PUBLISHED private recipe edited at 60 (a downgraded cook) is never counted: it already holds its slot', async () => {
+    it('a PUBLISHED private recipe edited over the limit (a downgraded cook) is never counted: it already holds its slot', async () => {
         const found = aggregate({ visibility: 'private', status: 'published', currentVersion: 1 });
-        const lockAndCountPrivateSlots = vi.fn(async () => 60);
+        const lockAndCountPrivateSlots = vi.fn().mockResolvedValue(LIMIT + 10);
         const dal = fakeRecipesDal({
             findById: vi.fn().mockResolvedValue(found),
             update: vi.fn().mockResolvedValue(found),
@@ -761,7 +767,7 @@ describe('RecipesService.update - heldSave "private" is the cook choosing privat
         return { dal, update, lockAndCountPrivateSlots };
     }
 
-    it.each([0, 49])(
+    it.each([0, LIMIT - 1])(
         'writes visibility private with the edit at %i used, counted under the lock before the write',
         async (used) => {
             const { dal, update, lockAndCountPrivateSlots } = holding(used);
@@ -781,19 +787,19 @@ describe('RecipesService.update - heldSave "private" is the cook choosing privat
         },
     );
 
-    it.each([50, 60])('refuses at %i used with PRIVATE_SLOTS_FULL and writes nothing', async (used) => {
+    it.each([LIMIT, LIMIT + 10])('refuses at %i used with PRIVATE_SLOTS_FULL and writes nothing', async (used) => {
         const { dal, update } = holding(used);
 
         const error = await refusalOf(serviceOver(dal).update(principal(), 'r-1', PATCH, undefined));
 
         expect(error.code).toBe(RecipeErrorCode.PRIVATE_SLOTS_FULL);
-        expect(error.details).toEqual({ used, limit: 50 });
+        expect(error.details).toEqual({ used, limit: LIMIT });
         expect(update).not.toHaveBeenCalled();
     });
 
-    it('pre-lock read private, locked read public: the locked read decides, so the slot is counted, and at 50 the save is refused and nothing is written', async () => {
+    it('pre-lock read private, locked read public: the locked read decides, so the slot is counted, and at the limit the save is refused and nothing is written', async () => {
         const { dal, update, lockAndCountPrivateSlots } = holding(
-            50,
+            LIMIT,
             { visibility: 'public', status: 'published' },
             'private',
         );
@@ -906,18 +912,18 @@ describe('RecipesService.getPrivateSlotUsage - the read the editor shows (ADR-00
         await expect(service.getPrivateSlotUsage(principal())).resolves.toEqual({
             kind: 'limited',
             used: 12,
-            limit: 50,
+            limit: LIMIT,
         });
         expect(countPrivateSlots).toHaveBeenCalledWith(OWNER);
     });
 
-    it('reports a downgraded cook as over the limit, truthfully (used 60 of 50)', async () => {
-        const service = serviceOver(fakeRecipesDal({ countPrivateSlots: vi.fn(async () => 60) }));
+    it('reports a downgraded cook as over the limit, truthfully', async () => {
+        const service = serviceOver(fakeRecipesDal({ countPrivateSlots: vi.fn().mockResolvedValue(LIMIT + 10) }));
 
         await expect(service.getPrivateSlotUsage(principal())).resolves.toEqual({
             kind: 'limited',
-            used: 60,
-            limit: 50,
+            used: LIMIT + 10,
+            limit: LIMIT,
         });
     });
 

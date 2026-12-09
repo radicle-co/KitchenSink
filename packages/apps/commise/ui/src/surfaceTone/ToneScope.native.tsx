@@ -7,8 +7,6 @@
  *
  * The raw scope retires consumer by consumer as the readers move to Tamagui theme keys.
  *
- * Presentational: props → JSX.
- *
  * @pattern Adapter — pairs Tamagui's theme context with the JS tone context behind one component
  */
 import type { FC, ReactNode } from 'react';
@@ -24,7 +22,11 @@ export interface ToneScopeProps {
     readonly children?: ReactNode;
 }
 
-/** States a tone to everything inside, painting nothing. */
+/**
+ * States a tone to everything inside, painting nothing.
+ *
+ * @componentKind render
+ */
 export const ToneScope: FC<ToneScopeProps> = ({ tone, children }) => (
     <Theme name={tone}>
         <SurfaceToneScope tone={tone}>{children}</SurfaceToneScope>

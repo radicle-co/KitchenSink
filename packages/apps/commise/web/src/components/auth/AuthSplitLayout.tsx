@@ -8,7 +8,7 @@
  * split so a phone never fetches it. ⚠️ Never `priority`: Next turns it into a preload `<link>` that a phone obeys even
  * though the image is hidden. Lazy, a hidden image is not fetched. The form is the front door and nothing else (FR-045a); this is not a welcome page.
  *
- * Presentational: props → JSX. It fetches nothing and owns no state.
+ * It fetches nothing and owns no state.
  */
 import Image from 'next/image';
 import type { FC, ReactNode } from 'react';
@@ -19,7 +19,11 @@ export interface AuthSplitLayoutProps {
     readonly children: ReactNode;
 }
 
-/** The frame. */
+/**
+ * The frame.
+ *
+ * @componentKind render
+ */
 export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({ children }) => (
     <main className="min-h-screen lg:grid lg:grid-cols-2">
         <div aria-hidden="true" className="relative hidden lg:block">

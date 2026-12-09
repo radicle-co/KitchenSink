@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/press-scale — the web design-system {@link PressScale} press-feedback primitive.
  *
- * A presentational wrapper: it renders a span carrying the design-system press-scale utility, `inline-flex` by
+ * A render wrapper: it renders a span carrying the design-system press-scale utility, `inline-flex` by
  * default and a stretching flex box under `width="fill"`. CSS places an activated element's ANCESTORS into the
  * `:active` state, so wrapping an interactive child (a `<button>`, a linked card, the FAB) makes that child's press
  * shrink the span — the child keeps ALL press semantics and accessibility, this leaf contributes only the motion. The
@@ -34,7 +34,11 @@ const WRAPPER_BOX: Record<PressScaleWidth, string> = {
     fill: 'flex self-stretch',
 };
 
-/** The Commise press-feedback wrapper — the wrapped child's `:active` scales this span (motion-safe). */
+/**
+ * The Commise press-feedback wrapper — the wrapped child's `:active` scales this span (motion-safe).
+ *
+ * @componentKind render
+ */
 export const PressScale: FC<PressScaleProps> = ({ children, width = 'auto' }) => (
     <span className={`${WRAPPER_BOX[width]} ${PRESS_MOTION}`}>
         {typeof children === 'function' ? children({ pressed: false }) : children}

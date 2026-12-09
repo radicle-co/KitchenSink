@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — web collection-list FRAME (presentational).
+ * @module @commise/features-recipes — web collection-list FRAME (render).
  *
  * The chrome of the collection list — the heading and the create action — rendered OUTSIDE the list's suspense
  * boundary, which the composing container passes as `children`. A pending or failed read therefore swaps only what is
@@ -22,6 +22,9 @@ import { RECIPES_SEGMENTS, RECIPES_TITLE_ID } from '../list/model.js';
 import { collectionMessages } from './messages.js';
 import type { CollectionListFrameProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionListFrame: FC<CollectionListFrameProps> = ({
     onCreate,
     segments,

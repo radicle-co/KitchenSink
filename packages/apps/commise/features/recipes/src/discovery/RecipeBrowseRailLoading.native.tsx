@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native browse-rail LOADING body (presentational, U7).
+ * @module @commise/features-recipes — native browse-rail LOADING body (render, U7).
  *
  * The React Native twin of `RecipeBrowseRailLoading`: three inert placeholder cards the size of a rail card while that
  * rail is pending, with its localized label as the visible caption — as on web, a live region announces its CONTENT, not
@@ -16,6 +16,9 @@ import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-n
 import { discoveryMessages } from './messages.js';
 import { RAIL_GAP_PX, railCardWidthOf } from './railScroll.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeBrowseRailLoading: FC = () => {
     const discovery = useMessages(discoveryMessages);
     const { colors } = useTheme();

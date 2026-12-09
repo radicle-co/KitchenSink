@@ -10,7 +10,7 @@
  * controls refuse a press and keep focus (M5). A Use that did not save says so on its row in the matched-line list's
  * words, with Try again, and the page has ONE polite live region (M6, U9).
  *
- * Presentational and controlled. The native leaf is `./ImportFlaggedList.native.tsx`.
+ * Render and controlled. The native leaf is `./ImportFlaggedList.native.tsx`.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -27,7 +27,11 @@ import { flaggedRowViewOf } from './flaggedRowView.js';
 import { importMessages } from './messages.js';
 import type { ImportFlaggedListProps } from './props.js';
 
-/** The lines the save-time check doubts. */
+/**
+ * The lines the save-time check doubts.
+ *
+ * @componentKind render
+ */
 export const ImportFlaggedList: FC<ImportFlaggedListProps> = ({
     total,
     lines,

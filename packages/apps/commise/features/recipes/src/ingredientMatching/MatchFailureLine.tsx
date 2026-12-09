@@ -9,7 +9,7 @@
  * line, so when the retry fails again and Try again comes back it takes focus if asked (`focus`, `useRetryFocus`):
  * focus is never left on a button that is gone (WCAG 2.4.3).
  *
- * Presentational: props in, markup out. The native leaf is `./MatchFailureLine.native.tsx`.
+ * The native leaf is `./MatchFailureLine.native.tsx`.
  */
 import { Button } from '@commise/ui/button';
 import { Icon } from '@commise/ui/icon';
@@ -17,7 +17,11 @@ import type { FC } from 'react';
 
 import type { MatchFailureLineProps } from './matchFailureLineProps.js';
 
-/** A send that did not save, and Try again. */
+/**
+ * A send that did not save, and Try again.
+ *
+ * @componentKind render
+ */
 export const MatchFailureLine: FC<MatchFailureLineProps> = ({ failure, onRetry, focus }) => (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="flex min-w-0 items-center gap-2">

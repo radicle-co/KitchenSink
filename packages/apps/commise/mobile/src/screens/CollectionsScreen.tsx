@@ -47,6 +47,7 @@ export interface CollectionsScreenProps {
  *
  * @param props - The navigation intents.
  * @returns The frame around the read boundary, and the sheet.
+ * @componentKind orchestration
  */
 export function CollectionsScreen({
     onSelect,

@@ -7,7 +7,7 @@
  * other open line a collapsed row naming its need, and every settled line with its controls. When every line arrived
  * matched, it says there is nothing to fix.
  *
- * Presentational and controlled: which line is expanded, what a pick does and where focus goes are the host's
+ * Render and controlled: which line is expanded, what a pick does and where focus goes are the host's
  * (`nextOpenLineKey`, `pickFocusOf`). The native leaf is `./ImportLineList.native.tsx`.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -19,7 +19,11 @@ import { MatchLineList } from '../ingredientMatching/MatchLineList.js';
 import { importMessages } from './messages.js';
 import type { ImportLineListProps } from './props.js';
 
-/** One imported recipe's lines, one open line expanded. */
+/**
+ * One imported recipe's lines, one open line expanded.
+ *
+ * @componentKind render
+ */
 export const ImportLineList: FC<ImportLineListProps> = (props) => {
     const { wizard } = useMessages(importMessages);
     const locale = useLocale();

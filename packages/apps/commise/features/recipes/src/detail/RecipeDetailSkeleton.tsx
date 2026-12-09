@@ -9,7 +9,7 @@
  * CONTENT is the name — a live region announces content, not a label — while every block is decorative and, for a reader
  * who asked for less motion, still.
  *
- * Presentational: props → JSX. The route's `loading.tsx` renders this too, or the swap would shift the layout.
+ * The route's `loading.tsx` renders this too, or the swap would shift the layout.
  */
 import type { FC } from 'react';
 
@@ -44,6 +44,7 @@ const Lines: FC<{ readonly count: number }> = ({ count }) => (
 /**
  * @param props - The localised name.
  * @returns The page's shape: hero, title, stat strip and the two sections' rows.
+ * @componentKind render
  */
 export const RecipeDetailSkeleton: FC<RecipeDetailSkeletonProps> = ({ label }) => (
     <div className={DETAIL_ARTICLE}>

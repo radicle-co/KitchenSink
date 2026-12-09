@@ -28,7 +28,11 @@ export interface IngredientRunsProps {
     readonly reviewAction?: (position: number, ingredient: RecipeIngredientView) => ReactNode;
 }
 
-/** The grouped ingredient rows. Presentational: props → JSX, no state of its own. */
+/**
+ * The grouped ingredient rows. Props → JSX, no state of its own.
+ *
+ * @componentKind render
+ */
 export const IngredientRuns: FC<IngredientRunsProps> = ({
     ingredients,
     checked,

@@ -30,7 +30,11 @@ export interface RecipeDetailRatingProps {
     readonly onRemove: () => void;
 }
 
-/** The recipe page's rating block: presentational, props → JSX. */
+/**
+ * The recipe page's rating block: render, props → JSX.
+ *
+ * @componentKind render
+ */
 export const RecipeDetailRating: FC<RecipeDetailRatingProps> = ({
     mode,
     average,

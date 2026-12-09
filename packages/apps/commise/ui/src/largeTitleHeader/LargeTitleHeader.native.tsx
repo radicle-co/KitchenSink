@@ -20,8 +20,6 @@
  *
  * The header insets itself {@link SIDE_INSET} on both sides; the action, placed absolutely, carries the same inset.
  *
- * Presentational: props → JSX.
- *
  * @pattern Layout slot — a title block with one end-of-row action group
  */
 import { useContext, type ComponentRef, type FC, type ReactNode } from 'react';
@@ -51,7 +49,11 @@ function actionOf(action: HeaderAction, rowHeight: number): ReactNode {
     );
 }
 
-/** The native design-system large title header. */
+/**
+ * The native design-system large title header.
+ *
+ * @componentKind render
+ */
 export const LargeTitleHeader: FC<LargeTitleHeaderProps> = ({
     title,
     subtitle,

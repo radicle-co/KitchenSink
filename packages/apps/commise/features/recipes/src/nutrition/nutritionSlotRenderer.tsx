@@ -20,7 +20,7 @@ import type { RenderRecipeNutrition } from './model.js';
  * no reading to settle, which would be a skeleton for the life of the page.
  *
  * @param nutritionFor - Resolves the batch reading covering one recipe (`useRecipeNutritionBatches`' answer).
- * @returns The `renderNutrition` render prop the presentational views call once per card.
+ * @returns The `renderNutrition` render prop the render views call once per card.
  */
 export function nutritionSlotRenderer(nutritionFor: RecipeNutritionLookup): RenderRecipeNutrition {
     return (recipeId: string): ReactNode => {

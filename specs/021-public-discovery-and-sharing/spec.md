@@ -844,7 +844,7 @@ Session 2026-11-15.)_
 - **FR-010**: Each open recipe MUST have one public page at one canonical address on `commise.app`, on its own route,
   never the app root. The address MUST be built from the recipe's public id (`003A` data-model, Public id; never the row id) and a slug from its title. It MUST NOT contain the
   cook's handle, so a handle change never breaks it. A wrong or stale slug MUST redirect permanently to the canonical
-  one. _(Owner ruling 2026-11-21.)_ An address retired by an erasure's name scrub is the exception: it answers `410 Gone`, and nothing maps it to the recipe's new address (`016-FR-037`, `003A-FR-014`). The path carries the locale (`/{locale}/recipe/{id}/{slug}`, owner 2026-11-20). There is one canonical address per recipe in each shipped locale.
+  one. _(Owner ruling 2026-11-21.)_ An address retired by an erasure's name scrub is the exception: it answers `410 Gone`, and nothing maps it to the recipe's new address (`016-FR-037`, `003A-FR-014`). The path carries the locale (`/{locale}/recipe/{id}/{slug}`, owner 2026-11-20). _(Applied 2026-12-08: ADR-0107 decision 5.)_ A recipe has one canonical address per format tag. Every route locale's address (ADR-0107 decision 3) is valid, answers `200` and carries `rel=canonical` to the address of its format tag. Before any page is indexable, 021 decides hreflang and which format addresses are indexed.
 - **FR-010a** _(added 2026-10-29, owner ruling Q2 on [026](../026-chef-spaces/spec.md): "Their blog")_: A chef chooses a
   **Home**, their blog or Commise (`026-FR-006`). Home starts as the blog. While Home is the blog, an open recipe that
   has an origin on the chef's claimed site (`004-FR-053a`) MUST follow these rules. _(amended 2026-11-03, owner ruling
@@ -1503,8 +1503,8 @@ Session 2026-11-15.)_
   stamped in `blocking` mode (FR-020).
 - **The web app runs on Vercel and production services sit behind CloudFront** (ADR-0020). Photos and avatars are on
   the media CDN (ADR-0064).
-- **`en-US` is the only shipped locale** (`SUPPORTED_LOCALES`), and the catalogs are `en`. No alternate-language pages are declared until a second locale
-  ships.
+- **One catalog language ships, `en`** (ADR-0107). A route locale is `en` plus the person's region, and `en-US` is the
+  default address. No alternate-language pages are declared until a second catalog language ships. Alternate-region declarations are 021's decision before any page is indexable (FR-010).
 - **Search results come slowly.** The business plan plans no search volume in its first 24 months. This feature makes
   search possible. It does not promise traffic.
 - **The 2026-11-03 rulings are specified, not built** _(added 2026-11-03)_. No code yet reads a rights label, a

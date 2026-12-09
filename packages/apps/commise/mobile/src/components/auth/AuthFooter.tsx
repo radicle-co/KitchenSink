@@ -7,8 +7,6 @@
  * iOS, and a failed sign-in is "an action the viewer just took failing". The region is mounted EMPTY when there is no
  * error, because Android announces a change to a region it already holds; empty, it takes no layout space. It is
  * `role="alert"` while it holds a message, so it sits beside the primary in whichever slot the frame chose.
- *
- * Presentational: props → JSX.
  */
 import { LiveRegion } from '@commise/ui/live-region';
 import { nativeTokens } from '@commise/ui/native';
@@ -27,6 +25,7 @@ export interface AuthFooterProps {
 /**
  * @param props - The error and the primary.
  * @returns The error line above the primary.
+ * @componentKind render
  */
 export function AuthFooter({ error, children }: AuthFooterProps): JSX.Element {
     const { colors } = useTheme();

@@ -34,6 +34,7 @@ export interface ScreenBoundaryProps {
 /**
  * @param props - Whether the screen is Home, and the screen.
  * @returns The screen, or its recoverable fallback.
+ * @componentKind orchestration
  */
 export function ScreenBoundary({ atHome, children }: ScreenBoundaryProps): JSX.Element {
     const { reset: resetQueryErrors } = useQueryErrorResetBoundary();

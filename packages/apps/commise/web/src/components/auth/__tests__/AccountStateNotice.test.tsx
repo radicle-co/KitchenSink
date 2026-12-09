@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * Tests for the blocked-account notice (U3). It is a pure presentational leaf: it renders the shared block
+ * Tests for the blocked-account notice (U3). It is a pure render leaf: it renders the shared block
  * message (title + body) on a real, error-toned alert surface (`role="alert"`), so a suspended/impersonated
  * state reads as a genuine warning rather than unstyled body text.
  */

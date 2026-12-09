@@ -9,7 +9,7 @@
  * The header and the parts after it each take their own side gutter on native (`CollectionDetailGutter`): the screen's
  * scroller does not pad, because the large title insets itself.
  *
- * Orchestration: every piece it draws is a leaf pair that resolves per platform, and what it reads is the
+ * Every piece it draws is a leaf pair that resolves per platform, and what it reads is the
  * {@link CollectionDetail} view-model — plain `.tsx` with no native twin. The app keeps only what differs: the frame around it (a page `<section>` on
  * web, a `ScrollView` on mobile), the read boundary, the navigation, and the links web needs so a card is a real anchor.
  *
@@ -77,6 +77,9 @@ export interface CollectionDetailBodyProps {
     readonly afterHeader?: ReactNode;
 }
 
+/**
+ * @componentKind orchestration
+ */
 export const CollectionDetailBody: FC<CollectionDetailBodyProps> = ({
     detail,
     onBack,

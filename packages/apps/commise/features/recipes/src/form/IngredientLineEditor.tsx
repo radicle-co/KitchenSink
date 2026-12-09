@@ -7,7 +7,7 @@
  * share one line, and in the phone sheet Amount and Unit take line 1 and Preparation line 2. No group field: groups are
  * set at the section level.
  *
- * Presentational: `props → JSX` over the row editor's view (`RowLineEditorView`); every edit is the view's.
+ * `props → JSX` over the row editor's view (`RowLineEditorView`); every edit is the view's.
  *
  * @pattern Template — one field layout, framed by `IngredientLineEditorSheet` and the row's inline panel
  */
@@ -101,7 +101,11 @@ const ReviewNotice: FC<{
     );
 };
 
-/** The row editor's fields. */
+/**
+ * The row editor's fields.
+ *
+ * @componentKind render
+ */
 export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, index, m, details }) => (
     <div className="flex flex-col gap-4">
         {view.reviewNotice !== undefined && <ReviewNotice notice={view.reviewNotice} focus={view.noticeFocus} m={m} />}

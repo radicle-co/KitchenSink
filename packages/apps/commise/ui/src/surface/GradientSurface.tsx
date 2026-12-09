@@ -3,7 +3,7 @@
  *
  * Paints a brand gradient (from the single-source `gradient` tokens) behind its children via a CSS
  * `linear-gradient` inline background, so the web and native (`expo-linear-gradient`) legs can never drift
- * on colour or direction. Presentational: it owns no state and applies no motion (a gradient background is
+ * on colour or direction. It owns no state and applies no motion (a gradient background is
  * static), so there is nothing to gate on reduced motion. Layout is the consumer's via `className`.
  *
  * @pattern Adapter projecting the single-source `gradient` tokens onto a CSS `linear-gradient` — the projection is
@@ -17,7 +17,11 @@ import type { GradientSurfaceProps } from './props.js';
 /** The cover wash on web: the theme's own cover tint properties, so it follows light and dark without a second path. */
 const COVER_CSS = gradientCss(coverGradient({ sky: 'var(--color-cover-sky)', cream: 'var(--color-cover-cream)' }));
 
-/** The Commise gradient background surface — a brand gradient painted behind arbitrary hero content. */
+/**
+ * The Commise gradient background surface — a brand gradient painted behind arbitrary hero content.
+ *
+ * @componentKind render
+ */
 export const GradientSurface: FC<GradientSurfaceProps> = ({
     gradient = 'hero',
     children,

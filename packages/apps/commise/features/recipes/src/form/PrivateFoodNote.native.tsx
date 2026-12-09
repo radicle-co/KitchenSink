@@ -2,8 +2,6 @@
  * @module @commise/features-recipes/form — `PrivateFoodNote` (native): the React Native leaf of `./PrivateFoodNote.tsx`. An
  * attention line with the lock glyph in a PUBLIC recipe, the quiet "Private food" badge in a private one; neither opens
  * anything. Styled with Tamagui only.
- *
- * Presentational: `props → JSX`.
  */
 import { Icon } from '@commise/ui/icon';
 import { StatusBadge } from '@commise/ui/status-badge';
@@ -13,7 +11,11 @@ import { XStack, YStack } from 'tamagui';
 
 import type { RowPrivateFoodView } from './ingredientRowView.js';
 
-/** The note. */
+/**
+ * The note.
+ *
+ * @componentKind render
+ */
 export const PrivateFoodNote: FC<{ readonly view: RowPrivateFoodView }> = ({ view }) =>
     view.kind === 'badge' ? (
         <YStack alignItems="flex-start">

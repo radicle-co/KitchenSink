@@ -52,7 +52,11 @@ import { useUserProfile } from '@/hooks/useUserProfile';
 import { useUserSettings } from '@/hooks/useUserSettings';
 import { withBasePath } from '@/lib/basePath';
 
-/** The Profile page. */
+/**
+ * The Profile page.
+ *
+ * @componentKind orchestration
+ */
 export const ProfileSurface: FC = () => {
     const t = useMessages(profileMessages);
     const foodsT = useMessages(foodPageMessages);

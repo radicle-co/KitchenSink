@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes/form — `PastedSourceNotice` (native): the presentational React Native leaf of
+ * @module @commise/features-recipes/form — `PastedSourceNotice` (native): the render React Native leaf of
  * `./PastedSourceNotice.tsx`, on the same props and words. Styled with Tamagui only (ADR-0080). The Remove hugs its label
  * at the start of the row rather than stretching across it.
  */
@@ -12,7 +12,11 @@ import { YStack } from 'tamagui';
 import { editorMessages } from '../editor/messages.js';
 import type { PastedSourceNoticeProps } from './pastedSourceNoticeProps.js';
 
-/** What a paste did to the Source, under the paste control. */
+/**
+ * What a paste did to the Source, under the paste control.
+ *
+ * @componentKind render
+ */
 export const PastedSourceNotice: FC<PastedSourceNoticeProps> = ({ text, onRemove }) => {
     const { source: m } = useMessages(editorMessages);
 

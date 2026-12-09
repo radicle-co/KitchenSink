@@ -24,11 +24,11 @@
  * The root is TRANSPARENT so the root `AppCanvas` beach-glow gradient shows through (issue #145); an opaque fill here
  * occludes the whole canvas and restores the flat page the wireframes never had.
  *
- * Presentational: it holds no domain state. The only state is the measurement that decides the slot.
+ * It holds no domain state. The only state is the measurement that decides the slot.
  *
  * @pattern Mediator — the frame's one scroller, its fields and the reveal host, coordinated by the `ScrollHost`
  * @pattern Template Method — the fixed chrome, with host-supplied steps (children, footer, trailing)
- * @pattern Specification — `isFooterUnpinned`, shared with the Sheet and the recipe wizard, decides the footer's slot
+ * @pattern Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow
  */
 import { FieldRevealContext, RevealSpacer, isRevealScroller, useFieldRevealHost } from '@commise/ui/field-reveal';
 import { KeyboardAvoider } from '@commise/ui/keyboard-avoider';
@@ -54,13 +54,18 @@ export interface AuthScreenFrameProps {
  *
  * @param props - The content, the footer and what trails it.
  * @returns The content inside the safe area, keyboard avoidance and scroll, with the footer in its slot.
- * @sideEffect Listens for the keyboard and for layout events while mounted.
+ * @componentKind orchestration
  */
 export function AuthScreenFrame(props: AuthScreenFrameProps): JSX.Element {
     return <ScrollHost>{(bind) => <AuthFrame {...props} bind={bind} />}</ScrollHost>;
 }
 
-/** The frame under its `ScrollHost`, with the scroller's binding. */
+/**
+ * The frame under its `ScrollHost`, with the scroller's binding.
+ *
+ * @sideEffect Listens for the keyboard and for layout events while mounted.
+ * @componentKind orchestration
+ */
 const AuthFrame: FC<AuthScreenFrameProps & { readonly bind: ScrollBind }> = ({ children, footer, trailing, bind }) => {
     const host = useScrollHost();
     // The reveal reads the host's ONE scroller rather than holding a second handle to it, as this render's `handle` holds

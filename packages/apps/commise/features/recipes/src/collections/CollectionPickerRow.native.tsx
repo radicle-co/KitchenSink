@@ -8,7 +8,7 @@
  * and an inline alert names the recipe. The state glyph is a check, so checked never rests on colour alone. Colour is read
  * from the theme at render (D15).
  *
- * Presentational: it sends nothing; the host runs the toggle.
+ * It sends nothing; the host runs the toggle.
  */
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
@@ -25,6 +25,9 @@ import { useRecipeCardView } from '../card/useRecipeCardView.js';
 import type { CollectionPickerRowProps } from './detailModel.js';
 import { collectionMessages } from './messages.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionPickerRow: FC<CollectionPickerRowProps> = ({ recipe, checked, failed, onToggle }) => {
     const { picker } = useMessages(collectionMessages);
     const { colors } = useTheme();

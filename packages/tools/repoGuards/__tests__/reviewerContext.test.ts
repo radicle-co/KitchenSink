@@ -112,12 +112,18 @@ function claimedPackages(): string[] {
     return [...tokens].sort();
 }
 
-/** ADR filenames CLAUDE.md flags as deliberate decisions a reviewer must not advise reverting. */
+/**
+ * ADR filenames flagged as deliberate decisions a reviewer must not advise reverting. CLAUDE.md lists each decision in
+ * one line; the full entries, which cite the ADR files, moved to `docs/architecture/deliberateDecisions.md`
+ * (2026-11-13). Both are read, so a citation in either place is checked.
+ */
 function deliberateAdrs(): string[] {
-    const claudeMd = readFileSync(path.join(repoRoot, 'CLAUDE.md'), 'utf8');
+    const register = ['CLAUDE.md', 'docs/architecture/deliberateDecisions.md']
+        .map((file) => readFileSync(path.join(repoRoot, file), 'utf8'))
+        .join('\n');
     const cited = new Set<string>();
 
-    for (const match of claudeMd.matchAll(/decisions\/(\d{4}-[a-z0-9-]+)\.md/g)) {
+    for (const match of register.matchAll(/decisions\/(\d{4}-[a-z0-9-]+)\.md/g)) {
         if (match[1] !== undefined) {
             cited.add(match[1]);
         }
@@ -213,7 +219,10 @@ describe('AI-reviewer context files are accurate', () => {
             (adr) => !existsSync(path.join(repoRoot, 'docs/architecture/decisions', `${adr}.md`)),
         );
 
-        expect(missing, `CLAUDE.md points to missing ADRs: ${missing.join(', ')}`).toEqual([]);
+        expect(
+            missing,
+            `CLAUDE.md or the deliberate-decisions register points to missing ADRs: ${missing.join(', ')}`,
+        ).toEqual([]);
     });
 
     it('each path-scoped instruction file declares an applyTo glob', () => {
@@ -240,5 +249,97 @@ describe('AI-reviewer context files are accurate', () => {
             malformed,
             `.github/instructions files missing a valid applyTo frontmatter glob: ${malformed.join(', ')}`,
         ).toEqual([]);
+    });
+});
+
+/**
+ * CLAUDE.md keeps a one-line index of the deliberate decisions (`- **DDnn.** <title> (ADR-nnnn)`). Each title is the
+ * bold lead of the same `## DDnn` entry in `docs/architecture/deliberateDecisions.md`, so the two copies are compared:
+ * an edit to one lead that misses the other is what this reports. The trailing ADR tag and full stop are not part of
+ * the title.
+ * @returns one message per DD number whose index line and register lead differ, or that is missing from either file
+ */
+function decisionTitleMismatches(claudeMd: string, register: string): string[] {
+    const title = (text: string): string =>
+        text
+            .replace(/\(ADR-[^)]*\)\.?$/u, '')
+            .trimEnd()
+            .replace(/\.$/u, '')
+            .trim();
+    const indexLines = [...claudeMd.matchAll(/^- \*\*(DD\d+)\.\*\* (.+)$/gmu)].map(
+        ([, number = '', text = '']) => [number, title(text)] as const,
+    );
+    const sections = register.split(/^## (DD\d+)\s*$/mu);
+    const leads = new Map<string, string>();
+
+    for (let at = 1; at < sections.length; at += 2) {
+        const lead = /^- \*\*(.+?)\*\*/mu.exec(sections[at + 1] ?? '')?.[1];
+
+        leads.set(sections[at] ?? '', title(lead ?? ''));
+    }
+
+    const counted = new Map<string, number>();
+
+    for (const [number] of indexLines) {
+        counted.set(number, (counted.get(number) ?? 0) + 1);
+    }
+
+    const problems = [...counted].filter(([, times]) => times > 1).map(([number]) => `${number} is listed twice`);
+
+    for (const [number, indexTitle] of indexLines) {
+        if (!leads.has(number)) {
+            problems.push(`${number} is in CLAUDE.md but has no entry in the register`);
+        } else if (leads.get(number) !== indexTitle) {
+            problems.push(`${number} reads differently in CLAUDE.md and in the register`);
+        }
+    }
+
+    for (const number of leads.keys()) {
+        if (!counted.has(number)) {
+            problems.push(`${number} is in the register but not in the CLAUDE.md index`);
+        }
+    }
+
+    return problems;
+}
+
+describe('the CLAUDE.md decision index matches the register', () => {
+    const claudeMd = readFileSync(path.join(repoRoot, 'CLAUDE.md'), 'utf8');
+    const register = readFileSync(path.join(repoRoot, 'docs/architecture/deliberateDecisions.md'), 'utf8');
+
+    it('has the same DD numbers and titles in both files', () => {
+        expect(decisionTitleMismatches(claudeMd, register)).toEqual([]);
+    });
+
+    it('finds the index lines (the check is not vacuously passing)', () => {
+        expect(claudeMd.match(/^- \*\*DD\d+\.\*\*/gmu)?.length ?? 0).toBeGreaterThan(30);
+    });
+
+    it('fails when one title is edited in CLAUDE.md only', () => {
+        const edited = claudeMd.replace('The calorie lookup NEVER suspends', 'The calorie lookup sometimes suspends');
+
+        expect(edited).not.toBe(claudeMd);
+        expect(decisionTitleMismatches(edited, register)).toEqual([
+            'DD36 reads differently in CLAUDE.md and in the register',
+        ]);
+    });
+
+    it('fails when one title is edited in the register only', () => {
+        const edited = register.replace('Per-stage VPC CIDRs', 'Per-stage network ranges');
+
+        expect(edited).not.toBe(register);
+        expect(decisionTitleMismatches(claudeMd, edited)).toEqual([
+            'DD02 reads differently in CLAUDE.md and in the register',
+        ]);
+    });
+
+    it('fails on a missing DD number and on a duplicated one', () => {
+        const missing = claudeMd.replace(/^- \*\*DD14\.\*\* .*\n/mu, '');
+        const duplicated = claudeMd.replace(/^(- \*\*DD14\.\*\* .*\n)/mu, '$1$1');
+
+        expect(decisionTitleMismatches(missing, register)).toEqual([
+            'DD14 is in the register but not in the CLAUDE.md index',
+        ]);
+        expect(decisionTitleMismatches(duplicated, register)).toEqual(['DD14 is listed twice']);
     });
 });

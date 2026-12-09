@@ -5,8 +5,6 @@
  * It stands beside a label and grows with it, as a glyph does (see `Icon`): its box is 20 times the label's growth
  * under the system text scale, to the label's cap, and the platform indicator is scaled to fill that box. Styled with
  * Tamagui only (ADR-0080). Decorative: whoever draws it carries the meaning, `Button` through its busy state.
- *
- * Presentational: props → JSX.
  */
 import type { FC } from 'react';
 import { ActivityIndicator } from 'react-native';
@@ -27,7 +25,11 @@ export interface SpinnerProps {
 /** The platform indicator draws 20 at its default size, so the box is 20 at 1x. */
 const BASE = 20;
 
-/** The spinning indicator in a box that grows with its label. */
+/**
+ * The spinning indicator in a box that grows with its label.
+ *
+ * @componentKind render
+ */
 export const Spinner: FC<SpinnerProps> = ({ color, scaleWith }) => {
     const { textScale } = TextScaleContext.useStyledContext();
     const grown = grownScale(scaleWith.role, textScale, scaleWith.chromeCap);

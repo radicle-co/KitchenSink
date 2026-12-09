@@ -7,7 +7,7 @@
  * size and weight, side by side, nothing pre-selected. That passes the DSA Art. 25 test: it is true, and it does not distort
  * the choice. The subscription surface is not built yet (010), so the host closes the sheet on See Premium.
  *
- * Presentational: it sends nothing; the host decides what follows.
+ * It sends nothing; the host decides what follows.
  *
  * @pattern Adapter over the design-system `Sheet`
  */
@@ -21,6 +21,9 @@ import type { FC } from 'react';
 import type { CollectionUpsellSheetProps } from './detailModel.js';
 import { collectionMessages } from './messages.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionUpsellSheet: FC<CollectionUpsellSheetProps> = ({ open, onOpenChange, onSeePremium }) => {
     const { dialogs } = useMessages(collectionMessages);
 

@@ -5,7 +5,7 @@
  * (`docs/design/uiOverhaul/buildSpec.md` §6.6): the version list, the Preview modal and the Compare sheet over one
  * {@link useRecipeVersions} session.
  *
- * Orchestration: every piece it draws is a leaf pair that resolves per platform — plain `.tsx` with no native twin. The app keeps what
+ * Every piece it draws is a leaf pair that resolves per platform — plain `.tsx` with no native twin. The app keeps what
  * differs — the read boundary and its loading and failed states, the pinned-back-bar frame, and the way back: web hands the
  * list `onBack` and `backHref` (`RecipeVersionListWebProps`), for the header's eyebrow; native passes none, because its
  * screen's bar owns Back in every state.
@@ -32,6 +32,9 @@ export interface RecipeVersionsViewProps {
     readonly onOpenFood?: (foodId: string) => void;
 }
 
+/**
+ * @componentKind orchestration
+ */
 export const RecipeVersionsView: FC<RecipeVersionsViewProps> = ({ recipeId, onBack, backHref, onOpenFood }) => {
     const { list, preview, compare, privateFoods } = useRecipeVersions({
         recipeId,

@@ -10,7 +10,7 @@
  * focus on the field (SC 3.3.1); a server failure is an inline alert above the button, and the input is kept. Closing
  * with a typed name asks first.
  *
- * Presentational: it holds only what the cook is typing (the draft is UI state); the host runs the request.
+ * It holds only what the cook is typing (the draft is UI state); the host runs the request.
  *
  * @pattern Adapter over the design-system `Sheet`, holding the form's own transient state
  */
@@ -33,6 +33,9 @@ export type { CollectionCreateSheetProps, CollectionRenameSheetProps, Collection
 /** Where the footer is a row, in container px; Cancel shows from the same width. */
 const FOOTER_FROM = 400;
 
+/**
+ * @componentKind orchestration
+ */
 export const CollectionSheet: FC<CollectionSheetProps> = (props) => {
     const { open, submitting, failed } = props;
     const { sheet, rename } = useMessages(collectionMessages);

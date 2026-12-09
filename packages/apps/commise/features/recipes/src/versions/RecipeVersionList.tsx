@@ -1,7 +1,7 @@
 /**
  * @module @commise/features-recipes — web recipe version-history view (T069 building block; build spec §6.6).
  *
- * Controlled, presentational: the `LargeTitleHeader` ("Version history", the recipe as its subtitle, and Back to recipe as
+ * Controlled, render: the `LargeTitleHeader` ("Version history", the recipe as its subtitle, and Back to recipe as
  * its eyebrow from 840; the container's `PushedPageFrame` pins the same Back in a bar below it),
  * then the versions newest first. Each row reads "Version 12 · Edited 2 days ago", what it changed against the version
  * before it ("Initial version" for the first), and a ⋯ menu: Preview · Restore this version · Compare with current. (Not
@@ -35,7 +35,11 @@ import {
 import { recipeVersionMessages } from './messages.js';
 import { formatRelativeTimeAgo, formatVersionTimestamp } from './timeFormat.js';
 
-/** The web version history. */
+/**
+ * The web version history.
+ *
+ * @componentKind render
+ */
 export const RecipeVersionList: FC<RecipeVersionListWebProps> = ({
     versions,
     currentVersion,

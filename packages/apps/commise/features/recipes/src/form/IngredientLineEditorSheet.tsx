@@ -7,7 +7,7 @@
  * edits. Every other close route (Done, Escape, the scrim, Close) is Done: the editor closes keeping them, and focus
  * returns to the row.
  *
- * Presentational: it frames `IngredientLineEditor` over the open row's view.
+ * It frames `IngredientLineEditor` over the open row's view.
  *
  * @pattern Decorator — the sheet frame around the row editor's one field layout
  */
@@ -29,7 +29,11 @@ export interface IngredientLineEditorSheetProps {
     readonly details: ReactNode;
 }
 
-/** The row editor, as a phone sheet. */
+/**
+ * The row editor, as a phone sheet.
+ *
+ * @componentKind render
+ */
 export const IngredientLineEditorSheet: FC<IngredientLineEditorSheetProps> = ({ open, row, m, details }) => (
     <Sheet
         open={open && row !== undefined}

@@ -45,6 +45,11 @@ const CONTENT_CLASS = [
     'shadow-lg',
 ].join(' ');
 
+/**
+ * The account-erasure dialog, web leaf.
+ *
+ * @componentKind render
+ */
 export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     open,
     donatableRecipes,

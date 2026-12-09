@@ -54,7 +54,11 @@ type TopChromeStyle = CSSProperties & Record<'--top-chrome', string>;
 /** How far below the viewport's top the scroll spy's activation line sits: under the header and the index bar. */
 const ACTIVATION_OFFSET_PX = 120;
 
-/** The web one-page recipe editor. */
+/**
+ * The web one-page recipe editor.
+ *
+ * @componentKind orchestration
+ */
 export const RecipeEditorView: FC<RecipeEditorViewProps> = (props) => {
     const { editor } = props;
 

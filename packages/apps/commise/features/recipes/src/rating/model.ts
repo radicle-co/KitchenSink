@@ -49,7 +49,7 @@ export type RecipeRatingDisplayProps = RecipeRatingAggregate;
 
 /**
  * Props for `RecipeRatingInput` — the INTERACTIVE variant the container selects when the viewer MAY rate
- * (`mode === 'rate'`). A controlled, presentational block: it fetches nothing and owns no remote state — the
+ * (`mode === 'rate'`). A controlled, render block: it fetches nothing and owns no remote state — the
  * composing app owns the `useSetRecipeRating` / `useDeleteRecipeRating` mutations, feeds the community aggregate
  * + the in-flight/error flags in, and receives the rate/remove intents out.
  *

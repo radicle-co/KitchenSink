@@ -11,7 +11,7 @@
  *
  * The pair sits at the end of the title row from a 600 container and under the description below it
  * (`actionsPlacement`, decided by the host), and is drawn once either way — the title row's `action` slot takes one button
- * plus one ⋯ menu (Settled here 28). Presentational: it sends nothing; the host's hooks run every request.
+ * plus one ⋯ menu (Settled here 28). It sends nothing; the host's hooks run every request.
  *
  * @pattern Composite — the title, meta, description and actions of one collection
  */
@@ -45,6 +45,9 @@ const META_ITEM =
 /** The meta line: wrapping groups, pulled one {@link META_ITEM} padding to the start. Its parent clips the overhang. */
 const META_LINE = '-ms-3 flex flex-wrap items-center gap-y-1 text-meta text-ink-muted';
 
+/**
+ * @componentKind render
+ */
 export const CollectionHeader: FC<CollectionHeaderProps> = ({
     name,
     description,

@@ -15,6 +15,9 @@ import { DataSourcesStates } from './DataSourcesStates.native.js';
 import type { DataSourcesPushedScreenProps } from './model.js';
 import { useDataSourcesView } from './useDataSourcesView.js';
 
+/**
+ * @componentKind orchestration
+ */
 export const DataSourcesPushedScreen: FC<DataSourcesPushedScreenProps> = ({ back }) => {
     const { view, failures, recoveries, onRetry } = useDataSourcesView();
 

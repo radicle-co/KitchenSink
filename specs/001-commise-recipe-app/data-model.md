@@ -370,7 +370,7 @@ stored**: there is no `is_pro` column, no entitlement model, and no overlap with
 
 Since the owner ruling of 2026-10-29 ([ADR-0077](../../docs/architecture/decisions/0077-recipe-rights-label-linked-cards-and-outside-copy-checks.md)
 §6), **no recipe uses a premium-only capability**, so the badge marks nothing. Any cook can keep a web import
-(`imported_public`) private, and a free-tier user holds up to 50 private recipes of every kind
+(`imported_public`) private, and a free-tier user holds up to 15 private recipes of every kind
 ([ADR-0073](../../docs/architecture/decisions/0073-free-tier-private-slots.md)). The 2026-10-26 rule, that making
 an `imported_public` recipe private needed premium, is removed. The naive rule `visibility === 'private'` is **wrong**, and this is
 the trap to avoid:
@@ -745,9 +745,9 @@ If 0 rows returned → conflict detected → return HTTP 409 with both the clien
 | Free-tier, imported_physical | `public` (label 4: a Commise-written version only), or `private` while a private slot is free (2026-11-15) |
 | Free-tier, imported_paid     | `public` (label 4: a Commise-written version only), or `private` while a private slot is free (2026-11-15) |
 | Premium, physical or paid    | `public` (label 4: a Commise-written version only) or `private`                                            |
-| Premium lapse                | Existing private stay private; no new private until under 50                                               |
+| Premium lapse                | Existing private stay private; no new private until under 15                                               |
 
-A free-tier user's private slots: up to 50 private, undeleted recipes, every source type counted, counted live under a
+A free-tier user's private slots: up to 15 private, undeleted recipes, every source type counted, counted live under a
 per-user lock in the same transaction as the write (`001-FR-003`, ADR-0073).
 
 Enforced in service layer (`RecipeService.setVisibility()`), NOT at DB constraint level (visibility rules are business logic, not schema invariants).

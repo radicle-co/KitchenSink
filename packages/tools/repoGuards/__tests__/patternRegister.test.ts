@@ -46,9 +46,8 @@
  *     the register decays into noise that still reports green — the cargo-cult outcome, delivered by the
  *     gate meant to prevent it.
  *  3. Every component recorded in {@link DECLARED_ORCHESTRATION} still declares orchestration. The scope
- *     predicate's fourth clause is the only one read out of PROSE, so without this pin an author could
- *     delete a word from a docblock, leave the obligation set, and take the gate green by making the
- *     documentation worse.
+ *     predicate's fourth clause reads the declared `@componentKind` tag, so without this pin an author
+ *     could change or delete the tag, leave the obligation set, and take the gate green.
  *  4. Component ids are path-bearing. This tree holds three components named `CheckIcon`, two of them in
  *     one group, so a `group/name` key would transfer one component's record to another.
  *  5. The ref sites in the tree are EXACTLY the ones triaged in {@link REF_SITES}, both directions. A new
@@ -62,9 +61,10 @@
  *  8. No ref-bearing file in the app tree escapes BOTH (5) and (7). Neither half can notice the other going
  *     blind; their union is checkable against a parse of the tree, and that parse is the only reading here
  *     that does not come from the catalogue.
- *  9. The number of components stating no layer at all does not move without a line in the diff — in BOTH
- *     directions. A NEW component that says nothing never enters the predicate's fourth clause at all, so
- *     (3) cannot see it; this can. ⚠️ It is a CENSUS and 0 is not the goal — see {@link LAYER_UNSTATED_CENSUS}.
+ *  9. The number of leaves declaring no kind does not move without a line in the diff — in BOTH
+ *     directions, and the leaves are the generator's own `undeclared-kind` set. A NEW leaf that declares
+ *     nothing never enters the predicate's fourth clause at all, so (3) cannot see it; this can. The count
+ *     only falls — see {@link LAYER_UNSTATED_CENSUS}.
  * 10. Every ref-using MODULE names a pattern in its OWN docblock, at 100%. §11.2 clause 2 obliges a
  *     ref-using COMPONENT to make its pattern claim "where it can be reviewed"; a hook is not a component,
  *     so the obligation used to stop at the file boundary and the claim survived only as a `why` string in
@@ -72,25 +72,31 @@
  * 11. The local module-docblock reader agrees with the generator's, over all 292 catalogued leaves. Two
  *     readers of one hand-rolled dialect can drift, and a reader that got the `@module @scope/name` opener
  *     wrong would report "no pattern named" about a module that names one.
- * 12. No component states its layer ONLY inside a `@pattern` tag. That is the one part of (9)'s population a
- *     guard can name as a defect rather than a census row: the component has said which layer it is, in a
- *     place `classify.ts` does not read, so it sits outside clause 4 while its own documentation contradicts
- *     that.
+ * 12. No undeclared leaf states its layer ONLY inside a `@pattern` tag. That is the one part of (9)'s
+ *     population a guard can name as a defect rather than a census row: the leaf has said which layer it
+ *     is, in a place the generator does not read, so it sits outside clause 4 while its own documentation
+ *     contradicts that.
  *
  * ⛔ WHAT A WORTHLESS VERSION OF THIS GATE WOULD STILL PASS ON — and therefore what the fakes and the
  * working-tree assertions below are aimed at. A "the tag count did not decrease" guard is green while every
  * tag says `Presentational Component`; while a new `useRef` lands in a component nobody triaged; while an
- * author deletes "orchestration" from a docblock to shed the obligation; while one `CheckIcon`'s record
+ * author changes `@componentKind orchestration` to `render` to shed the obligation; while one `CheckIcon`'s record
  * covers another's; and while the catalogue failed to load and every assertion is vacuous. Each of those
  * five is asserted against explicitly, and each was run as a real mutation before this landed.
  *
  * ⚠️ WHAT IT CANNOT PROVE. That a claim is TRUE. `@pattern Adapter` on a component that stopped adapting
  * anything is a lie with a machine-readable veneer, and only review catches that.
  */
-import { describe, expect, it } from 'vitest';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
     declaresOrchestration,
+    leafKeyOf,
+    pinnedLeavingOrchestration,
     isCatalogueUnreadableError,
     isLayerRestatement,
     layerNamedOnlyInAPatternTag,
@@ -108,6 +114,8 @@ import {
     stampIsChecked,
     type RegisteredComponent,
 } from './patternRegister.js';
+import { leafNests } from './nestedElementChildren.js';
+import { repoRoot } from './serviceSources.js';
 
 /**
  * How a component's ref use was judged against CLAUDE.md's "near-forbidden … permitted only to wrap a
@@ -324,139 +332,183 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
 };
 
 /**
- * How many catalogued components state no layer at all.
+ * How many catalogued LEAVES declare no `@componentKind`.
  *
- * ⛔ THIS IS A CENSUS, NOT A BACKLOG, AND 0 IS NOT THE GOAL (ruled 2026-09-03). It was written as a ratchet
- * "which may only go down", which reads as 130 owed edits. Measured, the population says otherwise: 33 are
- * Next.js route segments and 16 are icon glyphs — the two shapes `docs/CODING_STANDARDS.md` §11.2 names in
- * its own text as "simply not in scope" — and another 15 declare no props at all. Appending "presentational"
- * to `CheckIcon` or to `loading.tsx` is the near-duplicate §8's owner ruling forbids, and it is the same
- * cargo-cult the `@pattern` amendment was written against. A target that must never be reached is not a
- * target, and describing one as a debt invites the bulk edit that empties the register.
+ * Owner ruling 2026-12-06: every component declares `render` or `orchestration`, except a `styled()` binding, which
+ * is render by construction. This SUPERSEDES the ruling of 2026-09-03 that the components stating no layer are "a
+ * census and not a backlog": its premise was that no rule could say which silent component should have spoken, and
+ * the owner has now ruled that every one speaks. The number is a count of leaves, not components, because the two
+ * leaves of one component can differ (kinds are per leaf, rev 3 D12) and the census must fall when either one is
+ * tagged.
  *
- * ⛔ AND NO RULE CAN PARTITION IT — that is a property of the design, not a gap in this file.
- * `docgen-components/classify.ts` derives `kind` from the docblock's PROSE and refuses, in its own module
- * docblock, to infer a layer from code shape ("a wrong guess in generated documentation is worse than an
- * admitted gap"). So the only evidence for "this one should have spoken" is the very sentence that is
- * missing. Do not add a heuristic here to manufacture one; the honest instrument for a population you cannot
- * adjudicate is a count.
- *
- * ⚠️ It is still asserted EXACTLY, in both directions, and that is what the count is FOR: a new component
- * that names neither layer raises it and fails, so the silence cannot grow unnoticed, and a genuine
- * classification lowers it and costs a line in the diff. What changed is the claim it makes about itself.
- *
- * ✅ 144 → 130 (2026-09-03) → 129 (this commit, {@link layerNamedOnlyInAPatternTag}'s one finding). The 14
- * were CHOSEN, not taken off the top: state the layer ONLY where a reader cannot recover it from the
- * component's shape — one that renders nothing or only `children`, or one whose name argues for the WRONG
- * half.
- *
- * ⚠️ One known candidate is still deliberately NOT taken, because it needs a ruling rather than a word:
- * `RecipeHomeWidget` (its web leaf suspends on a host-supplied promise while its native leaf takes an `isLoading`
- * prop — classifying on shape would split one widget's two leaves across layers over a loading-mechanism
- * spelling).
- *
- * ⚠️ It went 129 → 127 when the Home nudge CONTEXT moved into a module of its own: `HomeNudgeContext` had
- * been counted as a component on both platforms, stating no layer on either, and a context provider is not
- * a component to classify. So this is TWO components leaving the census, not two gaining a layer word —
- * which is why the number went down without anybody documenting anything. It was masked for a while: the
- * committed `docs/generated/components` census was stale by exactly those two entries, and turbo caches
- * this package's `test` task against its OWN inputs, so a change anywhere else in the repo does not
- * invalidate it. Run this suite directly after a structural change; a green `npm run test` does not prove
- * a repo-wide guard ran.
- *
- * ⚠️ It went 124 → 125 when `RefreshIcon` joined `wizard/icons.tsx` for the parse flow's retry action. An
- * icon glyph is one of the two shapes §11.2 puts OUT of scope for a layer statement — it is a `<path>` with
- * no state, no branching and no data — so the increment is the census recording a new glyph, not a
- * component that forgot to say what it is. Its seven siblings state no layer either. ⛔ Do not "fix" this
- * by writing a layer word into an icon: that is the census-as-backlog reading CLAUDE.md rules against.
- *
- * ⚠️ It went 125 → 128 when plan 002 V1 added three glyphs to `form/icons.tsx` (`InfoIcon` and `AlertIcon`, the
- * ingredient row's state glyphs, and `RetryIcon`, its Try again). The same out-of-scope shape as `RefreshIcon` above.
- *
- * ⚠️ It went 128 → 130 with curated U14 and U25: `MinusIcon` joined `wizard/icons.tsx` for `Remove details`, and the
- * `legal/sources/page.tsx` route segment (`DataSourcesRoute`) arrived. Both are shapes §11.2 puts out of scope.
- *
- * ⚠️ It went 129 → 126 with plan 002 S5.3 and B8: both `IngredientPicker` leaves and both `IngredientRowsSkeleton`
- * leaves were deleted with the picker, and the `SearchIcon` glyph arrived, which §11.2 also puts out of scope.
- *
- * ⚠️ It went 126 → 125 with UI-overhaul slice 0 (E2): the `recipes/[id]/not-found.tsx` route segment was deleted, since
- * a segment boundary never caught an unmatched URL and nothing beneath it threw `notFound()`.
- *
- * ⚠️ It went 125 → 107 with UI-overhaul slice 2. Twenty-two inline glyph components left with the sheets the Icon
- * Registry replaced (`form/icons`, `wizard/icons`, `actions/icons`, `auth/icons` and both chrome sheets), a shape §11.2
- * puts out of scope. Thirteen components arrived or were rewritten; nine state their layer, and four do not because
- * they hold local layout or announcement state and are not pure renders: `Stepper`, `TextArea`, `RecipeCover`,
- * `SearchField`.
- *
- * ⚠️ It went 107 → 104 at UI-overhaul slice 3, measured on the working tree slices 3, 4 and 6 shared. Slice 3 deleted
- * the top bars, the drawer and `RecipesScreen`, and every component it added states its layer in its docblock.
- *
- * ⚠️ It went 104 → 98 at UI-overhaul slice 5, measured on the shared working tree. The slice deleted the filter bar, the
- * collection form, actions, clone-info and detail blocks, the picker styles, three web pages and two mobile screens, and
- * every component it added states its layer in its docblock.
- *
- * ⚠️ It went 98 → 96 at UI-overhaul slice 9, measured on the shared working tree. Slice 9 deleted `AccountEditForm`,
- * the settings link and the `/account` and `/settings` containers, and every component it added states its layer in its
- * docblock. `AccountEditForm` also leaves `DECLARED_ORCHESTRATION` below: it was deleted, not reclassified — the
- * display-name sheet replaced its form.
- *
- * ⚠️ It went 96 → 93 with the D15 colour-role move, not 96 → 95 as first recorded: three unclassified components were
- * deleted, not reclassified — `Field.native.tsx` (no importer), and `MoreActionsMenu` and `RecipeSourceTab` with the
- * dead source tabs. No component gained a layer statement.
- *
- * ⚠️ It stayed at 93 through the overhaul's review round, measured on the committed tree (CI at ea7f67b86). `GlassCard`
- * was deleted (D12 keeps glass off cards) and `[locale]/layout.tsx`'s `LocaleLayout` entered the catalogue when the
- * extractor stopped requiring JSX in a single-default-export file (a route segment). A 94 projected from the shared
- * working tree mid-round was never the committed count.
- *
- * ⚠️ It went 93 → 98 with five NEW components that state no layer: four route-segment `Loading` files
- * (`RecipeEditLoading`, `RecipeVersionsLoading`, `RecipeDetailRouteLoading`, `RecipeVersionsRouteLoading`, shapes
- * §11.2 puts out of scope) and `DataSourcesStates`. No component lost a layer statement: the one that did in this
- * round (`AvatarField`, rewritten as the profile avatar) had its "Presentational otherwise" restored rather than
- * counted, and `CuisineSelect` left the catalogue stating its layer.
- *
- * ⚠️ It went 98 → 97 with the shared `StateNotice` (UI consolidation S3). `RootErrorFallback`, which stated no layer,
- * was deleted; `RouteErrorState` (which did) was deleted too, and every component the slice added states its layer in
- * its own docblock. `RouteErrorState` also leaves `DECLARED_ORCHESTRATION` below: it was deleted, not reclassified —
- * `BoundaryErrorNotice` replaced it, and `RouteErrorBoundary` is the orchestration that remains.
- *
- * ⚠️ It went 97 → 96 with the account consolidation (UI consolidation S2). `ImpersonationWarning`, which stated no
- * layer, was deleted as dead code (nothing rendered it), and every component the slice added (`SignOutRow`,
- * `ProfileAccountGroup`) states its layer in its own docblock.
- *
- * ⚠️ It went 93 → 92 with the pinned back bar. `RecipeVersionsScreen`, which stated no layer, now says it is the
- * orchestration of its three framed branches; the two components the change added (`PushedPageFrame`,
- * `CollectionMoreMenu`) state theirs in their own docblocks.
- *
- * ⚠️ It went 92 → 91 with the Home header. `AvatarDisc.native.tsx` was rebuilt on Tamagui and now states that it is
- * presentational.
- *
- * ⚠️ It went 91 → 93 with the catalogue regeneration, not with a new component. `docs/generated/components` had fallen
- * behind the tree, so `MetaLine` and `MetaLeadContext` (the card meta line, `card/metaLine.tsx`) were in no census; neither
- * states a layer, and regenerating brought them in. Counted, not stamped: the figure is a census, not a backlog.
- *
- * ⚠️ It went 93 → 96 (2026-11-15) with three cook route segments (`error.tsx`, `loading.tsx`, `page.tsx`), shapes §11.2
- * puts out of scope. They state no layer on purpose: a layer word or a layer-restating tag added to hold the count would
- * be the stamping this note forbids.
+ * It is asserted EXACTLY, in both directions: a new undeclared leaf raises it and fails, and a leaf that gets its
+ * tag lowers it and costs a line in the diff, which is how it falls to zero. The exact leaf list is the generator's
+ * `undeclared-kind` finding (`docs/generated/components/findings.json`), and the test below holds the two equal
+ * as SETS. The NOPROPS guard replaces this count with the K1 keys of its baseline.
  */
-const LAYER_UNSTATED_CENSUS = 96;
+const LAYER_UNSTATED_CENSUS = 177;
 
 /**
- * Every component obliged under {@link owesPatternEntry}'s clause 4 — the ONE clause read out of prose.
+ * Trigger 4 of the kinds rule: render-tagged leaves that put element children inside one of our own components. Under
+ * §11.1 each is orchestration, and none is retagged yet. A key is `<sourcePath>#<Name>`, one per leaf, so a clean
+ * twin of a listed leaf is still watched.
  *
- * ⛔ THIS PIN IS THE INTEGRITY CONTROL ON THE SCOPE PREDICATE, not a coverage list. `kind` comes from
- * regexing the docblock for layer words, so without this an author could delete the word "orchestration"
- * from a component's documentation, watch it drop out of the obligation set, and take the gate green — by
- * making the docs worse, silently. Recording the members makes that failure loud and NAMED.
+ * ⛔ SHRINK-ONLY DEBT. The test below computes the set from source and holds it equal to this list, so a new leaf that
+ * does this fails, and a fixed one must leave the list. Each is fixed in the NOPROPS rework (#623), one area per PR.
+ * Never add a key to make a red test green: retag the leaf or fix it. Moving the nesting into a module-local helper is
+ * not a fix: the guard charges a helper the catalogue does not list to the leaves of its module. A newly declared
+ * render leaf that nests is retagged or fixed, never appended.
+ */
+const TRIGGER4_PENDING: readonly string[] = [
+    'packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx#AccountEraseDialog',
+    'packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx#AccountEraseDialog',
+    'packages/apps/commise/features/account/src/profile/ProfileAccountGroup.tsx#ProfileAccountGroup',
+    'packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx#CookingLineRow',
+    'packages/apps/commise/features/cooking/src/ingredients/CookingIngredientsSheet.tsx#CookingIngredientsSheet',
+    'packages/apps/commise/features/recipes/src/actions/RecipeUpsellSheet.native.tsx#RecipeUpsellSheet',
+    'packages/apps/commise/features/recipes/src/actions/RecipeUpsellSheet.tsx#RecipeUpsellSheet',
+    'packages/apps/commise/features/recipes/src/actions/SourceStatementSheet.tsx#SourceStatementSheet',
+    'packages/apps/commise/features/recipes/src/collections/CollectionListResults.native.tsx#CollectionListResults',
+    'packages/apps/commise/features/recipes/src/collections/CollectionRecipePicker.native.tsx#CollectionRecipePicker',
+    'packages/apps/commise/features/recipes/src/collections/CollectionRecipePicker.tsx#CollectionRecipePicker',
+    'packages/apps/commise/features/recipes/src/collections/CollectionUpsellSheet.native.tsx#CollectionUpsellSheet',
+    'packages/apps/commise/features/recipes/src/collections/CollectionUpsellSheet.tsx#CollectionUpsellSheet',
+    'packages/apps/commise/features/recipes/src/collections/PullUpdatesDialog.native.tsx#PullUpdatesDialog',
+    'packages/apps/commise/features/recipes/src/collections/PullUpdatesDialog.tsx#PullUpdatesDialog',
+    'packages/apps/commise/features/recipes/src/dataSources/DataSourceCard.native.tsx#DataSourceCard',
+    'packages/apps/commise/features/recipes/src/dataSources/DataSourceCard.tsx#DataSourceCard',
+    'packages/apps/commise/features/recipes/src/dataSources/DataSourcesPage.native.tsx#DataSourcesPage',
+    'packages/apps/commise/features/recipes/src/dataSources/DataSourcesPushedPage.native.tsx#DataSourcesPushedPage',
+    'packages/apps/commise/features/recipes/src/detail/DetailIngredientsSection.native.tsx#DetailIngredientsSection',
+    'packages/apps/commise/features/recipes/src/detail/DetailInstructionsSection.native.tsx#DetailInstructionsSection',
+    'packages/apps/commise/features/recipes/src/detail/DetailNutritionSection.native.tsx#DetailNutritionSection',
+    'packages/apps/commise/features/recipes/src/detail/IngredientCheckRow.native.tsx#IngredientCheckRow',
+    'packages/apps/commise/features/recipes/src/detail/ReviewLineButton.native.tsx#ReviewLineButton',
+    'packages/apps/commise/features/recipes/src/details/VariantDetailsDialog.native.tsx#VariantDetailsDialog',
+    'packages/apps/commise/features/recipes/src/details/VariantDetailsDialog.tsx#VariantDetailsDialog',
+    'packages/apps/commise/features/recipes/src/discovery/DiscoveryRecentSearches.native.tsx#DiscoveryRecentSearches',
+    'packages/apps/commise/features/recipes/src/discovery/DiscoverySortMenu.native.tsx#DiscoverySortMenu',
+    'packages/apps/commise/features/recipes/src/discovery/RailTrack.tsx#RailTrack',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRailLoading.tsx#RecipeBrowseRailLoading',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRailResults.native.tsx#RecipeBrowseRailResults',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRailResults.tsx#RecipeBrowseRailResults',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRails.native.tsx#RecipeBrowseRails',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeBrowseRails.tsx#RecipeBrowseRails',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeDiscoveryResults.native.tsx#RecipeDiscoveryResults',
+    'packages/apps/commise/features/recipes/src/discovery/RecipeDiscoveryResults.tsx#RecipeDiscoveryResults',
+    'packages/apps/commise/features/recipes/src/editor/EditorHeader.native.tsx#EditorHeader',
+    'packages/apps/commise/features/recipes/src/editor/FailureAlert.native.tsx#FailureAlert',
+    'packages/apps/commise/features/recipes/src/editor/PrivateFoodsRefusalSheet.native.tsx#PrivateFoodsRefusalSheet',
+    'packages/apps/commise/features/recipes/src/editor/PrivateFoodsRefusalSheet.tsx#PrivateFoodsRefusalSheet',
+    'packages/apps/commise/features/recipes/src/editor/PublishBlockedSheet.tsx#PublishBlockedSheet',
+    'packages/apps/commise/features/recipes/src/editor/RecipePreviewSheet.native.tsx#RecipePreviewSheet',
+    'packages/apps/commise/features/recipes/src/editor/RecipePreviewSheet.tsx#RecipePreviewSheet',
+    'packages/apps/commise/features/recipes/src/editor/ResumeNotice.native.tsx#ResumeNotice',
+    'packages/apps/commise/features/recipes/src/filters/AppliedFilters.native.tsx#AppliedFilters',
+    'packages/apps/commise/features/recipes/src/filters/AppliedFilters.tsx#AppliedFilters',
+    'packages/apps/commise/features/recipes/src/filters/FilterPanel.native.tsx#FilterPanel',
+    'packages/apps/commise/features/recipes/src/filters/FilterSheet.native.tsx#FilterSheet',
+    'packages/apps/commise/features/recipes/src/filters/FilterSheet.tsx#FilterSheet',
+    'packages/apps/commise/features/recipes/src/foodPage/FoodEditSheet.native.tsx#FoodEditSheet',
+    'packages/apps/commise/features/recipes/src/foodPage/FoodEditSheet.tsx#FoodEditSheet',
+    'packages/apps/commise/features/recipes/src/foodPage/YourFoodsList.native.tsx#YourFoodsList',
+    'packages/apps/commise/features/recipes/src/foodPage/YourFoodsRow.native.tsx#YourFoodsRow',
+    'packages/apps/commise/features/recipes/src/form/AmountRun.native.tsx#AmountRun',
+    'packages/apps/commise/features/recipes/src/form/AuthoredFoodSheet.native.tsx#AuthoredFoodSheet',
+    'packages/apps/commise/features/recipes/src/form/AuthoredFoodSheet.tsx#AuthoredFoodSheet',
+    'packages/apps/commise/features/recipes/src/form/FoodDetailsSheet.tsx#FoodDetailsSheet',
+    'packages/apps/commise/features/recipes/src/form/IngredientLineEditor.native.tsx#IngredientLineEditor',
+    'packages/apps/commise/features/recipes/src/form/IngredientLineEditorSheet.native.tsx#IngredientLineEditorSheet',
+    'packages/apps/commise/features/recipes/src/form/IngredientLineEditorSheet.tsx#IngredientLineEditorSheet',
+    'packages/apps/commise/features/recipes/src/form/IngredientRow.tsx#IngredientRow',
+    'packages/apps/commise/features/recipes/src/form/MoveToGroupSheet.native.tsx#MoveToGroupSheet',
+    'packages/apps/commise/features/recipes/src/form/MoveToGroupSheet.tsx#MoveToGroupSheet',
+    'packages/apps/commise/features/recipes/src/form/PasteListSheet.tsx#PasteListSheet',
+    'packages/apps/commise/features/recipes/src/form/RecipeBasicsFields.tsx#RecipeBasicsFields',
+    'packages/apps/commise/features/recipes/src/import/ImportLineOptionsSheet.tsx#ImportLineOptionsSheet',
+    'packages/apps/commise/features/recipes/src/import/ImportWizardLeave.tsx#ImportWizardLeave',
+    'packages/apps/commise/features/recipes/src/ingredientMatching/FoodChoiceList.tsx#FoodChoiceList',
+    'packages/apps/commise/features/recipes/src/rating/RecipeRatingInput.native.tsx#RecipeRatingInput',
+    'packages/apps/commise/features/recipes/src/rating/RecipeRatingInput.tsx#RecipeRatingInput',
+    'packages/apps/commise/features/recipes/src/versions/VersionCompareView.tsx#VersionCompareView',
+    'packages/apps/commise/features/recipes/src/versions/VersionPreviewModal.native.tsx#VersionPreviewModal',
+    'packages/apps/commise/mobile/src/components/auth/AuthSwitchLink.tsx#AuthSwitchLink',
+    'packages/apps/commise/ui/src/button/Button.tsx#Button',
+    'packages/apps/commise/ui/src/chip/ChipRow.tsx#ChipRow',
+    'packages/apps/commise/ui/src/dialogFrame/DialogFrame.native.tsx#DialogFrame',
+    'packages/apps/commise/ui/src/iconButton/IconButton.native.tsx#IconButton',
+    'packages/apps/commise/ui/src/iconButton/IconButton.tsx#IconButton',
+    'packages/apps/commise/ui/src/largeTitleHeader/CondensedTitleBar.tsx#CondensedTitleBar',
+    'packages/apps/commise/ui/src/largeTitleHeader/HeaderEyebrowBack.tsx#HeaderEyebrowBack',
+    'packages/apps/commise/ui/src/loadingNotice/LoadingNotice.native.tsx#LoadingNotice',
+    'packages/apps/commise/ui/src/loadingNotice/LoadingNotice.tsx#LoadingNotice',
+    'packages/apps/commise/ui/src/radioList/RadioList.native.tsx#RadioList',
+    'packages/apps/commise/ui/src/refreshNotice/RefreshNotice.native.tsx#RefreshNotice',
+    'packages/apps/commise/ui/src/refreshNotice/RefreshNotice.tsx#RefreshNotice',
+    'packages/apps/commise/ui/src/sectionSwitch/SectionSwitch.tsx#SectionSwitch',
+    'packages/apps/commise/ui/src/stateNotice/StateNotice.tsx#StateNotice',
+    'packages/apps/commise/ui/src/surfaceTone/Surface.native.tsx#Surface',
+    'packages/apps/commise/ui/src/syncNotice/SyncNotice.native.tsx#SyncNotice',
+    'packages/apps/commise/ui/src/syncNotice/SyncNotice.tsx#SyncNotice',
+    'packages/apps/commise/web/src/components/home/chrome/HomeSidebar.tsx#HomeSidebar',
+];
+
+/**
+ * Components whose declared leaves mix the two kinds, so they cannot be pinned: the pin checks every declared leaf
+ * of an id. The test below holds this list equal to the set computed from the catalogue.
+ */
+const MIXED_KIND_IDS: readonly string[] = [
+    'designSystem/largeTitleHeader/CondensedTitleBar',
+    'designSystem/sheet/Sheet',
+    'featuresRecipes/collections/CollectionListFrame',
+    'featuresRecipes/form/IngredientRow',
+    'featuresRecipes/import/ImportModeChoice',
+    'featuresRecipes/import/ImportWizardStep',
+    'featuresRecipes/list/RecipeListFrame',
+    'featuresRecipes/versions/VersionPreviewModal',
+];
+
+// TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
+// children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
+// their bodies, none performs an orchestration act, so each is now `@componentKind render`.
+// TEST-CHANGE (KINDS): AuthScreenFrame joined DECLARED_ORCHESTRATION. Its module-local `AuthFrame` provides the field
+// reveal context and chooses the footer slot from keyboard state, and the export's kind covers the acts of the
+// module-local components it renders.
+/**
+ * Every component obliged under {@link owesPatternEntry}'s clause 4.
+ *
+ * ⛔ THIS PIN IS THE INTEGRITY CONTROL ON THE SCOPE PREDICATE, not a coverage list. The kind is a declared tag,
+ * so without this an author could change the tag to `render` or delete it, watch the component drop out of the
+ * obligation set, and take the gate green. Recording the members makes that failure loud and NAMED.
  *
  * ⚠️ It is asserted one-way (`recorded ⊆ still-declaring`) on purpose. Growth needs no edit here — a new
  * orchestration component is already caught by the pattern gate — so the only thing this file has to be
  * kept in step with is a DELIBERATE removal, which is a decision and should cost a line in a diff. A
- * genuine deletion or reclassification means deleting the id in the same commit and saying why in the
- * message.
+ * genuine deletion or reclassification means deleting the id in the same commit and recording a
+ * `TEST-CHANGE (KINDS)` note beside this list that names the id and says why, as the note above does.
  */
 const DECLARED_ORCHESTRATION: readonly string[] = [
+    'designSystem/backToTop/BackToTop',
+    'designSystem/layout/BottomChromeFrame',
+    'designSystem/modal/Modal',
+    'designSystem/overlay/WindowScope',
+    'designSystem/sheet/BottomSheetPanel',
+    'designSystem/sheet/SheetPanel',
+    'designSystem/tamagui/DesignSystemTheme',
+    'featuresRecipes/editor/EditorSection',
+    'featuresRecipes/layout/MainColumn',
+    'featuresRecipes/versions/RecipeConflictView',
+    'designSystem/actionMenu/ActionMenu',
+    'designSystem/combobox/Combobox',
+    'designSystem/createFab/CreateFab',
+    'designSystem/sectionIndex/SectionIndex',
     'designSystem/backIntercept/BackInterceptProvider',
+    'designSystem/tooltip/Tooltip',
+    'featuresRecipes/collections/CollectionMembers',
+    'featuresRecipes/collections/CollectionSheet',
+    'featuresRecipes/discovery/RecipeDiscoveryFrame',
+    'featuresRecipes/editor/PublishOpenChoicesSheet',
+    'featuresRecipes/filters/FilterGroups',
     'featuresRecipes/detail/AmbiguityReview',
     'featuresRecipes/detail/PhotoCarousel',
     'featuresRecipes/detail/RecipeDetailBody',
@@ -464,13 +516,11 @@ const DECLARED_ORCHESTRATION: readonly string[] = [
     'featuresRecipes/collections/CollectionDetailBody',
     'featuresRecipes/collections/CollectionPickerBody',
     'featuresRecipes/collections/CollectionPickerToggleRow',
-    'featuresRecipes/detail/RecipeHero',
     'featuresRecipes/form/RecipeIngredientsFields',
-    'featuresRecipes/nutrition/RecipeNutritionSlot',
     'featuresRecipes/rating/RecipeRatingDisplay',
     'featuresRecipes/versions/RecipeVersionsView',
+    'mobile/components/RecipePhotoUploader',
     'web/components/app/AppShell',
-    'web/components/app/RedactedAnalytics',
     'web/components/app/RouteErrorBoundary',
     'web/components/auth/AccountCloseForm',
     'web/components/auth/AccountEraseForm',
@@ -480,22 +530,33 @@ const DECLARED_ORCHESTRATION: readonly string[] = [
     'web/components/recipes/RecipeProviders',
     'mobile/components/account/AccountDangerZone',
     'mobile/components/account/SignOutButton',
+    'mobile/components/auth/AuthScreenFrame',
     'mobile/i18n/LocaleProvider',
     'mobile/providers/AppProviders',
     'mobile/providers/RecipeServiceGate',
     'mobile/screens/CollectionDetailScreen',
 ];
 
+/** Orders ids and leaf keys as text. */
+const byText = (left: string, right: string): number => left.localeCompare(right);
+
 /** The real, committed catalogue. Read once — it is the same bytes for every assertion below. */
 const components = readComponentCatalogue();
+
+/** What an author does about an undeclared leaf. */
+const ADD_THE_TAG =
+    'Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above the ' +
+    'component (docs/CODING_STANDARDS.md §11.2).';
 
 /** A component fake, so a predicate can be fired at a shape the tree does not currently contain. */
 function makeComponent(overrides: Partial<RegisteredComponent> = {}): RegisteredComponent {
     return {
         id: 'group/dir/Fake',
+        name: 'Fake',
         packageName: '@commise/fake',
         layer: 'feature',
-        kind: 'presentational',
+        leafKinds: ['render'],
+        leafPatterns: [[]],
         patterns: [],
         refApis: [],
         booleanSubtreeProps: [],
@@ -509,23 +570,23 @@ describe('the scope predicate — which components owe a named pattern', () => {
     // design-system component. Clause 1 is removed, so a design-system leaf with no ref, no subtree-switching boolean and
     // no orchestration claim owes nothing. The three remaining clauses still bind a design-system component (next rows).
     it('does not bind a design-system component merely for being in the design system (clause 1 is removed)', () => {
-        expect(owesPatternEntry(makeComponent({ layer: 'design-system', kind: 'presentational' }))).toBe(false);
-        expect(owesPatternEntry(makeComponent({ layer: 'design-system', kind: 'unclassified' }))).toBe(false);
+        expect(owesPatternEntry(makeComponent({ layer: 'design-system', leafKinds: ['render'] }))).toBe(false);
+        expect(owesPatternEntry(makeComponent({ layer: 'design-system', leafKinds: [null] }))).toBe(false);
     });
 
     it.each([
         ['a ref (clause 2)', { refApis: ['useRef'] }],
         ['a subtree-switching boolean (clause 3)', { booleanSubtreeProps: ['isLoading'] }],
-        ['an orchestration claim (clause 4)', { kind: 'orchestration' as const }],
+        ['an orchestration claim (clause 4)', { leafKinds: ['orchestration' as const] }],
     ])('still binds a design-system component that has %s', (_label, overrides) => {
-        expect(owesPatternEntry(makeComponent({ layer: 'design-system', kind: 'presentational', ...overrides }))).toBe(
+        expect(owesPatternEntry(makeComponent({ layer: 'design-system', leafKinds: ['render'], ...overrides }))).toBe(
             true,
         );
     });
 
     it('binds a component that reaches for a ref, because the ref rule already demands that justification', () => {
-        expect(owesPatternEntry(makeComponent({ kind: 'presentational', refApis: ['useRef'] }))).toBe(true);
-        expect(owesPatternEntry(makeComponent({ kind: 'unclassified', refApis: ['useImperativeHandle'] }))).toBe(true);
+        expect(owesPatternEntry(makeComponent({ leafKinds: ['render'], refApis: ['useRef'] }))).toBe(true);
+        expect(owesPatternEntry(makeComponent({ leafKinds: [null], refApis: ['useImperativeHandle'] }))).toBe(true);
     });
 
     it('binds a component whose boolean prop selects between two rendered subtrees', () => {
@@ -533,27 +594,60 @@ describe('the scope predicate — which components owe a named pattern', () => {
     });
 
     it('binds a component that states it orchestrates, because what it orchestrates WITH is a choice', () => {
-        expect(owesPatternEntry(makeComponent({ kind: 'orchestration' }))).toBe(true);
+        expect(owesPatternEntry(makeComponent({ leafKinds: ['orchestration'] }))).toBe(true);
     });
 
-    it('exempts a pure presentational leaf, whose only pattern is the layer its docblock already states', () => {
-        expect(owesPatternEntry(makeComponent({ kind: 'presentational' }))).toBe(false);
+    // TEST-CHANGE (KINDS): clause 4 reads each LEAF's own tag. One orchestrating leaf obliges the component, and a
+    // declared render leaf does not shed what its twin declares.
+    it('binds a component when ANY leaf declares orchestration, and not when none does', () => {
+        const paired = { sourcePaths: ['a/Fake.tsx', 'a/Fake.native.tsx'], leafPatterns: [[], []] };
+
+        expect(owesPatternEntry(makeComponent({ ...paired, leafKinds: ['render', 'orchestration'] }))).toBe(true);
+        expect(owesPatternEntry(makeComponent({ ...paired, leafKinds: ['render', null] }))).toBe(false);
+    });
+
+    it('exempts a pure render leaf, whose only pattern is the layer its tag already states', () => {
+        expect(owesPatternEntry(makeComponent({ leafKinds: ['render'] }))).toBe(false);
     });
 
     it('exempts a component that states nothing and has none of the three code-derived shapes', () => {
-        expect(owesPatternEntry(makeComponent({ kind: 'unclassified' }))).toBe(false);
+        expect(owesPatternEntry(makeComponent({ leafKinds: [null] }))).toBe(false);
     });
 
-    // ⛔ THE MUTANT THAT PROVES THE HAZARD IS REAL. Clause 4 reads prose, so an author could try to leave the
-    // obligation set by deleting the layer word. Here that works — which is exactly why DECLARED_ORCHESTRATION
+    // ⛔ THE MUTANT THAT PROVES THE HAZARD IS REAL. Clause 4 reads a declared tag, so an author could try to leave
+    // the obligation set by changing the tag. Here that works — which is exactly why DECLARED_ORCHESTRATION
     // exists and is asserted against the working tree below. Losing THAT assertion re-opens this hole.
-    it('DOES lose a clause-4 component when its docblock stops saying orchestration — hence the pin', () => {
-        const declared = makeComponent({ id: 'g/d/Shell', kind: 'orchestration' });
-        const worsened = { ...declared, kind: 'unclassified' as const };
+    it('DOES lose a clause-4 component when its tag stops declaring orchestration — hence the pin', () => {
+        const declared = makeComponent({ id: 'g/d/Shell', leafKinds: ['orchestration'] });
+        const worsened = { ...declared, leafKinds: [null] };
 
         expect(owesPatternEntry(declared)).toBe(true);
         expect(owesPatternEntry(worsened)).toBe(false);
         expect(declaresOrchestration([worsened])).toEqual([]);
+    });
+
+    // TEST-CHANGE (KINDS): the pin is per LEAF. Flipping one twin to render, which `declaresOrchestration` alone
+    // lets through, must name the component.
+    it('names a pinned component when ONE of its leaves stops declaring orchestration', () => {
+        const both = makeComponent({ id: 'g/d/Shell', leafKinds: ['orchestration', 'orchestration'] });
+        const flipped = { ...both, leafKinds: ['orchestration', 'render'] as const };
+
+        expect(pinnedLeavingOrchestration([both], ['g/d/Shell'])).toEqual([]);
+        expect(declaresOrchestration([flipped])).toEqual(['g/d/Shell']);
+        expect(pinnedLeavingOrchestration([flipped], ['g/d/Shell'])).toEqual(['g/d/Shell']);
+        expect(pinnedLeavingOrchestration([], ['g/d/Shell'])).toEqual(['g/d/Shell']);
+    });
+
+    it('lets a pinned component with one declared orchestration leaf and one undeclared twin pass', () => {
+        const half = makeComponent({ id: 'g/d/Shell', leafKinds: ['orchestration', null] });
+
+        expect(pinnedLeavingOrchestration([half], ['g/d/Shell'])).toEqual([]);
+    });
+
+    it('reports a pinned component whose every leaf declares no kind', () => {
+        const bare = makeComponent({ id: 'g/d/Shell', leafKinds: [null, null] });
+
+        expect(pinnedLeavingOrchestration([bare], ['g/d/Shell'])).toEqual(['g/d/Shell']);
     });
 
     // The mirror: the three code-derived clauses CANNOT be escaped that way.
@@ -561,17 +655,17 @@ describe('the scope predicate — which components owe a named pattern', () => {
         ['ref-using', makeComponent({ refApis: ['useRef'] })],
         ['boolean-subtree', makeComponent({ booleanSubtreeProps: ['isLoading'] })],
     ])('keeps a %s component in scope however its docblock is rewritten', (_label, component) => {
-        for (const kind of ['presentational', 'orchestration', 'unclassified'] as const) {
-            expect(owesPatternEntry({ ...component, kind })).toBe(true);
+        for (const leafKinds of [['render'], ['orchestration'], [null]] as const) {
+            expect(owesPatternEntry({ ...component, leafKinds })).toBe(true);
         }
     });
 });
 
 describe('the anti-stamp scope — which components have their tag checked', () => {
     it.each([
-        ['a design-system leaf', true, makeComponent({ layer: 'design-system', kind: 'presentational' })],
+        ['a design-system leaf', true, makeComponent({ layer: 'design-system', leafKinds: ['render'] })],
         ['a ref-using feature component', true, makeComponent({ refApis: ['useRef'] })],
-        ['a plain feature leaf', false, makeComponent({ kind: 'presentational' })],
+        ['a plain feature leaf', false, makeComponent({ leafKinds: ['render'] })],
     ])('stampIsChecked of %s is %s', (_label, expected, component) => {
         expect(stampIsChecked(component)).toBe(expected);
     });
@@ -613,7 +707,7 @@ describe('the anti-stamp rule — a pattern that only restates the layer is not 
 
 describe('the register findings — the pure verdict, fired at fakes the tree does not contain', () => {
     it('reports an in-scope component that names no pattern at all', () => {
-        const findings = registerFindings([makeComponent({ id: 'g/d/Orch', kind: 'orchestration' })]);
+        const findings = registerFindings([makeComponent({ id: 'g/d/Orch', leafKinds: ['orchestration'] })]);
 
         expect(findings).toEqual([
             {
@@ -634,7 +728,7 @@ describe('the register findings — the pure verdict, fired at fakes the tree do
             id: 'designSystem/surface/StyledSurface',
             packageName: '@commise/ui',
             layer: 'design-system',
-            kind: 'unclassified',
+            leafKinds: [null],
             sourcePaths: ['packages/apps/commise/ui/src/surface/StyledSurface.native.tsx'],
         });
 
@@ -647,7 +741,7 @@ describe('the register findings — the pure verdict, fired at fakes the tree do
     // forbids by name.
     it('reports an in-scope component whose only pattern restates its layer', () => {
         const findings = registerFindings([
-            makeComponent({ id: 'g/d/Stamped', kind: 'orchestration', patterns: ['Presentational Component'] }),
+            makeComponent({ id: 'g/d/Stamped', leafKinds: ['orchestration'], patterns: ['Presentational Component'] }),
         ]);
 
         expect(findings.map((finding) => [finding.id, finding.reason])).toEqual([
@@ -659,7 +753,7 @@ describe('the register findings — the pure verdict, fired at fakes the tree do
         expect(
             registerFindings([
                 makeComponent({
-                    kind: 'orchestration',
+                    leafKinds: ['orchestration'],
                     patterns: ['Presentational Component', 'Adapter over the Clerk session'],
                 }),
             ]),
@@ -667,7 +761,7 @@ describe('the register findings — the pure verdict, fired at fakes the tree do
     });
 
     it('says nothing about an out-of-scope component, however it is documented', () => {
-        expect(registerFindings([makeComponent({ kind: 'presentational' })])).toEqual([]);
+        expect(registerFindings([makeComponent({ leafKinds: ['render'] })])).toEqual([]);
     });
 
     // PATTERN-C1 rev 2 (qse TEST-CHANGE): the anti-stamp check keeps the set it had before clause 1 was removed.
@@ -676,7 +770,7 @@ describe('the register findings — the pure verdict, fired at fakes the tree do
             makeComponent({
                 id: 'designSystem/Stamped',
                 layer: 'design-system',
-                kind: 'presentational',
+                leafKinds: ['render'],
                 patterns: ['Presentational Component'],
             }),
         ]);
@@ -688,7 +782,7 @@ describe('the register findings — the pure verdict, fired at fakes the tree do
 
     it('does not widen the anti-stamp check to a non-design-system component that owes no entry', () => {
         expect(
-            registerFindings([makeComponent({ kind: 'presentational', patterns: ['Presentational Component'] })]),
+            registerFindings([makeComponent({ leafKinds: ['render'], patterns: ['Presentational Component'] })]),
         ).toEqual([]);
     });
 });
@@ -696,14 +790,22 @@ describe('the register findings — the pure verdict, fired at fakes the tree do
 // The two ratchets below are integer comparisons against the working tree, so nothing about them would fail
 // if their SELECTOR silently returned nothing. These fire the selectors at fakes for that reason.
 describe('the ratchet selectors', () => {
-    it('counts as unstated exactly the components whose docblock names no layer', () => {
+    // TEST-CHANGE (KINDS): one key PER LEAF (`<source path>#<name>`), so a leaf that loses its tag cannot hide
+    // behind its twin that gained one. The mixed entry is the row an entry-level reading would get wrong.
+    it('counts as unstated exactly the LEAVES that declare no kind, keyed by file and name', () => {
         expect(
             layerUnstated([
-                makeComponent({ id: 'g/d/Silent', kind: 'unclassified' }),
-                makeComponent({ id: 'g/d/Says', kind: 'presentational' }),
-                makeComponent({ id: 'g/d/Orch', kind: 'orchestration' }),
+                makeComponent({ id: 'g/d/Silent', name: 'Silent', sourcePaths: ['a/Silent.tsx'], leafKinds: [null] }),
+                makeComponent({ id: 'g/d/Says', name: 'Says', sourcePaths: ['a/Says.tsx'], leafKinds: ['render'] }),
+                makeComponent({
+                    id: 'g/d/Mixed',
+                    name: 'Mixed',
+                    sourcePaths: ['a/Mixed.tsx', 'a/Mixed.native.tsx'],
+                    leafKinds: ['orchestration', null],
+                    leafPatterns: [[], []],
+                }),
             ]),
-        ).toEqual(['g/d/Silent']);
+        ).toEqual(['a/Silent.tsx#Silent', 'a/Mixed.native.tsx#Mixed']);
     });
 
     it('counts as ref-using exactly the components some leaf of which reaches for a ref API', () => {
@@ -725,6 +827,116 @@ describe('the committed catalogue', () => {
         expect(components.filter(owesPatternEntry).length).toBeGreaterThan(20);
     });
 
+    // TEST-CHANGE (KINDS): the old reader coerced any unknown kind to `unclassified`, so a catalogue in any other
+    // shape read as "nothing declares anything". A leaf's kind must be present and be one of the three values.
+    describe('refuses a catalogue whose leaf kind it cannot read', () => {
+        const roots: string[] = [];
+
+        afterEach(() => {
+            for (const root of roots.splice(0)) {
+                rmSync(root, { recursive: true, force: true });
+            }
+        });
+
+        /** A one-component catalogue on disk whose single leaf is `leaf`. */
+        function catalogueWith(leaf: Record<string, unknown>): string {
+            const root = mkdtempSync(join(tmpdir(), 'patternRegister-'));
+            roots.push(root);
+            mkdirSync(join(root, 'docs/generated/components/groups'), { recursive: true });
+            writeFileSync(
+                join(root, 'docs/generated/components/index.json'),
+                JSON.stringify({
+                    schemaVersion: 2,
+                    groups: [{ catalogue: 'docs/generated/components/groups/g.json' }],
+                }),
+            );
+            writeFileSync(
+                join(root, 'docs/generated/components/groups/g.json'),
+                JSON.stringify({
+                    components: [
+                        {
+                            id: 'g/A',
+                            name: 'A',
+                            packageName: 'p',
+                            layer: 'feature',
+                            patterns: [],
+                            implementations: [
+                                {
+                                    sourcePath: 'a/A.tsx',
+                                    usesRefApi: [],
+                                    booleanPropsSelectingSubtree: [],
+                                    moduleTags: [],
+                                    tags: [],
+                                    ...leaf,
+                                },
+                            ],
+                        },
+                    ],
+                }),
+            );
+
+            return root;
+        }
+
+        it.each([
+            ['no kind field (a schema-1 catalogue)', {}],
+            ['the retired value presentational', { kind: 'presentational' }],
+            ['the retired value unclassified', { kind: 'unclassified' }],
+            ['an undefined-looking string', { kind: 'undefined' }],
+        ])('%s', (_label, leaf) => {
+            expect(() => readComponentCatalogue(catalogueWith(leaf))).toThrow(/kind/u);
+        });
+
+        it('refuses a catalogue whose schema version is not the one this gate reads', () => {
+            const root = catalogueWith({ kind: null });
+            writeFileSync(
+                join(root, 'docs/generated/components/index.json'),
+                JSON.stringify({
+                    schemaVersion: 1,
+                    groups: [{ catalogue: 'docs/generated/components/groups/g.json' }],
+                }),
+            );
+
+            let thrown: unknown;
+
+            try {
+                readComponentCatalogue(root);
+            } catch (error) {
+                thrown = error;
+            }
+
+            expect(isCatalogueUnreadableError(thrown)).toBe(true);
+            expect(String(thrown)).toMatch(/schema 1/u);
+        });
+
+        it.each([
+            ['render', ['render']],
+            ['orchestration', ['orchestration']],
+            [null, [null]],
+        ])('reads kind %j', (kind, expected) => {
+            expect(readComponentCatalogue(catalogueWith({ kind }))[0]?.leafKinds).toEqual(expected);
+        });
+
+        it("reads each leaf's own @pattern texts, module and component tags together", () => {
+            const catalogue = readComponentCatalogue(
+                catalogueWith({
+                    kind: null,
+                    moduleTags: [{ name: 'pattern', text: 'Adapter' }],
+                    tags: [
+                        { name: 'pattern', text: 'Facade' },
+                        { name: 'componentKind', text: 'render' },
+                    ],
+                }),
+            );
+
+            expect(catalogue).toHaveLength(1);
+
+            const [component] = catalogue;
+
+            expect(component.leafPatterns).toEqual([['Adapter', 'Facade']]);
+        });
+    });
+
     it('refuses to be read from a tree that has none, rather than reporting a clean verdict', () => {
         let thrown: unknown;
 
@@ -742,14 +954,60 @@ describe('CLAUDE.md rule 2, as amended — every in-scope component names the pa
     // The integrity control on clause 4. Losing this assertion makes the obligation set escapable by editing
     // a docblock, which is the one silent failure this whole design is arranged around.
     it('still obliges every component recorded as declaring orchestration', () => {
-        const declaring = new Set(declaresOrchestration(components));
+        expect(
+            pinnedLeavingOrchestration(components, DECLARED_ORCHESTRATION),
+            'These components no longer declare `@componentKind orchestration` on every declared leaf, so ' +
+                'they have silently left the obligation set. Either restore the tag, or — ' +
+                'if the component was genuinely deleted or reclassified — remove the id from ' +
+                'DECLARED_ORCHESTRATION in the same commit and say why.',
+        ).toEqual([]);
+    });
+
+    it('records exactly the components whose declared leaves mix render and orchestration', () => {
+        const mixed = components
+            .filter((component) => {
+                const declared = component.leafKinds.filter((kind) => kind !== null);
+
+                return declared.includes('render') && declared.includes('orchestration');
+            })
+            .map((component) => component.id)
+            .sort(byText);
+
+        expect(mixed, 'Update MIXED_KIND_IDS to match the catalogue.').toEqual([...MIXED_KIND_IDS].sort(byText));
+        expect(MIXED_KIND_IDS.filter((id) => DECLARED_ORCHESTRATION.includes(id))).toEqual([]);
+    });
+
+    it('holds the render leaves that nest element children in our components to the shrink-only debt list', () => {
+        const namesBySource = new Map<string, Set<string>>();
+
+        for (const component of components) {
+            for (const sourcePath of component.sourcePaths) {
+                namesBySource.set(sourcePath, (namesBySource.get(sourcePath) ?? new Set()).add(component.name));
+            }
+        }
+
+        const nesting = components
+            .flatMap((component) =>
+                component.sourcePaths.flatMap((sourcePath, index) =>
+                    component.leafKinds[index] === 'render' &&
+                    leafNests(
+                        readFileSync(join(repoRoot, sourcePath), 'utf8'),
+                        component.name,
+                        namesBySource.get(sourcePath) ?? new Set(),
+                    )
+                        ? [leafKeyOf(component, index)]
+                        : [],
+                ),
+            )
+            .sort(byText);
 
         expect(
-            DECLARED_ORCHESTRATION.filter((id) => !declaring.has(id)),
-            'These components no longer say "orchestration" in their docblock, so they have silently left ' +
-                'the obligation set. Either restore the word, or — if the component was genuinely deleted or ' +
-                'reclassified — remove the id from DECLARED_ORCHESTRATION in the same commit and say why.',
-        ).toEqual([]);
+            nesting,
+            'A render-tagged component nests element children in one of our components: that is ' +
+                'orchestration. Retag it or fix it. Moving the nesting into a module-local helper is not a fix, and ' +
+                'a newly declared render leaf that nests is retagged or fixed, never appended. If a listed leaf no ' +
+                'longer nests, delete its key from TRIGGER4_PENDING. The list only shrinks.',
+        ).toEqual([...TRIGGER4_PENDING].sort(byText));
     });
 
     // The key is the full catalogue id, PATH-BEARING, and this tree is why: component NAMES repeat. A name-only key
@@ -955,41 +1213,76 @@ describe('the ref register — the MODULE half owes a named pattern too', () => 
 });
 
 describe('the layer census — a count, argued as a count rather than reported as a debt', () => {
-    it('holds the unstated-layer census at the recorded number, in BOTH directions', () => {
+    it('holds the undeclared-leaf census at the recorded number, in BOTH directions', () => {
         const unstated = layerUnstated(components);
 
         expect(
             unstated.length,
-            'A component states its layer by saying "presentational" or "orchestration" in its docblock. If ' +
-                'this went UP, a new component said neither. If it went DOWN, lower LAYER_UNSTATED_CENSUS ' +
-                'in the same commit — and read that constant before treating 0 as the goal.',
+            `${ADD_THE_TAG} If this went UP, a new leaf declares nothing; ` +
+                `the undeclared leaves are:\n${unstated.join('\n')}\n` +
+                'If it went DOWN, lower LAYER_UNSTATED_CENSUS in the same commit: the count only falls.',
         ).toBe(LAYER_UNSTATED_CENSUS);
     });
 
-    it('counts as named-only-in-the-tag exactly a component whose tag says a layer its prose does not', () => {
-        expect(
-            layerNamedOnlyInAPatternTag([
-                makeComponent({ id: 'g/d/Hidden', kind: 'unclassified', patterns: ['Orchestration container'] }),
-                makeComponent({ id: 'g/d/Render', kind: 'unclassified', patterns: ['presentational half'] }),
-                makeComponent({ id: 'g/d/Fine', kind: 'orchestration', patterns: ['Orchestration container'] }),
-                makeComponent({ id: 'g/d/Quiet', kind: 'unclassified', patterns: ['Adapter over Radix'] }),
-            ]),
-        ).toEqual(['g/d/Hidden', 'g/d/Render']);
+    // The generator and this gate must name the SAME leaves. Equal counts would pass a mutant that swaps one leaf for
+    // another, so the two keyed sets are compared, not their sizes.
+    it('names exactly the leaves the generator reports as `undeclared-kind`', () => {
+        const findings = JSON.parse(
+            readFileSync(join(repoRoot, 'docs/generated/components/findings.json'), 'utf8'),
+        ) as {
+            readonly findings: readonly { readonly rule: string; readonly evidence: readonly string[] }[];
+        };
+        const reported = findings.findings
+            .filter((finding) => finding.rule === 'undeclared-kind')
+            .flatMap((finding) => finding.evidence);
+
+        expect([...layerUnstated(components)].sort(byText)).toEqual([...reported].sort(byText));
     });
 
-    // ⛔ THE PART OF THE CENSUS THAT IS A DEFECT, AND THE ONLY PART A GUARD CAN NAME. `classify.ts` derives
-    // `kind` from the module docblock's PROSE and deliberately never from code shape, so no predicate can
-    // pick out which silent component ought to have spoken — except this one, where the component ALREADY
-    // said which layer it is, in a tag the classifier does not read. That component is outside clause 4 of
+    it('holds a leaf key to one form: unique even when a file holds two components', () => {
+        const keys = layerUnstated(components);
+
+        expect(new Set(keys).size).toBe(keys.length);
+    });
+
+    // TEST-CHANGE (KINDS): judged per undeclared LEAF and that leaf's own `@pattern` text. The mixed entry is the
+    // must-flag row that an entry-level reading (a declared leaf's kind, or the union of both leaves' tags) gets wrong.
+    it('counts as named-only-in-the-tag exactly an UNDECLARED leaf whose own tag says a layer', () => {
+        const only = (name: string, leafKinds: RegisteredComponent['leafKinds'], leafPatterns: readonly string[][]) =>
+            makeComponent({
+                id: `g/d/${name}`,
+                name,
+                sourcePaths: leafKinds.map((_kind, index) => `a/${name}${String(index)}.tsx`),
+                leafKinds,
+                leafPatterns,
+            });
+
+        expect(
+            layerNamedOnlyInAPatternTag([
+                only('Hidden', [null], [['Orchestration container']]),
+                only('Render', [null], [['presentational half']]),
+                only('Fine', ['orchestration'], [['Orchestration container']]),
+                only('Quiet', [null], [['Adapter over Radix']]),
+                // The twin that declares a kind and names a layer is fine; the undeclared one names none.
+                only('TwinOnly', ['orchestration', null], [['Orchestration container'], ['Adapter over Radix']]),
+                // The undeclared leaf names the layer in its own tag, beside a twin that declares one.
+                only('Mixed', ['render', null], [['Adapter'], ['Orchestration container']]),
+            ]),
+        ).toEqual(['a/Hidden0.tsx#Hidden', 'a/Render0.tsx#Render', 'a/Mixed1.tsx#Mixed']);
+    });
+
+    // ⛔ THE PART OF THE CENSUS THAT IS A DEFECT, AND THE ONLY PART A GUARD CAN NAME. `classify.ts` reads `kind`
+    // only from the `@componentKind` tag and never from prose or code shape, so no predicate can pick out which
+    // silent component ought to have spoken — except this one, where the component ALREADY said which layer it
+    // is, in a `@pattern` tag the classifier does not read. That component is outside clause 4 of
     // `owesPatternEntry` and outside `DECLARED_ORCHESTRATION` while its own documentation calls itself an
     // orchestration container. Enforced at 100%, with no ceiling: it is a contradiction, not a backlog.
     it('leaves no component whose layer is stated only where the classifier cannot read it', () => {
         expect(
             layerNamedOnlyInAPatternTag(components),
-            'This component names its layer inside its `@pattern` tag while its prose names none, so the ' +
-                "catalogue reports it `unclassified` and it silently sits outside the scope predicate's " +
-                'fourth clause. Say the layer in the docblock PROSE (the tag is for the pattern), and add ' +
-                'the id to DECLARED_ORCHESTRATION if it turns out to orchestrate.',
+            'This leaf names its layer inside its `@pattern` tag but declares no kind, so it silently sits outside ' +
+                `the scope predicate's fourth clause. ${ADD_THE_TAG} The pattern tag is for the pattern; add the id ` +
+                'to DECLARED_ORCHESTRATION if it declares orchestration.',
         ).toEqual([]);
     });
 });

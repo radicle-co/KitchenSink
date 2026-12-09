@@ -6,7 +6,7 @@
  * read off the collection — which the toggles rewrite at once. A suspense read: the host puts it under its own read
  * boundary, with `CollectionRecipePickerLoading` and `CollectionRecipePickerLoadError` as the fallbacks.
  *
- * Orchestration: it reads, and draws only through the candidates and row pairs, which resolve per platform — plain
+ * It reads, and draws only through the candidates and row pairs, which resolve per platform — plain
  * `.tsx` with no native twin.
  *
  * @pattern Adapter — the picker's suspense reads, projected into the candidates list's props
@@ -30,6 +30,9 @@ export interface CollectionPickerBodyProps {
     readonly onCreateRecipe: () => void;
 }
 
+/**
+ * @componentKind orchestration
+ */
 export const CollectionPickerBody: FC<CollectionPickerBodyProps> = ({
     collectionId,
     query,

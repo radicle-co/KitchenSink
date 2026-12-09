@@ -28,6 +28,7 @@ export interface TabRootScreenProps {
 /**
  * @param props - The screen as a function of its scroller's bind.
  * @returns The screen inside its scroll host.
+ * @componentKind orchestration
  */
 export function TabRootScreen({ children }: TabRootScreenProps): JSX.Element {
     return <ScrollHost>{(bind) => <ScrollToTopOnTabPress>{children(bind)}</ScrollToTopOnTabPress>}</ScrollHost>;

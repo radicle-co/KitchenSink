@@ -23,7 +23,11 @@ export interface KeyboardAvoiderProps {
     readonly children: ReactNode;
 }
 
-/** A `KeyboardAvoidingView` that pads its content above the keyboard. A presentational component. */
+/**
+ * A `KeyboardAvoidingView` that pads its content above the keyboard. A render component.
+ *
+ * @componentKind render
+ */
 export const KeyboardAvoider: FC<KeyboardAvoiderProps> = ({ style, children }) => (
     <KeyboardAvoidingView behavior="padding" style={style}>
         {children}

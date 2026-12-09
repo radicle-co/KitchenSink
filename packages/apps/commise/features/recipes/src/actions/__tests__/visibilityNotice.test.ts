@@ -117,6 +117,12 @@ describe('visibilityNoticeOf — the slots sentence', () => {
         );
     });
 
+    it('says 15 when the server says 15 (the free limit of 2026-12-06)', () => {
+        expect(noticeOf({ serverRefusal: 'slots', slotLimit: 15 })).toEqual(
+            moment('Not available. All 15 of your private slots are in use.'),
+        );
+    });
+
     it('states the limit it is given, whatever it is', () => {
         expect(noticeOf({ serverRefusal: 'slots', slotLimit: 75 })).toEqual(
             moment('Not available. All 75 of your private slots are in use.'),

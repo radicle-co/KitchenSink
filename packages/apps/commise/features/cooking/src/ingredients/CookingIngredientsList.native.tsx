@@ -7,8 +7,6 @@
  * It holds no state, no frame and no heading: the sheet and the column wrap it and draw the title, and the screen binds
  * `useCookingIngredients`. Clear ticks is drawn only while a line of the list is ticked (`view.hasTicks`), because with
  * none ticked it has nothing to do.
- *
- * Presentational: props → JSX.
  */
 import { IngredientRuns, ServingScaleControl } from '@commise/features-recipes/cook';
 import { Button } from '@commise/ui/button';
@@ -17,7 +15,11 @@ import { YStack } from 'tamagui';
 
 import type { CookingIngredientsListProps } from './cookingIngredientsListProps.js';
 
-/** The native cooking ingredients list. */
+/**
+ * The native cooking ingredients list.
+ *
+ * @componentKind render
+ */
 export const CookingIngredientsList: FC<CookingIngredientsListProps> = ({
     view,
     copy,

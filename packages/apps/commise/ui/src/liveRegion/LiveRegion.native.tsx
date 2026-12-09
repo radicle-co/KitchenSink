@@ -7,7 +7,7 @@
  * SILENT to VoiceOver users; iOS is given an imperative announcement instead. Owning that choice here means no
  * caller can forget iOS, and none can make Android speak twice by adding the announcement too.
  *
- * A presentational leaf — `props → Text` — apart from the one imperative announcement iOS requires, which is
+ * A render leaf — `props → Text` — apart from the one imperative announcement iOS requires, which is
  * external-system synchronisation and lives in an effect.
  *
  * ⚠️ Mount it BEFORE there is anything to say (empty `children`) wherever the message can change or appear later:
@@ -126,6 +126,10 @@ const AnnouncedOnMount: FC<LiveRegionProps> = (props) => {
     return <Messaged {...props}>{message}</Messaged>;
 };
 
-/** Visible text whose appearance and changes are announced to the screen reader. */
+/**
+ * Visible text whose appearance and changes are announced to the screen reader.
+ *
+ * @componentKind render
+ */
 export const LiveRegion: FC<LiveRegionProps> = (props) =>
     props.announceOnMount === true ? <AnnouncedOnMount {...props} /> : <Messaged {...props} />;

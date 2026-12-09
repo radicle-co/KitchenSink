@@ -5,7 +5,7 @@
  * stay web-local: pagination-envelope / mock-seed helpers, not pure-domain wire-contract fixtures.
  *
  * `makeCollectionWithRecipes` builds the CLIENT's `CollectionWithRecipes` (`@kitchensink/recipe-service-client`,
- * W5 Task 5), NOT the presentational `@commise/features-recipes` one — its only consumer,
+ * W5 Task 5), NOT the render `@commise/features-recipes` one — its only consumer,
  * `CollectionDetailContainer.test.tsx`, uses it exclusively to seed `client.getCollectionById`'s mocked
  * resolution, so it must match what that method actually returns (each member now REQUIRES `addedVia`).
  */

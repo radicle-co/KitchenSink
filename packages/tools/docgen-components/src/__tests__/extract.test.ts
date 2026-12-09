@@ -19,11 +19,15 @@
  */
 import { join } from 'node:path';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { ComponentKindTagError } from '../classify.js';
 import { REPO_ROOT } from '../config.js';
 import { exportsAComponentName, extractImplementations, loadCompilerOptions } from '../extract.js';
 import type { ComponentImplementation } from '../model.js';
+
+// Every `extractFixtures` call builds a TypeScript program, which outlasts the 5 s default on a loaded CI runner.
+vi.setConfig({ testTimeout: 30_000 });
 
 const PACKAGE_DIR = join(import.meta.dirname, '..', '..');
 const FIXTURE_DIR = join(import.meta.dirname, '..', '__fixtures__', 'components');
@@ -53,6 +57,27 @@ const extracted: readonly ComponentImplementation[] = extractImplementations({
     compilerOptions: loadCompilerOptions(PACKAGE_DIR),
     files: FIXTURE_FILES,
 });
+
+/** Extract a few fixtures on their own, so a fixture that must be refused cannot fail the shared extraction. */
+function extractFixtures(names: readonly string[]): readonly ComponentImplementation[] {
+    return extractImplementations({
+        repoRoot: REPO_ROOT,
+        packageDir: PACKAGE_DIR,
+        compilerOptions: loadCompilerOptions(PACKAGE_DIR),
+        files: names.map(fixture),
+    });
+}
+
+/** What extracting one fixture throws, or `undefined` when it extracts cleanly. */
+function refusalOf(name: string): unknown {
+    try {
+        extractFixtures([name]);
+    } catch (error) {
+        return error;
+    }
+
+    return undefined;
+}
 
 /** Find one implementation by component name and platform, failing loudly rather than returning undefined. */
 function one(name: string, platform: 'web' | 'native'): ComponentImplementation {
@@ -123,7 +148,7 @@ describe('extractImplementations', () => {
 
     it('carries the module docblock and its tags, which the props library does not expose', () => {
         const badge = one('Badge', 'web');
-        expect(badge.moduleDoc).toContain('A pure presentational chip');
+        expect(badge.moduleDoc).toContain('A pure render chip');
         expect(badge.moduleTags).toContainEqual({ name: 'pattern', text: 'Value Object' });
         expect(badge.moduleTags.some((tag) => tag.name === 'module')).toBe(true);
     });
@@ -208,10 +233,66 @@ describe('extractImplementations', () => {
         expect(one('Badge', 'web').booleanPropsSelectingSubtree).toEqual([]);
     });
 
-    it('surfaces the raw layer signals in the docblock instead of guessing silently', () => {
-        expect(one('Orchestrator', 'web').docSignals).toEqual({ presentational: true, orchestration: true });
-        expect(one('Badge', 'web').docSignals).toEqual({ presentational: true, orchestration: false });
-        expect(one('Undocumented', 'web').docSignals).toEqual({ presentational: false, orchestration: false });
+    // TEST-CHANGE (KINDS): the kind is READ from the component's own `@componentKind` tag, never from prose.
+    it('reads each leaf kind from its own @componentKind tag and answers null when there is none', () => {
+        expect(one('Badge', 'web').kind).toBe('render');
+        expect(one('Badge', 'native').kind).toBe('render');
+        expect(one('Orchestrator', 'web').kind).toBe('orchestration');
+        expect(one('Undocumented', 'web').kind).toBeNull();
+        expect(one('NoProps', 'web').kind).toBeNull();
+    });
+
+    it('does not read the kind from a prose layer word', () => {
+        expect(one('NoJsxDefault', 'web').moduleDoc).toContain('Render.');
+        expect(one('NoJsxDefault', 'web').kind).toBeNull();
+    });
+
+    // A styled() binding has no body to hold state, fetch or choose children: render by construction (RK-2).
+    it('makes a Tamagui styled() binding render without a tag', () => {
+        expect(one('StyledSurface', 'native').kind).toBe('render');
+        expect(one('BareSurface', 'native').kind).toBe('render');
+    });
+
+    it('reads the kind tag when it sits beside `@platform shared` as the last tags of the block', () => {
+        const leaves = extractFixtures(['SharedKind.tsx']);
+
+        expect(leaves).toHaveLength(1);
+
+        const [leaf] = leaves;
+
+        expect(leaf.kind).toBe('render');
+    });
+
+    it('refuses an unknown kind value, naming the file', () => {
+        expect(() => extractFixtures(['BadKind.tsx'])).toThrow(/BadKind\.tsx.*presentational/su);
+    });
+
+    // Each fixture is extracted once: the error is caught, then its class and message are asserted.
+    it('refuses two kind tags in one block, naming the file', () => {
+        const error = refusalOf('TwoKindTags.tsx');
+
+        expect(error).toBeInstanceOf(ComponentKindTagError);
+        expect(String(error)).toMatch(/TwoKindTags\.tsx.*one tag/su);
+    });
+
+    it('refuses prose after the kind value, naming the file', () => {
+        const error = refusalOf('KindWithProse.tsx');
+
+        expect(error).toBeInstanceOf(ComponentKindTagError);
+        expect(String(error)).toMatch(/KindWithProse\.tsx.*nothing after/su);
+    });
+
+    it('keeps each component its own kind when one file declares two', () => {
+        const leaves = extractFixtures(['TwoKindsOneFile.tsx']);
+
+        expect(leaves.map((leaf) => [leaf.name, leaf.kind])).toEqual([
+            ['DecidesRow', 'orchestration'],
+            ['DrawsRow', 'render'],
+        ]);
+    });
+
+    it('refuses a kind tag in the module docblock', () => {
+        expect(() => extractFixtures(['ModuleKind.tsx'])).toThrow(/ModuleKind\.tsx.*module docblock/su);
     });
 });
 

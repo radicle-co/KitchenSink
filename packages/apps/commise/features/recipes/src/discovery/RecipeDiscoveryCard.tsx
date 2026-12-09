@@ -8,7 +8,7 @@
  * copy icon button (`docs/design/uiOverhaul/buildSpec.md` §4.1). The card is one link named by the title; the footer's
  * control is lifted above the link's hit area and never nested in it, so one press cannot do both.
  *
- * Presentational: it reports selection and the save upward and holds no state.
+ * It reports selection and the save upward and holds no state.
  *
  * @pattern Adapter over the shared `RecipeCard`, filling its footer slot with the Discover footer
  */
@@ -18,6 +18,9 @@ import { RecipeCard } from '../card/RecipeCard.js';
 import { DiscoveryFooter } from './DiscoveryFooter.js';
 import type { RecipeDiscoveryCardProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeDiscoveryCard: FC<RecipeDiscoveryCardProps> = ({
     recipe,
     variant,

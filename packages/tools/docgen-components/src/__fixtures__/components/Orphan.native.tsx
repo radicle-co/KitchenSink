@@ -10,5 +10,5 @@ export interface OrphanProps {
     readonly caption: string;
 }
 
-/** A native-only presentational leaf. */
+/** A native-only render leaf. */
 export const Orphan: FC<OrphanProps> = ({ caption }) => <span>{caption}</span>;

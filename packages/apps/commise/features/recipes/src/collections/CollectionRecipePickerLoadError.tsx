@@ -3,7 +3,7 @@
  * inside the `CollectionRecipePicker` frame by the composing app's read boundary: the failure and a Try again, with the
  * frame (the search field, Done) still around it.
  *
- * Presentational: it sends nothing; the host retries.
+ * It sends nothing; the host retries.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -12,6 +12,9 @@ import type { FC } from 'react';
 import { collectionMessages } from './messages.js';
 import type { CollectionRecipePickerLoadErrorProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionRecipePickerLoadError: FC<CollectionRecipePickerLoadErrorProps> = ({ onRetry }) => {
     const { picker } = useMessages(collectionMessages);
 

@@ -18,7 +18,7 @@
  * - The line is 16 px; its status, actions' words and note are the 14 px `list` role (owner type-scale ruling). A rule
  *   sits above it, as above every line (U3).
  *
- * Presentational: props in, markup out; what it shows is `matchLineView.ts`'s. The native leaf is
+ * Props in, markup out; what it shows is `matchLineView.ts`'s. The native leaf is
  * `./MatchSettledRow.native.tsx`.
  *
  * @pattern Visitor — an exhaustive switch with no default branch over the status union
@@ -68,7 +68,11 @@ const statusOf = (status: SettledStatus): ReactElement => {
     }
 };
 
-/** One settled line. */
+/**
+ * One settled line.
+ *
+ * @componentKind render
+ */
 export const MatchSettledRow: FC<MatchSettledRowProps> = ({ line, view, onAction, onSeeWhy, onRetryPick, retry }) => {
     const { trailing } = view;
 

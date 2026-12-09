@@ -30,12 +30,13 @@ export interface TimerProviderProps {
 }
 
 /**
- * Provide the timer store to the subtree. Orchestration: it constructs the store and decides when it ends, and draws
+ * Provide the timer store to the subtree. It constructs the store and decides when it ends, and draws
  * only its children.
  *
  * @param props - The cook, the kept store and the subtree.
  * @returns The subtree under the store.
  * @sideEffect Connects the store to the clock and the app focus while mounted, and tells it who is signed in.
+ * @componentKind orchestration
  */
 export function TimerProvider({ subject, kept, children }: TimerProviderProps): ReactElement {
     const [store] = useState(() => createTimerStore(undefined, kept));

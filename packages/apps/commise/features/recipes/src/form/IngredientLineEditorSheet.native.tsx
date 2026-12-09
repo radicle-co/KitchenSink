@@ -5,7 +5,7 @@
  * `./IngredientLineEditorSheet.tsx`; only Cancel discards the edits, every other close route (Done, Close, Android
  * back, a swipe) is Done and keeps them, and the leaf returns the screen-reader cursor to the row once the sheet has gone.
  *
- * Presentational: it frames `IngredientLineEditor` over the open row's view.
+ * It frames `IngredientLineEditor` over the open row's view.
  *
  * @pattern Decorator — the sheet frame around the row editor's one field layout
  */
@@ -17,7 +17,11 @@ import type { FC } from 'react';
 import { IngredientLineEditor } from './IngredientLineEditor.native.js';
 import type { IngredientLineEditorSheetProps } from './IngredientLineEditorSheet.js';
 
-/** The row editor, as a phone sheet. */
+/**
+ * The row editor, as a phone sheet.
+ *
+ * @componentKind render
+ */
 export const IngredientLineEditorSheet: FC<IngredientLineEditorSheetProps> = ({ open, row, m, details }) => (
     <Sheet
         open={open && row !== undefined}

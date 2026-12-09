@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes/dataSources — native Data sources CARD (presentational; plan R55, design §S16).
+ * @module @commise/features-recipes/dataSources — native Data sources CARD (render; plan R55, design §S16).
  *
  * The React Native twin of `DataSourceCard.tsx`: the same model, the same order, the term always stacked above its
  * value (a phone is narrower than 24rem at 200% text, §S18). React Native has no declarative link, so opening one is a
@@ -60,6 +60,7 @@ const Entry: FC<{ readonly term: string; readonly children: ReactNode }> = ({ te
  *
  * @param props - The source, and the adapter that opens a verified link.
  * @returns The card.
+ * @componentKind render
  */
 export const DataSourceCard: FC<DataSourceCardNativeProps> = ({ source, onOpen = openExternalUrl }) => {
     const messages = useMessages(dataSourcesMessages);

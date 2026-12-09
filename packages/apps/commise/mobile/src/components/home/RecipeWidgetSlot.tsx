@@ -11,7 +11,7 @@
  * failure notice when it fails — a failed read is never shown as an empty library.
  *
  * It also owns the widget's navigation entry point ("see all recipes" → the recipes surface), since the
- * presentational widget building blocks carry no navigation. That entry is the viewer's route off Home, so it
+ * render widget building blocks carry no navigation. That entry is the viewer's route off Home, so it
  * is deliberately insulated from the widget body: an inner `Suspense` keeps it mounted while the chunk
  * resolves, and an inner `ErrorBoundary` keeps it mounted when the chunk (or the widget) FAILS — see the
  * boundary's own comment for why the host's per-widget boundary is not sufficient on its own.
@@ -20,6 +20,8 @@
  * variant from the container class (compact below 960, full from 960), puts "See all" in the block's heading row —
  * and keeps it on a failure — offers the first run's three ways in when the host wires them, and a failed READ shows
  * Try again, which refetches.
+ * @pattern Proxy — React.lazy code-splits the widget module
+ * @pattern Layout slot — the persistent frame around a Suspense read boundary
  */
 import {
     RecipeWidgetLoadError,
@@ -96,6 +98,9 @@ function firstRunOf({
     return { onCreateRecipe, onFindOnDiscover, ...(onPasteIngredients === undefined ? {} : { onPasteIngredients }) };
 }
 
+/**
+ * @componentKind orchestration
+ */
 export function RecipeWidgetSlot(props: RecipeWidgetSlotProps): JSX.Element {
     const { onSeeAllRecipes, onWidgetError } = props;
     const variant = cardVariantOf(useMainContainerClass(), 'grid', 'home');

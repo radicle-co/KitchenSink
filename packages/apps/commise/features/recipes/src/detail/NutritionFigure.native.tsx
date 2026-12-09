@@ -1,6 +1,6 @@
 /**
  * @module @commise/features-recipes — one per-serving nutrition figure on the native recipe page (build spec §6.1):
- * the value in `figureStat` over its `caption` label, half a row wide so four make a 2 × 2. Presentational; colours
+ * the value in `figureStat` over its `caption` label, half a row wide so four make a 2 × 2. Render; colours
  * are theme keys, so the figure follows the scheme with no hook.
  *
  * A screen reader hears it as ONE stop, label first ("Calories, 320"), as the web's `dt`/`dd` pair reads: the stack is
@@ -22,7 +22,11 @@ export interface NutritionFigureProps {
     readonly value: string;
 }
 
-/** The native nutrition figure. */
+/**
+ * The native nutrition figure.
+ *
+ * @componentKind render
+ */
 export const NutritionFigure: FC<NutritionFigureProps> = ({ label, value }) => {
     const { detail } = useMessages(recipeMessages);
 

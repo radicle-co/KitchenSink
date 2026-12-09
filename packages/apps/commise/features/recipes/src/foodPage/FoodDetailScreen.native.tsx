@@ -34,7 +34,11 @@ export interface FoodDetailScreenProps {
     readonly offline: boolean;
 }
 
-/** The food page screen. */
+/**
+ * The food page screen.
+ *
+ * @componentKind orchestration
+ */
 export const FoodDetailScreen: FC<FoodDetailScreenProps> = ({ foodId, back, onLeave, leaveLabel, offline }) => {
     const m = useMessages(foodPageMessages);
     const headingId = useId();

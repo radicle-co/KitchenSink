@@ -34,6 +34,7 @@ export interface RecipeDiscoveryContainerProps {
  *
  * @param props - The active locale.
  * @returns The shared discovery screen over the URL and the web platform.
+ * @componentKind orchestration
  */
 export const RecipeDiscoveryContainer: FC<RecipeDiscoveryContainerProps> = ({ locale }) => {
     const router = useRouter();

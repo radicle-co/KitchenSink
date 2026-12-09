@@ -47,16 +47,44 @@ describe('collectFindings', () => {
         expect(finding?.evidence).toEqual(['busy', 'icon']);
     });
 
-    it('reports a component whose docblocks state no layer', () => {
-        expect(rulesFor(makeEntry({ kind: 'unclassified' }), false)).toContain('unclassified-layer');
+    it('reports a leaf that declares no kind, per leaf, with the exact tag to add', () => {
+        const entry = makeEntry({
+            implementations: [
+                makeImplementation({ kind: 'render' }),
+                makeImplementation({
+                    platform: 'native',
+                    sourcePath: 'packages/apps/commise/ui/src/button/Button.native.tsx',
+                    kind: null,
+                }),
+            ],
+        });
+        const found = collectFindings([entry], false).filter((finding) => finding.rule === 'undeclared-kind');
+
+        expect(found).toHaveLength(1);
+        expect(found[0]?.severity).toBe('gap');
+        expect(found[0]?.sourcePath).toBe('packages/apps/commise/ui/src/button/Button.native.tsx');
+        expect(found[0]?.evidence).toEqual(['packages/apps/commise/ui/src/button/Button.native.tsx#Button']);
+        expect(found[0]?.message).toContain('`@componentKind render` or `@componentKind orchestration`');
+        expect(found[0]?.message).toContain('`Button`');
+        expect(found[0]?.message).toContain('Button.native.tsx');
     });
 
-    it('reports a docblock naming both layers, so the collapse can be checked by a human', () => {
+    it('is silent when every leaf declares a kind', () => {
         const entry = makeEntry({
-            implementations: [makeImplementation({ docSignals: { presentational: true, orchestration: true } })],
+            implementations: [makeImplementation({ kind: 'render' }), makeImplementation({ kind: 'orchestration' })],
         });
 
-        expect(rulesFor(entry, false)).toContain('ambiguous-layer-signal');
+        expect(rulesFor(entry, false)).not.toContain('undeclared-kind');
+    });
+
+    // TEST-CHANGE (KINDS): the layer is no longer read from prose, so a docblock cannot name both layers.
+    it('no longer has a rule about a docblock naming both layers', () => {
+        expect(
+            rulesFor(
+                makeEntry({ implementations: [makeImplementation({ moduleDoc: 'orchestration presentational' })] }),
+                false,
+            ),
+        ).not.toContain('ambiguous-layer-signal');
     });
 
     it('reports ref usage as a violation, naming which ref API', () => {
@@ -114,7 +142,10 @@ describe('collectFindings', () => {
 
     it('orders findings by component so the report is stable between runs', () => {
         const findings = collectFindings(
-            [makeEntry({ id: 'z/Z', kind: 'unclassified' }), makeEntry({ id: 'a/A', kind: 'unclassified' })],
+            [
+                makeEntry({ id: 'z/Z', implementations: [makeImplementation({ kind: null })] }),
+                makeEntry({ id: 'a/A', implementations: [makeImplementation({ kind: null })] }),
+            ],
             false,
         );
 

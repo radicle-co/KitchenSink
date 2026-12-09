@@ -3,7 +3,7 @@
  *
  * Mirrors the web leaf using `expo-linear-gradient`: the single-source `gradient` spec is projected
  * (`toNativeGradient`) to the `colors`/`locations`/`start`/`end` the library consumes, so the native and
- * web (`linear-gradient`) legs paint the identical brand gradient. Presentational and static (a gradient
+ * web (`linear-gradient`) legs paint the identical brand gradient. Render and static (a gradient
  * background carries no motion), so there is nothing to gate on reduced motion.
  *
  * @pattern Adapter projecting the same single-source `gradient` spec onto `expo-linear-gradient`'s
@@ -17,7 +17,11 @@ import { useTheme } from '../theme/useTheme.native.js';
 import { coverGradient, gradient as gradientTokens, toNativeGradient } from '../tokens/gradients.js';
 import type { GradientSurfaceProps } from './props.js';
 
-/** The Commise gradient background surface — the brand gradient painted behind arbitrary hero content. */
+/**
+ * The Commise gradient background surface — the brand gradient painted behind arbitrary hero content.
+ *
+ * @componentKind render
+ */
 export const GradientSurface: FC<GradientSurfaceProps> = ({
     gradient = 'hero',
     children,

@@ -2,7 +2,7 @@
 
 /**
  * @module @commise/features-recipes/form — the web `CandidatesPanelBody`, the panel body of rows 6 and 7 (SPECIFY.1),
- * presentational: it draws the view `shortlistPanelOf` derives from the progressive food search and hands each press to
+ * render: it draws the view `shortlistPanelOf` derives from the progressive food search and hands each press to
  * its host (`docs/design/rowEditorOpenDecisions.md`, S7 list contract P12).
  *
  * - The view's own explanation, then what the search holds: one named list per group, our database's foods first and
@@ -26,7 +26,11 @@ import type { FC, ReactElement } from 'react';
 import type { CandidatesPanelBody as Body, CandidatesPanelBodyProps } from './candidatesPanel.js';
 import { recipeFormMessages } from './messages.js';
 
-/** Rows 6 and 7's panel body: the candidates, a pick per candidate, and None of these. */
+/**
+ * Rows 6 and 7's panel body: the candidates, a pick per candidate, and None of these.
+ *
+ * @componentKind render
+ */
 export const CandidatesPanelBody: FC<CandidatesPanelBodyProps> = ({ view, onPick, onRetryRead, onNoneOfThese }) => {
     const m = useMessages(recipeFormMessages);
 

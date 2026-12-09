@@ -77,9 +77,11 @@ const NOT_FOUND_BODY = { code: 'NOT_FOUND', message: 'Resource not found' };
 
 /**
  * A free cook's private-slot limit as the stubbed recipe service states it (ADR-0073). The real service owns the number
- * and sends it on the wire; this is the double's own copy, so a spec can fill the slots with a handful of seeded recipes.
+ * and sends it on the wire (FREE_PRIVATE_SLOT_LIMIT in recipe-service's privateSlotPolicy.ts); this is the double's own
+ * copy, kept equal by repoGuards' privateSlotLimitDefinedOnce, so a spec can fill the slots with a handful of seeded
+ * recipes.
  */
-export const E2E_PRIVATE_SLOT_LIMIT = 50;
+export const E2E_PRIVATE_SLOT_LIMIT = 15;
 
 /** The `403 PRIVATE_SLOTS_FULL` body the service answers a private write with when a free cook has no slot left. */
 function privateSlotsFullBody(used: number, limit: number) {

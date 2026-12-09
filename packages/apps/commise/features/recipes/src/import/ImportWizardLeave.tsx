@@ -12,7 +12,7 @@
  * `nav` width they share a row, the primary at its end. The DOM order is the visual order, so Tab and the eye agree
  * (U11).
  *
- * Presentational and controlled. The native leaf is `./ImportWizardLeave.native.tsx`.
+ * Render and controlled. The native leaf is `./ImportWizardLeave.native.tsx`.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -24,7 +24,11 @@ import { importMessages } from './messages.js';
 import type { ImportWizardLeaveProps } from './props.js';
 import { leaveCopyOf } from './wizardCopy.js';
 
-/** "Save and leave?" */
+/**
+ * "Save and leave?"
+ *
+ * @componentKind render
+ */
 export const ImportWizardLeave: FC<ImportWizardLeaveProps> = ({
     open,
     reviewed,

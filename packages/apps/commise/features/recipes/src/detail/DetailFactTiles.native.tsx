@@ -7,8 +7,6 @@
  * Three go across only while each tile has 100 pt per unit of text scale (`columnsKeepingMinOf`, designer iosBatch2); below that
  * each takes a row, the label at the start and the value at the end, so no word is ever broken. Difficulty is plain text in
  * the same value style as the others, as on the board and the cards.
- *
- * Presentational: props to JSX.
  */
 import { Icon } from '@commise/ui/icon';
 import type { IconName } from '@commise/ui/icon';
@@ -84,7 +82,11 @@ export interface DetailFactTilesProps {
     readonly layout: Pick<DetailNativeLayout, 'bodyWidth' | 'textScale'>;
 }
 
-/** The native fact tiles. */
+/**
+ * The native fact tiles.
+ *
+ * @componentKind render
+ */
 export const DetailFactTiles: FC<DetailFactTilesProps> = ({ tiles, layout }) => {
     if (tiles.length === 0) {
         return null;

@@ -185,7 +185,7 @@ describe('RecipeWidgetSlot (mobile)', () => {
 /**
  * The recent-recipe CARDS must be actionable, not decorative. The shared widget leaves already thread an
  * `onSelectRecipe` seam all the way down (widget → `RecentRecipeGrid` → `RecentRecipeItem` → `RecipeCard`);
- * this slot is the layer that fulfils it, since the presentational leaves carry no navigation.
+ * this slot is the layer that fulfils it, since the render leaves carry no navigation.
  */
 describe('RecipeWidgetSlot (mobile) — recipe card activation', () => {
     it('reports the activated recipe id upward', async () => {

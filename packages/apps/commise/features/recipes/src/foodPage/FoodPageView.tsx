@@ -6,7 +6,7 @@
  * states, and another cook's public food. The state's words, badges and actions come from `foodPageCopyOf`, so this leaf
  * only draws them.
  *
- * Presentational: `props → JSX`. The actions are one group in the DOM: at the end of the content on a phone (where the
+ * The actions are one group in the DOM: at the end of the content on a phone (where the
  * thumb is, full width, the primary on top) and inside the status panel from 600 px (reading order, a row with the
  * primary last), moved by CSS, never duplicated.
  *
@@ -34,7 +34,11 @@ const ACTION_SLOT = 'w-full @regular/main:w-auto';
 /** The glyph each action draws before its words. */
 const ACTION_ICON = { edit: 'pencilLine', ask: 'globe' } as const;
 
-/** The food page body. */
+/**
+ * The food page body.
+ *
+ * @componentKind render
+ */
 export const FoodPageView: FC<FoodPageViewProps> = (props) => {
     const m = useMessages(foodPageMessages);
     const offline = useMessages(offlineNoticeMessages);
@@ -65,7 +69,7 @@ export const FoodPageView: FC<FoodPageViewProps> = (props) => {
     }
 };
 
-/** A state that has a food to show. Presentational: `props → JSX`. */
+/** A state that has a food to show. */
 const FoodShown: FC<FoodPageViewProps & { readonly state: FoodShownState }> = ({
     state,
     ask,

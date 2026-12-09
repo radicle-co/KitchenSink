@@ -9,8 +9,6 @@
  * the only busy cue); `LoadingNotice` spins `motion-safe:` only (its caption carries the meaning, so a still arc is
  * enough under reduced motion).
  *
- * Presentational: props → JSX.
- *
  * @pattern Strategy — the caller picks the spin class (always, or `motion-safe:` only); the arc is the same
  */
 import type { CSSProperties, FC } from 'react';
@@ -29,7 +27,11 @@ export interface SpinnerProps {
 /** The 20 px arc in `rem`, so browser text size moves it with its label: 1 rem is 16 px at 1x. */
 const GROWN: CSSProperties = { width: pxToRemUnit(20), height: pxToRemUnit(20) };
 
-/** The 20 px spinning arc. */
+/**
+ * The 20 px spinning arc.
+ *
+ * @componentKind render
+ */
 export const Spinner: FC<SpinnerProps> = ({ className, scaleWith }) => (
     <svg
         className={className}

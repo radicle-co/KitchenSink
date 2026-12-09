@@ -71,6 +71,7 @@ export interface DiscoveryResultsViewProps extends DiscoveryCardActions {
  *
  * @param props - The pages, the criteria they belong to, and the intents to forward.
  * @returns The discovery results.
+ * @componentKind orchestration
  */
 export const DiscoveryResultsView: FC<DiscoveryResultsViewProps> = ({
     pages,

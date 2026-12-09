@@ -9,7 +9,7 @@
  * ⚠️ Dashed borders are not verified on every Android device. The words carry the meaning, so a device that draws the
  * border solid loses nothing but the hint.
  *
- * A presentational leaf: the caller chooses the words and the tone.
+ * A render leaf: the caller chooses the words and the tone.
  *
  * @pattern Value Object contract (`StandInProps`) rendered as a pure `props → JSX` leaf — the chip a caller's Special
  *   Case draws; the caller decides when a value is absent and what stands in for it
@@ -22,7 +22,11 @@ import { useTheme } from '../theme/useTheme.native.js';
 import { nativeTokens } from '../tokens/native.js';
 import type { StandInProps } from './props.js';
 
-/** The stand-in chip: dashed, and as wide as its words allow. */
+/**
+ * The stand-in chip: dashed, and as wide as its words allow.
+ *
+ * @componentKind render
+ */
 export const StandIn: FC<StandInProps> = ({ tone, children }) => {
     const { colors } = useTheme();
 

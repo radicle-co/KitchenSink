@@ -814,6 +814,7 @@ describe('the bulk-import tables (LOCAL e2e; migrations 0059, 0060, 0066, 0074 t
                     'a paid site, with a citation',
                     { statement_kind: 'source', citation: 'Paid Site, soup', source_kind: 'paid_site' },
                 ],
+                ['"From another person": no citation, no kind (0101)', { statement_kind: 'fromPerson' }],
                 ['no statement yet', {}],
             ])('admits %s', async (_name, extra) => {
                 const importId = await newImport();
@@ -833,6 +834,8 @@ describe('the bulk-import tables (LOCAL e2e; migrations 0059, 0060, 0066, 0074 t
                     { statement_kind: 'source', citation: 'x'.repeat(2001), source_kind: 'book' },
                 ],
                 ['an invented source kind', { statement_kind: 'source', citation: 'x', source_kind: 'blog' }],
+                ['"From another person" carrying a citation', { statement_kind: 'fromPerson', citation: 'x' }],
+                ['"From another person" carrying a source kind', { statement_kind: 'fromPerson', source_kind: 'book' }],
                 ['an invented statement kind', { statement_kind: 'maybe' }],
                 ['a citation with no statement at all', { citation: 'x' }],
                 ['a source kind with no statement at all', { source_kind: 'book' }],

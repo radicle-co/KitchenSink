@@ -31,9 +31,12 @@ describe('SourceOutsideLink (native)', () => {
 
         const touch = link.firstElementChild;
 
-        expect(touch).not.toBeNull();
-        expect(Number.parseFloat(resolvedStyle(touch as Element, 'minHeight'))).toBeGreaterThanOrEqual(touchFloor());
-        expect(resolvedStyle(touch as Element, 'justifyContent')).toBe('center');
+        if (touch === null) {
+            throw new Error('the link has no touch child');
+        }
+
+        expect(Number.parseFloat(resolvedStyle(touch, 'minHeight'))).toBeGreaterThanOrEqual(touchFloor());
+        expect(resolvedStyle(touch, 'justifyContent')).toBe('center');
         expect(resolvedStyle(words, 'textDecorationLine')).toContain('underline');
     });
 

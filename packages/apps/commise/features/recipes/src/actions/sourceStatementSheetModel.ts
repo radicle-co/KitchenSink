@@ -24,7 +24,7 @@ import {
 } from './sourceStatement.js';
 
 /** The field an answer reveals. */
-interface StatementFieldView {
+export interface StatementFieldView {
     readonly kind: 'link' | 'bookTitle' | 'paidSite';
     readonly label: string;
     readonly value: string;

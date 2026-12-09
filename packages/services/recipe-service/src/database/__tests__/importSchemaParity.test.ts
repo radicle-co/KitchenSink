@@ -9,7 +9,7 @@
  * fires at deliberate violations too (the second `describe`): a locator that quietly stopped matching would turn every
  * assertion here into one over an empty list.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -74,18 +74,51 @@ describe('the bulk-import CHECK vocabularies are the code vocabularies', () => {
         ['recipe_imports.visibility', 'CREATE TABLE recipe_imports', 'visibility', IMPORT_VISIBILITIES],
         ['recipe_import_items.stage', 'CREATE TABLE recipe_import_items', 'stage', IMPORT_STAGES],
         ['recipe_import_items.review', 'CREATE TABLE recipe_import_items', 'review', ITEM_REVIEWS],
-        [
-            'recipe_import_items.statement_kind',
-            'CREATE TABLE recipe_import_items',
-            'statement_kind',
-            IMPORT_STATEMENT_KINDS,
-        ],
         ['recipe_import_items.source_kind', 'CREATE TABLE recipe_import_items', 'source_kind', IMPORT_SOURCE_KINDS],
         ['recipe_import_items.visibility', 'CREATE TABLE recipe_import_items', 'visibility', IMPORT_VISIBILITIES],
         ['recipe_import_lines.matched_by', 'CREATE TABLE recipe_import_lines', 'matched_by', IMPORT_MATCHED_BY],
         ['recipe_import_lines.review', 'CREATE TABLE recipe_import_lines', 'review', IMPORT_LINE_REVIEWS],
     ] as const)('%s', (_name, table, column, vocabulary) => {
         expect(inListOf(MIGRATION_0059, table, column)).toStrictEqual(sorted(vocabulary));
+    });
+
+    /**
+     * TEST-CHANGE (decisions/fromPersonImport-qse.md record 1): the statement vocabulary moved from two kinds to three, so the
+     * 0059-only row is replaced by this one. A CHECK is restated by every migration that widens it and the LATEST statement
+     * wins, found by scanning the migrations (never a hard-coded number), so a later narrowing is caught too.
+     */
+    it('recipe_import_items.statement_kind: the latest migration that states the CHECK equals IMPORT_STATEMENT_KINDS', () => {
+        const named =
+            /ADD CONSTRAINT recipe_import_items_statement_kind_check\s+CHECK \(statement_kind IN \(([^)]*)\)\)/u;
+        const statements = readdirSync(migrationsDir)
+            .filter((file) => file.endsWith('.sql'))
+            .sort()
+            .flatMap((file) => {
+                const text = read(file);
+                const values =
+                    named.exec(text)?.[1]?.matchAll(/'([^']*)'/gu) ??
+                    inListOf(text, 'CREATE TABLE recipe_import_items', 'statement_kind')?.map((v) => [v, v]);
+
+                return values === undefined ? [] : [[...values].map((value) => value[1] ?? '').sort()];
+            });
+
+        expect(statements.length).toBeGreaterThan(0);
+        expect(statements.at(-1)).toStrictEqual(sorted(IMPORT_STATEMENT_KINDS));
+    });
+
+    it('recipe_import_items_statement_from_person: fromPerson carries no citation and no source kind', () => {
+        const text = readdirSync(migrationsDir)
+            .filter((file) => file.endsWith('.sql'))
+            .map(read)
+            .join('\n');
+        const check =
+            /ADD CONSTRAINT recipe_import_items_statement_from_person\s+CHECK \(([^;]*?)\)(?: NOT VALID)?;/u.exec(
+                text,
+            )?.[1];
+
+        expect(check).toContain(`'fromPerson'`);
+        expect(check).toContain('citation IS NULL');
+        expect(check).toContain('source_kind IS NULL');
     });
 
     it('⛔ ingredients.bound_by is exactly BOUND_BY_VALUES (ADR-0072 §5: a one-way door for stored rows)', () => {

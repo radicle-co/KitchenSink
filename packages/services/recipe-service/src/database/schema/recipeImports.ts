@@ -45,8 +45,11 @@ export const IMPORT_STAGES = ['received', 'parsing', 'matched', 'saved'] as cons
 /** The cook's mark on an item in the wizard. Mirrors `ITEM_REVIEWS`. */
 export const IMPORT_ITEM_REVIEWS = ['pending', 'reviewed', 'skipped'] as const;
 
-/** The two forms of the per-recipe statement (ADR-0072 §9): "I wrote this" and "From a source". */
-export const IMPORT_STATEMENT_KINDS = ['authored', 'source'] as const;
+/**
+ * The stored forms of the per-recipe statement (ADR-0072 §9, amended by ADR-0108): "I wrote this", "From a source" and
+ * "From another person". The request has five kinds (a source splits by source kind); a row stores these three.
+ */
+export const IMPORT_STATEMENT_KINDS = ['authored', 'source', 'fromPerson'] as const;
 
 /** What a "from a source" statement says the source is: recipe-core's vocabulary, which `recipes.source_kind` stores too. */
 export const IMPORT_SOURCE_KINDS = RECIPE_SOURCE_KINDS;
@@ -216,6 +219,10 @@ export const recipeImportItems = pgTable(
         check(
             'recipe_import_items_statement_source',
             sql`${table.statementKind} IS DISTINCT FROM 'source' OR (${table.citation} IS NOT NULL AND ${table.sourceKind} IS NOT NULL)`,
+        ),
+        check(
+            'recipe_import_items_statement_from_person',
+            sql`${table.statementKind} IS DISTINCT FROM 'fromPerson' OR (${table.citation} IS NULL AND ${table.sourceKind} IS NULL)`,
         ),
         check(
             'recipe_import_items_statement_recorded',

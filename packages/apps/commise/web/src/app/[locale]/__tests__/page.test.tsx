@@ -102,7 +102,7 @@ describe('the locale root auth gate (front door)', () => {
  */
 describe('a path segment that is not a supported locale', () => {
     /**
-     * `fr` is here, not a locale this app ships (`SUPPORTED_LOCALES` is `['en-US']`). It used to be the input of a
+     * `fr` is here, not a locale this app ships (the route default is `en-US`). It used to be the input of a
      * "keeps the caller in their own locale" case that expected `/fr/sign-in` — a page outcome the layout's own
      * `notFound()` already made unreachable. That case is deleted rather than kept: with one locale shipped,
      * the locale in the redirect target is proved by the `en` cases above.

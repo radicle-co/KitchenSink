@@ -1,7 +1,7 @@
 /**
  * Repo-wide guard: **no address in the Commise apps starts with the old `/en` locale** (003A U12, T010a, AE8).
  *
- * The apps ship one locale, `en-US` (`SHIPPED_LOCALES` in recipe-core). An address that starts `/en/` is a link that
+ * The apps ship one locale, `en-US` (`DEFAULT_ROUTE_LOCALE` in recipe-core). An address that starts `/en/` is a link that
  * only works because the middleware redirects it once, so source and tests must not emit or expect one. The old
  * address stays in exactly two places, each a listed line in {@link ALLOWED_LINES}: a test that feeds the redirect an
  * OLD link as its input, and a dated record of what production once answered.

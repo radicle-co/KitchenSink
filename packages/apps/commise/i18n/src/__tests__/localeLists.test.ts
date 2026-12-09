@@ -1,15 +1,30 @@
-import {
-    DEFAULT_ROUTE_LOCALE as recipeCoreRouteLocale,
-    SHIPPED_LOCALES,
-} from '@kitchensink/recipe-core/locales/shipped-locales';
+import * as recipeCore from '@kitchensink/recipe-core/locales/route-locales';
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_LOCALE, DEFAULT_ROUTE_LOCALE, SUPPORTED_LOCALES } from '../index.js';
+import * as i18n from '../index.js';
+import { DEFAULT_LOCALE, DEFAULT_ROUTE_LOCALE } from '../index.js';
 
-describe('the shared shipped-locale list', () => {
-    it('is the recipe-core list itself, not a copy', () => {
-        expect(SUPPORTED_LOCALES).toBe(SHIPPED_LOCALES);
-        expect(DEFAULT_ROUTE_LOCALE).toBe(recipeCoreRouteLocale);
+describe('the locale lists', () => {
+    it('are the recipe-core values themselves, not copies', () => {
+        expect(i18n.CATALOG_LANGUAGES).toBe(recipeCore.CATALOG_LANGUAGES);
+        expect(DEFAULT_ROUTE_LOCALE).toBe(recipeCore.DEFAULT_ROUTE_LOCALE);
+    });
+
+    it('no longer export the old single list, whose one meaning split in two', () => {
+        expect('SUPPORTED_LOCALES' in i18n).toBe(false);
+        expect('isSupportedLocale' in i18n).toBe(false);
+    });
+
+    it('read an Accept-Language header through negotiator and the recipe-core rule', () => {
+        const route = (header: string): string =>
+            recipeCore.negotiateRouteLocale(i18n.localesFromAcceptLanguage(header));
+        expect(route('en, en-GB;q=0.9')).toBe('en-GB');
+        expect(route('fr-FR,fr;q=0.9')).toBe('en-FR');
+        expect(route('es-419,es;q=0.9')).toBe('en-US');
+        expect(route('es-IC, fr-FR')).toBe('en-001');
+        expect(route('zh-Hant-TW')).toBe('en-TW');
+        expect(route('')).toBe('en-US');
+        expect(route('%%%;;;')).toBe('en-US');
     });
 
     it('keeps the catalog key at en', () => {

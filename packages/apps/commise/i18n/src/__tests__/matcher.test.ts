@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { SUPPORTED_LOCALES } from '../locales.js';
+import { DEFAULT_ROUTE_LOCALE } from '../locales.js';
 import { localesFromAcceptLanguage, matchLocale } from '../matcher.js';
 
 // A test-only locale set (a real second locale `es` + an accented pseudo-locale `en-XA`) exercises the
-// N-locale machinery without shipping invented content. The app ships only `en` (SUPPORTED_LOCALES).
+// N-locale machinery without shipping invented content. The matcher still answers only `en-US` (DEFAULT_ROUTE_LOCALE).
 const AVAILABLE = ['en', 'es', 'en-XA'] as const;
 
 describe('matchLocale', () => {
@@ -34,14 +34,16 @@ describe('matchLocale', () => {
         expect(matchLocale(['not a tag!!'], AVAILABLE, 'en')).toBe('en');
     });
 
-    it('defaults available to SUPPORTED_LOCALES and fallback to DEFAULT_ROUTE_LOCALE (ships en-US only)', () => {
+    it('defaults available to [DEFAULT_ROUTE_LOCALE] and fallback to DEFAULT_ROUTE_LOCALE (ships en-US only)', () => {
         expect(matchLocale(['es'])).toBe('en-US'); // es is not shipped → the route default
         expect(matchLocale(['en'])).toBe('en-US');
     });
 
-    it('never answers a locale outside the shipped list, whatever is asked', () => {
+    // Pinned on purpose (U12 S1): the web and phone callers move to the region rule in S3 and S4, so until then every
+    // caller still gets en-US. S4 deletes matchLocale once no caller is left.
+    it('never answers a locale outside [DEFAULT_ROUTE_LOCALE], whatever is asked', () => {
         for (const requested of [['en-GB'], ['fr-FR'], [], ['not a tag!!'], ['en-US'], ['zz', 'en']]) {
-            expect(SUPPORTED_LOCALES).toContain(matchLocale(requested));
+            expect(matchLocale(requested)).toBe(DEFAULT_ROUTE_LOCALE);
         }
     });
 

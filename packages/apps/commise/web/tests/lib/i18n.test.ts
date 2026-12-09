@@ -1,7 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { SUPPORTED_LOCALES } from '@commise/i18n';
-
 import {
     DEFAULT_ROUTE_LOCALE,
     localeFromPathname,
@@ -65,7 +63,7 @@ describe('negotiateLocale', () => {
 /**
  * The pseudo-locale (`en-XA`) is BUILD-GATED: web routes it only in a build made with `COMMISE_PSEUDO_LOCALE=1`
  * (`docs/architecture/uiOverhaulBlueprint.md` Part B, "Pseudo-localisation"), which `next.config.ts` inlines. The
- * shared `SUPPORTED_LOCALES` is mobile's too and never changes. A production build therefore routes exactly the
+ * route default is mobile's too and never changes. A production build therefore routes exactly the
  * shipped locales; `packages/tools/repoGuards/__tests__/pseudoLocaleBuildGate.test.ts` holds that no
  * workflow or Vercel configuration sets the flag.
  */
@@ -92,7 +90,7 @@ describe('a build without the pseudo-locale flag (production)', () => {
         vi.resetModules();
         const web = await import('../../src/lib/i18n');
 
-        expect(web.ROUTABLE_LOCALES).toEqual(SUPPORTED_LOCALES);
+        expect(web.ROUTABLE_LOCALES).toEqual([DEFAULT_ROUTE_LOCALE]);
         expect(web.isRoutableLocale('en-XA')).toBe(false);
         expect(web.localeFromPathname('/en-XA/recipes')).toBeNull();
         expect(web.localeRedirectPath('/en-XA/recipes', 'en-US')).toBe('/en-US/recipes');

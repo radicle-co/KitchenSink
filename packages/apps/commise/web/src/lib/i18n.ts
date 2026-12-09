@@ -2,20 +2,27 @@
 // (`/{locale}/…`, Next.js App Router i18n): middleware negotiates + redirects locale-less requests, and
 // the `[locale]` segment carries it through the tree. These helpers are pure so the middleware logic is
 // unit-testable without a request.
-import { PSEUDO_LOCALE, SUPPORTED_LOCALES, localesFromAcceptLanguage, matchLocale, type Locale } from '@commise/i18n';
+import {
+    DEFAULT_ROUTE_LOCALE,
+    PSEUDO_LOCALE,
+    localesFromAcceptLanguage,
+    matchLocale,
+    type Locale,
+} from '@commise/i18n';
 
 export { DEFAULT_LOCALE, DEFAULT_ROUTE_LOCALE } from '@commise/i18n';
 export type { Locale } from '@commise/i18n';
 
 /**
- * The locales this web build routes: the shipped ones, plus the `en-XA` pseudo-locale when the build flag is exactly
- * `'1'`. The shared `SUPPORTED_LOCALES` is mobile's too, so the pseudo-locale is added here and never there. Pure.
+ * The locales this web build routes: the route default (every caller answers `en-US` until the region rule reaches
+ * the web), plus the `en-XA` pseudo-locale when the build flag is exactly
+ * `'1'`. The pseudo-locale is added here and never on the phone. Pure.
  *
  * @param flag - The inlined `COMMISE_PSEUDO_LOCALE`.
  * @returns The routable locales.
  */
 export function routableLocales(flag: string | undefined): readonly Locale[] {
-    return flag === '1' ? [...SUPPORTED_LOCALES, PSEUDO_LOCALE] : SUPPORTED_LOCALES;
+    return flag === '1' ? [DEFAULT_ROUTE_LOCALE, PSEUDO_LOCALE] : [DEFAULT_ROUTE_LOCALE];
 }
 
 /**

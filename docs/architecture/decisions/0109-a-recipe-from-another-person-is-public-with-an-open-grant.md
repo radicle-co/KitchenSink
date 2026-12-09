@@ -36,11 +36,11 @@ the feature must ship dark, so that no stage can store a grant until it is switc
 
 1. **A grant is an append-only act on the recipe.** The table `recipe_giver_permissions` holds three acts: `granted`,
    `revoked` and `namingWithdrawn`. Every act keys on `recipe_ref`, which is kept after the recipe is deleted, with a
-   partial unique key per act. No act is updated or deleted. A grant stores the wording key and version, its locale,
+   partial unique key per act. No act is updated or deleted, with two exceptions: the erasure scrub replaces the cook id by a token, and a recipe delete sets `recipe_id` to NULL while `recipe_ref` is kept. A grant stores the wording key and version, its locale,
    whether it names the giver, and the server's terms version (`GIVER_PERMISSION_TERMS_VERSION`, a constant in
    `recipe-core` until a terms record exists). The table holds no free text.
 2. **The read term is a wrapper.** `recipe_held_from_readers` keeps its signature and key format. Its fourth term becomes
-   `recipe_from_person_unpermitted(r)`: from-person AND NOT (`r.origin = 'person'` AND an open grant). An open
+   `recipe_from_person_unpermitted(r)`: from-person AND NOT (`r.origin = 'person'` AND an open grant). Only a recipe whose origin is `person` can take a grant. A recipe that is from another person only by an attestation stays `unstated`, and the grant route refuses it with `NOT_FROM_PERSON`. An open
    grant is a `granted` act with no `revoked` act. With no grant row the wrapper answers what ADR-0106 answered, so
    schema-ahead and rollback fail closed. A recipe made public again after private asks for no new tick: the grant
    belongs to the recipe. An edit never asks for one. Edits still pass the wording and source checks.

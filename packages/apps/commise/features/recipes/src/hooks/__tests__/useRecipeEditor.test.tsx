@@ -5601,7 +5601,7 @@ describe('the Source lock refusal and the row answer’s side effects (qse #488 
         view.rereadRecipe.mockResolvedValue(stored);
 
         for (const expected of [1, 2]) {
-            typeTitle(view.result, `Renamed soup ${expected}`);
+            typeTitle(view.result, `Renamed soup ${String(expected)}`);
             act(() => {
                 view.result.current.publish('');
             });

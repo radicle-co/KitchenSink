@@ -7,7 +7,7 @@
  * The cooking route has no AppShell and no column, so the host keeps centring on the viewport; only the bottom changes.
  * The foot's node reaches the provider through a callback ref held as state, so a foot the frame remounts is followed.
  *
- * Orchestration: holds the foot's node and wraps the provider.
+ * It holds the foot's node and wraps the provider.
  *
  * @pattern Observer — a `ResizeObserver` over the foot, restarted when the foot is a new node
  * @pattern Adapter — the foot's rectangle, as `PopupInsetsProvider` reads page chrome

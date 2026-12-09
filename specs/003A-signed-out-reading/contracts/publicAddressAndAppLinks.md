@@ -11,7 +11,7 @@ https://commise.app/{locale}/recipe/{id}/{slug}
 ```
 
 - `id` is the recipe's public id, a UUID. It is stored in `recipe_public_ids` (data-model, Public id) and is never the recipe's row id. It changes at most once: when an erasure scrubs a name from the title (`016-FR-037`), the row is replaced by a new one. The old id goes into `recipe_retired_public_ids`, which links to nothing. `slug` is derived from the title by one pure function and is never stored.
-- `locale` is a shipped locale (owner 2026-11-20). The page's own words follow it (below).
+- `locale` is a route locale: `en-` plus an assigned ISO 3166-1 region or `XK`, or `en-001` (owner 2026-11-20, amended 2026-12-08 by ADR-0107). The page's own words follow its language, and its dates and numbers follow its region (below).
 - Unknown query parameters are stripped with a `308` to the same address without them, and only the `003A-FR-015` allowlist is kept (each kept string is cached as `003A-FR-015` states). Measurement reads only whether a share mark is
   present (`021-FR-031`, `021-FR-080`).
 - `GET /{locale}/recipe/{id}` and `GET /{locale}/recipe/{id}/{wrongSlug}` answer `308` to the right slug only when the recipe is open.
@@ -51,8 +51,9 @@ done without them.
 
 - The page's own words (headings, buttons, states) are in the locale in the address, with English as the catalog
   fallback. The recipe's own text is never translated.
-- A locale-less `/recipe/{id}/{slug}` redirects (`307`) to the locale `Accept-Language` negotiates. A browser that matches no
-  shipped locale (for example `fr-FR`, or `en-GB` while only `en-US` ships) goes to `en-US`, the default route locale. A bare
+- A locale-less `/recipe/{id}/{slug}` redirects (`307`) to the locale `Accept-Language` negotiates. The negotiation rule of
+  ADR-0107 picks the region (`en-GB` gives `/en-GB/`, `fr-FR` gives `/en-FR/`, one of `IC`, `EA`, `AC`, `TA`, `DG`
+  gives `/en-001/`). A browser with no readable region goes to `en-US`, the default route locale. A bare
   `/en/recipe/...` has its locale replaced by the negotiated one (U12). Both redirects are `307`. Commise never emits a locale-less or bare `/en` address, so these only catch typed, truncated or old links.
 - The page is a server render with no ISR. It sends `Vercel-CDN-Cache-Control` (`s-maxage`) with no `Vary: Accept-Language`, so the CDN key is the one `003A-FR-015` states.
 

@@ -1,11 +1,14 @@
-"""Builds the two "S3 dock row" boards.
+"""Builds the two dock row boards.
 
-Writes CookingModeDockRowS3Mobile.dc.html and CookingModeDockRowS3Web.dc.html next to this script. Run:
+Writes CookingModeDockRowMobile.dc.html and CookingModeDockRowWeb.dc.html next to this script. Run:
 python3 -I buildDockRowBoards.py
 """
 
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the script folder off the path
+from boardPrune import prune  # noqa: E402
 
 HERE = Path(__file__).parent
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()  # the folder the boards are written to
@@ -209,7 +212,7 @@ def board(title, note, sections, width, height):
         <script src="./support.js"></script>
     </head>
     <body>
-        <!-- S3 dock row board, built by buildDockRowBoards.py. Design artifact, not app code. -->
+        <!-- Dock row board, built by buildDockRowBoards.py. Design artifact, not app code. -->
         <x-dc><helmet><style>
 {THEMES}
 {CSS}
@@ -228,7 +231,7 @@ def board(title, note, sections, width, height):
 
 NOTE = (
     'CookingTimerRow, cleared as option A with figureLarge. '
-    'One timer in the whole app in S3. The countdown is never a live region; a screen reader hears the row as '
+    'This board shows one timer in the whole app. The countdown is never a live region; a screen reader hears the row as '
     '"Roast, 1 hour 9 minutes 50 seconds left, step 4". Each icon is drawn 44 with an 8 gap. The time never wraps or '
     'truncates; at the largest text the label and meta wrap instead.'
 )
@@ -265,7 +268,7 @@ def mobile():
             fig('<b>Whole dock</b> · dark. Same budget.', full_dock('dark', BUDGET)),
         ]),
     ]
-    return board('Cooking mode, S3 dock row (mobile)', NOTE, sections, 2400, 3110)
+    return board('Cooking mode, dock row (mobile)', NOTE, sections, 2400, 3110)
 
 
 def web():
@@ -278,9 +281,10 @@ def web():
             fig('<b>Another recipe\'s row</b> · dark, 200%.', frag('dark', 320, [row('running', '43:12', 'roast · step\u00a04', other='Roast chicken')], 'big', tail=False)),
         ]),
     ]
-    return board('Cooking mode, S3 dock row (web)', NOTE, sections, 2400, 2660)
+    return board('Cooking mode, dock row (web)', NOTE, sections, 2400, 2660)
 
 
-(OUT / 'CookingModeDockRowS3Mobile.dc.html').write_text(mobile())
-(OUT / 'CookingModeDockRowS3Web.dc.html').write_text(web())
+(OUT / 'CookingModeDockRowMobile.dc.html').write_text(mobile())
+(OUT / 'CookingModeDockRowWeb.dc.html').write_text(web())
+prune([OUT / 'CookingModeDockRowMobile.dc.html', OUT / 'CookingModeDockRowWeb.dc.html'])
 print('ok')

@@ -1,7 +1,8 @@
 'use client';
 
 /**
- * @module @commise/ui/focus-request — a control's side of the focus-request store (ui-internal).
+ * @module @commise/ui/focus-request — a focus target's side of the focus-request store: the ui controls, and a feature's non-control target such as a
+ * screen title.
  *
  * The control reads one boolean, "is my id the pending request", and feeds it to the shared `useFocusRequest` with the
  * `take` it already has. The store, not a prop, says when.

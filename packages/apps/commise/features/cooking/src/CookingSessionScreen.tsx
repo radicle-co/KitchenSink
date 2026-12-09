@@ -74,12 +74,12 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
 
     // Focus has no declarative form, so Done's title takes it in an effect, found by its id: a ref would need an entry
     // in the ref register for one focus call.
-    // It also takes the focus a Cancel or Stop lost when it took the last row off Done (`doneTitleSignal`).
+    // The focus a Cancel or Stop lost when it took the last row off Done comes through the focus store instead.
     useEffect(() => {
         if (finished) {
             document.getElementById(COOKING_DONE_TITLE_ID)?.focus();
         }
-    }, [finished, timerDock.doneTitleSignal]);
+    }, [finished]);
 
     useCookingFocusRecovery({
         moves: model.moves,

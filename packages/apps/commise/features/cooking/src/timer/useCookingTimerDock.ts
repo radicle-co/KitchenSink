@@ -17,6 +17,7 @@ import { useSnackbar, type SnackbarHandle } from '@commise/ui/snackbar';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
 import {
+    COOKING_DONE_TITLE_FOCUS_ID,
     COOKING_FORWARD_FOCUS_ID,
     TIMER_OFFER_FOCUS_ID,
     timerCancelFocusId,
@@ -52,11 +53,6 @@ export interface TimerDock {
     readonly rows: readonly TimerDockRow[];
     /** The "Time ..." offer, or `undefined` when a timer is live or the step has no length. */
     readonly offer: TimerRowAction | undefined;
-    /**
-     * Advances when a Cancel or Stop on Done takes a row away, so Done's title can take focus the button lost. A
-     * counter, so nothing stays pending: it is inert on mount.
-     */
-    readonly doneTitleSignal: number;
 }
 
 /** What the dock needs. */
@@ -102,15 +98,6 @@ export function useCookingTimerDock({
     const snackbar = useSnackbar();
     const sound = useAlarmSound();
     const { order, command, start } = useCookingTimers();
-    const [doneTitleSignal, setDoneTitleSignal] = useState(0);
-
-    // Done draws neither an offer nor Next, so Done's title takes the focus a Cancel or Stop button lost there.
-    const bumpIfDone = (): void => {
-        if (finished) {
-            setDoneTitleSignal((signal) => signal + 1);
-        }
-    };
-
     const [held, setHeld] = useState<HeldUndo | undefined>(undefined);
     const running = order.some((entry) => entry.kind === 'live' && entry.timer.kind === 'running');
     const nowMs = useSecondTick(running);
@@ -140,7 +127,7 @@ export function useCookingTimerDock({
      */
     const afterRowGone = (row: DockRow): void => {
         if (finished) {
-            bumpIfDone();
+            focus.request(COOKING_DONE_TITLE_FOCUS_ID);
 
             return;
         }
@@ -258,7 +245,7 @@ export function useCookingTimerDock({
               )
             : undefined;
 
-    return { rows, offer, doneTitleSignal };
+    return { rows, offer };
 }
 
 /** What the hand-off rule remembers of the render before: each row's state, where focus was, and who to hand off. */

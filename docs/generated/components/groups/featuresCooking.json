@@ -39,7 +39,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingDone.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingDone — the web Done body.\n\nThe title is the page's h1 in the largeTitle role, focusable by the host (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`) so\nfocus can move to it when Done opens; the host moves it, because a focus move is behaviour. The screen-off line shows\nonly where the screen was kept on. Done's two actions are not here: they are pinned in the foot by\n`CookingDoneActions`, where Back and Next sit on a step.",
+                    "moduleDoc": "CookingDone — the web Done body.\n\nThe title is the page's h1 in the largeTitle role, focusable (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`). The host moves focus to it when Done opens;\nafter that, the focus-request store asks for it (`COOKING_DONE_TITLE_FOCUS_ID`) when a Cancel or Stop takes the last row\noff Done. The screen-off line shows\nonly where the screen was kept on. Done's two actions are not here: they are pinned in the foot by\n`CookingDoneActions`, where Back and Next sit on a step.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -93,7 +93,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingDone.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingDone — the native Done body: the title as the screen's heading in the large-title role, the\nrecipe line, and \"The screen can turn off again\" only where the screen was kept on. Its two actions are not here:\nthey are pinned in the foot by `CookingDoneActions`, where Back and Next sit on a step. When it opens,\nscreen-reader focus moves to the title, once per mount, never on a re-render; the screen keys this body when a\nCancel or Stop takes a row off Done, so it lands there again after the button it was on is gone.\n\nProps → JSX, apart from that one focus move.",
+                    "moduleDoc": "CookingDone — the native Done body: the title as the screen's heading in the large-title role, the\nrecipe line, and \"The screen can turn off again\" only where the screen was kept on. Its two actions are not here:\nthey are pinned in the foot by `CookingDoneActions`, where Back and Next sit on a step. When it opens,\nscreen-reader focus moves to the title, once per mount, never on a re-render. When a Cancel or Stop takes a row off\nDone, the focus-request store asks for the title (`COOKING_DONE_TITLE_FOCUS_ID`), so it lands there again after the\nbutton it was on is gone.\n\nProps → JSX, apart from that one focus move.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -279,7 +279,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingFootInsets.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell and no column, so the host keeps centring on the viewport; only the bottom changes.\nThe foot's node reaches the provider through a callback ref held as state, so a foot the frame remounts is followed.\n\nOrchestration: holds the foot's node and wraps the provider.",
+                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell and no column, so the host keeps centring on the viewport; only the bottom changes.\nThe foot's node reaches the provider through a callback ref held as state, so a foot the frame remounts is followed.\n\nIt holds the foot's node and wraps the provider.",
                     "moduleTags": [
                         {
                             "name": "module",

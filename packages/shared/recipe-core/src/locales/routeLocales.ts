@@ -5,8 +5,8 @@
  *
  * @pattern Specification: {@link isRouteLocale} says which tags may start an address.
  * @pattern Factory: {@link formatTagFor} makes the tag every formatter takes from a route locale.
- * @pattern Policy: {@link negotiateRouteLocale} picks the route locale for a person's language list. It becomes the only
- * rule once the web and phone callers move to it; until then `matchLocale` still answers `en-US` for them.
+ * @pattern Policy: {@link negotiateRouteLocale} picks the route locale for a person's language list. It becomes the
+ * only rule once the web and phone callers move to it; until then `matchLocale` still answers `en-US` for them.
  */
 import { ENGLISH_FORMAT_REGIONS, ROUTE_REGIONS } from './routeRegions.generated.js';
 
@@ -19,7 +19,11 @@ export const DEFAULT_ROUTE_LOCALE = 'en-US';
 /** A route locale: `en-` plus a region or `001`. A type for readers, not a check; {@link isRouteLocale} checks. */
 export type RouteLocale = `en-${string}`;
 
-/** A tag a date or number formatter takes: what {@link formatTagFor} answers. Never an address. */
+/**
+ * A tag a date or number formatter takes: what {@link formatTagFor} answers. It has the same shape as
+ * {@link RouteLocale}, so the compiler cannot tell them apart: the path-builder guard (T006b), not the type, keeps a
+ * format tag out of an address.
+ */
 export type FormatTag = `en-${string}`;
 
 /** The pseudo-locale of a pseudo build: accented text, US formats. */

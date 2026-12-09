@@ -63,7 +63,8 @@ describe('negotiateLocale', () => {
 /**
  * The pseudo-locale (`en-XA`) is BUILD-GATED: web routes it only in a build made with `COMMISE_PSEUDO_LOCALE=1`
  * (`docs/architecture/uiOverhaulBlueprint.md` Part B, "Pseudo-localisation"), which `next.config.ts` inlines. The
- * route default is the only route locale a build serves today. A production build therefore routes `en-US` alone; `packages/tools/repoGuards/__tests__/pseudoLocaleBuildGate.test.ts` holds that no
+ * route default is the only route locale a build serves today. A production build therefore routes `en-US` alone;
+ * `packages/tools/repoGuards/__tests__/pseudoLocaleBuildGate.test.ts` holds that no
  * workflow or Vercel configuration sets the flag.
  */
 describe('routableLocales', () => {

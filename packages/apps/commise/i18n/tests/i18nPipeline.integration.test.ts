@@ -99,9 +99,9 @@ describe('I3 — a token named like an inherited object member is the caller’s
 });
 
 /**
- * T005's `@commise/i18n` half: the package reads the real recipe-core subpath, through its `exports` entry, and holds no
- * second copy. The unit tier imports by relative path, so only this tier fails when the entry is removed or points at the
- * wrong file. The recipe-service half waits for its first reader of these exports.
+ * T005's `@commise/i18n` half: the package reads the real recipe-core subpath, through its `exports` entry, and holds
+ * no second copy. The unit tier imports by relative path, so only this tier fails when the entry is removed or points
+ * at the wrong file. The recipe-service half waits for its first reader of these exports.
  */
 describe('the route-locale exports of recipe-core', () => {
     it('are the values @commise/i18n re-exports, not copies', () => {

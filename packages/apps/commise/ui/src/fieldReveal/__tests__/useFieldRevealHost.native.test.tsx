@@ -557,8 +557,8 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         await resize(rendered, 416);
         const measured = seam.measured;
 
-        await resize(rendered, 300);
-        await resize(rendered, 416);
+        await resize(rendered, 500);
+        await resize(rendered, 600);
 
         expect(seam.measured).toBe(measured);
     });

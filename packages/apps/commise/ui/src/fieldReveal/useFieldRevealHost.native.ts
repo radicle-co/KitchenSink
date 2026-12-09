@@ -58,6 +58,78 @@ import { measureField, scrollContentTo, type RevealScroller } from './measureFie
 import type { RevealSpacerProps } from './RevealSpacer.native.js';
 import { focusSpanBottom, spanTarget, startSpanTarget } from './spanReveal.js';
 
+/**
+ * The scroller's visible area and what the focus check keeps about it: how many times it got shorter and taller, and the
+ * one-shot re-read of an `end` the host could not read (the sheet's footer while it is pinned).
+ */
+interface VisibleArea {
+    readonly height: number;
+    readonly shrinks: number;
+    readonly grows: number;
+    /** The growth count a check left an unread end at; the next growth then asks for one re-check. `null`: nothing waits. */
+    readonly armedAt: number | null;
+    /** How many re-checks were asked for; the focus check runs again on each. */
+    readonly rechecks: number;
+    /** Whether the check now running (or next to run) is the re-check, which scrolls only when the end reads. */
+    readonly recheckDue: boolean;
+}
+
+const NO_AREA: VisibleArea = { height: 0, shrinks: 0, grows: 0, armedAt: null, rechecks: 0, recheckDue: false };
+
+/** What the focus check learned, for {@link settleFocusEnd}. */
+interface FocusCheckOutcome {
+    /** The growth count when the check STARTED. */
+    readonly grewBefore: number;
+    readonly endUnread: boolean;
+    /** Whether the check was the re-check. */
+    readonly recheckDue: boolean;
+}
+
+/**
+ * The area after the scroller laid out at `height`. A growth with an unread end waiting asks for the one re-check.
+ *
+ * @returns The same object when the height is unchanged. Pure.
+ */
+function areaResized(previous: VisibleArea, height: number): VisibleArea {
+    if (previous.height === height) {
+        return previous;
+    }
+
+    const grew = previous.height > 0 && height > previous.height;
+    const next = {
+        ...previous,
+        height,
+        shrinks: previous.shrinks + (previous.height > 0 && height < previous.height ? 1 : 0),
+        grows: previous.grows + (grew ? 1 : 0),
+    };
+
+    return grew && previous.armedAt !== null
+        ? { ...next, armedAt: null, rechecks: previous.rechecks + 1, recheckDue: true }
+        : next;
+}
+
+/**
+ * The area after a focus check answered. A check that could not read its end arms the re-check, or asks for it at once
+ * when the area grew while the check was in flight; the re-check itself never arms again, so it runs once.
+ *
+ * @returns The same object when nothing changes. Pure.
+ */
+function settleFocusEnd(previous: VisibleArea, { grewBefore, endUnread, recheckDue }: FocusCheckOutcome): VisibleArea {
+    if (recheckDue) {
+        return previous.recheckDue || previous.armedAt !== null
+            ? { ...previous, armedAt: null, recheckDue: false }
+            : previous;
+    }
+
+    if (!endUnread) {
+        return previous.armedAt === null ? previous : { ...previous, armedAt: null };
+    }
+
+    return previous.grows > grewBefore
+        ? { ...previous, armedAt: null, rechecks: previous.rechecks + 1, recheckDue: true }
+        : { ...previous, armedAt: grewBefore };
+}
+
 /** What the host renders with. */
 export interface FieldRevealHost {
     /** For `FieldRevealContext`. Its identity never changes. */
@@ -85,11 +157,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     const [state, dispatch] = useReducer(revealReducer, REVEAL_CLOSED);
     // The visible area, and how many times it has got SHORTER: a held focus re-checks on each of those and on nothing
     // else, and counting them in state spares a ref to remember the last height.
-    const [area, setArea] = useState({ height: 0, shrinks: 0, grows: 0 });
-    // Where the area's growth count stood when a held focus named an `end` the host could not read (the sheet's footer
-    // while it is pinned); `null` when there is nothing to re-read. The next growth re-checks it once (`recheck`).
-    const [unreadEndAt, setUnreadEndAt] = useState<number | null>(null);
-    const [recheck, setRecheck] = useState(0);
+    const [area, setArea] = useState(NO_AREA);
     const viewport = area.height;
     const reduceMotion = useReduceMotion();
     // The request now waiting: an arrival waits for a check that scrolls, a focus for its field to blur. Apart from the
@@ -222,7 +290,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         };
     }, [arrival, viewport]);
 
-    const currentGrows = useEffectEvent((): number => area.grows);
+    const currentArea = useEffectEvent((): VisibleArea => area);
 
     const focus = pending?.kind === 'focus' ? pending : null;
     // A list that is open shows its own rows by its own rule, and a focus waits for it to close.
@@ -240,6 +308,8 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         }
 
         let released = false;
+        // Taken before the measurement starts, so a growth that lands while it is in flight is not lost.
+        const { grows: grewBefore, recheckDue } = currentArea();
 
         // The end (an open row editor's Done and Cancel) is measured with the field; one that cannot be measured is
         // simply absent, and the field is shown alone.
@@ -251,7 +321,14 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     return;
                 }
 
-                setUnreadEndAt(end !== undefined && endMeasure === null ? currentGrows() : null);
+                const endUnread = end !== undefined && endMeasure === null;
+
+                setArea((previous) => settleFocusEnd(previous, { grewBefore, endUnread, recheckDue }));
+
+                // The check a growth started moves the field only when the end reads now, so the cook's own scroll stands.
+                if (recheckDue && endUnread) {
+                    return;
+                }
 
                 const viewportNow = currentViewport();
                 const endBottom = endMeasure === null ? null : endMeasure.top + endMeasure.height;
@@ -279,15 +356,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         return () => {
             released = true;
         };
-    }, [focus, listOpen, laidOut, area.shrinks, recheck]);
-
-    // @sideEffect Asks the focus check above to run once more, on the first growth after an end could not be read.
-    useEffect(() => {
-        if (unreadEndAt !== null && area.grows > unreadEndAt) {
-            setUnreadEndAt(null);
-            setRecheck((count) => count + 1);
-        }
-    }, [unreadEndAt, area.grows]);
+    }, [focus, listOpen, laidOut, area.shrinks, area.rechecks]);
 
     // A target is shown once the visible area is laid out: centred, then told it was shown, whether or not anything
     // moved and whether or not it could be measured, because the field's screen-reader cursor depends on neither.
@@ -393,15 +462,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         onViewportLayout: (event) => {
             const { height } = event.nativeEvent.layout;
 
-            setArea((previous) =>
-                previous.height === height
-                    ? previous
-                    : {
-                          height,
-                          shrinks: previous.shrinks + (previous.height > 0 && height < previous.height ? 1 : 0),
-                          grows: previous.grows + (previous.height > 0 && height > previous.height ? 1 : 0),
-                      },
-            );
+            setArea((previous) => areaResized(previous, height));
         },
         spacer:
             state.kind === 'revealing' || state.kind === 'revealed'

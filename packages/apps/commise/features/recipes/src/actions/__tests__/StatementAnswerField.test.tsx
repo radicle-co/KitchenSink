@@ -95,6 +95,13 @@ describe('StatementAnswerField (web)', () => {
         expect(onConfirm).toHaveBeenCalledOnce();
     });
 
+    it('without a focus request the cook is not moved, and no focus is reported taken', () => {
+        const { dispatch } = renderField({ error: 'That is not a web address.', focusRequested: false });
+
+        expect(document.activeElement).not.toBe(input());
+        expect(dispatch).not.toHaveBeenCalledWith({ type: 'focusHandled' });
+    });
+
     it('a refused Confirm puts the cook back in the field, and says the focus was taken', () => {
         const { dispatch } = renderField({ error: 'That is not a web address.', focusRequested: true });
 

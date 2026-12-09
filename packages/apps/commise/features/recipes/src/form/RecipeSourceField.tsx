@@ -1,7 +1,8 @@
 /**
  * @module @commise/features-recipes/form — `RecipeSourceField` (web): the Source row in Photos & publish (ADR-0089,
- * ADR-0100). It reads its binding from `SourceRowContext` (the editor surface provides it, so the row is its own data), decides which row to draw and nests it; each row is a render
- * component with its own words and its one command, so no row takes a purpose to pick.
+ * ADR-0100). It reads its binding from `SourceRowContext` (the editor surface provides it, so the row is its own data),
+ * decides which row to draw and nests it; each row is a render component with its own words and its one command, so no
+ * row takes a purpose to pick.
  *
  * The native leaf is `./RecipeSourceField.native.tsx`.
  *

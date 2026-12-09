@@ -1,5 +1,6 @@
 /**
- * @module @commise/features-recipes/form — the contract the Source row's web and native leaves share (ADR-0089): the three sheets it opens, and the one prop of the native leaf.
+ * @module @commise/features-recipes/form — the contract the Source row's web and native leaves share (ADR-0089): the
+ * three sheets it opens, and the one prop of the native leaf.
  * The row's data is the context's (`./sourceRowContext.ts`), not props.
  */
 import type { StatementSurface } from '../actions/sourceStatement.js';

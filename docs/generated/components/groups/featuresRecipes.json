@@ -23834,7 +23834,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/form/RecipeSourceField.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/form",
-                    "moduleDoc": "@commise/features-recipes/form — `RecipeSourceField` (web): the Source row in Photos & publish (ADR-0089,\nADR-0100). It reads its binding from `SourceRowContext` (the editor surface provides it, so the row is its own data), decides which row to draw and nests it; each row is a render\ncomponent with its own words and its one command, so no row takes a purpose to pick.\n\nThe native leaf is `./RecipeSourceField.native.tsx`.",
+                    "moduleDoc": "@commise/features-recipes/form — `RecipeSourceField` (web): the Source row in Photos & publish (ADR-0089,\nADR-0100). It reads its binding from `SourceRowContext` (the editor surface provides it, so the row is its own data),\ndecides which row to draw and nests it; each row is a render component with its own words and its one command, so no\nrow takes a purpose to pick.\n\nThe native leaf is `./RecipeSourceField.native.tsx`.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -24680,8 +24680,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Open an address in the browser.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
+                            "description": "Open an address in the browser: the platform's URL opener, injected.",
+                            "declaredIn": null
                         },
                         {
                             "name": "text",
@@ -25015,8 +25015,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Open an address in the browser.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
+                            "description": "Open an address in the browser: the platform's URL opener, injected.",
+                            "declaredIn": null
                         }
                     ],
                     "usesRefApi": [],
@@ -25132,8 +25132,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Open an address in the browser.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
+                            "description": "Open an address in the browser: the platform's URL opener, injected.",
+                            "declaredIn": null
                         },
                         {
                             "name": "site",
@@ -25269,8 +25269,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Open an address in the browser.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
+                            "description": "Open an address in the browser: the platform's URL opener, injected.",
+                            "declaredIn": null
                         },
                         {
                             "name": "text",
@@ -25413,8 +25413,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Open an address in the browser.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/form/sourceRowProps.ts"
+                            "description": "Open an address in the browser: the platform's URL opener, injected.",
+                            "declaredIn": null
                         }
                     ],
                     "usesRefApi": [],

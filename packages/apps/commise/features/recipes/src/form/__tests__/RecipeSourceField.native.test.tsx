@@ -103,10 +103,13 @@ describe('RecipeSourceField (native)', () => {
     it('rendered outside the editor surface it says so, rather than drawing nothing', () => {
         const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-        expect(() => render(<RecipeSourceField />)).toThrow(
-            'RecipeSourceField must be rendered inside <SourceRowContext> (RecipeEditorSurface provides it).',
-        );
-        quiet.mockRestore();
+        try {
+            expect(() => render(<RecipeSourceField />)).toThrow(
+                'RecipeSourceField must be rendered inside <SourceRowContext> (RecipeEditorSurface provides it).',
+            );
+        } finally {
+            quiet.mockRestore();
+        }
     });
 
     it('empty: a labelled URL field with the hint, and no Remove', () => {

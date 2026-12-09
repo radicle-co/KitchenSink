@@ -4,12 +4,6 @@
  */
 import type { SourceInputView } from './sourceFieldView.js';
 
-/** A native leaf that opens an address says how: the platform's URL opener, injected. */
-export interface SourceRowOpens {
-    /** Open an address in the browser. */
-    readonly onOpen: (url: string) => void;
-}
-
 /** Props for `SourceOutsideLink`. */
 export interface SourceOutsideLinkProps {
     /** The link's words. */
@@ -97,4 +91,7 @@ export interface SourceInputRowProps {
 }
 
 /** The props of a leaf on the phone: the web props and how it opens an address. */
-export type SourceNativeProps<Web> = Web & SourceRowOpens;
+export type SourceNativeProps<Web> = Web & {
+    /** Open an address in the browser: the platform's URL opener, injected. */
+    readonly onOpen: (url: string) => void;
+};

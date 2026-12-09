@@ -23,8 +23,7 @@ export const StatementAnswerField: FC<StatementAnswerFieldProps> = ({ field, bus
     return (
         <Field>
             <FieldLabel forId={fieldId} label={field.label} />
-            {/* Said above the field: below it, the keyboard and the pinned footer leave it off screen. */}
-            {/* Mounted before there is an error, so the screen reader hears the error appear. */}
+            {/* Said above the field (below it the keyboard and the pinned footer hide it), and mounted before there is an error so it is heard appearing. */}
             <LiveRegion politeness="assertive" typeRole="caption" tone="dangerText">
                 {field.error ?? ''}
             </LiveRegion>

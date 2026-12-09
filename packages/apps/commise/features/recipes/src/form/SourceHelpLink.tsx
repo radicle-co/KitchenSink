@@ -3,6 +3,7 @@
  * The native leaf is `./SourceHelpLink.native.tsx`.
  */
 import type { FC } from 'react';
+
 import { SourceOutsideLink } from './SourceOutsideLink.js';
 import type { SourceHelpLinkProps } from './sourceRowProps.js';
 

@@ -426,6 +426,25 @@ describe('ImportViewBuilder', () => {
 
             expect(answered.items[0]?.issue).toEqual({ reason: 'outOfSlots' });
         });
+
+        it('names a "From another person" item, which is private, as paused for want of a slot', async () => {
+            const answered = await view(
+                {
+                    slots: { hasAvailable: async () => false },
+                    unsavedPrivate: 1,
+                    items: [
+                        makeListedItem({
+                            stage: 'matched',
+                            matchedAt: new Date(),
+                            statementKind: 'fromPerson',
+                        }),
+                    ],
+                },
+                makeHeader({ visibility: 'private' }),
+            );
+
+            expect(answered.items[0]?.issue).toEqual({ reason: 'outOfSlots' });
+        });
     });
 
     describe('the item as the list shows it', () => {

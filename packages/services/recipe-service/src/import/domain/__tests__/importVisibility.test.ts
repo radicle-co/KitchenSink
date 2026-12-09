@@ -20,6 +20,7 @@ const BOOK = { kind: 'book', citation: 'Joy, p. 12' } as const;
 const PAID = { kind: 'paid_site', citation: 'site' } as const;
 const WEB = { kind: 'public_web', citation: 'https://example.com/r' } as const;
 const MINE = { kind: 'authored' } as const;
+const PERSON = { kind: 'fromPerson' } as const;
 const OWN_SITE = { kind: 'public_web', citation: 'https://commise.app/r/1' } as const;
 
 describe('visibilityFactsOf: the cook as the policy reads them', () => {
@@ -65,6 +66,10 @@ describe('visibilityRefusedFor', () => {
             'public',
             true,
         ],
+        ['⛔ a from-another-person recipe can never be public (ADR-0108)', FREE, PERSON, 'public', true],
+        ['…not even for a Premium cook', PREMIUM, PERSON, 'public', true],
+        ['a from-another-person recipe may be private on any plan', FREE, PERSON, 'private', false],
+        ['…and for a Premium cook', PREMIUM, PERSON, 'private', false],
         ['your own recipe may be private', FREE, MINE, 'private', false],
         [
             '⛔ your own recipe private on the free plan: the slot is the save’s question, not this seam’s',

@@ -110,12 +110,10 @@ describe('StatementAnswerField (native)', () => {
         expect(onConfirm).toHaveBeenCalledOnce();
     });
 
-    it('a field that asked for focus says once, in exactly one action, that it took it', () => {
+    it('a field that asked for focus says once, and does nothing else, that it took it', () => {
         const { dispatch } = renderField({ error: 'That is not a web address.', focusRequested: true });
 
-        expect(dispatch.mock.calls.filter(([action]) => (action as { type: string }).type === 'focusHandled')).toEqual([
-            [{ type: 'focusHandled' }],
-        ]);
+        expect(dispatch.mock.calls).toEqual([[{ type: 'focusHandled' }]]);
     });
 
     it('a field that asked for nothing reports no focus taken', () => {

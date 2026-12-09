@@ -11,7 +11,7 @@ import { openRecipeEditor } from './utils/recipeEditor';
  * they keep their content width at the end of a row (R9, `docs/design/rowEditorOpenDecisions.md`).
  *
  * The dialog's one host is the row editor, so each test opens it from a saved line's `⋮`. Widths are measured in a real
- * browser, because jsdom lays nothing out. The footer column is the buttons' common parent.
+ * browser, because jsdom lays nothing out. The footer column is the `DialogActions` wrapper the buttons sit in.
  */
 
 const ROOT_ID = 'food_chicken_breasts';
@@ -99,16 +99,24 @@ async function openEditDetails(page: Page, variants: readonly VariantView[]): Pr
 async function boxes(button: Locator) {
     return button.evaluate((node) => {
         const box = node.getBoundingClientRect();
-        const column = node.parentElement?.parentElement?.getBoundingClientRect();
-        const dialog = node.closest('[role="dialog"]')?.getBoundingClientRect();
+        const column = node.closest('[data-dialog-actions]')?.getBoundingClientRect();
+        const dialog = node.closest('[role="dialog"]');
+        const scrollArea = node.closest('[data-dialog-actions]')?.closest('.overflow-y-auto');
 
         return {
             button: { right: box.right, width: box.width },
             column: column === undefined ? null : { right: column.right, width: column.width },
-            dialog: dialog === undefined ? null : { width: dialog.width },
+            dialog: dialog === null ? null : { width: dialog.clientWidth },
+            // The sheet's scroll region reserves a stable scrollbar gutter when it holds a `DialogActions`
+            // (`SheetPanel`), so the footer is that much narrower than the dialog. It is 0 for overlay scrollbars.
+            scrollbar: scrollArea instanceof HTMLElement ? scrollArea.offsetWidth - scrollArea.clientWidth : 0,
         };
     });
 }
+
+/** How far the footer column is from the dialog's client width less its 24 px gutters and the scrollbar's gutter. */
+const columnShortfall = (measured: Awaited<ReturnType<typeof boxes>>): number =>
+    (measured.column?.width ?? 0) - ((measured.dialog?.width ?? 0) - 48 - measured.scrollbar);
 
 test.describe('the details dialog’s footer below 640 px (curated U14, D2)', () => {
     test.use({ viewport: { width: 390, height: 844 } });
@@ -120,9 +128,10 @@ test.describe('the details dialog’s footer below 640 px (curated U14, D2)', ()
         await expect(remove).toBeVisible();
         const measured = await boxes(remove);
 
-        // Positive control: the footer column spans the sheet less its two 24 px gutters, so "as wide as the column" is
-        // a claim about the full width and not about two equally narrow boxes.
-        expect(measured.column?.width ?? 0).toBeGreaterThanOrEqual((measured.dialog?.width ?? 0) - 48);
+        // Positive control: the footer column spans the dialog's client width less its two 24 px gutters and the scroll
+        // area's measured scrollbar gutter, so "as wide as the column" is a claim about the full width and not about
+        // two narrow boxes.
+        expect(Math.abs(columnShortfall(measured))).toBeLessThanOrEqual(1);
         expect(measured.button.width, 'Remove details does not fill the footer').toBeGreaterThanOrEqual(
             (measured.column?.width ?? Number.POSITIVE_INFINITY) - 1,
         );
@@ -139,7 +148,7 @@ test.describe('the details dialog’s footer below 640 px (curated U14, D2)', ()
             await expect(button).toBeVisible();
             const measured = await boxes(button);
 
-            expect(measured.column?.width ?? 0).toBeGreaterThanOrEqual((measured.dialog?.width ?? 0) - 48);
+            expect(Math.abs(columnShortfall(measured))).toBeLessThanOrEqual(1);
             expect(measured.button.width, `${name} does not fill the footer`).toBeGreaterThanOrEqual(
                 (measured.column?.width ?? Number.POSITIVE_INFINITY) - 1,
             );

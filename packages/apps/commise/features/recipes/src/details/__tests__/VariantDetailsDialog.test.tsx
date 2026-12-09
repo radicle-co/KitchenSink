@@ -5,7 +5,10 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+
 import { expectDesignSystemButton } from '../../__tests__/designSystemButton.js';
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { BEEF_BRISKET, BONELESS_SKINLESS_CHICKEN_THIGHS } from '../__fixtures__/seedVariants.js';
 import { editEntry, loadedRead, makeDetailsModel } from '../__fixtures__/detailsModel.js';
 import type { DetailsDialogEntry } from '../detailsDialogMachine.js';
@@ -216,6 +219,14 @@ describe('the short list (combined)', () => {
         fireEvent.click(screen.getByRole('option', { name: 'braised, 176 cal' }));
 
         expect(details.onPick).toHaveBeenCalledWith(expect.objectContaining({ shownParts: ['braised'] }));
+    });
+
+    it('edit: Remove details stands alone in the footer', () => {
+        renderDialog(makeDetailsModel({ read: loadedRead(BONELESS_SKINLESS_CHICKEN_THIGHS), entry: editEntry(THIGH) }));
+
+        expectWebFooter(screen.getByRole('button', { name: 'Remove details' }), RECIPE_FOOTERS.variantDetails, [
+            'Remove details',
+        ]);
     });
 
     it('edit: the current line, the Current row selected and focused, and Remove details', () => {
@@ -443,7 +454,9 @@ describe('the long list', () => {
 });
 
 describe('detailsNoneLeft', () => {
-    it('shows the current line and the consequence, with Close then Remove details', () => {
+    // Rewritten for C2 (TEST-CHANGE, qse; designer SF11): Remove cannot be undone and both are secondary, so Close
+    // takes the main place. The footer is `DialogActions`, Remove details first, Close last.
+    it('shows the current line and the consequence, with Remove details then Close on DialogActions', () => {
         const details = makeDetailsModel({ read: loadedRead([]), entry: editEntry(RETIRED) });
 
         renderDialog(details, 'beef brisket');
@@ -453,7 +466,8 @@ describe('detailsNoneLeft', () => {
         const close = screen.getByRole('button', { name: 'Close' });
         const remove = screen.getByRole('button', { name: 'Remove details' });
 
-        expect(close.compareDocumentPosition(remove) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(remove.compareDocumentPosition(close) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expectWebFooter(close, RECIPE_FOOTERS.variantDetails, ['Remove details', 'Close']);
         fireEvent.click(close);
         expect(details.onClose).toHaveBeenCalledTimes(1);
         fireEvent.click(remove);

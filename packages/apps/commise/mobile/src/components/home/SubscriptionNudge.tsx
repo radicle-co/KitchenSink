@@ -13,19 +13,19 @@
  * It sits on the design system's `Sheet` (`docs/design/compactHeightLayout.md` §10): the width cap, the insets, the
  * scroll, the slide and every close route (×, the scrim, a swipe, Android back) come with it. It was a hand-rolled
  * bottom panel that spanned a sideways phone's whole width under the navigation bar. Both choices are full
- * design-system buttons of equal reach, the primary last, at the thumb's end; the row wraps before a label does.
+ * design-system buttons of equal reach, the primary last, at the thumb's end, on `DialogActions`, which stacks the pair
+ * before a label wraps.
  * Web keeps its own Radix dialog: below 640 px the web `Sheet` is full screen, which is wrong for three lines.
  *
  * @pattern Adapter over `@commise/ui/sheet` — the platform expression of the web leaf's Radix dialog.
  */
-import { homeMessages } from '@commise/features-core/home';
+import { homeMessages, NUDGE_FOOTER } from '@commise/features-core/home';
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
-import { nativeTokens } from '@commise/ui/native';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { Sheet } from '@commise/ui/sheet';
 import { Text } from '@commise/ui/text';
 import type { JSX } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import { mobileMessages } from '../../i18n/messages.js';
 
@@ -65,18 +65,14 @@ export function SubscriptionNudge({ open, onDismiss }: SubscriptionNudgeProps): 
             closeLabel={home.nudge.close}
             size="content"
             footer={
-                <View style={styles.actions}>
-                    <View style={styles.action}>
-                        <Button variant="secondary" icon="clock" onPress={onDismiss}>
-                            {nudge.dismiss}
-                        </Button>
-                    </View>
-                    <View style={styles.action}>
-                        <Button icon="chevronRight" onPress={onDismiss}>
-                            {nudge.upgrade}
-                        </Button>
-                    </View>
-                </View>
+                <DialogActions sideBySideFrom={NUDGE_FOOTER.sideBySideFrom} shares={NUDGE_FOOTER.shares}>
+                    <Button variant="secondary" icon="clock" width="fill" onPress={onDismiss}>
+                        {nudge.dismiss}
+                    </Button>
+                    <Button icon="chevronRight" width="fill" onPress={onDismiss}>
+                        {nudge.upgrade}
+                    </Button>
+                </DialogActions>
             }
         >
             <Text typeRole="meta" color="$inkMuted">
@@ -85,9 +81,3 @@ export function SubscriptionNudge({ open, onDismiss }: SubscriptionNudgeProps): 
         </Sheet>
     );
 }
-
-const styles = StyleSheet.create({
-    // `flexWrap`: at a large font scale the two actions take a line each, full width, before a label wraps.
-    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: nativeTokens.spacing[3] },
-    action: { flexGrow: 1 },
-});

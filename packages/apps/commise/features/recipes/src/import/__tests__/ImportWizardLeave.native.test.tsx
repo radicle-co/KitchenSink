@@ -15,7 +15,10 @@ vi.mock('react-native', async (importOriginal) => {
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { ImportWizardLeave } from '../ImportWizardLeave.native.js';
 import { importMessages } from '../messages.js';
-import { render } from '@commise/ui/testing/tamagui';
+import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
+import { render, renderWithTamagui } from '@commise/ui/testing/tamagui';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 
 const l = importMessages.en.leave;
 
@@ -124,4 +127,24 @@ describe('ImportWizardLeave (native)', () => {
 
         expect(phone === null ? undefined : getComputedStyle(phone).maxWidth).not.toBe('448px');
     });
+});
+
+describeNativeFooter({
+    name: 'ImportWizardLeave',
+    layout: RECIPE_FOOTERS.importWizardLeave,
+    order: [l.keep, l.confirm],
+    renderAt: (textScale) => {
+        renderWithTamagui(
+            <ImportWizardLeave
+                open
+                reviewed={14}
+                total={309}
+                resumeAt={15}
+                onKeepReviewing={vi.fn()}
+                onConfirm={vi.fn()}
+            />,
+            'light',
+            textScale,
+        );
+    },
 });

@@ -327,8 +327,10 @@ for (const [scheme, colors] of THEMES) {
                     expect(await pageOverflowX(page)).toBeLessThanOrEqual(0);
                 });
 
-                // F11 — a short sheet on a phone is as tall as its content, with a full-width primary.
-                test('New collection sheet: content height below sm, a full-width primary below 840', async ({
+                // F11 — a short sheet on a phone is as tall as its content, with a full-width primary. SF13: Cancel
+                // follows the footer's own width, so it shows beside the primary wherever the footer is a row (the 35
+                // rem sheet, from sm).
+                test('New collection sheet: content height below sm, a full-width primary and no Cancel while the footer stacks', async ({
                     page,
                 }) => {
                     await seedLibrary(page);
@@ -344,16 +346,17 @@ for (const [scheme, colors] of THEMES) {
                     const sheet = await dialog.boundingBox();
                     const create = await dialog.getByRole('button', { name: 'Create collection' }).boundingBox();
 
+                    // `width < 640` stands for "the footer stacks". That holds because WIDTHS has no viewport from
+                    // 400 to 639: there the sheet is full screen and its footer is wide enough to be a row, so a
+                    // width added in that range needs its own expectation.
                     if (width < 640) {
                         expect(sheet?.height ?? 0).toBeLessThan(heightOf(width) - 32);
                         expect(Math.round((sheet?.y ?? 0) + (sheet?.height ?? 0))).toBe(heightOf(width));
-                    }
-
-                    if (width < 840) {
                         expect(create?.width ?? 0).toBeGreaterThan((sheet?.width ?? 0) - 64);
                         await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeHidden();
                     } else {
                         await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
+                        expect(create?.width ?? 0).toBeLessThan((sheet?.width ?? 0) / 2);
                     }
                 });
 

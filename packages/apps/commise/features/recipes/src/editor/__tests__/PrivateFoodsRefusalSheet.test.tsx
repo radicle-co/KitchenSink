@@ -9,6 +9,9 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { PrivateFoodsRefusalSheet } from '../PrivateFoodsRefusalSheet.js';
 import type { PrivateFoodsRefusalSheetProps } from '../privateFoodsRefusalSheetProps.js';
 
@@ -119,5 +122,29 @@ describe('PrivateFoodsRefusalSheet (web)', () => {
         renderSheet({ lines: [{ rowId: 'c', foodId: 'f3', amount: '', words: 'Pinch of salt' }] });
 
         expect(screen.getByText('Pinch of salt').querySelector('.font-semibold')).toBeNull();
+    });
+});
+
+describe('PrivateFoodsRefusalSheet (web) footer on DialogActions', () => {
+    it.each([
+        ['save', ['Back to editor', 'Make private and save']],
+        ['publish', ['Back to editor', 'Publish as private']],
+    ] as const)(
+        'at %s the footer reads Back to editor, then the primary, so the primary takes the main place',
+        (door, order) => {
+            renderSheet({ door });
+
+            expectWebFooter(
+                screen.getByRole('button', { name: 'Back to editor' }),
+                RECIPE_FOOTERS.privateFoodsRefusal,
+                order,
+            );
+        },
+    );
+
+    it('at Make public or Restore the one action stands alone in the footer', () => {
+        renderSheet({ door: 'makePublic' });
+
+        expectWebFooter(screen.getByRole('button', { name: 'Close' }), RECIPE_FOOTERS.privateFoodsRefusal, ['Close']);
     });
 });

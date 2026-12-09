@@ -9,6 +9,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState, type FC } from 'react';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { PublishOpenChoicesSheet } from '../PublishOpenChoicesSheet.js';
 
 afterEach(cleanup);
@@ -151,17 +154,17 @@ describe('PublishOpenChoicesSheet (web)', () => {
     });
 
     // U11: at narrow the two stack with the PRIMARY LAST, nearest the thumb, in visual and Tab order alike; from the
-    // `nav` width they share a row. They were a fixed two-column grid.
-    it('stacks Choose now then Publish anyway at narrow, the primary last, and shares a row from the nav width', () => {
+    // `nav` width they share a row. They were a fixed two-column grid. Rewritten for C2 (TEST-CHANGE, qse): the footer
+    // is `DialogActions`, so it stacks, main action on top, and shares a row by its OWN measured width, not the
+    // viewport's `nav`. Tab order is still source order, the primary last.
+    it('is DialogActions: Choose now then Publish anyway in the DOM, the primary last', () => {
         renderSheet();
 
         const chooseNow = screen.getByRole('button', { name: 'Choose now' });
         const publish = screen.getByRole('button', { name: 'Publish anyway' });
-        const footer = chooseNow.closest('div.flex');
 
         expect(chooseNow.compareDocumentPosition(publish) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(footer?.className.split(' ')).toEqual(expect.arrayContaining(['flex-col', 'nav:flex-row']));
-        expect(footer?.className).not.toContain('reverse');
+        expectWebFooter(chooseNow, RECIPE_FOOTERS.publishOpenChoices, ['Choose now', 'Publish anyway']);
     });
 
     // CL-394 (designer D77): this ask stops the action just taken until the cook chooses, so it stays a centred dialog

@@ -15,7 +15,10 @@ import { LocaleProvider } from '@commise/i18n/react';
 import { CollectionDeleteDialog } from '../CollectionDeleteDialog.js';
 import { CollectionUpsellSheet } from '../CollectionUpsellSheet.native.js';
 import type { CollectionDeleteDialogProps, CollectionUpsellSheetProps } from '../detailModel.js';
-import { render } from '@commise/ui/testing/tamagui';
+import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
+import { render, renderWithTamagui } from '@commise/ui/testing/tamagui';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 
 /** The one subscription-entry-point switch (spec 010 T-035), flipped per test: it ships OFF. */
 const entryPoints = vi.hoisted(() => ({ on: false }));
@@ -143,4 +146,20 @@ describe('CollectionUpsellSheet (native)', () => {
 
         expect(screen.queryByText('Not now')).toBeNull();
     });
+});
+
+describeNativeFooter({
+    name: 'CollectionUpsellSheet',
+    layout: RECIPE_FOOTERS.collectionUpsell,
+    order: ['See Pro', 'Not now'],
+    renderAt: (textScale) => {
+        entryPoints.on = true;
+        renderWithTamagui(
+            <LocaleProvider locale="en">
+                <CollectionUpsellSheet open onOpenChange={vi.fn()} onSeePremium={vi.fn()} />
+            </LocaleProvider>,
+            'light',
+            textScale,
+        );
+    },
 });

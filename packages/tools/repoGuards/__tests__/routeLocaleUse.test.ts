@@ -33,7 +33,7 @@ const modules = appSourceModules();
 /** Every finding of one reader over every app module, as `file:line reason`. */
 function across(read: (fileName: string, source: string) => readonly Finding[]): readonly string[] {
     return modules.flatMap((file) =>
-        read(file, readFileSync(path.join(repoRoot, file), 'utf8')).map((f) => `${file}:${f.line} ${f.reason}`),
+        read(file, readFileSync(path.join(repoRoot, file), 'utf8')).map((f) => `${file}:${String(f.line)} ${f.reason}`),
     );
 }
 

@@ -87,9 +87,16 @@ function everyNode(file: ts.SourceFile): readonly ts.Node[] {
     return nodes;
 }
 
-/** Whether a template holds `value` in a substitution. */
-function templateHolds(node: ts.TemplateExpression, held: (expression: ts.Expression) => boolean): boolean {
-    return node.templateSpans.some((span) => held(span.expression));
+/**
+ * Whether a template is an address built from the value: a substitution of it that follows a `/` in the text, as in
+ * `/${l}/x`, `${base}/${l}` or `${origin}/${l}`. Pure.
+ */
+function templateBuildsPath(node: ts.TemplateExpression, held: (expression: ts.Expression) => boolean): boolean {
+    return node.templateSpans.some(
+        (span, index) =>
+            held(span.expression) &&
+            (index === 0 ? node.head.text : node.templateSpans[index - 1]!.literal.text).endsWith('/'),
+    );
 }
 
 /**
@@ -103,7 +110,7 @@ export function pathsBuiltFromFormatTag(fileName: string, source: string): reado
     const found: Finding[] = [];
 
     for (const node of everyNode(file)) {
-        if (ts.isTemplateExpression(node) && node.head.text.startsWith('/') && templateHolds(node, holds)) {
+        if (ts.isTemplateExpression(node) && templateBuildsPath(node, holds)) {
             found.push({
                 line: lineOf(file, node),
                 reason: 'an address is built from useLocale(); use useRouteLocale()',
@@ -138,7 +145,7 @@ export function pathsBuiltFromFormatTag(fileName: string, source: string): reado
 /** The first argument of `new Intl.X(...)` or `value.toLocale*String(...)`, or nothing when `node` is neither. Pure. */
 function formatterFirstArgument(node: ts.Node): ts.Expression | undefined {
     if (
-        ts.isNewExpression(node) &&
+        (ts.isNewExpression(node) || ts.isCallExpression(node)) &&
         ts.isPropertyAccessExpression(node.expression) &&
         ts.isIdentifier(node.expression.expression) &&
         node.expression.expression.text === 'Intl'

@@ -53,11 +53,14 @@ describe('guard 1: no path is built from useLocale()', () => {
         "const l = useLocale(); const p = '/' + l;",
         'const l = useLocale(); pasteIngredientsHref(l);',
         'const p = `/${useLocale()}/profile`;',
+        'const l = useLocale(); const p = `${base}/${l}/x`;',
+        'const l = useLocale(); const p = `${origin}/${l}`;',
     ];
     const passed = [
         'const r = useRouteLocale(); const p = `/${r}/recipes`;',
         'const l = useLocale(); const d = new Intl.DateTimeFormat(l).format(x);',
         'const l = useLocale(); const t = `Hello ${l}`;',
+        'const l = useLocale(); const t = `${l}: ${n}/${m}`;',
     ];
 
     it.each(flagged)('flags %s', (source) => {
@@ -80,12 +83,14 @@ describe('guard 2: a formatter takes the format tag', () => {
         'new Intl.PluralRules(DEFAULT_LOCALE).select(1);',
         'new Intl.ListFormat(route, {}).format(x);',
         'date.toLocaleDateString(routeLocale);',
+        'const r = useRouteLocale(); Intl.DateTimeFormat(r).format(x);',
     ];
     const passed = [
         'const l = useLocale(); new Intl.DateTimeFormat(l).format(x);',
         'new Intl.NumberFormat(formatTagFor(route)).format(x);',
         'new Intl.NumberFormat(locale).format(x);',
         'date.toLocaleDateString(undefined);',
+        'Intl.DateTimeFormat(formatTagFor(route)).format(x);',
     ];
 
     it.each(flagged)('flags %s', (source) => {

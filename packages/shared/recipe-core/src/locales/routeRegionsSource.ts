@@ -14,7 +14,7 @@ interface CldrAvailableLocales {
     readonly availableLocales: { readonly full: readonly string[] };
 }
 
-const byCode = (a: string, b: string): number => a.localeCompare(b);
+const byCode = (a: string, b: string): number => a.localeCompare(b, 'en');
 
 /** `en` is the CLDR root of English and carries the US formats, so `en-US` has no `en-US` entry of its own. */
 const REGION_WITHOUT_OWN_ENTRY = 'US';

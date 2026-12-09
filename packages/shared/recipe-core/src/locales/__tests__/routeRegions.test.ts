@@ -5,7 +5,7 @@ import { renderRouteRegionsModule } from '../routeRegionsSource.js';
 
 import { PINNED_ROUTE_REGIONS } from '../__fixtures__/pinnedRouteRegions.js';
 
-const byCode = (a: string, b: string): number => a.localeCompare(b);
+const byCode = (a: string, b: string): number => a.localeCompare(b, 'en');
 
 describe('the generated route regions', () => {
     it('holds the 250 codes of i18n-iso-countries, sorted, with no duplicate', () => {

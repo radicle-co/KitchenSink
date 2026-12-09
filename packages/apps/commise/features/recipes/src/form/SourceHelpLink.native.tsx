@@ -4,7 +4,7 @@
  */
 import type { FC } from 'react';
 
-import { SourceLink } from './SourceLink.native.js';
+import { SourceOutsideLink } from './SourceOutsideLink.native.js';
 
 /** Props for `SourceHelpLink`. */
 export interface SourceHelpLinkNativeProps {
@@ -22,7 +22,7 @@ export interface SourceHelpLinkNativeProps {
  */
 export const SourceHelpLink: FC<SourceHelpLinkNativeProps> = ({ href, text, onOpen }) =>
     href === undefined ? null : (
-        <SourceLink
+        <SourceOutsideLink
             text={text}
             onPress={() => {
                 onOpen(href);

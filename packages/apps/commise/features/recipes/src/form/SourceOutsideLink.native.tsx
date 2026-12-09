@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes/form — `SourceLink` (native): a link-role press target that opens an address in the
+ * @module @commise/features-recipes/form — `SourceOutsideLink` (native): a link-role press target that opens an address in the
  * browser, for the Source row's site and help link. Styled with Tamagui only (ADR-0080).
  */
 import { touchFloor } from '@commise/ui/layout';
@@ -19,8 +19,8 @@ const LinkText = styled(Text, {
     textDecorationLine: 'underline',
 });
 
-/** Props for `SourceLink`. */
-export interface SourceLinkProps {
+/** Props for `SourceOutsideLink`. */
+export interface SourceOutsideLinkProps {
     readonly text: string;
     /** The cook pressed the link. */
     readonly onPress: () => void;
@@ -31,7 +31,7 @@ export interface SourceLinkProps {
  *
  * @componentKind render
  */
-export const SourceLink: FC<SourceLinkProps> = ({ text, onPress }) => (
+export const SourceOutsideLink: FC<SourceOutsideLinkProps> = ({ text, onPress }) => (
     <PressScale accessibilityRole="link" accessibilityLabel={text} onPress={onPress}>
         <LinkTouch>
             <LinkText>{text}</LinkText>

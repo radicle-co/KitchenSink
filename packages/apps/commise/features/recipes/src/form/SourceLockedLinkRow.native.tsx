@@ -11,7 +11,7 @@ import type { FC } from 'react';
 import { editorMessages } from '../editor/messages.js';
 import { SourceColumn } from './SourceColumn.native.js';
 import { SourceHelpLink } from './SourceHelpLink.native.js';
-import { SourceLink } from './SourceLink.native.js';
+import { SourceOutsideLink } from './SourceOutsideLink.native.js';
 
 /** Props for `SourceLockedLinkRow`. */
 export interface SourceLockedLinkRowNativeProps {
@@ -35,7 +35,7 @@ export const SourceLockedLinkRow: FC<SourceLockedLinkRowNativeProps> = ({ site, 
             <Text typeRole="label" color="$inkMuted">
                 {m.label}
             </Text>
-            <SourceLink
+            <SourceOutsideLink
                 text={fillTemplate(m.openLinkNative, { site })}
                 onPress={() => {
                     onOpen(url);

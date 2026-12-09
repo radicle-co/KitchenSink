@@ -97,6 +97,7 @@ export function statementOfColumns(columns: StoredStatementColumns): KnownImport
             }
 
             return { kind: 'fromPerson' };
+
         case 'source': {
             const source = IMPORT_SOURCE_KINDS.find((candidate) => candidate === sourceKind);
 

@@ -521,6 +521,72 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         expect(seam.scrolls).toEqual([{ y: 28, animated: true }]);
     });
 
+    // The sheet's footer is the end only while it is unpinned, so a focus can name an end that cannot be read yet (D23,
+    // KU15): the footer unpins after the last shrink, and the area then GROWS.
+    it('an end that could not be read is checked once more when the area next grows, and both then show', async () => {
+        const rendered = host(300);
+        // Focus while the footer is pinned: the end cannot be read, the field alone scrolls (355 - 300 = 55).
+        seam.measures = [{ top: 300, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        // The keyboard rises: 231. Still no end; the field alone, 69 further.
+        seam.measures = [{ top: 245, height: 47, offset: 55 }, null];
+        await resize(rendered, 231);
+        expect(seam.scrolls).toEqual([
+            { y: 55, animated: true },
+            { y: 124, animated: true },
+        ]);
+
+        // The footer unpins and the area grows to 416: the end reads now, and the span 176 to 410 lands one gap above the foot.
+        seam.measures = [
+            { top: 176, height: 47, offset: 124 },
+            { top: 226, height: 184, offset: 124 },
+        ];
+        await resize(rendered, 416);
+
+        expect(seam.scrolls.at(-1)).toEqual({ y: 126, animated: true });
+    });
+
+    it('that second check happens once: a later growth checks nothing', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 300, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        seam.measures = [
+            { top: 176, height: 47, offset: 124 },
+            { top: 226, height: 184, offset: 124 },
+        ];
+        await resize(rendered, 416);
+        const measured = seam.measured;
+
+        await resize(rendered, 500);
+
+        expect(seam.measured).toBe(measured);
+    });
+
+    it('a focus with no end at all checks nothing when the area grows', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 300, height: 47, offset: 0 }];
+        await focusOn(rendered);
+        const measured = seam.measured;
+
+        await resize(rendered, 416);
+
+        expect(seam.measured).toBe(measured);
+    });
+
+    it('a focus whose end was read checks nothing when the area grows, so the cook’s scrolling stands', async () => {
+        const rendered = host(300);
+        seam.measures = [
+            { top: 100, height: 47, offset: 0 },
+            { top: 150, height: 40, offset: 0 },
+        ];
+        await focusWithEnd(rendered);
+        const measured = seam.measured;
+
+        await resize(rendered, 416);
+
+        expect(seam.measured).toBe(measured);
+    });
+
     it('is dropped while an arrival is pending', async () => {
         const rendered = host(600);
         seam.measures = [{ top: 250, height: 48, offset: 500 }];

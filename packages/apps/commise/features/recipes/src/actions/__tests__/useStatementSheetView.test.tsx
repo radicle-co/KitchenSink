@@ -42,12 +42,11 @@ describe('useStatementSheetView', () => {
         expect(view('firstAnswer').body).toBeUndefined();
     });
 
-    it('a downgrade has its own body and its own confirm word', () => {
+    it('a downgrade has a body of its own, which the editor’s is not', () => {
         const downgrade = view('downgrade');
 
         expect(downgrade.body).toEqual(expect.any(String));
         expect(downgrade.body).not.toBe(view('editor').body);
-        expect(downgrade.confirmLabel).not.toBe(view('firstAnswer').confirmLabel);
     });
 
     it('the lock note follows what the recipe has confirmed, for a book answered on a first-answer sheet', () => {

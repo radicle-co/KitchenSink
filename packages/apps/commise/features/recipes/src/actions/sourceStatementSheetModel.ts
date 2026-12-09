@@ -152,6 +152,7 @@ function fieldViewOf(
             value: state.link,
             inputMode: 'url',
             autoCapitalize: 'none',
+            autoCorrect: false,
             ...shown,
         };
     }

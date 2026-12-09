@@ -2,7 +2,7 @@
  * @module @commise/features-recipes/form — the create-my-own-food form on the design-system `Sheet`, native: a bottom
  * sheet (`docs/design/rowEditorOpenDecisions.md` item 1, "moved"; `docs/design/rowEditorBlueprint.md` decision 2).
  *
- * A presentational leaf with the web leaf's contract (`./authoredFoodSheet.model.ts`): it renders `useAuthoredFoodCreate`'s
+ * A render leaf with the web leaf's contract (`./authoredFoodSheet.model.ts`): it renders `useAuthoredFoodCreate`'s
  * state and reports every action. Native has no DOM focus: the Sheet puts the reading cursor on its title when it
  * shows, and the duplicate notice takes the cursor as it replaces the form, because the control that was pressed is
  * gone. One ref, for that move: `sendAccessibilityEvent` has no declarative form.
@@ -138,7 +138,11 @@ const DuplicateBody: FC<{
     );
 };
 
-/** The authored-food Sheet. */
+/**
+ * The authored-food Sheet.
+ *
+ * @componentKind render
+ */
 export const AuthoredFoodSheet: FC<AuthoredFoodSheetProps> = (props) => {
     const { state } = props;
     const { ingredientCreateFood: copy } = useMessages(recipeMessages);

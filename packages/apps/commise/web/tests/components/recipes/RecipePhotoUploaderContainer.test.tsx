@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /**
  * Component tests for RecipePhotoUploaderContainer (T067 web recipe-photo wiring, wireframe step 4; w3/e4
- * per-file upload queue grid). The container composes the shared presentational `RecipePhotoManager` block
+ * per-file upload queue grid). The container composes the shared render `RecipePhotoManager` block
  * with the `useRecipePhotoUploadQueue` layer over the single-flight `useRecipePhotoUpload` orchestration and
  * the delete-photo mutation. Covers: rendering the recipe's photos from the query; a file selection running
  * presign → direct-PUT → confirm in order with the right args (the S3 PUT carries method `PUT` and the raw

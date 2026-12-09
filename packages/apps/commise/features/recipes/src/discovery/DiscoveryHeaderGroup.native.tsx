@@ -5,7 +5,7 @@
  * costs it focus and its keyboard. Stacked, the large title sits over the field; in compact height (a phone held
  * sideways) the plain heading shares a wrapping row with it, so the results keep their room.
  *
- * Presentational: props → JSX. The one effect it owns is the screen-reader cursor on the compact heading, which takes it
+ * The one effect it owns is the screen-reader cursor on the compact heading, which takes it
  * when `headingFocusSignal` advances.
  *
  * `compact` selects the heading's presentation INSIDE this one group rather than choosing between two components in the
@@ -39,7 +39,11 @@ export interface DiscoveryHeaderGroupProps {
     readonly drawsHeading: boolean;
 }
 
-/** The native header group. */
+/**
+ * The native header group.
+ *
+ * @componentKind render
+ */
 export const DiscoveryHeaderGroup: FC<DiscoveryHeaderGroupProps> = ({
     compact,
     headingFocusSignal,

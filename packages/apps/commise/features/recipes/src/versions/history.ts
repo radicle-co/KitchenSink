@@ -14,7 +14,7 @@ import type { RecipeConflictMessages, RecipeVersionListMessages, RecipeVersionPr
 import { snapshotFieldLabel } from './diffLabels.js';
 
 /**
- * Props for the recipe version-history list (T069) — a controlled, presentational component. It lists a
+ * Props for the recipe version-history list (T069) — a controlled, render component. It lists a
  * recipe's versions (newest first) and delegates every interaction upward; it fetches nothing (the
  * composing app wires its history read + `useRestoreRecipeVersion` to these props).
  */

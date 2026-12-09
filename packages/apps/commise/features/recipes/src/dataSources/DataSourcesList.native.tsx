@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes/dataSources — native Data sources LIST (presentational; plan R55, design §S16).
+ * @module @commise/features-recipes/dataSources — native Data sources LIST (render; plan R55, design §S16).
  *
  * The React Native twin of `DataSourcesList.tsx`: one card per source, or the empty copy, in the service's order and
  * never sorted again. The sheet around it scrolls, so this is a plain column rather than a virtualized list: the
@@ -21,6 +21,7 @@ import type { DataSourcesListNativeProps } from './model.js';
  *
  * @param props - The cited sources, and the link adapter for each card.
  * @returns The cards, or the empty state.
+ * @componentKind render
  */
 export const DataSourcesList: FC<DataSourcesListNativeProps> = ({ sources, onOpen }) => {
     const messages = useMessages(dataSourcesMessages);

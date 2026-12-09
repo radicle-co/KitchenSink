@@ -56,6 +56,7 @@ export interface RecipeListContainerProps {
  *
  * @param props - The active locale.
  * @returns The frame around the read boundary.
+ * @componentKind orchestration
  */
 export const RecipeListContainer: FC<RecipeListContainerProps> = ({ locale }) => {
     const router = useRouter();

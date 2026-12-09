@@ -5,7 +5,7 @@
  * boundary delegates to (B18). Composes the DA9 `ErrorReporter` seam (never a hard-coded Sentry
  * import at the call site) with the shared `BoundaryErrorNotice` (`@commise/features-core/boundary`, the same
  * fallback the mobile screen boundary shows) given the shared body copy: reporting is a side effect a segment's
- * `error.tsx` MUST perform (a route crash must never be silent), kept out of the pure presentational component per
+ * `error.tsx` MUST perform (a route crash must never be silent), kept out of the pure render component per
  * the app's pure-render-component rule (`@sideEffect`).
  *
  * Resolves the reporter from the SAME appShell container the Home-widget boundaries already bind
@@ -45,6 +45,7 @@ export interface RouteErrorBoundaryProps {
  * keeps `retryOnMount` off until its reset boundary is reset, so without it the re-render shows the same failure.
  *
  * @sideEffect Reports `error` through the injected `ErrorReporter` seam on every render of a new error.
+ * @componentKind orchestration
  */
 export const RouteErrorBoundary: FC<RouteErrorBoundaryProps> = ({ error, retry, routeName }) => {
     const { reset: resetQueryErrors } = useQueryErrorResetBoundary();

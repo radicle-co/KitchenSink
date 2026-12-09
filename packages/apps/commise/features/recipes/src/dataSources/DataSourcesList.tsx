@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes/dataSources — web Data sources LIST (presentational; plan R55, design §S16).
+ * @module @commise/features-recipes/dataSources — web Data sources LIST (render; plan R55, design §S16).
  *
  * The settled read: one card per source, or the empty copy. ⛔ It renders the service's order — the register's
  * dataset order, USDA first — and never sorts it again.
@@ -18,6 +18,7 @@ import type { DataSourcesListProps } from './model.js';
  *
  * @param props - The cited sources.
  * @returns The cards, or the empty state.
+ * @componentKind render
  */
 export const DataSourcesList: FC<DataSourcesListProps> = ({ sources }) => {
     const messages = useMessages(dataSourcesMessages);

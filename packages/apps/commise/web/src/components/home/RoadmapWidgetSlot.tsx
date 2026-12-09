@@ -13,7 +13,7 @@
  * placeholder ids in ONE place: the shared roadmap registry binds id → skeleton once, and the host just draws
  * whatever the descriptor resolves. Adding a roadmap widget needs no edit here.
  *
- * ⚠️ "Slot" + a loader seam + code-splitting read as registry plumbing, but this is PRESENTATIONAL: it
+ * ⚠️ "Slot" + a loader seam + code-splitting read as registry plumbing, but this is RENDER: it
  * starts no request, owns no state, and decides nothing — it draws whatever a prop resolves to. Its native
  * twin says the same thing through `React.lazy` + `Suspense` rather than `next/dynamic`, and that spelling
  * difference must not put the two leaves on different layers.
@@ -45,6 +45,7 @@ const skeletonFor = componentPerLoader((load: HomeWidgetLoader) =>
  *
  * @param props - The placeholder `descriptor`.
  * @returns The lazily loaded skeleton placeholder.
+ * @componentKind render
  */
 export function RoadmapWidgetSlot({ descriptor }: RoadmapWidgetSlotProps): JSX.Element {
     const Skeleton = skeletonFor(descriptor.load);

@@ -18,17 +18,6 @@ export interface DocTag {
     readonly text: string;
 }
 
-/**
- * The two layer words this repository's component docblocks actually use (CLAUDE.md's orchestration/render
- * split). Recorded as RAW SIGNALS rather than collapsed into one verdict, because a docblock that says "the
- * orchestrational half … hands them to the pure presentational dialog" contains both, and a consumer that
- * cannot see the ambiguity cannot flag it.
- */
-export interface LayerSignals {
-    readonly presentational: boolean;
-    readonly orchestration: boolean;
-}
-
 /** One prop of one component. */
 export interface DocumentedProp {
     readonly name: string;
@@ -69,11 +58,15 @@ export interface ComponentImplementation {
     readonly usesRefApi: readonly string[];
     /** Boolean props used as the test of a conditional whose BOTH branches render JSX. */
     readonly booleanPropsSelectingSubtree: readonly string[];
-    readonly docSignals: LayerSignals;
+    /**
+     * The kind this leaf declares with `@componentKind`, or `null` when it declares none. A Tamagui `styled()` binding
+     * is `render` by construction and takes no tag. Never inferred from prose or from code shape.
+     */
+    readonly kind: ComponentKind | null;
 }
 
-/** The layer a component sits in, as its own documentation states it. Never inferred from code shape. */
-export type ComponentKind = 'presentational' | 'orchestration' | 'unclassified';
+/** The kind a component declares: a render component or an orchestration component, and nothing else. */
+export type ComponentKind = 'render' | 'orchestration';
 
 /** One component: its identity, and every platform leaf that implements it. */
 export interface ComponentEntry {
@@ -85,7 +78,6 @@ export interface ComponentEntry {
     readonly layer: GroupLayer;
     /** Repo-relative directory. */
     readonly dir: string;
-    readonly kind: ComponentKind;
     /** Patterns the component's own docblocks NAME via `@pattern`. Empty when it names none. */
     readonly patterns: readonly string[];
     readonly platforms: readonly Platform[];

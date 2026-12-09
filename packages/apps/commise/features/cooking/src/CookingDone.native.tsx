@@ -4,7 +4,7 @@
  * are pinned in the foot by `CookingDoneActions`, where Back and Next sit on a step. When it opens, screen-reader focus
  * moves to the title, once per mount, never on a re-render.
  *
- * Presentational: props → JSX, apart from that one focus move.
+ * Props → JSX, apart from that one focus move.
  *
  * @pattern Adapter — the heading's ref wraps the platform's screen-reader focus event (`useScreenReaderFocusOnMount`),
  *     an external system with no declarative form; it holds nothing the render reads
@@ -17,7 +17,11 @@ import { YStack } from 'tamagui';
 
 import type { CookingDoneProps } from './cookingViewProps.js';
 
-/** The native Done body. */
+/**
+ * The native Done body.
+ *
+ * @componentKind render
+ */
 export const CookingDone: FC<CookingDoneProps> = ({ title, enjoy, screenOff }) => {
     const heading = useScreenReaderFocusOnMount<View>();
 

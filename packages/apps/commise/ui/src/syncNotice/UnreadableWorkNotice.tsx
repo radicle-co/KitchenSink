@@ -14,7 +14,7 @@
  * and focus would otherwise fall to `<body>` (WCAG 2.2 SC 2.4.3). `useFocusOnSignal` moves it only if focus was lost, so
  * a cook who has already moved on keeps their place. It is never moved when the card merely arrives.
  *
- * A presentational leaf apart from that one focus move: the caller owns whether the card shows.
+ * A render leaf apart from that one focus move: the caller owns whether the card shows.
  *
  * @pattern Adapter over the ARIA live-region protocol — a polite `status` announcement with one Dismiss control, plus
  *     `useFocusOnSignal` for the focus hand-off
@@ -26,7 +26,11 @@ import { useFocusOnSignal } from '../dialogFocus/useFocusOnSignal.js';
 import { Icon } from '../icon/Icon.js';
 import type { UnreadableWorkNoticeProps } from './props.js';
 
-/** The notice: a silent status region until work was set aside, then the card with its Dismiss. */
+/**
+ * The notice: a silent status region until work was set aside, then the card with its Dismiss.
+ *
+ * @componentKind render
+ */
 export const UnreadableWorkNotice: FC<UnreadableWorkNoticeProps> = ({
     shown,
     title,

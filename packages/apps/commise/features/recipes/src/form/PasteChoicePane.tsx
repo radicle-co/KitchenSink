@@ -11,7 +11,7 @@
  * cook and the pair never changes shape (a top-level `hasNext && <Button>` would also be §11.2's boolean-selects-a-subtree). A pick in the pane
  * does not move on by itself (staff-ux ruling 2026-10-25): the check appears on the row, and Next moves on.
  *
- * Presentational: props in, markup out. The native leaf is `./PasteChoicePane.native.tsx`.
+ * The native leaf is `./PasteChoicePane.native.tsx`.
  */
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
@@ -22,7 +22,11 @@ import { SeeWhy } from '../ingredientMatching/SeeWhy.js';
 import { useRetryFocus } from '../ingredientMatching/useRetryFocus.js';
 import type { PasteChoicePaneProps } from './pasteChoicePaneProps.js';
 
-/** The side pane. */
+/**
+ * The side pane.
+ *
+ * @componentKind render
+ */
 export const PasteChoicePane: FC<PasteChoicePaneProps> = ({
     view,
     onPrevious,

@@ -9,7 +9,7 @@
  * The line is the 16 px `body` role, as `MatchLineText` sets it once the line is matched, and the state line the 14 px
  * `list` role (the owner's type-scale ruling, 2026-10-25).
  *
- * Presentational: props in, markup out. Nothing moves (WCAG 2.2.2: the editor stays usable through the wait). The
+ * Nothing moves (WCAG 2.2.2: the editor stays usable through the wait). The
  * native leaf is `./PastedReadingRow.native.tsx`.
  */
 import { useMessages } from '@commise/i18n/react';
@@ -22,7 +22,11 @@ import { recipeFormMessages } from './messages.js';
 import { pasteRowViewOf } from './pasteStatusCopy.js';
 import type { PastedReadingRowProps } from './pastedReadingRowProps.js';
 
-/** One pasted line still joining the recipe. */
+/**
+ * One pasted line still joining the recipe.
+ *
+ * @componentKind render
+ */
 export const PastedReadingRow: FC<PastedReadingRowProps> = ({
     row,
     onRetryLookup,

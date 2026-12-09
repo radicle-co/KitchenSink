@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes/dataSources — native Data sources PAGE, as a stack pushes it (presentational;
+ * @module @commise/features-recipes/dataSources — native Data sources PAGE, as a stack pushes it (render;
  * A-026, `docs/design/uiOverhaul/buildSpec.md` §9.2, design §S16).
  *
  * The React Native twin of the web `DataSourcesPage.tsx`: one scrolling column under a `LargeTitleHeader`, then the two
@@ -8,7 +8,7 @@
  * the tab bar and the navigator moves the reading cursor into it and restores the opener's on pop; the page moves the
  * cursor to the title only when `headingFocusSignal` advances (a retry that took Try again away).
  *
- * Presentational: props → JSX, inside the shared `PushedPageFrame`.
+ * Props → JSX, inside the shared `PushedPageFrame`.
  *
  * @pattern Template — the same frame as Profile: the shared `PushedPageFrame` (host and pinned bar), then the large title
  */
@@ -28,6 +28,7 @@ import type { DataSourcesPushedPageProps } from './model.js';
  *
  * @param props - The way back, the read's state and when the heading takes the cursor.
  * @returns The page frame.
+ * @componentKind render
  */
 export const DataSourcesPushedPage: FC<DataSourcesPushedPageProps> = ({ back, children, headingFocusSignal }) => {
     const messages = useMessages(dataSourcesMessages);

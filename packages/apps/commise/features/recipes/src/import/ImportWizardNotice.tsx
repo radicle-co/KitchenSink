@@ -13,7 +13,7 @@
  * ONE component for both platforms: it composes only the design system's notices, which resolve to their web or native
  * leaf at bundle time.
  *
- * Presentational: props → JSX; the host decides what Try again and Skip do.
+ * Props → JSX; the host decides what Try again and Skip do.
  *
  * @pattern Visitor — an exhaustive switch over the `kind` discriminated union, one house notice per state
  */
@@ -27,7 +27,11 @@ import { fillTemplate } from '@commise/i18n';
 import { importMessages } from './messages.js';
 import type { ImportWizardNoticeProps } from './props.js';
 
-/** The review's loading, error and offline states. */
+/**
+ * The review's loading, error and offline states.
+ *
+ * @componentKind render
+ */
 export const ImportWizardNotice: FC<ImportWizardNoticeProps> = (props) => {
     const { wizard: w } = useMessages(importMessages);
 

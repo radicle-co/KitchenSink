@@ -3,7 +3,7 @@
  * block).
  *
  * The React Native leaf of `RecipeConflictView` — same FULLY
- * controlled, presentational contract for FR-007c. Mirrors the web leaf's W7 rebuild of the DEFAULT (options)
+ * controlled contract for FR-007c. Mirrors the web leaf's W7 rebuild of the DEFAULT (options)
  * view (Task 3): two per-side cards (theirs ALWAYS first — X7), three option cards (X2, T5: Compare, Keep mine, Use theirs), and the
  * changed-only diff panel (W7 Task 4 / X1) driven by the precomputed `ConflictDiff` (W7 Task 1) — one row
  * per changed-or-conflicting field/element, each with a word badge ("Changed" / "Both changed": text, never colour or a glyph alone)
@@ -19,6 +19,8 @@
  * Colour comes from the theme's roles at render (D15); the `StyleSheet` holds layout only. A card is level 1, `paper`
  * inside a `lineDivider` edge (`darkTheme.md` §4); the stale-base warning is the design system's caution surface
  * (`StandIn`: an `attention` edge on the `attentionTint` fill under `ink`).
+ *
+ * @pattern Headless Hook client — `useConflictView` holds the phases, the view draws the resolve or merge tree
  */
 import { fillTemplate } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -208,6 +210,9 @@ const StaleBaseWarning: FC<StaleBaseWarningProps> = ({ warning, confirmLabel, co
     );
 };
 
+/**
+ * @componentKind orchestration
+ */
 export const RecipeConflictView: FC<RecipeConflictViewProps> = ({
     server,
     base,

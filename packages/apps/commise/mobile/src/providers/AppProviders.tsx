@@ -47,6 +47,7 @@ import { RecipeServiceGate } from './RecipeServiceGate.js';
  *
  * @param props - The subtree to wrap (the app's screens/navigator).
  * @returns The provider tree wrapping `children`, in the enforced order documented above.
+ * @componentKind orchestration
  */
 export function AppProviders({ children }: { readonly children: ReactNode }): JSX.Element {
     const offline = useMessages(offlineNoticeMessages);

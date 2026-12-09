@@ -3,7 +3,7 @@
 /**
  * @module @commise/features-recipes — web version preview modal (W6 Task 3 / FR-007b).
  *
- * Presentational (pure props → JSX) render of the wireframe's "Version Preview Modal": a past version's
+ * The wireframe's "Version Preview Modal": a past version's
  * full content plus a "changed from current" summary. Built on the house **Radix `Dialog`**, MIRRORING
  * `PullUpdatesDialog.tsx` (W5 Task 10, C2 / FR-011) structurally and behaviourally — Radix owns the focus
  * trap, Escape-to-dismiss, and background inert; `open` is driven entirely by the caller and `onOpenChange`
@@ -14,9 +14,8 @@
  * does it: this dialog is opened by a sibling control (the version list's "Preview" row action, W6 Task 5),
  * not an owned `Dialog.Trigger`, so Radix's built-in `onCloseAutoFocus` (which only restores an OWNED
  * trigger — see `DialogContentModal` in `@radix-ui/react-dialog`) would silently focus nothing.
- * `triggerRef` captures `document.activeElement` at the render where `open` flips true — BEFORE
- * `Dialog.Content` (and its autofocus-on-mount) ever commits — and `onCloseAutoFocus` restores it,
- * `preventDefault()`ing Radix's own no-op default.
+ * `useReturnFocusOnClose` captures `document.activeElement` at the render where `open` flips true, before
+ * `Dialog.Content` (and its autofocus-on-mount) commits, and returns the `onCloseAutoFocus` that restores it.
  *
  * The order, top to bottom: the title; the load state or load error, then the restore error (an error about the cook's
  * last press comes first); the "Changed from current" line, pinned; the recipe body, the ONLY part that scrolls; the
@@ -39,7 +38,8 @@
  * carries the dialog's bottom padding, so its height is the whole foot.
  *
  * @pattern Adapter over the house Radix `Dialog`, mirroring `PullUpdatesDialog.tsx` structurally and behaviourally —
- *     `open` is the caller's and this leaf stays a controlled `props → JSX` render.
+ *     `open` is the caller's.
+ * @pattern Policy — `isFooterUnpinned`, through `usePinnedFooter`, decides pinned or in flow
  */
 import { fillTemplate } from '@commise/i18n';
 import { Button, buttonSurfaceClass } from '@commise/ui/button';
@@ -81,6 +81,9 @@ const CONTENT_CLASS = [
     'px-6 pt-6 shadow-lg md:max-w-2xl',
 ].join(' ');
 
+/**
+ * @componentKind orchestration
+ */
 export const VersionPreviewModal: FC<VersionPreviewModalProps> = ({
     open,
     version,

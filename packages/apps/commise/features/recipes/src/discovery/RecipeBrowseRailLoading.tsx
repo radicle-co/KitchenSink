@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — web browse-rail LOADING body (presentational, U7).
+ * @module @commise/features-recipes — web browse-rail LOADING body (render, U7).
  *
  * What one rail's read boundary renders while that rail is pending: three decorative shimmer cards the size of a rail
  * card, under the localized label. The label is the region's CONTENT, not only its `aria-label`: the cards are all
@@ -14,6 +14,9 @@ import type { FC } from 'react';
 import { discoveryMessages } from './messages.js';
 import { RailTrack } from './RailTrack.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeBrowseRailLoading: FC = () => {
     const discovery = useMessages(discoveryMessages);
 

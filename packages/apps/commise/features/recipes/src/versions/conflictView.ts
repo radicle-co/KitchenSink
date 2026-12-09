@@ -24,7 +24,7 @@ import { type RecipeMergeSelections } from './merge.js';
 
 /**
  * Props for the concurrent-edit conflict view (T070 / C-005 / CP-6 P1 / W7) — a FULLY controlled,
- * presentational component. Server-first ordering (X7): `server` is always the FIRST/LEFT side, everywhere
+ * render component. Server-first ordering (X7): `server` is always the FIRST/LEFT side, everywhere
  * this view renders anything two-sided — the two side cards, and (Compare) the field-by-field merge panel.
  * It delegates every choice upward, including the field-by-field merge panel's own selection state:
  * `selections` comes in from the caller (the `useRecipeEditor` machine's `conflict.mergeSelections`) and every

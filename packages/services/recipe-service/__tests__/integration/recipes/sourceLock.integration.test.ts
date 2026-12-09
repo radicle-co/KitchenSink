@@ -31,6 +31,7 @@ import { RecipeStatementAttestationsDal } from '../../../src/recipes/dal/recipeS
 import { VERSIONS_DAL } from '../../../src/versions/versions.service.js';
 import { asPrincipal } from '../../../tests/support/asPrincipal.js';
 import { bearerFor, startFoodFake, type FoodFake } from '../../../tests/support/foodFake.js';
+import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../../src/recipes/domain/privateSlotPolicy.js';
 import { FAKE_TX, readableAggregateOf } from '../../../src/recipes/__fixtures__/recipesDal.fixture.js';
 import { lockedFactsOf } from '../../../src/recipes/__fixtures__/lockedRecipeFacts.fixture.js';
 import { recipesDalDouble } from '../../../tests/support/recipesDalDouble.js';
@@ -373,7 +374,7 @@ describe('a confirmed own answer can only be downgraded, and the recipe is priva
     });
 
     it('a downgrade that needs a private slot is refused PRIVATE_SLOTS_FULL at the limit, and the answer stays (AE19)', async () => {
-        heldSlots = 50;
+        heldSlots = LIMIT;
         stored = makeRecipeRow({
             id: RECIPE_ID,
             ownerId: COOK,

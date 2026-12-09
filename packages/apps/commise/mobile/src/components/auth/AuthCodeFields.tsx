@@ -3,8 +3,6 @@
  * labelled one-time-code field. Sign-in (the second-factor code) and sign-up (the email-verification code) ask for
  * the same thing in the same words, so the field's hints (numeric keypad, the OS one-time-code autofill) live here
  * once.
- *
- * Presentational: props → JSX.
  */
 import { FieldLabel, Input } from '@commise/ui/input';
 import { nativeTokens } from '@commise/ui/native';
@@ -32,6 +30,7 @@ export interface AuthCodeFieldsProps {
 /**
  * @param props - The field's id, value, handlers and busy state.
  * @returns The prompt and the labelled code field.
+ * @componentKind render
  */
 export function AuthCodeFields({ id, value, onChangeText, busy, onSubmit }: AuthCodeFieldsProps): JSX.Element {
     const { auth: t } = useMessages(mobileMessages);

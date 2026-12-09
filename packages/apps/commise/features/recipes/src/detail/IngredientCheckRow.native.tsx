@@ -6,8 +6,6 @@
  * with the statuses it carries (react-native-web joins a pressable's texts without spaces, so the name is stated).
  * Checked, the box fills with the signature motion and the text dims to `inkMuted`, with no strike-through. Colours
  * come from the theme at render.
- *
- * Presentational: props → JSX.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
@@ -29,7 +27,11 @@ import { isStandInName, lineAmountName, lineDisplayName, variantPartTexts } from
 import { formatAmount, isLineFoodRemoved, lineTailOf } from './model.js';
 import { usePressFill } from '@commise/ui/surface-tone';
 
-/** The native checkable ingredient row. */
+/**
+ * The native checkable ingredient row.
+ *
+ * @componentKind render
+ */
 export const IngredientCheckRow: FC<IngredientCheckRowProps> = ({
     ingredient,
     checked,

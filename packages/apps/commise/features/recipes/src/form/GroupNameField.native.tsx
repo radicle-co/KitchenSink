@@ -2,7 +2,7 @@
  * @module @commise/features-recipes/form — `GroupNameField` (native): the inline name field of "+ Add a group" and
  * Rename group (build spec §7.5.5). The React Native leaf of `./GroupNameField.tsx`: the keyboard's done key saves.
  *
- * Presentational: `props → JSX` over the field's view (`GroupNameFieldView`).
+ * `props → JSX` over the field's view (`GroupNameFieldView`).
  */
 import { Button } from '@commise/ui/button';
 import { FieldLabel, Input } from '@commise/ui/input';
@@ -12,7 +12,11 @@ import { StyleSheet, View } from 'react-native';
 
 import type { GroupNameFieldView } from './useIngredientGroups.js';
 
-/** The inline group-name field. */
+/**
+ * The inline group-name field.
+ *
+ * @componentKind render
+ */
 export const GroupNameField: FC<{ readonly field: GroupNameFieldView }> = ({ field }) => (
     <View style={styles.stack}>
         <FieldLabel forId={field.id} label={field.label} />

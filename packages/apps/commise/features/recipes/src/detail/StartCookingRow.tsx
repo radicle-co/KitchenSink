@@ -3,8 +3,6 @@
  * action, the house `lg` Button across the full width with the cooking pot glyph, on its own row under the fact tiles.
  * The body draws it only when the recipe can be cooked and the app bound the cooking route. One file serves both
  * platforms: `@commise/ui/button` resolves to each platform's Button, so a native twin would be this file again.
- *
- * Presentational: props → JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -19,7 +17,11 @@ export interface StartCookingRowProps {
     readonly onPress: () => void;
 }
 
-/** The Start cooking row. */
+/**
+ * The Start cooking row.
+ *
+ * @componentKind render
+ */
 export const StartCookingRow: FC<StartCookingRowProps> = ({ onPress }) => {
     const { detailActions } = useMessages(recipeActionMessages);
 

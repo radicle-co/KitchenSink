@@ -2,6 +2,7 @@
 
 - **Status**: Accepted
 - **Date**: 2026-08-19
+- **Amended by:** [ADR-0073](0073-free-tier-private-slots.md): the free private limit is 15, not 50 (owner ruling, 2026-12-06). Where this ADR says 50 private slots, it means 15. Every other part stands.
 - **Amended by:** [ADR-0104](0104-a-recipe-stores-its-origin-in-one-column.md): its `sourceType` (`imported_public`, `imported_physical`, `imported_paid`) is now `recipes.origin` (`publicDomain`, `book`, `paidSite`). The rule stands.
 - **Amended by:** [ADR-0082](0082-recipes-are-an-open-library-of-facts-cooks-words-and-gated-public-domain.md): §1: the curator grant carries a public-domain record, judged by the rolling gate in `016-FR-015k`, and public-domain text under the grant is open to the web when that record passes. No `sourceType` value is added. Every other decision here stands.
 - **Amended by:** [ADR-0089](0089-a-pasted-web-link-sets-the-source-and-a-web-copy-stays-private.md): §1a: `POST /api/v1/recipes` also takes the cook's `statement` (a pasted web link), and a `PATCH` takes it until the first publish. The statement never reads the grant and sets a source kind, so a web copy is private only. The curator's `source` and its grant are unchanged.

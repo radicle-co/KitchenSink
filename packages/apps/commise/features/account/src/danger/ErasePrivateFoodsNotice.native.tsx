@@ -4,7 +4,7 @@
  * erasure deletes whatever is elected. Plain text, nothing focusable, stated before the phrase is typed. Its own file
  * and Tamagui only, because `AccountEraseDialog.native.tsx` is still React Native `StyleSheet` styling that only falls.
  *
- * Presentational: `props → JSX`. Draws nothing for an empty list.
+ * Draws nothing for an empty list.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Text } from '@commise/ui/text';
@@ -14,7 +14,11 @@ import { YStack } from 'tamagui';
 import { accountDangerMessages } from './messages.js';
 import type { DonatableRecipe } from './model.js';
 
-/** The block. */
+/**
+ * The block.
+ *
+ * @componentKind render
+ */
 export const ErasePrivateFoodsNotice: FC<{ readonly recipes: readonly DonatableRecipe[] }> = ({ recipes }) => {
     const { erase } = useMessages(accountDangerMessages);
 

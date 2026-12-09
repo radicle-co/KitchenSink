@@ -2,7 +2,7 @@
  * @module @commise/features-recipes — native Pull-Updates preview dialog (W5 Task 10, C2 / FR-011).
  *
  * The React Native leaf of `PullUpdatesDialog`: a
- * {@link FullScreenSheet} rendering the SAME controlled, presentational contract as the web leaf — same
+ * {@link FullScreenSheet} rendering the SAME controlled, render contract as the web leaf — same
  * state precedence, same localized copy, so the two platforms can't drift. `onRequestClose` (the Android
  * hardware-back / web-Escape path RN provides) is wired straight to `onCancel`, the same callback the
  * explicit Cancel control uses — one exit path, not two, mirroring the web leaf's `onOpenChange`→`onCancel`
@@ -50,6 +50,9 @@ import type { PullUpdatesDialogProps } from './model.js';
  */
 const SIDE_BY_SIDE_FROM = 440;
 
+/**
+ * @componentKind render
+ */
 export const PullUpdatesDialog: FC<PullUpdatesDialogProps> = ({
     open,
     diff,

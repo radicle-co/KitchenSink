@@ -12,7 +12,7 @@
  *
  * `'use client'`: Radix's roving focus is an effect.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Visitor — an exhaustive switch over the `form` discriminated union: two semantics, one look
  * @pattern Adapter over `@radix-ui/react-radio-group` for the view form
@@ -68,7 +68,11 @@ const RouteControl: FC<RouteSegmentedControlProps> = ({ label, segments, current
     </nav>
 );
 
-/** The web design-system segmented control. */
+/**
+ * The web design-system segmented control.
+ *
+ * @componentKind render
+ */
 export const SegmentedControl: FC<SegmentedControlProps> = (props) => {
     switch (props.form) {
         case 'route':

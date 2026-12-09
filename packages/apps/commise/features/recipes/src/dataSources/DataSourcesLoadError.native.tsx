@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes/dataSources — native Data sources ERROR state (presentational; design §S16).
+ * @module @commise/features-recipes/dataSources — native Data sources ERROR state (render; design §S16).
  *
  * The React Native twin of `DataSourcesLoadError.tsx`, less the failure's words: Try again, which retries the read, and
  * stays mounted and busy while it runs, so the reading cursor stays on it. The words are the screen's always-mounted
@@ -19,6 +19,7 @@ import type { DataSourcesLoadErrorNativeProps } from './model.js';
  *
  * @param props - What retrying the read does, and whether it runs.
  * @returns The error state's control.
+ * @componentKind render
  */
 export const DataSourcesLoadError: FC<DataSourcesLoadErrorNativeProps> = ({ onRetry, retrying }) => {
     const messages = useMessages(dataSourcesMessages);

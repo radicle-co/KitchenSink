@@ -5,8 +5,6 @@
  * Gated on `!searching`, not on the query alone: a filter applied from the sheet leaves the query blank, and on a phone
  * this panel covers the middle of the screen, exactly where a swipe to scroll the results lands. Pressing a row does NOT
  * blur the field on RN, so the panel survives the tap; it goes once the container sets the chosen query.
- *
- * Presentational: props → JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -31,7 +29,11 @@ export interface DiscoveryRecentSearchesProps {
     readonly searching: boolean;
 }
 
-/** The native recent-searches panel. */
+/**
+ * The native recent-searches panel.
+ *
+ * @componentKind render
+ */
 export const DiscoveryRecentSearches: FC<DiscoveryRecentSearchesProps> = ({
     recentSearches,
     fieldFocused,

@@ -8,8 +8,6 @@
  *
  * It is `next/link`, as the page's other Edit links are: `RouteAction` (`@commise/ui/route-link`) asks for an `onPress`
  * router call, and this page owns no router, only hrefs.
- *
- * Presentational: props → JSX.
  */
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
@@ -29,7 +27,11 @@ export interface ReviewLineLinkProps {
     readonly food: string;
 }
 
-/** The owner's way from a line that needs review to that line in the editor. */
+/**
+ * The owner's way from a line that needs review to that line in the editor.
+ *
+ * @componentKind render
+ */
 export const ReviewLineLink: FC<ReviewLineLinkProps> = ({ href, food }) => {
     const { detail } = useMessages(recipeMessages);
 

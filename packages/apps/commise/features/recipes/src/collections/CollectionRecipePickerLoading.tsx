@@ -4,7 +4,7 @@
  * skeleton rows the height of a real row (`docs/design/uiOverhaul/buildSpec.md` §5.3), so the list does not jump when the
  * rows arrive.
  *
- * Presentational: the picker's loading body.
+ * The picker's loading body.
  */
 import { useMessages } from '@commise/i18n/react';
 import type { FC } from 'react';
@@ -14,6 +14,9 @@ import { collectionMessages } from './messages.js';
 /** How many skeleton rows the loading body draws. */
 const SKELETON_ROWS = 6;
 
+/**
+ * @componentKind render
+ */
 export const CollectionRecipePickerLoading: FC = () => {
     const { picker } = useMessages(collectionMessages);
 

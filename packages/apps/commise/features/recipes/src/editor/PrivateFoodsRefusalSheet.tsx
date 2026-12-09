@@ -10,8 +10,6 @@
  * the ways forward this cook has (`refusalPlanOf`). A cook who cannot go private sees the ways that work and one line
  * that their private recipes are full, never an upsell. Every close route means "back to the editor".
  *
- * Presentational: props in, markup out.
- *
  * @pattern Adapter over the design-system `Sheet` — a refusal's words and its one dismiss path on the house sheet
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -26,7 +24,11 @@ import { editorMessages } from './messages.js';
 import { refusedLineLabel } from './refusedLineText.js';
 import type { PrivateFoodsRefusalSheetProps } from './privateFoodsRefusalSheetProps.js';
 
-/** The refusal sheet. */
+/**
+ * The refusal sheet.
+ *
+ * @componentKind render
+ */
 export const PrivateFoodsRefusalSheet: FC<PrivateFoodsRefusalSheetProps> = ({
     open,
     door,

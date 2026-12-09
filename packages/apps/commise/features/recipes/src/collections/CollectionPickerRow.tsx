@@ -10,7 +10,7 @@
  * and an inline alert names the recipe ("Couldn't add Pasta. Try again."). The state glyph is a check, so checked never
  * rests on colour alone.
  *
- * Presentational: it sends nothing; the host runs the toggle.
+ * It sends nothing; the host runs the toggle.
  */
 import { fillTemplate } from '@commise/i18n';
 import { useMessages } from '@commise/i18n/react';
@@ -25,6 +25,9 @@ import { useRecipeCardView } from '../card/useRecipeCardView.js';
 import type { CollectionPickerRowProps } from './detailModel.js';
 import { collectionMessages } from './messages.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionPickerRow: FC<CollectionPickerRowProps> = ({ recipe, checked, failed, onToggle }) => {
     const { picker } = useMessages(collectionMessages);
     const model = toRecipeCardModel(recipe);

@@ -39,7 +39,7 @@ export function makeImplementation(overrides: Partial<ComponentImplementation> =
         platform: 'web',
         sourcePath: 'packages/apps/commise/ui/src/button/Button.tsx',
         dir: 'packages/apps/commise/ui/src/button',
-        moduleDoc: 'A pure presentational control.',
+        moduleDoc: 'A pure render control.',
         moduleTags: [],
         description: 'The button.',
         tags: [],
@@ -48,7 +48,7 @@ export function makeImplementation(overrides: Partial<ComponentImplementation> =
         props: [makeProp()],
         usesRefApi: [],
         booleanPropsSelectingSubtree: [],
-        docSignals: { presentational: true, orchestration: false },
+        kind: 'render',
         ...overrides,
     };
 }
@@ -69,7 +69,6 @@ export function makeEntry(overrides: Partial<ComponentEntry> = {}): ComponentEnt
         packageName: '@commise/ui',
         layer: 'design-system',
         dir: 'packages/apps/commise/ui/src/button',
-        kind: 'presentational',
         patterns: [],
         platforms: ['web'],
         crossPlatform: false,

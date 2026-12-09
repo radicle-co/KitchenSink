@@ -5,8 +5,6 @@
  *
  * No amount: no strong span and no space, never an invented "1" (F5). Wraps only between words; the no-break space inside
  * the amount keeps "2 tablespoons" whole.
- *
- * Presentational: `props → JSX`.
  */
 import type { FC, ReactNode } from 'react';
 
@@ -18,7 +16,11 @@ export interface AmountRunProps {
     readonly children: ReactNode;
 }
 
-/** An ingredient line's text run. */
+/**
+ * An ingredient line's text run.
+ *
+ * @componentKind render
+ */
 export const AmountRun: FC<AmountRunProps> = ({ amount, children }) => (
     <span className="break-words text-body-md text-ink">
         {amount !== '' && (

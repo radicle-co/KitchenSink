@@ -9,7 +9,7 @@
  * `menuitemradio` semantics; the trigger takes the design-system button's own surface class. It is the Discover twin of
  * `LibrarySortMenu`: the same shape over a different set of options, which a third menu would be the moment to share.
  *
- * Presentational: it reports the chosen sort and holds only whether the menu is open.
+ * It reports the chosen sort and holds only whether the menu is open.
  *
  * @pattern Adapter over Radix DropdownMenu's radio group
  */
@@ -26,6 +26,9 @@ import { DISCOVERY_SORTS, discoverySortLabel, isDiscoverySort, type RecipeDiscov
 
 const ITEM = `flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-body text-ink outline-none ${PRESS_FILL_CLASS.highlighted}`;
 
+/**
+ * @componentKind render
+ */
 export const DiscoverySortMenu: FC<RecipeDiscoverySortControl> = ({ active, onChange }) => {
     const discovery = useMessages(discoveryMessages);
 

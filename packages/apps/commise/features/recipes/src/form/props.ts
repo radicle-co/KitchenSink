@@ -3,7 +3,7 @@
  * (T067). The web and native field-group leaves share this one contract and this one set of immutable transitions,
  * so the two platform renders can never drift on the shape of the props or on HOW a field/row edit is applied. No React, no platform APIs — just types + pure helpers.
  *
- * The form is CONTROLLED and presentational: it holds no state, fetches nothing, and resolves no
+ * The form is CONTROLLED and render: it holds no state, fetches nothing, and resolves no
  * ingredient (the container owns the food-service typeahead). Every edit produces the next
  * {@link RecipeFormValues} and is handed back up via `onChange`.
  */
@@ -980,7 +980,7 @@ export const cuisineSuggestions = (typed: string): readonly string[] => {
 
 /**
  * Parse a numeric text input to a finite number, coercing blank/invalid entries to 0 (validation, not this
- * presentational parse, decides whether 0 is acceptable for a given field). Pure.
+ * render parse, decides whether 0 is acceptable for a given field). Pure.
  *
  * @param text - The raw input text.
  * @returns The parsed number, or 0 when the text is empty or not a finite number.

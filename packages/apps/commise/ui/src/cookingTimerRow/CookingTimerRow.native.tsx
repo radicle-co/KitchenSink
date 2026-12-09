@@ -7,7 +7,7 @@
  * the gap between two is `8 - (floor - 44)`, so their 44 circles sit 8 apart on both platforms and the frames never
  * overlap. Styled with Tamagui only (ADR-0080).
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Slot — `body` is filled by the caller
  */
@@ -30,7 +30,11 @@ const Row = styled(View, {
     alignItems: 'center',
 });
 
-/** The native cooking timer row frame. */
+/**
+ * The native cooking timer row frame.
+ *
+ * @componentKind render
+ */
 export const CookingTimerRow: FC<CookingTimerRowProps> = ({ state, body }) => (
     <Row gap={CIRCLE_GAP_PX - (touchFloor() - ICON_BUTTON_CIRCLE_PX)}>
         {body}

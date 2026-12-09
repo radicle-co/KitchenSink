@@ -4,7 +4,7 @@
  * 256-point column at the start side of the results, scrolling inside itself, with Clear all at its top. Below that the
  * same groups live in the sheet, and never both.
  *
- * Presentational: it draws the facet groups in a panel and reports every change.
+ * It draws the facet groups in a panel and reports every change.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -18,6 +18,9 @@ import { FilterGroups } from './FilterGroups.native.js';
 import type { FilterPanelProps } from './filtersModel.js';
 import { filterMessages } from './messages.js';
 
+/**
+ * @componentKind render
+ */
 export const FilterPanel: FC<FilterPanelProps> = ({ view, ingredientSearch, onFilterAction }) => {
     const m = useMessages(filterMessages);
     const { colors } = useTheme();

@@ -1,5 +1,5 @@
 /**
- * @module @commise/ui/popover — the native `Popover`: a trigger that opens the design-system `Sheet`. A presentational
+ * @module @commise/ui/popover — the native `Popover`: a trigger that opens the design-system `Sheet`. A render
  * design-system primitive: it holds only its own open state, and its content and actions come from the caller.
  *
  * A phone has no room to anchor a panel beside a row, so the job is kept and the mechanism moves to a bottom sheet
@@ -31,7 +31,11 @@ import { usePressFill } from '../surfaceTone/usePressFill.native.js';
 /** The native target floor the spec sets (§3, 2.5.8: 48 × 48 dp). */
 const TARGET_DP = 48;
 
-/** The popover: a named trigger and the sheet it opens. */
+/**
+ * The popover: a named trigger and the sheet it opens.
+ *
+ * @componentKind render
+ */
 export const Popover: FC<PopoverProps> = ({
     triggerLabel,
     triggerIcon,

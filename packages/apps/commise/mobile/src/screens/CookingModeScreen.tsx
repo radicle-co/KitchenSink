@@ -37,6 +37,7 @@ export interface CookingModeScreenProps extends Pick<CookingScreenProps, 'onLeav
  *
  * @param props - The recipe id and where each way out goes.
  * @returns The cooking screen in the read's state.
+ * @componentKind orchestration
  */
 export const CookingModeScreen: FC<CookingModeScreenProps> = ({ recipeId, onLeave, onEdit, onHome }) => {
     useScreenTrace('CookingModeScreen');

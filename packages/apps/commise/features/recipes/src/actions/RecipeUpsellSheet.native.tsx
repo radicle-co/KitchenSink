@@ -4,7 +4,7 @@
  * buttons of equal size side by side, nothing pre-selected (DSA Art. 25). The host closes the sheet on See Premium: the
  * subscription surface is not built yet (010).
  *
- * Presentational: it sends nothing; the host decides what follows.
+ * It sends nothing; the host decides what follows.
  *
  * @pattern Adapter over the design-system `Sheet`
  */
@@ -21,7 +21,11 @@ import { fillTemplate } from '@commise/i18n';
 import { recipeActionMessages } from './messages.js';
 import type { RecipeUpsellSheetProps } from './model.js';
 
-/** The native Premium sheet for a private recipe. */
+/**
+ * The native Premium sheet for a private recipe.
+ *
+ * @componentKind render
+ */
 export const RecipeUpsellSheet: FC<RecipeUpsellSheetProps> = ({ open, variant, onOpenChange, onSeePremium }) => {
     const { upsell } = useMessages(recipeActionMessages);
     const words = upsell.noSlot;

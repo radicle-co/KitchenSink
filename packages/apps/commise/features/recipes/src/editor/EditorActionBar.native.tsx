@@ -8,8 +8,6 @@
  * "Finish without the remaining photos", under a line that says what is happening. Both phases share the bar on
  * purpose: the line lands in a live region that already exists, which a screen reader announces, where a region
  * mounted together with its text is often not read out.
- *
- * Presentational: props → JSX.
  */
 import { Button } from '@commise/ui/button';
 import { ChromeSurface } from '@commise/ui/chrome-surface';
@@ -21,7 +19,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { EditorActionBarProps } from './frameProps.js';
 
-/** The native editor's action bar. */
+/**
+ * The native editor's action bar.
+ *
+ * @componentKind render
+ */
 export const EditorActionBar: FC<EditorActionBarProps> = ({
     label,
     previewLabel,

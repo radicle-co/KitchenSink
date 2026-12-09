@@ -13,6 +13,7 @@ export const dynamic = 'force-dynamic';
  * ⚠️ ONE-WAY DOOR: this address is linked from a refused publish and bookmarked.
  *
  * @pattern Facade — one route over the auth gate and the client container
+ * @componentKind orchestration
  */
 export default async function FoodPage({
     params,

@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native browse-rail LOAD ERROR body (presentational, U7).
+ * @module @commise/features-recipes — native browse-rail LOAD ERROR body (render, U7).
  *
  * The React Native twin of `RecipeBrowseRailLoadError`: the rail's short failure note and a 44pt Try again that retries
  * only this rail. The note is an assertive `LiveRegion`, so a retry that fails again is spoken on iOS as well as Android
@@ -16,6 +16,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { discoveryMessages } from './messages.js';
 import type { RecipeBrowseRailLoadErrorProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeBrowseRailLoadError: FC<RecipeBrowseRailLoadErrorProps> = ({ onRetry }) => {
     const discovery = useMessages(discoveryMessages);
     const { colors } = useTheme();

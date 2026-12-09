@@ -45,6 +45,9 @@ import { useProfileServiceClient } from '@/hooks/useProfileServiceClient';
 import { LogoutButton } from '@/components/auth/LogoutButton';
 import { useSignOutAndLeave } from '@/components/auth/useSignOutAndLeave';
 
+/**
+ * @componentKind orchestration
+ */
 export function AccountCloseForm() {
     const { close } = useMessages(accountDangerMessages);
     const client = useProfileServiceClient();

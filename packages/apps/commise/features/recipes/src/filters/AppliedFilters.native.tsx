@@ -3,7 +3,7 @@
  * (`docs/design/uiOverhaul/buildSpec.md` §4.4): each filter in force as a removable input chip named "Remove {filter}
  * filter", in a scrolling row, then Clear all (ghost) once two or more apply. With nothing applied it draws nothing.
  *
- * Presentational: it draws the applied-filter chips and reports removals.
+ * It draws the applied-filter chips and reports removals.
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -19,6 +19,9 @@ import { filterMessages } from './messages.js';
 /** From this many applied filters, Clear all earns its place. */
 const CLEAR_ALL_FROM = 2;
 
+/**
+ * @componentKind render
+ */
 export const AppliedFilters: FC<AppliedFiltersProps> = ({ view, chipOverflow, onFilterAction }) => {
     const m = useMessages(filterMessages);
     const locale = useLocale();

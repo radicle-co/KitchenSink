@@ -12,7 +12,7 @@ import { styled, View } from 'tamagui';
 
 import { RAIL_LINK_INSET, RAIL_LINK_MIN_HEIGHT } from './railHeading.js';
 
-/** Presentational: the link's box in a rail heading's wrapping row. */
+/** The link's box in a rail heading's wrapping row. */
 export const RailLinkBox = styled(View, {
     name: 'RecipeRailLinkBox',
     flexShrink: 0,

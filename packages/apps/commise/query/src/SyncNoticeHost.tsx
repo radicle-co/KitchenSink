@@ -13,7 +13,7 @@
  * title only while offline and nothing else.
  *
  * @pattern Orchestration — it reads the queue's facts, maps them through pure Specifications, and hands the result
- *     to presentational leaves; it renders no markup of its own.
+ *     to render leaves; it renders no markup of its own.
  */
 import { useWindowOpen } from '@commise/ui/snackbar';
 import { SyncNotice, SyncNoticeStack, UnreadableWorkNotice } from '@commise/ui/sync-notice';

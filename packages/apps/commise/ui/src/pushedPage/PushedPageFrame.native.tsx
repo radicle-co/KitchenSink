@@ -56,7 +56,11 @@ const Frame: FC<Omit<PushedPageFrameProps, 'headingId'> & { readonly bind: Scrol
     );
 };
 
-/** The native design-system pushed-page frame. */
+/**
+ * The native design-system pushed-page frame.
+ *
+ * @componentKind orchestration
+ */
 export const PushedPageFrame: FC<PushedPageFrameProps> = ({ headingId, back, title, menu, children }) => (
     <ScrollHost headingId={headingId}>
         {(bind) => (

@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native recipe-list FRAME (presentational).
+ * @module @commise/features-recipes — native recipe-list FRAME.
  *
  * The React Native leaf of `RecipeListFrame`: the title, the source switcher and the search field,
  * pinned above whatever the list's suspense boundary renders as `children`, so a pending or failed read never
@@ -28,6 +28,9 @@
  * Slice 4 of the UI overhaul (`docs/design/uiOverhaul/buildSpec.md` §4.3): the My recipes · Collections segments
  * replace the source tabs, the field is the design-system `SearchField`, and it hides on the first run. Slice 3: the
  * heading is the shell's `LargeTitleHeader`, with the avatar and the segments.
+ *
+ * @pattern Provider — hands the header to the list through `RecipeListHeaderContext`
+ * @pattern Policy — `isCompactHeight` chooses the title
  */
 import { useMessages } from '@commise/i18n/react';
 import { LargeTitleHeader } from '@commise/ui/large-title-header';
@@ -56,6 +59,9 @@ function isRecipesSegment(id: string): id is RecipesSegment {
     return (RECIPES_SEGMENTS as readonly string[]).includes(id);
 }
 
+/**
+ * @componentKind orchestration
+ */
 export const RecipeListFrame: FC<RecipeListFrameProps> = ({
     searchValue,
     onSearchChange,

@@ -5,7 +5,7 @@
  * scale, the owner's Edit action, the scaled-from notice, the unreachable-lines notice, the withdrawn-food tile and the
  * checkable rows (or the empty state).
  *
- * Presentational: props → JSX. The one effect it owns is the screen-reader cursor: a retry from the unreachable notice
+ * The one effect it owns is the screen-reader cursor: a retry from the unreachable notice
  * that succeeds removes the button pressed, so the cursor goes to the heading.
  */
 import { useMessages } from '@commise/i18n/react';
@@ -56,7 +56,11 @@ export interface DetailIngredientsSectionProps {
     readonly reviewAction?: IngredientRunsProps['reviewAction'];
 }
 
-/** The native ingredients section. */
+/**
+ * The native ingredients section.
+ *
+ * @componentKind render
+ */
 export const DetailIngredientsSection: FC<DetailIngredientsSectionProps> = ({
     recipe,
     scaled,

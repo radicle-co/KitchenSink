@@ -9,8 +9,6 @@
  * It is its own leaf so every web surface that needs the 840+ Back draws ONE element: the settled `LargeTitleHeader`, and
  * the states that have no header to carry it (collection loading and failed read, §5), which render it above their content.
  *
- * Presentational: props → JSX.
- *
  * @pattern Adapter over `RouteAction` — the "‹ {parent}" eyebrow, shown from 840
  */
 import type { FC } from 'react';
@@ -29,7 +27,11 @@ export interface HeaderEyebrowBackProps {
     readonly back: HeaderBack;
 }
 
-/** The web eyebrow Back. */
+/**
+ * The web eyebrow Back.
+ *
+ * @componentKind render
+ */
 export const HeaderEyebrowBack: FC<HeaderEyebrowBackProps> = ({ back }) => (
     <RouteAction
         label={back.label}

@@ -228,7 +228,11 @@ const OwnerAmbiguityReview: FC<Pick<AmbiguityReviewProps, 'recipe'>> = ({ recipe
     );
 };
 
-/** The ambiguity review and the clone banner for the recipe's owner; the clone banner alone for anyone else. */
+/**
+ * The ambiguity review and the clone banner for the recipe's owner; the clone banner alone for anyone else.
+ *
+ * @componentKind orchestration
+ */
 export const AmbiguityReview: FC<AmbiguityReviewProps> = ({ recipe, viewerIsOwner }): JSX.Element | null => {
     const { detail } = useMessages(recipeMessages);
 

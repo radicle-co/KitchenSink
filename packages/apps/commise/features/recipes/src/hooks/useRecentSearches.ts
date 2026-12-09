@@ -1,7 +1,7 @@
 /**
  * Recent-search memory for discovery's keyword field (U7) — the headless half of the "recent searches"
  * feature: it owns the history state, when an entry is recorded, and its persistence, while the
- * presentational discovery view owns only when the panel is VISIBLE (focused + blank query).
+ * render discovery view owns only when the panel is VISIBLE (focused + blank query).
  *
  * **What counts as a search.** The hook is driven by the COMMITTED query — the debounced value the container
  * actually feeds `useInfiniteSearchRecipes` — never by keystrokes. So a search enters the history exactly

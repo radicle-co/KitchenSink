@@ -6,7 +6,7 @@
  * {n} recipes stay in your library.", **Delete collection** (filled, error) and **Keep collection** (secondary). Focus
  * opens on Keep, and every dismissal route keeps the collection. A failed delete is said in the dialog, which stays open.
  *
- * Presentational: it sends nothing; the host runs the delete.
+ * It sends nothing; the host runs the delete.
  *
  * @pattern Adapter over the design-system `ConfirmDialog`
  */
@@ -19,6 +19,9 @@ import { formatRecipeCount } from '../list/model.js';
 import type { CollectionDeleteDialogProps } from './detailModel.js';
 import { collectionMessages } from './messages.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionDeleteDialog: FC<CollectionDeleteDialogProps> = ({
     open,
     name,

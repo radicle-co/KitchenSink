@@ -4,8 +4,6 @@
  * shows on one line, ending in an ellipsis; the clamp is visual only, so a screen reader still reads the whole line.
  * Under 40 rem it leaves the foot for the end of the scrolling step: the same text is drawn there, whole, and the
  * frame's height shows one copy.
- *
- * Presentational: props → JSX.
  */
 import type { FC } from 'react';
 
@@ -18,7 +16,11 @@ export interface CookingNextPreviewWebProps extends CookingNextPreviewProps {
     readonly place: 'foot' | 'body';
 }
 
-/** The web Next preview. */
+/**
+ * The web Next preview.
+ *
+ * @componentKind render
+ */
 export const CookingNextPreview: FC<CookingNextPreviewWebProps> = ({ preview, place }) => (
     <div
         className={`flex-col gap-1 px-4 ${place === 'foot' ? `flex ${PREVIEW_IN_BODY.footWebClassName}` : PREVIEW_IN_BODY.bodyWebClassName}`}

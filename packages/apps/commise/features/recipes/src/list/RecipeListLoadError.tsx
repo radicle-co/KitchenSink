@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — web recipe-list LOAD-ERROR fallback (presentational): what the list's error
+ * @module @commise/features-recipes — web recipe-list LOAD-ERROR fallback (render): what the list's error
  * boundary renders when the read failed with nothing loaded. Its retry is the boundary's reset, which refetches.
  *
  * It draws no create button: creating a recipe does not depend on this read, and the frame (outside the read boundary)
@@ -14,6 +14,9 @@ import type { FC } from 'react';
 import { recipeMessages } from '../messages.js';
 import type { RecipeListLoadErrorProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeListLoadError: FC<RecipeListLoadErrorProps> = ({ onRetry }) => {
     const { list } = useMessages(recipeMessages);
 

@@ -1,8 +1,6 @@
 /**
  * @module components/auth/AuthCodeActions — the two ways out of the email-code step that are not "Verify": ask for a
  * fresh code, or abandon the attempt and start over. Sign-in and sign-up offer the same two, in the same words.
- *
- * Presentational: props → JSX.
  */
 import { Button } from '@commise/ui/button';
 import { nativeTokens } from '@commise/ui/native';
@@ -25,6 +23,7 @@ export interface AuthCodeActionsProps {
 /**
  * @param props - The busy state and the two handlers.
  * @returns A secondary "send a new code" button and a ghost "start over" button.
+ * @componentKind render
  */
 export function AuthCodeActions({ busy, onResend, onStartOver }: AuthCodeActionsProps): JSX.Element {
     const { auth: t } = useMessages(mobileMessages);

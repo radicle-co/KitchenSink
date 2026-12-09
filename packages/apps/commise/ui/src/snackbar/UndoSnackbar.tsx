@@ -10,7 +10,7 @@
  * `snackbarMaxWidth` wide. It rises 8 px into place over 200 ms only when motion is allowed, and otherwise fades. The
  * pointer or focus inside it tells the host to pause its timer.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Command (invoker) — its action is the `{ label, onAction }` command the queue carries; pressing it invokes
  *     that command and nothing else.
@@ -36,7 +36,11 @@ const ACTION_CLASS = [
     FOCUS_RING_CLASS.inverse,
 ].join(' ');
 
-/** The web snackbar. */
+/**
+ * The web snackbar.
+ *
+ * @componentKind render
+ */
 export const UndoSnackbar: FC<UndoSnackbarProps> = ({ message, action, onPause, onResume }) => (
     <div onPointerEnter={onPause} onPointerLeave={onResume} onFocus={onPause} onBlur={onResume} className={BAR_CLASS}>
         <p className="min-w-0 flex-[1_1_var(--snackbar-message-basis)] break-words py-1 text-body text-inverse-ink">

@@ -4,7 +4,7 @@
  * none — "You have no recipes yet." with **Add a recipe**, or "No recipes match your search" with **Clear search**. It
  * draws no row itself. Colour is read from the theme at render (D15).
  *
- * Presentational: it draws the rows the host gives it, or the reason there are none.
+ * It draws the rows the host gives it, or the reason there are none.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -16,6 +16,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { CollectionRecipePickerCandidatesProps } from './detailModel.js';
 import { collectionMessages } from './messages.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionRecipePickerCandidates: FC<CollectionRecipePickerCandidatesProps> = ({
     recipes,
     query,

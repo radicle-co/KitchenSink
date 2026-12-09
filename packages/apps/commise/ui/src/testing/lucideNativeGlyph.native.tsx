@@ -6,7 +6,7 @@
  * attributes (`data-icon-name`, `data-icon-color`, `data-icon-size`, `data-icon-fill`). The attribute names match the
  * older `@expo/vector-icons` stand-in, so an assertion on a control's glyph reads the same way it always has.
  *
- * {@link LucideGlyphStub} is presentational: props → an empty marked view, with no state.
+ * {@link LucideGlyphStub} is render: props → an empty marked view, with no state.
  *
  * @pattern Stub — a test double presenting each `lucide-react-native/icons/<glyph>` module's default export
  */
@@ -23,7 +23,11 @@ interface GlyphStubProps {
     readonly fill?: string;
 }
 
-/** The marked, empty view for one glyph: the {@link glyphStub} each virtual glyph module default-exports. */
+/**
+ * The marked, empty view for one glyph: the {@link glyphStub} each virtual glyph module default-exports.
+ *
+ * @componentKind render
+ */
 export const LucideGlyphStub: FC<GlyphStubProps & { readonly glyph: string }> = ({ glyph, color, size, fill }) => (
     <MarkedView
         dataSet={{

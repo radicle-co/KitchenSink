@@ -8,7 +8,9 @@
  * the detail screen already scrolls (a list inside a scroll view cannot virtualise). When the last row is removed the host
  * advances the heading's focus signal, since native has no element to focus by id. Colour is read from the theme (D15).
  *
- * Presentational: it fetches nothing and sends nothing; the host decides the view and runs the removals.
+ * It fetches nothing and sends nothing; the host decides the view and runs the removals.
+ *
+ * @pattern Progressive disclosure — a local reveal window over the host's members, widened by Load more
  */
 import { fillTemplate } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -39,6 +41,9 @@ function columnWidthOf(columns: number): `${number}%` {
     return `${100 / columns}%`;
 }
 
+/**
+ * @componentKind orchestration
+ */
 export const CollectionMembers: FC<CollectionMembersProps> = ({
     members,
     viewMode,

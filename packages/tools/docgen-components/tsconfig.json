@@ -10,6 +10,6 @@
         "lib": ["ES2022", "DOM", "DOM.Iterable"],
         "noEmit": true
     },
-    "include": ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "bin/**/*.ts"],
+    "include": ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "bin/**/*.ts", "scripts/**/*.ts"],
     "exclude": ["node_modules", "dist"]
 }

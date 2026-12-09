@@ -6,7 +6,7 @@
  * none — "You have no recipes yet." with **Add a recipe** (which opens the editor), or "No recipes match your search" with
  * **Clear search**. It draws no row itself: the host closes over the collection's membership and the toggle.
  *
- * Presentational: it draws the rows the host gives it, or the reason there are none.
+ * It draws the rows the host gives it, or the reason there are none.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -15,6 +15,9 @@ import type { FC } from 'react';
 import type { CollectionRecipePickerCandidatesProps } from './detailModel.js';
 import { collectionMessages } from './messages.js';
 
+/**
+ * @componentKind render
+ */
 export const CollectionRecipePickerCandidates: FC<CollectionRecipePickerCandidatesProps> = ({
     recipes,
     query,

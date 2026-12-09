@@ -7,7 +7,7 @@
  * channel this surface has — removing it would trade a partial announcement for none. The swap BACK to
  * content is deliberately silent.
  *
- * A presentational leaf: it renders the message and nothing else — no state, no data, no branching.
+ * A render leaf: it renders the message and nothing else — no state, no data, no branching.
  *
  * @pattern Adapter over the ARIA live-region protocol — the parked-read state expressed as a `status`
  *     announcement rather than as a visual affordance, because this surface deliberately has no control to
@@ -17,7 +17,11 @@ import type { FC } from 'react';
 
 import type { OfflineReadSlotProps } from './props.js';
 
-/** The offline read slot: one quiet line where the screen's content would be. */
+/**
+ * The offline read slot: one quiet line where the screen's content would be.
+ *
+ * @componentKind render
+ */
 export const OfflineReadSlot: FC<OfflineReadSlotProps> = ({ message }) => (
     // No title, icon, accent or border — deliberately quieter than the app-wide connectivity banner, so the
     // two read as a hierarchy rather than as two alarms competing on one screen.

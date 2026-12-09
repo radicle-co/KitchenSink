@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/sync-notice — the web sync notice.
  *
- * A presentational leaf: it renders the caller's strings and nothing else — no state, no data, no branching
+ * A render leaf: it renders the caller's strings and nothing else — no state, no data, no branching
  * beyond the state union.
  *
  * ⛔ POLITE, NOT ASSERTIVE. Nothing has failed and the cook did not just act — their work is saved and will
@@ -16,7 +16,11 @@ import type { FC } from 'react';
 import { Surface } from '../surfaceTone/Surface.js';
 import type { SyncNoticeProps } from './props.js';
 
-/** The app-wide connectivity + unsynced-work notice. */
+/**
+ * The app-wide connectivity + unsynced-work notice.
+ *
+ * @componentKind render
+ */
 export const SyncNotice: FC<SyncNoticeProps> = ({ state, regionLabel, quiet = false }) => (
     // ⚠️ The region is mounted even while hidden, so a state change ANNOUNCES. A region that appears with its
     // text already in place is not reliably read out — the same reason `RefreshNotice` mounts its own empty.

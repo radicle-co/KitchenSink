@@ -22,6 +22,9 @@ import { DataSourcesSkeleton } from './DataSourcesSkeleton.js';
 import type { DataSourcesScreenProps } from './model.js';
 import { useDataSourcesView } from './useDataSourcesView.js';
 
+/**
+ * @componentKind orchestration
+ */
 export const DataSourcesScreen: FC<DataSourcesScreenProps> = ({ back }) => {
     const { view, failures, recoveries, onRetry } = useDataSourcesView();
     const { readOffline } = useMessages(offlineNoticeMessages);

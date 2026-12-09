@@ -4,10 +4,10 @@
  * section's foot (`nutritionTotalViewOf`), so the two cannot disagree, and offers no Try again of its own: the section's
  * foot, on the same page, already does.
  *
- * Presentational: it reads only the locale and the copy, and draws the one total. The host passes it as
+ * It reads only the locale and the copy, and draws the one total. The host passes it as
  * `RecipeEditorView`'s `railFooter`, with the draft and the editor's one nutrition read.
  *
- * @pattern Adapter — the total's view into the rail's foot, over the one presentational total
+ * @pattern Adapter — the total's view into the rail's foot, over the one render total
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import type { FC } from 'react';
@@ -17,7 +17,11 @@ import { recipeFormMessages } from './messages.js';
 import type { IngredientsNutritionFootProps } from './IngredientsNutritionFoot.js';
 import { nutritionTotalViewOf } from './nutritionTotal.js';
 
-/** The rail foot's running total. */
+/**
+ * The rail foot's running total.
+ *
+ * @componentKind render
+ */
 export const IngredientsNutritionFoot: FC<IngredientsNutritionFootProps> = ({ values, nutrition }) => {
     const m = useMessages(recipeFormMessages);
     const locale = useLocale();

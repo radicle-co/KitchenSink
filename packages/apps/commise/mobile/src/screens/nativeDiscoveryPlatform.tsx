@@ -24,7 +24,7 @@ import { nativeRecentSearchStore } from '../storage/recentSearchStore.js';
  * reading to settle (a skeleton that would never come down).
  *
  * @param recipeIdPages - The recipe ids on screen, grouped as they were LOADED (one page per fetched page).
- * @returns The `renderNutrition` render prop the presentational views call once per card.
+ * @returns The `renderNutrition` render prop the render views call once per card.
  */
 function useNativeNutrition(recipeIdPages: readonly (readonly string[])[]): RenderRecipeNutrition {
     return nutritionSlotRenderer(useRecipeNutritionBatches(recipeIdPages));

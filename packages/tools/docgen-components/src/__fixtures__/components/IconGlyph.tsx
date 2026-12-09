@@ -1,5 +1,5 @@
 /**
- * @module fixtures/IconGlyph — a presentational leaf whose props EXTEND React's own `SVGProps`.
+ * @module fixtures/IconGlyph — a render leaf whose props EXTEND React's own `SVGProps`.
  *
  * Without a prop filter this one component contributes ~250 inherited DOM props — every SVG attribute and
  * every DOM event handler — and its own single prop is buried. Measured on `@commise/features-recipes`,

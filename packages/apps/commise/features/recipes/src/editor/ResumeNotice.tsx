@@ -3,8 +3,6 @@
 /**
  * @module @commise/features-recipes/editor — the web editor's resume notice (build spec §7.3): a published recipe has
  * device changes from an earlier visit, with Save changes and Discard.
- *
- * Presentational: props → JSX.
  */
 import { Button } from '@commise/ui/button';
 import { surfaceToneClass } from '@commise/ui/surface-tone';
@@ -12,7 +10,11 @@ import type { FC } from 'react';
 
 import type { ResumeNoticeProps } from './frameProps.js';
 
-/** A published recipe's device changes, waiting for Save changes. */
+/**
+ * A published recipe's device changes, waiting for Save changes.
+ *
+ * @componentKind render
+ */
 export const ResumeNotice: FC<ResumeNoticeProps> = ({
     body,
     saveLabel,

@@ -1,6 +1,6 @@
 /**
  * @module @commise/features-recipes — native notice for a failed save of the library's grid/list choice
- * (presentational). Mirrors `ViewSaveFailedNotice.tsx`: the view has already gone back to what it was, and this says so.
+ * (render). Mirrors `ViewSaveFailedNotice.tsx`: the view has already gone back to what it was, and this says so.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Text } from '@commise/ui/text';
@@ -13,6 +13,7 @@ import { recipeMessages } from '../messages.js';
  * announced without moving focus. The host renders it only while the save is failed.
  *
  * @returns The notice.
+ * @componentKind render
  */
 export const ViewSaveFailedNotice: FC = () => {
     const { list } = useMessages(recipeMessages);

@@ -11,7 +11,7 @@
  * a retry in flight clears it, so a second failure announces again. The pages already loaded are the caller's and
  * stay on screen: this control reports a failed NEXT page, never a failed list.
  *
- * A presentational leaf: the caller derives `loading` and `failed` from its infinite query.
+ * A render leaf: the caller derives `loading` and `failed` from its infinite query.
  *
  * @pattern Facade over the design system's ghost (idle, busy) and quiet (failed) `Button` and an empty `alert` message slot — the radius, the busy and
  *     the disabled states, and the failure reason's description, all come from `Button`
@@ -21,7 +21,11 @@ import type { FC } from 'react';
 import { Button } from '../button/Button.js';
 import type { LoadMoreControlProps } from './props.js';
 
-/** The explicit next-page control, with its busy and failed states. */
+/**
+ * The explicit next-page control, with its busy and failed states.
+ *
+ * @componentKind render
+ */
 export const LoadMoreControl: FC<LoadMoreControlProps> = ({ hasMore, loading, failed, onLoadMore, labels }) => {
     if (!hasMore) {
         return null;

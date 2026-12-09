@@ -2,7 +2,7 @@
  * @module details/VariantDetailsDialog — the details dialog, native (curated U14; `docs/design/ingredientSpecialization.md`
  * §S8, §S10).
  *
- * A presentational leaf: it renders the state `useVariantDetailsDialog` derived, which the host passes in, on the
+ * A render leaf: it renders the state `useVariantDetailsDialog` derived, which the host passes in, on the
  * design-system bottom `Sheet`. A tap commits a row. The groups are header-role views over their rows, not a
  * `SectionList` (design decision V47). The loading text, "no matches" and the search count go through one `LiveRegion`.
  *
@@ -35,6 +35,9 @@ import type { VariantRow } from './groupVariants.js';
 import type { VariantDetailsDialogProps } from './props.js';
 import { VariantOption } from './VariantOption.native.js';
 
+/**
+ * @componentKind render
+ */
 export const VariantDetailsDialog: FC<VariantDetailsDialogProps> = ({ open, foodName, details, onDismissed }) => {
     const locale = useLocale();
     const { ingredientDetails: copy } = useMessages(recipeMessages);

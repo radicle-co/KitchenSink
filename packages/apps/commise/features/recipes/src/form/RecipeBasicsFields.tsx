@@ -11,7 +11,7 @@
  *   choice rows, each clearable.
  * - Diet and tags: the two chip inputs.
  *
- * Presentational and controlled: every edit goes up through `onChange`. The one listener on the frame reports a field
+ * Render and controlled: every edit goes up through `onChange`. The one listener on the frame reports a field
  * leaving focus (`onFieldBlur`, the editor's checkpoint) and keeps Enter out of the title; both events bubble, so the
  * design-system fields need no props for them. The native leaf is `./RecipeBasicsFields.native.tsx`.
  */
@@ -86,7 +86,11 @@ const Counter: FC<{ readonly id: string; readonly over: boolean; readonly childr
 const isField = (target: EventTarget): boolean =>
     target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
 
-/** The Details section: four groups of fields. */
+/**
+ * The Details section: four groups of fields.
+ *
+ * @componentKind render
+ */
 export const RecipeBasicsFields: FC<RecipeEditorSectionProps> = ({ values, errors, onChange, onFieldBlur }) => {
     const m = useMessages(recipeFormMessages);
     const e = useMessages(editorMessages);

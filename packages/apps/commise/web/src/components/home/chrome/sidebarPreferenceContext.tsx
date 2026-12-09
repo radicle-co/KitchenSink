@@ -23,7 +23,11 @@ export interface SidebarPreference {
 
 const SidebarPreferenceContext = createContext<SidebarPreference>({ collapsed: false, toggle: () => undefined });
 
-/** Provides the preference, seeded from the server-read cookie. */
+/**
+ * Provides the preference, seeded from the server-read cookie.
+ *
+ * @componentKind orchestration
+ */
 export const SidebarPreferenceProvider: FC<{ readonly collapsed: boolean; readonly children: ReactNode }> = ({
     collapsed: seed,
     children,

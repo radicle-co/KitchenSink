@@ -7,7 +7,7 @@
  * assertive `LiveRegion` mounted empty above the button, so it announces when its text appears on both platforms; a
  * retry in flight clears it, so a second failure announces again. The pages already loaded stay on screen.
  *
- * A presentational leaf: the caller derives `loading` and `failed` from its infinite query.
+ * A render leaf: the caller derives `loading` and `failed` from its infinite query.
  *
  * @pattern Facade over the design system's ghost and quiet `Button` and an assertive `LiveRegion` — the same contract as the web
  *     leaf
@@ -21,7 +21,11 @@ import { useTheme } from '../theme/useTheme.native.js';
 import { nativeTokens } from '../tokens/native.js';
 import type { LoadMoreControlProps } from './props.js';
 
-/** The explicit next-page control, with its busy and failed states. */
+/**
+ * The explicit next-page control, with its busy and failed states.
+ *
+ * @componentKind render
+ */
 export const LoadMoreControl: FC<LoadMoreControlProps> = ({ hasMore, loading, failed, onLoadMore, labels }) => {
     const { colors } = useTheme();
 

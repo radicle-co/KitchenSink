@@ -685,7 +685,7 @@ or "Pasted text" (`yourImports.fromText`).
 
 ### 8.2 New render components (feature package, `features/recipes/src/import/`)
 
-Each has a web leaf and a `.native.tsx` leaf with one shared props file. All are presentational: props in, markup out.
+Each has a web leaf and a `.native.tsx` leaf with one shared props file. All are render components: props in, markup out.
 
 **The P1 host (feature, not a render component).** `RecipeCreateButton` (`features/recipes/src/list/`) already
 selects the create control by where it is drawn. It gains the item list and picks the form:

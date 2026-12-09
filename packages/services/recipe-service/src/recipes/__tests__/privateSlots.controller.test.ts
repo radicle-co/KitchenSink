@@ -1,6 +1,6 @@
 /**
  * Route-level contract for `GET /api/v1/recipes/private-slots` (ADR-0073): the cook's own private-slot standing, for the
- * editor and the visibility control to show "N of 50 private slots left".
+ * editor and the visibility control to show "N of the limit private slots left".
  *
  * Written before the route existed. It pins what review cannot see: the route is declared BEFORE every `:id` route (Nest
  * matches in declaration order, so after `GET :id` it would be a failed UUID parse), it is a plain read on the default read

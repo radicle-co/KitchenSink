@@ -6,8 +6,6 @@
  * button when it has none, so the props cannot express an `<a>` with no `href` (not focusable, WCAG 2.1.1). The
  * design system's avatar and back controls use it, and so do Home's "See all" and "Find on Discover".
  *
- * Presentational: props → JSX.
- *
  * @pattern Strategy — a link or a button, chosen by whether the control has somewhere to go
  */
 import type { FC, ReactNode } from 'react';
@@ -26,7 +24,11 @@ export interface RouteActionProps {
     readonly children: ReactNode;
 }
 
-/** A link-or-button that goes somewhere. */
+/**
+ * A link-or-button that goes somewhere.
+ *
+ * @componentKind render
+ */
 export const RouteAction: FC<RouteActionProps> = ({ label, onPress, href, className, children }) => {
     if (href === undefined) {
         return (

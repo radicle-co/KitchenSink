@@ -6,8 +6,6 @@
  *
  * With an `href` it is a real link (`RouteAction`): a plain click goes to `onPress` with the browser's navigation
  * cancelled so the app's router moves, and a modified click is left to the browser.
- *
- * Presentational: props → JSX.
  */
 import type { FC } from 'react';
 
@@ -24,7 +22,11 @@ import { TOUCH_TARGET_CLASS } from '../touchTarget/touchTargetClass.js';
  */
 export const HERO_DISC_CLASS = `inline-flex ${TOUCH_TARGET_CLASS.fixed} shrink-0 items-center justify-center rounded-full bg-photo-chip text-ink shadow-sm ${FOCUS_RING_CLASS.floating}`;
 
-/** The web control over a photo. */
+/**
+ * The web control over a photo.
+ *
+ * @componentKind render
+ */
 export const HeroButton: FC<HeroButtonProps> = ({ icon, label, onPress, href, expanded, disabled = false }) => {
     const glyph = <Icon name={icon} size={24} tone="ink" />;
 

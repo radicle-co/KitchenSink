@@ -964,7 +964,7 @@ query handle the fallback does not hold; a timer would add motion to a state who
 
 ### The leaf
 
-`OfflineReadNotice`, a presentational pair in the **banner's own directory** — so the no-echo rule (§17, §19)
+`OfflineReadNotice`, a render pair in the **banner's own directory** — so the no-echo rule (§17, §19)
 lives in the shared `props.ts` docstring, in code, beside the strings it governs, rather than only in prose.
 
 ```

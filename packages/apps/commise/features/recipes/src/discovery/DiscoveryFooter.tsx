@@ -10,7 +10,7 @@
  * row. It is `aria-disabled` rather than `disabled` while saving or saved, so it stays in the tab order and a keyboard
  * cook who just pressed it does not lose their place.
  *
- * Presentational: it holds no state and sends nothing; the card lifts it above its link (`RecipeCard`'s `footer` slot).
+ * It holds no state and sends nothing; the card lifts it above its link (`RecipeCard`'s `footer` slot).
  */
 import { fillTemplate } from '@commise/i18n';
 import { initialsPxOf } from '@commise/ui/avatar-initials';
@@ -33,6 +33,9 @@ const BUTTON =
     `inline-flex ${TOUCH_TARGET_CLASS.fixed} shrink-0 items-center justify-center rounded-full ${PRESS_FILL_CLASS.pointer} focus-visible:outline-none ` +
     FOCUS_RING_CLASS.offset;
 
+/**
+ * @componentKind render
+ */
 export const DiscoveryFooter: FC<DiscoveryFooterProps> = ({
     title,
     authorUsername,

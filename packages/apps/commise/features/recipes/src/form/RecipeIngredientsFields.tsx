@@ -120,7 +120,11 @@ const GroupFoot: FC<{ readonly add: SectionAddView; readonly model: IngredientsF
     }
 };
 
-/** The Ingredients section body. */
+/**
+ * The Ingredients section body.
+ *
+ * @componentKind orchestration
+ */
 export const RecipeIngredientsFields: FC<RecipeIngredientsFieldsProps> = (props) => {
     const m = useMessages(recipeFormMessages);
     const { ingredients: editor, index } = useMessages(editorMessages);

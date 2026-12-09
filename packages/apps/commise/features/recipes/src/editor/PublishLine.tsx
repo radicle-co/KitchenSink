@@ -4,7 +4,7 @@
  * "Fix {n} things to publish" is a ghost button that takes the cook to the first section that needs it (SC 2.4.4).
  * The action bar's polite line is the one that announces, so this one is not a live region.
  *
- * Presentational: props → JSX. The native leaf is `./PublishLine.native.tsx`.
+ * The native leaf is `./PublishLine.native.tsx`.
  */
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
@@ -19,7 +19,11 @@ export interface PublishLineProps {
     readonly onJump: (section: EditorSectionId) => void;
 }
 
-/** The web Ready line. */
+/**
+ * The web Ready line.
+ *
+ * @componentKind render
+ */
 export const PublishLine: FC<PublishLineProps> = ({ line, onJump }) =>
     line.kind === 'ready' ? (
         <p className="text-caption text-ink-muted">{line.text}</p>

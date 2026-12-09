@@ -11,7 +11,7 @@
  * `PublishOpenChoicesSheet` is: that primitive is for a destructive step, and this is a non-destructive choice. The Premium
  * line is off until feature 010 exists (`SUBSCRIPTION_ENTRY_POINTS_ON`).
  *
- * Presentational: props in, markup out; the words are `publishBlockedCopyOf`'s. The native leaf is
+ * Props in, markup out; the words are `publishBlockedCopyOf`'s. The native leaf is
  * `./PublishBlockedSheet.native.tsx`.
  *
  * @pattern Adapter over the design-system `Sheet` — the ask's words and the one dismiss path on the house sheet
@@ -26,7 +26,11 @@ import { editorMessages } from './messages.js';
 import { publishBlockedCopyOf } from './publishBlockedCopy.js';
 import type { PublishBlockedSheetProps } from './publishBlockedSheetProps.js';
 
-/** The blocked-publish dialog. */
+/**
+ * The blocked-publish dialog.
+ *
+ * @componentKind render
+ */
 export const PublishBlockedSheet: FC<PublishBlockedSheetProps> = ({
     open,
     slotTotal,

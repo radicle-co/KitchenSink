@@ -15,6 +15,7 @@
   passes. [ADR-0073](0073-free-tier-private-slots.md): slots. [ADR-0072](0072-bulk-recipe-import.md): the import
   route and its 30-day purge. [ADR-0035](0035-schema-stacks-decoupled-from-service-deploys.md): expand-only
   migrations. [ADR-0062](0062-stage-scoped-metrics-and-alarm-relay.md): metrics carry `Stage`.
+  [ADR-0109(0109-a-recipe-from-another-person-can-be-public-with-the-cooks-recorded-confirmation.md): a recipe from another person can be public with an open grant, through a separate path.
   [ADR-0103](0103-the-recipe-state-model-is-code-and-staff-can-clear-the-correction-hold.md): the state model, `refusalOf`
   and each hold as its own stored fact. [ADR-0104](0104-a-recipe-stores-its-origin-in-one-column.md): `origin`, and
   `commiseWritten` written only by this publish. [ADR-0105](0105-a-held-recipe-is-hidden-never-made-private.md): a hold

@@ -49,6 +49,7 @@ function isHookCall(node: ts.Node, hook: string): boolean {
 /** The names bound by `const x = <hook>()`. */
 function namesBoundTo(file: ts.SourceFile, hook: string): ReadonlySet<string> {
     const names = new Set<string>();
+
     const visit = (node: ts.Node): void => {
         if (
             ts.isVariableDeclaration(node) &&
@@ -75,6 +76,7 @@ function isFormatTag(node: ts.Node, bound: ReadonlySet<string>): boolean {
 /** The nodes of the file, depth first. */
 function everyNode(file: ts.SourceFile): readonly ts.Node[] {
     const nodes: ts.Node[] = [];
+
     const visit = (node: ts.Node): void => {
         nodes.push(node);
         ts.forEachChild(node, visit);

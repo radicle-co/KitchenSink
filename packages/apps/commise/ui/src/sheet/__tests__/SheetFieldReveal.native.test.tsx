@@ -69,14 +69,14 @@ const AskingField: FC<{ readonly request: RevealRequest }> = ({ request }) => {
     return <Text>Website</Text>;
 };
 
-function renderSheet(request: RevealRequest): void {
+function renderSheet(request: RevealRequest, size: 'full' | 'content' = 'full'): void {
     render(
         <Sheet
             open
             onOpenChange={vi.fn()}
             title="Source"
             closeLabel="Close source"
-            size="full"
+            size={size}
             footer={<Text accessibilityRole="button">Confirm</Text>}
         >
             <View>
@@ -153,5 +153,44 @@ describe('Sheet (native) — it hosts the field reveal over its scroll region', 
                 screen.getByRole('button', { name: 'Confirm' }),
             ),
         ).toBe(true);
+    });
+
+    it('a list opening in a content-sized sheet does not make the footer flip back and forth', async () => {
+        seam.measure = { top: 150, height: 47, offset: 0 };
+        renderSheet({ kind: 'list', field, below: 200 }, 'content');
+        await layOut([
+            [dialog(), 300],
+            [topBlock(), 64],
+            [footer(), 92],
+            [scroller(), 200],
+        ]);
+        const footerInScroller = (): boolean =>
+            scrollRegion().contains(screen.getByRole('button', { name: 'Confirm' }));
+
+        expect(footerInScroller()).toBe(true);
+
+        // The keyboard holds the sheet at its limit, so the space the host lays out grows the content and not the frame:
+        // the same heights are reported again and the footer stays where it is.
+        await layOut([
+            [dialog(), 300],
+            [topBlock(), 64],
+            [footer(), 92],
+            [scroller(), 200],
+        ]);
+
+        expect(footerInScroller()).toBe(true);
+    });
+
+    it('a named field is told it was shown after the visible area is laid out and the field measured, not at once', async () => {
+        seam.measure = { top: 20, height: 47, offset: 0 };
+        const onShown = vi.fn();
+        renderSheet({ kind: 'target', field, onShown });
+
+        // The modal's boundary answered a target at once; the sheet's host waits for the layout and the measure.
+        expect(onShown).not.toHaveBeenCalled();
+
+        await layOut([[scroller(), 400]]);
+
+        expect(onShown).toHaveBeenCalledTimes(1);
     });
 });

@@ -25,18 +25,18 @@ Where the screens live: [designSource.md](./designSource.md).
 
 ## Dependencies
 
-| Spec                                                                                                               | Relationship                                                                                                                                                                                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [001-commise-recipe-app](../001-commise-recipe-app/spec.md)                                                        | **Required, and largely shipped.** Owns the Recipe entity, the attribution columns, clone, and the visibility policy. See _What 004 builds on_ below.                                                                                                                |
-| [002-user-auth](../002-user-auth/spec.md)                                                                          | **Required.** Every import action needs a signed-in cook.                                                                                                                                                                                                            |
-| [003-usda-food-data](../003-usda-food-data/spec.md)                                                                | **Required.** Imported ingredient lines resolve against the food catalog through `@kitchensink/food-service-client`.                                                                                                                                                 |
-| [003B-public-rewrite](../003B-public-rewrite/spec.md)                                                              | **Required for Public.** Builds the Commise-written public version (`FR-065`), the one-public-version-per-page rule and the dead end (`003B-FR-073`), and the from-person permission confirmation (`FR-014a` statement 6). Until it ships an import is Private only. |
-| [010-subscriptions](../010-subscriptions/spec.md)                                                                  | **Required.** Pro lifts the free limit of 15 private recipes (`004-FR-028`). Until 010 ships, the plan is read once from the signed token's permissions.                                                                                                             |
-| [016-legal-compliance-framework](../016-legal-compliance-framework/spec.md)                                        | **Required.** Owns the statements, the rights labels, the attestation and the publisher opt-outs that an import records.                                                                                                                                             |
-| [020-content-source-check](../020-content-source-check/spec.md)                                                    | **Required.** Checks every import before it can go public (`FR-065`).                                                                                                                                                                                                |
-| [026-chef-spaces](../026-chef-spaces/spec.md)                                                                      | **Required for claims.** A live site claim and a linked social account clear the own-origin hit (`FR-014a`, `FR-055`).                                                                                                                                               |
-| [027-rewritten-steps](../027-rewritten-steps/spec.md)                                                              | **Related.** A cook-requested rewrite of the cook's own steps. It is separate from the public rewrite of `FR-065`.                                                                                                                                                   |
-| [ADR-0093](../../docs/architecture/decisions/0093-imported-recipes-go-public-only-as-a-commise-written-version.md) | The public form of an import is a Commise-written version.                                                                                                                                                                                                           |
+| Spec                                                                                                               | Relationship                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [001-commise-recipe-app](../001-commise-recipe-app/spec.md)                                                        | **Required, and largely shipped.** Owns the Recipe entity, the attribution columns, clone, and the visibility policy. See _What 004 builds on_ below.                                           |
+| [002-user-auth](../002-user-auth/spec.md)                                                                          | **Required.** Every import action needs a signed-in cook.                                                                                                                                       |
+| [003-usda-food-data](../003-usda-food-data/spec.md)                                                                | **Required.** Imported ingredient lines resolve against the food catalog through `@kitchensink/food-service-client`.                                                                            |
+| [003B-public-rewrite](../003B-public-rewrite/spec.md)                                                              | **Required for Public.** Builds the Commise-written public version (`FR-065`), the one-public-version-per-page rule and the dead end (`003B-FR-073`). Until it ships an import is Private only. |
+| [010-subscriptions](../010-subscriptions/spec.md)                                                                  | **Required.** Pro lifts the free limit of 15 private recipes (`004-FR-028`). Until 010 ships, the plan is read once from the signed token's permissions.                                        |
+| [016-legal-compliance-framework](../016-legal-compliance-framework/spec.md)                                        | **Required.** Owns the statements, the rights labels, the attestation and the publisher opt-outs that an import records.                                                                        |
+| [020-content-source-check](../020-content-source-check/spec.md)                                                    | **Required.** Checks every import before it can go public (`FR-065`).                                                                                                                           |
+| [026-chef-spaces](../026-chef-spaces/spec.md)                                                                      | **Required for claims.** A live site claim and a linked social account clear the own-origin hit (`FR-014a`, `FR-055`).                                                                          |
+| [027-rewritten-steps](../027-rewritten-steps/spec.md)                                                              | **Related.** A cook-requested rewrite of the cook's own steps. It is separate from the public rewrite of `FR-065`.                                                                              |
+| [ADR-0093](../../docs/architecture/decisions/0093-imported-recipes-go-public-only-as-a-commise-written-version.md) | The public form of an import is a Commise-written version.                                                                                                                                      |
 
 The plan also needs [017-recime-parity](../017-recime-parity/spec.md) (one capture pipeline, `017-FR-015`) and
 [021-public-discovery-and-sharing](../021-public-discovery-and-sharing/spec.md) (`021-FR-035` app links).
@@ -122,8 +122,8 @@ the page's wording and shows the source author's name. Then clone it and verify 
 12. **Given** a detected third-party source that the cook changes to "I wrote this", **When** the cook saves, **Then** the
     recipe saves normally and stays private until a person clears it for public (`FR-014a`).
 13. **Given** a cook pastes or bulk-imports a recipe and states "From another person", **When** the recipe is saved,
-    **Then** it is private and uses a private slot, its statement is recorded, and Public is offered only after the cook
-    makes 003B's permission confirmation (`FR-014a` statement 6). **Given** a free cook who already holds 15 private
+    **Then** it is private and uses a private slot, its statement is recorded, and it stays private (`FR-014a`
+    statement 6). **Given** a free cook who already holds 15 private
     recipes, **Then** the save is refused like any private save over the limit (`FR-028`).
 
 ---
@@ -314,8 +314,7 @@ them. So the import never invents a value:
       (`FR-025`). A pasted web link is `imported_public` and private only, and a paste can be `imported_physical` or
       `imported_paid` from the cook's statement. The paste offers the five on-screen choices of the paste design spec
       (D27): I wrote this, from a web page, from a cookbook or magazine, from another person, keep it private. "From
-      another person" is saved private. It can go public only through the permission statement in `FR-014a`
-      statement 6.
+      another person" is saved private, and stays private for now (`FR-014a` statement 6).
     - An address found inside a pasted page is a suggestion that the cook confirms (`FR-060`).
     - The pasted body is user input at an untrusted boundary and is never logged (`NFR-008`).
 - **FR-053** _(GATED, see `D-019`)_: System MUST accept a **"Save to Commise"** link from a recipe page that shows the
@@ -473,22 +472,14 @@ them. So the import never invents a value:
     - An "Adapted" method is rewritten, not trimmed (`016-FR-015b`). An AI rewrite is not the cook's own words
       (`016-FR-015i`). Naming the giver is optional and needs the giver's permission. Its credit and rights label never read "Written by you". The
       wording of all statements is confirmed before launch (`016-FR-050`).
-    - **Statement 6 ("From another person").** An imported recipe can carry this statement, so it reaches the
-      permission statement that 003B builds (owner rulings 2026-12-07: "build it, ship it unreachable and let solar
-      know so that it can update spec 004 to make it reachable", and "Cook's own copy too").
+    - **Statement 6 ("From another person").** An imported recipe can carry this statement (owner ruling 2026-12-07).
         1. Paste (`FR-052`) and bulk import offer it for each recipe. It has no citation. Bulk import keeps one
            statement for each recipe.
         2. The recipe is saved private and uses a private slot (`FR-028`). It uses the editor's label and hint for this
            answer, with no second wording. Its wording version is recorded when bulk import carries wordings, as for
            every import statement. Until then every import saves private only (ADR-0095 §4).
-        3. The recipe goes public only after the cook confirms that the person who gave it agreed to public sharing.
-           Naming the giver is a second, optional confirmation. Both are 003B's, with their wording and their
-           append-only record. Neither is ever pre-ticked, and neither is a condition of saving.
-        4. Without that confirmation the recipe stays private. In bulk import, "Make the rest public" leaves these
-           recipes out.
-        5. After the confirmation, the Commise-written public version can be offered first (003B). The cook's own copy
-           going public is a later 003B slice.
-        6. Until 003B's confirmation ships, the statement is saved and the recipe stays private.
+        3. The recipe stays private for now ([ADR-0097 Decision 2](../../docs/architecture/decisions/0097-a-recipe-has-one-state-model-and-only-commise-changes-a-confirmed-source.md)).
+           In bulk import, "Make the rest public" leaves these recipes out.
     - **Detected source changed to "I wrote this".** A cook who changes a detected third-party source to "I wrote this"
       saves normally. The recipe cannot go public until a person clears it, and no cook control clears the hold.
     - **Statement 1a.** It is statement 1 plus the address of the page or account the cook says is theirs (the own origin).
@@ -548,8 +539,8 @@ them. So the import never invents a value:
       pauses (ADR-0072 §9).
     - With no free slot, the cook is offered Public where the rewrite can run, and otherwise the dead end with its
       "Upgrade to Pro" action (`003B-FR-073`).
-    - A recipe from another person is saved private, and stays private until the cook makes 003B's permission
-      confirmation (`FR-014a` statement 6), so this requirement's refusals apply to it. Its private copy uses a slot like any private recipe.
+    - A recipe from another person is private only for now ([ADR-0097 Decision 2](../../docs/architecture/decisions/0097-a-recipe-has-one-state-model-and-only-commise-changes-a-confirmed-source.md), `FR-014a` statement 6), so this requirement's
+      refusals apply to it. Its private copy uses a slot like any private recipe.
     - A book recipe can go public as the cook's own Adapted version after our check, and a paid-site recipe also once our review finds the edits sufficient. Either can go public as a Commise-written version (`FR-065`). The cook's private copy uses
       a private slot even when the recipe also has a public version.
 - **FR-014b**: Withdrawn. A book or paid-site recipe's public forms are the cook's own Adapted version (after our check; for a paid website also once our review finds the edits sufficient), or a Commise-written version (`FR-065`).
@@ -1005,7 +996,7 @@ official-API path is hidden by its capability flag and its tests run against the
   `D-019`). It keeps 016's rules, 017's user-directed posture and 020's check, and it adds no new label and no new
   pipeline.
 - **C-009 (Recipe rights)**: A web import is private in full (`FR-008`, `FR-066`), public as a Commise-written version
-  (`FR-065`), or as the cook's own Adapted version after our check (for a paid website also once our review finds the edits sufficient). The statements are in the `FR-014a` table. A recipe from another person is private until the cook makes 003B's permission confirmation (`FR-014a` statement 6, `FR-028`). A fingerprint is kept at capture for the source check (`020-FR-012b`).
+  (`FR-065`), or as the cook's own Adapted version after our check (for a paid website also once our review finds the edits sufficient). The statements are in the `FR-014a` table. A recipe from another person is private for now (`FR-014a` statement 6, `FR-028`, [ADR-0097 Decision 2](../../docs/architecture/decisions/0097-a-recipe-has-one-state-model-and-only-commise-changes-a-confirmed-source.md)). A fingerprint is kept at capture for the source check (`020-FR-012b`).
 
 ---
 

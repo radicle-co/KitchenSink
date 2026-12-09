@@ -88,8 +88,7 @@ function renderSheet(request: RevealRequest, size: 'full' | 'content' = 'full'):
 
 const dialog = (): HTMLElement =>
     screen.getByRole('heading', { name: 'Source' }).closest('[role="dialog"]') as HTMLElement;
-const scrollRegion = (): HTMLElement =>
-    present(dialog().querySelector('[data-scroll-region]'), 'the scroll region') as HTMLElement;
+const scrollRegion = (): HTMLElement => present(dialog().querySelector('[data-scroll-region]'), 'the scroll region');
 /** The scroll view's own node: its `onLayout` is the host's visible area. */
 const scroller = (): HTMLElement => present(scrollRegion().firstElementChild, 'the scroller') as HTMLElement;
 const footer = (): HTMLElement => screen.getByRole('button', { name: 'Confirm' }).parentElement as HTMLElement;

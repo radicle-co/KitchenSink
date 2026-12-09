@@ -521,8 +521,7 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         expect(seam.scrolls).toEqual([{ y: 28, animated: true }]);
     });
 
-    // The sheet's footer is the end only while it is unpinned, so a focus can name an end that cannot be read yet (D23,
-    // KU15): the footer unpins after the last shrink, and the area then GROWS.
+    // The sheet's footer is the end only while it is unpinned, so a focus can name an end that cannot be read yet: the footer unpins after the last shrink, and the area then GROWS.
     it('an end that could not be read is checked once more when the area next grows, and both then show', async () => {
         const rendered = host(300);
         // Focus while the footer is pinned: the end cannot be read, the field alone scrolls (355 - 300 = 55).

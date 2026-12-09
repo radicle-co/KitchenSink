@@ -33,6 +33,8 @@ import { recipeActionMessages } from '../../actions/messages.js';
 import { editorMessages } from '../../editor/messages.js';
 import { sourceFieldId } from '../fieldIds.js';
 import { RecipeSourceField } from '../RecipeSourceField.native.js';
+import { makeSourceRowBinding } from '../../__fixtures__/makeSourceRowBinding.js';
+import { SourceRowContext, type SourceRowBinding } from '../sourceRowContext.js';
 import type { SourceRowModel } from '../sourceLink.js';
 
 const m = editorMessages.en.source;
@@ -44,33 +46,58 @@ afterEach(() => {
     recordedTextInputs.clear();
 });
 
-function renderRow(row: SourceRowModel, over: Partial<Parameters<typeof RecipeSourceField>[0]> = {}) {
-    const handlers = {
-        onChange: vi.fn(),
-        onRemove: vi.fn(),
-        onOpen: vi.fn(),
-        onTouched: vi.fn(),
-        onAsk: vi.fn(),
+function inRow(binding: SourceRowBinding, onOpen: (url: string) => void) {
+    return (
+        <SourceRowContext value={binding}>
+            <RecipeSourceField onOpen={onOpen} />
+        </SourceRowContext>
+    );
+}
+
+function renderRow(row: SourceRowModel, over: Partial<SourceRowBinding> = {}) {
+    const binding = makeSourceRowBinding({ row, ...over });
+    const onOpen = vi.fn();
+    const view = render(inRow(binding, onOpen));
+
+    return {
+        ...binding,
+        onOpen,
+        withBinding: (next: Partial<SourceRowBinding>) => view.rerender(inRow({ ...binding, ...next }, onOpen)),
     };
-
-    render(<RecipeSourceField row={row} {...handlers} {...over} />);
-
-    return handlers;
 }
 
 const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: m.label });
 
 describe('RecipeSourceField (native)', () => {
     it('after a downgrade the screen reader moves to the answer, which the closed sheet left nowhere', () => {
-        const row: SourceRowModel = { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' };
-        const handlers = { onChange: vi.fn(), onRemove: vi.fn(), onOpen: vi.fn(), onTouched: vi.fn(), onAsk: vi.fn() };
-        const { rerender } = render(<RecipeSourceField row={row} {...handlers} focusSignal={0} />);
+        const { withBinding } = renderRow({ kind: 'lockedAnswer', answer: 'book', citation: 'Joy' });
 
         expect(focus.moved).not.toHaveBeenCalled();
-        rerender(<RecipeSourceField row={row} {...handlers} focusSignal={1} />);
+        withBinding({ focusSignal: 1 });
 
         expect(focus.moved).toHaveBeenCalledTimes(1);
         expect(focus.moved.mock.calls[0]?.[1]).toBe('focus');
+    });
+
+    it('the row swaps with the binding: own, then the locked answer the downgrade left, which takes focus on the signal', () => {
+        const { withBinding } = renderRow({ kind: 'own' });
+
+        expect(screen.getByText(a.answerAuthored)).toBeTruthy();
+        withBinding({ row: { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' }, focusSignal: 0 });
+        expect(screen.queryByText(a.answerAuthored)).toBeNull();
+        expect(focus.moved).not.toHaveBeenCalled();
+        withBinding({ row: { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' }, focusSignal: 1 });
+
+        expect(focus.moved).toHaveBeenCalledTimes(1);
+    });
+
+    it('rendered outside the editor surface it says so, rather than drawing nothing', () => {
+        const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+        expect(() => render(<RecipeSourceField />)).toThrow(
+            'RecipeSourceField must be rendered inside <SourceRowContext> (RecipeEditorSurface provides it).',
+        );
+        quiet.mockRestore();
     });
 
     it('empty: a labelled URL field with the hint, and no Remove', () => {

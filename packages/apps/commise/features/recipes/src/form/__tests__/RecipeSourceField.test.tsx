@@ -12,6 +12,8 @@ import { SOURCE_LINK_INPUT_MAX_LENGTH, SOURCE_LINK_MAX_LENGTH } from '@kitchensi
 
 import { recipeActionMessages } from '../../actions/messages.js';
 import { editorMessages } from '../../editor/messages.js';
+import { makeSourceRowBinding } from '../../__fixtures__/makeSourceRowBinding.js';
+import { SourceRowContext, type SourceRowBinding } from '../sourceRowContext.js';
 import type { SourceRowModel } from '../sourceLink.js';
 import { RecipeSourceField } from '../RecipeSourceField.js';
 import { sourceErrorId } from '../fieldErrorIds.js';
@@ -22,12 +24,23 @@ const URL = 'https://www.allrecipes.com/recipe/1/soup/';
 
 afterEach(cleanup);
 
-function renderRow(row: SourceRowModel, over: Partial<Parameters<typeof RecipeSourceField>[0]> = {}) {
-    const handlers = { onChange: vi.fn(), onRemove: vi.fn(), onTouched: vi.fn(), onAsk: vi.fn() };
+function inRow(binding: SourceRowBinding) {
+    return (
+        <SourceRowContext value={binding}>
+            <RecipeSourceField />
+        </SourceRowContext>
+    );
+}
 
-    render(<RecipeSourceField row={row} {...handlers} {...over} />);
+function renderRow(row: SourceRowModel, over: Partial<SourceRowBinding> = {}) {
+    const binding = makeSourceRowBinding({ row, ...over });
+    const view = render(inRow(binding));
 
-    return handlers;
+    return {
+        ...binding,
+        ...view,
+        withBinding: (next: Partial<SourceRowBinding>) => view.rerender(inRow({ ...binding, ...next })),
+    };
 }
 
 const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: m.label });
@@ -155,26 +168,38 @@ describe('RecipeSourceField (web)', () => {
     });
 
     it('after a downgrade the answer takes focus, which the closed sheet left nowhere (SC 2.4.3)', () => {
-        const row: SourceRowModel = { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' };
-        const handlers = { onChange: vi.fn(), onRemove: vi.fn(), onTouched: vi.fn(), onAsk: vi.fn() };
-        const { rerender } = render(<RecipeSourceField row={row} {...handlers} focusSignal={0} />);
+        const { withBinding } = renderRow({ kind: 'lockedAnswer', answer: 'book', citation: 'Joy' });
 
         expect(document.activeElement).toBe(document.body);
-        rerender(<RecipeSourceField row={row} {...handlers} focusSignal={1} />);
+        withBinding({ focusSignal: 1 });
 
         expect(document.activeElement?.textContent).toBe(a.answerBook);
     });
 
-    it('hidden: nothing at all', () => {
-        const { container } = render(
-            <RecipeSourceField
-                row={{ kind: 'hidden' }}
-                onAsk={vi.fn()}
-                onTouched={vi.fn()}
-                onChange={vi.fn()}
-                onRemove={vi.fn()}
-            />,
+    it('the row swaps with the binding: own, then the locked answer the downgrade left, which takes focus on the signal', () => {
+        const { withBinding } = renderRow({ kind: 'own' });
+
+        expect(screen.getByText(a.answerAuthored)).toBeTruthy();
+        withBinding({ row: { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' }, focusSignal: 0 });
+        expect(screen.queryByText(a.answerAuthored)).toBeNull();
+        expect(screen.getByText(a.answerBook)).toBeTruthy();
+        expect(document.activeElement).toBe(document.body);
+        withBinding({ row: { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' }, focusSignal: 1 });
+
+        expect(document.activeElement?.textContent).toBe(a.answerBook);
+    });
+
+    it('rendered outside the editor surface it says so, rather than drawing nothing', () => {
+        const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+        expect(() => render(<RecipeSourceField />)).toThrow(
+            'RecipeSourceField must be rendered inside <SourceRowContext> (RecipeEditorSurface provides it).',
         );
+        quiet.mockRestore();
+    });
+
+    it('hidden: nothing at all', () => {
+        const { container } = renderRow({ kind: 'hidden' });
 
         expect(container.textContent).toBe('');
     });
@@ -243,12 +268,7 @@ describe('RecipeSourceField (web): the row after the lock (ADR-0100)', () => {
         expect(screen.getByText('The Sunday Roast Book')).toBeTruthy();
         cleanup();
 
-        const { container } = render(
-            <RecipeSourceField
-                row={{ kind: 'lockedAnswer', answer: 'book', citation: '' }}
-                {...{ onChange: vi.fn(), onRemove: vi.fn(), onTouched: vi.fn(), onAsk: vi.fn() }}
-            />,
-        );
+        const { container } = renderRow({ kind: 'lockedAnswer', answer: 'book', citation: '' });
 
         expect(container.querySelectorAll('span.text-caption')).toHaveLength(0);
     });

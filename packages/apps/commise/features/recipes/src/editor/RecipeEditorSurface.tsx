@@ -42,6 +42,7 @@ import { RecipeIngredientsFields } from '../form/RecipeIngredientsFields.js';
 import { RecipeInstructionsFields } from '../form/RecipeInstructionsFields.js';
 import { PastedSourceNotice } from '../form/PastedSourceNotice.js';
 import { RecipeSourceField } from '../form/RecipeSourceField.js';
+import { SourceRowContext, type SourceRowBinding } from '../form/sourceRowContext.js';
 import { recipeActionMessages } from '../actions/messages.js';
 import { SourceStatementSheet } from '../actions/SourceStatementSheet.js';
 import { PUBLISH_SHEET_SURFACE } from '../actions/sourceStatement.js';
@@ -218,6 +219,15 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
         announceTemplate: sourceCopy.announceDowngrade,
         slotsFullTemplate: visibilityCopy.slotsFull,
     });
+    const sourceRow: SourceRowBinding = {
+        row: source.row,
+        onChange: source.onChange,
+        onTouched: source.onTouched,
+        onRemove: () => source.remove(),
+        onAsk: rowSheet.ask,
+        askHref,
+        focusSignal: rowSheet.focusSignal,
+    };
     // F6: the server's refusal of a public recipe that holds a private food. The refused write is already dropped from the
     // outbox (`useRecipeEditor`), so the lines come from the editor and name the draft's rows by food. Each refusal has its own
     // count, so a sheet the cook dismissed opens again when the next Publish is refused.
@@ -348,15 +358,7 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
                 {/* Waiting for photos after the finish, the recipe is already sent: a source or visibility change now would be lost. */}
                 {photoFinish === undefined ? (
                     <>
-                        <RecipeSourceField
-                            row={source.row}
-                            onChange={source.onChange}
-                            onTouched={source.onTouched}
-                            onRemove={() => source.remove()}
-                            onAsk={rowSheet.ask}
-                            askHref={askHref}
-                            focusSignal={rowSheet.focusSignal}
-                        />
+                        <RecipeSourceField />
                         {/* Kept mounted: the first refusal is a change of its signal, so it takes focus and the scroll. */}
                         <PastedSourceNotice
                             text={editor.sourceLockRefused ? sourceCopy.lockedRefused : ''}
@@ -394,137 +396,139 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
     };
 
     return (
-        <>
-            <RecipeEditorView
-                editor={editor}
-                mode={mode}
-                keep={keep}
-                pendingEntryText={session.rowEditor.entry.pendingEntryText}
-                pendingEntryFieldId={pendingFieldId}
-                pastePending={paste.pending}
-                pasteReading={paste.reading}
-                pasteNeedsYou={paste.needYou}
-                pasteAdded={paste.added}
-                openChoices={paste.openChoices}
-                sections={sections}
-                // §7.2 and §7.5.6: the rail's foot shows the Ingredients total too, from the same draft and read.
-                railFooter={<IngredientsNutritionFoot values={editor.values} nutrition={session.nutrition} />}
-                headingActions={{
-                    ...(paste.inHeading
-                        ? {
-                              ingredients: (
-                                  <Button
-                                      variant="ghost"
-                                      icon="clipboardPaste"
-                                      focusRequested={source.pasteFocus === 'ingredients'}
-                                      onFocusRequestHandled={source.onPasteFocusHandled}
-                                      onPress={paste.open}
-                                  >
-                                      {ingredientsCopy.pasteList}
-                                  </Button>
-                              ),
-                          }
-                        : {}),
-                    steps: (
-                        <PasteStepsControl
-                            onAdd={session.appendSteps}
-                            onSource={(extraction) => source.applyPasted(extraction, 'steps')}
-                            offersSource={offersSource}
-                            focusRequested={source.pasteFocus === 'steps'}
-                            onFocusHandled={source.onPasteFocusHandled}
-                        />
-                    ),
-                }}
-                {...(arrived === undefined ? {} : { arrival: arrived })}
-                onClose={onClose}
-                requestLeave={requestLeave}
-                onPreview={session.preview.show}
-                onRefused={session.rowEditor.refused}
-                onOpenMyRecipes={openMyRecipes}
-                {...(photoFinish === undefined ? {} : { photoFinish })}
-                photosAtRisk={photos.atRisk}
-            />
-            <ConfirmDialog
-                open={photos.leave.open}
-                title={photoCopy.leaveTitle}
-                body={pluralOf(
-                    photos.waitingForTitle ? photoCopy.leaveBodyNoTitle : photoCopy.leaveBody,
-                    photos.atRiskCount,
-                    locale,
-                )}
-                confirm={{ label: photoCopy.leaveConfirm, icon: 'trash' }}
-                keep={{ label: photoCopy.leaveKeep }}
-                onConfirm={photos.leave.confirm}
-                onKeep={photos.leave.stay}
-            />
-            <RecipePreviewSheet
-                open={session.preview.open}
-                recipe={session.preview.recipe}
-                onClose={session.preview.hide}
-            />
-            <RecipeUpsellSheet {...privateChoice.sheet} />
-            <RecipeMakePublicDialog {...privateChoice.confirm} />
-            {refusedLines.length === 0 ? null : (
-                <PrivateFoodsRefusalSheet
-                    open={refusalOpen}
-                    door={recipeIsPublished(seed.recipe) ? 'save' : 'publish'}
-                    canGoPrivate={privateChoice.field.privateRefusal === undefined}
-                    lines={refusedLines}
-                    onOpenFood={(foodId) => {
-                        if (foodOpensOverEditor) {
+        <SourceRowContext value={sourceRow}>
+            <>
+                <RecipeEditorView
+                    editor={editor}
+                    mode={mode}
+                    keep={keep}
+                    pendingEntryText={session.rowEditor.entry.pendingEntryText}
+                    pendingEntryFieldId={pendingFieldId}
+                    pastePending={paste.pending}
+                    pasteReading={paste.reading}
+                    pasteNeedsYou={paste.needYou}
+                    pasteAdded={paste.added}
+                    openChoices={paste.openChoices}
+                    sections={sections}
+                    // §7.2 and §7.5.6: the rail's foot shows the Ingredients total too, from the same draft and read.
+                    railFooter={<IngredientsNutritionFoot values={editor.values} nutrition={session.nutrition} />}
+                    headingActions={{
+                        ...(paste.inHeading
+                            ? {
+                                  ingredients: (
+                                      <Button
+                                          variant="ghost"
+                                          icon="clipboardPaste"
+                                          focusRequested={source.pasteFocus === 'ingredients'}
+                                          onFocusRequestHandled={source.onPasteFocusHandled}
+                                          onPress={paste.open}
+                                      >
+                                          {ingredientsCopy.pasteList}
+                                      </Button>
+                                  ),
+                              }
+                            : {}),
+                        steps: (
+                            <PasteStepsControl
+                                onAdd={session.appendSteps}
+                                onSource={(extraction) => source.applyPasted(extraction, 'steps')}
+                                offersSource={offersSource}
+                                focusRequested={source.pasteFocus === 'steps'}
+                                onFocusHandled={source.onPasteFocusHandled}
+                            />
+                        ),
+                    }}
+                    {...(arrived === undefined ? {} : { arrival: arrived })}
+                    onClose={onClose}
+                    requestLeave={requestLeave}
+                    onPreview={session.preview.show}
+                    onRefused={session.rowEditor.refused}
+                    onOpenMyRecipes={openMyRecipes}
+                    {...(photoFinish === undefined ? {} : { photoFinish })}
+                    photosAtRisk={photos.atRisk}
+                />
+                <ConfirmDialog
+                    open={photos.leave.open}
+                    title={photoCopy.leaveTitle}
+                    body={pluralOf(
+                        photos.waitingForTitle ? photoCopy.leaveBodyNoTitle : photoCopy.leaveBody,
+                        photos.atRiskCount,
+                        locale,
+                    )}
+                    confirm={{ label: photoCopy.leaveConfirm, icon: 'trash' }}
+                    keep={{ label: photoCopy.leaveKeep }}
+                    onConfirm={photos.leave.confirm}
+                    onKeep={photos.leave.stay}
+                />
+                <RecipePreviewSheet
+                    open={session.preview.open}
+                    recipe={session.preview.recipe}
+                    onClose={session.preview.hide}
+                />
+                <RecipeUpsellSheet {...privateChoice.sheet} />
+                <RecipeMakePublicDialog {...privateChoice.confirm} />
+                {refusedLines.length === 0 ? null : (
+                    <PrivateFoodsRefusalSheet
+                        open={refusalOpen}
+                        door={recipeIsPublished(seed.recipe) ? 'save' : 'publish'}
+                        canGoPrivate={privateChoice.field.privateRefusal === undefined}
+                        lines={refusedLines}
+                        onOpenFood={(foodId) => {
+                            if (foodOpensOverEditor) {
+                                dismissRefusal();
+                            }
+
+                            onOpenFood?.(foodId);
+                        }}
+                        onSendAsPrivate={() => {
                             dismissRefusal();
-                        }
+                            editor.setValues({ ...editor.values, visibility: RecipeVisibility.PRIVATE });
 
-                        onOpenFood?.(foodId);
+                            // The refused write is gone, so this sends the draft as it now is.
+                            if (recipeIsPublished(seed.recipe)) {
+                                editor.saveChanges(session.rowEditor.entry.pendingEntryText);
+                            } else {
+                                editor.publish(session.rowEditor.entry.pendingEntryText);
+                            }
+                        }}
+                        onClose={dismissRefusal}
+                    />
+                )}
+                <SourceStatementSheet
+                    open={editor.statementAsk}
+                    view={statementView}
+                    dispatch={statementSheet.dispatch}
+                    onConfirm={statementSheet.confirm}
+                    onDismiss={() => {
+                        editor.dismissStatement();
+                        statementSheet.reset();
                     }}
-                    onSendAsPrivate={() => {
-                        dismissRefusal();
-                        editor.setValues({ ...editor.values, visibility: RecipeVisibility.PRIVATE });
-
-                        // The refused write is gone, so this sends the draft as it now is.
-                        if (recipeIsPublished(seed.recipe)) {
-                            editor.saveChanges(session.rowEditor.entry.pendingEntryText);
-                        } else {
-                            editor.publish(session.rowEditor.entry.pendingEntryText);
+                />
+                <SourceStatementSheet
+                    open={rowSheet.open}
+                    view={rowSheet.view}
+                    dispatch={rowSheet.binding.dispatch}
+                    onConfirm={rowSheet.binding.confirm}
+                    onDismissed={rowSheet.dismissed}
+                    onDismiss={rowSheet.dismiss}
+                />
+                {blocked === undefined ? null : (
+                    <PublishBlockedSheet
+                        open={editor.publishBlocked !== undefined}
+                        slotTotal={
+                            blocked.total !== undefined
+                                ? blocked.total
+                                : slotStanding.kind === 'full' || slotStanding.kind === 'open'
+                                  ? slotStanding.limit
+                                  : undefined
                         }
-                    }}
-                    onClose={dismissRefusal}
-                />
-            )}
-            <SourceStatementSheet
-                open={editor.statementAsk}
-                view={statementView}
-                dispatch={statementSheet.dispatch}
-                onConfirm={statementSheet.confirm}
-                onDismiss={() => {
-                    editor.dismissStatement();
-                    statementSheet.reset();
-                }}
-            />
-            <SourceStatementSheet
-                open={rowSheet.open}
-                view={rowSheet.view}
-                dispatch={rowSheet.binding.dispatch}
-                onConfirm={rowSheet.binding.confirm}
-                onDismissed={rowSheet.dismissed}
-                onDismiss={rowSheet.dismiss}
-            />
-            {blocked === undefined ? null : (
-                <PublishBlockedSheet
-                    open={editor.publishBlocked !== undefined}
-                    slotTotal={
-                        blocked.total !== undefined
-                            ? blocked.total
-                            : slotStanding.kind === 'full' || slotStanding.kind === 'open'
-                              ? slotStanding.limit
-                              : undefined
-                    }
-                    onKeepDraft={editor.keepAsDraft}
-                    // ⛔ A recipe whose Public is refused can only be private (ADR-0089, board P6): the ask has no such control. One
-                    // function (`publicRefusalOf`) decides every Public offer; a web page keeps its own words.
-                    {...publicOfferOf(editor.publicRefusal, editor.publishAsPublic)}
-                />
-            )}
-        </>
+                        onKeepDraft={editor.keepAsDraft}
+                        // ⛔ A recipe whose Public is refused can only be private (ADR-0089, board P6): the ask has no such control. One
+                        // function (`publicRefusalOf`) decides every Public offer; a web page keeps its own words.
+                        {...publicOfferOf(editor.publicRefusal, editor.publishAsPublic)}
+                    />
+                )}
+            </>
+        </SourceRowContext>
     );
 };

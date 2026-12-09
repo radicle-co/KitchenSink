@@ -434,6 +434,33 @@ describe('sourceRowOf: a paid website is locked, with no link', () => {
         sourceAttribution: 'Sam’s Subscription Kitchen',
     });
 
+    it('a paid-site recipe with no attribution draws an empty citation, not a missing one', () => {
+        const bare = makeRecipeDetail({ ...paid, sourceAttribution: undefined });
+
+        expect(
+            sourceRowOf({ values: makeRecipeFormValues(), recipe: bare, fromPaste: false, showError: true }),
+        ).toEqual({
+            kind: 'lockedAnswer',
+            answer: 'paidSite',
+            citation: '',
+        });
+    });
+
+    it('a locked recipe whose source kind this app does not know draws a locked answer with no wording, not nothing', () => {
+        const unknown = makeRecipeDetail({
+            status: RecipeStatus.DRAFT,
+            sourceConfirmed: true,
+            sourceKind: UNRECOGNISED_SOURCE_KIND,
+            statementKind: undefined,
+        });
+
+        expect(
+            sourceRowOf({ values: makeRecipeFormValues(), recipe: unknown, fromPaste: false, showError: true }),
+        ).toEqual({
+            kind: 'lockedAnswer',
+        });
+    });
+
     it('a saved paid-site recipe shows its citation, not the hidden row', () => {
         expect(
             sourceRowOf({ values: makeRecipeFormValues(), recipe: paid, fromPaste: false, showError: true }),
@@ -481,6 +508,25 @@ describe('sourceRowOf: a paid website is locked, with no link', () => {
 
         it.each(cases)('%j draws %j', (rowAnswer, expected) => {
             expect(sourceRowOf({ ...base, rowAnswer })).toEqual(expected);
+        });
+
+        it('a clear in flight over an unconfirmed stored book draws the field, not the book', () => {
+            const book = makeRecipeDetail({
+                status: RecipeStatus.DRAFT,
+                sourceKind: 'book',
+                sourceAttribution: 'Salt Fat Acid Heat',
+                sourceConfirmed: false,
+            });
+
+            expect(sourceRowOf({ ...base, recipe: book })).toEqual({
+                kind: 'openAnswered',
+                answer: 'book',
+                citation: 'Salt Fat Acid Heat',
+            });
+            expect(sourceRowOf({ ...base, recipe: book, rowAnswer: { statement: null, locks: false } })).toEqual({
+                kind: 'empty',
+                text: '',
+            });
         });
 
         it('a clear in flight hides a stored answer from the row', () => {

@@ -31,6 +31,7 @@ describe('SourceLockedAnswerRow (web)', () => {
         const { container } = render(<SourceLockedAnswerRow focusSignal={0} />);
 
         expect(container.textContent).toBe(`${m.label}${m.locked}`);
+        expect(container.querySelector('[tabindex]')).toBeNull();
     });
 
     it('links to ask us in a new tab when a support address is set', () => {
@@ -50,5 +51,7 @@ describe('SourceLockedAnswerRow (web)', () => {
         rerender(<SourceLockedAnswerRow answer="From a cookbook or magazine" focusSignal={1} />);
 
         expect(document.activeElement?.textContent).toBe('From a cookbook or magazine');
+        // A focus target only: out of the tab order (a positive tabindex jumps the page's order, SC 2.4.3).
+        expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
     });
 });

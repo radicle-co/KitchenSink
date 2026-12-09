@@ -43,6 +43,8 @@ describe('PastedSourceNotice (web)', () => {
 
         expect(document.activeElement).not.toBe(document.body);
         expect(document.activeElement?.textContent).toBe(TEXT);
+        // A focus target only: out of the tab order (a positive tabindex jumps the page's order, SC 2.4.3).
+        expect(document.activeElement?.getAttribute('tabindex')).toBe('-1');
     });
 
     it('shows nothing while it has no text, and takes focus when the first refusal brings its text', () => {

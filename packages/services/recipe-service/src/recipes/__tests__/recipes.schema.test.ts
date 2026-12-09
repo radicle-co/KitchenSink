@@ -768,6 +768,7 @@ describe('createRecipeRequestSchema — the optional `statement` (ADR-0089)', ()
         expect(importStatementSchema.options.map((member) => member.shape.kind.value).sort()).toEqual([
             'authored',
             'book',
+            'fromPerson',
             'paid_site',
             'public_web',
         ]);
@@ -775,9 +776,10 @@ describe('createRecipeRequestSchema — the optional `statement` (ADR-0089)', ()
 
     // `KNOWN_STATEMENT_KINDS` is built from `importStatementSchema.options` and is not exported, so it is observed through what
     // it decides: a statement of a KNOWN kind that is broken still FAILS the response read (a server bug is not swallowed),
-    // while a kind outside the four reads as `unrecognised`. After the refined-member swap that is exactly the four kinds.
+    // while a kind outside the known ones reads as `unrecognised`. After the refined-member swap that is exactly the union's kinds.
     it.each([
         ['authored', { kind: 'authored', extra: 1 }],
+        ['fromPerson', { kind: 'fromPerson', extra: 1 }],
         ['public_web', { kind: 'public_web', citation: 'javascript:alert(1)' }],
         ['book', { kind: 'book', citation: '' }],
         ['paid_site', { kind: 'paid_site', citation: '' }],
@@ -785,10 +787,10 @@ describe('createRecipeRequestSchema — the optional `statement` (ADR-0089)', ()
         const parsed = importStatementViewSchema.safeParse(broken);
 
         expect(parsed.success && (parsed.data as { kind: string }).kind === 'unrecognised').toBe(false);
-        expect(parsed.success).toBe(_kind === 'authored');
+        expect(parsed.success).toBe(_kind === 'authored' || _kind === 'fromPerson');
     });
 
-    it('a kind outside the four reads as unrecognised', () => {
+    it('a kind outside the known ones reads as unrecognised', () => {
         expect(importStatementViewSchema.parse({ kind: 'adapted' })).toEqual({ kind: 'unrecognised' });
     });
 

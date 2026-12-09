@@ -324,6 +324,13 @@ const citationUrlSchema = z.url({ protocol: /^https?$/ }).max(SOURCE_LINK_MAX_LE
  */
 export const authoredStatementSchema = z.object({ kind: z.literal('authored') });
 
+/**
+ * "From another person" (ADR-0108, amending ADR-0072 section 9): the cook says the recipe is someone else's. Like
+ * {@link authoredStatementSchema} it carries no citation. Loose: the bulk import applies `.strict()` to its request member
+ * and reads the response loose.
+ */
+export const fromPersonStatementSchema = z.object({ kind: z.literal('fromPerson') });
+
 /** The longest citation a statement carries: a book's or a paid site's, the same bound as a web address. */
 export const STATEMENT_CITATION_MAX_LENGTH = SOURCE_LINK_MAX_LENGTH;
 
@@ -422,10 +429,7 @@ export const recipeOwnStatementSchema = z.discriminatedUnion('kind', [
     ownWebStatementSchema,
     bookStatementSchema.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.book) }).strict(),
     paidSiteStatementSchema.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.paidSite) }).strict(),
-    z.strictObject({
-        kind: z.literal('fromPerson'),
-        wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.fromPerson),
-    }),
+    fromPersonStatementSchema.extend({ wording: wordingOf(STATEMENT_WORDINGS_BY_CHOICE.fromPerson) }).strict(),
 ]);
 
 /** A recipe's statement, as a create or an update request carries it. */
@@ -614,7 +618,7 @@ export const SOURCE_CORRECT_SCOPE = 'recipes:source:correct';
  */
 export const sourceCorrectionAnswerSchema = z.discriminatedUnion('kind', [
     authoredStatementSchema.strict(),
-    z.strictObject({ kind: z.literal('fromPerson') }),
+    fromPersonStatementSchema.strict(),
     recipeStatementSchema,
     bookStatementSchema.strict(),
     paidSiteStatementSchema.strict(),

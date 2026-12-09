@@ -508,6 +508,27 @@ describe('the bulk-import DALs (LOCAL e2e, real Postgres)', () => {
             });
         });
 
+        it('⛔ AE10: a choice moves an item between "From a source", "From another person" and "I wrote this", clearing the source columns each time', async () => {
+            const header = await newImport();
+
+            await items.upsertItems(header.id, [
+                { ordinal: 0, recipe: recipe('Recipe 0'), statement: { kind: 'book', citation: 'Joy, p. 12' } },
+            ]);
+
+            for (const [statement, expected] of [
+                [{ kind: 'fromPerson' }, { statementKind: 'fromPerson', sourceKind: null, citation: null }],
+                [{ kind: 'authored' }, { statementKind: 'authored', sourceKind: null, citation: null }],
+                [{ kind: 'fromPerson' }, { statementKind: 'fromPerson', sourceKind: null, citation: null }],
+                [
+                    { kind: 'paid_site', citation: 'site' },
+                    { statementKind: 'source', sourceKind: 'paid_site', citation: 'site' },
+                ],
+            ] as const) {
+                expect(await items.recordChoices(header.id, 0, { statement })).toBe('ok');
+                expect(await items.findItem(header.id, 0)).toMatchObject(expected);
+            }
+        });
+
         it('bumps the import’s activity clock', async () => {
             const header = await newImport();
 

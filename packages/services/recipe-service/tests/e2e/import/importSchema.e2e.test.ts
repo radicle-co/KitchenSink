@@ -42,7 +42,7 @@ const UNIQUE_VIOLATION = '23505';
 
 type Columns = Record<string, unknown>;
 
-describe('the bulk-import tables (LOCAL e2e; migrations 0059, 0060, 0066, 0074 to 0085, 0089)', () => {
+describe('the bulk-import tables (LOCAL e2e)', () => {
     let pool: pg.Pool;
 
     beforeAll(async () => {
@@ -473,6 +473,19 @@ describe('the bulk-import tables (LOCAL e2e; migrations 0059, 0060, 0066, 0074 t
             expect(rows).toEqual([{ convalidated: true }]);
         });
 
+        // 0101 adds both statement CHECKs NOT VALID, for the lock reason above; 0102 validates them.
+        it.each(['recipe_import_items_statement_kind_check', 'recipe_import_items_statement_from_person'])(
+            'recipe_import_items.%s is present and VALIDATED (0101, 0102)',
+            async (name) => {
+                const { rows } = await pool.query<{ convalidated: boolean }>(
+                    `SELECT convalidated FROM pg_constraint WHERE conrelid = 'recipe_import_items'::regclass AND conname = $1`,
+                    [name],
+                );
+
+                expect(rows).toEqual([{ convalidated: true }]);
+            },
+        );
+
         // 0078 adds the refusal and the servings and times CHECKs NOT VALID, for the same lock reason; 0079 validates them.
         it.each([
             'recipe_import_items_servings_check',
@@ -814,6 +827,7 @@ describe('the bulk-import tables (LOCAL e2e; migrations 0059, 0060, 0066, 0074 t
                     'a paid site, with a citation',
                     { statement_kind: 'source', citation: 'Paid Site, soup', source_kind: 'paid_site' },
                 ],
+                ['"From another person": no citation, no kind (0101)', { statement_kind: 'fromPerson' }],
                 ['no statement yet', {}],
             ])('admits %s', async (_name, extra) => {
                 const importId = await newImport();
@@ -833,6 +847,8 @@ describe('the bulk-import tables (LOCAL e2e; migrations 0059, 0060, 0066, 0074 t
                     { statement_kind: 'source', citation: 'x'.repeat(2001), source_kind: 'book' },
                 ],
                 ['an invented source kind', { statement_kind: 'source', citation: 'x', source_kind: 'blog' }],
+                ['"From another person" carrying a citation', { statement_kind: 'fromPerson', citation: 'x' }],
+                ['"From another person" carrying a source kind', { statement_kind: 'fromPerson', source_kind: 'book' }],
                 ['an invented statement kind', { statement_kind: 'maybe' }],
                 ['a citation with no statement at all', { citation: 'x' }],
                 ['a source kind with no statement at all', { source_kind: 'book' }],

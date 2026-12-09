@@ -71,6 +71,9 @@ describe('useStatementSheetView', () => {
             kind: 'link',
             autoCorrect: false,
         });
-        expect(view('editor', { state: { answer: 'book' } }).field?.autoCorrect).toBeUndefined();
+        const bookField = view('editor', { state: { answer: 'book' } }).field;
+
+        expect(bookField).toBeDefined();
+        expect(bookField).not.toHaveProperty('autoCorrect');
     });
 });

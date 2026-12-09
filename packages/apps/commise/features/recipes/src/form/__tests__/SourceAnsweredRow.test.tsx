@@ -37,6 +37,6 @@ describe('SourceAnsweredRow (web)', () => {
     it('draws no citation line when there is none', () => {
         const { container } = render(<SourceAnsweredRow answer="From another person" onChangeAnswer={vi.fn()} />);
 
-        expect(container.querySelectorAll('span.text-caption')).toHaveLength(0);
+        expect(container.textContent).toBe(`${m.label}From another person${m.lockWarning}${m.changeAnswer}`);
     });
 });

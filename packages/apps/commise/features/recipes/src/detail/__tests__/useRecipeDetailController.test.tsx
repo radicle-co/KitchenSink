@@ -934,6 +934,7 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
             await waitFor(() => {
                 expect(mounted.result.current.dialogs.makePublic.error).toBe(true);
             });
+            expect(mounted.result.current.dialogs.statement.view.errorText).toEqual(expect.any(String));
             expect(mounted.result.current.dialogs.statement.view.errorText).not.toBe(
                 'That source change wasn’t saved. Only Commise can change this source.',
             );

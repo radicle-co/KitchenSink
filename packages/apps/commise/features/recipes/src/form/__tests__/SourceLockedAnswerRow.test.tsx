@@ -30,9 +30,7 @@ describe('SourceLockedAnswerRow (web)', () => {
     it('draws no answer line when this app cannot word the answer, and no citation line when it is empty', () => {
         const { container } = render(<SourceLockedAnswerRow citation="" focusSignal={0} />);
 
-        expect(screen.getByText(m.locked)).toBeTruthy();
-        expect(container.querySelectorAll('span.text-body-sm')).toHaveLength(0);
-        expect(container.querySelectorAll('span.text-caption')).toHaveLength(0);
+        expect(container.textContent).toBe(`${m.label}${m.locked}`);
     });
 
     it('links to ask us in a new tab when a support address is set', () => {

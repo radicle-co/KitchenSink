@@ -41,12 +41,14 @@ function renderInput(view: Partial<Parameters<typeof SourceInputRow>[0]['view']>
 
 describe('SourceInputRow (native)', () => {
     it('is a labelled web-address field that reports typing and caps how much it takes', () => {
-        const { onChange } = renderInput();
+        const { onChange, onTouched } = renderInput();
         const field = screen.getByRole<HTMLInputElement>('textbox', { name: m.label });
 
         fireEvent.change(field, { target: { value: URL } });
 
         expect(onChange).toHaveBeenCalledWith(URL);
+        fireEvent.keyDown(field, { key: 'Enter' });
+        expect(onTouched).toHaveBeenCalled();
         expect(field.maxLength).toBe(SOURCE_LINK_INPUT_MAX_LENGTH);
         expect(recordedTextInput(sourceFieldId).accessibilityHint).toBe(m.hint);
     });

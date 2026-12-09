@@ -34,6 +34,8 @@ interface StatementFieldView {
     readonly focusRequested: boolean;
     readonly inputMode: 'url' | 'text';
     readonly autoCapitalize: 'none' | 'sentences';
+    /** `false` for an address: the keyboard does not correct it. Absent, the platform's own. */
+    readonly autoCorrect?: false;
     /** The most the field takes: the server's citation bound, so a longer one cannot be typed or pasted. */
     readonly maxLength?: number;
 }

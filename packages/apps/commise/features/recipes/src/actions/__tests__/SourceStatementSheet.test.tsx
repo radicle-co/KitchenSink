@@ -76,6 +76,15 @@ describe('SourceStatementSheet (web) — choosing', () => {
         ).toBeTruthy();
     });
 
+    it('a row sheet draws no empty paragraph: no body line and no body id', () => {
+        renderSheet({ surface: 'firstAnswer' });
+
+        const empty = [...dialog().querySelectorAll('p')].filter((p) => (p.textContent ?? '') === '');
+
+        expect(empty).toEqual([]);
+        expect(dialog().querySelectorAll('[id$="-body"]')).toHaveLength(0);
+    });
+
     it('renders nothing while closed', () => {
         render(
             <Asked

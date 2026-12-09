@@ -75,6 +75,12 @@ describe('StatementAnswerField (web)', () => {
     });
 
     it('draws no error line and is not invalid when there is no error', () => {
+        const { container } = render(
+            <StatementAnswerField field={LINK} busy={false} dispatch={vi.fn()} onConfirm={vi.fn()} />,
+        );
+
+        expect(container.querySelectorAll('p')).toHaveLength(0);
+        cleanup();
         renderField();
 
         expect(input().getAttribute('aria-invalid')).not.toBe('true');

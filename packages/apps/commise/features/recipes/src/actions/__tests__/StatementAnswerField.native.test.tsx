@@ -6,12 +6,23 @@ import { fireEvent } from '@testing-library/dom';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { render } from '@commise/ui/testing/tamagui';
+import { recordedTextInputs } from '@commise/ui/testing/record-text-inputs';
+import { render, resolvedStyle } from '@commise/ui/testing/tamagui';
+
+// react-native-web drops `accessibilityHint`, so the field is wrapped to record what a screen reader is given.
+vi.mock('@commise/ui/text-input', async (importOriginal) => {
+    const { recordingTextInputModule } = await import('@commise/ui/testing/record-text-inputs');
+
+    return recordingTextInputModule(await importOriginal<typeof import('@commise/ui/text-input')>());
+});
 
 import { StatementAnswerField } from '../StatementAnswerField.native.js';
 import type { StatementFieldView } from '../sourceStatementSheetModel.js';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    recordedTextInputs.clear();
+});
 
 const LINK: StatementFieldView = {
     kind: 'link',
@@ -31,6 +42,16 @@ function renderField(over: Partial<StatementFieldView> = {}, busy = false) {
 
     return handlers;
 }
+
+const theField = () => {
+    const [recorded] = [...recordedTextInputs.values()];
+
+    if (recorded === undefined) {
+        throw new Error('no text input rendered');
+    }
+
+    return recorded;
+};
 
 const input = () => screen.getByLabelText<HTMLInputElement>(LINK.label);
 
@@ -87,5 +108,50 @@ describe('StatementAnswerField (native)', () => {
         fireEvent.keyDown(input(), { key: 'Enter' });
 
         expect(onConfirm).toHaveBeenCalledOnce();
+    });
+
+    it('a field that asked for focus says once, in exactly one action, that it took it', () => {
+        const { dispatch } = renderField({ error: 'That is not a web address.', focusRequested: true });
+
+        expect(dispatch.mock.calls.filter(([action]) => (action as { type: string }).type === 'focusHandled')).toEqual([
+            [{ type: 'focusHandled' }],
+        ]);
+    });
+
+    it('a field that asked for nothing reports no focus taken', () => {
+        const { dispatch } = renderField();
+
+        expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it('draws the danger edge only when there is an error', () => {
+        renderField({ error: 'That is not a web address.' });
+        const withError = resolvedStyle(input(), 'borderTopColor');
+        cleanup();
+        renderField();
+
+        expect(resolvedStyle(input(), 'borderTopColor')).not.toBe(withError);
+    });
+
+    it('gives the screen reader the error as the field’s hint, and no hint without an error', () => {
+        renderField({ error: 'That is not a web address.' });
+
+        expect(theField().accessibilityHint).toContain('That is not a web address.');
+        cleanup();
+        recordedTextInputs.clear();
+        renderField();
+
+        expect(theField().accessibilityHint ?? '').not.toContain('That is not a web address.');
+    });
+
+    it('a link field switches autocorrect off, and a field that says nothing leaves the keyboard’s own', () => {
+        renderField();
+
+        expect(theField().autoCorrect).toBe(false);
+        cleanup();
+        recordedTextInputs.clear();
+        renderField({ kind: 'bookTitle', inputMode: 'text', autoCorrect: undefined });
+
+        expect(theField().autoCorrect).toBeUndefined();
     });
 });

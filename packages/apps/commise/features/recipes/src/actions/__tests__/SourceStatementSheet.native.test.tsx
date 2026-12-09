@@ -52,6 +52,16 @@ function renderSheet(
 }
 
 describe('SourceStatementSheet (native) — choosing', () => {
+    it('a row sheet draws no empty text line where a body would be', () => {
+        renderSheet({ surface: 'firstAnswer' });
+
+        const sheet = screen.getByRole('heading', { name: 'Where is this recipe from?' }).closest('[role="dialog"]');
+        const texts = [...(sheet?.querySelectorAll('[name="CommiseText"]') ?? [])];
+
+        expect(texts.length).toBeGreaterThan(0);
+        expect(texts.filter((text) => (text.textContent ?? '') === '')).toEqual([]);
+    });
+
     it('is a dialog titled "Where is this recipe from?" with the body and the effect line drawn', () => {
         renderSheet();
 

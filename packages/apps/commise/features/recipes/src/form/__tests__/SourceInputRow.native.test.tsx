@@ -79,6 +79,7 @@ describe('SourceInputRow (native)', () => {
         expect(screen.getByText(m.fromPaste, { selector: 'div,span' })).toBeTruthy();
         expect(screen.getByText(m.lockWarning)).toBeTruthy();
         expect(screen.getByText(m.invalid)).toBeTruthy();
+        expect(recordedTextInput(sourceFieldId).accessibilityHint).toContain(m.fromPaste);
         expect(recordedTextInput(sourceFieldId).accessibilityHint).toContain(m.lockWarning);
         expect(recordedTextInput(sourceFieldId).accessibilityHint).toContain(m.invalid);
     });

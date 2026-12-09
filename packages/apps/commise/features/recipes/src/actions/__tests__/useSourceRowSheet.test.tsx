@@ -100,6 +100,23 @@ describe('useSourceRowSheet', () => {
         expect(open.result.current.view.errorText).toBeUndefined();
     });
 
+    it('a failed sheet says the general failure unless every slot is used, and then the slots sentence', () => {
+        const full = mount(FULL);
+        const open = mount(OPEN);
+
+        for (const { result } of [full, open]) {
+            act(() => {
+                result.current.ask('downgrade');
+            });
+            act(() => {
+                result.current.binding.dispatch({ type: 'failed' });
+            });
+        }
+
+        expect(full.result.current.view.errorText).toBe('All 15 slots used');
+        expect(open.result.current.view.errorText).toBe('We couldn’t change who can see this recipe. Try again.');
+    });
+
     it('downgrades a recipe that is already private even with every slot used', () => {
         const { result, answerRowStatement } = mount(FULL, RecipeVisibility.PRIVATE);
 

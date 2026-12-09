@@ -45,8 +45,12 @@ describe('useStatementSheetView', () => {
     it('a downgrade has a body of its own, which the editor’s is not', () => {
         const downgrade = view('downgrade');
 
-        expect(downgrade.body).toEqual(expect.any(String));
-        expect(downgrade.body).not.toBe(view('editor').body);
+        expect(downgrade.body).toBe(
+            'If it came from a cookbook, magazine or paid website, say so here. It will be private to you, and you can’t change it back.',
+        );
+        expect(downgrade.confirmLabel).toBe('Confirm');
+        expect(view('editor').confirmLabel).toBe('Publish');
+        expect(view('editor').dismissLabel).toBe('Keep as draft');
     });
 
     it('the lock note follows what the recipe has confirmed, for a book answered on a first-answer sheet', () => {
@@ -61,8 +65,9 @@ describe('useStatementSheetView', () => {
         expect(view('firstAnswer', { state: failed, failureText: 'All 15 slots are used' }).errorText).toBe(
             'All 15 slots are used',
         );
-        expect(view('firstAnswer', { state: failed }).errorText).toEqual(expect.any(String));
-        expect(view('firstAnswer', { state: failed }).errorText).not.toBe('All 15 slots are used');
+        expect(view('firstAnswer', { state: failed }).errorText).toBe(
+            'We couldn’t change who can see this recipe. Try again.',
+        );
         expect(view('firstAnswer').errorText).toBeUndefined();
     });
 

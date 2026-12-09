@@ -37,6 +37,15 @@ describe('SourceInputRow (web)', () => {
         expect(onTouched).toHaveBeenCalled();
     });
 
+    it('the Enter key says the cook is done typing, without leaving the field', async () => {
+        const { onTouched } = renderInput();
+
+        await userEvent.type(field(), '{Enter}');
+
+        expect(onTouched).toHaveBeenCalled();
+        expect(document.activeElement).toBe(field());
+    });
+
     it('draws Remove only when there is text, and it removes', async () => {
         const empty = renderInput();
 
@@ -65,5 +74,10 @@ describe('SourceInputRow (web)', () => {
         expect(screen.getByText(m.lockWarning)).toBeTruthy();
         expect(screen.getByText(m.invalid)).toBeTruthy();
         expect(field().getAttribute('aria-invalid')).toBe('true');
+        const described = (field().getAttribute('aria-describedby') ?? '')
+            .split(' ')
+            .map((id) => document.getElementById(id)?.textContent);
+
+        expect(described).toEqual(expect.arrayContaining([m.fromPaste, m.lockWarning, m.invalid]));
     });
 });

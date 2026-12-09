@@ -746,6 +746,11 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
             'book',
             'fromPerson',
         ]);
+        expect(mounted.result.current.dialogs.statement.view.confirmLabel).toBe('Make public');
+        expect(mounted.result.current.dialogs.statement.view.dismissLabel).toBe('Cancel');
+        expect(mounted.result.current.dialogs.statement.view.body).toBe(
+            'Part of this recipe was pasted in. Before it goes public, tell us where it’s from.',
+        );
         expect(mounted.result.current.dialogs.makePublic.open).toBe(false);
     });
 

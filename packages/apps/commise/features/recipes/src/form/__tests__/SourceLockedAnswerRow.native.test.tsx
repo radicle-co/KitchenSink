@@ -71,5 +71,6 @@ describe('SourceLockedAnswerRow (native)', () => {
 
         expect(focus.moved).toHaveBeenCalledTimes(1);
         expect(focus.moved.mock.calls[0]?.[1]).toBe('focus');
+        expect(focus.moved.mock.calls[0]?.[0]).toBe(screen.getByText('From a cookbook or magazine'));
     });
 });

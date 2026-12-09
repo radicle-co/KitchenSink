@@ -20,7 +20,7 @@ import { FieldRevealContext, withRevealEnd, type FieldRevealer, type RevealTarge
  * @param node - The node, read when the host measures.
  * @returns The `end` for a `focus` request.
  */
-export function revealEndOf(node: RefObject<RevealTarget | null>): RevealTarget {
+function revealEndOf(node: RefObject<RevealTarget | null>): RevealTarget {
     return {
         measureLayout: (relativeTo, onSuccess, onFail) => {
             if (node.current === null) {

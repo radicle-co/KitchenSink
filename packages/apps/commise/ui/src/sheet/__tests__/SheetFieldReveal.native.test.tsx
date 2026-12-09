@@ -23,6 +23,8 @@ import { Sheet } from '../Sheet.native.js';
 
 const seam = vi.hoisted(() => ({
     measure: null as FieldMeasure | null,
+    /** When set, a target is measured through its own `measureLayout`, as on a device, so the footer's end really reads or fails. */
+    throughTargets: false,
     scrolls: [] as { readonly y: number; readonly animated: boolean }[],
 }));
 
@@ -41,7 +43,20 @@ vi.mock('react-native-safe-area-context', () => ({
 vi.mock('../../layout/useKeyboardShown.native.js', () => ({ useKeyboardShown: () => false }));
 vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => false }));
 vi.mock('../../fieldReveal/measureField.native.js', () => ({
-    measureField: (): Promise<FieldMeasure | null> => Promise.resolve(seam.measure),
+    measureField: (target: RevealTarget): Promise<FieldMeasure | null> =>
+        seam.throughTargets
+            ? new Promise((resolve) => {
+                  target.measureLayout(
+                      0,
+                      (_x, y, _width, height) => {
+                          resolve({ top: y, height, offset: 0 });
+                      },
+                      () => {
+                          resolve(null);
+                      },
+                  );
+              })
+            : Promise.resolve(seam.measure),
     scrollContentTo: (_scroller: unknown, y: number, animated: boolean): void => {
         seam.scrolls.push({ y, animated });
     },
@@ -50,6 +65,7 @@ vi.mock('../../fieldReveal/measureField.native.js', () => ({
 beforeEach(() => {
     vi.useFakeTimers();
     seam.measure = null;
+    seam.throughTargets = false;
     seam.scrolls = [];
 });
 
@@ -87,11 +103,11 @@ function renderSheet(request: RevealRequest, size: 'full' | 'content' = 'full'):
 }
 
 const dialog = (): HTMLElement =>
-    screen.getByRole('heading', { name: 'Source' }).closest('[role="dialog"]') as HTMLElement;
+    present(screen.getByRole('heading', { name: 'Source' }).closest<HTMLElement>('[role="dialog"]'), 'the sheet');
 const scrollRegion = (): HTMLElement => present(dialog().querySelector('[data-scroll-region]'), 'the scroll region');
 /** The scroll view's own node: its `onLayout` is the host's visible area. */
-const scroller = (): HTMLElement => present(scrollRegion().firstElementChild, 'the scroller') as HTMLElement;
-const footer = (): HTMLElement => screen.getByRole('button', { name: 'Confirm' }).parentElement as HTMLElement;
+const scroller = (): HTMLElement => present(scrollRegion().querySelector<HTMLElement>(':scope > *'), 'the scroller');
+const footer = (): HTMLElement => present(screen.getByRole('button', { name: 'Confirm' }).parentElement, 'the footer');
 const topBlock = (): HTMLElement => {
     const row = nearestAncestorHolding(
         screen.getByRole('button', { name: 'Close source' }),
@@ -191,5 +207,44 @@ describe('Sheet (native) — it hosts the field reveal over its scroll region', 
         await layOut([[scroller(), 400]]);
 
         expect(onShown).toHaveBeenCalledTimes(1);
+    });
+
+    it('the device order: focus while pinned, the footer unpins, the area grows, then the field and Confirm show together', async () => {
+        seam.throughTargets = true;
+        // The field sits 300 below the top of the visible area, 47 tall.
+        const placed: RevealTarget = {
+            measureLayout: (_view, onSuccess) => {
+                onSuccess(0, 300, 0, 47);
+            },
+        };
+        renderSheet({ kind: 'focus', field: placed });
+        // Pinned: 56 + 92 is under half of 600. The keyboard leaves 231 for the scroller: the field alone scrolls.
+        await layOut([
+            [dialog(), 600],
+            [topBlock(), 56],
+            [footer(), 92],
+            [scroller(), 231],
+        ]);
+        expect(seam.scrolls).toEqual([{ y: 124, animated: true }]);
+
+        // The footer unpins (61 + 185 is past half of 477): it moves into the scroller, below the field, and a new node.
+        await layOut([
+            [dialog(), 477],
+            [topBlock(), 61],
+            [footer(), 185],
+        ]);
+        Object.defineProperty(footer(), 'offsetTop', { value: 350, configurable: true });
+        // The scroller grows to 416: the field and the footer's bottom (535) fit together, so both are shown.
+        await layOut([
+            [footer(), 185],
+            [scroller(), 416],
+        ]);
+        // react-native-web answers a measure on a timer.
+        await act(async () => {
+            vi.runOnlyPendingTimers();
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls.at(-1)).toEqual({ y: 127, animated: true });
     });
 });

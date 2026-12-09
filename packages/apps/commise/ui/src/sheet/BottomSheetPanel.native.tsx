@@ -151,7 +151,7 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     // The width a `DialogActions` footer last measured, held ABOVE the footer's remount (the I7 move), so it comes back as
     // the form it had and the footer does not change height across the move. Wraps the footer only, never the body.
     const actionsWidth = useDialogActionsWidthMemento();
-    // The one node handle: putting a scroll position back, and measuring and scrolling a field into view, have no declarative form.
+    // Node handles, the only way in: putting a scroll position back, and measuring a field and the footer, have no declarative form.
     const scroller = useRef<ScrollView>(null);
     const reveal = useFieldRevealHost(scroller);
     // The unpinned footer's node: the focus request's `end`, so the field and the footer show together when they fit. A

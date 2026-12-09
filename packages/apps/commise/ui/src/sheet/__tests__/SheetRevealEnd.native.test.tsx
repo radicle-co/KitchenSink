@@ -75,8 +75,8 @@ function renderSheet(): void {
 }
 
 const dialog = (): HTMLElement =>
-    screen.getByRole('heading', { name: 'Source' }).closest('[role="dialog"]') as HTMLElement;
-const footer = (): HTMLElement => screen.getByRole('button', { name: 'Confirm' }).parentElement as HTMLElement;
+    present(screen.getByRole('heading', { name: 'Source' }).closest<HTMLElement>('[role="dialog"]'), 'the sheet');
+const footer = (): HTMLElement => present(screen.getByRole('button', { name: 'Confirm' }).parentElement, 'the footer');
 const topBlock = (): HTMLElement => {
     const row = nearestAncestorHolding(
         screen.getByRole('button', { name: 'Close source' }),

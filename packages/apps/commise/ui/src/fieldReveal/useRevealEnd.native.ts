@@ -14,6 +14,25 @@ import { useContext, useMemo, type RefObject } from 'react';
 import { FieldRevealContext, withRevealEnd, type FieldRevealer, type RevealTarget } from './fieldRevealContext.js';
 
 /**
+ * A target that measures the node when it is asked, and fails when there is none: the one adapter from a ref to the
+ * `end` a focus request carries. Pure: it reads the ref only inside `measureLayout`.
+ *
+ * @param node - The node, read when the host measures.
+ * @returns The `end` for a `focus` request.
+ */
+export function revealEndOf(node: RefObject<RevealTarget | null>): RevealTarget {
+    return {
+        measureLayout: (relativeTo, onSuccess, onFail) => {
+            if (node.current === null) {
+                onFail?.();
+            } else {
+                node.current.measureLayout(relativeTo, onSuccess, onFail);
+            }
+        },
+    };
+}
+
+/**
  * The revealer for the fields inside a row: the host's own, with the row as the `end` of every `focus` request.
  *
  * @param node - The row's node, read when the host measures.
@@ -22,17 +41,5 @@ import { FieldRevealContext, withRevealEnd, type FieldRevealer, type RevealTarge
 export function useRevealEnd(node: RefObject<RevealTarget | null>): FieldRevealer {
     const parent = useContext(FieldRevealContext);
 
-    return useMemo(
-        () =>
-            withRevealEnd(parent, {
-                measureLayout: (relativeTo, onSuccess, onFail) => {
-                    if (node.current === null) {
-                        onFail?.();
-                    } else {
-                        node.current.measureLayout(relativeTo, onSuccess, onFail);
-                    }
-                },
-            }),
-        [parent, node],
-    );
+    return useMemo(() => withRevealEnd(parent, revealEndOf(node)), [parent, node]);
 }

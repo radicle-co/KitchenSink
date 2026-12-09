@@ -27,12 +27,17 @@
  * heading with the keyboard.
  *
  * @pattern Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)
+ * @pattern Mediator — the panel hosts the field reveal over its one scroller, and names its unpinned footer as the end
  */
-import { useEffect, useRef, useState, type FC, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FC, type ReactNode } from 'react';
 import { Animated, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { TamaguiTextElement } from 'tamagui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FieldRevealContext, withRevealEnd } from '../fieldReveal/fieldRevealContext.js';
+import { RevealSpacer } from '../fieldReveal/RevealSpacer.native.js';
+import { revealEndOf } from '../fieldReveal/useRevealEnd.native.js';
+import { useFieldRevealHost } from '../fieldReveal/useFieldRevealHost.native.js';
 import { visuallyHidden } from '../accessibility/visuallyHidden.native.js';
 import { DialogActionsWidthContext, useDialogActionsWidthMemento } from '../dialogActions/dialogActionsWidth.js';
 import { IconButton } from '../iconButton/IconButton.native.js';
@@ -130,8 +135,14 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     // The width a `DialogActions` footer last measured, held ABOVE the footer's remount (the I7 move), so it comes back as
     // the form it had and the footer does not change height across the move. Wraps the footer only, never the body.
     const actionsWidth = useDialogActionsWidthMemento();
-    // The one node handle: putting a scroll position back has no declarative form.
+    // The one node handle: putting a scroll position back, and measuring and scrolling a field into view, have no declarative form.
     const scroller = useRef<ScrollView>(null);
+    // The field reveal's host over the one scroller: a focused field is kept in the part the keyboard leaves.
+    const reveal = useFieldRevealHost(scroller);
+    // The unpinned footer's node: the focus request's `end`, so the field and the footer show together when they fit. A
+    // pinned footer has no node here (it sits outside the scroller), so its end fails to read and the field is shown alone.
+    const footerEnd = useRef<View>(null);
+    const revealer = useMemo(() => withRevealEnd(reveal.revealer, revealEndOf(footerEnd)), [reveal.revealer]);
 
     // The position the panel opened with. Held in state so a later change of the prop (the cook's own scrolling is reported
     // back as it settles) is not read again: it must not be fought.
@@ -150,6 +161,7 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     const footerView =
         footer === undefined || collapsed ? null : (
             <View
+                ref={pinning.unpinned ? footerEnd : undefined}
                 style={[styles.footer, endPadding, { borderTopColor: colors.lineDivider }]}
                 onLayout={(event) => {
                     pinning.onFooterLayout(event);
@@ -216,7 +228,10 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
                 <PinnedFooterScrollRegion>
                     <ScrollView
                         ref={scroller}
-                        onLayout={(event) => onMeasure?.({ viewportHeight: event.nativeEvent.layout.height })}
+                        onLayout={(event) => {
+                            reveal.onViewportLayout(event);
+                            onMeasure?.({ viewportHeight: event.nativeEvent.layout.height });
+                        }}
                         keyboardShouldPersistTaps="handled"
                         onScrollEndDrag={(event) => onScrollSettled(event.nativeEvent.contentOffset.y)}
                         onMomentumScrollEnd={(event) => onScrollSettled(event.nativeEvent.contentOffset.y)}
@@ -225,9 +240,10 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
                             style={[styles.scrollContent, footer === undefined ? endPadding : null]}
                             onLayout={(event) => onMeasure?.({ contentHeight: event.nativeEvent.layout.height })}
                         >
-                            {children}
+                            <FieldRevealContext.Provider value={revealer}>{children}</FieldRevealContext.Provider>
                         </View>
                         {pinning.unpinned ? footerView : null}
+                        {reveal.spacer === null ? null : <RevealSpacer {...reveal.spacer} />}
                     </ScrollView>
                 </PinnedFooterScrollRegion>
                 {pinning.unpinned ? null : footerView}

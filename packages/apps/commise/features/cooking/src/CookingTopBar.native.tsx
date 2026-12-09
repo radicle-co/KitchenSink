@@ -11,8 +11,6 @@
  * once, because a leaf never reads the device: web's container query does the same work, so the web leaf has no such
  * prop.
  *
- * Presentational: props → JSX.
- *
  * @pattern Variant — `narrow` selects the under-360 layout (the place on its own row); display only, no behaviour
  */
 import { Button } from '@commise/ui/button';
@@ -29,7 +27,11 @@ export type NativeCookingTopBarProps = CookingTopBarProps & {
     readonly narrow: boolean;
 };
 
-/** The native cooking top bar. */
+/**
+ * The native cooking top bar.
+ *
+ * @componentKind render
+ */
 export const CookingTopBar: FC<NativeCookingTopBarProps> = ({ exit, place, ingredients, narrow }) => {
     const placeText =
         place === undefined ? null : (

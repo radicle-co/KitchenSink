@@ -1,7 +1,7 @@
 /**
  * @module @commise/features-recipes — the ONE authoritative web recipe-card loading skeleton.
  *
- * **Pattern: Null Object for the loading phase.** A single presentational unit (pure `props → JSX`) that stands in for
+ * **Pattern: Null Object for the loading phase.** A single render unit (pure `props → JSX`) that stands in for
  * the recipe cards while the first page is in flight. Every web surface that paints recipe cards composes THIS
  * component, so "what a loading recipe card looks like" has exactly one representation.
  *
@@ -123,6 +123,7 @@ function gridClassOf(variant: CardVariant, layout: SkeletonLayout): string {
  *
  * @param props - The caption, the count, the variant and the grid.
  * @returns The captioned live region wrapping the decorative skeletons.
+ * @componentKind render
  */
 export const RecipeCardGridSkeleton: FC<RecipeCardGridSkeletonProps> = ({
     label,

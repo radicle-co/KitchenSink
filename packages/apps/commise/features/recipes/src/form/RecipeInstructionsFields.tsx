@@ -10,7 +10,7 @@
  * Ctrl or Cmd + Enter in a step does the same. The commands and the timer disclosure are `useStepList`'s, shared with the
  * native leaf.
  *
- * Presentational over that hook: every edit goes up through `onChange`. The one listener on the frame reports a field
+ * Render over that hook: every edit goes up through `onChange`. The one listener on the frame reports a field
  * leaving focus (`onFieldBlur`) and catches the add-step shortcut; both events bubble from the design-system fields.
  */
 import { fillTemplate } from '@commise/i18n';
@@ -29,7 +29,11 @@ import { applyDraftAction, type RecipeEditorSectionProps } from './props.js';
 import { stepsMessage } from './stepsMessage.js';
 import { useStepList } from './useStepList.js';
 
-/** The Steps section: the numbered list, then Add step. */
+/**
+ * The Steps section: the numbered list, then Add step.
+ *
+ * @componentKind render
+ */
 export const RecipeInstructionsFields: FC<RecipeEditorSectionProps> = ({ values, errors, onChange, onFieldBlur }) => {
     const m = useMessages(recipeFormMessages);
     const e = useMessages(editorMessages);

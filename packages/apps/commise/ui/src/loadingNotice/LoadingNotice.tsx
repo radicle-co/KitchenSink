@@ -15,8 +15,6 @@
  * `'use client'`: `EnterTransition` and the feature leaves that render this are reachable from App Router
  * server pages (caught by `next build`, not by typecheck).
  *
- * Presentational: props → JSX.
- *
  * @pattern Decorator — `EnterTransition`'s 400 ms hold over a status region, so a fast load never flashes a spinner
  */
 import { useId, type FC } from 'react';
@@ -28,7 +26,11 @@ import type { LoadingNoticeProps } from './props.js';
 /** The hold before the notice shows, so a load that ends inside the Doherty budget never flashes a spinner. */
 const LOADING_NOTICE_DELAY_MS = 400;
 
-/** The web loading notice. */
+/**
+ * The web loading notice.
+ *
+ * @componentKind render
+ */
 export const LoadingNotice: FC<LoadingNoticeProps> = ({ label }) => {
     const captionId = useId();
 

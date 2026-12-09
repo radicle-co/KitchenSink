@@ -16,7 +16,7 @@
  * facts. A placeholder track is `aria-hidden` and does not scroll: its tiles carry no content, its rail's live region
  * speaks for it, and it has nothing to promise.
  *
- * Presentational: the scrolling track of one rail; the scroll position is read from the host's context.
+ * The scrolling track of one rail; the scroll position is read from the host's context.
  *
  * @pattern Adapter over `HorizontalScroller` — the rail's contract (a named region, card snapping, a position report) over the design-system scroller
  */
@@ -49,7 +49,11 @@ const LIST = 'flex gap-4 pb-2';
  */
 const SNAP_TO_CARDS = { kind: 'card', interval: RAIL_CARD_MAX_PX + RAIL_GAP_PX } as const;
 
-/** The horizontal, snap-scrolling list every browse rail lays its tiles out in. */
+/**
+ * The horizontal, snap-scrolling list every browse rail lays its tiles out in.
+ *
+ * @componentKind render
+ */
 export const RailTrack: FC<RailTrackProps> = ({ children, decorative = false }) => {
     const rail = useContext(RailContext);
     const discovery = useMessages(discoveryMessages);

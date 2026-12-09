@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — web discovery RESULTS (presentational, T076 / US2; slice 5 of the UI overhaul).
+ * @module @commise/features-recipes — web discovery RESULTS (render, T076 / US2; slice 5 of the UI overhaul).
  *
  * What the discovery suspense boundary renders once a search has settled, below the frame: the curated rails while
  * browsing; a no-result state — a search, filters, or both — that always ends in tag chips and the Trending rail, so the
@@ -88,6 +88,9 @@ const NoResult: FC<{
     );
 };
 
+/**
+ * @componentKind render
+ */
 export const RecipeDiscoveryResults: FC<RecipeDiscoveryResultsProps> = ({
     results,
     query,

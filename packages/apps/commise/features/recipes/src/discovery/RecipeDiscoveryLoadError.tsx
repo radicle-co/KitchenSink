@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — web discovery LOAD ERROR body (presentational; slice 5 of the UI overhaul).
+ * @module @commise/features-recipes — web discovery LOAD ERROR body (render; slice 5 of the UI overhaul).
  *
  * What the discovery suspense boundary renders when a search failed (`docs/design/uiOverhaul/buildSpec.md` §4.6): "We
  * couldn't search right now." and a Try again under the field, for any cause — offline included, because a screen never
@@ -16,6 +16,9 @@ import type { FC } from 'react';
 import { discoveryMessages } from './messages.js';
 import type { RecipeDiscoveryLoadErrorProps } from './model.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeDiscoveryLoadError: FC<RecipeDiscoveryLoadErrorProps> = ({ onRetry, previous }) => {
     const discovery = useMessages(discoveryMessages);
 

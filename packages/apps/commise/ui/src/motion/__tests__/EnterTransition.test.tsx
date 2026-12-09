@@ -4,7 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { EnterTransition, enterTransitionClassName } from '../EnterTransition.js';
 
 /**
- * EnterTransition (web) — the presentational enter wrapper. jsdom does not evaluate keyframes or the
+ * EnterTransition (web) — the render enter wrapper. jsdom does not evaluate keyframes or the
  * reduced-motion media query, so — as with `PressScale` — we assert the utility CONTRACT: the gesture is
  * emitted only behind `motion-safe:`, the children are rendered unconditionally (never hidden behind JS),
  * and the stagger reaches CSS as an animation delay.

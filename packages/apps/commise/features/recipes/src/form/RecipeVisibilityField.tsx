@@ -12,7 +12,7 @@
  * Choosing Public on it calls `onConfirmPublic` where that costs something worth saying (it frees a slot) — the confirm
  * decides — and the Public card says beforehand what it costs (`visibilityFieldOf`; plan 2026-10-14-009 D14, Q5).
  *
- * Presentational and controlled. The native leaf is `./RecipeVisibilityField.native.tsx`.
+ * Render and controlled. The native leaf is `./RecipeVisibilityField.native.tsx`.
  *
  * @pattern Policy — `visibilityChoice` decides what a choice does; the paid-feature state only derives the badge, the
  *     note and that decision's input, it selects no second mode of the field
@@ -57,7 +57,11 @@ const cardClassOf = (option: VisibilityOption, chosen: boolean): string => {
     return `${card} ${chosen ? cardClasses.chosen : cardClasses.resting}`;
 };
 
-/** "Who can see it": Public or Private. */
+/**
+ * "Who can see it": Public or Private.
+ *
+ * @componentKind render
+ */
 export const RecipeVisibilityField: FC<RecipeVisibilityFieldProps> = ({
     values,
     onChange,

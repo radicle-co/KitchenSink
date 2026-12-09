@@ -37,6 +37,7 @@ import { redactAnalyticsEvent } from '@/lib/analyticsRedaction';
  * Mount Vercel Web Analytics with `beforeSend` redaction. Renders nothing.
  *
  * @returns The vendor analytics leaf, bound to {@link redactAnalyticsEvent}.
+ * @componentKind render
  */
 export function RedactedAnalytics(): ReactElement {
     return <Analytics beforeSend={redactAnalyticsEvent} />;

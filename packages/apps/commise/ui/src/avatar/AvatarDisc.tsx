@@ -9,8 +9,6 @@
  * does not scale with the text and the icons beside it are 24. `active` adds a 2 `ink` ring drawn as a shadow, which takes
  * no layout room, so the tab's label keeps the others' baseline.
  *
- * Presentational: props → JSX.
- *
  * @pattern Visitor — an exhaustive switch over the disc's three faces
  * @pattern Variant — the disc's form is a closed `Record` over `AvatarSize`, the discriminated-union render map
  */
@@ -33,7 +31,11 @@ const SIZE: Readonly<Record<AvatarSize, { readonly className: string; readonly s
     tab: { className: '', style: { width: AVATAR_DISC_PT.tab, height: AVATAR_DISC_PT.tab } },
 };
 
-/** The disc, decorative: the control it sits in carries the name. */
+/**
+ * The disc, decorative: the control it sits in carries the name.
+ *
+ * @componentKind render
+ */
 export const AvatarDisc: FC<AvatarDiscProps> = ({ status, initials, size = 'default', active = false }) => {
     const face = avatarFaceOf({ status, initials });
     const box = SIZE[size];

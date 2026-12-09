@@ -11,7 +11,7 @@
  * system's capped `Text` in theme colour keys (ADR-0080).
  * The web `href` is ignored: native has no URL for a row.
  *
- * Presentational: props → JSX, apart from one accessibility-focus adapter.
+ * Props → JSX, apart from one accessibility-focus adapter.
  *
  * @pattern Adapter over React Native's accessibility focus API — the row takes the reading cursor back when the host's
  *     `focusSignal` advances (`useScreenReaderFocusOnSignal`), because React Native cannot read where the cursor was
@@ -27,7 +27,11 @@ import type { ProfileRowProps } from './props.js';
 import { usePressFill } from '@commise/ui/surface-tone';
 import { LabelValuePair } from './LabelValuePair.native.js';
 
-/** The pressable row. */
+/**
+ * The pressable row.
+ *
+ * @componentKind render
+ */
 export const ProfileRow: FC<ProfileRowProps> = ({
     label,
     value,

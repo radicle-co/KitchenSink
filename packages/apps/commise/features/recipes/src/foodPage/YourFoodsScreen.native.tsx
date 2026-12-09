@@ -22,7 +22,11 @@ export interface YourFoodsScreenProps {
     readonly onOpenFood: (foodId: string) => void;
 }
 
-/** The Your foods screen. */
+/**
+ * The Your foods screen.
+ *
+ * @componentKind orchestration
+ */
 export const YourFoodsScreen: FC<YourFoodsScreenProps> = ({ back, onOpenFood }) => {
     const m = useMessages(foodPageMessages);
     const headingId = useId();

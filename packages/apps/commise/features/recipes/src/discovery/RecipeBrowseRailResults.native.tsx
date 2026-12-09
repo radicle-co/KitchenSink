@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native browse-rail RESULTS (presentational, U7; slice 5 of the UI overhaul).
+ * @module @commise/features-recipes — native browse-rail RESULTS (render, U7; slice 5 of the UI overhaul).
  *
  * The React Native twin of `RecipeBrowseRailResults`: a horizontal strip of full grid cards, each `clamp(240, 78% of the
  * track, 256)` wide so the next card peeks at the edge — the swipe cue — and snaps to the start; or the rail's empty note.
@@ -22,6 +22,9 @@ import type { RecipeBrowseRailResultsProps } from './model.js';
 import { RailContext } from './railContext.js';
 import { RAIL_GAP_PX, railCardWidthOf } from './railScroll.js';
 
+/**
+ * @componentKind render
+ */
 export const RecipeBrowseRailResults: FC<RecipeBrowseRailResultsProps> = ({
     results,
     saveCopy,

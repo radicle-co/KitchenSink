@@ -8,8 +8,6 @@
  * ONE file for both platforms: it draws nothing itself, and each leaf it names resolves to its `.native.tsx` twin at
  * bundle time, so a native copy would be this file token for token (`crossPlatformLeafDuplication`).
  *
- * Presentational: props in, markup out.
- *
  * @pattern Visitor — an exhaustive switch with no default branch over the `LineRow` kinds, so a new kind is a compile
  *     error here
  */
@@ -114,5 +112,9 @@ const leafOf = ({ row, focus, retry, ...handlers }: MatchRowProps): ReactElement
     }
 };
 
-/** One matched line. */
+/**
+ * One matched line.
+ *
+ * @componentKind render
+ */
 export const MatchRow: FC<MatchRowProps> = (props) => leafOf(props);

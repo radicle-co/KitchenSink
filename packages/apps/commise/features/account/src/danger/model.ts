@@ -4,7 +4,7 @@
  * (`AccountEraseDialog.native.tsx`, RN primitives) leaves implement the SAME {@link AccountEraseDialogProps}
  * surface, so the two platform renders can never drift on shape or on the phrase/election gate they enforce.
  *
- * Every component here is CONTROLLED and PRESENTATIONAL: it owns no remote state and performs no mutation.
+ * Every component here is CONTROLLED and RENDER: it owns no remote state and performs no mutation.
  * The composing app container owns the recipe fetch, the erasure mutation ("Command"), and the ephemeral
  * form state (open flag, typed phrase, the selected-id set), and passes them in as data + callbacks. Account
  * CLOSURE (recoverable) is intentionally NOT a component here — it is a plain confirmation the app renders

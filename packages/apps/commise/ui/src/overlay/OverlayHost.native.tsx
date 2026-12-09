@@ -34,7 +34,7 @@ import { answerWindowBack, type DismissRequest } from './dismissRoute.js';
 import { OverlayDepthContext } from './overlayDepthContext.js';
 import { OverlayDismissContext } from './overlayDismissContext.native.js';
 
-/** Presentational: the one full-window modal view. It takes no touches itself. */
+/** The one full-window modal view. It takes no touches itself. */
 const WindowView = styled(View, {
     name: 'OverlayWindow',
     position: 'absolute',
@@ -64,6 +64,7 @@ export interface OverlayHostProps extends Omit<ModalProps, 'onRequestClose' | 'c
  *
  * @param props - The Modal props and the host's dismissal policy.
  * @returns The Modal, with the window's back scope and dismiss sink published to its children.
+ * @componentKind orchestration
  */
 export const OverlayHost: FC<OverlayHostProps> = ({
     onDismissRequest,

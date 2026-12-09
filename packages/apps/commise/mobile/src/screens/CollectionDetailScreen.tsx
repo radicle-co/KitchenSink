@@ -74,6 +74,7 @@ export interface CollectionDetailScreenProps {
  *
  * @param props - The collection id and the navigation/lifecycle callbacks the navigator wires.
  * @returns The boundary: loading, not-found or a retrying error, and the composed detail view once the read settles.
+ * @componentKind orchestration
  */
 export function CollectionDetailScreen(props: CollectionDetailScreenProps): JSX.Element {
     useScreenTrace('CollectionDetailScreen');

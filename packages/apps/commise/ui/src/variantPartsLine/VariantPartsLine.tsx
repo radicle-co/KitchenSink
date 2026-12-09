@@ -15,7 +15,7 @@
  * - Each part is `lang="en"`: catalog text is English beside translated interface text (WCAG 3.1.2).
  * - ⛔ Nothing truncates: no clamp, no ellipsis, no maximum height.
  *
- * A presentational leaf: the caller maps the wire parts to their text and places the line.
+ * A render leaf: the caller maps the wire parts to their text and places the line.
  *
  * @pattern Value Object contract (`VariantPartsLineProps`) rendered as a pure `props → JSX` leaf, over the
  *   `isMeasurementToken` Specification it shares with the native leaf
@@ -31,7 +31,11 @@ const TONE_CLASS: Readonly<Record<VariantPartsTone, string>> = {
     primary: 'text-body-md text-ink',
 };
 
-/** The dotted line: phrasing content, so it fits inside a button, an option or a sentence. The caller places it. */
+/**
+ * The dotted line: phrasing content, so it fits inside a button, an option or a sentence. The caller places it.
+ *
+ * @componentKind render
+ */
 export const VariantPartsLine: FC<VariantPartsLineProps> = ({ parts, tone }) => (
     <span className={`break-words ${TONE_CLASS[tone]}`}>
         {parts.map((part, index) => (

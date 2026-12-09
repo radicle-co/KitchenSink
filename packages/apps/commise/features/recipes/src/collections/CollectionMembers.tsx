@@ -12,7 +12,9 @@
  * otherwise drop to the page (SC 2.4.3). The reveal count is local view state; if a caller reuses this component across
  * collections without remounting it, key it by the collection id.
  *
- * Presentational: it fetches nothing and sends nothing; the host decides the view and runs the removals.
+ * It fetches nothing and sends nothing; the host decides the view and runs the removals.
+ *
+ * @pattern Progressive disclosure — a local reveal window over the host's members, widened by Load more
  */
 import { fillTemplate } from '@commise/i18n';
 import { useLocale, useMessages } from '@commise/i18n/react';
@@ -28,6 +30,9 @@ import { CollectionMemberRow } from './CollectionMemberRow.js';
 import { MEMBER_WINDOW_SIZE, type CollectionMembersProps } from './detailModel.js';
 import { collectionMessages } from './messages.js';
 
+/**
+ * @componentKind orchestration
+ */
 export const CollectionMembers: FC<CollectionMembersProps> = ({
     members,
     viewMode,

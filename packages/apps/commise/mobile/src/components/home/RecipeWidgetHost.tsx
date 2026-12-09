@@ -19,6 +19,8 @@ import { RecipeWidgetSlot, type RecipeWidgetSlotProps } from './RecipeWidgetSlot
 /**
  * The props the surface hands the recipe slot. `null` outside a surface: the intents are REQUIRED (an optional seam is
  * how the cards once shipped dead), so there is no inert default to fall back on.
+ *
+ * @componentKind orchestration
  */
 export const RecipeWidgetPropsContext = createContext<RecipeWidgetSlotProps | null>(null);
 
@@ -26,6 +28,7 @@ export const RecipeWidgetPropsContext = createContext<RecipeWidgetSlotProps | nu
  * The recipe widget's render-map entry.
  *
  * @returns The recipe slot, wired to the surface's intents and reporter.
+ * @componentKind orchestration
  */
 export function RecipeWidgetHost(): JSX.Element {
     const props = useContext(RecipeWidgetPropsContext);

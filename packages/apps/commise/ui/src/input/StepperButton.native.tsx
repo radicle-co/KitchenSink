@@ -3,7 +3,7 @@
  * own frame, a circle on the neutral surface with its 1 pt control line, as wide as the touch floor (44 pt on iOS,
  * 48 dp on Android), with the icon button over it.
  *
- * Presentational: props → JSX. Styled with Tamagui only (ADR-0080), which is why it is a file of its own: a file that
+ * Styled with Tamagui only (ADR-0080), which is why it is a file of its own: a file that
  * imports Tamagui holds no React Native styling, and the stepper's column and row are not migrated yet.
  *
  * @pattern Decorator — the control line and the surface are added around the icon button
@@ -57,7 +57,11 @@ export interface StepperButtonProps {
     readonly onPress: () => void;
 }
 
-/** The native step button. */
+/**
+ * The native step button.
+ *
+ * @componentKind render
+ */
 export const StepperButton: FC<StepperButtonProps> = ({ icon, accessibilityLabel, description, disabled, onPress }) => {
     const target = touchFloor();
 

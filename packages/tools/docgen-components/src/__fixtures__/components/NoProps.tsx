@@ -4,7 +4,7 @@
  * displayName)`, so a component that is both propless AND undocumented disappears entirely. That is the worst
  * possible silence — those are precisely the components a coverage number needs to count. Measured in this
  * repository at 8 files in `@commise/web` alone (`loading.tsx`, `not-found.tsx`, `AccountEraseForm.tsx`).
- * Presentational.
+ * Render.
  */
 import { Badge } from './Badge.js';
 

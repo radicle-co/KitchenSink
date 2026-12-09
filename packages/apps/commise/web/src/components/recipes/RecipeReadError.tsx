@@ -26,11 +26,12 @@ export interface RecipeReadErrorProps {
 }
 
 /**
- * The recipe read failed. Orchestration: it reads the route locale and the router, and hands the shared presentational
+ * The recipe read failed. It reads the route locale and the router, and hands the shared render
  * notice its way back.
  *
  * @param props - What the read failed with, and the boundary's reset.
  * @returns The notice.
+ * @componentKind orchestration
  */
 export const RecipeReadError: FC<RecipeReadErrorProps> = ({ error, onRetry }) => {
     const { locale } = useParams<{ locale: string }>();

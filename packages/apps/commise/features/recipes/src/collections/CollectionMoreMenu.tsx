@@ -6,7 +6,7 @@
  * trigger named for the collection ("More actions for {name}"), then Rename · Make private / Make public · Save a copy ·
  * Pull updates (copies only) · divider · Delete collection (a sheet on native).
  *
- * Presentational: props → JSX over the design system's `ActionMenu`, which resolves to its web or native leaf. It sends
+ * Props → JSX over the design system's `ActionMenu`, which resolves to its web or native leaf. It sends
  * nothing; the entries come from `collectionMenuItems`, and the host's session supplies each action
  * (`collectionMenuPropsOf`).
  *
@@ -20,7 +20,11 @@ import { fillTemplate } from '@commise/i18n';
 import { collectionMenuItems, type CollectionMoreMenuProps } from './detailModel.js';
 import { collectionMessages } from './messages.js';
 
-/** The collection's ⋯ menu. */
+/**
+ * The collection's ⋯ menu.
+ *
+ * @componentKind render
+ */
 export const CollectionMoreMenu: FC<CollectionMoreMenuProps> = ({
     name,
     visibility,

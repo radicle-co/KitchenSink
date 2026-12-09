@@ -10,7 +10,7 @@
  * records the hash. The current link carries `aria-current="location"` and the tab's selected state (§1.10): `ink` at
  * 600 over the 3 px `hereBar`.
  *
- * Presentational: props → JSX; the jump is the host's.
+ * Props → JSX; the jump is the host's.
  *
  * The links sit in the design-system `HorizontalScroller`, which scrolls them inside the bar and hints that more lie
  * to the side.
@@ -24,7 +24,11 @@ import { useScrollHost } from '../scrollHost/scrollHostContext.js';
 import type { SectionSwitchProps } from './props.js';
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
 
-/** The web section switch. */
+/**
+ * The web section switch.
+ *
+ * @componentKind render
+ */
 export const SectionSwitch: FC<SectionSwitchProps> = ({ label, sections, currentId, trailing, onJump }) => {
     const { scrollToSection } = useScrollHost();
 

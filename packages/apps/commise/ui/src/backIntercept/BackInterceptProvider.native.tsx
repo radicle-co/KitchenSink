@@ -22,7 +22,7 @@
  * **Nested providers compose.** A provider mounted inside another registers its whole chain as one link in the
  * parent's registry, so there is still exactly one platform subscription and the press walks the tree inside-out.
  *
- * It is an ORCHESTRATION component, not a presentational one: it renders no UI of its own and exists to decide
+ * It is an ORCHESTRATION component, not a render one: it renders no UI of its own and exists to decide
  * one thing — whether a back press is answered by a mounted surface or falls through to the host.
  *
  * @pattern Adapter over React Native's `BackHandler` — one subscription for the whole surface, translating a
@@ -52,6 +52,7 @@ export interface BackInterceptProviderProps {
  *
  * @param props - The host's `onUnhandled` default and the subtree it wraps.
  * @returns The subtree, with the registry published to it.
+ * @componentKind orchestration
  */
 export const BackInterceptProvider: FC<BackInterceptProviderProps> = ({ onUnhandled, children }) => {
     // Created once, for the provider's whole lifetime: the registry's identity is what every descendant's

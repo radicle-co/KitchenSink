@@ -8,7 +8,7 @@
  * (010), so the host closes the sheet on See Premium. The twin of `CollectionUpsellSheet`; the detail menu's Make private
  * reuses this one (D10).
  *
- * Presentational: it sends nothing; the host decides what follows.
+ * It sends nothing; the host decides what follows.
  *
  * @pattern Adapter over the design-system `Sheet`
  */
@@ -22,7 +22,11 @@ import { fillTemplate } from '@commise/i18n';
 import { recipeActionMessages } from './messages.js';
 import type { RecipeUpsellSheetProps } from './model.js';
 
-/** The web Premium sheet for a private recipe. */
+/**
+ * The web Premium sheet for a private recipe.
+ *
+ * @componentKind render
+ */
 export const RecipeUpsellSheet: FC<RecipeUpsellSheetProps> = ({ open, variant, onOpenChange, onSeePremium }) => {
     const { upsell } = useMessages(recipeActionMessages);
     const words = upsell.noSlot;

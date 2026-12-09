@@ -3,7 +3,7 @@
  * the same session and words. A bottom sheet with the fields on the design-system `Input` (which keeps itself in view while
  * the keyboard is up). Styled with Tamagui only.
  *
- * Presentational: `props → JSX` over `useFoodEdit`'s session.
+ * `props → JSX` over `useFoodEdit`'s session.
  *
  * @pattern Adapter over the design-system `Sheet` — the form's session mapped to the sheet's slots
  */
@@ -22,7 +22,11 @@ import { recipeMessages } from '../messages.js';
 import { foodPageMessages } from './messages.js';
 import type { FoodEditSession } from './useFoodEdit.js';
 
-/** The edit sheet. */
+/**
+ * The edit sheet.
+ *
+ * @componentKind render
+ */
 export const FoodEditSheet: FC<{ readonly session: FoodEditSession }> = ({ session }) => {
     const { edit: m } = useMessages(foodPageMessages);
     const { ingredientCreateFood: copy } = useMessages(recipeMessages);

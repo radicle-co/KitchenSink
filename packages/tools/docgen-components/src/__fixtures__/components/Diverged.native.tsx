@@ -1,5 +1,5 @@
 /**
- * @module fixtures/Diverged — the native leaf of the diverged pair. Presentational.
+ * @module fixtures/Diverged — the native leaf of the diverged pair. Render.
  */
 import type { FC } from 'react';
 

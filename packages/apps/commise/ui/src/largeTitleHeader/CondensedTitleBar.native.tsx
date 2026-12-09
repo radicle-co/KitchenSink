@@ -16,7 +16,7 @@
  * and a fade is later polish. `ui/src/motion` has only the rise-and-fade enter transition, so a fade needs a new one; an
  * `Animated.Value` held in `useState` would do it without a ref.
  *
- * Presentational: props → JSX; `surfaceShown` and `titleShown` are display derivation.
+ * `surfaceShown` and `titleShown` are display derivation. The container class draws or leaves out the parent `Text`.
  *
  * @pattern Composite — the back control, the title and the menu over one floating-layer material
  */
@@ -36,7 +36,11 @@ import type { CondensedTitleBarProps } from './props.js';
 /** How much of the bar the back control's parent name may take, as a share of its width: a judgement, not a cited figure. */
 const PARENT_LABEL_MAX_WIDTH = '40%';
 
-/** The native design-system condensed title bar. */
+/**
+ * The native design-system condensed title bar.
+ *
+ * @componentKind orchestration
+ */
 export const CondensedTitleBar: FC<CondensedTitleBarProps> = ({ title, back, menu, surfaceShown, titleShown }) => {
     // From a tablet's width the control names its parent too ("‹ Collections"); a phone shows the chevron alone.
     const showsParent = useContainerClass() !== 'narrow';

@@ -51,7 +51,11 @@ export interface RecipeServicesTreeProps {
     readonly children: ReactNode;
 }
 
-/** The recipe, food and cook-marks providers, with the outbox's recipe answers recorded in the cook's drafts. */
+/**
+ * The recipe, food and cook-marks providers, with the outbox's recipe answers recorded in the cook's drafts.
+ *
+ * @componentKind orchestration
+ */
 export const RecipeServicesTree: FC<RecipeServicesTreeProps> = ({
     clients,
     store,

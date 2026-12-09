@@ -1,8 +1,6 @@
 /**
  * @module @commise/features-recipes/editor — the native Ready line of Photos & publish; the mirror of
  * `PublishLine.tsx`. Plain text when ready, a ghost button to the first section that needs it otherwise.
- *
- * Presentational: props → JSX.
  */
 import { Button } from '@commise/ui/button';
 import { nativeTokens } from '@commise/ui/native';
@@ -12,7 +10,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { PublishLineProps } from './PublishLine.js';
 
-/** The native Ready line. */
+/**
+ * The native Ready line.
+ *
+ * @componentKind render
+ */
 export const PublishLine: FC<PublishLineProps> = ({ line, onJump }) => {
     const { colors } = useTheme();
 

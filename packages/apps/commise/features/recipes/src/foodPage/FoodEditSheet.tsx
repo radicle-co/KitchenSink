@@ -6,7 +6,7 @@
  * (`ingredientCreateFood`); what differs is the title, the submit ("Save", or "Send for review" for a public food, whose
  * edit goes to staff while readers keep the approved version), and the notice above the form.
  *
- * Presentational: `props → JSX` over `useFoodEdit`'s session. Fields are labels wrapping inputs, like the create sheet.
+ * `props → JSX` over `useFoodEdit`'s session. Fields are labels wrapping inputs, like the create sheet.
  *
  * @pattern Adapter over the design-system `Sheet` — the form's session mapped to the sheet's slots
  */
@@ -25,7 +25,11 @@ import type { FoodEditSession } from './useFoodEdit.js';
 
 const INPUT = `w-full rounded-lg border border-line-control bg-paper px-3 py-2 text-body-sm text-ink ${FOCUS_RING_CLASS.offset} read-only:opacity-60 aria-[invalid=true]:border-danger`;
 
-/** The edit sheet. */
+/**
+ * The edit sheet.
+ *
+ * @componentKind render
+ */
 export const FoodEditSheet: FC<{ readonly session: FoodEditSession }> = ({ session }) => {
     const { edit: m } = useMessages(foodPageMessages);
     const { ingredientCreateFood: copy } = useMessages(recipeMessages);

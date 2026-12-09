@@ -1,8 +1,6 @@
 /**
  * @module @commise/features-recipes/collections — a line the web collection detail says when an action failed ("We
  * couldn’t make this private.", "We couldn’t save a copy."): an alert in the page's flow, in the danger text colour.
- *
- * Presentational: props → JSX.
  */
 import type { FC } from 'react';
 
@@ -12,6 +10,9 @@ export interface CollectionDetailAlertProps {
     readonly text: string;
 }
 
+/**
+ * @componentKind render
+ */
 export const CollectionDetailAlert: FC<CollectionDetailAlertProps> = ({ text }) => (
     <p role="alert" className="text-body text-danger-text">
         {text}

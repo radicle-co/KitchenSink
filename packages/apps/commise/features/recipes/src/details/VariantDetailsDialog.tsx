@@ -4,7 +4,7 @@
  * @module details/VariantDetailsDialog — the details dialog, web (curated U14; `docs/design/ingredientSpecialization.md`
  * §S8.2 to §S8.8, §S9).
  *
- * A presentational leaf: it renders the state `useVariantDetailsDialog` derived, which the host passes in, on the
+ * A render leaf: it renders the state `useVariantDetailsDialog` derived, which the host passes in, on the
  * design-system `Sheet`. The short list is a
  * single-select listbox whose selection does not follow focus; the long list is a search combobox that controls an
  * always-open listbox through `aria-activedescendant`, with each group a real `role="group"`.
@@ -39,6 +39,9 @@ function optionId(listboxId: string, variantId: string): string {
     return `${listboxId}-${variantId}`;
 }
 
+/**
+ * @componentKind render
+ */
 export const VariantDetailsDialog: FC<VariantDetailsDialogProps> = ({ open, foodName, details, onDismissed }) => {
     const locale = useLocale();
     const { ingredientDetails: copy } = useMessages(recipeMessages);

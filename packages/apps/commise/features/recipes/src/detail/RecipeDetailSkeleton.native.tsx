@@ -5,8 +5,6 @@
  * Native has no live region of its own on iOS), over inert placeholder blocks kept out of the accessibility tree. The
  * hero is 4:3, the carousel's ratio, so the page does not move when the photo lands. Inert, not pulsing, as the native
  * list skeletons are, so no reduced-motion gate is needed.
- *
- * Presentational: props → JSX.
  */
 import { LiveRegion } from '@commise/ui/live-region';
 import { nativeTokens } from '@commise/ui/native';
@@ -23,6 +21,7 @@ export interface RecipeDetailSkeletonProps {
 /**
  * @param props - The localised name.
  * @returns The caption over the page's shape: hero, title, stat strip and the sections' rows.
+ * @componentKind render
  */
 export const RecipeDetailSkeleton: FC<RecipeDetailSkeletonProps> = ({ label }) => {
     const { colors } = useTheme();

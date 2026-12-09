@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * @module @commise/features-recipes — web notice for a failed save of the library's grid/list choice (presentational).
+ * @module @commise/features-recipes — web notice for a failed save of the library's grid/list choice (render).
  *
  * The choice is an account setting (ADR-0059): the screen shows it at once, and when the save fails the view has already
  * gone back to what it was. This says so, as an alert, so a screen reader hears it without moving focus. The host
@@ -17,6 +17,7 @@ import { recipeMessages } from '../messages.js';
  * announced without moving focus. The host renders it only while the save is failed.
  *
  * @returns The notice.
+ * @componentKind render
  */
 export const ViewSaveFailedNotice: FC = () => {
     const { list } = useMessages(recipeMessages);

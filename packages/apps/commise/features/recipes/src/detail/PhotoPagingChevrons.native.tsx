@@ -3,7 +3,7 @@
  * its start side and a "Next" disc at its end side, each drawn only when there is a photo to go to. They sit over the
  * photo, centred on the strip's height (`RecipeDetailAndroid384`).
  *
- * Presentational: props to JSX. The page and the scroll belong to the carousel.
+ * The page and the scroll belong to the carousel.
  */
 import { useMessages } from '@commise/i18n/react';
 import { HeroButton } from '@commise/ui/hero-button';
@@ -43,7 +43,11 @@ export interface PhotoPagingChevronsProps {
     readonly children: ReactNode;
 }
 
-/** The strip with its paging chevrons. */
+/**
+ * The strip with its paging chevrons.
+ *
+ * @componentKind render
+ */
 export const PhotoPagingChevrons: FC<PhotoPagingChevronsProps> = ({ page, count, title, onGo, children }) => {
     const { detail } = useMessages(recipeMessages);
 

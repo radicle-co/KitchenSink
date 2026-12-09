@@ -8,7 +8,7 @@
  * The twin is held by a callback ref in state — the shape the app shell's tab bar uses — read in an effect, never in
  * render.
  *
- * Presentational: props → JSX, plus the one measurement its rule needs.
+ * Props → JSX, plus the one measurement its rule needs.
  *
  * @pattern Observer — a `ResizeObserver` over the label's twin
  */
@@ -17,7 +17,11 @@ import { useEffect, useState, type FC } from 'react';
 import { Icon } from '../icon/Icon.js';
 import type { FabFaceProps } from './props.js';
 
-/** The web face of a floating create control. */
+/**
+ * The web face of a floating create control.
+ *
+ * @componentKind render
+ */
 export const FabFace: FC<FabFaceProps> = ({ label, icon, presentation, onLabelWidth }) => {
     const [twin, setTwin] = useState<HTMLSpanElement | null>(null);
 

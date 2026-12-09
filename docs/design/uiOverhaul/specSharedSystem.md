@@ -641,7 +641,7 @@ ongoing condition, and it stays. A set-aside is a past event: it must be dismiss
 
 - New leaf `UnreadableWorkNotice` in `@commise/ui/sync-notice` (`UnreadableWorkNotice.tsx` and `.native.tsx`, props
   in `props.ts`): `{ shown: boolean; title: string; body: string; dismissLabel: string; onDismiss: () => void }`.
-  Presentational.
+  Render.
 - `SyncNoticeHost` renders it **above** `<SyncNotice/>`, so both can show at once (an offline cook who also lost a
   draft sees both). It keeps `dismissedAt` (the count when the cook dismissed) as derived state, like `wasOffline`,
   with no effect and no ref. `shown = unreadableCount > dismissedAt`, so a later set-aside in the same session shows
@@ -703,7 +703,7 @@ that offline plus a set-aside renders both. A Playwright and a Maestro flow that
 This file has no `StateNotice` section. It shipped in `a8a19b9b1` without one. This is its loading sibling.
 
 **Decision: a new leaf, `LoadingNotice` at `@commise/ui/loading-notice`** (`ui/src/loadingNotice/LoadingNotice.tsx`
-and `.native.tsx`, props in `props.ts`). Props: `{ readonly label: string }`. Presentational. It replaces mobile's
+and `.native.tsx`, props in `props.ts`). Props: `{ readonly label: string }`. Render. It replaces mobile's
 `components/LoadingState.tsx` and web's hand-rolled `<p role="status">` captions.
 
 - **Not a `StateNotice` tone.** A loading tone changes four things at once: `alert` becomes `status`, assertive

@@ -5,7 +5,7 @@
  * 1 s, the design system's LoadingNotice as well, which announces it politely. No shimmer, so reduced motion needs nothing
  * more.
  *
- * Presentational: props → JSX. The timing lives in the screen (`loadingPhase`).
+ * The timing lives in the screen (`loadingPhase`).
  */
 import { LoadingNotice } from '@commise/ui/loading-notice';
 import type { FC } from 'react';
@@ -15,7 +15,11 @@ import type { CookingLoadingProps } from './cookingViewProps.js';
 
 const BLOCK_HEIGHTS = [28, 24, 24] as const;
 
-/** The native cooking loading body. */
+/**
+ * The native cooking loading body.
+ *
+ * @componentKind render
+ */
 export const CookingLoading: FC<CookingLoadingProps> = ({ phase, label }) =>
     phase === 'blank' ? null : (
         <YStack gap="$4" paddingHorizontal="$4" paddingVertical="$3">

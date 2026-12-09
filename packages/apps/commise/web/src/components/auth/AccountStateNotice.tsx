@@ -5,10 +5,12 @@ interface AccountStateNoticeProps {
 }
 
 /**
- * Presentational block notice for a security-relevant account state (suspended / impersonation). The copy
+ * Render block notice for a security-relevant account state (suspended / impersonation). The copy
  * comes from the shared, localized `authBlockMessages` of @commise/features-account so it matches mobile; this leaf owns only
  * the presentation — a real error-toned alert surface (bordered, tinted card) so the blocked state reads as
  * a genuine warning rather than unstyled body text.
+ *
+ * @componentKind render
  */
 export function AccountStateNotice({ message }: AccountStateNoticeProps) {
     return (

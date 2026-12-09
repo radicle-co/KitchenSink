@@ -22,7 +22,7 @@
  * - Rows are 48 px at least, in the 14 px `list` role; long names wrap and never truncate, so nothing scrolls sideways
  *   at 320 px.
  *
- * Presentational: props in, markup out; what it shows is `matchLineView.ts`'s. The native leaf is
+ * Props in, markup out; what it shows is `matchLineView.ts`'s. The native leaf is
  * `./FoodChoiceList.native.tsx`.
  */
 import { Button } from '@commise/ui/button';
@@ -35,7 +35,11 @@ import type { FoodChoiceListProps } from './foodChoiceListProps.js';
 import { listControlFocusOf } from './listControlFocus.js';
 import type { ListFocusTarget } from './matchLineView.js';
 
-/** A line's food-choice list: search, then the options and Keep as written in one box. */
+/**
+ * A line's food-choice list: search, then the options and Keep as written in one box.
+ *
+ * @componentKind render
+ */
 export const FoodChoiceList: FC<FoodChoiceListProps> = ({ view, onSearch, onPick, focus, landing }) => {
     const { search, keep } = view;
     const focusOf = (control: ListFocusTarget) => listControlFocusOf(view, control, { focus, landing });

@@ -4,7 +4,7 @@
  * groups in a scrolling body, and a pinned footer with "Show {count} recipes" (primary, on top) and Clear all (secondary)
  * stacked full width. Filters apply live underneath, so the primary only closes the sheet.
  *
- * Presentational: it draws the facet groups in a sheet and reports every change.
+ * It draws the facet groups in a sheet and reports every change.
  *
  * @pattern Adapter over the design-system `Sheet`
  */
@@ -20,6 +20,9 @@ import { showResultsLabel } from './filterCopy.js';
 import type { FilterSheetProps } from './filtersModel.js';
 import { filterMessages } from './messages.js';
 
+/**
+ * @componentKind render
+ */
 export const FilterSheet: FC<FilterSheetProps> = ({
     open,
     onOpenChange,

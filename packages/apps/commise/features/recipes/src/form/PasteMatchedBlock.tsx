@@ -7,7 +7,7 @@
  * pane beside them at the wide container class (1194 and web). The draft lines it draws are the ones the section leaves
  * out of its ordinary rows, so no line is drawn twice.
  *
- * Presentational, but it holds a ref: when the last open line is chosen the summary takes focus, so the cook who just
+ * Render, but it holds a ref: when the last open line is chosen the summary takes focus, so the cook who just
  * chose does not lose their place to the page (SC 2.4.3). The native leaf is `./PasteMatchedBlock.native.tsx`.
  *
  * @pattern Adapter over `useFocusOnSignal` — the DOM focus move the host's signal asks for
@@ -21,7 +21,11 @@ import { PasteMatchNotice } from './PasteMatchNotice.js';
 import { PasteMatchSummary } from './PasteMatchSummary.js';
 import type { PasteMatchedBlockProps } from './pasteMatchedBlockProps.js';
 
-/** The paste's matched lines, with their summary and notice. */
+/**
+ * The paste's matched lines, with their summary and notice.
+ *
+ * @componentKind render
+ */
 export const PasteMatchedBlock: FC<PasteMatchedBlockProps> = ({ matching, wide }) => {
     const summary = useFocusOnSignal<HTMLDivElement>(matching.summaryFocusSignal);
     const layout = matching.layoutFor(wide);

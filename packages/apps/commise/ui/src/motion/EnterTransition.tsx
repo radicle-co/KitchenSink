@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/motion — the web design-system {@link EnterTransition} primitive.
  *
- * A presentational wrapper: it renders a block carrying the design-system section-enter utility (the same
+ * A render wrapper: it renders a block carrying the design-system section-enter utility (the same
  * rise + fade the Home gradient hero uses), optionally delayed so a run of sections staggers in.
  *
  * Two deliberate properties:
@@ -21,7 +21,11 @@ import type { EnterTransitionProps } from './props.js';
 
 export { enterTransitionClassName };
 
-/** The Commise enter-transition wrapper — a section that rises + fades in when motion is safe. */
+/**
+ * The Commise enter-transition wrapper — a section that rises + fades in when motion is safe.
+ *
+ * @componentKind render
+ */
 export const EnterTransition: FC<EnterTransitionProps> = ({ children, delayMs = 0, className }) => (
     <div
         className={className === undefined ? enterTransitionClassName : `${enterTransitionClassName} ${className}`}

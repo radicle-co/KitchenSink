@@ -11,8 +11,6 @@
  *
  * The mark is decorative (`aria-hidden`), so the accessible name is the visible label (WCAG 2.2 SC 2.5.3).
  *
- * Presentational: props → JSX.
- *
  * @pattern Adapter over Google's sign-in button branding guidelines — their palette, mark and proportions, at the design
  *     system's `lg` height.
  * @pattern The `busy` boolean is DISPLAY DERIVATION, not a behaviour switch: it swaps the mark for a spinner in the same
@@ -70,6 +68,7 @@ function GoogleMark(): JSX.Element {
  *
  * @param props - The label, the press handler and the lock / busy state.
  * @returns The Google sign-in button.
+ * @componentKind render
  */
 export function GoogleSignInButton({ label, onPress, disabled, busy }: GoogleSignInButtonProps): JSX.Element {
     // Beside Apple's system button on iOS, which cannot scale, the label stays at its 1× size; on Android it follows the

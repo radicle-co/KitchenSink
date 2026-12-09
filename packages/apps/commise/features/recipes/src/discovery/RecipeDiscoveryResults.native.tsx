@@ -1,5 +1,5 @@
 /**
- * @module @commise/features-recipes — native discovery RESULTS (presentational, T076 / US2; slice 5 of the UI overhaul).
+ * @module @commise/features-recipes — native discovery RESULTS (render, T076 / US2; slice 5 of the UI overhaul).
  *
  * The React Native twin of `RecipeDiscoveryResults`: the rails while browsing; a no-result state — a search, filters, or
  * both — that always ends in tag chips and the Trending rail, so the page is never a dead end; or the cards in the
@@ -120,6 +120,9 @@ const NoResult: FC<{
     );
 };
 
+/**
+ * @componentKind render
+ */
 export const RecipeDiscoveryResults: FC<RecipeDiscoveryResultsProps> = ({
     results,
     query,

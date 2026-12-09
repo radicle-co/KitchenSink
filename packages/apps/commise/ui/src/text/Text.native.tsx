@@ -2,7 +2,7 @@
  * @module @commise/ui/text — the design system's native text (ADR-0080, slice 1). Native-only: web sets type with
  * Tailwind's role utilities, so this export has no web sibling (the `./modal` export is the precedent).
  *
- * A presentational primitive: props in, text out, no state. A screen names a TYPE ROLE and nothing else: `typeRole`
+ * A render primitive: props in, text out, no state. A screen names a TYPE ROLE and nothing else: `typeRole`
  * picks the registered face, the size and the leading together (`nativeTokens.type`, projected from `typography.ts`),
  * so no caller sets a font size, a face, a weight or a leading by hand (guard G4). Each leading is a `px` string, because Tamagui 3 reads a bare number as a ratio of the font size.
  * No role sets `fontWeight`: the face IS the weight on native, and both together render a synthesised bold.
@@ -135,6 +135,8 @@ interface ScaledTextProps {
  * The design-system Text: the frame above, drawn at its role's size and leading for the system text scale, up to the
  * role's ceiling (`scaledTypeMetrics`, ADR-0080 §8). The scale comes from `TextScaleContext`, which `DesignSystemTheme`
  * provides. `figureInline` gets no size of its own and keeps its line's. A `styled(Text)` inherits the resolver.
+ *
+ * @componentKind render
  */
 export const Text = TextFrame.resolve(
     ({ typeRole, textScale, chromeCap, pictorial, fixedPx, capCentred }: ScaledTextProps) =>

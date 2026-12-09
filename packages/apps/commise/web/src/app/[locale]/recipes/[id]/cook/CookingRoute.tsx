@@ -41,6 +41,7 @@ export interface CookingRouteProps {
  *
  * @param props - The recipe id.
  * @returns The cooking screen in the read's state.
+ * @componentKind orchestration
  */
 export const CookingRoute: FC<CookingRouteProps> = ({ id }) => {
     const client = useRecipeServiceClient();

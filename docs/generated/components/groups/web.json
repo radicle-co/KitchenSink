@@ -1,5 +1,5 @@
 {
-    "schemaVersion": 1,
+    "schemaVersion": 2,
     "group": "web",
     "packageName": "@commise/web",
     "layer": "app",
@@ -11,8 +11,8 @@
         "implementationsWithModuleDoc": 67,
         "implementationsWithComponentDoc": 63,
         "documentedProps": 63,
-        "classifiedComponents": 39,
-        "componentsWithPatternTag": 34,
+        "implementationsWithKind": 39,
+        "componentsWithPatternTag": 36,
         "crossPlatformComponents": 0
     },
     "components": [
@@ -23,7 +23,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/collections/[id]",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -56,10 +55,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -70,7 +66,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/collections",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -112,10 +107,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -126,7 +118,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/collections",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -149,10 +140,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -163,7 +151,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/collections",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -196,10 +183,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -210,7 +194,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/discover",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -252,10 +235,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -266,7 +246,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/discover",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -289,10 +268,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -303,7 +279,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/discover",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -345,10 +320,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -359,7 +331,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/foods/[foodId]",
-            "kind": "orchestration",
             "patterns": [
                 "Facade — one route over the auth gate and the client container"
             ],
@@ -382,6 +353,10 @@
                         {
                             "name": "pattern",
                             "text": "Facade — one route over the auth gate and the client container"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -399,10 +374,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -413,7 +385,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/foods",
-            "kind": "orchestration",
             "patterns": [
                 "Facade — one route over the auth gate and the client container"
             ],
@@ -436,6 +407,10 @@
                         {
                             "name": "pattern",
                             "text": "Facade — one route over the auth gate and the client container"
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -453,10 +428,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -467,7 +439,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -500,10 +471,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -514,7 +482,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -537,10 +504,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -551,7 +515,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -574,10 +537,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -588,7 +548,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -630,10 +589,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -644,7 +600,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -667,10 +622,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -681,7 +633,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -704,10 +655,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -718,7 +666,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -741,10 +688,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -755,7 +699,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/profile",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -783,10 +726,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -797,7 +737,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/profile",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -820,10 +759,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -834,7 +770,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -876,10 +811,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -890,7 +822,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -913,10 +844,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -927,7 +855,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook",
-            "kind": "orchestration",
             "patterns": [
                 "Adapter — the app's host and copy, to the cooking package's notice slot"
             ],
@@ -943,7 +870,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook/CookingNoticeMount.tsx",
                     "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook",
-                    "moduleDoc": "The cook route's offline notice: the one `SyncNoticeHost` in its cooking form (title only while offline, quiet on\nreconnect), handed to the cooking surface's notice slot, which draws it first inside the surface, above the top bar.\nIt also hands the open windows the title, so the window on top speaks it while the page below is hidden.\n\nOrchestration: it reads the app's offline copy and mounts the host, and draws no markup of its own.",
+                    "moduleDoc": "The cook route's offline notice: the one `SyncNoticeHost` in its cooking form (title only while offline, quiet on\nreconnect), handed to the cooking surface's notice slot, which draws it first inside the surface, above the top bar.\nIt also hands the open windows the title, so the window on top speaks it while the page below is hidden.\n\nIt reads the app's offline copy and mounts the host, and draws no markup of its own.",
                     "moduleTags": [
                         {
                             "name": "pattern",
@@ -951,7 +878,12 @@
                         }
                     ],
                     "description": "Supplies the cooking-form offline notice to every cooking frame below.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -967,10 +899,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -981,7 +910,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1014,10 +942,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1028,7 +953,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/cook",
-            "kind": "orchestration",
             "patterns": [
                 "Adapter — the route's params, router, session and query, to `CookingScreen`'s read and callbacks"
             ],
@@ -1060,6 +984,10 @@
                         {
                             "name": "returns",
                             "text": "The cooking screen in the read's state."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -1077,10 +1005,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -1091,7 +1016,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/edit",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1124,10 +1048,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1138,7 +1059,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/edit",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1161,10 +1081,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1175,7 +1092,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1217,10 +1133,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1231,7 +1144,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1254,10 +1166,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1268,7 +1177,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1301,10 +1209,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1315,7 +1220,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/versions",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1338,10 +1242,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1352,7 +1253,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/[id]/versions",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1385,10 +1285,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1399,7 +1296,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes/new",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1432,10 +1328,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1446,7 +1339,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1488,10 +1380,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1502,7 +1391,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1525,10 +1413,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1539,7 +1424,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/recipes",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1572,10 +1456,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1586,7 +1467,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/sign-in/[[...sign-in]]",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1609,10 +1489,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1623,7 +1500,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app/[locale]/sign-up/[[...sign-up]]",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1646,10 +1522,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1660,7 +1533,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1702,10 +1574,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1716,7 +1585,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/app",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -1739,10 +1607,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -1753,7 +1618,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/app",
-            "kind": "orchestration",
             "patterns": [
                 "Composition root binding the signed-in profile read and the app-wide capability set to the pure\n    `HomeChrome` shell — the one place chrome learns who is signed in and what is deployed."
             ],
@@ -1789,6 +1653,10 @@
                         {
                             "name": "returns",
                             "text": "The page in the shared navigation chrome and its scroll host."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -1848,10 +1716,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -1862,7 +1727,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/app",
-            "kind": "orchestration",
             "patterns": [
                 "Decorator over `QueryBoundary` — a hydration gate that is a Null Object on the server.",
                 "Specification — \"every prefetched key holds data\" decides whether the server pass may read."
@@ -1895,7 +1759,12 @@
                         }
                     ],
                     "description": "The suspense read boundary, closed until hydration unless the server already holds its data — orchestration.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -1956,10 +1825,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -1970,7 +1836,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/app",
-            "kind": "orchestration",
             "patterns": [
                 "Strategy — the session selects which frame (app shell or plain canvas) hosts the one not-found body."
             ],
@@ -1998,16 +1863,18 @@
                         }
                     ],
                     "description": "The app's 404 page, framed for whoever is looking at it.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2018,7 +1885,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/app",
-            "kind": "orchestration",
             "patterns": [
                 "Adapter binding a pure redaction policy to a third-party leaf, and a Null Object render-wise — it adds no\n    DOM, no landmark and no focusable node, holds no state and takes no branch."
             ],
@@ -2046,6 +1912,10 @@
                         {
                             "name": "returns",
                             "text": "The vendor analytics leaf, bound to {@link redactAnalyticsEvent }."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2053,10 +1923,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -2067,7 +1934,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/app",
-            "kind": "orchestration",
             "patterns": [
                 "Composition root for the App Router error boundary — it binds the DA9 `ErrorReporter` Port, resolved from\n    the appShell container rather than imported, to the shared `BoundaryErrorNotice` render half."
             ],
@@ -2083,7 +1949,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/app/RouteErrorBoundary.tsx",
                     "dir": "packages/apps/commise/web/src/components/app",
-                    "moduleDoc": "components/app/RouteErrorBoundary — the shared orchestration every web App Router `error.tsx`\nboundary delegates to (B18). Composes the DA9 `ErrorReporter` seam (never a hard-coded Sentry\nimport at the call site) with the shared `BoundaryErrorNotice` (`@commise/features-core/boundary`, the same\nfallback the mobile screen boundary shows) given the shared body copy: reporting is a side effect a segment's\n`error.tsx` MUST perform (a route crash must never be silent), kept out of the pure presentational component per\nthe app's pure-render-component rule (`@sideEffect`).\n\nResolves the reporter from the SAME appShell container the Home-widget boundaries already bind\n(`homeContainer`, DA9) rather than introducing a second Sentry binding path — until the DA10 AppProviders\nfacade gives the whole app one composition root, `homeContainer` is the ONE bound `errorReporterToken` on\nweb, so every observability call site (widget or route) composes with it.",
+                    "moduleDoc": "components/app/RouteErrorBoundary — the shared orchestration every web App Router `error.tsx`\nboundary delegates to (B18). Composes the DA9 `ErrorReporter` seam (never a hard-coded Sentry\nimport at the call site) with the shared `BoundaryErrorNotice` (`@commise/features-core/boundary`, the same\nfallback the mobile screen boundary shows) given the shared body copy: reporting is a side effect a segment's\n`error.tsx` MUST perform (a route crash must never be silent), kept out of the pure render component per\nthe app's pure-render-component rule (`@sideEffect`).\n\nResolves the reporter from the SAME appShell container the Home-widget boundaries already bind\n(`homeContainer`, DA9) rather than introducing a second Sentry binding path — until the DA10 AppProviders\nfacade gives the whole app one composition root, `homeContainer` is the ONE bound `errorReporterToken` on\nweb, so every observability call site (widget or route) composes with it.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2099,6 +1965,10 @@
                         {
                             "name": "sideEffect",
                             "text": "Reports `error` through the injected `ErrorReporter` seam on every render of a new error."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2134,10 +2004,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2148,7 +2015,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/app",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web"
@@ -2162,24 +2028,26 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/app/RouteNotFoundState.tsx",
                     "dir": "packages/apps/commise/web/src/components/app",
-                    "moduleDoc": "components/app/RouteNotFoundState — the localized, presentational body of the app's 404 page, framed by\n`NotFoundSurface` (B18, E2). Links back to the Home of the document's locale, read from the `LocaleProvider` — not\nfrom the route params, because the global 404 page (`global-not-found.tsx`) renders outside every route and has none.",
+                    "moduleDoc": "components/app/RouteNotFoundState — the localized, render body of the app's 404 page, framed by\n`NotFoundSurface` (B18, E2). Links back to the Home of the document's locale, read from the `LocaleProvider` — not\nfrom the route params, because the global 404 page (`global-not-found.tsx`) renders outside every route and has none.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "components/app/RouteNotFoundState — the localized, presentational body of the app's 404 page, framed by"
+                            "text": "components/app/RouteNotFoundState — the localized, render body of the app's 404 page, framed by"
                         }
                     ],
                     "description": "The 404 page's body: localized \"page not found\" copy with a way back home.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -2190,7 +2058,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/app",
-            "kind": "orchestration",
             "patterns": [
                 "Adapter over `@commise/ui/back-to-top`"
             ],
@@ -2226,6 +2093,10 @@
                         {
                             "name": "returns",
                             "text": "The page's \"Back to top\"."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2243,10 +2114,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2257,7 +2125,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/auth",
-            "kind": "orchestration",
             "patterns": [
                 "Command over the closure sequence — `deleteMe` then the load-safe, VERIFIED sign-out, issued as one\n    mutation (`useClosureSequence`) that runs to completion after unmount, so a closed account can never be left\n    holding a live session."
             ],
@@ -2285,16 +2152,18 @@
                         }
                     ],
                     "description": "",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "compiler-fallback",
                     "exportKind": "named",
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2305,7 +2174,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/auth",
-            "kind": "orchestration",
             "patterns": [
                 "Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure\n    Command, and hands both to the pure cross-platform `AccountEraseDialog`, which owns the phrase gate."
             ],
@@ -2333,16 +2201,18 @@
                         }
                     ],
                     "description": "",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "compiler-fallback",
                     "exportKind": "named",
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2353,7 +2223,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/auth",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -2376,10 +2245,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -2390,7 +2256,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/auth",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web"
@@ -2406,11 +2271,15 @@
                     "dir": "packages/apps/commise/web/src/components/auth",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "Presentational block notice for a security-relevant account state (suspended / impersonation). The copy\ncomes from the shared, localized `authBlockMessages` of",
+                    "description": "Render block notice for a security-relevant account state (suspended / impersonation). The copy\ncomes from the shared, localized `authBlockMessages` of",
                     "tags": [
                         {
                             "name": "commise",
                             "text": "/features-account so it matches mobile; this leaf owns only\nthe presentation — a real error-toned alert surface (bordered, tinted card) so the blocked state reads as\na genuine warning rather than unstyled body text."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2428,10 +2297,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -2442,7 +2308,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/auth",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web"
@@ -2456,7 +2321,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/auth/AuthSplitLayout.tsx",
                     "dir": "packages/apps/commise/web/src/components/auth",
-                    "moduleDoc": "components/auth/AuthSplitLayout — the frame around the sign-in and sign-up forms\n(`docs/design/uiOverhaul/buildSpec.md` §8).\n\nBelow 1024 px the form is a column centred on the canvas wash, with 24 px of side padding (a 272 px column at 320 px).\nFrom 1024 px the page is a 50/50 split: a food photograph on the start half and the form, centred, on the end half.\nThe photograph is decoration: `aria-hidden`, no text alternative, `object-fit: cover`, and `display: none` below the\nsplit so a phone never fetches it. ⚠️ Never `priority`: Next turns it into a preload `<link>` that a phone obeys even\nthough the image is hidden. Lazy, a hidden image is not fetched. The form is the front door and nothing else (FR-045a); this is not a welcome page.\n\nPresentational: props → JSX. It fetches nothing and owns no state.",
+                    "moduleDoc": "components/auth/AuthSplitLayout — the frame around the sign-in and sign-up forms\n(`docs/design/uiOverhaul/buildSpec.md` §8).\n\nBelow 1024 px the form is a column centred on the canvas wash, with 24 px of side padding (a 272 px column at 320 px).\nFrom 1024 px the page is a 50/50 split: a food photograph on the start half and the form, centred, on the end half.\nThe photograph is decoration: `aria-hidden`, no text alternative, `object-fit: cover`, and `display: none` below the\nsplit so a phone never fetches it. ⚠️ Never `priority`: Next turns it into a preload `<link>` that a phone obeys even\nthough the image is hidden. Lazy, a hidden image is not fetched. The form is the front door and nothing else (FR-045a); this is not a welcome page.\n\nIt fetches nothing and owns no state.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2464,7 +2329,12 @@
                         }
                     ],
                     "description": "The frame.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -2480,10 +2350,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -2494,7 +2361,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/auth",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -2527,10 +2393,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -2541,7 +2404,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/auth",
-            "kind": "orchestration",
             "patterns": [
                 "Command over the app's one sign-out use case, `useSignOutAndLeave` — that module owns the mechanism, the\n    ordering and the session-ended post-condition (ADR-0009); this leaf only binds it to the shared control state and row."
             ],
@@ -2569,16 +2431,18 @@
                         }
                     ],
                     "description": "",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "compiler-fallback",
                     "exportKind": "named",
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2589,7 +2453,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/auth",
-            "kind": "unclassified",
             "patterns": [
                 "Adapter over Clerk's `<SignIn>` — the app's routing, copy and appearance as its props"
             ],
@@ -2642,10 +2505,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -2656,7 +2516,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/auth",
-            "kind": "unclassified",
             "patterns": [
                 "Adapter over Clerk's `<SignUp>` — the app's routing and appearance as its props"
             ],
@@ -2709,10 +2568,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -2723,7 +2579,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/foods",
-            "kind": "orchestration",
             "patterns": [
                 "Facade — one route over the shared food page session and view"
             ],
@@ -2739,7 +2594,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/foods/FoodPageContainer.tsx",
                     "dir": "packages/apps/commise/web/src/components/foods",
-                    "moduleDoc": "The author's food page (`/[locale]/foods/[foodId]`; private foods spec section 5). Orchestration: it mounts the shared\nfood page session (`useFoodPage`) in the design system's `PushedPageFrame` and hands Edit to the app’s edit sheet.\nOpened from the editor it is a NEW TAB (the editor’s draft stays where the cook left it), so Back goes to My recipes;\nthe title is the food’s name, wrapping between words. It starts at the gutter the shell gives (left-aligned, buildSpec\n1.3), and Back is the pinned bar below 840 and the header’s eyebrow from it.\n\n⚠️ The address is a one-way door: it is linked and bookmarked, so renaming it later costs redirects.",
+                    "moduleDoc": "The author's food page (`/[locale]/foods/[foodId]`; private foods spec section 5). It mounts the shared\nfood page session (`useFoodPage`) in the design system's `PushedPageFrame` and hands Edit to the app’s edit sheet.\nOpened from the editor it is a NEW TAB (the editor’s draft stays where the cook left it), so Back goes to My recipes;\nthe title is the food’s name, wrapping between words. It starts at the gutter the shell gives (left-aligned, buildSpec\n1.3), and Back is the pinned bar below 840 and the header’s eyebrow from it.\n\n⚠️ The address is a one-way door: it is linked and bookmarked, so renaming it later costs redirects.",
                     "moduleTags": [
                         {
                             "name": "pattern",
@@ -2747,7 +2602,12 @@
                         }
                     ],
                     "description": "The food page.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -2772,10 +2632,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2786,7 +2643,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/foods",
-            "kind": "orchestration",
             "patterns": [
                 "Facade — one route over the shared list view and the own-foods read"
             ],
@@ -2810,7 +2666,12 @@
                         }
                     ],
                     "description": "The list route’s content.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -2826,10 +2687,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2840,8 +2698,9 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home/chrome",
-            "kind": "presentational",
-            "patterns": [],
+            "patterns": [
+                "Provider — supplies the main element and the pinned-bar slot to the pages under the shell"
+            ],
             "platforms": [
                 "web"
             ],
@@ -2854,11 +2713,15 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/home/chrome/HomeChrome.tsx",
                     "dir": "packages/apps/commise/web/src/components/home/chrome",
-                    "moduleDoc": "home/chrome/HomeChrome — the web app shell's layout (`docs/design/uiOverhaul/buildSpec.md` §3.2): the\n{@link HomeSidebar} at `nav` (840) and wider, the bottom {@link HomeTabBar} below it, and the page in the `<main>`\nlandmark between. There is no top bar and no drawer: each page's large title is its H1 (`LargeTitleHeader`).\n\n`<main>` is the `main` container every page queries; its gutters are padding, so a query reads the content box. Below\n`nav` its foot reserves the tab bar plus the floating create button's room (`--fab-reserved-bottom`, 88 px from\n`@commise/ui`'s theme), and the same reservation is the document's `scroll-padding-bottom` (`globals.css`, keyed on\nthe bar), so a focused last card is never hidden (SC 2.4.11). `--bottom-chrome` — the tab bar's height, 0 from `nav`\nand on a focused task — is what the floating button, \"Back to top\" and the snackbar stand on.\n\nA pushed page (`PushedPageFrame`) pins a Back bar over the top below `nav`. `<main>` takes the bar's height as its top\npadding on such a page (`--main-top`, `globals.css`), so the notice below sits under the bar, and it offers the frame a\nslot ahead of the notice, so Back also comes first in reading and focus order.\n\nThe sidebar's collapse comes from `useSidebarPreference`, which holds it above every page.\n\n⚠️ PRESENTATIONAL about data: the profile arrives from `AppShell`, which is where data enters the chrome.",
+                    "moduleDoc": "home/chrome/HomeChrome — the web app shell's layout (`docs/design/uiOverhaul/buildSpec.md` §3.2): the\n{@link HomeSidebar} at `nav` (840) and wider, the bottom {@link HomeTabBar} below it, and the page in the `<main>`\nlandmark between. There is no top bar and no drawer: each page's large title is its H1 (`LargeTitleHeader`).\n\n`<main>` is the `main` container every page queries; its gutters are padding, so a query reads the content box. Below\n`nav` its foot reserves the tab bar plus the floating create button's room (`--fab-reserved-bottom`, 88 px from\n`@commise/ui`'s theme), and the same reservation is the document's `scroll-padding-bottom` (`globals.css`, keyed on\nthe bar), so a focused last card is never hidden (SC 2.4.11). `--bottom-chrome` — the tab bar's height, 0 from `nav`\nand on a focused task — is what the floating button, \"Back to top\" and the snackbar stand on.\n\nA pushed page (`PushedPageFrame`) pins a Back bar over the top below `nav`. `<main>` takes the bar's height as its top\npadding on such a page (`--main-top`, `globals.css`), so the notice below sits under the bar, and it offers the frame a\nslot ahead of the notice, so Back also comes first in reading and focus order.\n\nThe sidebar's collapse comes from `useSidebarPreference`, which holds it above every page.\n\n⚠️ RENDER about data: the profile arrives from `AppShell`, which is where data enters the chrome.",
                     "moduleTags": [
                         {
                             "name": "module",
                             "text": "home/chrome/HomeChrome — the web app shell's layout (`docs/design/uiOverhaul/buildSpec.md` §3.2): the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Provider — supplies the main element and the pinned-bar slot to the pages under the shell"
                         }
                     ],
                     "description": "The web app shell.",
@@ -2870,6 +2733,10 @@
                         {
                             "name": "returns",
                             "text": "The sidebar, the page in `<main>`, and the tab bar."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -2950,10 +2817,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -2964,7 +2828,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home/chrome",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web"
@@ -2978,7 +2841,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/home/chrome/HomeSidebar.tsx",
                     "dir": "packages/apps/commise/web/src/components/home/chrome",
-                    "moduleDoc": "home/chrome/HomeSidebar — the web sidebar at `nav` (840 px) and wider (`docs/design/uiOverhaul/buildSpec.md`\n§3.2; ownerDecisions D5). It replaces the tab bar there. Sticky and full height, so it never scrolls away; its list\nscrolls inside it if it is ever taller than the window. A flat `paper` panel over the canvas wash with no blur:\nnothing scrolls under it, so glass would only cost a compositing pass (`modernizeA.md` §5).\n\nTop to bottom: the profile row, in the 64 px first row the \"Commise\" wordmark used to hold (a 32 px avatar and the\ncook's name, to Profile, in the active style of a nav row on /profile; owner ruling 2026-11-11, N3); **New recipe**\n(`newRecipe`, one tap to the editor since slice 8); the destinations (`resolveHomeNav`, without You, which this row\nIS); the collapse control on the foot. 256 px expanded, 80 px collapsed. Collapsed is a visual state, not an information state: each control keeps its\naccessible name.\n\nPresentational: every fact arrives in props; the collapse is the parent's state.",
+                    "moduleDoc": "home/chrome/HomeSidebar — the web sidebar at `nav` (840 px) and wider (`docs/design/uiOverhaul/buildSpec.md`\n§3.2; ownerDecisions D5). It replaces the tab bar there. Sticky and full height, so it never scrolls away; its list\nscrolls inside it if it is ever taller than the window. A flat `paper` panel over the canvas wash with no blur:\nnothing scrolls under it, so glass would only cost a compositing pass (`modernizeA.md` §5).\n\nTop to bottom: the profile row, in the 64 px first row the \"Commise\" wordmark used to hold (a 32 px avatar and the\ncook's name, to Profile, in the active style of a nav row on /profile; owner ruling 2026-11-11, N3); **New recipe**\n(`newRecipe`, one tap to the editor since slice 8); the destinations (`resolveHomeNav`, without You, which this row\nIS); the collapse control on the foot. 256 px expanded, 80 px collapsed. Collapsed is a visual state, not an information state: each control keeps its\naccessible name.\n\nEvery fact arrives in props; the collapse is the parent's state.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2994,6 +2857,10 @@
                         {
                             "name": "returns",
                             "text": "The sticky navigation sidebar (hidden below `nav`)."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3074,10 +2941,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -3088,7 +2952,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home/chrome",
-            "kind": "orchestration",
             "patterns": [
                 "Adapter from the shared nav model and the current route to tab links"
             ],
@@ -3124,6 +2987,10 @@
                         {
                             "name": "returns",
                             "text": "The fixed bottom navigation (gone from `nav`)."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3186,10 +3053,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3200,7 +3064,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home/chrome",
-            "kind": "orchestration",
             "patterns": [
                 "Context Provider — the one owner of a document-wide view preference, seeded server-side"
             ],
@@ -3228,7 +3091,12 @@
                         }
                     ],
                     "description": "Provides the preference, seeded from the server-read cookie.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -3244,10 +3112,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3258,7 +3123,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -3314,10 +3178,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -3328,7 +3189,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -3361,10 +3221,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -3375,7 +3232,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -3431,10 +3287,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -3445,7 +3298,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home",
-            "kind": "orchestration",
             "patterns": [
                 "Context-injected dependency — a stable component reads what the composition root provides"
             ],
@@ -3473,16 +3325,18 @@
                         }
                     ],
                     "description": "The reporter the surface provides. `null` outside a surface: a no-op default would drop the slot's failures silently\n(B23), so the host refuses to render without one, as the mobile host does.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3493,7 +3347,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home",
-            "kind": "orchestration",
             "patterns": [
                 "Context-injected dependency — a stable component reads what the composition root provides"
             ],
@@ -3529,6 +3382,10 @@
                         {
                             "name": "throws",
                             "text": "{Error} Outside a Home surface, which provides the reporter."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3536,10 +3393,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3550,7 +3404,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -3597,10 +3450,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -3611,7 +3461,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web"
@@ -3625,7 +3474,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/home/RoadmapWidgetSlot.tsx",
                     "dir": "packages/apps/commise/web/src/components/home",
-                    "moduleDoc": "home/RoadmapWidgetSlot — the host slot for a roadmap skeleton placeholder (web).\n\nThe Home composition root renders one slot per curated widget id. Where `RecipeWidgetSlot` is the\nbespoke slot for the live recipe widget (it wires the recipe data prop), THIS is the generic slot for a\n`PlaceholderHomeWidgetDescriptor`: it code-splits the platform skeleton through the descriptor's own\nloader seam (`descriptor.load`, bound to a host-owned skeleton in `roadmapFeature.ts`) via `next/dynamic`,\nand renders it with no props — a placeholder has no data to feed.\n\nRendering through the loader seam (rather than a second id→component map in the host) is what keeps the\nplaceholder ids in ONE place: the shared roadmap registry binds id → skeleton once, and the host just draws\nwhatever the descriptor resolves. Adding a roadmap widget needs no edit here.\n\n⚠️ \"Slot\" + a loader seam + code-splitting read as registry plumbing, but this is PRESENTATIONAL: it\nstarts no request, owns no state, and decides nothing — it draws whatever a prop resolves to. Its native\ntwin says the same thing through `React.lazy` + `Suspense` rather than `next/dynamic`, and that spelling\ndifference must not put the two leaves on different layers.",
+                    "moduleDoc": "home/RoadmapWidgetSlot — the host slot for a roadmap skeleton placeholder (web).\n\nThe Home composition root renders one slot per curated widget id. Where `RecipeWidgetSlot` is the\nbespoke slot for the live recipe widget (it wires the recipe data prop), THIS is the generic slot for a\n`PlaceholderHomeWidgetDescriptor`: it code-splits the platform skeleton through the descriptor's own\nloader seam (`descriptor.load`, bound to a host-owned skeleton in `roadmapFeature.ts`) via `next/dynamic`,\nand renders it with no props — a placeholder has no data to feed.\n\nRendering through the loader seam (rather than a second id→component map in the host) is what keeps the\nplaceholder ids in ONE place: the shared roadmap registry binds id → skeleton once, and the host just draws\nwhatever the descriptor resolves. Adding a roadmap widget needs no edit here.\n\n⚠️ \"Slot\" + a loader seam + code-splitting read as registry plumbing, but this is RENDER: it\nstarts no request, owns no state, and decides nothing — it draws whatever a prop resolves to. Its native\ntwin says the same thing through `React.lazy` + `Suspense` rather than `next/dynamic`, and that spelling\ndifference must not put the two leaves on different layers.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -3641,6 +3490,10 @@
                         {
                             "name": "returns",
                             "text": "The lazily loaded skeleton placeholder."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -3658,10 +3511,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -3672,7 +3522,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home/skeletons",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -3705,10 +3554,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -3719,7 +3565,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home/skeletons",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -3752,10 +3597,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -3766,7 +3608,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home/skeletons",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -3822,10 +3663,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -3836,7 +3674,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home/skeletons",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -3869,10 +3706,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -3883,7 +3717,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/home",
-            "kind": "unclassified",
             "patterns": [
                 "Adapter over the house Radix `Dialog` for the nudge surface itself — Radix owns the focus trap,\n    Escape-to-dismiss and background inert."
             ],
@@ -3936,10 +3769,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -3950,7 +3780,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/profile",
-            "kind": "orchestration",
             "patterns": [
                 "Composition root over the Profile render leaves — the read, the editor and the router meet here and nowhere\n    below"
             ],
@@ -3978,16 +3807,18 @@
                         }
                     ],
                     "description": "The Profile page.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -3998,7 +3829,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/profile",
-            "kind": "orchestration",
             "patterns": [
                 "Controlled Component — `checked` in, `onChange` out; the boolean draws the thumb, it selects no behaviour"
             ],
@@ -4026,7 +3856,12 @@
                         }
                     ],
                     "description": "The keyboard-shortcuts switch row.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -4051,10 +3886,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -4065,7 +3897,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "orchestration",
             "patterns": [
                 "Facade — one route over the shared collection-detail session and body",
                 "Port — the router, as the session's navigation"
@@ -4102,6 +3933,10 @@
                         {
                             "name": "returns",
                             "text": "The boundary: loading, not-found or a retrying error, and the composed detail view once the read settles."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4128,10 +3963,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4142,7 +3974,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "orchestration",
             "patterns": [
                 "Layout slot — the persistent frame around a Suspense read boundary, with the recovery counter lifted to the\n    frame's side"
             ],
@@ -4174,6 +4005,10 @@
                         {
                             "name": "returns",
                             "text": "The frame around the read boundary."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4191,10 +4026,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4205,7 +4037,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "presentational",
             "patterns": [],
             "platforms": [
                 "web"
@@ -4219,7 +4050,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/recipes/EditorStateFrame.tsx",
                     "dir": "packages/apps/commise/web/src/components/recipes",
-                    "moduleDoc": "EditorStateFrame — the editor's loading and error states, in the editor's gutter.\n\nA focused task's `<main>` carries no gutter (the editor frame runs edge to edge and owns its own, F15), so a state\ndrawn before the frame exists would sit against the window's edge. This gives those states the frame's gutter.\n\nPresentational: `children → JSX`.",
+                    "moduleDoc": "EditorStateFrame — the editor's loading and error states, in the editor's gutter.\n\nA focused task's `<main>` carries no gutter (the editor frame runs edge to edge and owns its own, F15), so a state\ndrawn before the frame exists would sit against the window's edge. This gives those states the frame's gutter.\n\n`children → JSX`.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -4227,7 +4058,12 @@
                         }
                     ],
                     "description": "The editor's page gutter around a state drawn before the editor itself.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -4243,10 +4079,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "render"
                 }
             ]
         },
@@ -4257,8 +4090,9 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "presentational",
-            "patterns": [],
+            "patterns": [
+                "Humble Object — the thin shell over `useRecipeDetailController`, which makes every decision the page takes"
+            ],
             "platforms": [
                 "web"
             ],
@@ -4271,8 +4105,13 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/recipes/RecipeDetailContainer.tsx",
                     "dir": "packages/apps/commise/web/src/components/recipes",
-                    "moduleDoc": "Container for the recipe-detail route: reads a single recipe under a suspense boundary and renders the\nshared, presentational `RecipeDetailView` once it settles, plus the recipe-action building blocks below it —\nowner-only delete (T068) and visibility (T074), and a public-recipe clone (T075). The fetch-state\naffordances belong to the boundary, not the building blocks: `Suspense` renders the loading status, the error\nboundary renders a distinct not-found message (no retry) or the generic error with a retry that refetches, and\nboth are localized through the web dictionary (`useMessages`).\n\n`/recipes/[id]` is server-prefetched, so the boundary is `ClientQueryBoundary` with the prefetched detail key: a\nsuccessful prefetch ships the recipe in the server HTML, a failed one ships the loading status and the browser\nreads after hydration (B19). The settled view is keyed on the id, so a `/recipes/A` → `/recipes/B` navigation\n(which the App Router serves from the SAME mounted container) remounts it — every mutation, the delete dialog and\nthe cooking progress start fresh for B, and nothing of A's can leak onto it.\n\nRemote state stays in TanStack Query — this component derives its view from the query, never copying the\nrecipe into local state. The mutations are owned by the recipe-service hooks, which invalidate the relevant caches;\nthe controller wires them and this container hands it the navigation after a clone or a delete.\n\nEvery DECISION the page makes — who the viewer is, the ownership and clone gates, the Private gate, the visibility\nnotice, the ⋯ menu, the rating block and the owner dialogs — is `useRecipeDetailController`\n(`@commise/features-recipes/detail`), the SAME hook the mobile screen runs, so the two platforms cannot diverge on a\ngate (this closes D7). The viewer is the session's `external_id` claim (the recipe service's owner key) and, when the\nclaim is absent, the profile's `user.id` (owner ruling 2026-10-16). This file keeps what is the web's own: the read,\nthe layout, the router and the address that carries a finished editor's refusal.\n\nThe recipe page (build spec §6): the action row's primary — Edit recipe for the owner, Save a copy for another cook\nwho may clone; Back and the ⋯ menu, whose entries come from the shared `detailMenuOf` (Version history, Make\nprivate/public, Clear checks, then Delete); and the rating block in the view's `rating` slot, under the nutrition.\nBelow 840 (where the tab bar replaces the sidebar) Back and ⋯ are discs over the hero photo; from 840 Back is the\neyebrow link above the meta line and ⋯ sits in the action row. Both placements are drawn and one is hidden by a\nVIEWPORT query (`nav:`), the same pairing the view uses for Screen on. The cook's marks, the serving scale and\nScreen on are bound by the view itself; this container reads the marks only to offer Clear checks.",
-                    "moduleTags": [],
+                    "moduleDoc": "Container for the recipe-detail route: reads a single recipe under a suspense boundary and renders the\nshared, render `RecipeDetailView` once it settles, plus the recipe-action building blocks below it —\nowner-only delete (T068) and visibility (T074), and a public-recipe clone (T075). The fetch-state\naffordances belong to the boundary, not the building blocks: `Suspense` renders the loading status, the error\nboundary renders a distinct not-found message (no retry) or the generic error with a retry that refetches, and\nboth are localized through the web dictionary (`useMessages`).\n\n`/recipes/[id]` is server-prefetched, so the boundary is `ClientQueryBoundary` with the prefetched detail key: a\nsuccessful prefetch ships the recipe in the server HTML, a failed one ships the loading status and the browser\nreads after hydration (B19). The settled view is keyed on the id, so a `/recipes/A` → `/recipes/B` navigation\n(which the App Router serves from the SAME mounted container) remounts it — every mutation, the delete dialog and\nthe cooking progress start fresh for B, and nothing of A's can leak onto it.\n\nRemote state stays in TanStack Query — this component derives its view from the query, never copying the\nrecipe into local state. The mutations are owned by the recipe-service hooks, which invalidate the relevant caches;\nthe controller wires them and this container hands it the navigation after a clone or a delete.\n\nEvery DECISION the page makes — who the viewer is, the ownership and clone gates, the Private gate, the visibility\nnotice, the ⋯ menu, the rating block and the owner dialogs — is `useRecipeDetailController`\n(`@commise/features-recipes/detail`), the SAME hook the mobile screen runs, so the two platforms cannot diverge on a\ngate (this closes D7). The viewer is the session's `external_id` claim (the recipe service's owner key) and, when the\nclaim is absent, the profile's `user.id` (owner ruling 2026-10-16). This file keeps what is the web's own: the read,\nthe layout, the router and the address that carries a finished editor's refusal.\n\nThe recipe page (build spec §6): the action row's primary — Edit recipe for the owner, Save a copy for another cook\nwho may clone; Back and the ⋯ menu, whose entries come from the shared `detailMenuOf` (Version history, Make\nprivate/public, Clear checks, then Delete); and the rating block in the view's `rating` slot, under the nutrition.\nBelow 840 (where the tab bar replaces the sidebar) Back and ⋯ are discs over the hero photo; from 840 Back is the\neyebrow link above the meta line and ⋯ sits in the action row. Both placements are drawn and one is hidden by a\nVIEWPORT query (`nav:`), the same pairing the view uses for Screen on. The cook's marks, the serving scale and\nScreen on are bound by the view itself; this container reads the marks only to offer Clear checks.",
+                    "moduleTags": [
+                        {
+                            "name": "pattern",
+                            "text": "Humble Object — the thin shell over `useRecipeDetailController`, which makes every decision the page takes"
+                        }
+                    ],
                     "description": "The live recipe-detail container: the read boundary around the settled view.",
                     "tags": [
                         {
@@ -4282,6 +4121,10 @@
                         {
                             "name": "returns",
                             "text": "The boundary rendering the loading status, a not-found or retrying error, or the settled detail."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4299,10 +4142,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4313,7 +4153,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -4346,10 +4185,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -4360,7 +4196,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "orchestration",
             "patterns": [
                 "Adapter — the web host's criteria store and platform plugged into the shared discovery screen"
             ],
@@ -4392,6 +4227,10 @@
                         {
                             "name": "returns",
                             "text": "The shared discovery screen over the URL and the web platform."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4409,10 +4248,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4423,7 +4259,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "orchestration",
             "patterns": [
                 "Adapter — the Next router behind the session's `EditorNavigation` port",
                 "Mediator — the container wires the session's ports (outbox, drafts, navigation) and the web leaves"
@@ -4452,7 +4287,12 @@
                         }
                     ],
                     "description": "The web recipe editor: new or edit.",
-                    "tags": [],
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
@@ -4477,10 +4317,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4491,7 +4328,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -4524,10 +4360,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         },
@@ -4538,7 +4371,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "orchestration",
             "patterns": [
                 "Layout slot — the persistent frame around a Suspense read boundary, with the viewer's narrowing and the\n    recovery counter lifted to the frame's side"
             ],
@@ -4570,6 +4402,10 @@
                         {
                             "name": "returns",
                             "text": "The frame around the read boundary."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4587,10 +4423,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4601,9 +4434,8 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "orchestration",
             "patterns": [
-                "Orchestration container over the `useRecipePhotoUploadQueue` hook — it owns the DOM file-input Facade and\n    the Object-URL lifecycle ledger that the presentational `RecipePhotoManager` deliberately omits."
+                "Orchestration container over the `useRecipePhotoUploadQueue` hook — it owns the DOM file-input Facade and\n    the Object-URL lifecycle ledger that the render `RecipePhotoManager` deliberately omits."
             ],
             "platforms": [
                 "web"
@@ -4617,11 +4449,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/recipes/RecipePhotoUploaderContainer.tsx",
                     "dir": "packages/apps/commise/web/src/components/recipes",
-                    "moduleDoc": "The upload orchestration the shared `RecipePhotoManager` block deliberately omits (it is presentational\nand holds no fetching or DOM/file APIs). This container owns the recipe-photo lifecycle for the web app:\nit reads the photos via `useRecipePhotos`, supplies the block's `addControl` (a secondary \"Add photos\" button\nthat opens a hidden, `multiple` `<input type=\"file\">`), and on a file selection ENQUEUES every picked file onto\n`useRecipePhotoUploadQueue` (w3/e4) — the layer that drives the shared, single-flight `useRecipePhotoUpload`\nheadless hook (CP-6/P3, B24) once per file, sequentially, while the grid shows each file's own status.\nRemove wires the per-photo control to `useDeleteRecipePhoto`, busying just the row whose deletion is in\nflight; the queue's own `retry`/`remove` handle a queued/failed FILE (not yet a confirmed photo).\n\nRemote state stays in TanStack Query; `confirm → invalidateRecipeProjections` still runs exactly once per\nsuccessful upload, from inside `useRecipePhotoUpload` — this container and the queue layer above it never\nreimplement that call. The web-specific bits neither hook owns: acquiring `File`s from the DOM `change`\nevent, minting a per-file preview object URL (revoked once a file is no longer pending — removed, or\nfolded into the confirmed `photos` list on success), and resetting the input so the same file can be\nre-picked after being removed from the queue.\n\nThe session itself — the photos, the queue and its client-side pre-validation, delete, cover, the cap rule and every\nrefusal sentence — is the editor's `useRecipePhotoManager` (owned by `useEditorPhotos`, handed down as `manager`),\nshared with the mobile uploader; this container is only how a file reaches it on the web. On a new recipe not created\nyet a pick waits in that queue until the recipe has an id.\n\n**Replace is upload-first (U6, cancel-safe).** A second, single-select hidden input serves the per-photo\n\"Replace\" control, and the original photo is deleted only from the replacement's `onUploaded` continuation\n— never up-front. See the `handleReplacePhoto` comment for the full ordering + the at-cap refusal.\n\n**A pick past the cap is refused whole.** `<input multiple>` cannot bound how many files a cook chooses, so one\npick can carry more than the recipe has room for. The queue admits the batch whole or refuses it whole\n(`admitPhotoBatch`); on a refusal this container revokes every preview URL it minted for the pick — those files\nnever became queue items, so the ledger below would never see them — and the session says how many would fit.",
+                    "moduleDoc": "The upload orchestration the shared `RecipePhotoManager` block deliberately omits (it is render\nand holds no fetching or DOM/file APIs). This container owns the recipe-photo lifecycle for the web app:\nit reads the photos via `useRecipePhotos`, supplies the block's `addControl` (a secondary \"Add photos\" button\nthat opens a hidden, `multiple` `<input type=\"file\">`), and on a file selection ENQUEUES every picked file onto\n`useRecipePhotoUploadQueue` (w3/e4) — the layer that drives the shared, single-flight `useRecipePhotoUpload`\nheadless hook (CP-6/P3, B24) once per file, sequentially, while the grid shows each file's own status.\nRemove wires the per-photo control to `useDeleteRecipePhoto`, busying just the row whose deletion is in\nflight; the queue's own `retry`/`remove` handle a queued/failed FILE (not yet a confirmed photo).\n\nRemote state stays in TanStack Query; `confirm → invalidateRecipeProjections` still runs exactly once per\nsuccessful upload, from inside `useRecipePhotoUpload` — this container and the queue layer above it never\nreimplement that call. The web-specific bits neither hook owns: acquiring `File`s from the DOM `change`\nevent, minting a per-file preview object URL (revoked once a file is no longer pending — removed, or\nfolded into the confirmed `photos` list on success), and resetting the input so the same file can be\nre-picked after being removed from the queue.\n\nThe session itself — the photos, the queue and its client-side pre-validation, delete, cover, the cap rule and every\nrefusal sentence — is the editor's `useRecipePhotoManager` (owned by `useEditorPhotos`, handed down as `manager`),\nshared with the mobile uploader; this container is only how a file reaches it on the web. On a new recipe not created\nyet a pick waits in that queue until the recipe has an id.\n\n**Replace is upload-first (U6, cancel-safe).** A second, single-select hidden input serves the per-photo\n\"Replace\" control, and the original photo is deleted only from the replacement's `onUploaded` continuation\n— never up-front. See the `handleReplacePhoto` comment for the full ordering + the at-cap refusal.\n\n**A pick past the cap is refused whole.** `<input multiple>` cannot bound how many files a cook chooses, so one\npick can carry more than the recipe has room for. The queue admits the batch whole or refuses it whole\n(`admitPhotoBatch`); on a refusal this container revokes every preview URL it minted for the pick — those files\nnever became queue items, so the ledger below would never see them — and the session says how many would fit.",
                     "moduleTags": [
                         {
                             "name": "pattern",
-                            "text": "Orchestration container over the `useRecipePhotoUploadQueue` hook — it owns the DOM file-input Facade and\n    the Object-URL lifecycle ledger that the presentational `RecipePhotoManager` deliberately omits."
+                            "text": "Orchestration container over the `useRecipePhotoUploadQueue` hook — it owns the DOM file-input Facade and\n    the Object-URL lifecycle ledger that the render `RecipePhotoManager` deliberately omits."
                         }
                     ],
                     "description": "The live recipe photo uploader.",
@@ -4633,6 +4465,10 @@
                         {
                             "name": "returns",
                             "text": "The shared photo-manager block wired to the presign → PUT → confirm upload queue + delete mutation."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4679,10 +4515,7 @@
                         "useRef"
                     ],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4693,7 +4526,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "orchestration",
             "patterns": [
                 "Composition root (Facade) over the recipe subtree's query cache and token-minting client — a leaf\n    asks for neither, and the enforced provider order lives in one place rather than in every caller."
             ],
@@ -4725,6 +4557,10 @@
                         {
                             "name": "returns",
                             "text": "The provider tree wrapping `children`."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4732,10 +4568,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4746,7 +4579,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "orchestration",
             "patterns": [
                 "Adapter — the shared `RecipeLoadError` over Next's router and the route locale"
             ],
@@ -4773,7 +4605,7 @@
                             "text": "Adapter — the shared `RecipeLoadError` over Next's router and the route locale"
                         }
                     ],
-                    "description": "The recipe read failed. Orchestration: it reads the route locale and the router, and hands the shared presentational\nnotice its way back.",
+                    "description": "The recipe read failed. It reads the route locale and the router, and hands the shared render\nnotice its way back.",
                     "tags": [
                         {
                             "name": "param",
@@ -4782,6 +4614,10 @@
                         {
                             "name": "returns",
                             "text": "The notice."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4808,10 +4644,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4822,7 +4655,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "orchestration",
             "patterns": [
                 "Facade — the route's boundary and navigation over the shared version-history view"
             ],
@@ -4854,6 +4686,10 @@
                         {
                             "name": "returns",
                             "text": "The boundary: the loading and error states (each with its way back) and, once both reads settle, the\nversion history."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4871,10 +4707,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": true
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4885,7 +4718,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "presentational",
             "patterns": [
                 "Adapter over the design system's `PushedPageFrame` — names the history's title and its Back"
             ],
@@ -4901,7 +4733,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/recipes/RecipeVersionsFrame.tsx",
                     "dir": "packages/apps/commise/web/src/components/recipes",
-                    "moduleDoc": "components/recipes/RecipeVersionsFrame — the version history's pinned-back-bar frame, shared by its three states\n(loading, failed, settled) so each draws the SAME bar over the SAME page\n(`docs/design/uiRefreshWorkshop5/pinnedBackBar.md` §6), and the route's way back.\n\nThe frame belongs to the ROUTE, not to the presentational leaves: `RecipeVersionsRouteLoading` and\n`RecipeVersionsContainer` mount it around the leaves, which draw the header's eyebrow (from 840) and no bar. The bar's\ntitle is \"Version history\" in every state. Its parent is \"Recipe\" while loading and failed, and the recipe's own title\nonce settled (`parent`): only the label text changes when the page settles, the chevron does not move.",
+                    "moduleDoc": "components/recipes/RecipeVersionsFrame — the version history's pinned-back-bar frame, shared by its three states\n(loading, failed, settled) so each draws the SAME bar over the SAME page\n(`docs/design/uiRefreshWorkshop5/pinnedBackBar.md` §6), and the route's way back.\n\nThe frame belongs to the ROUTE, not to the render leaves: `RecipeVersionsRouteLoading` and\n`RecipeVersionsContainer` mount it around the leaves, which draw the header's eyebrow (from 840) and no bar. The bar's\ntitle is \"Version history\" in every state. Its parent is \"Recipe\" while loading and failed, and the recipe's own title\nonce settled (`parent`): only the label text changes when the page settles, the chevron does not move.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -4921,6 +4753,10 @@
                         {
                             "name": "returns",
                             "text": "The content in the frame."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -4947,10 +4783,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": true,
-                        "orchestration": false
-                    }
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -4961,7 +4794,6 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/recipes",
-            "kind": "unclassified",
             "patterns": [],
             "platforms": [
                 "web"
@@ -4994,10 +4826,7 @@
                     "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "docSignals": {
-                        "presentational": false,
-                        "orchestration": false
-                    }
+                    "kind": null
                 }
             ]
         }

@@ -8,7 +8,7 @@
  *
  * A directional glyph carries `rtl:-scale-x-100`, which mirrors it under a right-to-left `dir`.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Adapter over `lucide-react` — a screen names a meaning from the closed `IconName` Registry, never a glyph
  */
@@ -18,7 +18,11 @@ import { kebab, pxToRemUnit } from '../tokens/emit.js';
 import { GLYPHS } from './glyphs.js';
 import { MIRROR_IN_RTL, type IconProps } from './props.js';
 
-/** The design-system icon. */
+/**
+ * The design-system icon.
+ *
+ * @componentKind render
+ */
 export const Icon: FC<IconProps> = ({ name, size = 24, tone, filled = false, label, scaleWith }) => {
     const Glyph = GLYPHS[name];
     // With `scaleWith` the glyph is in `rem`, as its label's text is, so browser text size moves both (1 rem = 16 px).

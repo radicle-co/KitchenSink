@@ -2,8 +2,6 @@
  * @module @commise/features-recipes/foodPage — `YourFoodsList` (native): the React Native leaf of `./YourFoodsList.tsx`,
  * on the same props and words. Each row is a button naming the food and its status; the screen's one scroller is the
  * frame's. Styled with Tamagui only.
- *
- * Presentational: `props → JSX`.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -19,7 +17,11 @@ import { badgesOf } from './foodPageCopy.js';
 import { foodPageMessages } from './messages.js';
 import type { YourFoodsListProps } from './yourFoodsViewProps.js';
 
-/** The list. */
+/**
+ * The list.
+ *
+ * @componentKind render
+ */
 export const YourFoodsList: FC<YourFoodsListProps> = ({
     phase,
     items,

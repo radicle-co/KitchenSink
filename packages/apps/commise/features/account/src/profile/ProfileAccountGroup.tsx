@@ -8,7 +8,7 @@
  * the read-only Username (only when the cook has one — never a "Not set" they cannot act on) and Email rows. They show
  * here once and not in the header (owner ruling S2, 2026-10-27, replacing the 2026-10-16 ruling that read them there).
  *
- * Presentational: props → JSX. The leaves it composes (`ProfileGroup`, `ProfileRow`) resolve to their web or native file at bundle time, so this one
+ * The leaves it composes (`ProfileGroup`, `ProfileRow`) resolve to their web or native file at bundle time, so this one
  * module serves both platforms.
  */
 import { useMessages } from '@commise/i18n/react';
@@ -32,7 +32,11 @@ export interface ProfileAccountGroupProps {
     readonly onEditDisplayName: () => void;
 }
 
-/** The "Account" group. */
+/**
+ * The "Account" group.
+ *
+ * @componentKind render
+ */
 export const ProfileAccountGroup: FC<ProfileAccountGroupProps> = ({
     displayName,
     username,

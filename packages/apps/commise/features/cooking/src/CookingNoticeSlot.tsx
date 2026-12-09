@@ -7,7 +7,7 @@
  * hands the notice in through this slot, and `CookingFrame`, the one frame every cooking screen draws, puts it first in
  * the surface, above the top bar, with no prop threaded through the screens. Without a provider the slot is empty.
  *
- * Orchestration: it supplies a value to its subtree and draws no markup of its own.
+ * It supplies a value to its subtree and draws no markup of its own.
  *
  * @pattern Dependency Injection — the route supplies the notice; the frame only reads it
  */
@@ -23,7 +23,11 @@ interface CookingNoticeSlotProps {
     readonly children: ReactNode;
 }
 
-/** Supplies the notice to every `CookingFrame` below. */
+/**
+ * Supplies the notice to every `CookingFrame` below.
+ *
+ * @componentKind orchestration
+ */
 export const CookingNoticeSlot: FC<CookingNoticeSlotProps> = ({ notice, children }) => (
     <NoticeContext value={notice}>{children}</NoticeContext>
 );

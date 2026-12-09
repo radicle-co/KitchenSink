@@ -21,7 +21,7 @@ import type { RecipeConflictMessages, RecipeVersionPreviewMessages } from './mes
 // ─── Version preview modal (W6 Task 3 / FR-007b) ────────────────────────────────────────────────────
 
 /**
- * Props for the version preview modal (W6 Task 3) — a FULLY controlled, presentational component. Renders
+ * Props for the version preview modal (W6 Task 3) — a FULLY controlled, render component. Renders
  * a past version's full snapshot content plus a "changed from current" summary derived from
  * `diffFromCurrent` ({@link diffSnapshots}, Task 1, computed by the caller against the recipe's CURRENT
  * version). Fetches nothing — the composing container (Task 5) wires `useRecipeVersion` to these props.

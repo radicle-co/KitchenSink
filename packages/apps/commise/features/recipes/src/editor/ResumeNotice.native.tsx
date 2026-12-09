@@ -2,8 +2,6 @@
  * @module @commise/features-recipes/editor — the native editor's resume notice (build spec §7.3): a published recipe has
  * device changes from an earlier visit. Same props as the web leaf; its text says what it is, so the card is unnamed
  * (`nativeContainerNames.md` N1).
- *
- * Presentational: props → JSX.
  */
 import { Button } from '@commise/ui/button';
 import { LiveRegion } from '@commise/ui/live-region';
@@ -15,7 +13,11 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { ResumeNoticeProps } from './frameProps.js';
 
-/** A published recipe's device changes, waiting for Save changes. */
+/**
+ * A published recipe's device changes, waiting for Save changes.
+ *
+ * @componentKind render
+ */
 export const ResumeNotice: FC<ResumeNoticeProps> = ({
     body,
     saveLabel,

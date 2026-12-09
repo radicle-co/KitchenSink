@@ -3,8 +3,6 @@
  * `expo-linear-gradient` takes a React Native style, held here and nowhere else. This file must not import `tamagui` (a
  * file that does holds no React Native styling).
  *
- * Presentational: props → JSX.
- *
  * @pattern Adapter — expo-linear-gradient behind a plain component
  */
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,7 +16,11 @@ export interface ScrollFadeProps {
     readonly rtl: boolean;
 }
 
-/** A gradient from transparent to the colour behind the scroller, filling the box it is placed in. */
+/**
+ * A gradient from transparent to the colour behind the scroller, filling the box it is placed in.
+ *
+ * @componentKind render
+ */
 export const ScrollFade: FC<ScrollFadeProps> = ({ ground, rtl }) => (
     <LinearGradient
         colors={[`${ground}00`, ground]}

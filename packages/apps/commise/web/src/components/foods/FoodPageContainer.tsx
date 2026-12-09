@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * The author's food page (`/[locale]/foods/[foodId]`; private foods spec section 5). Orchestration: it mounts the shared
+ * The author's food page (`/[locale]/foods/[foodId]`; private foods spec section 5). It mounts the shared
  * food page session (`useFoodPage`) in the design system's `PushedPageFrame` and hands Edit to the app’s edit sheet.
  * Opened from the editor it is a NEW TAB (the editor’s draft stays where the cook left it), so Back goes to My recipes;
  * the title is the food’s name, wrapping between words. It starts at the gutter the shell gives (left-aligned, buildSpec
@@ -28,7 +28,11 @@ export interface FoodPageContainerProps {
     readonly locale: string;
 }
 
-/** The food page. */
+/**
+ * The food page.
+ *
+ * @componentKind orchestration
+ */
 export const FoodPageContainer: FC<FoodPageContainerProps> = ({ foodId, locale }) => {
     const m = useMessages(foodPageMessages);
     const router = useRouter();

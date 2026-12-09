@@ -7,8 +7,6 @@
  * Under the SAME header the settled list draws (its pinned-back-bar frame is the container's), so a failed read still has its way back in its usual place. It replaces
  * a bare paragraph and a raw button beside a floating text link. The copy arrives as props from the app's boundary
  * dictionary.
- *
- * Presentational: props → JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -48,6 +46,7 @@ export type RecipeVersionListErrorWebProps = RecipeVersionListErrorProps & {
 /**
  * @param props - The words, the retry and the way back.
  * @returns The header, an alert, and a quiet Try again button when the read can be tried again.
+ * @componentKind render
  */
 export const RecipeVersionListError: FC<RecipeVersionListErrorWebProps> = ({
     title,

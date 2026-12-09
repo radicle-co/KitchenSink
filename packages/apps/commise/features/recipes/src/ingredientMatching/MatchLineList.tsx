@@ -11,7 +11,7 @@
  * resolving, a late review note, a failed choice and the count that changed (`lineChangesOf`). No row has a region of
  * its own, so a change is spoken once.
  *
- * Presentational and controlled: which line is open, what is in flight, what is said and where focus goes are the
+ * Render and controlled: which line is open, what is in flight, what is said and where focus goes are the
  * host's. The native leaf is `./MatchLineList.native.tsx`.
  */
 import { useLocale } from '@commise/i18n/react';
@@ -24,7 +24,11 @@ import { MatchRow } from './MatchRow.js';
 import { useMatchCopy } from './useMatchCopy.js';
 import { useRetryFocus } from './useRetryFocus.js';
 
-/** A recipe's matched lines. */
+/**
+ * A recipe's matched lines.
+ *
+ * @componentKind render
+ */
 export const MatchLineList: FC<MatchLineListProps> = ({
     lines,
     expandedKey,

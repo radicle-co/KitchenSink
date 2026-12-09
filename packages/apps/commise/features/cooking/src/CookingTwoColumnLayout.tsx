@@ -7,8 +7,6 @@
  * under the two-column band by `TWO_COLUMN.columnWebClassName`, so the
  * step column alone is left, centred, as the one column.
  * The native twin is `CookingTwoColumnLayout.native.tsx`, on the same props.
- *
- * Presentational: props → JSX.
  */
 import type { FC } from 'react';
 
@@ -22,7 +20,11 @@ const SLOT_CLASS_NAME = [
     'shrink-0 overflow-y-auto bg-canvas p-4',
 ].join(' ');
 
-/** The web two-column layout. */
+/**
+ * The web two-column layout.
+ *
+ * @componentKind render
+ */
 export const CookingTwoColumnLayout: FC<CookingTwoColumnLayoutProps> = ({ column, children }) => (
     <div className="flex min-h-0 flex-1">
         <div className={SLOT_CLASS_NAME}>{column}</div>

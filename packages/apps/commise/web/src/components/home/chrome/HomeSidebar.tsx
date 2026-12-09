@@ -12,7 +12,7 @@
  * IS); the collapse control on the foot. 256 px expanded, 80 px collapsed. Collapsed is a visual state, not an information state: each control keeps its
  * accessible name.
  *
- * Presentational: every fact arrives in props; the collapse is the parent's state.
+ * Every fact arrives in props; the collapse is the parent's state.
  */
 import { NAV_ITEM_GLYPH, initialsFor, resolveHomeNav, type HomeNavItemId } from '@commise/features-core';
 import { AvatarDisc } from '@commise/ui/avatar';
@@ -79,6 +79,7 @@ function RailTip({
  *
  * @param props - The copy, locale, live capabilities, active destination, profile read, collapse state and New recipe.
  * @returns The sticky navigation sidebar (hidden below `nav`).
+ * @componentKind render
  */
 export function HomeSidebar({
     chrome,

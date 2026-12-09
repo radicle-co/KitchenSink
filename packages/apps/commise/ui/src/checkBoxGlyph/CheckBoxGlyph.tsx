@@ -11,7 +11,7 @@
  * in `rem`, so browser text size moves the box and the text together. It sits centred in a slot one line of its text
  * role tall, so in a row that aligns its items to the top the box stays beside the FIRST line when the text wraps.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Adapter over a CSS transition — the signature check motion, declared once for every whole-row checkbox
  * @pattern Glyph — a mark sized by its row's text role that owns its corner (`GLYPH_CORNER`), which no radius step fits
@@ -29,7 +29,11 @@ import {
     type CheckBoxGlyphProps,
 } from './props.js';
 
-/** The web whole-row checkbox's box. */
+/**
+ * The web whole-row checkbox's box.
+ *
+ * @componentKind render
+ */
 export const CheckBoxGlyph: FC<CheckBoxGlyphProps> = ({ checked, textRole = DEFAULT_CHECK_BOX_TEXT_ROLE }) => {
     const side = checkBoxSideOf(textRole);
     const { lineHeight } = typeRole[textRole];

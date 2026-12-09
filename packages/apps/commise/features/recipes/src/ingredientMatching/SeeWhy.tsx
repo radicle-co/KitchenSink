@@ -11,7 +11,7 @@
  * announcement, not the visibility. A row that remounts closes it, which is the right reading of "tap again closes".
  * The native leaf is `./SeeWhy.native.tsx`.
  *
- * Orchestration: it holds the open state, so it is not a pure render leaf.
+ * It holds the open state, so it is not a pure render leaf.
  *
  * @pattern Disclosure — a button with `aria-expanded` that reveals its region in place
  */
@@ -20,7 +20,11 @@ import { useState, type FC } from 'react';
 
 import type { SeeWhyProps } from './seeWhyProps.js';
 
-/** The See why disclosure. */
+/**
+ * The See why disclosure.
+ *
+ * @componentKind orchestration
+ */
 export const SeeWhy: FC<SeeWhyProps> = ({ label, name, reason, onOpen }) => {
     const [open, setOpen] = useState(false);
 

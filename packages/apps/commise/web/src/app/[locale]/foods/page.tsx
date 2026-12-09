@@ -9,6 +9,7 @@ export const dynamic = 'force-dynamic';
  * sign-in and hands the locale to the client container.
  *
  * @pattern Facade — one route over the auth gate and the client container
+ * @componentKind orchestration
  */
 export default async function YourFoodsPage({
     params,

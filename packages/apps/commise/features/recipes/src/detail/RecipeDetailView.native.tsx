@@ -35,7 +35,11 @@ import type { RecipeDetailViewProps } from './model.js';
 /** The page's gutters on each side, in points. */
 const GUTTER = nativeTokens.spacing[4];
 
-/** The native orchestration shell of the recipe page: the bindings under the pure body. */
+/**
+ * The native orchestration shell of the recipe page: the bindings under the pure body.
+ *
+ * @componentKind orchestration
+ */
 export const RecipeDetailView: FC<RecipeDetailViewProps> = (props) => {
     const scale = useServingScale(props.recipe.id, props.recipe.servings);
     const marks = useCookMarks(props.recipe.id, props.recipe.ingredients);

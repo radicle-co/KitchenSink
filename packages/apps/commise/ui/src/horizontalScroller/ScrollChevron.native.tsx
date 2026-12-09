@@ -3,7 +3,7 @@
  * an `Animated.Value` (the config has no animation driver), which takes one React Native style, held here and nowhere
  * else. This file must not import `tamagui` (a file that does holds no React Native styling).
  *
- * Orchestration: it owns the opacity animation and reads the reduce-motion preference; it fetches nothing.
+ * It owns the opacity animation and reads the reduce-motion preference; it fetches nothing.
  *
  * @pattern Adapter — an Animated.Value opacity behind a plain component
  */
@@ -27,6 +27,8 @@ export interface ScrollChevronProps {
 /**
  * The decorative chevron. It fades over 150 ms, and not at all while the OS reduce-motion preference is on or not yet
  * known.
+ *
+ * @componentKind orchestration
  */
 export const ScrollChevron: FC<ScrollChevronProps> = ({ measured, show }) => {
     const reduceMotion = useReduceMotion();

@@ -11,7 +11,7 @@
  * ids in ONE place: the shared roadmap registry binds id → skeleton once, and the host just draws whatever
  * the descriptor resolves.
  *
- * ⚠️ "Slot" + `lazy` + `Suspense` read as registry plumbing, but this is PRESENTATIONAL: it starts no
+ * ⚠️ "Slot" + `lazy` + `Suspense` read as registry plumbing, but this is RENDER: it starts no
  * request, owns no state, and decides nothing — it draws whatever a prop resolves to. Its web twin says the
  * same thing through `next/dynamic`, and that spelling difference must not put the two leaves on different
  * layers.
@@ -40,6 +40,7 @@ const skeletonFor = componentPerLoader((load: HomeWidgetLoader) =>
  *
  * @param props - The placeholder `descriptor`.
  * @returns The lazily loaded skeleton placeholder under a `Suspense` boundary.
+ * @componentKind render
  */
 export function RoadmapWidgetSlot({ descriptor }: RoadmapWidgetSlotProps): JSX.Element {
     const Skeleton = skeletonFor(descriptor.load);

@@ -6,7 +6,7 @@
  *
  * It is ONE accessibility element named by the caller's `accessibilityLabel`, and not a live region.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Slot — a part that fills the row frame's `body` slot
  */
@@ -35,7 +35,11 @@ const Column = styled(View, {
     flexShrink: 1,
 });
 
-/** The native cooking timer summary part. */
+/**
+ * The native cooking timer summary part.
+ *
+ * @componentKind render
+ */
 export const CookingTimerSummary: FC<CookingTimerSummaryProps> = ({ figure, status, meta, accessibilityLabel }) => {
     const textScale = useTextScale();
 

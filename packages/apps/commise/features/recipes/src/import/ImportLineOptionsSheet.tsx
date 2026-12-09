@@ -8,7 +8,7 @@
  * A pick that did not save says so above the list, with Try again, and the sheet speaks it from its OWN polite region:
  * it is modal, so the page's region behind it is hidden from assistive technology (M6, U9).
  *
- * Presentational and controlled. The native leaf is `./ImportLineOptionsSheet.native.tsx`.
+ * Render and controlled. The native leaf is `./ImportLineOptionsSheet.native.tsx`.
  */
 import { useMessages } from '@commise/i18n/react';
 import { LiveRegion } from '@commise/ui/live-region';
@@ -24,7 +24,11 @@ import { useRetryFocus } from '../ingredientMatching/useRetryFocus.js';
 import { importMessages } from './messages.js';
 import type { ImportLineOptionsSheetProps } from './props.js';
 
-/** A flagged line's options, in a sheet. */
+/**
+ * A flagged line's options, in a sheet.
+ *
+ * @componentKind render
+ */
 export const ImportLineOptionsSheet: FC<ImportLineOptionsSheetProps> = ({
     open,
     onOpenChange,

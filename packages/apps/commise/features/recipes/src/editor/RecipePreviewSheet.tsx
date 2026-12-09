@@ -6,7 +6,7 @@
  * looks to others." It is the detail page itself (`RecipeDetailView`), not a second rendering of the recipe, so what
  * the cook previews is what others see.
  *
- * Presentational: props → JSX. Read-only: no owner controls, no rating, no Edit links.
+ * Read-only: no owner controls, no rating, no Edit links.
  *
  * ⚠️ The detail page's section ids (`ingredients`, `steps`) are the editor's too, and the editor stays in the document
  * under the sheet, so a jump from the preview's own section switch finds the editor's heading first. Known; the
@@ -24,7 +24,11 @@ import { NO_RETRY, type RecipePreviewSheetProps } from './previewSheetProps.js';
 /** The detail page's sections, as its section switch names them. */
 const PREVIEW_SECTIONS = ['ingredients', 'steps', 'nutrition'] as const;
 
-/** The web Preview sheet. */
+/**
+ * The web Preview sheet.
+ *
+ * @componentKind render
+ */
 export const RecipePreviewSheet: FC<RecipePreviewSheetProps> = ({ open, recipe, onClose }) => {
     const m = useMessages(editorMessages);
 

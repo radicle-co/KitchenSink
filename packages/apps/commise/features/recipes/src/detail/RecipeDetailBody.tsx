@@ -102,6 +102,8 @@ const TILE_GLYPH = { total: 'clock', prep: 'timer', difficulty: 'chartColumn' } 
  * in the domain, for both platforms.
  *
  * Exported for tests and for its shell; deliberately NOT on the package barrel — an app composes `RecipeDetailView`.
+ *
+ * @componentKind orchestration
  */
 export const RecipeDetailBody: FC<RecipeDetailBodyWebProps> = ({
     recipe,

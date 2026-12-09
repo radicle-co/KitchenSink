@@ -13,7 +13,7 @@ import type { SearchFieldProps } from '../searchField/props.js';
 import { nativeTokens } from '../tokens/native.js';
 import { PINNED_TOP_PX, type PinnedSearch } from './usePinnedSearch.native.js';
 
-/** Presentational: the layer above a list for the pinned search field. It takes no touches itself; the field inside does. */
+/** The layer above a list for the pinned search field. It takes no touches itself; the field inside does. */
 const SearchOverlay = styled(View, {
     name: 'PinnedSearchOverlay',
     position: 'absolute',
@@ -24,7 +24,7 @@ const SearchOverlay = styled(View, {
 });
 
 /**
- * Presentational: the band behind the pinned field, the canvas colour with a lineDivider hairline on its bottom edge only and no
+ * The band behind the pinned field, the canvas colour with a lineDivider hairline on its bottom edge only and no
  * shadow. It fills the animated box the overlay sizes and places, so card text that scrolls under a pinned field does not show
  * above or beside it.
  */
@@ -52,10 +52,11 @@ export interface PinnedSearchOverlayProps {
  * with the scroll on the native side and stops at the top; its parent never changes, so the field never remounts and keeps focus and
  * the keyboard. Hidden until the spacer has been measured.
  *
- * Orchestration: it owns the animated box that carries the slide and reports the field's height upward.
+ * It owns the animated box that carries the slide and reports the field's height upward.
  *
  * @param props - The pinned search and the field's props.
  * @returns The overlay.
+ * @componentKind orchestration
  */
 export const PinnedSearchOverlay: FC<PinnedSearchOverlayProps> = ({ pin, field }) => (
     <SearchOverlay>

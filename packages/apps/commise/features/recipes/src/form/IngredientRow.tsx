@@ -9,7 +9,7 @@
  * food, Find a food, a line with no food), the name is the entry combobox instead. Its inline editor (from 600) sits
  * under it, in the same list item.
  *
- * Presentational: `props → JSX` over the row's view; Radix holds the popover's and the menu's open state.
+ * `props → JSX` over the row's view; Radix holds the popover's and the menu's open state.
  *
  * @pattern Strategy — the read row or the entry row, chosen by the view's `inEntry`
  * @pattern Adapter over the DOM focus API — the open control takes a level-triggered focus request, which `.focus()`
@@ -131,7 +131,11 @@ const EntryName: FC<{ readonly row: IngredientRowView; readonly entryCopy: RowEn
     </div>
 );
 
-/** One ingredient row. */
+/**
+ * One ingredient row.
+ *
+ * @componentKind render
+ */
 export const IngredientRow: FC<IngredientRowProps> = ({
     row,
     entryCopy,

@@ -6,8 +6,6 @@
  *
  * The title is ANNOUNCED through `LiveRegion` (iOS has no live region, so an `alert` role on a View is silent there) and
  * is also the screen's header.
- *
- * Presentational: props → JSX.
  */
 import type { FC } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -18,7 +16,11 @@ import { useTheme } from '../theme/useTheme.native.js';
 import { nativeTokens } from '../tokens/native.js';
 import type { StateNoticeProps } from './props.js';
 
-/** The native state notice: presentational, props → JSX. */
+/**
+ * The native state notice: render, props → JSX.
+ *
+ * @componentKind render
+ */
 export const StateNotice: FC<StateNoticeProps> = ({ title, body, primary, secondary }) => {
     const { colors } = useTheme();
 

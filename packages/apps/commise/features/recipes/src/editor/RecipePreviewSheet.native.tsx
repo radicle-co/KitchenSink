@@ -6,7 +6,7 @@
  *
  * Its own `ScrollHost` over its own scroller: the detail page's section switch must not reach the editor's.
  *
- * Presentational: props → JSX. Read-only: no owner controls, no rating, no Edit links.
+ * Read-only: no owner controls, no rating, no Edit links.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -24,7 +24,11 @@ import { NO_RETRY, type RecipePreviewSheetProps } from './previewSheetProps.js';
 /** The detail page's sections, as its section switch names them. */
 const PREVIEW_SECTIONS = ['ingredients', 'steps', 'nutrition'] as const;
 
-/** The native Preview sheet. */
+/**
+ * The native Preview sheet.
+ *
+ * @componentKind render
+ */
 export const RecipePreviewSheet: FC<RecipePreviewSheetProps> = ({ open, recipe, onClose }) => {
     const m = useMessages(editorMessages);
     const { colors } = useTheme();

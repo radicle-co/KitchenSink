@@ -1,6 +1,6 @@
 /**
  * @module fixtures/Orchestrator — the ORCHESTRATION half of an orchestration/render split: it owns state and
- * a ref, and hands the result to a presentational leaf. Carries three of the pattern-rule violations the
+ * a ref, and hands the result to a render leaf. Carries three of the pattern-rule violations the
  * findings layer must report — a ref, a boolean prop that selects between two rendered subtrees, and an
  * undocumented prop.
  */
@@ -15,7 +15,11 @@ export interface OrchestratorProps {
     readonly muted?: boolean;
 }
 
-/** Owns the open state and the focus ref; delegates the render. */
+/**
+ * Owns the open state and the focus ref; delegates the render.
+ *
+ * @componentKind orchestration
+ */
 export const Orchestrator: FC<OrchestratorProps> = ({ compactMode, title, muted = false }) => {
     const anchor = useRef<HTMLDivElement>(null);
     const [open, setOpen] = useState(false);

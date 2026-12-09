@@ -3,8 +3,6 @@
 /**
  * @module @commise/features-recipes — the native recipe page's instructions section: the heading, the owner's Edit
  * action and the step rows (or the empty state).
- *
- * Presentational: props → JSX.
  */
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
@@ -25,7 +23,11 @@ export interface DetailInstructionsSectionProps {
     readonly onEdit: (() => void) | undefined;
 }
 
-/** The native instructions section. */
+/**
+ * The native instructions section.
+ *
+ * @componentKind render
+ */
 export const DetailInstructionsSection: FC<DetailInstructionsSectionProps> = ({ steps, marks, onEdit }) => {
     const { detail } = useMessages(recipeMessages);
 

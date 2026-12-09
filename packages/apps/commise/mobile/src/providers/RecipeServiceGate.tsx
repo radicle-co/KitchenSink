@@ -45,6 +45,7 @@ import { nativeKeptSessionStore } from '../storage/keptSessionStore.js';
  *
  * @param props - The subtree to provide the client to.
  * @returns The provider-wrapped children.
+ * @componentKind orchestration
  */
 export function RecipeServiceGate({ children }: { readonly children: ReactNode }): JSX.Element {
     const { userId } = useAuth();

@@ -21,7 +21,7 @@
  * - A named scroller (`regionLabel`) is a focusable region whose arrow keys move it by one item. A child that takes
  *   focus is scrolled whole into view, clear of the fade (`scroll-pe-4`).
  *
- * Presentational: props → JSX; the position is read by {@link useScrollHint}.
+ * Props → JSX; the position is read by {@link useScrollHint}.
  *
  * @pattern Decorator — adds the scroll hint to a scroller that knows nothing of it
  * @pattern Observer — reports where it rests to the owner through `onPosition`
@@ -106,7 +106,11 @@ function bringIntoView(event: FocusEvent<HTMLElement>): void {
     }
 }
 
-/** The web horizontal scroller. */
+/**
+ * The web horizontal scroller.
+ *
+ * @componentKind render
+ */
 export const HorizontalScroller: FC<HorizontalScrollerProps> = ({
     children,
     snap = NO_SNAP,

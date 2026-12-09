@@ -1,5 +1,5 @@
 /**
- * @module fixtures/DataTable — a presentational component with a GENERIC prop contract, a discriminated
+ * @module fixtures/DataTable — a render component with a GENERIC prop contract, a discriminated
  * union, a nested readonly object and a callback, so the extractor is exercised on shapes that are not just
  * `string | boolean`.
  */
@@ -32,7 +32,7 @@ export interface DataTableProps<TRow> {
     readonly onSortChange?: (next: DataTableSort) => void;
 }
 
-/** A generic, purely presentational table. */
+/** A generic, purely render table. */
 export const DataTable = <TRow,>({ rows, columns, empty }: DataTableProps<TRow>): ReactNode =>
     rows.length === 0 ? (
         <div>{empty}</div>

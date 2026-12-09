@@ -7,7 +7,7 @@
  * clamps to two lines and the chip never outgrows its row, so a 24-character label stays inside 320 px at a 200% font
  * size.
  *
- * Presentational: props → JSX, with no data, no mutation and no effect of its own.
+ * Props → JSX, with no data, no mutation and no effect of its own.
  *
  * @pattern Visitor — an exhaustive switch over the `kind` discriminated union; the surface is the `chipClass` recipe
  */
@@ -22,7 +22,11 @@ import { CHIP_LABEL_ROLE, type ChipProps, type FilterChipProps } from './props.j
 const filterName = ({ label, count }: FilterChipProps): string =>
     count === undefined ? label : `${label} ${String(count)}`;
 
-/** The web design-system chip. */
+/**
+ * The web design-system chip.
+ *
+ * @componentKind render
+ */
 export const Chip: FC<ChipProps> = (props) => {
     switch (props.kind) {
         case 'filter': {

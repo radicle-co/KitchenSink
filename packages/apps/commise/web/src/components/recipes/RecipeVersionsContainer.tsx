@@ -86,6 +86,7 @@ const SettledVersions: FC<RecipeVersionsContainerProps> = ({ recipeId }) => {
  * @param props - The recipe id whose version history to load.
  * @returns The boundary: the loading and error states (each with its way back) and, once both reads settle, the
  *   version history.
+ * @componentKind orchestration
  */
 export const RecipeVersionsContainer: FC<RecipeVersionsContainerProps> = ({ recipeId }) => {
     const { recipeHref, goToRecipe } = useRecipeVersionsNav(recipeId);

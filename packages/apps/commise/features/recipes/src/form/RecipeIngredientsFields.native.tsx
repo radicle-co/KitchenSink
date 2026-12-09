@@ -133,7 +133,11 @@ const GroupFoot: FC<{
     }
 };
 
-/** The Ingredients section body. */
+/**
+ * The Ingredients section body.
+ *
+ * @componentKind orchestration
+ */
 export const RecipeIngredientsFields: FC<RecipeIngredientsFieldsProps> = (props) => {
     const m = useMessages(recipeFormMessages);
     const { ingredients: editor } = useMessages(editorMessages);

@@ -3,13 +3,17 @@ import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
 
 import { appDocument } from '@/app/appDocument';
+import { CanonicalLink } from '@/components/app/CanonicalLink';
 import { SIDEBAR_COOKIE, sidebarCollapsedFrom } from '@/components/home/chrome/sidebarPreference';
 import { getDictionary } from '@/i18n/getDictionary';
-import { ROUTABLE_LOCALES, isRoutableLocale } from '@/lib/i18n';
+import { DEFAULT_ROUTE_LOCALE, isRoutableLocale } from '@/lib/i18n';
 
-/** Statically render every locale this build routes. */
+/**
+ * Statically render the default route locale only. The other ~250 regions render on demand: prerendering them all
+ * would build every page 250 times, and none of them differs in anything but its dates and numbers.
+ */
 export function generateStaticParams(): { locale: string }[] {
-    return ROUTABLE_LOCALES.map((locale) => ({ locale }));
+    return [{ locale: DEFAULT_ROUTE_LOCALE }];
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
@@ -41,5 +45,14 @@ export default async function LocaleLayout({
     // The sidebar's width is read here, on the server, so the first paint has it: no hydration mismatch, no shift.
     const sidebarCollapsed = sidebarCollapsedFrom((await cookies()).get(SIDEBAR_COOKIE)?.value);
 
-    return appDocument({ locale, children, sidebarCollapsed });
+    return appDocument({
+        locale,
+        children: (
+            <>
+                <CanonicalLink />
+                {children}
+            </>
+        ),
+        sidebarCollapsed,
+    });
 }

@@ -600,6 +600,46 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         expect(seam.scrolls.at(-1)).toEqual({ y: 126, animated: true });
     });
 
+    it('a measurement that answers after the area changed reads the area as it is now', async () => {
+        const rendered = host(300);
+        let open: () => void = () => undefined;
+        seam.gate = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        // At 300 dp the field (bottom 355 with its gap) would need a scroll; at 416 dp it fits.
+        seam.measures = [{ top: 300, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        await resize(rendered, 416);
+        seam.gate = null;
+        await act(async () => {
+            open();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('a check replaced by a new focus while its measurement is in flight never scrolls', async () => {
+        const rendered = host(300);
+        let open: () => void = () => undefined;
+        seam.gate = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        seam.measures = [{ top: 400, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        seam.gate = null;
+        await act(async () => {
+            open();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
     it('a re-check cancelled in flight leaves nothing behind: a new focus with an unreadable end still scrolls', async () => {
         const rendered = host(300);
         seam.measures = [{ top: 100, height: 47, offset: 0 }, null];

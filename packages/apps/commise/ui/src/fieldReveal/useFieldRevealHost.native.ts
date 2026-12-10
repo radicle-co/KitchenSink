@@ -279,11 +279,11 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     }, [arrival, viewport]);
 
     const focus = pending?.kind === 'focus' ? pending : null;
-    // Reads the held focus as it is when a re-check runs (the focus itself is no reason to re-check).
-    const currentFocus = useEffectEvent((): FocusRequest | null => (listOpen || !laidOut ? null : focus));
     // A list that is open shows its own rows by its own rule, and a focus waits for it to close.
     const listOpen = state.kind !== 'closed';
     const laidOut = viewport > 0;
+    // Reads the held focus as it is when a re-check runs (the focus itself is no reason to re-check).
+    const currentFocus = useEffectEvent((): FocusRequest | null => (listOpen || !laidOut ? null : focus));
 
     // Checks a held focus: measures the field and its end, and scrolls the span into the visible area. The re-check is the
     // same check; its one difference is that it scrolls only when the end reads now, so the cook's own scroll stands. Reads
@@ -310,7 +310,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     return;
                 }
 
-                const viewportNow = viewport;
+                const viewportNow = currentViewport();
                 const endBottom = endMeasure === null ? null : endMeasure.top + endMeasure.height;
                 const bottom = focusSpanBottom({
                     top: measure.top,

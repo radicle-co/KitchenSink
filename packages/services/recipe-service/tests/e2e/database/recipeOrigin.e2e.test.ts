@@ -87,14 +87,27 @@ describe('recipes.origin on the full schema (migration 0103)', () => {
         const values: unknown[] = [recipeId, OWNER_ID, 'Origin suite', '', 1, 1, 2, 4, 'private', 'draft'];
         const named: [string, unknown][] = [];
 
-        if (columns.origin !== undefined) named.push(['origin', columns.origin]);
-        if (columns.type !== undefined) named.push(['source_type', columns.type]);
-        if (columns.kind !== undefined) named.push(['source_kind', columns.kind]);
-        if (columns.stmt !== undefined) named.push(['statement_kind', columns.stmt]);
+        if (columns.origin !== undefined) {
+            named.push(['origin', columns.origin]);
+        }
+
+        if (columns.type !== undefined) {
+            named.push(['source_type', columns.type]);
+        }
+
+        if (columns.kind !== undefined) {
+            named.push(['source_kind', columns.kind]);
+        }
+
+        if (columns.stmt !== undefined) {
+            named.push(['statement_kind', columns.stmt]);
+        }
 
         const web = columns.kind === 'public_web' || columns.origin === 'webPage';
 
-        if (web) named.push(['source_url', 'https://example.com/r']);
+        if (web) {
+            named.push(['source_url', 'https://example.com/r']);
+        }
 
         for (const [name, value] of named) {
             names.push(name);

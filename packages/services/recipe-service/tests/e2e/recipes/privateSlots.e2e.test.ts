@@ -103,6 +103,7 @@ describe('Free-tier private slots (ADR-0073)', () => {
             visibility: 'private' as const,
             ...values,
         }));
+
         return insertRecipesWithStatedSources(db, rows);
     }
 

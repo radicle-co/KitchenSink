@@ -354,6 +354,7 @@ describe('RecipesDal writes and reads the source through origin (0103, ADR-0104)
         const payload = valuesPayloads(control)[0];
 
         expect(payload).toMatchObject({ origin: 'webPage', sourceUrl: 'https://example.com/r' });
+
         for (const key of TRIPLE_KEYS) {
             expect(payload).not.toHaveProperty(key);
         }
@@ -396,6 +397,7 @@ describe('RecipesDal writes and reads the source through origin (0103, ADR-0104)
         });
 
         expect(setPayload()).toMatchObject({ origin: 'book', sourceUrl: null, sourceAttribution: 'A cookbook' });
+
         for (const key of TRIPLE_KEYS) {
             expect(setPayload()).not.toHaveProperty(key);
         }

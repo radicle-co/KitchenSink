@@ -458,7 +458,9 @@ function causeText(error: unknown): string {
     const parts: string[] = [];
 
     for (let current: unknown = error; current instanceof Error; current = current.cause) {
-        parts.push(current.message, String((current as { code?: unknown }).code ?? ''));
+        const { code } = current as { code?: unknown };
+
+        parts.push(current.message, typeof code === 'string' ? code : '');
     }
 
     return parts.join(' | ');

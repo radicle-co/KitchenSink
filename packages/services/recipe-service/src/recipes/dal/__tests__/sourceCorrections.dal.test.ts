@@ -68,6 +68,7 @@ describe('SourceCorrectionsDal writes', () => {
         });
 
         expect(payload('set')).toMatchObject({ origin: 'book', visibility: 'private' });
+
         for (const key of TRIPLE_KEYS) {
             expect(payload('set')).not.toHaveProperty(key);
         }

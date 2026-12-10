@@ -35,8 +35,7 @@ it is too large for review and for the CI GATE. So the work follows the slices t
   cheapest tier that proves it. Story Playwright specs and Maestro flows are written only in T402 (slice UW). Device
   runs happen once per PR, at its final head.
 - R4. Each slice is its own PR, in dependency order. A slice merges before any slice that depends on it starts.
-- R5. Use `~/.local/state/kitchensink/003B/buildNotes.txt` for the copy and key notes. Never use the pre-cut
-  `blueprint.txt`.
+- R5. Take the copy and key notes from `specs/003B-public-rewrite/research.md` (R8).
 
 ---
 
@@ -44,14 +43,14 @@ it is too large for review and for the CI GATE. So the work follows the slices t
 
 - Out of scope by owner cut: US6 as a story (the classifier's open-source branch ships with US1), copies of public
   versions going public (021-FR-005), author standing, and "Make the rest public" and file-import promotion (spec 004,
-  Solar Squad).
+  the paste import's owners).
 - Not edited by this feature: `packages/shared/page-reader` (another agent owns it), spec 004's text (T214 is owed to
-  its squad), and any ADR outside the new 003B ADRs that T004 writes.
+  its owners), and any ADR outside the new 003B ADRs that T004 writes.
 
 ### Deferred to Follow-Up Work
 
 - L2 (T150, after launch).
-- T214: a text change that this plan hands to the squad that owns spec 004. It is not built here.
+- T214: a text change that this plan hands to the owners of spec 004. It is not built here.
 
 ---
 
@@ -213,8 +212,8 @@ pairs.
 
 - Every state gets a vitest component test.
 - Mobile styling uses Tamagui only (ADR-0080).
-- The copy and keys come from research R8 and `buildNotes.txt`.
-- Designer review before merge, per memory.
+- The copy and keys come from `research.md` R8.
+- Designer review before merge.
   **Test scenarios:** one component test per state, both platforms, as listed in `tasks.md`.
   **Verification:** the component tiers pass, and the designer approves screenshots.
 
@@ -292,7 +291,7 @@ AE8 to AE10.
 - **P9 is blocked.** 003A U0, U4 and U12 and spec 020's public hold are not built. Who builds them, and when, is
   outside this plan.
 - **The bake-off costs money.** A6 and A7 need Bedrock spend and an evaluation set. The ceiling is prod-only, so
-  non-prod spend has to be watched (memory "Bedrock spend non-prod").
+  non-prod spend has to be watched (the ceiling of ADR-0024 is prod-only).
 - **The disk is small.** Each code slice needs a worktree with an install, so remove each worktree after its PR
   merges.
 - **The page-reader is not ours.** Tasks that need `packages/shared/page-reader` changes wait for its owner.
@@ -303,5 +302,4 @@ AE8 to AE10.
 
 - `specs/003B-public-rewrite/` (spec, plan, data-model, contracts, tasks, research, agentNotes), on main at 4f20d8921
   or later.
-- `~/.local/state/kitchensink/003B/buildNotes.txt` for the copy and key notes, outside the repo.
 - The owner rulings of 2026-11-21 (MVP scope, testing rules) and 2026-11-27 (one slice per lfg run).

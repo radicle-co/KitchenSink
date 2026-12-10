@@ -7,6 +7,7 @@
  * the shared domain `Recipe` (`makeRecipe` — the wire/domain contract from `@kitchensink/recipe-core`).
  */
 import { PUBLIC_CONFIRM_WORDINGS, type Recipe } from '@kitchensink/recipe-core';
+import { decodeOrigin, type OriginSource } from '@kitchensink/recipe-core/recipe-state';
 
 import type {
     IngredientRow,
@@ -27,11 +28,20 @@ export const PUBLIC_CONFIRMATION_AS_SHOWN = { version: PUBLIC_CONFIRM_WORDINGS[0
 const BASE_DATE = new Date('2026-01-01T00:00:00.000Z');
 
 /**
+ * The deprecated triple a stored origin implies (ADR-0104), so a fixture's two sides cannot disagree. A reader that
+ * reads the triple instead of `origin` still gets a test row that looks right; a test that wants to catch it overrides one side.
+ */
+export function deprecatedTripleOf(origin: string): OriginSource {
+    return decodeOrigin(origin);
+}
+
+/**
  * A persisted `recipes` row (as Drizzle selects it — `Date` timestamps, nullable optionals).
  * Owner defaults to a fixed app-user ULID; override `ownerId` to exercise ownership paths.
  */
 export function makeRecipeRow(overrides: Partial<RecipeRow> = {}): RecipeRow {
     const status = overrides.status ?? 'published';
+    const origin = overrides.origin ?? 'unstated';
 
     return {
         id: '00000000-0000-4000-8000-00000000a001',
@@ -53,10 +63,8 @@ export function makeRecipeRow(overrides: Partial<RecipeRow> = {}): RecipeRow {
         firstPublishedAt: status === 'published' ? BASE_DATE : null,
         sourceConfirmedAt: status === 'published' ? BASE_DATE : null,
         sourceCorrectionHold: false,
-        origin: 'unstated',
-        sourceType: 'user_created',
-        sourceKind: null,
-        statementKind: null,
+        origin,
+        ...deprecatedTripleOf(origin),
         contentPastedAt: null,
         sourceUrl: null,
         sourceAttribution: null,

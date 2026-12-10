@@ -51,6 +51,13 @@ appId: ${APP_ID}
       visible: 'Where is this recipe from?'
       timeout: 20000
 # Publish privately is a choice, and Publish is the button: no answer is picked until the cook picks one.
+# The sixth row sits below the fold of the sheet's list, so scroll to it before the tap.
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Publish privately'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
 - tapOn: 'Publish privately'
 - tapOn:
       text: 'Publish'

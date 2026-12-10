@@ -53,6 +53,13 @@ appId: ${APP_ID}
 - assertVisible: 'From a paid website'
 - assertVisible: 'From a cookbook or magazine'
 - assertVisible: 'From another person'
+# Publish privately is the sixth row, below the fold of the list (each answer now carries its lock line), so scroll to it.
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Publish privately'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
 - assertVisible: 'Publish privately'
 
 # A book answer with no title is refused at the field.

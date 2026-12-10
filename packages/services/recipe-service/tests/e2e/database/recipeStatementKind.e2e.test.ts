@@ -33,7 +33,8 @@ const roleDb = recipeDb();
 const OWNER_ID = '01JU7STMTKIND0000000000OWNER';
 const RECIPE_ID = '88888888-8888-4888-8888-000000000b01';
 const PARITY_PREFIX = '88888888-8888-4888-8888-0000002';
-const CHECK_VIOLATION = '23514';
+/** SQLSTATE of `case_not_found`: since migration 0103 the origin mapping refuses a triple outside its table before any CHECK runs. */
+const CASE_NOT_FOUND = '20000';
 
 /** The `source_kind` each label may carry: the 0071 pairing, restated here so a drift in either is a failing row. */
 const KIND_FOR_LABEL: Readonly<Record<RecipeSourceType, RecipeSourceKind | null>> = {
@@ -147,8 +148,7 @@ describe('recipes.statement_kind and content_pasted_at (migration 0087)', () => 
 
     it('refuses a statement kind outside the vocabulary', async () => {
         await expect(insert({ statementKind: 'family' })).rejects.toMatchObject({
-            code: CHECK_VIOLATION,
-            constraint: 'recipes_statement_kind_check',
+            code: CASE_NOT_FOUND,
         });
     });
 
@@ -176,8 +176,7 @@ describe('recipes.statement_kind and content_pasted_at (migration 0087)', () => 
         ['an imported_paid label', { sourceType: 'imported_paid' }],
     ])('refuses fromPerson on %s', async (_label, over) => {
         await expect(insert({ ...over, statementKind: 'fromPerson' })).rejects.toMatchObject({
-            code: CHECK_VIOLATION,
-            constraint: 'recipes_statement_from_person_is_own',
+            code: CASE_NOT_FOUND,
         });
     });
 
@@ -189,7 +188,7 @@ describe('recipes.statement_kind and content_pasted_at (migration 0087)', () => 
                 sourceUrl: 'https://example.com/r',
                 statementKind: 'fromPerson',
             }),
-        ).rejects.toMatchObject({ code: CHECK_VIOLATION });
+        ).rejects.toMatchObject({ code: CASE_NOT_FOUND });
     });
 
     it.each([
@@ -198,8 +197,7 @@ describe('recipes.statement_kind and content_pasted_at (migration 0087)', () => 
         ['an imported_paid label', { sourceType: 'imported_paid' }],
     ])('refuses authored on %s', async (_label, over) => {
         await expect(insert({ ...over, statementKind: 'authored' })).rejects.toMatchObject({
-            code: CHECK_VIOLATION,
-            constraint: 'recipes_statement_authored_is_own',
+            code: CASE_NOT_FOUND,
         });
     });
 
@@ -211,7 +209,7 @@ describe('recipes.statement_kind and content_pasted_at (migration 0087)', () => 
                 sourceUrl: 'https://example.com/r',
                 statementKind: 'authored',
             }),
-        ).rejects.toMatchObject({ code: CHECK_VIOLATION });
+        ).rejects.toMatchObject({ code: CASE_NOT_FOUND });
     });
 
     it.each([
@@ -220,8 +218,7 @@ describe('recipes.statement_kind and content_pasted_at (migration 0087)', () => 
         ['paid_site', 'imported_paid', null],
     ] as const)('refuses a %s source with no statement, and accepts it with source', async (kind, sourceType, url) => {
         await expect(insert({ sourceType, sourceKind: kind, sourceUrl: url })).rejects.toMatchObject({
-            code: CHECK_VIOLATION,
-            constraint: 'recipes_statement_kind_pairs_source_kind',
+            code: CASE_NOT_FOUND,
         });
 
         await insert({ sourceType, sourceKind: kind, sourceUrl: url, statementKind: 'source' });
@@ -229,11 +226,10 @@ describe('recipes.statement_kind and content_pasted_at (migration 0087)', () => 
 
     it('refuses source with no source kind, and the curator’s text (no kind) takes no statement', async () => {
         await expect(insert({ statementKind: 'source' })).rejects.toMatchObject({
-            code: CHECK_VIOLATION,
-            constraint: 'recipes_statement_kind_pairs_source_kind',
+            code: CASE_NOT_FOUND,
         });
         await expect(insert({ sourceType: 'imported_public', statementKind: 'source' })).rejects.toMatchObject({
-            code: CHECK_VIOLATION,
+            code: CASE_NOT_FOUND,
         });
 
         await insert({ sourceType: 'imported_public' });

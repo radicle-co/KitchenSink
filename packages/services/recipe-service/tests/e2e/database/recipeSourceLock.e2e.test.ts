@@ -263,7 +263,7 @@ describe('the source lock schema (migration 0092)', () => {
                 `INSERT INTO recipe_source_corrections
                      (recipe_id, actor_account_id, old_source_type, new_source_type, old_statement_kind,
                       new_statement_kind, ground, reason)
-                 VALUES ($1, $2, 'user_created', 'user_created', 'authored', 'source', $3, $4)
+                 VALUES ($1, $2, 'user_created', 'user_created', 'authored', NULL, $3, $4)
                  RETURNING id`,
                 [
                     RECIPE_ID,
@@ -277,6 +277,21 @@ describe('the source lock schema (migration 0092)', () => {
 
             return rows[0].id;
         }
+
+        // 0103: the record's two triples are checked against the origin mapping, so a triple outside it is refused (SQLSTATE 20000).
+        it('refuses a record whose triple the origin mapping does not name', async () => {
+            await insertRecipe();
+
+            await expect(
+                pool.query(
+                    `INSERT INTO recipe_source_corrections
+                         (recipe_id, actor_account_id, old_source_type, new_source_type, old_statement_kind,
+                          new_statement_kind, ground, reason)
+                     VALUES ($1, $2, 'user_created', 'user_created', 'authored', 'source', 'ownerConfirmedByAccountEmail', 'x')`,
+                    [RECIPE_ID, OWNER_ID],
+                ),
+            ).rejects.toMatchObject({ code: '20000' });
+        });
 
         it('lets the service role INSERT and SELECT a record', async () => {
             await insertRecipe();

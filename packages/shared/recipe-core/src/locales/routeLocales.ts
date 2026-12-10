@@ -45,7 +45,10 @@ const ENGLISH_FORMAT_REGION_SET: ReadonlySet<string> = new Set(ENGLISH_FORMAT_RE
  * Whether `tag` may start an address: `en-` plus an assigned region (or `XK`), or `en-001`, or `en-XA` in a pseudo
  * build. Exact case: `en-gb` is not a route locale. Pure.
  */
-export function isRouteLocale(tag: string, options: { readonly pseudo: boolean } = { pseudo: false }): boolean {
+export function isRouteLocale(
+    tag: string,
+    options: { readonly pseudo: boolean } = { pseudo: false },
+): tag is RouteLocale {
     if (tag === PSEUDO_ROUTE_LOCALE) {
         return options.pseudo;
     }

@@ -2,7 +2,7 @@
 
 import { profileMessages } from '@commise/features-account/profile';
 import { DataSourcesScreen } from '@commise/features-recipes';
-import { useLocale, useMessages } from '@commise/i18n/react';
+import { useRouteLocale, useMessages } from '@commise/i18n/react';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
 
@@ -21,7 +21,7 @@ import { withBasePath } from '@/lib/basePath';
  */
 export function SourcesContent(): React.ReactElement {
     const t = useMessages(profileMessages);
-    const locale = useLocale();
+    const locale = useRouteLocale();
     const router = useRouter();
     const profilePath = `/${locale}/profile`;
 

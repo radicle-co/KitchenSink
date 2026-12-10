@@ -69,7 +69,8 @@ the feature must ship dark, so that no stage can store a grant until it is switc
    kept granted recipe. The same change replaces two shipped strings in `features/recipes/src/actions/messages.ts` by
    new keys: `hintPerson` by `hintPersonShareable`, and `publicRefusal.fromPerson` by `publicRefusal.fromPersonNoPermission`
    (no open grant) and `publicRefusal.fromPersonRevoked` (a revoked grant). The orchestration picks the key and no
-   component takes a flag.
+   component takes a flag. With the toggle off, a revoked grant still shows
+   the shipped `publicRefusal.fromPerson`, while the owner read keeps reporting `revoked` (decision 6).
 10. **Interim notice route.** The staff revoke is the route that spec 016's notice handling calls later.
 
 | Situation                                      | Effect                                                                                                                                        |

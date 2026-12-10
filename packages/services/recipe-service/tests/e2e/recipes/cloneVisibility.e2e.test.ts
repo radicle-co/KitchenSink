@@ -35,6 +35,7 @@ import { bearerFor, startFoodFake, type FoodFake } from '../../support/foodFake.
 import { deleteBindingsMatching } from '../../support/bindingCleanup.js';
 import { ensureFoodLookup, insertIngredientLine } from '../../support/lineChain.js';
 import { recipeDb } from '../../support/roleDb.js';
+import { insertRecipesWithStatedSources } from '../../support/statedSource.js';
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../../src/__fixtures__/index.js';
 import { FREE_PRIVATE_SLOT_LIMIT as LIMIT } from '../../../src/recipes/domain/privateSlotPolicy.js';
 
@@ -76,9 +77,8 @@ async function seedRecipe(
     pool: pg.Pool,
     values: Partial<RecipeRow> & { ownerId: string; title: string },
 ): Promise<string> {
-    const [row] = await db
-        .insert(recipes)
-        .values({
+    const [id] = await insertRecipesWithStatedSources(db, [
+        {
             servings: 1,
             prepTimeMinutes: 5,
             cookTimeMinutes: 10,
@@ -86,12 +86,14 @@ async function seedRecipe(
             cuisine: 'Italian',
             ingredientNamesText: values.title.toLowerCase(),
             ...values,
-        })
-        .returning({ id: recipes.id });
+        },
+    ]);
 
-    if (!row) {
+    if (id === undefined) {
         throw new Error('recipe insert returned no row');
     }
+
+    const row = { id };
 
     await db.insert(recipeSteps).values({ recipeId: row.id, stepNumber: 1, instruction: 'Original step' });
     await insertIngredientLine(pool, { recipeId: row.id, foodLookupId: FLOUR_ID, quantity: '2', unit: 'cup' });

@@ -131,10 +131,8 @@ the page's wording and shows the source author's name. Then clone it and verify 
     cook's bulk import paused for slots with a from-person item left, **When** the cook chooses "Make the rest public",
     **Then** that item is not in the list and is not saved; its only choices are Skip and Stop, as for a book or
     paid-site item. **Given** a saved from-person recipe with no grant, **When** the cook asks to make it public,
-    **Then** Public is refused with `publicRefusal.fromPerson` while 003B's release toggle is off, or
-    `publicRefusal.fromPersonNoPermission` while it is on, and the recipe stays private; with a revoked grant the
-    refusal is `publicRefusal.fromPersonRevoked` while the toggle is on and `publicRefusal.fromPerson` while it is off
-    (`003B-FR-093`).
+    **Then** Public is refused with the refusal that `003B-FR-093` and 003B User Story 7 give for the release toggle's state
+    and the grant's, and the recipe stays private.
 
 ---
 

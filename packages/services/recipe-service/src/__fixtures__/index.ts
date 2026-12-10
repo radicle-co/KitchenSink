@@ -53,6 +53,7 @@ export function makeRecipeRow(overrides: Partial<RecipeRow> = {}): RecipeRow {
         firstPublishedAt: status === 'published' ? BASE_DATE : null,
         sourceConfirmedAt: status === 'published' ? BASE_DATE : null,
         sourceCorrectionHold: false,
+        origin: 'unstated',
         sourceType: 'user_created',
         sourceKind: null,
         statementKind: null,

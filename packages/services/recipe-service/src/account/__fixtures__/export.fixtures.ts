@@ -36,6 +36,7 @@ export function makeRecipeRow(overrides: Partial<RecipeExportRow> = {}): RecipeE
         firstPublishedAt: CREATED,
         sourceConfirmedAt: CREATED,
         sourceCorrectionHold: false,
+        origin: 'unstated',
         sourceType: 'user_created',
         sourceKind: null,
         statementKind: null,

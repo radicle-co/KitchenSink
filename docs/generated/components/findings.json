@@ -3,12 +3,12 @@
     "counts": {
         "boolean-prop-selects-subtree": 10,
         "cross-platform-props-diverge": 33,
-        "missing-component-doc": 166,
+        "missing-component-doc": 165,
         "missing-module-doc": 24,
-        "platform-singleton": 118,
+        "platform-singleton": 119,
         "ref-api": 24,
         "undeclared-kind": 177,
-        "undocumented-prop": 246
+        "undocumented-prop": 245
     },
     "findings": [
         {
@@ -4662,28 +4662,18 @@
             "rule": "missing-component-doc",
             "severity": "gap",
             "component": "featuresRecipes/filters/FilterSheet",
-            "sourcePath": "packages/apps/commise/features/recipes/src/filters/FilterSheet.native.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
-        },
-        {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "featuresRecipes/filters/FilterSheet",
             "sourcePath": "packages/apps/commise/features/recipes/src/filters/FilterSheet.tsx",
             "message": "the component declaration has no JSDoc summary",
             "evidence": []
         },
         {
-            "rule": "undocumented-prop",
-            "severity": "gap",
+            "rule": "platform-singleton",
+            "severity": "review",
             "component": "featuresRecipes/filters/FilterSheet",
-            "sourcePath": "packages/apps/commise/features/recipes/src/filters/FilterSheet.native.tsx",
-            "message": "props carry no JSDoc description",
+            "sourcePath": "packages/apps/commise/features/recipes/src/filters/FilterSheet.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
-                "onFilterAction",
-                "open",
-                "view"
+                "web"
             ]
         },
         {

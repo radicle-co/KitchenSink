@@ -54,7 +54,7 @@ describe('RecipeDetailAssembler.toDetailResponse: hiddenReason', () => {
                 ownerId: OWNER,
                 visibility: 'public',
                 sourceCorrectionHold: false,
-                statementKind: 'fromPerson',
+                origin: 'person',
             }),
             OWNER,
         );
@@ -73,5 +73,22 @@ describe('RecipeDetailAssembler.toDetailResponse: hiddenReason', () => {
         expect(stranger.detail).not.toHaveProperty('hiddenReason');
         // A reader pays no extra read.
         expect(stranger.findOwnerHiddenFacts).not.toHaveBeenCalled();
+    });
+});
+
+describe('RecipeDetailAssembler.toDetailResponse: owner statement reads origin (0103)', () => {
+    it('states the kind the stored origin decodes to, whatever the deprecated triple says', async () => {
+        const { detail } = await read(
+            makeRecipeRow({
+                ownerId: OWNER,
+                origin: 'own',
+                // Stale on purpose: only a reader of `origin` reports "I wrote this".
+                sourceType: 'user_created',
+                statementKind: null,
+            }),
+            OWNER,
+        );
+
+        expect(detail).toMatchObject({ statementKind: 'authored' });
     });
 });

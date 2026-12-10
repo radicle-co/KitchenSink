@@ -22,7 +22,8 @@ import { recipeDb } from '../../support/roleDb.js';
 const roleDb = recipeDb();
 /** SQLSTATE of a CHECK violation, and of `case_not_found` (the origin mapping refusing a triple, migration 0103). */
 const CHECK_VIOLATION = '23514';
-const CASE_NOT_FOUND = '20000';
+/** `where` names the refusing function: `recipe_origin_triple` also raises 20000, and must not pass for `recipe_origin_of`. */
+const CASE_NOT_FOUND = { code: '20000', where: expect.stringContaining('recipe_origin_of') };
 const OWNER_ID = '01JU7SRCKIND0000000000OWNER';
 const RECIPE_ID = '55555555-5555-4555-8555-000000000961';
 
@@ -121,7 +122,7 @@ describe('recipes.source_kind and its CHECKs (migration 0071)', () => {
     it('refuses a kind outside the vocabulary', async () => {
         // 0103: the origin mapping refuses a triple outside its table before any CHECK runs (SQLSTATE 20000, case_not_found).
         await expect(insert('imported_public', 'https://example.com/recipe', 'blog')).rejects.toMatchObject({
-            code: CASE_NOT_FOUND,
+            ...CASE_NOT_FOUND,
         });
     });
 
@@ -148,7 +149,7 @@ describe('recipes.source_kind and its CHECKs (migration 0071)', () => {
     )('refuses the kind %s labelled %s', async (kind, sourceType) => {
         // 0103: a kind on the wrong label is a triple the origin mapping does not name (SQLSTATE 20000, case_not_found).
         await expect(insert(sourceType, 'https://example.com/recipe', kind)).rejects.toMatchObject({
-            code: CASE_NOT_FOUND,
+            ...CASE_NOT_FOUND,
         });
     });
 

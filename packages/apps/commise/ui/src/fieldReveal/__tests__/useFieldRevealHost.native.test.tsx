@@ -600,6 +600,46 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         expect(seam.scrolls.at(-1)).toEqual({ y: 126, animated: true });
     });
 
+    it('a re-check cancelled in flight leaves nothing behind: a new focus with an unreadable end still scrolls', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        let open: () => void = () => undefined;
+        seam.gate = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        // The growth starts the re-check, and its answer is held.
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await resize(rendered, 416);
+        // A second field takes focus meanwhile; its end cannot be read either.
+        seam.measures = [{ top: 400, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        seam.gate = null;
+        await act(async () => {
+            open();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        // 447 + the 8 dp gap, less the 416 visible.
+        expect(seam.scrolls.at(-1)).toEqual({ y: 39, animated: true });
+    });
+
+    it('a re-check that cannot measure the field leaves nothing behind: the next shrink still scrolls', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        // The growth's re-check finds no field to measure and ends there.
+        seam.measures = [null, null];
+        await resize(rendered, 416);
+        const before = seam.scrolls.length;
+        // The keyboard rises: the field is below the fold and the end still cannot be read.
+        seam.measures = [{ top: 300, height: 47, offset: 0 }, null];
+        await resize(rendered, 231);
+
+        expect(seam.scrolls).toHaveLength(before + 1);
+    });
+
     it('a focus with no end at all checks nothing when the area grows', async () => {
         const rendered = host(300);
         seam.measures = [{ top: 300, height: 47, offset: 0 }];

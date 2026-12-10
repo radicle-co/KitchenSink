@@ -30,6 +30,14 @@ export type {
     OriginName,
     SourceConfirmationName,
 } from './recipeStateValues.js';
+export {
+    ORIGIN_STORED_SOURCE,
+    UnmappedOriginError,
+    decodeOrigin,
+    encodeOrigin,
+    isUnmappedOriginError,
+} from './originCodec.js';
+export type { OriginSource, OriginValue, StoredSource } from './originCodec.js';
 export { TRANSITIONS, GUARD_NAMES } from './transitions.js';
 export type { GuardName, Move, TransitionRow } from './transitions.js';
 export { CREATIONS } from './creations.js';

@@ -453,6 +453,17 @@ describe('migration 0103 over recipes that already exist', () => {
     });
 });
 
+/** Every message and SQLSTATE along an error's `cause` chain: the runner wraps the database error. */
+function causeText(error: unknown): string {
+    const parts: string[] = [];
+
+    for (let current: unknown = error; current instanceof Error; current = current.cause) {
+        parts.push(current.message, String((current as { code?: unknown }).code ?? ''));
+    }
+
+    return parts.join(' | ');
+}
+
 /** `pg_dump --schema-only --no-owner`, run inside the server's own container so client and server versions match. */
 function schemaDump(stage: Stage): string {
     const port = new URL(stage.provisioned.masterUrl).port;
@@ -499,7 +510,13 @@ describe('migration 0103 refuses a legacy recipe row (AE5)', () => {
             await seedRecipe(client, uuid(1), { type: 'imported_physical', kind: null, stmt: null });
         });
 
-        await expect(applyAll(stage)).rejects.toThrow(/recipes_imported_states_its_source/);
+        const failure: unknown = await applyAll(stage).then(
+            () => undefined,
+            (error: unknown) => error,
+        );
+
+        expect(causeText(failure)).toMatch(/recipes_imported_states_its_source/);
+        expect(causeText(failure)).toMatch(/23514/);
 
         const { rows: columns } = await stage.pool.query(
             `SELECT 1 FROM information_schema.columns WHERE table_name = 'recipes' AND column_name = 'origin'`,
@@ -548,7 +565,7 @@ describe('migration 0103 fails closed on a triple outside KTD1 (AE14)', () => {
         );
 
         expect(failure).toBeDefined();
-        expect(JSON.stringify(failure, Object.getOwnPropertyNames(failure))).toMatch(/20000|case not found/i);
+        expect(causeText(failure)).toMatch(/20000/);
 
         const { rows } = await stage.pool.query(
             `SELECT 1 FROM information_schema.columns WHERE table_name = 'recipes' AND column_name = 'origin'`,

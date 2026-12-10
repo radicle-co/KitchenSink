@@ -23,7 +23,7 @@
   hides and never makes private. [ADR-0035](0035-schema-stacks-decoupled-from-service-deploys.md): schema ahead of the
   service. [ADR-0073](0073-free-tier-private-slots.md): slots.
 - **Drivers:** owner rulings of 2026-12-07 (the attestation is built in 003B, and ships dark), and spec
-  [003B](../../../specs/003B-public-rewrite/spec.md) requirement R7.
+  [003B](../../../specs/003B-public-rewrite/spec.md) requirement FR-093 (User Story 7).
 
 ## Context
 

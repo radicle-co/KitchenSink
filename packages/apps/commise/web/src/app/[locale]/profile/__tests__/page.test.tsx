@@ -17,7 +17,7 @@ import { renderWithProviders } from '@commise/test-utils';
 vi.mock('next/navigation', async (importOriginal) => ({
     ...(await importOriginal<typeof import('next/navigation')>()),
     useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
-    usePathname: () => '/en',
+    usePathname: () => '/en-US',
 }));
 vi.mock('@clerk/nextjs', () => ({
     useUser: () => ({ user: null }),

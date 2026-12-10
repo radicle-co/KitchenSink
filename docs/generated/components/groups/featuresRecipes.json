@@ -5,15 +5,15 @@
     "layer": "feature",
     "coverage": {
         "components": 211,
-        "implementations": 357,
-        "props": 2463,
+        "implementations": 356,
+        "props": 2456,
         "documentedComponents": 211,
-        "implementationsWithModuleDoc": 357,
+        "implementationsWithModuleDoc": 356,
         "implementationsWithComponentDoc": 246,
-        "documentedProps": 1893,
-        "implementationsWithKind": 282,
+        "documentedProps": 1889,
+        "implementationsWithKind": 281,
         "componentsWithPatternTag": 108,
-        "crossPlatformComponents": 146
+        "crossPlatformComponents": 145
     },
     "components": [
         {
@@ -16477,7 +16477,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/editor/PublishBlockedSheet.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/editor",
-                    "moduleDoc": "@commise/features-recipes/editor — `PublishBlockedSheet` (web): what Publish says when the cook chose Private and\ncannot keep it - every private slot is used, or the recipe is an imported public-web one that needs Premium and a change\nof the cook's own (owner ruling 2026-10-26). A polite dialog with two choices of EQUAL weight, side by side, neither\npreselected: Keep as draft and Publish as public.\n\nEscape, the scrim and Close all mean Keep as draft, so dismissing can never publish (DSA Art. 25: no nudge into making\npublic what the cook asked to keep private). On the design-system `Sheet`, not `ConfirmDialog`, as\n`PublishOpenChoicesSheet` is: that primitive is for a destructive step, and this is a non-destructive choice. The Premium\nline is off until feature 010 exists (`SUBSCRIPTION_ENTRY_POINTS_ON`).\n\nProps in, markup out; the words are `publishBlockedCopyOf`'s. The native leaf is\n`./PublishBlockedSheet.native.tsx`.",
+                    "moduleDoc": "@commise/features-recipes/editor — `PublishBlockedSheet` (web): what Publish says when the cook chose Private and\ncannot keep it - every private slot is used, or the recipe is an imported public-web one that needs Premium and a change\nof the cook's own (owner ruling 2026-10-26). A polite dialog with two choices of EQUAL weight, neither preselected:\nPublish as public and Keep as draft, on `DialogActions` (stacked or in one row by the row's own width, Keep as draft\nin the main place because it changes nothing, so the sheet never nudges into making public).\n\nEscape, the scrim and Close all mean Keep as draft, so dismissing can never publish (DSA Art. 25: no nudge into making\npublic what the cook asked to keep private). On the design-system `Sheet`, not `ConfirmDialog`, as\n`PublishOpenChoicesSheet` is: that primitive is for a destructive step, and this is a non-destructive choice. The Premium\nline is off until feature 010 exists (`SUBSCRIPTION_ENTRY_POINTS_ON`).\n\nProps in, markup out; the words are `publishBlockedCopyOf`'s. The native leaf is\n`./PublishBlockedSheet.native.tsx`.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -16560,7 +16560,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/recipes/src/editor/PublishBlockedSheet.native.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/editor",
-                    "moduleDoc": "@commise/features-recipes/editor — `PublishBlockedSheet` (native): the React Native leaf of\n`./PublishBlockedSheet.tsx`, on the same props and words. A bottom sheet whose two actions, Keep as draft and Publish as\npublic, sit side by side with EQUAL weight (both the secondary pill, neither preselected). The platform Back route, a\ntap on the scrim and Close all mean Keep as draft (`onKeepDraft`): dismissing never publishes.",
+                    "moduleDoc": "@commise/features-recipes/editor — `PublishBlockedSheet` (native): the React Native leaf of\n`./PublishBlockedSheet.tsx`, on the same props and words. A bottom sheet whose two actions, Publish as public and\nKeep as draft, are on `DialogActions` with EQUAL weight (both the secondary pill, neither preselected; Keep as draft\nin the main place because it changes nothing). The platform Back route, a tap on the scrim and Close all mean Keep as\ndraft (`onKeepDraft`): dismissing never publishes.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -18395,10 +18395,9 @@
                 "Adapter over the design-system `Sheet`"
             ],
             "platforms": [
-                "web",
-                "native"
+                "web"
             ],
-            "crossPlatform": true,
+            "crossPlatform": false,
             "propsDiverge": false,
             "documented": true,
             "implementations": [
@@ -18407,108 +18406,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/filters/FilterSheet.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/filters",
-                    "moduleDoc": "@commise/features-recipes/filters — the web Discover filter sheet (`docs/design/uiOverhaul/buildSpec.md`\n§4.4), over the design-system `Sheet`: the title \"Filters\" with a close ×, the groups in a scrolling body, and a\npinned footer with Clear all (secondary) and \"Show {count} recipes\" (primary). Below a 600 window the two stack full\nwidth with the primary on top.\n\nFilters apply live underneath, so the primary only closes the sheet; its count is the live number of recipes the\nfilters leave. The sheet hands focus back to the Filters button on close (the `Sheet`'s own focus return).\n\nIt draws the facet groups in a sheet and reports every change.",
+                    "moduleDoc": "@commise/features-recipes/filters — the Discover filter sheet, web and native\n(`docs/design/uiOverhaul/buildSpec.md` §4.4), over the design-system `Sheet`, which resolves to each platform's own\nleaf. One file serves both because it holds no platform-specific markup. `'use client'` stays because the web build\nimports it from server-rendered pages and it reads the locale context; Metro ignores the directive.\n\nThe sheet is the title \"Filters\" with a close ×, the groups in a scrolling body, and a pinned footer with Clear all\n(secondary) and \"Show {count} recipes\" (primary) on `DialogActions`: stacked full width with the primary on top below\nits measured threshold, one row from it.\n\nFilters apply live underneath, so the primary only closes the sheet; its count is the live number of recipes the\nfilters leave. The sheet hands focus back to the Filters button on close (the `Sheet`'s own focus return).\n\nIt draws the facet groups in a sheet and reports every change.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-recipes/filters — the web Discover filter sheet (`docs/design/uiOverhaul/buildSpec.md`"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "Adapter over the design-system `Sheet`"
-                        }
-                    ],
-                    "description": "",
-                    "tags": [
-                        {
-                            "name": "componentKind",
-                            "text": "render"
-                        }
-                    ],
-                    "detectedBy": "react-docgen-typescript",
-                    "exportKind": "named",
-                    "props": [
-                        {
-                            "name": "chipOverflow",
-                            "type": "enum",
-                            "typeDetail": [
-                                "\"scroll\"",
-                                "\"wrap\""
-                            ],
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Whether a chip row scrolls inside itself or wraps: scroll below a 600 container, wrap above.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/filters/filtersModel.ts"
-                        },
-                        {
-                            "name": "ingredientSearch",
-                            "type": "RecipeIngredientSearchState",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "The ingredient typeahead's live query and view state (FR-006 gap #3).",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/filters/filtersModel.ts"
-                        },
-                        {
-                            "name": "onFilterAction",
-                            "type": "(action: FilterAction) => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/filters/filtersModel.ts"
-                        },
-                        {
-                            "name": "onOpenChange",
-                            "type": "(open: boolean) => void",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Every close route calls this with `false`.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/filters/filtersModel.ts"
-                        },
-                        {
-                            "name": "open",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/filters/filtersModel.ts"
-                        },
-                        {
-                            "name": "resultCount",
-                            "type": "number | undefined",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "How many recipes the filters leave, live. Absent while no search has settled.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/filters/filtersModel.ts"
-                        },
-                        {
-                            "name": "view",
-                            "type": "FilterBarView",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/filters/filtersModel.ts"
-                        }
-                    ],
-                    "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
-                },
-                {
-                    "name": "FilterSheet",
-                    "platform": "native",
-                    "sourcePath": "packages/apps/commise/features/recipes/src/filters/FilterSheet.native.tsx",
-                    "dir": "packages/apps/commise/features/recipes/src/filters",
-                    "moduleDoc": "@commise/features-recipes/filters — the native Discover filter sheet, the twin of the web leaf\n(`docs/design/uiOverhaul/buildSpec.md` §4.4), over the design-system `Sheet`: the title \"Filters\" with a close ×, the\ngroups in a scrolling body, and a pinned footer with \"Show {count} recipes\" (primary, on top) and Clear all (secondary)\nstacked full width. Filters apply live underneath, so the primary only closes the sheet.\n\nIt draws the facet groups in a sheet and reports every change.",
-                    "moduleTags": [
-                        {
-                            "name": "module",
-                            "text": "@commise/features-recipes/filters — the native Discover filter sheet, the twin of the web leaf"
+                            "text": "@commise/features-recipes/filters — the Discover filter sheet, web and native"
                         },
                         {
                             "name": "pattern",

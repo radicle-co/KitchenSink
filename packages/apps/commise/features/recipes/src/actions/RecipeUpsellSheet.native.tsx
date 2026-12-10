@@ -11,11 +11,12 @@
 import { SUBSCRIPTION_ENTRY_POINTS_ON } from '@commise/features-account';
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { nativeTokens } from '@commise/ui/native';
 import { Sheet } from '@commise/ui/sheet';
 import { useTheme } from '@commise/ui/theme';
 import type { FC } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { fillTemplate } from '@commise/i18n';
 import { recipeActionMessages } from './messages.js';
@@ -40,20 +41,23 @@ export const RecipeUpsellSheet: FC<RecipeUpsellSheetProps> = ({ open, variant, o
             closeLabel={upsell.close}
             size="content"
             footer={
-                <View style={styles.footer}>
+                <DialogActions sideBySideFrom={400} shares="equal">
                     {SUBSCRIPTION_ENTRY_POINTS_ON ? (
-                        <View style={styles.half}>
-                            <Button variant="secondary" icon="star" width="fill" onPress={onSeePremium}>
-                                {upsell.seePremium}
-                            </Button>
-                        </View>
-                    ) : null}
-                    <View style={styles.half}>
-                        <Button variant="secondary" icon="x" width="fill" onPress={() => onOpenChange(false)}>
-                            {upsell.notNow}
+                        <Button variant="secondary" icon="star" width="fill" onPress={onSeePremium}>
+                            {upsell.seePremium}
                         </Button>
-                    </View>
-                </View>
+                    ) : null}
+                    <Button
+                        variant="secondary"
+                        icon="x"
+                        width="fill"
+                        onPress={() => {
+                            onOpenChange(false);
+                        }}
+                    >
+                        {upsell.notNow}
+                    </Button>
+                </DialogActions>
             }
         >
             <Text style={[styles.body, { color: colors.inkMuted }]}>{body}</Text>
@@ -62,7 +66,5 @@ export const RecipeUpsellSheet: FC<RecipeUpsellSheetProps> = ({ open, variant, o
 };
 
 const styles = StyleSheet.create({
-    footer: { flexDirection: 'row', gap: nativeTokens.spacing[3] },
-    half: { flex: 1 },
     body: { ...nativeTokens.type.body },
 });

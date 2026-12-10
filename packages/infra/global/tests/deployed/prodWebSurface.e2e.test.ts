@@ -71,7 +71,7 @@ import {
 } from '../../__tests__/prodWebSurface.js';
 
 const ORIGIN = process.env['PROD_WEB_SMOKE_ORIGIN'];
-const LOCALE = process.env['PROD_WEB_SMOKE_LOCALE'] ?? 'en';
+const LOCALE = process.env['PROD_WEB_SMOKE_LOCALE'] ?? 'en-US';
 const MAX_HOPS = 10;
 
 /**

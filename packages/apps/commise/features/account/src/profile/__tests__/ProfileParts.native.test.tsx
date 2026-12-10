@@ -282,7 +282,7 @@ describe('ProfileRow (native)', () => {
     it('ignores a web destination: a row is a button that calls onPress', async () => {
         const onPress = vi.fn();
 
-        render(<ProfileRow {...row({ label: 'Food data sources', href: '/en/legal/sources', onPress })} />);
+        render(<ProfileRow {...row({ label: 'Food data sources', href: '/en-US/legal/sources', onPress })} />);
 
         expect(screen.queryByRole('link')).toBeNull();
 

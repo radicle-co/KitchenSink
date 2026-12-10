@@ -56,7 +56,7 @@ describe('YourFoodsRow (web)', () => {
 
     it('is a link when it has a destination, and a plain click is the app’s own navigation', async () => {
         const onPress = vi.fn();
-        render(<YourFoodsRow unseenDecisions={0} href="/en/foods" onPress={onPress} />);
+        render(<YourFoodsRow unseenDecisions={0} href="/en-US/foods" onPress={onPress} />);
 
         await userEvent.click(screen.getByRole('link', { name: 'Your foods' }));
         expect(onPress).toHaveBeenCalledOnce();
@@ -74,7 +74,7 @@ describe('YourFoodsList (web)', () => {
 
     it('opening a row calls onOpen with that food', async () => {
         const onOpen = vi.fn();
-        list({ onOpen, hrefOf: (id) => `/en/foods/${id}` });
+        list({ onOpen, hrefOf: (id) => `/en-US/foods/${id}` });
 
         await userEvent.click(screen.getByRole('link', { name: /Spice mix/u }));
         expect(onOpen).toHaveBeenCalledWith('f2');

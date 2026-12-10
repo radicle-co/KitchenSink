@@ -19,14 +19,14 @@ afterEach(() => {
 
 describe('foodHref', () => {
     it.each([
-        ['en', 'food_1', '/en/foods/food_1'],
+        ['en-US', 'food_1', '/en-US/foods/food_1'],
         ['fr', '01JPR1VATEF00D000000000000', '/fr/foods/01JPR1VATEF00D000000000000'],
     ])('addresses the %s page of %s under its locale', (locale, id, href) => {
         expect(foodHref(locale, id)).toBe(href);
     });
 
     it('encodes the id, so an id is always one path segment', () => {
-        expect(foodHref('en', 'a/b?c')).toBe('/en/foods/a%2Fb%3Fc');
+        expect(foodHref('en-US', 'a/b?c')).toBe('/en-US/foods/a%2Fb%3Fc');
     });
 });
 
@@ -35,8 +35,8 @@ describe('openFoodInNewTab', () => {
         basePath.value = '/pr-91';
         const open = vi.spyOn(window, 'open').mockReturnValue(null);
 
-        openFoodInNewTab('en', 'food_1');
+        openFoodInNewTab('en-US', 'food_1');
 
-        expect(open).toHaveBeenCalledExactlyOnceWith('/pr-91/en/foods/food_1', '_blank', 'noopener');
+        expect(open).toHaveBeenCalledExactlyOnceWith('/pr-91/en-US/foods/food_1', '_blank', 'noopener');
     });
 });

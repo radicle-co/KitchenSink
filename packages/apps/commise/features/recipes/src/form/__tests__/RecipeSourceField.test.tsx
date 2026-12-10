@@ -98,7 +98,7 @@ describe('RecipeSourceField (web)', () => {
     });
 
     it('a Commise link: its own error', () => {
-        renderRow({ kind: 'ownSite', text: 'https://commise.app/en' });
+        renderRow({ kind: 'ownSite', text: 'https://commise.app/en-US' });
 
         expect(field().getAttribute('aria-invalid')).toBe('true');
         expect(screen.getByText(m.ownSite)).toBeTruthy();

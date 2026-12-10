@@ -56,10 +56,10 @@ describe('RecipeListContainer — the floating create button, by the library`s s
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockRejectedValue(new Error('offline'));
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         await user.click(await screen.findByRole('button', { name: 'New recipe' }));
 
-        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en/recipes/new');
+        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en-US/recipes/new');
     });
 
     it('warm and populated: present on the first render, and a refetch does not take it away', () => {
@@ -73,7 +73,7 @@ describe('RecipeListContainer — the floating create button, by the library`s s
         });
         queryClient.getQueryCache().find({ queryKey })?.setState({ fetchStatus: 'fetching' });
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client, { queryClient });
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client, { queryClient });
 
         expect(screen.getByRole('button', { name: 'New recipe' })).toBeInTheDocument();
     });
@@ -82,7 +82,7 @@ describe('RecipeListContainer — the floating create button, by the library`s s
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(makeRecipesPage([]));
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         expect(screen.queryByRole('button', { name: 'New recipe' })).not.toBeInTheDocument();
 
         await screen.findByRole('button', { name: 'Add a recipe' });
@@ -99,7 +99,7 @@ describe('RecipeListContainer — the floating create button, by the library`s s
             pageParams: [1],
         });
         queryClient.setQueryData(queryKey, chunk(2));
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client, { queryClient });
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client, { queryClient });
         const button = screen.getByRole('button', { name: 'New recipe' });
         act(() => button.focus());
 
@@ -125,7 +125,7 @@ describe('RecipeListContainer — the floating create button, by the library`s s
             }),
         );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         await user.type(screen.getByRole('searchbox', { name: 'Search your recipes' }), 'zzz');
         expect(screen.queryByRole('button', { name: 'New recipe' })).not.toBeInTheDocument();
 
@@ -143,7 +143,7 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockReturnValue(new Promise(() => {}));
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
 
         expect(screen.getByRole('status', { name: 'Loading recipes' })).toBeInTheDocument();
     });
@@ -157,7 +157,7 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockReturnValue(new Promise(() => {}));
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
 
         expect(screen.queryByRole('button', { name: 'New recipe' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Add a recipe' })).not.toBeInTheDocument();
@@ -169,7 +169,7 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockReturnValue(new Promise(() => {}));
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
 
         expect(screen.getByRole('heading', { name: 'Recipes' })).toBeInTheDocument();
         expect(screen.getByRole('navigation', { name: 'Recipes' })).toBeInTheDocument();
@@ -186,7 +186,7 @@ describe('RecipeListContainer', () => {
             ]),
         );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
 
         expect(await screen.findByRole('link', { name: 'Weeknight Pasta' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Sunday Roast' })).toBeInTheDocument();
@@ -197,7 +197,7 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(makeRecipesPage([]));
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
 
         expect(await screen.findByText('Your recipe box is empty')).toBeInTheDocument();
         // The loading branch must have FLIPPED, not merely been joined by the empty copy.
@@ -216,7 +216,7 @@ describe('RecipeListContainer', () => {
             timeoutMs: 25,
         });
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
 
         expect(await screen.findByRole('alert')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
@@ -228,7 +228,7 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         const listRecipesSpy = vi.spyOn(client, 'listRecipes').mockRejectedValue(new Error('boom'));
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
 
         expect(await screen.findByRole('alert')).toBeInTheDocument();
         expect(listRecipesSpy).toHaveBeenCalledTimes(1);
@@ -245,12 +245,12 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockRejectedValue(new Error('boom'));
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
 
         expect(await screen.findByRole('alert')).toBeInTheDocument();
         await user.click(screen.getByRole('button', { name: 'New recipe' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/new');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/new');
     });
 
     it('⛔ keeps the typed search term across Try again — the term lives above the read boundary', async () => {
@@ -265,7 +265,7 @@ describe('RecipeListContainer', () => {
                 ]),
             );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         await screen.findByRole('alert');
         await user.type(screen.getByRole('searchbox', { name: 'Search your recipes' }), 'roast');
 
@@ -283,11 +283,11 @@ describe('RecipeListContainer', () => {
             makeRecipesPage([makePublicRecipe({ id: 'rec_42', title: 'Weeknight Pasta' })]),
         );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
 
         await user.click(await screen.findByRole('link', { name: 'Weeknight Pasta' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_42');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_42');
     });
 
     it('navigates to the create route from the empty-state create CTA', async () => {
@@ -295,12 +295,12 @@ describe('RecipeListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listRecipes').mockResolvedValue(makeRecipesPage([]));
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
 
         // Empty list → the create control is the empty-state CTA (the FAB is suppressed on empty; L1).
         await user.click(await screen.findByRole('button', { name: 'Add a recipe' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/new');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/new');
     });
 
     it('navigates to the create route in one press of the floating "New recipe" when the list is populated', async () => {
@@ -311,11 +311,11 @@ describe('RecipeListContainer', () => {
             makeRecipesPage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]),
         );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
 
         await user.click(await screen.findByRole('button', { name: 'New recipe' }));
 
-        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en/recipes/new');
+        expect(pushMock).toHaveBeenCalledExactlyOnceWith('/en-US/recipes/new');
         expect(screen.queryByRole('menu')).toBeNull();
     });
 
@@ -329,7 +329,7 @@ describe('RecipeListContainer', () => {
             ]),
         );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         await user.type(screen.getByRole('searchbox', { name: 'Search your recipes' }), 'roast');
@@ -347,7 +347,7 @@ describe('RecipeListContainer', () => {
             makeRecipesPage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]),
         );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         await user.type(screen.getByRole('searchbox', { name: 'Search your recipes' }), 'zzz');
@@ -376,7 +376,7 @@ describe('RecipeListContainer', () => {
             ]),
         );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         const chips = screen.getByRole('group', { name: 'Quick filters' });
@@ -396,12 +396,12 @@ describe('RecipeListContainer', () => {
             makeRecipesPage([makePublicRecipe({ id: 'rec_1', title: 'Weeknight Pasta' })]),
         );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         const nav = screen.getByRole('navigation', { name: 'Recipes' });
-        expect(within(nav).getByRole('link', { name: 'Collections' })).toHaveAttribute('href', '/en/collections');
-        expect(within(nav).getByRole('link', { name: 'My recipes' })).toHaveAttribute('href', '/en/recipes');
+        expect(within(nav).getByRole('link', { name: 'Collections' })).toHaveAttribute('href', '/en-US/collections');
+        expect(within(nav).getByRole('link', { name: 'My recipes' })).toHaveAttribute('href', '/en-US/recipes');
         expect(within(nav).getByRole('link', { name: 'My recipes' })).toHaveAttribute('aria-current', 'page');
     });
 
@@ -420,7 +420,7 @@ describe('RecipeListContainer', () => {
             ]),
         );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         const chips = screen.getByRole('group', { name: 'Quick filters' });
@@ -450,7 +450,7 @@ describe('RecipeListContainer', () => {
             ]),
         );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Overnight Oats' });
 
         const chips = screen.getByRole('group', { name: 'Quick filters' });
@@ -471,7 +471,7 @@ describe('RecipeListContainer', () => {
             ]),
         );
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: "Grandma's Pasta" });
 
         const chips = screen.getByRole('group', { name: 'Quick filters' });
@@ -492,7 +492,7 @@ describe('RecipeListContainer — a failed refresh of the rows on screen', () =>
             .mockRejectedValueOnce(new Error('network down'))
             .mockResolvedValue(page);
 
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, client, { queryClient });
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, client, { queryClient });
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         // A focus or reconnect refetch that fails over the loaded page.
@@ -520,10 +520,10 @@ describe('RecipeListContainer — a failed refresh of the rows on screen', () =>
 describe('RecipeListContainer — across the server render', () => {
     function page(client: ReturnType<typeof createFakeRecipeServiceClient>, queryClient: QueryClient): ReactNode {
         return (
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <QueryClientProvider client={queryClient}>
                     <RecipeServiceProvider client={client}>
-                        <RecipeListContainer locale="en" />
+                        <RecipeListContainer locale="en-US" />
                     </RecipeServiceProvider>
                 </QueryClientProvider>
             </LocaleProvider>

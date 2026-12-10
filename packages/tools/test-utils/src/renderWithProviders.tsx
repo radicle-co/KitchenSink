@@ -1,14 +1,14 @@
 import { render, type RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
 
-import type { Locale } from '@commise/i18n';
+import { DEFAULT_ROUTE_LOCALE, type Locale } from '@commise/i18n';
 import { LocaleProvider } from '@commise/i18n/react';
 
 import { DesignSystemFrame } from './DesignSystemFrame.js';
 
 /** Options accepted by {@link renderWithProviders}. */
 export interface RenderWithProvidersOptions {
-    /** The locale supplied to `LocaleProvider`. Defaults to `'en'`. */
+    /** The locale supplied to `LocaleProvider`. Defaults to the route locale, `en-US`. */
     readonly locale?: Locale;
 }
 
@@ -23,7 +23,7 @@ export interface RenderWithProvidersOptions {
  * — so this helper composes with, rather than replaces, per-feature providers.
  */
 export function renderWithProviders(ui: ReactElement, options?: RenderWithProvidersOptions): RenderResult {
-    const locale = options?.locale ?? 'en';
+    const locale = options?.locale ?? DEFAULT_ROUTE_LOCALE;
 
     return render(
         <DesignSystemFrame>

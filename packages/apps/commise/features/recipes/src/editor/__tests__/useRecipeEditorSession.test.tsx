@@ -630,7 +630,7 @@ describe('useRecipeEditorSession: the Source (ADR-0089)', () => {
     it('leaves a Commise link out with a note, and sets nothing', () => {
         const view = mount();
 
-        paste(view, 'https://commise.app/en/recipes/1');
+        paste(view, 'https://commise.app/en-US/recipes/1');
 
         expect(view.result.current.editor.values).not.toHaveProperty('sourceLink');
         expect(view.result.current.source.notice?.text).toBe('Left out a Commise link. It isn’t a source.');
@@ -639,9 +639,9 @@ describe('useRecipeEditorSession: the Source (ADR-0089)', () => {
     it('each announcement is a new occurrence, so a repeated one is spoken again', () => {
         const view = mount();
 
-        paste(view, 'https://commise.app/en/recipes/1');
+        paste(view, 'https://commise.app/en-US/recipes/1');
         const first = view.result.current.source.notice?.n;
-        paste(view, 'https://commise.app/en/recipes/2');
+        paste(view, 'https://commise.app/en-US/recipes/2');
 
         expect(view.result.current.source.notice?.n).toBe((first ?? 0) + 1);
     });

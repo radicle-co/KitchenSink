@@ -14,6 +14,7 @@
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { Sheet } from '@commise/ui/sheet';
 import { Text as DesignText } from '@commise/ui/text';
 import type { FC } from 'react';
@@ -62,7 +63,12 @@ export const PrivateFoodsRefusalSheet: FC<PrivateFoodsRefusalSheetProps> = ({
             size="content"
             presentation="dialog"
             footer={
-                <YStack gap="$3">
+                <DialogActions sideBySideFrom={600}>
+                    {secondary === null ? null : (
+                        <Button variant="secondary" size="lg" width="fill" onPress={act(secondary.effect)}>
+                            {m[secondary.key]}
+                        </Button>
+                    )}
                     {primary.key === 'close' || primary.key === 'back' ? (
                         <Button variant="primary" icon="x" size="lg" width="fill" onPress={act(primary.effect)}>
                             {m[primary.key]}
@@ -72,12 +78,7 @@ export const PrivateFoodsRefusalSheet: FC<PrivateFoodsRefusalSheetProps> = ({
                             {m[primary.key]}
                         </Button>
                     )}
-                    {secondary === null ? null : (
-                        <Button variant="secondary" size="lg" width="fill" onPress={act(secondary.effect)}>
-                            {m[secondary.key]}
-                        </Button>
-                    )}
-                </YStack>
+                </DialogActions>
             }
         >
             <YStack gap="$4">

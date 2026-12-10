@@ -11,6 +11,7 @@ export type { HomeGreetingCopy } from './homeGreeting.js';
 export { HomeNudgeContext, useHomeNudge } from './homeNudgeContext.js';
 export type { HomeNudge } from './homeNudgeContext.js';
 export { homeMessages } from './messages.js';
+export { NUDGE_FOOTER } from './nudgeFooter.js';
 export type { HomeChromeMessages, HomeMessages } from './messages.js';
 export { homeWidgetSlotOf } from './homeWidgetSlot.js';
 export type { HomeWidgetSlot } from './homeWidgetSlot.js';

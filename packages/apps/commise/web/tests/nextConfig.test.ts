@@ -86,7 +86,7 @@ describe('next.config — global not-found page', () => {
  * `src/lib/analyticsRedaction.ts` strips the query string from the event body, but Vercel's collection
  * endpoint is the RELATIVE, same-origin `/_vercel/insights/*`. Under the browser default
  * `strict-origin-when-cross-origin`, a same-origin request carries the FULL URL — query string included —
- * in `Referer`. So a beacon fired from `/en/discover?query=…&dietaryFlags=…` hands Vercel exactly the
+ * in `Referer`. So a beacon fired from `/en-US/discover?query=…&dietaryFlags=…` hands Vercel exactly the
  * values the redaction just removed, in a header no application hook can intercept. The redaction is
  * necessary and NOT sufficient; this header is the other half.
  *

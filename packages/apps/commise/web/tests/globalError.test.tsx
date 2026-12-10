@@ -31,7 +31,7 @@ describe('GlobalError', () => {
         expect(screen.getByText('We couldn’t load this.')).toBeTruthy();
         expect(
             document.documentElement.getAttribute('lang') ?? document.querySelector('html')?.getAttribute('lang'),
-        ).toBe('en');
+        ).toBe('en-US');
     });
 
     it('⛔ Try again calls Next’s retry(), which re-fetches — never a dead end', async () => {

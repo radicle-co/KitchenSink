@@ -61,9 +61,9 @@ interface ShellRoute {
     readonly titleId: ShellSurfaceId;
 }
 
-const localeParams = () => ({ params: Promise.resolve({ locale: 'en' }) });
+const localeParams = () => ({ params: Promise.resolve({ locale: 'en-US' }) });
 // A UUID: the recipe pages answer not-found for a segment that is not a recipe id (`recipeRouteIds.test.tsx`).
-const idParams = () => ({ params: Promise.resolve({ locale: 'en', id: '0a6c2f4e-8b1d-4c3a-9e2f-1d2c3b4a5f60' }) });
+const idParams = () => ({ params: Promise.resolve({ locale: 'en-US', id: '0a6c2f4e-8b1d-4c3a-9e2f-1d2c3b4a5f60' }) });
 
 /**
  * Every route whose page wraps the shell itself. `/profile` wraps inside its own
@@ -117,7 +117,7 @@ const shellRoutes: readonly ShellRoute[] = [
     {
         path: '/[locale]/foods/[foodId]',
         load: () => import('../[locale]/foods/[foodId]/page'),
-        props: () => ({ params: Promise.resolve({ locale: 'en', foodId: '01JFOOD0000000000000000001' }) }),
+        props: () => ({ params: Promise.resolve({ locale: 'en-US', foodId: '01JFOOD0000000000000000001' }) }),
         // A food page belongs to Your foods, so it marks the You tab, as navHref maps /foods (2026-11-11).
         activeId: 'you',
         titleId: 'food',
@@ -125,7 +125,7 @@ const shellRoutes: readonly ShellRoute[] = [
     {
         path: '/[locale]/discover',
         load: () => import('../[locale]/discover/page'),
-        props: () => ({ params: Promise.resolve({ locale: 'en' }), searchParams: Promise.resolve({}) }),
+        props: () => ({ params: Promise.resolve({ locale: 'en-US' }), searchParams: Promise.resolve({}) }),
         activeId: 'discover',
         titleId: 'discover',
     },
@@ -289,7 +289,7 @@ describe('every protected route answers 404 to a static-file address, before aut
             mockedAuth.mockReset();
             const { default: Page } = (await route.load()) as { default: (props: never) => Promise<unknown> };
 
-            await expect(Page(withParams({ locale: 'en', id: 'cover.png' }) as never)).rejects.toThrow(
+            await expect(Page(withParams({ locale: 'en-US', id: 'cover.png' }) as never)).rejects.toThrow(
                 'NEXT_NOT_FOUND',
             );
             expect(mockedAuth).not.toHaveBeenCalled();

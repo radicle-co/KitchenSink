@@ -44,7 +44,7 @@ const { pushMock, nav } = vi.hoisted(() => ({
     // The container reads the search criteria from the URL. `nav.params` is the current query; a test sets
     // it to simulate a shared/reloaded filtered link, and criteria writes go through
     // `window.history.replaceState` (spied per-test), which updates `useSearchParams()` reactively.
-    nav: { params: new URLSearchParams(), pathname: '/en/discover' },
+    nav: { params: new URLSearchParams(), pathname: '/en-US/discover' },
 }));
 
 // The discovery platform reads the signed-in user: recent searches are kept per user (owner ruling 2026-10-17). `undefined`
@@ -132,7 +132,7 @@ describe('RecipeDiscoveryContainer — the large title', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         expect(screen.queryByRole('navigation', { name: 'Recipe source' })).toBeNull();
         expect(screen.queryByRole('button', { name: /profile/iu })).toBeNull();
@@ -148,7 +148,7 @@ describe('RecipeDiscoveryContainer — result list', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockReturnValue(new Promise(() => {}));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         expect(screen.getByRole('heading', { name: 'Discover' })).toBeInTheDocument();
         expect(screen.getByRole('searchbox', { name: 'Search recipes' })).toBeInTheDocument();
@@ -160,7 +160,7 @@ describe('RecipeDiscoveryContainer — result list', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockReturnValue(new Promise(() => {}));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         expect(screen.getByRole('status', { name: 'Loading recipes' })).toBeInTheDocument();
     });
@@ -175,7 +175,7 @@ describe('RecipeDiscoveryContainer — result list', () => {
             ]),
         );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         expect(await screen.findByRole('link', { name: 'Weeknight Pasta' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Sunday Roast' })).toBeInTheDocument();
@@ -188,7 +188,7 @@ describe('RecipeDiscoveryContainer — result list', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         expect(await screen.findByRole('heading', { name: 'No recipes match these filters' })).toBeInTheDocument();
     });
@@ -199,7 +199,7 @@ describe('RecipeDiscoveryContainer — result list', () => {
         const client = discoveryClient();
         const searchSpy = vi.spyOn(client, 'searchRecipes').mockRejectedValue(new Error('boom'));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         expect(await screen.findByRole('alert')).toBeInTheDocument();
         expect(searchSpy).toHaveBeenCalledTimes(1);
@@ -215,7 +215,7 @@ describe('RecipeDiscoveryContainer — result list', () => {
         const client = discoveryClient();
         const searchSpy = vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.click(await screen.findByRole('button', { name: 'Sort: Relevance' }));
         await user.click(await screen.findByRole('menuitemradio', { name: 'Quickest' }));
@@ -240,11 +240,11 @@ describe('RecipeDiscoveryContainer — result list', () => {
             ]),
         );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.click(await screen.findByRole('link', { name: 'Weeknight Pasta' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_42');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_42');
     });
 
     it('saves a copy of the selected recipe and offers Edit on the snackbar that follows', async () => {
@@ -258,7 +258,7 @@ describe('RecipeDiscoveryContainer — result list', () => {
         );
         const cloneSpy = vi.spyOn(client, 'cloneRecipe').mockResolvedValue(makeRecipeDetail({ id: 'rec_clone' }));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.click(await screen.findByRole('button', { name: 'Save a copy of Sunday Roast' }));
 
@@ -267,7 +267,7 @@ describe('RecipeDiscoveryContainer — result list', () => {
         // Saving a copy opens nothing by itself: the snackbar's Edit is the way into the copy.
         expect(pushMock).not.toHaveBeenCalled();
         await user.click(screen.getByRole('button', { name: 'Edit' }));
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_clone/edit');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_clone/edit');
     });
 
     it('busies only the card whose copy is being saved', async () => {
@@ -282,7 +282,7 @@ describe('RecipeDiscoveryContainer — result list', () => {
         );
         vi.spyOn(client, 'cloneRecipe').mockReturnValue(new Promise(() => {}));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         await user.click(screen.getByRole('button', { name: 'Save a copy of Sunday Roast' }));
@@ -304,7 +304,7 @@ describe('RecipeDiscoveryContainer — URL criteria', () => {
                 makeSearchResponse([], { facets: makeSearchFacets({ dietaryFlags: [{ value: 'vegan', count: 2 }] }) }),
             );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await openFilters(userEvent.setup());
         const chip = await screen.findByRole('button', { name: 'Vegan 2' });
@@ -331,12 +331,12 @@ describe('RecipeDiscoveryContainer — URL criteria', () => {
             ),
         );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await openFilters(user);
         await user.click(await screen.findByRole('button', { name: 'Vegan 2' }));
 
-        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en/discover?dietaryFlags=vegan');
+        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en-US/discover?dietaryFlags=vegan');
     });
 });
 
@@ -346,7 +346,7 @@ describe('RecipeDiscoveryContainer — debounced search (U7)', () => {
         const client = discoveryClient();
         const searchSpy = vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         const box = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search recipes' });
         await user.type(box, 'pasta');
@@ -366,11 +366,11 @@ describe('RecipeDiscoveryContainer — debounced search (U7)', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.type(screen.getByRole('searchbox', { name: 'Search recipes' }), 'p');
 
-        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en/discover?query=p');
+        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en-US/discover?query=p');
     });
 });
 
@@ -387,7 +387,7 @@ describe('RecipeDiscoveryContainer — a failed refresh of the browse rails on s
                 ]),
             );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client, { queryClient });
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client, { queryClient });
         await screen.findByRole('heading', { name: 'Trending' });
         expect(await screen.findAllByRole('link', { name: 'Curated Dish' })).not.toHaveLength(0);
 
@@ -425,7 +425,7 @@ describe('RecipeDiscoveryContainer — ONE rail’s failed refresh', () => {
             ]);
         });
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client, { queryClient });
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client, { queryClient });
         await screen.findByRole('heading', { name: 'Quick' });
         expect(await screen.findAllByRole('link', { name: 'Curated Dish' })).not.toHaveLength(0);
 
@@ -447,7 +447,7 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
             ]),
         );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         expect(await screen.findByRole('heading', { name: 'Trending' })).toBeInTheDocument();
         expect(screen.getByRole('heading', { name: 'New' })).toBeInTheDocument();
@@ -458,7 +458,7 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
         const client = discoveryClient();
         const searchSpy = vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         // The main (facet-providing) search still runs with the default relevance sort and no query param.
         expect(searchSpy).toHaveBeenCalledWith({ scope: 'community', sortBy: 'relevance', page: 1 });
@@ -480,7 +480,7 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
                 : new Promise(() => {}),
         );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await screen.findByRole('heading', { name: 'Trending' });
         expect(screen.queryByRole('button', { name: /^Sort:/u })).not.toBeInTheDocument();
 
@@ -510,11 +510,11 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
             ),
         );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.click(await screen.findByRole('button', { name: 'Thai' }));
 
-        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en/discover?cuisine=Thai');
+        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en-US/discover?cuisine=Thai');
     });
 
     it('a rail’s "see all" reveals the full list sorted by that rail', async () => {
@@ -529,7 +529,7 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
                 ]),
             );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.click(await screen.findByRole('button', { name: 'See all Trending' }));
 
@@ -561,7 +561,7 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
             ]);
         });
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         expect(await screen.findByText('Couldn’t load this row.')).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'most-cloned dish' })).toBeInTheDocument();
@@ -588,7 +588,7 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
             ]),
         );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await user.click(await screen.findByRole('button', { name: 'See all Trending' }));
         // The default wait: leaving the rails needs the search only, never the calorie lookup (ADR-0079).
         await waitFor(() => expect(screen.queryByRole('heading', { name: 'Trending' })).not.toBeInTheDocument());
@@ -609,7 +609,7 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         expect(await screen.findByRole('heading', { name: 'No public recipes yet.' })).toBeInTheDocument();
         expect(screen.queryByText('No recipes match these filters')).not.toBeInTheDocument();
@@ -623,7 +623,7 @@ describe('RecipeDiscoveryContainer — browse rails (U7)', () => {
         const client = discoveryClient();
         const searchSpy = vi.spyOn(client, 'searchRecipes').mockRejectedValue(new Error('boom'));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         // Browsing is /discover's default, so a failure here used to settle into curated rails with the
         // failure — and its only recovery affordance — rendered nowhere at all.
@@ -664,7 +664,7 @@ describe('RecipeDiscoveryContainer — calories never hold back a rail’s "see 
             ),
         );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         // A rail card is on screen with its calorie skeleton up: the lookup is in flight.
         expect(await screen.findByRole('link', { name: 'most-cloned rail dish' })).toBeInTheDocument();
@@ -703,7 +703,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
         const client = discoveryClient();
         const searchSpy = vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.type(searchBox(), 'pasta');
         await vi.waitFor(() => expect(searchSpy).toHaveBeenCalledWith(expect.objectContaining({ query: 'pasta' })));
@@ -721,7 +721,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.type(searchBox(), '   ');
         await vi.waitFor(() => expect(window.localStorage.getItem(RECENT_KEY)).not.toBeNull());
@@ -736,7 +736,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.click(searchBox());
 
@@ -751,13 +751,13 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
         const client = discoveryClient();
         const searchSpy = vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.click(searchBox());
         await user.click(await screen.findByRole('button', { name: 'Search for “risotto”' }));
 
         expect(searchBox().value).toBe('risotto');
-        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en/discover?query=risotto');
+        expect(replaceState).toHaveBeenLastCalledWith(null, '', '/en-US/discover?query=risotto');
         await vi.waitFor(() => expect(searchSpy).toHaveBeenCalledWith(expect.objectContaining({ query: 'risotto' })));
     });
 
@@ -767,7 +767,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.click(searchBox());
         await user.click(await screen.findByRole('button', { name: 'Clear recent searches' }));
@@ -782,7 +782,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
         const client = discoveryClient();
         const searchSpy = vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.type(searchBox(), 'pasta');
         await vi.waitFor(() => expect(searchSpy).toHaveBeenCalledWith(expect.objectContaining({ query: 'pasta' })));
@@ -800,7 +800,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await user.click(searchBox());
 
         await vi.waitFor(() => expect(window.localStorage.getItem(RECENT_KEY)).not.toBeNull());
@@ -814,7 +814,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
         const client = discoveryClient();
         vi.spyOn(client, 'searchRecipes').mockResolvedValue(makeSearchResponse([]));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await user.click(searchBox());
         await user.type(searchBox(), 'pasta');
         await user.clear(searchBox());
@@ -850,7 +850,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
                 ),
             );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await waitFor(() => expect(announces('2 recipes')).toBe(true));
         expect(screen.queryByRole('link', { name: 'Sunday Roast' })).not.toBeInTheDocument();
 
@@ -877,7 +877,7 @@ describe('RecipeDiscoveryContainer — recent searches (U7)', () => {
             )
             .mockRejectedValueOnce(new Error('recipe service unavailable'));
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
 
         await user.click(await screen.findByRole('button', { name: 'Load more' }));
 
@@ -903,7 +903,7 @@ describe('RecipeDiscoveryContainer — a failed refresh of the results on screen
             .mockRejectedValueOnce(new Error('network down'))
             .mockResolvedValue(response);
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client, { queryClient });
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client, { queryClient });
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         await act(async () => {
@@ -963,7 +963,7 @@ describe('RecipeDiscoveryContainer — a newer search pending behind the results
                 params?.query === 'lamb' ? lamb.promise : Promise.resolve(makeSearchResponse([pasta])),
             );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         await user.type(searchBox(), 'lamb');
@@ -1000,7 +1000,7 @@ describe('RecipeDiscoveryContainer — a newer search pending behind the results
                     : Promise.resolve(makeSearchResponse([pasta])),
             );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         await user.click(screen.getByRole('button', { name: 'Sort: Relevance' }));
@@ -1027,7 +1027,7 @@ describe('RecipeDiscoveryContainer — a newer search pending behind the results
                   ),
         );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         await user.type(searchBox(), 'lamb');
@@ -1049,7 +1049,7 @@ describe('RecipeDiscoveryContainer — a newer search pending behind the results
                     : Promise.resolve(makeSearchResponse([pasta])),
             );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
 
         await user.type(searchBox(), 'lamb');
@@ -1076,7 +1076,7 @@ describe('RecipeDiscoveryContainer — a newer search pending behind the results
                 : Promise.resolve(makeSearchResponse(params?.query === 'lambs' ? [tagine] : [pasta])),
         );
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
         await user.type(searchBox(), 'lamb');
         await screen.findByRole('alert');
@@ -1098,11 +1098,11 @@ describe('RecipeDiscoveryContainer — across the server render', () => {
 
     function page(client: ReturnType<typeof createFakeRecipeServiceClient>, queryClient: QueryClient): ReactNode {
         return (
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <QueryClientProvider client={queryClient}>
                     <RecipeServiceProvider client={client}>
                         <SnackbarHost>
-                            <RecipeDiscoveryContainer locale="en" />
+                            <RecipeDiscoveryContainer locale="en-US" />
                         </SnackbarHost>
                     </RecipeServiceProvider>
                 </QueryClientProvider>

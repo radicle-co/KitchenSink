@@ -3,7 +3,7 @@
  *
  * `middleware.ts`'s `config.matcher` excludes any path with `[^?]*\.(?:html?|css|…)` in it (Clerk's documented clause:
  * Next serves `public/` at the root, so a prefix cannot name those files). `clerkMiddleware` therefore never runs for
- * such a path, and a page that is nonetheless matched by a dynamic segment (`/en/collections/cover.png` is
+ * such a path, and a page that is nonetheless matched by a dynamic segment (`/en-US/collections/cover.png` is
  * `collections/[id]`) reaches `auth()` with no middleware context, which throws — a 500 where a 404 is the answer.
  *
  * The matcher is a literal Next reads statically, so it cannot import this list. `tests/lib/staticAssetPath.test.ts`

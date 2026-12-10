@@ -80,7 +80,7 @@ function screenTree(overrides: Partial<CollectionListResultsProps> = {}, searchV
                 search={{ value: searchValue, onChange: noop, visible: props.total >= 6 || searchValue !== '' }}
                 segments={{
                     current: 'collections',
-                    href: { mine: '/en/recipes', collections: '/en/collections' },
+                    href: { mine: '/en-US/recipes', collections: '/en-US/collections' },
                     onSelect: noop,
                 }}
             >

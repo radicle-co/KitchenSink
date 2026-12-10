@@ -9,6 +9,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import { dialogActionRowOnlyClass } from '@commise/ui/dialog-actions';
+import { expectWebFooter, rowSlotOf } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { editorMessages } from '../../editor/messages.js';
 import { PasteStepsControl } from '../PasteStepsControl.js';
 
@@ -66,9 +70,10 @@ describe('PasteStepsControl (web)', () => {
         expect(within(dialog).getByRole('button', { name: 'Add 3 steps' })).toBeTruthy();
     });
 
-    // F11 (`evaluateFinal.md`; `buildSpec.md` §5.1): below 840 the primary fills the sheet and the × is the only way out;
-    // at 840+ a ghost Cancel sits beside a content-width primary.
-    it('fills the primary and shows Cancel only from 840', async () => {
+    // Below the footer's row threshold the primary fills the sheet and Cancel is hidden (the sheet's × closes it);
+    // from it, a ghost Cancel sits beside a content-width primary. The threshold is the footer container's width
+    // (SF13).
+    it('fills the primary, and Cancel shows only where the footer is a row (the container, not the window)', async () => {
         const user = userEvent.setup();
         render(<PasteStepsControl onAdd={vi.fn()} />);
         const dialog = await open(user);
@@ -77,7 +82,19 @@ describe('PasteStepsControl (web)', () => {
         const cancel = within(dialog).getByRole('button', { name: s.pasteCancel });
 
         expect(add.className.split(' ')).toContain('w-full');
-        expect((cancel.closest('.hidden') as HTMLElement | null)?.className.split(' ')).toContain('nav:block');
+        expect(rowSlotOf(cancel).className).toBe(dialogActionRowOnlyClass(RECIPE_FOOTERS.pasteSteps.sideBySideFrom));
+    });
+
+    it('lays Cancel then Add out as DialogActions, Cancel shown only in a row', async () => {
+        const user = userEvent.setup();
+        render(<PasteStepsControl onAdd={vi.fn()} />);
+        const dialog = await open(user);
+        const cancel = within(dialog).getByRole('button', { name: s.pasteCancel });
+
+        expectWebFooter(cancel, RECIPE_FOOTERS.pasteSteps, [s.pasteCancel, 'Add 0 steps']);
+        // SF14: the slot holds only the Button's own root, so `shares` still splits the row.
+        expect(rowSlotOf(cancel).children).toHaveLength(1);
+        expect(cancel.parentElement).toBe(rowSlotOf(cancel).firstElementChild);
     });
 
     it('adds the split steps and closes the sheet', async () => {

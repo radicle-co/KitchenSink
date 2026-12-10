@@ -115,7 +115,7 @@ function pathToType(node: ReactNode, type: unknown): readonly unknown[] {
 describe('the locale root layout mounts Vercel Web Analytics', () => {
     it('renders the REDACTING analytics wrapper, never the raw vendor leaf', async () => {
         // The raw leaf reports the full URL, query string included. Only the wrapper binds `beforeSend`.
-        const element = await renderLayout('en');
+        const element = await renderLayout('en-US');
 
         expect(collectElementsByType(element, RedactedAnalytics)).toHaveLength(1);
         expect(collectElementsByType(element, Analytics)).toHaveLength(0);
@@ -123,7 +123,7 @@ describe('the locale root layout mounts Vercel Web Analytics', () => {
 
     it('renders it exactly once per document, inside <body>', async () => {
         // Two instances double-count every page view; one outside `<body>` never reaches the document.
-        const element = await renderLayout('en');
+        const element = await renderLayout('en-US');
         const path = pathToType(element, RedactedAnalytics);
 
         expect(path).toContain('body');
@@ -153,7 +153,7 @@ describe('the locale root layout preserves its provider composition', () => {
     it('keeps the provider chain Clerk → document → Locale → Recipe intact', async () => {
         // `RecipeProviders` calls `useAuth`, so it MUST stay inside `ClerkProvider`; `LocaleProvider` feeds
         // `useMessages` beneath both. Adding a document-level leaf must not reshuffle any of that.
-        const element = await renderLayout('en');
+        const element = await renderLayout('en-US');
 
         expect(pathToType(element, RecipeProviders)).toEqual([
             ClerkProvider,
@@ -167,9 +167,9 @@ describe('the locale root layout preserves its provider composition', () => {
 
     it('hands the sidebar the collapse preference read from its cookie, expanded by default', async () => {
         cookieJar.sidebar = 'collapsed';
-        const [collapsed] = collectElementsByType(await renderLayout('en'), SidebarPreferenceProvider);
+        const [collapsed] = collectElementsByType(await renderLayout('en-US'), SidebarPreferenceProvider);
         cookieJar.sidebar = undefined;
-        const [fallback] = collectElementsByType(await renderLayout('en'), SidebarPreferenceProvider);
+        const [fallback] = collectElementsByType(await renderLayout('en-US'), SidebarPreferenceProvider);
 
         expect((collapsed?.props as { collapsed?: boolean } | undefined)?.collapsed).toBe(true);
         expect((fallback?.props as { collapsed?: boolean } | undefined)?.collapsed).toBe(false);
@@ -179,13 +179,13 @@ describe('the locale root layout preserves its provider composition', () => {
         // Analytics consumes no app context — only Next's router hooks — so it stays a body-level sibling of
         // the provider chain (Vercel's documented placement). Nesting it under a provider would couple a
         // document-level side effect to state it does not use, and would make it route content.
-        const element = await renderLayout('en');
+        const element = await renderLayout('en-US');
 
         expect(pathToType(element, RedactedAnalytics)).toEqual([ClerkProvider, 'html', 'body', RedactedAnalytics]);
     });
 
     it('still renders the route content it was handed, beside the analytics leaf', async () => {
-        const element = await renderLayout('en');
+        const element = await renderLayout('en-US');
         const [recipeProviders] = collectElementsByType(element, RecipeProviders);
 
         expect(recipeProviders).toBeDefined();

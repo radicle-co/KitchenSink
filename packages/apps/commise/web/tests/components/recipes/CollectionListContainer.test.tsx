@@ -48,7 +48,7 @@ describe('CollectionListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listCollections').mockReturnValue(new Promise(() => {}));
 
-        renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+        renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
         expect(screen.getByRole('status', { name: 'Loading collections…' })).toBeInTheDocument();
     });
@@ -62,7 +62,7 @@ describe('CollectionListContainer', () => {
             ]),
         );
 
-        renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+        renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
         expect(await screen.findByRole('link', { name: 'Weeknight dinners' })).toBeInTheDocument();
         expect(screen.getByRole('link', { name: 'Holiday baking' })).toBeInTheDocument();
@@ -72,7 +72,7 @@ describe('CollectionListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listCollections').mockResolvedValue(makeCollectionsPage([]));
 
-        renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+        renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
         expect(await screen.findByText('Group recipes your way')).toBeInTheDocument();
     });
@@ -83,7 +83,7 @@ describe('CollectionListContainer', () => {
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'listCollections').mockResolvedValue(makeCollectionsPage([]));
 
-        renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+        renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
         await screen.findByText('Group recipes your way');
         expect(screen.getAllByRole('button', { name: 'New collection' })).toHaveLength(2);
@@ -105,7 +105,7 @@ describe('CollectionListContainer', () => {
             const client = createFakeRecipeServiceClient();
             vi.spyOn(client, 'listCollections').mockReturnValue(new Promise(() => {}));
 
-            renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+            renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
             expect(floating()).toBe(0);
         });
@@ -116,7 +116,7 @@ describe('CollectionListContainer', () => {
                 makeCollectionsPage([makeCollection({ id: 'c1', name: 'Weeknight dinners' })]),
             );
 
-            renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+            renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
             expect(floating()).toBe(0);
 
             await screen.findByRole('link', { name: 'Weeknight dinners' });
@@ -132,7 +132,7 @@ describe('CollectionListContainer', () => {
                 pageParams: [1],
             });
 
-            renderWithRecipeClient(<CollectionListContainer locale="en" />, client, { queryClient });
+            renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client, { queryClient });
 
             expect(floating()).toBe(1);
         });
@@ -141,7 +141,7 @@ describe('CollectionListContainer', () => {
             const client = createFakeRecipeServiceClient();
             vi.spyOn(client, 'listCollections').mockRejectedValue(new Error('boom'));
 
-            renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+            renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
             await screen.findByRole('alert');
             await waitFor(() => expect(floating()).toBe(1));
@@ -152,7 +152,7 @@ describe('CollectionListContainer', () => {
             const client = createFakeRecipeServiceClient();
             vi.spyOn(client, 'listCollections').mockRejectedValue(new Error('offline'));
 
-            renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+            renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
             await waitFor(() => expect(floating()).toBe(1));
         });
@@ -168,7 +168,7 @@ describe('CollectionListContainer', () => {
                 pageParams: [1],
             });
             queryClient.setQueryData(queryKey, pages([makeCollection({ id: 'c1' })]));
-            renderWithRecipeClient(<CollectionListContainer locale="en" />, client, { queryClient });
+            renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client, { queryClient });
             const button = screen.getAllByRole('button', { name: 'New collection' })[1] as HTMLElement;
             act(() => button.focus());
 
@@ -193,7 +193,7 @@ describe('CollectionListContainer', () => {
             });
             queryClient.getQueryCache().find({ queryKey })?.setState({ fetchStatus: 'fetching' });
 
-            renderWithRecipeClient(<CollectionListContainer locale="en" />, client, { queryClient });
+            renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client, { queryClient });
 
             expect(floating()).toBe(1);
         });
@@ -204,7 +204,7 @@ describe('CollectionListContainer', () => {
         const client = createFakeRecipeServiceClient();
         const listCollectionsSpy = vi.spyOn(client, 'listCollections').mockRejectedValue(new Error('boom'));
 
-        renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+        renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
         expect(await screen.findByRole('alert')).toBeInTheDocument();
         expect(listCollectionsSpy).toHaveBeenCalledTimes(1);
@@ -222,11 +222,11 @@ describe('CollectionListContainer', () => {
             makeCollectionsPage([makeCollection({ id: 'col_42', name: 'Weeknight dinners' })]),
         );
 
-        renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+        renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
         await user.click(await screen.findByRole('link', { name: 'Weeknight dinners' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/collections/col_42');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_42');
     });
 
     it('opens the new-collection sheet, creates, and opens the new collection', async () => {
@@ -237,7 +237,7 @@ describe('CollectionListContainer', () => {
             .spyOn(client, 'createCollection')
             .mockResolvedValue(makeCollection({ id: 'col_new', name: 'Picnics' }));
 
-        renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+        renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
         // Slice 3: two controls open the sheet — the header's (shown from 840) and the floating one (below 840).
         const [newCollection] = await screen.findAllByRole('button', { name: 'New collection' });
@@ -246,9 +246,11 @@ describe('CollectionListContainer', () => {
         await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), 'Picnics');
         await user.click(within(dialog).getByRole('button', { name: 'Create collection' }));
 
-        await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/en/collections/col_new'));
+        await waitFor(() => {
+            expect(pushMock).toHaveBeenCalledWith('/en-US/collections/col_new');
+        });
         expect(create).toHaveBeenCalledWith({ name: 'Picnics' });
-        expect(pushMock).not.toHaveBeenCalledWith('/en/collections/new');
+        expect(pushMock).not.toHaveBeenCalledWith('/en-US/collections/new');
     });
 
     it('keeps what was typed and says so when the create fails', async () => {
@@ -257,7 +259,7 @@ describe('CollectionListContainer', () => {
         vi.spyOn(client, 'listCollections').mockResolvedValue(makeCollectionsPage([makeCollection({ id: 'c1' })]));
         vi.spyOn(client, 'createCollection').mockRejectedValue(new Error('down'));
 
-        renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+        renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
         // Slice 3: two controls open the sheet — the header's (shown from 840) and the floating one (below 840).
         const [newCollection] = await screen.findAllByRole('button', { name: 'New collection' });
@@ -290,7 +292,7 @@ describe('CollectionListContainer', () => {
                 }),
             );
 
-        renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+        renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
         await screen.findByRole('link', { name: 'Weeknight dinners' });
         await user.click(screen.getByRole('button', { name: 'Load more' }));
@@ -323,7 +325,7 @@ describe('CollectionListContainer', () => {
                 }),
             );
 
-        renderWithRecipeClient(<CollectionListContainer locale="en" />, client);
+        renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client);
 
         await user.click(await screen.findByRole('button', { name: 'Load more' }));
 
@@ -351,7 +353,7 @@ describe('CollectionListContainer — a failed refresh of the rows on screen', (
             .mockRejectedValueOnce(new Error('network down'))
             .mockResolvedValue(page);
 
-        renderWithRecipeClient(<CollectionListContainer locale="en" />, client, { queryClient });
+        renderWithRecipeClient(<CollectionListContainer locale="en-US" />, client, { queryClient });
         await screen.findByRole('link', { name: 'Weeknight dinners' });
 
         await act(async () => {
@@ -378,10 +380,10 @@ describe('CollectionListContainer — a failed refresh of the rows on screen', (
 describe('CollectionListContainer — across the server render', () => {
     function page(client: ReturnType<typeof createFakeRecipeServiceClient>, queryClient: QueryClient): ReactNode {
         return (
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <QueryClientProvider client={queryClient}>
                     <RecipeServiceProvider client={client}>
-                        <CollectionListContainer locale="en" />
+                        <CollectionListContainer locale="en-US" />
                     </RecipeServiceProvider>
                 </QueryClientProvider>
             </LocaleProvider>

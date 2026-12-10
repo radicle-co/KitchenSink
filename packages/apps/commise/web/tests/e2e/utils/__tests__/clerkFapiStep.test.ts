@@ -36,7 +36,7 @@ describe('clerkFapiStep', () => {
         expect(clerkFapiStep(`${FAPI}/sign_ups/sua_1/prepare_verification`, 'sign_ins')).toBeNull();
         expect(clerkFapiStep(`${FAPI}/sign_ins?__clerk_db_jwt=dev`, 'sign_ins')).toBeNull();
         expect(clerkFapiStep(`${FAPI}/sessions/sess_1/tokens`, 'sign_ins')).toBeNull();
-        expect(clerkFapiStep('https://pr-91.sandbox.commise.app/en/sign-in', 'sign_ins')).toBeNull();
+        expect(clerkFapiStep('https://pr-91.sandbox.commise.app/en-US/sign-in', 'sign_ins')).toBeNull();
     });
 
     it('never returns anything from the query string or the attempt id', () => {

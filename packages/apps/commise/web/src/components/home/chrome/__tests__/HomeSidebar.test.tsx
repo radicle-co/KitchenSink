@@ -28,7 +28,7 @@ const renderSidebar = (overrides: Partial<HomeSidebarProps> = {}) =>
     render(
         <HomeSidebar
             chrome={chrome}
-            locale="en"
+            locale="en-US"
             liveCapabilities={[RECIPE_HOME_WIDGET_CAPABILITY]}
             activeId="recipes"
             profile={{ status: 'ready', name: 'Eliza Montgomery-Hargreaves' }}
@@ -134,7 +134,7 @@ describe('HomeSidebar (web)', () => {
 
         const row = screen.getByRole('link', { name: 'Profile, Eliza Montgomery-Hargreaves' });
 
-        expect(row.getAttribute('href')).toBe('/en/profile');
+        expect(row.getAttribute('href')).toBe('/en-US/profile');
         expect(within(row).getByText('Eliza Montgomery-Hargreaves').className).toContain('truncate');
         expect(row.textContent).toContain('EM');
     });

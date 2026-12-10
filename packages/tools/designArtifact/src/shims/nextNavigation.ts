@@ -5,6 +5,7 @@
  *
  * @pattern Null Object over the Next app router (typed against next/navigation)
  */
+import { DEFAULT_ROUTE_LOCALE } from '@commise/i18n';
 import type { Params } from 'next/dist/server/request/params.js';
 import type {
     useParams as UseParams,
@@ -24,7 +25,7 @@ const router: ReturnType<typeof UseRouter> = {
     prefetch: () => undefined,
 };
 
-const params: Record<string, string> = { locale: 'en' };
+const params: Record<string, string> = { locale: DEFAULT_ROUTE_LOCALE };
 
 /** The page's path. */
 export function usePathname(): string {

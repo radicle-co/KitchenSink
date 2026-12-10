@@ -7,7 +7,7 @@
  * The suite used to run `npm run dev` everywhere, so CI compiled routes ON DEMAND, inside the tests. The
  * cost landed as latency in the assertions themselves: on commit 6e40d66a a spec that only clicks a link
  * and reads a heading took 18.3s, and all three attempts of `recipeSourceTabs.spec.ts` failed with
- * `expect(page).toHaveURL(/\/discover/)` still seeing `/en/recipes` — the href, the locale and the link
+ * `expect(page).toHaveURL(/\/discover/)` still seeing `/en-US/recipes` — the href, the locale and the link
  * were all correct, the navigation simply had not committed inside the 5s budget. That failure mode is
  * indistinguishable from a real product bug in the report, and it was routinely rescued by a retry, which
  * is what let it live.

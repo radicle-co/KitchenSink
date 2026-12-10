@@ -49,8 +49,8 @@ const mount = (state: unknown) => {
     sessionRef.current = { state, edit: { marker: 'edit' } };
 
     return render(
-        <LocaleProvider locale="en">
-            <FoodPageContainer foodId="food_1" locale="en" />
+        <LocaleProvider locale="en-US">
+            <FoodPageContainer foodId="food_1" locale="en-US" />
         </LocaleProvider>,
     );
 };
@@ -90,7 +90,7 @@ describe('FoodPageContainer', () => {
 
         await userEvent.setup().click(screen.getByRole('button', { name: 'leave the food page' }));
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes');
     });
 
     it('Back goes to My recipes in the locale', async () => {
@@ -98,7 +98,7 @@ describe('FoodPageContainer', () => {
 
         await userEvent.setup().click(screen.getAllByRole('link', { name: /my recipes/iu })[0] as HTMLElement);
 
-        expect(pushMock).toHaveBeenCalledWith('/en/recipes');
+        expect(pushMock).toHaveBeenCalledWith('/en-US/recipes');
     });
 
     it('has one Back in the pinned bar and one as the header’s eyebrow, so a wide screen has one too', () => {

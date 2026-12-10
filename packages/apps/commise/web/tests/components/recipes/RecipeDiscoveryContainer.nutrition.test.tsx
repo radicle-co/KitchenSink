@@ -53,7 +53,7 @@ vi.mock('@clerk/nextjs', () => ({ useAuth: () => ({ userId: 'user_a' }) }));
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: pushMock }),
-    usePathname: () => '/en/discover',
+    usePathname: () => '/en-US/discover',
     useSearchParams: () => new URLSearchParams(nav.query),
 }));
 
@@ -85,7 +85,7 @@ function renderDiscovery(
 ) {
     return renderWithSnackbar(
         <main>
-            <RecipeDiscoveryContainer locale="en" />
+            <RecipeDiscoveryContainer locale="en-US" />
         </main>,
         client,
         options,
@@ -165,7 +165,7 @@ describe('RecipeDiscoveryContainer — the deferred calorie lookup', () => {
     it('asks for the figures of the compact cards too, since they draw the full meta line', async () => {
         const { client, batch } = twoPageClient();
 
-        renderWithSnackbar(<RecipeDiscoveryContainer locale="en" />, client);
+        renderWithSnackbar(<RecipeDiscoveryContainer locale="en-US" />, client);
         await settle();
 
         expect(screen.getByRole('link', { name: 'Weeknight Pasta' })).toBeInTheDocument();
@@ -418,12 +418,12 @@ describe('RecipeDiscoveryContainer — the deferred calorie lookup across the se
 
     function page(client: ReturnType<typeof twoPageClient>['client'], queryClient: QueryClient): ReactNode {
         return (
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <QueryClientProvider client={queryClient}>
                     <RecipeServiceProvider client={client}>
                         <SnackbarHost>
                             <main>
-                                <RecipeDiscoveryContainer locale="en" />
+                                <RecipeDiscoveryContainer locale="en-US" />
                             </main>
                         </SnackbarHost>
                     </RecipeServiceProvider>

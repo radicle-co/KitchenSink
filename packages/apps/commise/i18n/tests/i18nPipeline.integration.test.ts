@@ -1,4 +1,6 @@
 import {
+    CATALOG_LANGUAGES,
+    DEFAULT_ROUTE_LOCALE,
     PSEUDO_LOCALE,
     fillTemplate,
     localesFromAcceptLanguage,
@@ -8,6 +10,7 @@ import {
     type LocalizedMessages,
     type PluralText,
 } from '@commise/i18n';
+import * as recipeCoreLocales from '@kitchensink/recipe-core/locales/route-locales';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -92,5 +95,24 @@ describe('I3 — a token named like an inherited object member is the caller’s
         expect(line).toContain('cook');
         expect(line).not.toContain('{constructor}');
         expect(line).toContain('{toString}');
+    });
+});
+
+/**
+ * T005's `@commise/i18n` half: the package reads the real recipe-core subpath, through its `exports` entry, and holds
+ * no second copy. The unit tier imports by relative path, so only this tier fails when the entry is removed or points
+ * at the wrong file. The recipe-service half waits for its first reader of these exports.
+ */
+describe('the route-locale exports of recipe-core', () => {
+    it('are the values @commise/i18n re-exports, not copies', () => {
+        expect(CATALOG_LANGUAGES).toBe(recipeCoreLocales.CATALOG_LANGUAGES);
+        expect(DEFAULT_ROUTE_LOCALE).toBe(recipeCoreLocales.DEFAULT_ROUTE_LOCALE);
+        expect(PSEUDO_LOCALE).toBe(recipeCoreLocales.PSEUDO_ROUTE_LOCALE);
+    });
+
+    it('negotiate a request read by the package matcher', () => {
+        expect(recipeCoreLocales.negotiateRouteLocale(localesFromAcceptLanguage('fr-FR,fr;q=0.9,en;q=0.5'))).toBe(
+            'en-FR',
+        );
     });
 });

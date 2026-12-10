@@ -11,6 +11,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { LocaleProvider } from '@commise/i18n/react';
 
+import { expectWebFooter } from '@commise/ui/testing/dialog-actions-footer';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 import { AppliedFilters } from '../AppliedFilters.js';
 import { FilterPanel } from '../FilterPanel.js';
 import { FilterSheet } from '../FilterSheet.js';
@@ -177,6 +180,24 @@ describe('FilterSheet (web)', () => {
         render(sheet({ open: false }));
 
         expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('lays Clear all then Show out as DialogActions, both large, so Show holds the main place', () => {
+        render(sheet({ view: viewOf({ dietaryFlags: ['vegan'] }) }));
+        const clear = screen.getByRole('button', { name: 'Clear all' });
+        const show = screen.getByRole('button', { name: 'Show 12 recipes' });
+
+        expectWebFooter(clear, RECIPE_FOOTERS.filterSheet, ['Clear all', 'Show 12 recipes']);
+        expect(clear.className).toContain('min-h-13');
+        expect(show.className).toContain('min-h-13');
+    });
+
+    it('holds Show alone in the footer while no filter is in force', () => {
+        render(sheet());
+
+        expectWebFooter(screen.getByRole('button', { name: 'Show 12 recipes' }), RECIPE_FOOTERS.filterSheet, [
+            'Show 12 recipes',
+        ]);
     });
 
     it('states the live count in its primary, singular and plural, and an honest label while it is unknown', () => {

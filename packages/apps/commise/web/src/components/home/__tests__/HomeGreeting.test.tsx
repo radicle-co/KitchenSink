@@ -370,7 +370,7 @@ describe('HomeGreeting (web) — the viewer’s clock wins over the server’s (
         vi.useFakeTimers();
         vi.setSystemTime(new Date(2026, 4, 31, 14, 0, 0));
         const tree = (
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <HomeGreeting />
             </LocaleProvider>
         );

@@ -1,3 +1,4 @@
+import { DEFAULT_ROUTE_LOCALE } from '@commise/i18n';
 import nextEnv from '@next/env';
 import { defineConfig, devices } from '@playwright/test';
 
@@ -20,7 +21,7 @@ loadEnvConfig(process.cwd());
 // the middleware locale redirect isn't fighting a basePath, and every route lives under `/{locale}`. The
 // legacy per-PR basePath double-prefix bug class is retired with path routing.
 const BASE_PATH = process.env.E2E_BASE_PATH ?? '';
-const LOCALE = process.env.E2E_LOCALE ?? 'en';
+const LOCALE = process.env.E2E_LOCALE ?? DEFAULT_ROUTE_LOCALE;
 const PORT = Number(process.env.PORT ?? 3000);
 // ── The DEPLOYED tier excludes every spec that stubs the recipe API ───────────────────────────────
 //

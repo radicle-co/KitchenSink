@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveHomeNav } from '@commise/features-core';
 import { homeMessages } from '@commise/features-core/home';
 import { RECIPE_HOME_WIDGET_CAPABILITY } from '@commise/features-recipes';
-import { resolveMessages, SUPPORTED_LOCALES } from '@commise/i18n';
+import { resolveMessages, CATALOG_LANGUAGES } from '@commise/i18n';
 import { SEGMENT_CHROME_CAP } from '@commise/ui/segmented-control/geometry';
 import { nativeTokens } from '@commise/ui/native';
 import { scaledTypeSize, TAB_LABEL_CHROME_CAP } from '@commise/ui/scaled-type';
@@ -54,7 +54,7 @@ describe('the tab label cap', () => {
 describe.each(SCREEN_WIDTHS)('the Home tab bar fits at the tab label cap, at %i', (screenWidth) => {
     const room = tabLabelRoom({ screenWidth, count: TABS.length });
 
-    const cases = SUPPORTED_LOCALES.flatMap((locale) => {
+    const cases = CATALOG_LANGUAGES.flatMap((locale) => {
         const { destinations } = resolveMessages(homeMessages, locale).chrome;
 
         return TABS.flatMap(({ id }) =>

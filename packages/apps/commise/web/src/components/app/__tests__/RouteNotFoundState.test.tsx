@@ -27,7 +27,7 @@ describe('RouteNotFoundState', () => {
         expect(screen.getByRole('heading', { level: 1, name: 'We couldn’t find that page.' })).toBeInTheDocument();
         expect(screen.queryByRole('alert')).toBeNull();
         const backLink = screen.getByRole('link');
-        expect(backLink).toHaveAttribute('href', '/en');
+        expect(backLink).toHaveAttribute('href', '/en-US');
     });
 
     // F18 (`evaluateFinal.md`): the 404 was plain text with an unstyled link. It is a terminal moment, so its block is

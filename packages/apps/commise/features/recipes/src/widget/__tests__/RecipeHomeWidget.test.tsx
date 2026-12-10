@@ -64,11 +64,11 @@ describe('RecipeHomeWidget (web) — recent recipes', () => {
 
     it('offers "See all", named "See all recipes", at the end of the heading row', async () => {
         const onPress = vi.fn();
-        await renderWidget({ seeAll: { href: '/en/recipes', onPress } });
+        await renderWidget({ seeAll: { href: '/en-US/recipes', onPress } });
 
         const link = screen.getByRole('link', { name: 'See all recipes' });
         expect(link.textContent).toBe('See all');
-        expect(link.getAttribute('href')).toBe('/en/recipes');
+        expect(link.getAttribute('href')).toBe('/en-US/recipes');
 
         await userEvent.click(link);
 
@@ -80,7 +80,7 @@ describe('RecipeHomeWidget (web) — recent recipes', () => {
     // at the start, and the title keeps the width; when they fit, they share the line, the title first. ⚠️ jsdom lays
     // nothing out, so this reads the row's wrap rule and the order; only a browser shows which line "See all" lands on.
     it('wraps the heading row, title first, so "See all" drops under the title when the two do not fit', async () => {
-        await renderWidget({ seeAll: { href: '/en/recipes', onPress: vi.fn() } });
+        await renderWidget({ seeAll: { href: '/en-US/recipes', onPress: vi.fn() } });
 
         const heading = screen.getByRole('heading', { level: 2, name: 'Recent recipes' });
         const seeAll = screen.getByRole('link', { name: 'See all recipes' });
@@ -97,7 +97,7 @@ describe('RecipeHomeWidget (web) — recent recipes', () => {
     // The END (`pe-3`), not "the right", so it mirrors in a right-to-left layout. ⚠️ jsdom lays nothing out: these
     // pin the classes; that the wrapped text meets the title's edge shows only in a browser.
     it('pads "See all" at its end only, so its text starts where the title does when it wraps', async () => {
-        await renderWidget({ seeAll: { href: '/en/recipes', onPress: vi.fn() } });
+        await renderWidget({ seeAll: { href: '/en-US/recipes', onPress: vi.fn() } });
 
         const classes = screen.getByRole('link', { name: 'See all recipes' }).className.split(/\s+/u);
 
@@ -118,7 +118,7 @@ describe('RecipeHomeWidget (web) — recent recipes', () => {
 
     it('leaves a modified click on "See all" to the browser', async () => {
         const onPress = vi.fn();
-        await renderWidget({ seeAll: { href: '/en/recipes', onPress } });
+        await renderWidget({ seeAll: { href: '/en-US/recipes', onPress } });
 
         fireEvent.click(screen.getByRole('link', { name: 'See all recipes' }), { ctrlKey: true });
 
@@ -127,7 +127,7 @@ describe('RecipeHomeWidget (web) — recent recipes', () => {
 
     it('makes each card a link when the host gives an href, reporting a plain click', async () => {
         const onSelectRecipe = vi.fn();
-        await renderWidget({ onSelectRecipe, hrefOf: (id) => `/en/recipes/${id}` });
+        await renderWidget({ onSelectRecipe, hrefOf: (id) => `/en-US/recipes/${id}` });
 
         await userEvent.click(screen.getByRole('link', { name: 'Recipe r2' }));
 
@@ -168,8 +168,8 @@ describe('RecipeHomeWidget (web) — the first run', () => {
         const onFindOnDiscover = vi.fn();
         await renderWidget({
             recipesPromise: Promise.resolve([]),
-            seeAll: { href: '/en/recipes', onPress: vi.fn() },
-            firstRun: { onCreateRecipe, onPasteIngredients, onFindOnDiscover, discoverHref: '/en/discover' },
+            seeAll: { href: '/en-US/recipes', onPress: vi.fn() },
+            firstRun: { onCreateRecipe, onPasteIngredients, onFindOnDiscover, discoverHref: '/en-US/discover' },
         });
 
         expect(screen.getByText('Your recipes will show up here.')).toBeTruthy();
@@ -202,7 +202,7 @@ describe('RecipeHomeWidget (web) — the first run', () => {
         const onFindOnDiscover = vi.fn();
         await renderWidget({
             recipesPromise: Promise.resolve([]),
-            firstRun: { onCreateRecipe: vi.fn(), onFindOnDiscover, discoverHref: '/en/discover' },
+            firstRun: { onCreateRecipe: vi.fn(), onFindOnDiscover, discoverHref: '/en-US/discover' },
         });
 
         fireEvent.click(screen.getByRole('link', { name: 'Or find one on Discover' }), { metaKey: true });

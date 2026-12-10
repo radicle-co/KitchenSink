@@ -29,7 +29,7 @@ export interface RecordedRequest {
 
 export interface RecordOptions {
     readonly origin: string;
-    /** The basePath and locale every app path starts with, e.g. `/en`. */
+    /** The basePath and locale every app path starts with, e.g. `/en-US`. */
     readonly prefix: string;
 }
 

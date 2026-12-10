@@ -102,7 +102,7 @@ describe('CollectionListFrame (web) — the segments', () => {
                 headingFocusSignal={0}
                 segments={{
                     current: 'collections',
-                    href: { mine: '/en/recipes', collections: '/en/collections' },
+                    href: { mine: '/en-US/recipes', collections: '/en-US/collections' },
                     onSelect,
                 }}
             >
@@ -124,7 +124,7 @@ describe('CollectionListFrame (web) — the segments', () => {
                 headingFocusSignal={0}
                 segments={{
                     current: 'collections',
-                    href: { mine: '/en/recipes', collections: '/en/collections' },
+                    href: { mine: '/en-US/recipes', collections: '/en-US/collections' },
                     onSelect: noop,
                 }}
             >

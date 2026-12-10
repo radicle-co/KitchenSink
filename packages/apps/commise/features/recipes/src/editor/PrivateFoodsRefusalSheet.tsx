@@ -14,6 +14,7 @@
  */
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { Sheet } from '@commise/ui/sheet';
 import type { FC } from 'react';
 
@@ -60,22 +61,22 @@ export const PrivateFoodsRefusalSheet: FC<PrivateFoodsRefusalSheetProps> = ({
             size="content"
             presentation="dialog"
             footer={
-                <div className="flex flex-col gap-3 sm:flex-row-reverse">
-                    {primary.key === 'close' || primary.key === 'back' ? (
-                        <Button variant="primary" icon="x" onPress={act(primary.effect)}>
-                            {m[primary.key]}
-                        </Button>
-                    ) : (
-                        <Button variant="primary" icon="lock" onPress={act(primary.effect)}>
-                            {m[primary.key]}
-                        </Button>
-                    )}
+                <DialogActions sideBySideFrom={600}>
                     {secondary === null ? null : (
-                        <Button variant="secondary" onPress={act(secondary.effect)}>
+                        <Button variant="secondary" width="fill" onPress={act(secondary.effect)}>
                             {m[secondary.key]}
                         </Button>
                     )}
-                </div>
+                    {primary.key === 'close' || primary.key === 'back' ? (
+                        <Button variant="primary" icon="x" width="fill" onPress={act(primary.effect)}>
+                            {m[primary.key]}
+                        </Button>
+                    ) : (
+                        <Button variant="primary" icon="lock" width="fill" onPress={act(primary.effect)}>
+                            {m[primary.key]}
+                        </Button>
+                    )}
+                </DialogActions>
             }
         >
             <div className="flex flex-col gap-4">

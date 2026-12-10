@@ -137,19 +137,19 @@ describe('RecipeDetailView (web) — the status row', () => {
     const owned = makeRecipeDetail({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PUBLIC });
 
     it('shows the owner the visibility and the version history link, in one row under the title', () => {
-        render(view(owned, { viewerIsOwner: true, versionsHref: '/en/recipes/r1/versions' }));
+        render(view(owned, { viewerIsOwner: true, versionsHref: '/en-US/recipes/r1/versions' }));
 
         const visibility = screen.getByText(detail.visibilityPublic);
         const versions = screen.getByRole('link', { name: detail.versionHistory });
 
         expect(follows(titleOf(), visibility)).toBe(true);
         expect(visibility.closest('p, div')?.contains(versions)).toBe(true);
-        expect(versions.getAttribute('href')).toBe('/en/recipes/r1/versions');
+        expect(versions.getAttribute('href')).toBe('/en-US/recipes/r1/versions');
     });
 
     // REPLACED (designer ruling after iosBatch2): no separator glyph; the wrapping row is pinned in `RecipeDetailView.test.tsx`.
     it('draws no separator between the visibility and the version link', () => {
-        render(view(owned, { viewerIsOwner: true, versionsHref: '/en/recipes/r1/versions' }));
+        render(view(owned, { viewerIsOwner: true, versionsHref: '/en-US/recipes/r1/versions' }));
 
         expect(screen.queryByText('·')).toBeNull();
         expect(screen.getByRole('link', { name: detail.versionHistory })).toBeTruthy();

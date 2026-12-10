@@ -10,7 +10,10 @@ import { fireEvent } from '@testing-library/dom';
 
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { PublishOpenChoicesSheet } from '../PublishOpenChoicesSheet.native.js';
-import { render } from '@commise/ui/testing/tamagui';
+import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
+import { render, renderWithTamagui } from '@commise/ui/testing/tamagui';
+
+import { RECIPE_FOOTERS } from '../../__tests__/sheetFooterFit.js';
 
 afterEach(() => {
     cleanup();
@@ -113,16 +116,16 @@ describe('PublishOpenChoicesSheet (native)', () => {
         expect(screen.queryByRole('heading', { name: '4 ingredients have no food yet' })).toBeNull();
     });
 
-    // U11: at narrow (a phone) the two stack with the PRIMARY LAST, nearest the thumb; they sat side by side.
-    it('at narrow, stacks Choose now then Publish anyway, the primary last', () => {
+    // Rewritten for C2 (TEST-CHANGE, qse): the old fixed `column` is `DialogActions` now. At a phone width the pair
+    // stacks with the primary last in source order; the layout and the order are proved by `describeNativeFooter`
+    // below.
+    it('is DialogActions: Choose now then Publish anyway in the tree, the primary last', () => {
         renderSheet();
 
         const chooseNow = screen.getByRole('button', { name: 'Choose now' });
         const publish = screen.getByRole('button', { name: 'Publish anyway' });
-        const row = chooseNow.parentElement?.parentElement;
 
         expect(chooseNow.compareDocumentPosition(publish) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(row === null || row === undefined ? undefined : getComputedStyle(row).flexDirection).toBe('column');
     });
 
     // CL-394 (designer D77): this ask stops the action just taken until the cook chooses, so from 600 dp it is a
@@ -145,4 +148,23 @@ describe('PublishOpenChoicesSheet (native)', () => {
 
         expect(phone === null ? undefined : getComputedStyle(phone).maxWidth).not.toBe('448px');
     });
+});
+
+describeNativeFooter({
+    name: 'PublishOpenChoicesSheet',
+    layout: RECIPE_FOOTERS.publishOpenChoices,
+    order: ['Choose now', 'Publish anyway'],
+    renderAt: (textScale) => {
+        renderWithTamagui(
+            <PublishOpenChoicesSheet
+                open
+                facts={FACTS}
+                onChooseNow={vi.fn()}
+                onPublishAnyway={vi.fn()}
+                onOpenChange={vi.fn()}
+            />,
+            'light',
+            textScale,
+        );
+    },
 });

@@ -23,6 +23,7 @@
  * edit of the flows gets before Maestro loads them.
  */
 
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -385,5 +386,355 @@ describe('the shared step lifts the target clear of the tab bar', () => {
 
     it('anchors nothing to a position, which a top-edge comparison cannot read', () => {
         expect(JSON.stringify(clearance[0])).not.toContain('above');
+    });
+});
+
+/**
+ * The shared step also clears the editor's PINNED HEADER. iOS counts a target covered by the header as visible, and
+ * Android clips its bounds to the scroller, so a target can be "on screen" and under the header. The editor's scroller
+ * carries the testID `pinnedHeaderScroller`; a screen opts in by carrying it, and the step never needs to change for
+ * another screen. The LAST block of the step runs when the scroller is on screen and the target's top is NOT below the
+ * scroller's top. It makes one swipe with the finger moving DOWN (which moves the content down, away from the header),
+ * then asserts the target is below the scroller, with a label that names the target and the scroller, so a failure
+ * says what happened. It has no direction gate and no "target not visible" gate: a target that is already on screen but
+ * covered is the case it exists for.
+ *
+ * Each rule is a pure function over the step's source, so the rules are proven on a good fixture and on one mutant per
+ * rule, and then applied to the real step.
+ */
+const HEADER_ID = 'pinnedHeaderScroller';
+
+type Direction = 'UP' | 'DOWN';
+
+const topLevelBlocks = (source: string): ReadonlyArray<Record<string, unknown>> => {
+    const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
+
+    return (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
+        const run = isRecord(step) ? step['runFlow'] : undefined;
+
+        return isRecord(run) ? [run] : [];
+    });
+};
+
+/** Whether a block's `when` lets the block run for a direction. Reads `${DIRECTION == 'X'}` and `${DIRECTION != 'X'}`. Pure. */
+function gateOpens(when: Record<string, unknown>, direction: Direction): boolean {
+    const gate = when['true'];
+
+    if (typeof gate !== 'string') {
+        return true;
+    }
+
+    const parsed = /DIRECTION\s*(==|!=)\s*'(UP|DOWN)'/u.exec(gate);
+
+    if (parsed === null) {
+        return false;
+    }
+
+    return (parsed[1] === '==') === (parsed[2] === direction);
+}
+
+/** The `y` percentages of a swipe's start and end, or undefined when it is not written as percentages. Pure. */
+function swipeYs(swipe: unknown): { readonly start: number; readonly end: number } | undefined {
+    const read = (point: unknown): number | undefined => {
+        const parsed = typeof point === 'string' ? /^\s*\d+%\s*,\s*(\d+)%\s*$/u.exec(point) : null;
+
+        return parsed?.[1] === undefined ? undefined : Number(parsed[1]);
+    };
+
+    const start = isRecord(swipe) ? read(swipe['start']) : undefined;
+    const end = isRecord(swipe) ? read(swipe['end']) : undefined;
+
+    return start === undefined || end === undefined ? undefined : { start, end };
+}
+
+/** Every rule name. A step with no header block breaks all of them, so no row can pass on an absent block. */
+const ALL_HEADER_RULES = [
+    'one-header-block',
+    'header-block-last',
+    'when-visible-scroller',
+    'when-not-below-scroller',
+    'closed-for-UP',
+    'closed-for-DOWN',
+    'not-inside-a-target-branch',
+    'one-swipe',
+    'swipe-moves-down',
+    'final-assert-names-target-and-scroller',
+] as const;
+
+/** The rule names the step breaks for the pinned header, empty when it holds them all. Pure. */
+function headerProblems(source: string): readonly string[] {
+    const blocks = topLevelBlocks(source);
+    const header = blocks.filter((block) => JSON.stringify(block['when'] ?? {}).includes(HEADER_ID));
+    const block = header[0];
+    const problems: string[] = [];
+
+    if (header.length !== 1 || block === undefined) {
+        return ALL_HEADER_RULES;
+    }
+
+    const when = isRecord(block['when']) ? block['when'] : {};
+    const visible = isRecord(when['visible']) ? when['visible'] : {};
+    const notVisible = isRecord(when['notVisible']) ? when['notVisible'] : {};
+    const below = isRecord(notVisible['below']) ? notVisible['below'] : {};
+    const commands = Array.isArray(block['commands']) ? (block['commands'] as unknown[]) : [];
+    const swipes = commands.filter((command) => isRecord(command) && 'swipe' in command);
+    const ys = swipeYs(isRecord(swipes[0]) ? swipes[0]['swipe'] : undefined);
+    const last = commands.at(-1);
+    const assertion = isRecord(last) && isRecord(last['assertVisible']) ? last['assertVisible'] : undefined;
+    const assertionBelow = isRecord(assertion?.['below']) ? assertion['below'] : {};
+    const label = typeof assertion?.['label'] === 'string' ? assertion['label'] : '';
+
+    if (blocks.at(-1) !== block) {
+        problems.push('header-block-last');
+    }
+
+    if (visible['id'] !== HEADER_ID) {
+        problems.push('when-visible-scroller');
+    }
+
+    if (notVisible['text'] !== '${TARGET}' || below['id'] !== HEADER_ID) {
+        problems.push('when-not-below-scroller');
+    }
+
+    for (const direction of ['UP', 'DOWN'] as const) {
+        if (!gateOpens(when, direction)) {
+            problems.push(`closed-for-${direction}`);
+        }
+    }
+
+    const nestedInTargetBranch = blocks.some((other) => {
+        const otherWhen = isRecord(other['when']) ? other['when'] : {};
+        const gated = isRecord(otherWhen['notVisible']) ? otherWhen['notVisible'] : {};
+
+        return (
+            other !== block &&
+            typeof gated['text'] === 'string' &&
+            gated['below'] === undefined &&
+            JSON.stringify(other['commands']).includes(HEADER_ID)
+        );
+    });
+
+    if (
+        nestedInTargetBranch ||
+        JSON.stringify(commands.filter((c) => isRecord(c) && 'runFlow' in c)).includes(HEADER_ID)
+    ) {
+        problems.push('not-inside-a-target-branch');
+    }
+
+    if (swipes.length !== 1) {
+        problems.push('one-swipe');
+    } else if (ys === undefined || ys.end <= ys.start) {
+        problems.push('swipe-moves-down');
+    }
+
+    if (
+        assertion === undefined ||
+        assertion['optional'] === true ||
+        assertion['text'] !== '${TARGET}' ||
+        assertionBelow['id'] !== HEADER_ID ||
+        !label.includes('${TARGET}') ||
+        !label.includes(HEADER_ID)
+    ) {
+        problems.push('final-assert-names-target-and-scroller');
+    }
+
+    return problems;
+}
+
+/** Every `id:` selector the step uses, in any command. Pure. */
+function selectedIds(source: string): readonly string[] {
+    const ids: string[] = [];
+
+    const walk = (value: unknown): void => {
+        if (Array.isArray(value)) {
+            value.forEach(walk);
+        } else if (isRecord(value)) {
+            for (const [key, item] of Object.entries(value)) {
+                if (key === 'id' && typeof item === 'string') {
+                    ids.push(item);
+                }
+
+                walk(item);
+            }
+        }
+    };
+
+    walk(parseAllDocuments(source).at(-1)?.toJS());
+
+    return [...new Set(ids)];
+}
+
+/** Whether app source (not a test) declares a testID, as `testID="id"`. Reads the index, so an untracked file cannot satisfy it. */
+function declaredInAppSource(id: string): boolean {
+    const found = spawnSync('git', ['grep', '-l', '-F', `testID="${id}"`, '--', 'packages/apps/commise'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+    });
+
+    return found.stdout.split('\n').some((path) => path !== '' && !/__tests__|\.test\./u.test(path));
+}
+
+const GOOD_STEP = `appId: x
+---
+- runFlow:
+      when:
+          true: \${DIRECTION == 'UP'}
+          notVisible:
+              text: \${TARGET}
+      commands:
+          - scrollUntilVisible:
+                element:
+                    text: \${TARGET}
+                direction: UP
+- runFlow:
+      when:
+          visible:
+              id: pinnedHeaderScroller
+          notVisible:
+              text: \${TARGET}
+              below:
+                  id: pinnedHeaderScroller
+      commands:
+          - swipe:
+                start: 50%, 30%
+                end: 50%, 45%
+                duration: 500
+          - assertVisible:
+                label: 'scrollIntoTapView: \${TARGET} is under the pinned header (pinnedHeaderScroller)'
+                text: \${TARGET}
+                below:
+                    id: pinnedHeaderScroller
+`;
+
+/** The good step with one text replaced; fails if the text is not there, so a mutant cannot be a no-op. Pure. */
+function mutate(from: string, to: string): string {
+    if (!GOOD_STEP.includes(from)) {
+        throw new Error(`the good step has no "${from}" to mutate`);
+    }
+
+    return GOOD_STEP.replace(from, to);
+}
+
+describe('the pinned-header rules, on a good step and on one mutant per rule', () => {
+    const MUTANTS: ReadonlyArray<readonly [string, string, string]> = [
+        [
+            'the `below` relation removed',
+            mutate(
+                '              below:\n                  id: pinnedHeaderScroller\n      commands',
+                '      commands',
+            ),
+            'when-not-below-scroller',
+        ],
+        [
+            'the scroller condition removed',
+            mutate('          visible:\n              id: pinnedHeaderScroller\n', ''),
+            'when-visible-scroller',
+        ],
+        [
+            'gated to a DOWN step only',
+            mutate(
+                '          visible:\n              id: pinnedHeaderScroller\n',
+                "          true: ${DIRECTION != 'UP'}\n          visible:\n              id: pinnedHeaderScroller\n",
+            ),
+            'closed-for-UP',
+        ],
+        [
+            'gated to an UP step only',
+            mutate(
+                '          visible:\n              id: pinnedHeaderScroller\n',
+                "          true: ${DIRECTION == 'UP'}\n          visible:\n              id: pinnedHeaderScroller\n",
+            ),
+            'closed-for-DOWN',
+        ],
+        [
+            'the swipe direction flipped',
+            mutate('start: 50%, 30%\n                end: 50%, 45%', 'start: 50%, 45%\n                end: 50%, 30%'),
+            'swipe-moves-down',
+        ],
+        [
+            'a second swipe added',
+            mutate(
+                '          - assertVisible:\n                label',
+                '          - swipe:\n                start: 50%, 30%\n                end: 50%, 45%\n          - assertVisible:\n                label',
+            ),
+            'one-swipe',
+        ],
+        [
+            'the final assert optional',
+            mutate(
+                '                text: ${TARGET}\n                below',
+                '                optional: true\n                text: ${TARGET}\n                below',
+            ),
+            'final-assert-names-target-and-scroller',
+        ],
+        [
+            'the final assert label dropped',
+            mutate(
+                "                label: 'scrollIntoTapView: ${TARGET} is under the pinned header (pinnedHeaderScroller)'\n",
+                '',
+            ),
+            'final-assert-names-target-and-scroller',
+        ],
+    ];
+
+    it('accepts the good step', () => {
+        expect(headerProblems(GOOD_STEP)).toEqual([]);
+    });
+
+    it.each(MUTANTS)('refuses %s', (_name, mutant, rule) => {
+        expect(headerProblems(mutant)).toContain(rule);
+    });
+
+    it('refuses a header block nested in a "target not visible" branch', () => {
+        const nested = GOOD_STEP.replace(
+            '- runFlow:\n      when:\n          visible:',
+            '- runFlow:\n      when:\n          notVisible:\n              text: ${TARGET}\n      commands:\n          - runFlow:\n                when:\n                    visible:\n                        id: pinnedHeaderScroller\n                commands:\n                    - tapOn: x\n- runFlow:\n      when:\n          visible:',
+        );
+
+        expect(headerProblems(nested)).toContain('not-inside-a-target-branch');
+    });
+
+    it('refuses a step with no header block, which is the step on main', () => {
+        expect(
+            headerProblems(GOOD_STEP.slice(0, GOOD_STEP.indexOf('- runFlow:\n      when:\n          visible'))),
+        ).toEqual(ALL_HEADER_RULES);
+    });
+
+    it('refuses an id that no app source declares', () => {
+        expect(selectedIds(GOOD_STEP)).toEqual(['pinnedHeaderScroller']);
+        expect(selectedIds(mutate('id: pinnedHeaderScroller\n      commands', 'id: ghost\n      commands'))).toContain(
+            'ghost',
+        );
+        expect(declaredInAppSource('ghostScrollerIdNobodyDeclares')).toBe(false);
+    });
+});
+
+describe('the shared step clears the editor’s pinned header', () => {
+    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', SHARED_STEP), 'utf8');
+    const problems = headerProblems(source);
+
+    it.each([
+        'one-header-block',
+        'header-block-last',
+        'when-visible-scroller',
+        'when-not-below-scroller',
+        'not-inside-a-target-branch',
+        'one-swipe',
+        'swipe-moves-down',
+        'final-assert-names-target-and-scroller',
+    ])('holds the rule %s', (rule) => {
+        expect(problems).not.toContain(rule);
+    });
+
+    it('runs for an UP caller', () => {
+        expect(problems).not.toContain('closed-for-UP');
+    });
+
+    it('runs for a DOWN caller', () => {
+        expect(problems).not.toContain('closed-for-DOWN');
+    });
+
+    it('selects only ids that app source declares as a testID', () => {
+        expect(selectedIds(source).filter((id) => !declaredInAppSource(id))).toEqual([]);
     });
 });

@@ -220,7 +220,7 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
 1. **Given** a recipe stated as "From another person", **When** the cook has not ticked the confirmation, **Then** it saves private and the public choice
    refuses with `publicRefusal.fromPersonNoPermission` (toggle on) or `publicRefusal.fromPerson` (toggle off).
 2. **Given** an open grant, **Then** the recipe can be public and readable signed out, whatever the toggle says.
-3. **Given** a staff revoke, **Then** the recipe is hidden from readers (not made private), the name is cleared, and the cook sees `publicRefusal.fromPersonRevoked`.
+3. **Given** a staff revoke, **Then** the recipe is hidden from readers (not made private), the name is cleared, and the cook sees `publicRefusal.fromPersonRevoked` (release toggle on) or `publicRefusal.fromPerson` (release toggle off).
 4. **Given** the cook made the recipe private and then public again, **Then** no new tick is asked.
 
 ### Edge Cases
@@ -694,8 +694,10 @@ confirmation, make it public, and read it signed out. Revoke it as staff and rea
       withdraw the giver's name, which is final for that recipe.
     - Turning the release toggle off leaves granted recipes public. It gates only the grant Command.
     - Erasure keeps a granted recipe public, tokenizes the cook id on its acts and clears the name.
-    - With an open grant no refusal shows and the public choice is enabled, toggle on or off. With the toggle on and no
-      grant the refusal is `publicRefusal.fromPersonNoPermission`, and with a revoked grant `publicRefusal.fromPersonRevoked`.
+    - With an open grant no refusal shows and the public choice is enabled, toggle on or off. With the toggle on, no
+      grant shows `publicRefusal.fromPersonNoPermission` and a revoked grant shows `publicRefusal.fromPersonRevoked`.
+      With the toggle off, both no grant and a revoked grant show the shipped `publicRefusal.fromPerson`. The owner read
+      still reports `revoked` whatever the toggle says (ADR-0109 decision 6).
     - The change that turns the toggle on replaces two shipped strings in `features/recipes/src/actions/messages.ts`,
       `hintPerson` by `hintPersonShareable` and `publicRefusal.fromPerson` by the two keys above. Both old strings stay true while
       the feature is dark and are false once it is on.
@@ -884,7 +886,7 @@ Recorded in the T004 ADRs, the feature ADR [ADR-0102](../../docs/architecture/de
   A key is never deleted, so a missing one is an operator fault: the save answers a retryable `checkUnavailable` and
   raises an alarm (FR-050a).
   Owner to confirm.
-- **C-27. When is a page key released?** Assumed: only on delete, as FR-034a says. Owner to confirm.
+- **C-27. When is a page key released?** Ruled (owner, 2026-12-10): only on delete, as FR-034a says. A hide, a review outcome, a publisher opt-out or a move to private never releases it.
 - **C-28. A Free cook with no free slot, where a public version already exists?** Decided, by the 2026-11-17 slot
   rulings: a public version never uses a private slot. The cook sees the existing public version and its link
   (`publicExists.*`). "Save my copy" shows only when a slot is free, which the screen reads from the same slot count as

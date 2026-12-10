@@ -26,7 +26,7 @@ interface Row {
     readonly visibility: 'public' | 'private';
     readonly correctionHold: boolean;
     readonly evidence: boolean;
-    /** A private-only origin label (a book), with no evidence row. */
+    /** A private-only origin label (a book): its row carries only its import's evidence and no cook evidence. */
     readonly bookLabel?: boolean;
     /** The stored statement of a from-person recipe: the read rule's fourth term, with no hold and no evidence (AE4, PR 5). */
     readonly statementKind?: 'fromPerson';

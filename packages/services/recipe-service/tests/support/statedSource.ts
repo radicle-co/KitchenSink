@@ -22,22 +22,22 @@ const STATED_KIND = { imported_physical: 'book', imported_paid: 'paid_site' } as
  * @sideEffect Inserts into `recipes` and `recipe_source_evidence`.
  */
 export async function insertRecipesWithStatedSources(db: RecipeDrizzle, rows: readonly NewRecipe[]): Promise<string[]> {
-    return db.transaction(async (tx) => {
-        const completed = rows.map((row): NewRecipe => {
-            const kind =
-                row.sourceType === 'imported_physical' || row.sourceType === 'imported_paid'
-                    ? STATED_KIND[row.sourceType]
-                    : undefined;
+    const kinds = rows.map((row) =>
+        row.sourceType === 'imported_physical' || row.sourceType === 'imported_paid'
+            ? STATED_KIND[row.sourceType]
+            : undefined,
+    );
 
-            return kind === undefined
+    return db.transaction(async (tx) => {
+        const completed = rows.map((row, index): NewRecipe =>
+            kinds[index] === undefined
                 ? row
-                : { ...row, sourceKind: row.sourceKind ?? kind, statementKind: row.statementKind ?? 'source' };
-        });
+                : { ...row, sourceKind: row.sourceKind ?? kinds[index], statementKind: row.statementKind ?? 'source' },
+        );
         const inserted = await tx.insert(recipes).values(completed).returning({ id: recipes.id });
 
         const evidence = inserted.flatMap((row, index) => {
-            const label = rows[index]?.sourceType;
-            const kind = label === 'imported_physical' || label === 'imported_paid' ? STATED_KIND[label] : undefined;
+            const kind = kinds[index];
 
             return kind === undefined
                 ? []

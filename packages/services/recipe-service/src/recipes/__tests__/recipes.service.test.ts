@@ -1154,7 +1154,7 @@ describe('RecipesService — the publish policy (owner rulings 2026-10-13: a cui
 
     it('EXEMPTS a curator’s public-domain import from the cuisine (ADR-0023’s curator path)', async () => {
         const dal = fakeRecipesDal({
-            create: vi.fn().mockResolvedValue(aggregate({ sourceType: 'imported_public', cuisine: null })),
+            create: vi.fn().mockResolvedValue(aggregate({ origin: 'publicDomain', cuisine: null })),
         });
 
         await newService(dal).create(
@@ -1242,10 +1242,10 @@ describe('RecipesService — the publish policy (owner rulings 2026-10-13: a cui
 
     it('lets a stored public-domain import be saved published without a cuisine', async () => {
         const dal = fakeRecipesDal({
-            findById: vi.fn().mockResolvedValue(publishable({ sourceType: 'imported_public', cuisine: null })),
+            findById: vi.fn().mockResolvedValue(publishable({ origin: 'publicDomain', cuisine: null })),
             update: vi
                 .fn()
-                .mockResolvedValue(publishable({ sourceType: 'imported_public', cuisine: null, currentVersion: 2 })),
+                .mockResolvedValue(publishable({ origin: 'publicDomain', cuisine: null, currentVersion: 2 })),
         });
 
         await newService(dal).update(principal(), 'r-1', { expectedVersion: 1, title: 'Kugel' }, undefined);
@@ -2188,7 +2188,7 @@ describe('RecipesService.clone — content fidelity + provenance (Tier-2)', () =
                 id: 'src',
                 ownerId: OTHER,
                 visibility: 'public',
-                sourceType: 'imported_public',
+                origin: 'publicDomain',
                 sourceUrl: 'https://example.com/r',
                 sourceAttribution: 'Chef Ada',
                 title: 'Original',
@@ -2259,7 +2259,7 @@ describe('RecipesService.clone — content fidelity + provenance (Tier-2)', () =
                 id: 'src',
                 ownerId: OWNER,
                 visibility: 'private',
-                sourceType: 'imported_paid',
+                origin: 'paidSite',
                 sourceAttribution: 'Book',
             }),
             steps: [],

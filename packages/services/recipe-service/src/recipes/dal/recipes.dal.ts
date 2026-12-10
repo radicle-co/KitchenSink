@@ -32,6 +32,7 @@ import type {
     RecipeStatus,
     RecipeVisibility,
 } from '@kitchensink/recipe-core';
+import { decodeOrigin, encodeOrigin, type OriginSource, type OriginValue } from '@kitchensink/recipe-core/recipe-state';
 import type { RecipeListSortBy } from '../dto/listRecipes.query.dto.js';
 import {
     activeRecipe,
@@ -199,6 +200,40 @@ export interface ReadableRecipeAggregate extends RecipeAggregate {
     recipe: ReadableRecipeRow;
 }
 
+/**
+ * The columns a source replacement writes (ADR-0104): `origin` alone for the source, never the deprecated triple, which
+ * `recipes_origin_sync` keeps in step. The link and the attribution are not part of the origin and stay as they are.
+ *
+ * @throws {UnmappedOriginError} For a shape no origin stores, which the product never writes.
+ */
+function provenanceColumns(provenance: NonNullable<UpdateRecipeInput['provenance']>): {
+    origin: OriginValue;
+    sourceUrl: string | null;
+    sourceAttribution: string | null;
+} {
+    const { sourceUrl, sourceAttribution, ...source } = provenance;
+
+    return { origin: encodeOrigin(source), sourceUrl, sourceAttribution };
+}
+
+/**
+ * The origin a create writes, from the parts of the source the caller named. Naming none leaves the column at its default
+ * (`unstated`); naming any fills the rest as the old column defaults did (`user_created`, no kind, no statement).
+ */
+function createOriginColumns(input: CreateRecipeInput): { origin?: OriginValue } {
+    if (input.sourceType === undefined && input.sourceKind === undefined && input.statementKind === undefined) {
+        return {};
+    }
+
+    return {
+        origin: encodeOrigin({
+            sourceType: input.sourceType ?? 'user_created',
+            sourceKind: input.sourceKind ?? null,
+            statementKind: input.statementKind ?? null,
+        }),
+    };
+}
+
 /** What {@link RecipesDal.findOwnerHiddenFacts} reads. */
 export interface OwnerHiddenFacts {
     readonly ownerHeldFromReaders: boolean;
@@ -207,10 +242,10 @@ export interface OwnerHiddenFacts {
 
 /** A recipe's slot facts, source facts and statement facts, as read under its row lock (`lockSlotFacts`). */
 export interface LockedRecipeFacts extends SlotFacts {
-    readonly sourceType: RecipeRow['sourceType'];
-    readonly sourceKind: RecipeRow['sourceKind'];
+    readonly sourceType: OriginSource['sourceType'];
+    readonly sourceKind: OriginSource['sourceKind'];
     /** What the cook stated (0087), under the same lock: the statement rule reads it where it is decided. */
-    readonly statementKind: RecipeRow['statementKind'];
+    readonly statementKind: OriginSource['statementKind'];
     /** When content was first reported pasted (0087), under the same lock. */
     readonly contentPastedAt: RecipeRow['contentPastedAt'];
     /** The recipe this one was cloned from, under the same lock: what decides if its source can still change. */
@@ -343,9 +378,7 @@ export class RecipesDal {
             .select({
                 visibility: recipes.visibility,
                 status: recipes.status,
-                sourceType: recipes.sourceType,
-                sourceKind: recipes.sourceKind,
-                statementKind: recipes.statementKind,
+                origin: recipes.origin,
                 contentPastedAt: recipes.contentPastedAt,
                 clonedFromId: recipes.clonedFromId,
                 sourceAttribution: recipes.sourceAttribution,
@@ -357,7 +390,13 @@ export class RecipesDal {
             .where(and(eq(recipes.id, id), activeRecipe()))
             .for('update');
 
-        return row;
+        if (row === undefined) {
+            return undefined;
+        }
+
+        const { origin, ...facts } = row;
+
+        return { ...facts, ...decodeOrigin(origin) };
     }
 
     /**
@@ -454,9 +493,7 @@ export class RecipesDal {
                     ...(input.authorDisplayName !== undefined ? { authorDisplayName: input.authorDisplayName } : {}),
                     ...(input.authorUsername !== undefined ? { authorUsername: input.authorUsername } : {}),
                     // Provenance is only present when cloning; omit otherwise so the column defaults apply.
-                    ...(input.sourceType !== undefined ? { sourceType: input.sourceType } : {}),
-                    ...(input.sourceKind !== undefined ? { sourceKind: input.sourceKind } : {}),
-                    ...(input.statementKind !== undefined ? { statementKind: input.statementKind } : {}),
+                    ...createOriginColumns(input),
                     ...(input.contentPastedAt !== undefined ? { contentPastedAt: input.contentPastedAt } : {}),
                     ...(input.sourceUrl !== undefined ? { sourceUrl: input.sourceUrl } : {}),
                     ...(input.sourceAttribution !== undefined ? { sourceAttribution: input.sourceAttribution } : {}),
@@ -793,7 +830,7 @@ export class RecipesDal {
                     ...(input.mealType !== undefined ? { mealType: input.mealType } : {}),
                     // Publication status (W8-a.3) — absent leaves it unchanged; a value sets it (publish/re-draft).
                     ...(input.status !== undefined ? { status: input.status } : {}),
-                    ...(input.provenance !== undefined ? input.provenance : {}),
+                    ...(input.provenance !== undefined ? provenanceColumns(input.provenance) : {}),
                     // Once set, never cleared, and the first instant is kept: the rule is only ever made stricter by the flag.
                     ...(input.contentPasted === true
                         ? { contentPastedAt: sql`COALESCE(${recipes.contentPastedAt}, now())` }
@@ -883,7 +920,7 @@ export class RecipesDal {
         const [recipe] = await writer
             .update(recipes)
             .set({
-                ...(provenance ?? {}),
+                ...(provenance !== undefined ? provenanceColumns(provenance) : {}),
                 ...(confirmsSource ? { sourceConfirmedAt: sql`COALESCE(${recipes.sourceConfirmedAt}, now())` } : {}),
                 visibility,
                 updatedAt: new Date(),

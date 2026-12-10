@@ -682,7 +682,7 @@ describe('the pinned-header rules, on a good step and on one mutant per rule', (
     });
 
     it.each(MUTANTS)('refuses %s', (_name, mutant, rule) => {
-        expect(headerProblems(mutant)).toContain(rule);
+        expect(headerProblems(mutant)).toEqual([rule]);
     });
 
     it('refuses a header block nested in a "target not visible" branch', () => {
@@ -691,7 +691,7 @@ describe('the pinned-header rules, on a good step and on one mutant per rule', (
             '- runFlow:\n      when:\n          notVisible:\n              text: ${TARGET}\n      commands:\n          - runFlow:\n                when:\n                    visible:\n                        id: pinnedHeaderScroller\n                commands:\n                    - tapOn: x\n- runFlow:\n      when:\n          visible:',
         );
 
-        expect(headerProblems(nested)).toContain('not-inside-a-target-branch');
+        expect(headerProblems(nested)).toEqual(['not-inside-a-target-branch']);
     });
 
     it('refuses a step with no header block, which is the step on main', () => {

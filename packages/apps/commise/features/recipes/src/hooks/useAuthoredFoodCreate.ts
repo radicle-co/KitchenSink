@@ -15,6 +15,7 @@
  *
  * @pattern Headless hook — the form's phase lives here and a leaf renders {@link AuthoredFoodCreateState}
  */
+import { useLocale } from '@commise/i18n/react';
 import { useCreateAuthoredFood } from '@kitchensink/food-service-client/hooks';
 import { useState } from 'react';
 
@@ -86,6 +87,7 @@ const reuseFailedOf = (phase: AuthoredFoodCreatePhase): AuthoredFoodCreatePhase 
  */
 export function useAuthoredFoodCreate(options: UseAuthoredFoodCreateOptions): AuthoredFoodCreateController {
     const { commit } = options;
+    const formatTag = useLocale();
     const [session, setSession] = useState<FormSession>(CLOSED);
     // The commit that puts the food on the line is the port's request, not this hook's, so its in-flight fact is held
     // here: the form must read busy, and refuse a second press, until the line has the food.
@@ -149,7 +151,7 @@ export function useAuthoredFoodCreate(options: UseAuthoredFoodCreateOptions): Au
                 return;
             }
 
-            const validated = validateAuthoredFoodDraft(phase.draft);
+            const validated = validateAuthoredFoodDraft(phase.draft, formatTag);
 
             if (!validated.ok) {
                 // Inline, per field: the cook fixes the field they can see.

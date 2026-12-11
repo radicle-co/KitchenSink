@@ -26,7 +26,7 @@ describe('draftFromQuery', () => {
 
 describe('validateAuthoredFoodDraft', () => {
     it('parses a complete draft into the wire request', () => {
-        const result = validateAuthoredFoodDraft(draft());
+        const result = validateAuthoredFoodDraft(draft(), 'en-US');
 
         expect(result.ok).toBe(true);
 
@@ -39,7 +39,7 @@ describe('validateAuthoredFoodDraft', () => {
     });
 
     it('an empty name and empty macros report `required` per field', () => {
-        const result = validateAuthoredFoodDraft(draft({ name: '  ', calories: '', fatG: ' ' }));
+        const result = validateAuthoredFoodDraft(draft({ name: '  ', calories: '', fatG: ' ' }), 'en-US');
 
         expect(result.ok).toBe(false);
 
@@ -49,7 +49,7 @@ describe('validateAuthoredFoodDraft', () => {
     });
 
     it('a non-numeric macro reports `not_a_number`', () => {
-        const result = validateAuthoredFoodDraft(draft({ proteinG: 'lots' }));
+        const result = validateAuthoredFoodDraft(draft({ proteinG: 'lots' }), 'en-US');
 
         expect(result.ok).toBe(false);
 
@@ -59,7 +59,7 @@ describe('validateAuthoredFoodDraft', () => {
     });
 
     it('the PUBLISHED bounds decide range — a macro over 100g/100g is `out_of_range`', () => {
-        const result = validateAuthoredFoodDraft(draft({ carbsG: '150' }));
+        const result = validateAuthoredFoodDraft(draft({ carbsG: '150' }), 'en-US');
 
         expect(result.ok).toBe(false);
 
@@ -69,7 +69,7 @@ describe('validateAuthoredFoodDraft', () => {
     });
 
     it('negative numbers are out of range too — the schema’s min(0), not a local re-statement', () => {
-        const result = validateAuthoredFoodDraft(draft({ calories: '-5' }));
+        const result = validateAuthoredFoodDraft(draft({ calories: '-5' }), 'en-US');
 
         expect(result.ok).toBe(false);
 
@@ -91,7 +91,10 @@ describe('validateAuthoredFoodDraft', () => {
      * value rather than the whole object being asked once, at the end, about all of them.
      */
     it('⛔ names an out-of-range field even while OTHER fields are still empty', () => {
-        const result = validateAuthoredFoodDraft(draft({ calories: '', proteinG: '', carbsG: '150', fatG: '' }));
+        const result = validateAuthoredFoodDraft(
+            draft({ calories: '', proteinG: '', carbsG: '150', fatG: '' }),
+            'en-US',
+        );
 
         expect(result.ok).toBe(false);
 
@@ -108,7 +111,10 @@ describe('validateAuthoredFoodDraft', () => {
     it('the same holds for the NAME’s own bound — a too-long name is named beside empty macros', () => {
         // 1,000 characters is past any name bound the published schema could plausibly carry; the BOUND is
         // still the schema's, which is why this asserts the `out_of_range` KEY and never a number.
-        const result = validateAuthoredFoodDraft(draft({ name: 'x'.repeat(1_000), calories: '', proteinG: '2' }));
+        const result = validateAuthoredFoodDraft(
+            draft({ name: 'x'.repeat(1_000), calories: '', proteinG: '2' }),
+            'en-US',
+        );
 
         expect(result.ok).toBe(false);
 

@@ -103,12 +103,13 @@ export function useLineEditorState(
                 ...current,
                 amountTexts: new Map(current.amountTexts).set(amountSlot(key, bound), text),
             })),
-        clearAmountText: (key, bound) =>
+        clearAmountText: (key, bound) => {
             setState((current) => {
                 const amountTexts = new Map(current.amountTexts);
                 amountTexts.delete(amountSlot(key, bound));
 
                 return { ...current, amountTexts };
-            }),
+            });
+        },
     };
 }

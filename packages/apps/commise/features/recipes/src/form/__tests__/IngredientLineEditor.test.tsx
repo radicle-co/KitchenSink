@@ -46,11 +46,11 @@ describe('IngredientLineEditor (web) — the Amount field', () => {
             (id) => document.getElementById(id) as HTMLElement,
         );
 
-        fireEvent.blur(low as HTMLElement);
+        fireEvent.blur(low);
         expect(onAmountLowBlur).toHaveBeenCalledTimes(1);
         expect(onAmountHighBlur).not.toHaveBeenCalled();
 
-        fireEvent.blur(high as HTMLElement);
+        fireEvent.blur(high);
         expect(onAmountHighBlur).toHaveBeenCalledTimes(1);
     });
 });

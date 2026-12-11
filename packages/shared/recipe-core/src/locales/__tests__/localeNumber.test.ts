@@ -30,9 +30,7 @@ describe('parseLocaleNumber: the R2-KTD11 table, cell by cell', () => {
             `reads ${JSON.stringify(input)} under %s as %s`,
             (tag, expected) => {
                 expect(parseLocaleNumber(input, tag)).toEqual(
-                    expected === null || expected === undefined
-                        ? { kind: 'refused' }
-                        : { kind: 'number', value: expected },
+                    expected === null ? { kind: 'refused' } : { kind: 'number', value: expected },
                 );
             },
         );
@@ -97,7 +95,7 @@ describe('formatLocaleNumber', () => {
             for (const value of [
                 0, 1, 1.5, 0.25, 0.125, 1.234, 1234, 1234.5, 12345.678, 1234567.891, 0.001, 999999.999,
             ]) {
-                expect(parseLocaleNumber(formatLocaleNumber(value, tag), tag), `${tag} ${value}`).toEqual({
+                expect(parseLocaleNumber(formatLocaleNumber(value, tag), tag), `${tag} ${String(value)}`).toEqual({
                     kind: 'number',
                     value,
                 });

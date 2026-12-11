@@ -179,7 +179,7 @@ describe('Input (web) — a focus request', () => {
         expect(onHandled).toHaveBeenCalledTimes(1);
     });
 
-    it('tells the host when the field loses focus, once', async () => {
+    it('tells the host when the field loses focus, once', () => {
         const onBlur = vi.fn();
         render(
             <>

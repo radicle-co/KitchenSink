@@ -83,7 +83,9 @@ describe('quantityInputValue shows the stored value in the format tag form', () 
     it('reads back as the stored value: the cook never sees one number and saves another', () => {
         for (const tag of ['en-US', 'en-DE', 'en-ZA', 'en-IN', 'en-GB'] as const) {
             for (const value of [1, 1.5, 0.25, 1234, 1234.5, 12345.678, 0.001]) {
-                expect(readAmountField(quantityInputValue(value, tag), tag), `${tag} ${value}`).toEqual(amount(value));
+                expect(readAmountField(quantityInputValue(value, tag), tag), `${tag} ${String(value)}`).toEqual(
+                    amount(value),
+                );
             }
         }
     });

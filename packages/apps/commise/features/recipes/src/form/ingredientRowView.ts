@@ -695,8 +695,12 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
         detailsOffered: input.detailsOffered,
         detailsOpen: input.detailsOffered && lineEditor.detailsOpen,
         onAmountLow: edit.quantityLow,
-        onAmountLowBlur: () => showBack('low'),
-        onAmountHighBlur: () => showBack('high'),
+        onAmountLowBlur: () => {
+            showBack('low');
+        },
+        onAmountHighBlur: () => {
+            showBack('high');
+        },
         // Typing in the upper bound keeps it shown: emptying it mid-edit must not take the field away.
         onAmountHigh: (text) => {
             lineEditor.showRange(line.key);

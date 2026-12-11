@@ -14,8 +14,8 @@ const REFUSED: LocaleNumberReading = { kind: 'refused' };
 
 /** Every space a cook may type or a region may print as its group mark, read as one. */
 const SPACE = /[\u0020\u00A0\u202F]/gu;
-const ASCII_DIGIT = /^[0-9]$/u;
-const DIGITS = /^[0-9]+$/u;
+const ASCII_DIGIT = /^\d$/u;
+const DIGITS = /^\d+$/u;
 const APOSTROPHE = /['\u2019]/gu;
 
 interface Symbols {
@@ -50,7 +50,13 @@ function symbolsOf(tag: string): Symbols {
 export function isPlainNumberText(text: string, tag: string): boolean {
     const allowed = new Set(['.', ',', ' ', symbolsOf(tag).group]);
 
-    return [...normalizeMark(text.trim())].every((char) => ASCII_DIGIT.test(char) || allowed.has(char));
+    for (const char of normalizeMark(text.trim())) {
+        if (!ASCII_DIGIT.test(char) && !allowed.has(char)) {
+            return false;
+        }
+    }
+
+    return true;
 }
 
 /** Whether `chunks` (the integer part split on the group mark) are grouped as the region groups. */
@@ -81,12 +87,12 @@ function groupedAsRegion(chunks: readonly string[], symbols: Symbols): boolean {
 export function parseLocaleNumber(text: string, tag: string): LocaleNumberReading {
     const trimmed = normalizeMark(text.trim());
 
-    if (!isPlainNumberText(trimmed, tag) || !/[0-9]/u.test(trimmed)) {
+    if (!isPlainNumberText(trimmed, tag) || !/\d/u.test(trimmed)) {
         return REFUSED;
     }
 
     const symbols = symbolsOf(tag);
-    const marks = [...trimmed].filter((char) => !ASCII_DIGIT.test(char));
+    const marks = trimmed.replace(/\d/gu, '').split('');
 
     if (marks.length === 0) {
         return { kind: 'number', value: Number(trimmed) };

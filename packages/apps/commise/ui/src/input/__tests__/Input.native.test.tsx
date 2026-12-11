@@ -60,10 +60,14 @@ describe('Input (native) — onBlur', () => {
         const onBlur = vi.fn();
         render(<Input id="f" value="" onChangeText={vi.fn()} label="Name" onBlur={onBlur} />);
 
-        act(() => screen.getByLabelText('Name').focus());
+        act(() => {
+            screen.getByLabelText('Name').focus();
+        });
         expect(onBlur).not.toHaveBeenCalled();
 
-        act(() => screen.getByLabelText('Name').blur());
+        act(() => {
+            screen.getByLabelText('Name').blur();
+        });
         expect(onBlur).toHaveBeenCalledTimes(1);
     });
 });

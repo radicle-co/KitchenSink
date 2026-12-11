@@ -109,4 +109,41 @@ describe('RecipeDetailAssembler.toDetailResponse: owner statement reads origin (
         expect(publicDomain.publicNeedsStatement).toBe(false);
         expect(unstated.publicNeedsStatement).toBe(true);
     });
+
+    it('judges the source check against the evidence with the label and kind the origin decodes to: a book with its own book evidence has no conflict', async () => {
+        const evidence = {
+            id: 'e-1',
+            recipeId: 'r-1',
+            capture: 'importFile',
+            sourceUrl: null,
+            sourceKey: null,
+            sourceDomain: null,
+            sourceKind: 'book',
+            citation: 'A cookbook',
+            pasteDigest: null,
+            creditAuthors: null,
+            creditPublisher: null,
+            creditCopyrightNotice: null,
+            creditCopyrightHolder: null,
+            creditLicense: null,
+            imageUrl: null,
+            recordedAt: new Date('2026-01-01T00:00:00.000Z'),
+        } as const;
+        const assembler = makeRecipeDetailAssembler({
+            dal: fakeRecipesDal({
+                findOwnerHiddenFacts: vi.fn(() =>
+                    Promise.resolve({ ownerHeldFromReaders: true, hasCookSourceEvidence: false }),
+                ),
+            }),
+            sourceEvidence: { list: () => Promise.resolve([evidence]) },
+        });
+        const recipe = makeRecipeRow({ ownerId: OWNER, origin: 'book', visibility: 'private' });
+        const detail = await assembler.toDetailResponse({ recipe, steps: [], ingredients: [] }, [], {
+            caller: CALLER,
+            budget: 'read',
+            viewerId: OWNER,
+        });
+
+        expect(detail.publicNeedsCheck).toBe(false);
+    });
 });

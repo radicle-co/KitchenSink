@@ -954,6 +954,34 @@ describe('the owner-only response — what a stranger must never learn', () => {
         expect(body).toMatchObject({ statementKind: 'authored', publicNeedsCheck: true, publicNeedsStatement: false });
     });
 
+    it('reports no source conflict to the owner of a book recipe whose evidence is the same book (the label and kind are judged against it)', async () => {
+        stored = makeRecipeRow({
+            id: RECIPE_ID,
+            ownerId: COOK,
+            visibility: 'private',
+            sourceType: 'imported_physical',
+            sourceKind: 'book',
+            statementKind: 'source',
+        });
+        evidence.push(
+            evidenceRow({
+                capture: 'importFile',
+                sourceKind: 'book',
+                sourceDomain: null,
+                sourceUrl: null,
+                sourceKey: null,
+                citation: 'A cookbook',
+            }),
+        );
+
+        const body = (await (await call('GET', `/api/v1/recipes/${RECIPE_ID}`, undefined)).json()) as Record<
+            string,
+            unknown
+        >;
+
+        expect(body).toMatchObject({ publicNeedsCheck: false });
+    });
+
     it('OMITS all three from a stranger reading the same public recipe', async () => {
         stored = pasted({ visibility: 'public', statementKind: 'authored' });
         evidence.push(evidenceRow());

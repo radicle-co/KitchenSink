@@ -1,11 +1,17 @@
+/**
+ * @module @commise/ui/field-reveal: the visible area of a reveal host. It owns the area's height, the count of times it got
+ * shorter (a held focus is checked again on each), the count of times it got taller (a growth while a check is in
+ * flight is seen), and the one-shot re-check of a focus's unread `end`: idle, armed, due, then idle again. Every
+ * transition is a pure function over the whole state.
+ *
+ * @pattern State (a discriminated union with total transitions)
+ */
 import type { FocusRequest } from './fieldRevealContext.js';
 
 /**
  * The one-shot re-read of a focus's `end` that a check could not read, as a state machine whose every state names the
  * focus it belongs to. `idle`: nothing waits. `armed`: a check left that focus's end unread, and the next growth asks for
  * the re-check. `due`: the re-check is asked for, and only that focus may run it; `recheckRan` ends it.
- *
- * @pattern State (a discriminated union with total transitions)
  */
 type Recheck =
     | { readonly kind: 'idle' }

@@ -87,6 +87,11 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     // The visible area, and how many times it has got SHORTER: a held focus re-checks on each of those and on nothing
     // else, and counting them in state spares a ref to remember the last height.
     const [area, setArea] = useState(NO_AREA);
+
+    const releaseRecheck = (request: FocusRequest): void => {
+        setArea((previous) => recheckReleased(previous, request));
+    };
+
     const viewport = area.height;
     const reduceMotion = useReduceMotion();
     // The request now waiting: an arrival waits for a check that scrolls, a focus for its field to blur. Apart from the
@@ -123,7 +128,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
 
                     return () => {
                         setPending((current) => (current === request ? null : current));
-                        setArea((previous) => recheckReleased(previous, request));
+                        releaseRecheck(request);
                     };
 
                 case 'target':
@@ -307,13 +312,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         const view = currentScroller();
 
         // The re-check belongs to the focus that asked for it: another focus, or a blur, ends it and starts none.
-        if (
-            area.recheck.kind !== 'due' ||
-            area.recheck.for !== focus ||
-            focus === null ||
-            view === null ||
-            !checkable()
-        ) {
+        if (area.recheck.kind !== 'due' || area.recheck.for !== focus || view === null || !checkable()) {
             return undefined;
         }
 

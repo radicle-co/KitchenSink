@@ -1,3 +1,4 @@
+/** The visible area's pure transitions: the re-check of an unread end is armed, made due, spent and released per focus. */
 import { describe, expect, it } from 'vitest';
 
 import { areaResized, armUnreadEnd, NO_AREA, recheckRan, recheckReleased, type VisibleArea } from '../visibleArea.js';

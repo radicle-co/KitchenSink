@@ -58,8 +58,29 @@ function isOtherLiteral(value: ts.Node): boolean {
     return ts.isStringLiteralLike(inner) && !NUMERIC_HINTS.has(inner.text);
 }
 
+/** Whether `node` is a `type="number"` input or a `.valueAsNumber` read: both parse in the browser, with its region. */
+function isNativeNumberRead(node: ts.Node, file: ts.SourceFile): boolean {
+    if (ts.isPropertyAccessExpression(node)) {
+        return node.name.text === 'valueAsNumber';
+    }
+
+    return (
+        ts.isJsxAttribute(node) &&
+        node.name.getText(file) === 'type' &&
+        node.initializer !== undefined &&
+        holdsLiteral(node.initializer, 'number')
+    );
+}
+
+function holdsLiteral(node: ts.Node, text: string): boolean {
+    return (
+        (ts.isStringLiteralLike(node) && node.text === text) ||
+        ts.forEachChild(node, (c) => holdsLiteral(c, text)) === true
+    );
+}
+
 /**
- * The places a module says a field takes a number: a JSX `inputMode` or `keyboardType` that names a numeric keyboard
+ * The places a module says a field takes a number: a `type="number"` input, a `valueAsNumber` read, a JSX `inputMode` or `keyboardType` that names a numeric keyboard
  * (`inputMode="decimal"`, `keyboardType={n ? 'decimal-pad' : 'default'}`), or whose value is not a literal at all
  * (`inputMode={inputMode}`: the hint arrives from elsewhere, so the file is audited).
  *
@@ -78,6 +99,10 @@ export function numericEntryHints(fileName: string, source: string): readonly Fi
             (holdsNumericLiteral(node.initializer) || !isOtherLiteral(node.initializer))
         ) {
             found.push({ line: lineOf(file, node), reason: `a field that may take a number (${node.getText(file)})` });
+        }
+
+        if (isNativeNumberRead(node, file)) {
+            found.push({ line: lineOf(file, node), reason: `a number read by the browser (${node.getText(file)})` });
         }
 
         ts.forEachChild(node, visit);
@@ -126,4 +151,21 @@ export function importsFrom(fileName: string, source: string, name: string, from
             ts.isNamedImports(statement.importClause.namedBindings) &&
             statement.importClause.namedBindings.elements.some((element) => element.name.text === name),
     );
+}
+
+/** Whether a module imports `name` and calls it: an import left beside a `Number(text)` read does not count. */
+export function callsImported(fileName: string, source: string, name: string): boolean {
+    const file = parseModule(fileName, source);
+    const imported = file.statements.some(
+        (statement) =>
+            ts.isImportDeclaration(statement) &&
+            statement.importClause?.namedBindings !== undefined &&
+            ts.isNamedImports(statement.importClause.namedBindings) &&
+            statement.importClause.namedBindings.elements.some((element) => element.name.text === name),
+    );
+    const called = (node: ts.Node): boolean =>
+        (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === name) ||
+        ts.forEachChild(node, called) === true;
+
+    return imported && called(file);
 }

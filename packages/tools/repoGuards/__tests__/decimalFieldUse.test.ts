@@ -5,7 +5,7 @@
  *
  *  1. the set of numeric entry fields in app source is exactly the audited list, so a new one needs a decision;
  *  2. a field that reads a region's number never calls `Number()`, `parseFloat()` or `parseInt()` itself;
- *  3. the modules that do the reading import the locale parser.
+ *  3. the modules that do the reading import the locale parser and call it.
  *
  * Each reader is proven against a fixture it must flag and one it must pass, then run over every app module.
  *
@@ -17,7 +17,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { appSourceModules } from './appSources.js';
-import { importsFrom, numericEntryHints, regionBlindParses } from './decimalFieldUse.js';
+import { callsImported, importsFrom, numericEntryHints, regionBlindParses } from './decimalFieldUse.js';
 import { repoRoot } from './serviceSources.js';
 
 const FEATURES = 'packages/apps/commise/features/recipes/src';
@@ -63,6 +63,9 @@ describe('the readers', () => {
         '<input inputMode="numeric" />',
         "<TextInput keyboardType={n ? 'decimal-pad' : 'default'} />",
         '<input inputMode={inputMode} />',
+        '<input type="number" />',
+        "<input type={'number'} />",
+        'const n = event.currentTarget.valueAsNumber;',
     ])('numericEntryHints flags %s', (source) => {
         expect(numericEntryHints('f.tsx', source).length).toBeGreaterThan(0);
     });
@@ -72,6 +75,8 @@ describe('the readers', () => {
         "<input inputMode={'text'} />",
         '// inputMode="decimal"',
         "const style = 'decimal';",
+        '<input type="text" />',
+        '// event.currentTarget.valueAsNumber',
     ])('numericEntryHints passes %s', (source) => {
         expect(numericEntryHints('f.tsx', source)).toEqual([]);
     });
@@ -89,6 +94,14 @@ describe('the readers', () => {
             expect(regionBlindParses('f.ts', source)).toEqual([]);
         },
     );
+
+    it('callsImported wants the import AND a call of it, so Number(text) beside a kept import is flagged', () => {
+        const from = "import { parseLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';\n";
+
+        expect(callsImported('f.ts', `${from}const v = parseLocaleNumber(text, tag);`, 'parseLocaleNumber')).toBe(true);
+        expect(callsImported('f.ts', `${from}const v = Number(text);`, 'parseLocaleNumber')).toBe(false);
+        expect(callsImported('f.ts', 'const v = parseLocaleNumber(text, tag);', 'parseLocaleNumber')).toBe(false);
+    });
 
     it('importsFrom sees a named import and not another module’s', () => {
         const source = "import { parseLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';";
@@ -120,7 +133,8 @@ describe('a regional field never parses a number itself', () => {
 });
 
 describe('the modules that read the text use the locale parser', () => {
-    it.each(READERS)('%s imports %s', (file, name) => {
+    it.each(READERS)('%s imports and calls %s', (file, name) => {
         expect(importsFrom(file, read(file), name, 'locale-number')).toBe(true);
+        expect(callsImported(file, read(file), name)).toBe(true);
     });
 });

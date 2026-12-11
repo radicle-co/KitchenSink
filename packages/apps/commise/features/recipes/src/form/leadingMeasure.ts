@@ -39,6 +39,7 @@ import {
     normalizeUnit,
     type IngredientQuantity,
 } from '@kitchensink/recipe-core';
+import { isPlainNumberText, parseLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';
 import {
     amountAt,
     leadingAmount,
@@ -210,15 +211,21 @@ const TRAILING_SEPARATOR = /(\p{Nd})[.,]$/u;
 const UNREADABLE_FIELD: AmountFieldReading = { kind: 'unreadable' };
 
 /**
- * Read one bound of the row editor's Amount field with this module's amount rules: the WHOLE text is one amount, or it
- * is blank, or it is unreadable. A unit or a range inside one bound's field is not one amount, and neither is zero or a
- * negative. A decimal separator with nothing after it yet reads as the number before it (`1.` is 1), so the field is not
- * marked while the cook types `1.5`. Never `NaN`, so the draft can never hold one (`quantity.ts`).
+ * Read one bound of the row editor's Amount field. The WHOLE text is one amount, or it is blank, or it is unreadable. A
+ * unit or a range inside one bound's field is not one amount, and neither is zero or a negative. A decimal separator with
+ * nothing after it yet reads as the number before it (`1.` is 1), so the field is not marked while the cook types `1.5`.
+ * Never `NaN`, so the draft can never hold one (`quantity.ts`).
+ *
+ * Two readers, in order (Chain of Responsibility). Text made only of what a plain number is typed with is read as the
+ * format tag's region writes a number, and that answer is final: a refusal never falls through to the measure reader
+ * (R2-KTD11). Any other text (a fraction, `½`, a non-ASCII digit, a range) goes to this module's amount rules, which hold
+ * no region, so the add field and paste read the same free text the same way.
  *
  * @param text - The field's text.
+ * @param formatTag - The format tag whose region writes the number.
  * @returns What the text states. Pure.
  */
-export function readAmountField(text: string): AmountFieldReading {
+export function readAmountField(text: string, formatTag: string): AmountFieldReading {
     const tokens = text
         .trim()
         .replace(TRAILING_SEPARATOR, '$1')
@@ -227,6 +234,16 @@ export function readAmountField(text: string): AmountFieldReading {
 
     if (tokens.length === 0) {
         return BLANK_FIELD;
+    }
+
+    const typed = tokens.join(' ');
+
+    if (isPlainNumberText(typed, formatTag)) {
+        const reading = parseLocaleNumber(typed, formatTag);
+
+        return reading.kind === 'number' && reading.value > 0
+            ? { kind: 'amount', value: reading.value }
+            : UNREADABLE_FIELD;
     }
 
     const read = amountAt(tokens, 0);

@@ -52,6 +52,7 @@ import {
 import type { RecipeFormMessages } from './messages.js';
 import { nutritionPanelOf, rowFiguresOf, rowHasVariantsOf } from './nutritionPanel.js';
 import type { IngredientNutrition } from './nutritionLookup.js';
+import { isPlainNumberText } from '@kitchensink/recipe-core/locales/locale-number';
 import { readAmountField } from './leadingMeasure.js';
 import { quantityInputValue, unitClassNote, unresolvedLineNote } from './props.js';
 import { draftQuantity, draftQuantityVerdict } from './quantity.js';
@@ -148,6 +149,8 @@ export interface LineEditorState {
      */
     readonly amountText: (key: IngredientLineKey, bound: AmountBound) => string | undefined;
     readonly setAmountText: (key: IngredientLineKey, bound: AmountBound, text: string) => void;
+    /** Forget one bound's typed text, so the field shows the draft's amount in the region's form (the cook left the field). */
+    readonly clearAmountText: (key: IngredientLineKey, bound: AmountBound) => void;
 }
 
 /** One bound of the Amount field. */
@@ -235,6 +238,10 @@ export interface RowLineEditorView {
     readonly detailsOpen: boolean;
     readonly onAmountLow: (text: string) => void;
     readonly onAmountHigh: (text: string) => void;
+    /** The cook left the lower bound: a text the field read gives way to the amount, shown in the region's form. */
+    readonly onAmountLowBlur: () => void;
+    /** The cook left the upper bound, as {@link onAmountLowBlur}. */
+    readonly onAmountHighBlur: () => void;
     readonly onAddRange: () => void;
     readonly onRemoveRange: () => void;
     readonly onUnit: (text: string) => void;
@@ -410,7 +417,7 @@ const rowEditsOf = (line: RecipeFormIngredient, index: number, ctx: IngredientRo
 
     const amount = (bound: AmountBound, text: string): void => {
         ctx.lineEditor.setAmountText(line.key, bound, text);
-        const reading = readAmountField(text);
+        const reading = readAmountField(text, ctx.locale);
 
         if (reading.kind === 'unreadable') {
             return;
@@ -586,14 +593,14 @@ interface AmountFieldView {
  * One bound of the Amount field: the cook's own text while it states the draft's bound, or states no amount at all
  * (marked, so the cook can fix it); the draft's bound once the draft has moved past the text. Pure.
  */
-const amountFieldOf = (bound: number | undefined, typed: string | undefined): AmountFieldView => {
-    const drafted = quantityInputValue(bound);
+const amountFieldOf = (bound: number | undefined, typed: string | undefined, formatTag: string): AmountFieldView => {
+    const drafted = quantityInputValue(bound, formatTag);
 
     if (typed === undefined) {
         return { text: drafted, unreadable: false };
     }
 
-    const reading = readAmountField(typed);
+    const reading = readAmountField(typed, formatTag);
 
     switch (reading.kind) {
         case 'unreadable':
@@ -629,8 +636,22 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
     const edit = rowEditsOf(line, index, ctx);
     const unit = line.unit ?? '';
     const rangeShown = line.quantityHigh !== undefined || lineEditor.rangeShown(line.key);
-    const low = amountFieldOf(line.quantity, lineEditor.amountText(line.key, 'low'));
-    const high = amountFieldOf(line.quantityHigh, lineEditor.amountText(line.key, 'high'));
+    const low = amountFieldOf(line.quantity, lineEditor.amountText(line.key, 'low'), ctx.locale);
+    const high = amountFieldOf(line.quantityHigh, lineEditor.amountText(line.key, 'high'), ctx.locale);
+    // Leaving a field shows a plain number back in the region's form ("1,5" typed in en-US shows 1.5), so the cook sees
+    // what was saved. A fraction stays as typed, and so does text the field could not read, marked, so the cook sees
+    // what is wrong.
+    const showBack = (bound: AmountBound): void => {
+        const typed = lineEditor.amountText(line.key, bound);
+
+        if (
+            typed !== undefined &&
+            isPlainNumberText(typed, ctx.locale) &&
+            readAmountField(typed, ctx.locale).kind !== 'unreadable'
+        ) {
+            lineEditor.clearAmountText(line.key, bound);
+        }
+    };
     const unreadable = low.unreadable || (rangeShown && high.unreadable);
     const amountNote = unreadable ? { id: ingredientAmountNoteId(line.key), text: m.rowAmountInvalid } : undefined;
 
@@ -672,6 +693,8 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
         detailsOffered: input.detailsOffered,
         detailsOpen: input.detailsOffered && lineEditor.detailsOpen,
         onAmountLow: edit.quantityLow,
+        onAmountLowBlur: () => showBack('low'),
+        onAmountHighBlur: () => showBack('high'),
         // Typing in the upper bound keeps it shown: emptying it mid-edit must not take the field away.
         onAmountHigh: (text) => {
             lineEditor.showRange(line.key);

@@ -103,6 +103,7 @@ function rowOf(line: UnkeyedFormIngredient): IngredientRowView {
             toggleDetails: vi.fn(),
             amountText: (_key: IngredientLineKey) => undefined,
             setAmountText: vi.fn(),
+            clearAmountText: vi.fn(),
         },
         openFoodDetails: vi.fn(),
         openMoveToGroup: vi.fn(),

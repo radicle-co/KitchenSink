@@ -55,6 +55,8 @@ const view: RowLineEditorView = {
     detailsOpen: false,
     onAmountLow: vi.fn(),
     onAmountHigh: vi.fn(),
+    onAmountLowBlur: vi.fn(),
+    onAmountHighBlur: vi.fn(),
     onAddRange: vi.fn(),
     onRemoveRange: vi.fn(),
     onUnit: vi.fn(),

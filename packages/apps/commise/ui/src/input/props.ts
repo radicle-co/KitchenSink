@@ -93,6 +93,8 @@ export interface InputProps extends FieldCommon {
     readonly enterKeyHint?: EnterKeyHint;
     /** Hide what is typed (a password). */
     readonly secret?: boolean;
+    /** Called when the field loses focus, by the cook or by a screen change. A host that shows the value back in another form reads it. */
+    readonly onBlur?: () => void;
     /** Called when the person presses return in the field. */
     readonly onSubmit?: () => void;
     /** The most characters the field takes; typing stops there, so a too-long value is never entered. */

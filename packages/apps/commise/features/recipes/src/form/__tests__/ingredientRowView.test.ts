@@ -120,6 +120,8 @@ interface Setup {
     readonly groupCount?: number;
     /** The text the cook typed in each amount bound while the editor is open (`LineEditorState.amountText`). */
     readonly typed?: { readonly low?: string; readonly high?: string };
+    /** The format tag the row reads and shows numbers in; absent is bare `en`. */
+    readonly locale?: string;
     /** The draft's visibility; absent keeps the fixture's default. */
     readonly visibility?: RecipeVisibility;
     /** Open a food's page (`⋯` Open food); absent means the host offers none. */
@@ -152,6 +154,7 @@ const rowsOf = (setup: Setup) => {
         toggleDetails: vi.fn<() => void>(),
         amountText: (_key: IngredientLineKey, bound: 'low' | 'high') => setup.typed?.[bound],
         setAmountText: vi.fn<(key: IngredientLineKey, bound: 'low' | 'high', text: string) => void>(),
+        clearAmountText: vi.fn<(key: IngredientLineKey, bound: 'low' | 'high') => void>(),
     };
     const openFoodDetails = vi.fn<(key: IngredientLineKey) => void>();
     const openMoveToGroup = vi.fn<(key: IngredientLineKey) => void>();
@@ -164,7 +167,7 @@ const rowsOf = (setup: Setup) => {
         focus,
         m,
         shared,
-        locale: 'en',
+        locale: setup.locale ?? 'en',
         commitCopy: {
             form: m,
             added: shared.ingredientPickerStatus.added,
@@ -815,6 +818,59 @@ describe('ingredientRowViewOf — the row editor’s Amount field reads like the
         const { row } = onlyRow({ lines: [bound({ quantity: 2 })], typed: { low: '3' } });
 
         expect(row.lineEditor.amountLow).toBe('2');
+    });
+});
+
+describe('ingredientRowViewOf — the Amount field in the format tag form (R2-KTD11)', () => {
+    it('shows the stored amount in the region form, and reads the cook’s text the same way', () => {
+        const { row, dispatch } = onlyRow({ lines: [bound({ quantity: 1.5 })], locale: 'en-DE' });
+
+        expect(row.lineEditor.amountLow).toBe('1,5');
+
+        row.lineEditor.onAmountLow('1.234,5');
+
+        expect(dispatch).toHaveBeenCalledWith({ kind: 'setIngredientQuantityLow', index: 0, value: 1234.5 });
+    });
+
+    it('marks a plain number the region refuses, and leaves the draft alone', () => {
+        const { row, dispatch } = onlyRow({
+            lines: [bound({ quantity: 2 })],
+            typed: { low: '1.234,5' },
+            locale: 'en-US',
+        });
+
+        row.lineEditor.onAmountLow('1.234,5');
+
+        expect(dispatch).not.toHaveBeenCalled();
+        expect(row.lineEditor).toMatchObject({ amountLow: '1.234,5', amountInvalid: true });
+    });
+
+    it('on blur shows the stored value back in the region form: the typed "1.5" gives way to "1,5"', () => {
+        const { row, lineEditor, values } = onlyRow({
+            lines: [bound({ quantity: 1.5, quantityHigh: 2.5 })],
+            typed: { low: '1.5', high: '2.5' },
+            locale: 'en-DE',
+        });
+
+        expect(row.lineEditor).toMatchObject({ amountLow: '1.5', amountHigh: '2.5' });
+
+        row.lineEditor.onAmountLowBlur();
+        row.lineEditor.onAmountHighBlur();
+
+        expect(lineEditor.clearAmountText).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'low');
+        expect(lineEditor.clearAmountText).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'high');
+    });
+
+    it('on blur keeps text it cannot read, so the cook sees what is wrong', () => {
+        const { row, lineEditor } = onlyRow({
+            lines: [bound({ quantity: 2 })],
+            typed: { low: 'abc' },
+            locale: 'en-DE',
+        });
+
+        row.lineEditor.onAmountLowBlur();
+
+        expect(lineEditor.clearAmountText).not.toHaveBeenCalled();
     });
 });
 

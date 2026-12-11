@@ -1,0 +1,112 @@
+/**
+ * The ingredient Amount field reads and shows each bound in the format tag's own form (R2-KTD11, the ce-plan's
+ * "Correction 2026-12-11"). The expected values are the signed table's cells, written before the code. The shared measure
+ * reader, the add field and paste read free text with no region and are not changed: their suites pass with no edit.
+ */
+import { describe, expect, it } from 'vitest';
+
+import { parseLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';
+
+import { readAmountField, readLeadingMeasure, type AmountFieldReading } from '../leadingMeasure.js';
+import { quantityInputValue } from '../props.js';
+
+const amount = (value: number): AmountFieldReading => ({ kind: 'amount', value });
+const UNREADABLE: AmountFieldReading = { kind: 'unreadable' };
+const NBSP = ' ';
+
+describe('readAmountField by format tag: the R2-KTD11 table', () => {
+    it.each([
+        ['1,5', 'en-US', amount(1.5)],
+        ['1.5', 'en-DE', amount(1.5)],
+        ['1.234,5', 'en-DE', amount(1234.5)],
+        ['1.234,5', 'en-US', UNREADABLE],
+        ['1,234.5', 'en-US', amount(1234.5)],
+        ['1,234.5', 'en-DE', UNREADABLE],
+        ['1.234', 'en-DE', amount(1234)],
+        ['1.234', 'en-US', amount(1.234)],
+        ['1,234', 'en-US', amount(1234)],
+        ['1,234', 'en-DE', amount(1.234)],
+        ['1,234', 'en-ZA', amount(1.234)],
+        [`1${NBSP}234,5`, 'en-ZA', amount(1234.5)],
+        ['1 234,5', 'en-ZA', amount(1234.5)],
+        ['1 234,5', 'en-US', UNREADABLE],
+        ['1,23,456.5', 'en-IN', amount(123456.5)],
+        ['1,23,456.5', 'en-US', UNREADABLE],
+    ] as const)('reads %j under %s', (typed, tag, reading) => {
+        expect(readAmountField(typed, tag)).toEqual(reading);
+    });
+
+    it('answers a refused plain number as unreadable and never hands it to the measure reader', () => {
+        // The measure reader would read "1.234,5" as something under en-US; the locale reading is final.
+        expect(readAmountField('1.234,5', 'en-US')).toEqual(UNREADABLE);
+        expect(readAmountField('1,23,456.5', 'en-DE')).toEqual(UNREADABLE);
+    });
+
+    it('reads a trailing separator on the way to a decimal, and zero as no amount', () => {
+        expect(readAmountField('1,', 'en-DE')).toEqual(amount(1));
+        expect(readAmountField('1.', 'en-US')).toEqual(amount(1));
+        expect(readAmountField('0', 'en-DE')).toEqual(UNREADABLE);
+        expect(readAmountField('0,0', 'en-DE')).toEqual(UNREADABLE);
+    });
+
+    it('sends text that is not a plain number to the measure reader, as today, under any region', () => {
+        expect(readAmountField('1 1/2', 'en-ZA')).toEqual(amount(1.5));
+        expect(readAmountField('½', 'en-DE')).toEqual(amount(0.5));
+        expect(readAmountField('1½', 'en-DE')).toEqual(amount(1.5));
+        expect(readAmountField('٣', 'en-DE')).toEqual(amount(3));
+        expect(readAmountField('2 cups', 'en-DE')).toEqual(UNREADABLE);
+        expect(readAmountField('2-3', 'en-DE')).toEqual(UNREADABLE);
+        expect(readAmountField('', 'en-DE')).toEqual({ kind: 'blank' });
+    });
+
+    it('takes the Android keyboard dot under en-DE as a decimal', () => {
+        expect(readAmountField('1.5', 'en-DE')).toEqual(amount(1.5));
+    });
+});
+
+describe('quantityInputValue shows the stored value in the format tag form', () => {
+    it.each([
+        [1.5, 'en-US', '1.5'],
+        [1.5, 'en-DE', '1,5'],
+        [1234, 'en-DE', '1.234'],
+        [1234, 'en-US', '1,234'],
+        [0.333, 'en-DE', '0,333'],
+    ] as const)('shows %s under %s as %s', (value, tag, shown) => {
+        expect(quantityInputValue(value, tag)).toBe(shown);
+    });
+
+    it('shows nothing for no amount', () => {
+        expect(quantityInputValue(undefined, 'en-DE')).toBe('');
+        expect(quantityInputValue(Number.NaN, 'en-DE')).toBe('');
+    });
+
+    it('reads back as the stored value: the cook never sees one number and saves another', () => {
+        for (const tag of ['en-US', 'en-DE', 'en-ZA', 'en-IN', 'en-GB'] as const) {
+            for (const value of [1, 1.5, 0.25, 1234, 1234.5, 12345.678, 0.001]) {
+                expect(readAmountField(quantityInputValue(value, tag), tag), `${tag} ${value}`).toEqual(amount(value));
+            }
+        }
+    });
+});
+
+describe('the add field and paste read free text with no region', () => {
+    it('reads "1,234 g flour" as 1234 g and "1,5 kg" as 1.5 kg, whatever the region', () => {
+        expect(readLeadingMeasure('1,234 g flour').quantity).toEqual({ kind: 'exact', value: 1234 });
+        expect(readLeadingMeasure('1,5 kg flour').quantity).toEqual({ kind: 'exact', value: 1.5 });
+    });
+});
+
+describe('the Amount field has one number parser', () => {
+    it('reads a plain number only through the locale parser: the two agree on every table cell', () => {
+        for (const [typed, tag] of [
+            ['1.234', 'en-DE'],
+            ['1,234', 'en-DE'],
+            ['1.5', 'en-US'],
+        ] as const) {
+            const parsed = parseLocaleNumber(typed, tag);
+            const field = readAmountField(typed, tag);
+
+            expect(field.kind === 'amount' ? field.value : null).toBe(parsed.kind === 'number' ? parsed.value : null);
+        }
+    });
+});

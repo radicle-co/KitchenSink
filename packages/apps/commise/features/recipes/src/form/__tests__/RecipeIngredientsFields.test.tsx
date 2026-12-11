@@ -709,13 +709,14 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
 
     /** 2026-10-09 review, High 3: a number input sanitised "1/2" to nothing, so no amount was stored. */
     it.each([
-        { typed: '1/2', quantity: 0.5 },
-        { typed: '½', quantity: 0.5 },
-        { typed: '1,5', quantity: 1.5 },
-        { typed: '1 1/2', quantity: 1.5 },
+        { typed: '1/2', quantity: 0.5, shown: '1/2' },
+        { typed: '½', quantity: 0.5, shown: '½' },
+        // A plain number is shown back in the region's form on blur (R2-KTD11): "1,5" is 1.5 where the region writes a dot.
+        { typed: '1,5', quantity: 1.5, shown: '1.5' },
+        { typed: '1 1/2', quantity: 1.5, shown: '1 1/2' },
     ])(
-        'the amount reads "$typed" as $quantity, and keeps the text after it loses focus',
-        async ({ typed, quantity }) => {
+        'the amount reads "$typed" as $quantity, and after it loses focus shows "$shown"',
+        async ({ typed, quantity, shown }) => {
             const user = userEvent.setup();
             const seen: RecipeFormValues[] = [];
             render(<StatefulLeaf initial={[RICE]} seen={seen} />);
@@ -729,7 +730,7 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
             await user.click(within(sheet).getByLabelText(en.rowPrepLabel));
 
             expect(seen.at(-1)?.ingredients[0]?.quantity).toBe(quantity);
-            expect(amount.value).toBe(typed);
+            expect(amount.value).toBe(shown);
             expect(amount.getAttribute('aria-invalid')).toBeNull();
         },
     );

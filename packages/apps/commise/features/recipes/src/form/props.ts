@@ -22,6 +22,7 @@ import {
     type RecipeMealType,
     RecipeVisibility,
 } from '@kitchensink/recipe-core';
+import { formatLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';
 
 import type { PublicRefusalMessages } from '../actions/messages.js';
 import { effectiveVisibility, refusedDraftPrivate, type PrivateRefusal } from '../actions/privateGate.js';
@@ -839,8 +840,8 @@ export const ingredientSections = (values: RecipeFormValues): readonly RecipeIng
  * @param bound - The stated bound, or `undefined`/`NaN` when the line states none.
  * @returns The input's value text (`''` when no amount is stated).
  */
-export const quantityInputValue = (bound?: number): string =>
-    bound === undefined || !Number.isFinite(bound) ? '' : String(bound);
+export const quantityInputValue = (bound: number | undefined, formatTag: string): string =>
+    bound === undefined || !Number.isFinite(bound) ? '' : formatLocaleNumber(bound, formatTag);
 
 /** One selectable meal type in the picker. `value` absent = the "not stated" option (clears the field). */
 export interface MealTypeOption {

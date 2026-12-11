@@ -41,8 +41,9 @@ const AmountField: FC<{
     readonly invalid: boolean;
     readonly note: string | undefined;
     readonly onChange: (text: string) => void;
+    readonly onBlur: () => void;
     readonly accessibleName: string;
-}> = ({ id, value, invalid, note, onChange, accessibleName }) => (
+}> = ({ id, value, invalid, note, onChange, onBlur, accessibleName }) => (
     <YStack width={64}>
         <Input
             id={id}
@@ -50,6 +51,7 @@ const AmountField: FC<{
             inputMode="decimal"
             value={value}
             onChangeText={onChange}
+            onBlur={onBlur}
             invalid={invalid}
             {...(note === undefined ? {} : { error: note })}
         />
@@ -185,6 +187,7 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                             invalid={view.amountInvalid}
                             note={amountHint}
                             onChange={view.onAmountLow}
+                            onBlur={view.onAmountLowBlur}
                             accessibleName={m.rowAmountLabel}
                         />
                         {view.rangeShown && (
@@ -198,6 +201,7 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                                     invalid={view.amountInvalid}
                                     note={amountHint}
                                     onChange={view.onAmountHigh}
+                                    onBlur={view.onAmountHighBlur}
                                     accessibleName={m.rowAmountHighLabel}
                                 />
                             </>

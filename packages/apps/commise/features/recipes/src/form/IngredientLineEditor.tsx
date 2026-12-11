@@ -46,8 +46,9 @@ const AmountField: FC<{
     readonly invalid: boolean;
     readonly describedBy: string | undefined;
     readonly onChange: (text: string) => void;
+    readonly onBlur: () => void;
     readonly accessibleName?: string;
-}> = ({ id, value, invalid, describedBy, onChange, accessibleName }) => (
+}> = ({ id, value, invalid, describedBy, onChange, onBlur, accessibleName }) => (
     <input
         id={id}
         type="text"
@@ -58,6 +59,7 @@ const AmountField: FC<{
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
+        onBlur={onBlur}
         // §7.5.2: a 64 px amount field.
         className={`block w-16 text-ink tabular-nums ${FIELD_CLASS}`}
     />
@@ -160,6 +162,7 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                         invalid={view.amountInvalid}
                         describedBy={view.describedBy.quantity}
                         onChange={view.onAmountLow}
+                        onBlur={view.onAmountLowBlur}
                     />
                     {view.rangeShown && (
                         <>
@@ -173,6 +176,7 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                                 invalid={view.amountInvalid}
                                 describedBy={view.describedBy.quantityHigh}
                                 onChange={view.onAmountHigh}
+                                onBlur={view.onAmountHighBlur}
                                 accessibleName={m.rowAmountHighLabel}
                             />
                         </>

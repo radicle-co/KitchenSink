@@ -16,6 +16,9 @@ afterEach(cleanup);
 
 const m = recipeFormMessages.en;
 
+const onAmountLowBlur = vi.fn();
+const onAmountHighBlur = vi.fn();
+
 const view: RowLineEditorView = {
     title: 'Flour',
     closeLabel: 'Close',
@@ -45,6 +48,8 @@ const view: RowLineEditorView = {
     detailsOpen: false,
     onAmountLow: vi.fn(),
     onAmountHigh: vi.fn(),
+    onAmountLowBlur,
+    onAmountHighBlur,
     onAddRange: vi.fn(),
     onRemoveRange: vi.fn(),
     onUnit: vi.fn(),
@@ -86,6 +91,22 @@ describe.each([[m.rowAmountLabel], [m.rowAmountHighLabel]])(
 
             expect(revealer.mock.calls[0]?.[0]).toMatchObject({ kind: 'focus' });
             expect(revealer.mock.calls[0]?.[0].field).toBe(field());
+        });
+
+        it('tells the view which bound lost focus', () => {
+            hosted();
+            onAmountLowBlur.mockClear();
+            onAmountHighBlur.mockClear();
+
+            act(() => {
+                fireEvent.blur(field());
+            });
+
+            const [mine, other] =
+                name === m.rowAmountLabel ? [onAmountLowBlur, onAmountHighBlur] : [onAmountHighBlur, onAmountLowBlur];
+
+            expect(mine).toHaveBeenCalledTimes(1);
+            expect(other).not.toHaveBeenCalled();
         });
 
         it('lets the request go when it loses focus', () => {

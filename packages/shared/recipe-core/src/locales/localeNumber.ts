@@ -7,18 +7,16 @@
  *
  * @pattern Parser: parse, don't validate, at the field boundary. The answer is a number or `refused`, never `NaN`.
  */
-import type { FormatTag } from './routeLocales.js';
-
 /** What a text states: a number, or nothing the region reads. */
 export type LocaleNumberReading = { readonly kind: 'number'; readonly value: number } | { readonly kind: 'refused' };
 
 const REFUSED: LocaleNumberReading = { kind: 'refused' };
 
 /** Every space a cook may type or a region may print as its group mark, read as one. */
-const SPACE = /[   ]/gu;
+const SPACE = /[\u0020\u00A0\u202F]/gu;
 const ASCII_DIGIT = /^[0-9]$/u;
 const DIGITS = /^[0-9]+$/u;
-const APOSTROPHE = /['’]/gu;
+const APOSTROPHE = /['\u2019]/gu;
 
 interface Symbols {
     readonly decimal: string;
@@ -29,7 +27,7 @@ interface Symbols {
     readonly secondary: number;
 }
 
-const normalizeMark = (mark: string): string => mark.replace(SPACE, ' ').replace(APOSTROPHE, '’');
+const normalizeMark = (mark: string): string => mark.replace(SPACE, ' ').replace(APOSTROPHE, '\u2019');
 
 /** The region's marks and group sizes, read from the engine. Builds an `Intl.NumberFormat`, so a caller reads it once per call. */
 function symbolsOf(tag: string): Symbols {
@@ -49,7 +47,7 @@ function symbolsOf(tag: string): Symbols {
  * @param text - The field's text.
  * @param tag - The format tag.
  */
-export function isPlainNumberText(text: string, tag: FormatTag): boolean {
+export function isPlainNumberText(text: string, tag: string): boolean {
     const allowed = new Set(['.', ',', ' ', symbolsOf(tag).group]);
 
     return [...normalizeMark(text.trim())].every((char) => ASCII_DIGIT.test(char) || allowed.has(char));
@@ -80,7 +78,7 @@ function groupedAsRegion(chunks: readonly string[], symbols: Symbols): boolean {
  * @param text - The field's text.
  * @param tag - The format tag.
  */
-export function parseLocaleNumber(text: string, tag: FormatTag): LocaleNumberReading {
+export function parseLocaleNumber(text: string, tag: string): LocaleNumberReading {
     const trimmed = normalizeMark(text.trim());
 
     if (!isPlainNumberText(trimmed, tag) || !/[0-9]/u.test(trimmed)) {
@@ -129,6 +127,6 @@ export function parseLocaleNumber(text: string, tag: FormatTag): LocaleNumberRea
  * @param value - The stored number.
  * @param tag - The format tag.
  */
-export function formatLocaleNumber(value: number, tag: FormatTag): string {
+export function formatLocaleNumber(value: number, tag: string): string {
     return new Intl.NumberFormat(tag, { useGrouping: true, maximumFractionDigits: 10 }).format(value);
 }

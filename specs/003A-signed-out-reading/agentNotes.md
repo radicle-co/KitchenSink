@@ -11,6 +11,8 @@ that are easy to get wrong:
 - **It ships dark on purpose.** Every input of the open-to-web rule is a required reading, and the ones 016 and 020
   own read `unknown`, which is closed. Do not "light" it with a switch or a test-only door. The owner ruled on 2026-11-09
   that it stays dark until 016 and 020 ship.
+  It also stays dark until issue #664 is resolved (or the owner rules otherwise) and the cost of region addresses is
+  priced and accepted.
 - **The web page is the only cache, and the CDN holds it.** The server renders the page with no ISR, and
   `Vercel-CDN-Cache-Control` caches it at the CDN (owner 2026-11-20, plan D1). The API is always `no-store`. Do not
   turn on `cacheComponents` for it: its default `expire` is a year.

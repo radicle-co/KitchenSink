@@ -179,6 +179,22 @@ describe('Input (web) — a focus request', () => {
         expect(onHandled).toHaveBeenCalledTimes(1);
     });
 
+    it('tells the host when the field loses focus, once', async () => {
+        const onBlur = vi.fn();
+        render(
+            <>
+                <FieldLabel forId="amount" label="Amount" />
+                <Input id="amount" value="" onChangeText={vi.fn()} onBlur={onBlur} />
+            </>,
+        );
+
+        screen.getByRole('textbox', { name: 'Amount' }).focus();
+        expect(onBlur).not.toHaveBeenCalled();
+
+        screen.getByRole('textbox', { name: 'Amount' }).blur();
+        expect(onBlur).toHaveBeenCalledTimes(1);
+    });
+
     it('does not take focus unasked', () => {
         render(
             <>

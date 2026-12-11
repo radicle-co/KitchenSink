@@ -130,6 +130,8 @@ function rowView(seed: typeof seedLineKey, number: number, facts: RowFacts): Ing
             detailsOpen: false,
             onAmountLow: noop,
             onAmountHigh: noop,
+            onAmountLowBlur: noop,
+            onAmountHighBlur: noop,
             onAddRange: noop,
             onRemoveRange: noop,
             onUnit: noop,

@@ -383,7 +383,7 @@ describe('readAmountField — a long run of dots or digits (CodeQL js/polynomial
     ])('reads a run of %s in linear time', (_name, typed) => {
         const started = performance.now();
 
-        readAmountField(typed);
+        readAmountField(typed, 'en-US');
         expect(performance.now() - started).toBeLessThan(250);
     });
 });
@@ -452,7 +452,7 @@ describe('readAmountField', () => {
         { typed: '2-3', reading: UNREADABLE, why: 'a range in one bound is not one amount' },
         { typed: '2 to 3', reading: UNREADABLE, why: 'a worded range in one bound is not one amount' },
     ])('reads "$typed" — $why', ({ typed, reading }) => {
-        expect(readAmountField(typed)).toEqual(reading);
+        expect(readAmountField(typed, 'en-US')).toEqual(reading);
     });
 });
 

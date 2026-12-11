@@ -174,16 +174,16 @@ describe('removeChipAt (U6 tag/dietary chip control)', () => {
 
 describe('quantityInputValue (U9 — what a quantity field DISPLAYS)', () => {
     it('shows a stated amount', () => {
-        expect(quantityInputValue(2)).toBe('2');
+        expect(quantityInputValue(2, 'en-US')).toBe('2');
     });
 
     it('shows an absent bound as an EMPTY field, not a zero and not "NaN" (R40)', () => {
-        expect(quantityInputValue(undefined)).toBe('');
-        expect(quantityInputValue(Number.NaN)).toBe('');
+        expect(quantityInputValue(undefined, 'en-US')).toBe('');
+        expect(quantityInputValue(Number.NaN, 'en-US')).toBe('');
     });
 
     it('shows a zero the user actually typed', () => {
-        expect(quantityInputValue(0)).toBe('0');
+        expect(quantityInputValue(0, 'en-US')).toBe('0');
     });
 });
 

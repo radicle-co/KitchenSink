@@ -16,7 +16,7 @@ describe('the locale table', () => {
     });
 });
 
-describe('what an Android readback means (persist.sys.locale | the region in am get-config)', () => {
+describe('what an Android readback means (the system locale | the configuration region)', () => {
     it.each([
         ['en-GB|en-rGB', 'en-GB'],
         ['en-DE|en-rDE', 'en-DE'],
@@ -38,7 +38,7 @@ describe('what an Android readback means (persist.sys.locale | the region in am 
     });
 });
 
-describe('what an iOS readback means (AppleLanguages | AppleLocale)', () => {
+describe('what an iOS readback means (the language list | the region)', () => {
     it.each([
         ['en-GB|en_GB', 'en-GB'],
         ['en-DE|en_DE', 'en-DE'],

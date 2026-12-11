@@ -19,10 +19,12 @@ import { classifyTextSize, textSizeValue, type TextSize } from './textSizeValues
 
 export type { GuardedTarget, GuardLane, ShotList } from './deviceSettingGuard.js';
 
-const TEXT_SIZE: DeviceSetting<TextSize> = {
+/** The text-size setting: its words, its record file and the meaning of its raw values. */
+export const TEXT_SIZE: DeviceSetting<TextSize> = {
     label: 'text size',
     tag: 'TEXT-SIZE',
     key: 'textSize',
+    recordFile: 'textSize.json',
     defaultValue: 'default',
     valueOf: textSizeValue,
     classify: classifyTextSize,

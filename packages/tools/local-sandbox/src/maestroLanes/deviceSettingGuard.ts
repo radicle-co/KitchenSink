@@ -1,22 +1,3 @@
-/**
- * The only door to one setting of a device (text size, locale). A lane run opens ONE session per setting; every read
- * and write of it goes through the session, and it refuses unless the host lock is held by this handle and the device is
- * one of the run's own lanes (#578, LOCALEDOOR).
- *
- * The order inside a run: `prepare` (read what was there, write the asked value, read it back) before any lane starts,
- * `readEnd` once every lane has exited, `finish` (write the default, read it back) before the lock is released. `finish`
- * never throws for a setting condition: it records and prints, and the caller turns {@link DeviceSettingSession.failed}
- * into the exit code.
- *
- * @pattern Capability — a {@link GuardedTarget} is minted only here (its class is not exported and carries a
- *   type-only unique-symbol key), so a driver is not called with a raw device id by accident. This is a type-level
- *   convention, not a wall: a plain `as GuardedTarget` cast compiles, and `textSizeScan.test.ts` rejects that cast
- *   outside this file. The runtime refusals in the guard are the defence.
- * @pattern Strategy — one {@link DeviceSettingDriver} per platform, supplied by that platform's adapter; and one
- *   {@link DeviceSetting} descriptor per setting, which owns the setting's words and meaning.
- * @pattern Facade — one session over the driver, the lock proof, the record and the log lines.
- * @sideEffect Calls the drivers, which run commands on devices.
- */
 /** The platforms a lane runs on. */
 export type DevicePlatform = 'android' | 'ios';
 
@@ -32,6 +13,8 @@ export interface DeviceSetting<V extends string> {
     readonly tag: string;
     /** The setting's key in the summary line: `textSize`. */
     readonly key: string;
+    /** The file the run's record of this setting is kept in, inside each lane's state folder: `textSize.json`. */
+    readonly recordFile: string;
     readonly defaultValue: V;
     /** The platform's own raw value for a value. */
     valueOf(platform: DevicePlatform, value: V): string;
@@ -172,9 +155,25 @@ async function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promi
 }
 
 /**
- * Open the session for one run.
+ * The only door to one setting of a device (text size, locale). A lane run opens ONE session per setting; every read
+ * and write of it goes through the session, and it refuses unless the host lock is held by this handle and the device is
+ * one of the run's own lanes (#578, LOCALEDOOR).
  *
- * @sideEffect Calls the drivers and the injected record and log.
+ * The order inside a run: `prepare` (read what was there, write the asked value, read it back) before any lane starts,
+ * `readEnd` once every lane has exited, `finish` (write the default, read it back) before the lock is released. `finish`
+ * never throws for a setting condition: it records and prints, and the caller turns {@link DeviceSettingSession.failed}
+ * into the exit code.
+ *
+ * @pattern Capability — a {@link GuardedTarget} is minted only here (its class is not exported and carries a
+ *   type-only unique-symbol key), so a driver is not called with a raw device id by accident. This is a type-level
+ *   convention, not a wall: a plain `as GuardedTarget` cast compiles, and `textSizeScan.test.ts` rejects that cast
+ *   outside this file. The runtime refusals in the guard are the defence.
+ * @pattern Strategy — one {@link DeviceSettingDriver} per platform, supplied by that platform's adapter; and one
+ *   {@link DeviceSetting} descriptor per setting, which owns the setting's words and meaning.
+ * @pattern Facade — one session over the driver, the lock proof, the record and the log lines.
+ * @param setting - The setting's words and meaning.
+ * @param deps - The lock proof, the run's lanes, the driver of each platform and the injected record and log.
+ * @sideEffect Calls the drivers, which run commands on devices, and the injected record and log.
  */
 export function openDeviceSettingSession<V extends string, L extends GuardLane>(
     setting: DeviceSetting<V>,
@@ -348,7 +347,7 @@ export function openDeviceSettingSession<V extends string, L extends GuardLane>(
         }
     };
 
-    /** The size at the end of the flows. Never throws; a read that cannot be made is a missing end. */
+    /** The value at the end of the flows. Never throws; a read that cannot be made is a missing end. */
     const readEndOf = async (lane: L): Promise<void> => {
         if (endRead.has(lane)) {
             return;
@@ -394,7 +393,7 @@ export function openDeviceSettingSession<V extends string, L extends GuardLane>(
 
         await readEndOf(lane);
 
-        // The reset and its readback come before the record of them and the shot listing: neither may leave the device large.
+        // The reset and its readback come before the record of them and the shot listing: neither may leave the device on the asked value.
         let afterReset: string | null | undefined;
         let problem: string | undefined;
 

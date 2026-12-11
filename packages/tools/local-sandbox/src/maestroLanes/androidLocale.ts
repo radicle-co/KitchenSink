@@ -12,12 +12,19 @@ import type { LocaleDriver } from './localeGuard.js';
 import { localeTag, type DeviceLocale } from './localeValues.js';
 import { HELPER_ACTION, HELPER_RECEIVER } from './maestroLocaleHelper.js';
 
+/** What the Android locale driver needs: the host's adb, and the install of the helper app. */
 export interface AndroidLocaleOptions {
     readonly adb: AndroidHost['adb'];
     /** Install the helper on the serial and grant it `CHANGE_CONFIGURATION`. Run before every write. */
     installHelper(serial: string): Promise<void>;
 }
 
+/**
+ * The Android {@link LocaleDriver}: reads both stores, installs the helper, and writes through its broadcast.
+ *
+ * @param options - The host's adb and the helper install.
+ * @sideEffect The driver it returns runs `adb` commands.
+ */
 export function createAndroidLocaleDriver(options: AndroidLocaleOptions): LocaleDriver {
     const shell = async (target: GuardedTarget, ...rest: string[]): Promise<string> => {
         const result = await options.adb(target.id, ...rest);

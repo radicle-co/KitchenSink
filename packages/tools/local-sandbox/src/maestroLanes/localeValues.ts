@@ -1,3 +1,5 @@
+import type { DevicePlatform } from './deviceSettingGuard.js';
+
 /**
  * The device locales the lane door can run under, and what each platform's readback of them means. Pure.
  *
@@ -5,19 +7,12 @@
  */
 export const DEVICE_LOCALES = ['default', 'en-GB', 'en-DE'] as const;
 
+/** One of the locales the door can run under. */
 export type DeviceLocale = (typeof DEVICE_LOCALES)[number];
 
+/** Whether a string names one of the {@link DEVICE_LOCALES}. Pure. */
 export const isDeviceLocale = (value: string): value is DeviceLocale =>
     DEVICE_LOCALES.some((locale) => locale === value);
-
-/**
- * The only flows a locale may run, or `undefined` when it may run any. `en-DE` prints the day first, so versions.yaml's
- * US branch would fail under it: its one flow is the comma-decimal number flow, which 003A U12 S4 writes under this name.
- */
-export const flowsAllowedUnder = (locale: DeviceLocale): readonly string[] | undefined =>
-    locale === 'en-DE' ? ['recipes/decimalInput.yaml'] : undefined;
-
-export type LocalePlatform = 'android' | 'ios';
 
 /** What a readback means: one of the locales, or something the door never writes (`other`). */
 export type LocaleReading = DeviceLocale | 'other';
@@ -33,7 +28,7 @@ export const localeTag = (locale: DeviceLocale): string => (locale === 'default'
  *
  * @param raw - The joined readback, or `null` when nothing was read.
  */
-export function classifyLocale(platform: LocalePlatform, raw: string | null): LocaleReading {
+export function classifyLocale(platform: DevicePlatform, raw: string | null): LocaleReading {
     const parts = raw?.split('|');
 
     if (parts?.length !== 2) {

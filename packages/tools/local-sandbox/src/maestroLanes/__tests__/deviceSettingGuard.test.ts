@@ -20,6 +20,7 @@ const MOOD: DeviceSetting<Mood> = {
     label: 'mood',
     tag: 'MOOD',
     key: 'mood',
+    recordFile: 'mood.json',
     defaultValue: 'calm',
     valueOf: (_platform, value) => (value === 'loud' ? 'L' : 'C'),
     classify: (_platform, raw) => (raw === 'L' ? 'loud' : raw === 'C' || raw === null ? 'calm' : 'other'),

@@ -49,6 +49,9 @@ import { acquireHostLock, currentBootId, pidIsAlive } from '../src/maestroLanes/
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, type LaneRunDeps, type Selection } from '../src/maestroLanes/laneRun.js';
+import { LOCALE } from '../src/maestroLanes/localeGuard.js';
+import { TEXT_SIZE } from '../src/maestroLanes/textSizeGuard.js';
+import type { DeviceSetting, DeviceSettingLaneRecord } from '../src/maestroLanes/deviceSettingGuard.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
@@ -60,6 +63,18 @@ import { parseLocalSettings, type LocalSettings } from '../src/maestroLanes/loca
 import { BASE_ENVIRONMENT_SCRIPT } from '../src/maestroLanes/baseEnvironmentScript.js';
 import { hostPortsFromEnv, localstackFromEnv, parseWorkerEnvFrom } from '../src/maestroLanes/stackFacts.js';
 import { startSharedServices, type RunningService, type ServiceSpec } from '../src/maestroLanes/sharedServices.js';
+
+/**
+ * Write one lane's record of a device setting, in the file the setting names. Written beside and renamed over, so a crash
+ * mid-write never leaves truncated JSON in the lane's authority file.
+ *
+ * @sideEffect Writes and renames a file in the lane's state folder.
+ */
+function writeSettingRecord(lane: LaneSpec, setting: DeviceSetting<string>, record: DeviceSettingLaneRecord): void {
+    const file = path.join(lane.stateDir, setting.recordFile);
+    writeFileSync(`${file}.tmp`, `${JSON.stringify(record, null, 2)}\n`);
+    renameSync(`${file}.tmp`, file);
+}
 
 const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const LOCAL_MAESTRO = path.join(REPO_ROOT, 'packages/tools/local-sandbox/bin/localMaestro.sh');
@@ -630,15 +645,10 @@ async function main(argv: readonly string[]): Promise<number> {
         checkRerun: rerun.checkRerun,
         recordRerun: rerun.recordRerun,
         recordTextSize: (lane, record) => {
-            // Written beside and renamed over, so a crash mid-write never leaves truncated JSON in the lane's authority file.
-            const file = path.join(lane.stateDir, 'textSize.json');
-            writeFileSync(`${file}.tmp`, `${JSON.stringify(record, null, 2)}\n`);
-            renameSync(`${file}.tmp`, file);
+            writeSettingRecord(lane, TEXT_SIZE, record);
         },
         recordLocale: (lane, record) => {
-            const file = path.join(lane.stateDir, 'locale.json');
-            writeFileSync(`${file}.tmp`, `${JSON.stringify(record, null, 2)}\n`);
-            renameSync(`${file}.tmp`, file);
+            writeSettingRecord(lane, LOCALE, record);
         },
         ...oneOffStaging({ oneOffs: args.oneOffs, maestroDir: path.join(REPO_ROOT, MAESTRO_DIR), runId: runStamp }),
         staggerMs: args.staggerSeconds * 1000,

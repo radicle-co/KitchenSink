@@ -1,3 +1,4 @@
+/** The locale table and its readback classifier (LOCALEDOOR T3): what is a locale, and when two stores agree. */
 import { describe, expect, it } from 'vitest';
 
 import { classifyLocale, DEVICE_LOCALES, isDeviceLocale, localeTag } from '../localeValues.js';

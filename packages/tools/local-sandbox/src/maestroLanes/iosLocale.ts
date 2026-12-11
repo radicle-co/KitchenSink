@@ -12,6 +12,7 @@ import type { LocaleDriver } from './localeGuard.js';
 import { localeTag, type DeviceLocale } from './localeValues.js';
 import { remote } from './macSession.js';
 
+/** What the iOS locale driver needs: one command line on the Mac, and the lane's Simulator. */
 export interface IosLocaleOptions {
     /** One command line on the Mac; resolves with its stdout, rejects on a non-zero exit. */
     ssh(command: string): Promise<string>;
@@ -19,6 +20,12 @@ export interface IosLocaleOptions {
     udidOf(lane: GuardLane): string | undefined;
 }
 
+/**
+ * The iOS {@link LocaleDriver}: writes and reads the language list and the region of the lane Simulator.
+ *
+ * @param options - The Mac command line and the lane's UDID.
+ * @sideEffect The driver it returns runs `xcrun simctl spawn` on the Mac.
+ */
 export function createIosLocaleDriver(options: IosLocaleOptions): LocaleDriver {
     const defaults = (target: GuardedTarget, ...rest: string[]): Promise<string> =>
         options.ssh(remote('xcrun', 'simctl', 'spawn', target.id, 'defaults', ...rest));

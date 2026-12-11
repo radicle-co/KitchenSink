@@ -6,7 +6,6 @@
  * @sideEffect Calls the drivers, through the engine.
  */
 import {
-    isDeviceSettingRefusedError,
     openDeviceSettingSession,
     type DeviceSetting,
     type DeviceSettingDriver,
@@ -17,27 +16,28 @@ import {
 } from './deviceSettingGuard.js';
 import { classifyLocale, localeTag, type DeviceLocale } from './localeValues.js';
 
-const LOCALE: DeviceSetting<DeviceLocale> = {
+/** The locale setting: its words, its record file and the meaning of its raw values. */
+export const LOCALE: DeviceSetting<DeviceLocale> = {
     label: 'locale',
     tag: 'LOCALE',
     key: 'locale',
+    recordFile: 'locale.json',
     defaultValue: 'default',
     valueOf: (_platform, locale) => localeTag(locale),
     classify: classifyLocale,
 };
 
+/** What one platform does to a device's locale. */
 export type LocaleDriver = DeviceSettingDriver<DeviceLocale>;
 
-/** `<lane.stateDir>/locale.json`: the run's authority for one lane. */
+/** The record of one lane, in `<lane.stateDir>/locale.json`: the run's authority for it. */
 export type LocaleLaneRecord = DeviceSettingLaneRecord;
 
+/** The locale session of a run. */
 export type LocaleSession<L extends GuardLane> = DeviceSettingSession<L>;
 
+/** What opening the locale session needs. */
 export type LocaleSessionDeps<L extends GuardLane> = DeviceSettingSessionDeps<DeviceLocale, L>;
-
-/** Whether a value is the guard's refusal for a locale call. */
-export const isLocaleRefusedError = (value: unknown): boolean =>
-    isDeviceSettingRefusedError(value) && value.setting === LOCALE.label;
 
 /**
  * Open the locale session for one run.

@@ -1,7 +1,7 @@
+/** `--locale` option parsing (LOCALEDOOR T3): the refusals before any lane starts, and the one flow en-DE may run. */
 import { describe, expect, it } from 'vitest';
 
-import { parseLaneArgs } from '../lanePlanning.js';
-import { flowsAllowedUnder } from '../localeValues.js';
+import { flowsAllowedUnder, parseLaneArgs } from '../lanePlanning.js';
 
 const ANDROID = ['--platform', 'android'];
 const NUMBER_FLOW = flowsAllowedUnder('en-DE')?.[0] ?? 'missing';

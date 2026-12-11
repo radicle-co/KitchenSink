@@ -17,7 +17,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { appSourceModules } from './appSources.js';
-import { callsImported, importsFrom, numericEntryHints, regionBlindParses } from './decimalFieldUse.js';
+import { callsNamed, importsFrom, numericEntryHints, regionBlindParses } from './decimalFieldUse.js';
 import { repoRoot } from './serviceSources.js';
 
 const FEATURES = 'packages/apps/commise/features/recipes/src';
@@ -95,12 +95,9 @@ describe('the readers', () => {
         },
     );
 
-    it('callsImported wants the import AND a call of it, so Number(text) beside a kept import is flagged', () => {
-        const from = "import { parseLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';\n";
-
-        expect(callsImported('f.ts', `${from}const v = parseLocaleNumber(text, tag);`, 'parseLocaleNumber')).toBe(true);
-        expect(callsImported('f.ts', `${from}const v = Number(text);`, 'parseLocaleNumber')).toBe(false);
-        expect(callsImported('f.ts', 'const v = parseLocaleNumber(text, tag);', 'parseLocaleNumber')).toBe(false);
+    it('callsNamed flags a kept import beside Number(text): the name must be CALLED', () => {
+        expect(callsNamed('f.ts', 'const v = parseLocaleNumber(text, tag);', 'parseLocaleNumber')).toBe(true);
+        expect(callsNamed('f.ts', 'const v = Number(text);', 'parseLocaleNumber')).toBe(false);
     });
 
     it('importsFrom sees a named import and not another module’s', () => {
@@ -135,6 +132,6 @@ describe('a regional field never parses a number itself', () => {
 describe('the modules that read the text use the locale parser', () => {
     it.each(READERS)('%s imports and calls %s', (file, name) => {
         expect(importsFrom(file, read(file), name, 'locale-number')).toBe(true);
-        expect(callsImported(file, read(file), name)).toBe(true);
+        expect(callsNamed(file, read(file), name)).toBe(true);
     });
 });

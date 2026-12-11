@@ -82,7 +82,7 @@ const nameless = (over: Partial<UnkeyedFormIngredient> = {}): UnkeyedFormIngredi
     ...over,
 });
 
-/** The focus level the Amount field's request lives on, apart from the others so a test can tell which bound took it. */
+/** The Amount field's own focus level, apart from the others, so a test can tell which bound took the request. */
 const amountLevel = { requested: false, onHandled: () => undefined };
 
 /** The field group's focus requests, each a spy. */

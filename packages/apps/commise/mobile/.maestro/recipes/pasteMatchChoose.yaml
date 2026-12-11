@@ -16,9 +16,29 @@ appId: ${APP_ID}
       file: common/jumpToSection.yaml
       env:
           SECTION: 'Ingredients'
-- extendedWaitUntil:
-      visible: 'Paste a list'
+# At the largest text the empty-ingredients message fills the screen, so "Paste a list" sits below it, behind the editor's
+# pinned Preview/Publish footer. Maestro's `above` compares TOP edges, so the assert below is a floor and not the proof:
+# the proof that the tap landed is the outcome after it, the paste sheet opening ("Ingredient lines" below).
+# Numbers (iOS, 402 x 874 pt, run of 2026-12-11 at the largest text): the footer's "Preview" top is y 679 (78%), the
+# header's section row ends at y 162 (18%), so the scroller's visible band is 18% to 78%. The one swipe runs from 70% to
+# 58%, 12% = 105 pt, inside that band: it lifts the control by 105 pt, which is its height plus a margin (its height at
+# this size is read at the final-head run). At the default size the control is already clear, so the swipe may push it
+# toward the header: the assert's `below` side fails that by name.
+- scrollUntilVisible:
+      element: 'Paste a list'
+      direction: DOWN
       timeout: 20000
+- swipe:
+      start: 50%,70%
+      end: 50%,58%
+      duration: 500
+- assertVisible:
+      text: 'Paste a list'
+      above:
+          text: 'Preview'
+      below:
+          id: pinnedHeaderScroller
+      label: 'Paste a list is above the footer Preview and below pinnedHeaderScroller'
 - tapOn: 'Paste a list'
 - assertVisible: 'Ingredient lines'
 - tapOn: 'Ingredient lines'

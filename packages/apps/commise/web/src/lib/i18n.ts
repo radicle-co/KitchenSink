@@ -64,12 +64,13 @@ export function localeRedirectPath(pathname: string, locale: Locale): string | n
 
     const [, first = '', ...rest] = pathname.split('/');
     const restPath = `/${rest.join('/')}`;
+    const ownCase = canonicalCase(first);
 
-    if (!ENGLISH_LOCALE_SEGMENT.test(first) && !isRoutableLocale(canonicalCase(first))) {
-        return withLocalePath(pathname, locale);
+    if (isRoutableLocale(ownCase)) {
+        return withLocalePath(restPath, ownCase);
     }
 
-    return withLocalePath(restPath, isRoutableLocale(canonicalCase(first)) ? canonicalCase(first) : locale);
+    return withLocalePath(ENGLISH_LOCALE_SEGMENT.test(first) ? restPath : pathname, locale);
 }
 
 /** `en-gb` as `en-GB`: the language lower case, the region upper case. A tag with no region stays as lower case. Pure. */

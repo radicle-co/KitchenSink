@@ -248,7 +248,7 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
         const named = flows === true ? parsed.positionals : [];
         const exact = named.length > 0 && named.every((flow) => onlyFlows.includes(flow));
 
-        if (!exact || oneOffs.length > 0 || env['FULL_SUITE'] === '1') {
+        if (!exact || env['FULL_SUITE'] === '1') {
             throw new Error(
                 `maestro:lanes: --locale ${locale} runs only ${onlyFlows.join(', ')}: name it after --flows`,
             );

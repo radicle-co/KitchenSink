@@ -17,16 +17,7 @@
  */
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
-    appendFileSync,
-    closeSync,
-    existsSync,
-    mkdirSync,
-    openSync,
-    readFileSync,
-    renameSync,
-    writeFileSync,
-} from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -49,9 +40,7 @@ import { acquireHostLock, currentBootId, pidIsAlive } from '../src/maestroLanes/
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, type LaneRunDeps, type Selection } from '../src/maestroLanes/laneRun.js';
-import { LOCALE } from '../src/maestroLanes/localeGuard.js';
-import { TEXT_SIZE } from '../src/maestroLanes/textSizeGuard.js';
-import type { DeviceSetting, DeviceSettingLaneRecord } from '../src/maestroLanes/deviceSettingGuard.js';
+import { laneRunRequest, settingRecorders } from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
@@ -63,18 +52,6 @@ import { parseLocalSettings, type LocalSettings } from '../src/maestroLanes/loca
 import { BASE_ENVIRONMENT_SCRIPT } from '../src/maestroLanes/baseEnvironmentScript.js';
 import { hostPortsFromEnv, localstackFromEnv, parseWorkerEnvFrom } from '../src/maestroLanes/stackFacts.js';
 import { startSharedServices, type RunningService, type ServiceSpec } from '../src/maestroLanes/sharedServices.js';
-
-/**
- * Write one lane's record of a device setting, in the file the setting names. Written beside and renamed over, so a crash
- * mid-write never leaves truncated JSON in the lane's authority file.
- *
- * @sideEffect Writes and renames a file in the lane's state folder.
- */
-function writeSettingRecord(lane: LaneSpec, setting: DeviceSetting<string>, record: DeviceSettingLaneRecord): void {
-    const file = path.join(lane.stateDir, setting.recordFile);
-    writeFileSync(`${file}.tmp`, `${JSON.stringify(record, null, 2)}\n`);
-    renameSync(`${file}.tmp`, file);
-}
 
 const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const LOCAL_MAESTRO = path.join(REPO_ROOT, 'packages/tools/local-sandbox/bin/localMaestro.sh');
@@ -645,12 +622,7 @@ async function main(argv: readonly string[]): Promise<number> {
         aborted: () => aborted,
         checkRerun: rerun.checkRerun,
         recordRerun: rerun.recordRerun,
-        recordTextSize: (lane, record) => {
-            writeSettingRecord(lane, TEXT_SIZE, record);
-        },
-        recordLocale: (lane, record) => {
-            writeSettingRecord(lane, LOCALE, record);
-        },
+        ...settingRecorders(),
         ...oneOffStaging({ oneOffs: args.oneOffs, maestroDir: path.join(REPO_ROOT, MAESTRO_DIR), runId: runStamp }),
         staggerMs: args.staggerSeconds * 1000,
         log,
@@ -661,16 +633,13 @@ async function main(argv: readonly string[]): Promise<number> {
     let worst = 0;
 
     for (const platforms of platformTurns(args.platforms, androidHost)) {
-        const code = await runLaneRun(deps, {
-            platforms,
-            requested: args.requested,
-            ...(args.textSize === undefined ? {} : { textSize: args.textSize }),
-            ...(args.locale === undefined ? {} : { locale: args.locale }),
-            selection: {
+        const code = await runLaneRun(
+            deps,
+            laneRunRequest(args, platforms, {
                 android: choices.get('android')?.selection ?? 'all',
                 ios: choices.get('ios')?.selection ?? 'all',
-            },
-        });
+            }),
+        );
         worst = Math.max(worst, code);
 
         if (aborted) {

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { laneRunnerEnv } from '../laneProcess.js';
+import { DEVICE_LOCALES, type DeviceLocale } from '../localeValues.js';
 import { makeLane } from '../__fixtures__/macAndroidHostRig.js';
 
 const lane = makeLane({ platform: 'ios', device: 'sim', stateDir: '/state/ios-1' });
@@ -9,12 +10,10 @@ const lane = makeLane({ platform: 'ios', device: 'sim', stateDir: '/state/ios-1'
 const input = { base: {}, lane, selector: '', lockDir: '/locks', evidenceDir: '/ev', adapterEnv: {} };
 
 describe('the runner env carries the run locale for the flows (R9a)', () => {
-    it.each([
-        ['default', 'en-US'],
-        ['en-GB', 'en-GB'],
-        ['en-DE', 'en-DE'],
-    ] as const)('names %s as MAESTRO_DEVICE_LOCALE=%s, the one tag the table gives', (locale, tag) => {
-        expect(laneRunnerEnv({ ...input, locale })['MAESTRO_DEVICE_LOCALE']).toBe(tag);
+    const TAGS: Readonly<Record<DeviceLocale, string>> = { default: 'en-US', 'en-GB': 'en-GB', 'en-DE': 'en-DE' };
+
+    it.each(DEVICE_LOCALES)('names %s as MAESTRO_DEVICE_LOCALE, the one tag the table gives', (locale) => {
+        expect(laneRunnerEnv({ ...input, locale })['MAESTRO_DEVICE_LOCALE']).toBe(TAGS[locale]);
     });
 
     it('names nothing when the run names no locale, so the flow sees an unset DEVICE_LOCALE', () => {

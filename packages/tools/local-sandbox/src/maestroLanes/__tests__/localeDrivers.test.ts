@@ -101,10 +101,10 @@ describe('the Android driver', () => {
         ]);
     });
 
-    it.each([
-        ['en-DE', 'DE'],
-        ['default', 'US'],
-    ] as const)('writes %s as language en and country %s', async (locale, country) => {
+    const COUNTRIES: Readonly<Record<Exclude<DeviceLocale, 'en-GB'>, string>> = { 'en-DE': 'DE', default: 'US' };
+
+    it.each(['en-DE', 'default'] as const)('writes %s as language en and its country', async (locale) => {
+        const country = COUNTRIES[locale];
         const { driver, calls } = fakeDevice();
 
         await prepareThrough(driver, android, locale);
@@ -114,6 +114,12 @@ describe('the Android driver', () => {
 
     it('fails the write when the receiver answers a result other than 0, so a refused broadcast is not a success', async () => {
         const { driver } = fakeDevice({ broadcast: 'Broadcast completed: result=-1\n' });
+
+        await expect(prepareThrough(driver, android, 'en-GB')).rejects.toThrow(/the helper did not confirm en_GB/u);
+    });
+
+    it('fails the write when the receiver answers a non-zero result beside the right locale data', async () => {
+        const { driver } = fakeDevice({ broadcast: 'Broadcast completed: result=-1, data="en_GB"\n' });
 
         await expect(prepareThrough(driver, android, 'en-GB')).rejects.toThrow(/the helper did not confirm en_GB/u);
     });

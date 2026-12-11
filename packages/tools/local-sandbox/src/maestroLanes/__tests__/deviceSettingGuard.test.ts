@@ -49,6 +49,7 @@ function setup(
         held?: () => boolean;
         requested?: Mood;
         stuck?: boolean;
+        resetThrows?: boolean;
         write?: (target: GuardedTarget, value: Mood) => Promise<void>;
     } = {},
 ) {
@@ -66,6 +67,11 @@ function setup(
             extra.write ??
             ((target, value) => {
                 calls.push(`write ${target.id} ${value}`);
+
+                if (extra.resetThrows === true && value === 'calm') {
+                    return Promise.reject(new Error('boom'));
+                }
+
                 current = MOOD.valueOf('android', value);
 
                 return Promise.resolve();
@@ -152,6 +158,28 @@ describe('prepare, readEnd and finish', () => {
 
         expect(session.failed()).toBe(true);
         expect(log.some((line) => line.startsWith('MOOD RESET FAILED lane=android-1 device=emulator-5560'))).toBe(true);
+    });
+
+    it('prints the readback that failed the reset, so the log line is the evidence', async () => {
+        const { session, log } = setup('C', { stuck: true });
+        await session.prepare(lane1);
+        await session.finish(lane1);
+
+        expect(log).toContain('MOOD RESET FAILED lane=android-1 device=emulator-5560 readback=L');
+    });
+
+    it('prints the error text when the reset itself throws', async () => {
+        const { session, log } = setup('C', { resetThrows: true });
+        await session.prepare(lane1);
+        await session.finish(lane1);
+
+        expect(log).toContain('MOOD RESET FAILED lane=android-1 device=emulator-5560 readback=error: boom');
+    });
+
+    it('does not count a session that prepared no lane as ending as requested', () => {
+        const { session } = setup('C');
+
+        expect(session.endsAsRequested()).toBe(false);
     });
 
     it('fails the run and names MOOD FAILED phase=end when the end readback is not the requested value', async () => {

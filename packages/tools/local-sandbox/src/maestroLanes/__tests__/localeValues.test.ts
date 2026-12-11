@@ -4,7 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { LOCALE } from '../localeGuard.js';
 import { TEXT_SIZE } from '../textSizeGuard.js';
 
-import { classifyLocale, DEVICE_LOCALES, isDeviceLocale, localeTag, storedLocale } from '../localeValues.js';
+import {
+    classifyLocale,
+    DEVICE_LOCALES,
+    isDeviceLocale,
+    localeTag,
+    storedLocale,
+    type DeviceLocale,
+    type StoredLocale,
+} from '../localeValues.js';
 
 describe('the locale table', () => {
     it('names exactly default, en-GB and en-DE, and nothing else is a locale (AE1)', () => {
@@ -51,12 +59,16 @@ describe('what an iOS readback means (the language list | the region)', () => {
         expect(classifyLocale('ios', raw)).toBe(expected);
     });
 
-    it.each([['en-GB|en_US'], ['en-US|en_GB'], ['en-GB|en_DE'], ['en-GB'], ['The domain/default pair does not exist']])(
-        'does not count %j: the language list and the region must agree',
-        (raw) => {
-            expect(classifyLocale('ios', raw)).toBe('other');
-        },
-    );
+    it.each([
+        ['en-GB|en_US'],
+        ['en-US|en_GB'],
+        ['en-GB|en_DE'],
+        ['en-GB'],
+        ['|en_US'],
+        ['The domain/default pair does not exist'],
+    ])('does not count %j: the language list and the region must agree', (raw) => {
+        expect(classifyLocale('ios', raw)).toBe('other');
+    });
 });
 
 describe('storedLocale', () => {
@@ -71,15 +83,22 @@ describe('storedLocale', () => {
         },
     );
 
-    it.each([
-        ['android', 'default', 'en-US', 'en-rUS'],
-        ['android', 'en-GB', 'en-GB', 'en-rGB'],
-        ['android', 'en-DE', 'en-DE', 'en-rDE'],
-        ['ios', 'default', 'en-US', 'en_US'],
-        ['ios', 'en-GB', 'en-GB', 'en_GB'],
-        ['ios', 'en-DE', 'en-DE', 'en_DE'],
-    ] as const)('spells %s %s as %s and %s', (platform, locale, language, region) => {
-        expect(storedLocale(platform, locale)).toEqual({ language, region });
+    const SPELLING: Readonly<Record<'android' | 'ios', Readonly<Record<DeviceLocale, StoredLocale>>>> = {
+        android: {
+            default: { language: 'en-US', region: 'en-rUS' },
+            'en-GB': { language: 'en-GB', region: 'en-rGB' },
+            'en-DE': { language: 'en-DE', region: 'en-rDE' },
+        },
+        ios: {
+            default: { language: 'en-US', region: 'en_US' },
+            'en-GB': { language: 'en-GB', region: 'en_GB' },
+            'en-DE': { language: 'en-DE', region: 'en_DE' },
+        },
+    };
+
+    it.each(DEVICE_LOCALES)('spells %s on both platforms as the literal pair', (locale) => {
+        expect(storedLocale('android', locale)).toEqual(SPELLING.android[locale]);
+        expect(storedLocale('ios', locale)).toEqual(SPELLING.ios[locale]);
     });
 });
 

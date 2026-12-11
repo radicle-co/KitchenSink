@@ -70,7 +70,11 @@ describe('the Mac host installs the helper from the Mac Maestro', () => {
 });
 
 describe('the local host installs the helper from the pinned Maestro on PATH', () => {
-    function localHost(answers: { readonly maestro: { code: number; stdout: string }; readonly install?: number }) {
+    function localHost(answers: {
+        readonly maestro: { code: number; stdout: string };
+        readonly install?: number;
+        readonly noStderr?: boolean;
+    }) {
         const ran: { command: string; args: readonly string[]; env: Record<string, string | undefined> | undefined }[] =
             [];
         const commands: CommandPort = {
@@ -80,7 +84,11 @@ describe('the local host installs the helper from the pinned Maestro on PATH', (
                 return Promise.resolve(
                     ran.length === 1
                         ? answers.maestro
-                        : { code: answers.install ?? 0, stdout: '', stderr: 'adb: no device' },
+                        : {
+                              code: answers.install ?? 0,
+                              stdout: '',
+                              stderr: answers.noStderr === true ? undefined : 'adb: no device',
+                          },
                 );
             },
             spawnDetached: () => ({ pid: 1 }),
@@ -116,6 +124,26 @@ describe('the local host installs the helper from the pinned Maestro on PATH', (
 
         await expect(host.installLocaleHelper('emulator-5560')).rejects.toThrow(/no maestro on PATH/u);
         expect(ran).toHaveLength(1);
+    });
+
+    it.each([
+        ['exits non-zero', { code: 1, stdout: 'x' }],
+        ['prints nothing', { code: 0, stdout: '' }],
+    ])('says no maestro is on PATH when the lookup %s', async (_name, maestro) => {
+        const { host, ran } = localHost({ maestro });
+
+        await expect(host.installLocaleHelper('emulator-5560')).rejects.toThrow(/no maestro on PATH/u);
+        expect(ran).toHaveLength(1);
+    });
+
+    it('names the failure without the word undefined when the install printed no stderr', async () => {
+        const { host } = localHost({
+            maestro: { code: 0, stdout: '/opt/m/bin/maestro\n' },
+            install: 1,
+            noStderr: true,
+        });
+
+        await expect(host.installLocaleHelper('emulator-5560')).rejects.toThrow(/^(?!.*undefined).*failed:/su);
     });
 
     it('fails with the serial and the adb text when the install exits non-zero', async () => {

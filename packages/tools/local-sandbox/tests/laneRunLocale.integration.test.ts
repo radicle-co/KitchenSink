@@ -17,6 +17,8 @@ import { NEVER_LOST, type DeviceAdapter } from '../src/maestroLanes/laneTypes.js
 import type { LocaleLaneRecord } from '../src/maestroLanes/localeGuard.js';
 import { storedLocale } from '../src/maestroLanes/localeValues.js';
 
+type Env = Parameters<LaneRunDeps['spawnLane']>[1];
+
 const dirs: string[] = [];
 
 afterEach(() => {
@@ -42,6 +44,9 @@ function rig(
     const calls: { readonly call: string; readonly locked: boolean }[] = [];
     const records: LocaleLaneRecord[] = [];
     const bookkeeping: string[] = [];
+    /** The environment each lane's runner was started with. */
+    const spawnEnvs: Env[] = [];
+    const logs: string[] = [];
     const device = { raw: 'en-US|en_US' };
 
     const note = (call: string): void => {
@@ -145,16 +150,22 @@ function rig(
         recordRerun: () => {
             bookkeeping.push('recordRerun');
         },
-        spawnLane: makeChild,
+        spawnLane: (_lane, env) => {
+            spawnEnvs.push(env);
+
+            return makeChild();
+        },
         recordTextSize: () => undefined,
         recordLocale: (_lane, record) => {
             records.push(record);
         },
         staggerMs: 0,
-        log: () => undefined,
+        log: (line) => {
+            logs.push(line);
+        },
     };
 
-    return { deps, lockFile, calls, records, bookkeeping, device };
+    return { deps, lockFile, calls, records, bookkeeping, device, spawnEnvs, logs };
 }
 
 const request = { platforms: ['ios'], requested: 1, selection: 'all' } as const;
@@ -190,6 +201,30 @@ describe('a run under --locale en-GB', () => {
             afterReset: 'en-US|en_US',
             resetStatus: 'ok',
         });
+    });
+
+    it('hands the runner the locale as MAESTRO_DEVICE_LOCALE, and a run with no locale hands it nothing (R9a)', async () => {
+        const named = rig();
+        const unnamed = rig();
+
+        await runLaneRun(named.deps, { ...request, locale: 'en-GB' });
+        await runLaneRun(unnamed.deps, request);
+
+        expect(named.spawnEnvs.map((env) => env['MAESTRO_DEVICE_LOCALE'])).toEqual(['en-GB']);
+        expect(unnamed.spawnEnvs.map((env) => 'MAESTRO_DEVICE_LOCALE' in env)).toEqual([false]);
+    });
+
+    it('logs one locale line for a locale run and none for a run that names none', async () => {
+        const named = rig();
+        const unnamed = rig();
+
+        await runLaneRun(named.deps, { ...request, locale: 'en-GB' });
+        await runLaneRun(unnamed.deps, request);
+
+        expect(named.logs.filter((line) => line.startsWith('locale:'))).toEqual([
+            'locale: requested=en-GB runStamp=run1',
+        ]);
+        expect(unnamed.logs.filter((line) => line.startsWith('locale:'))).toEqual([]);
     });
 
     it('counts the run against no rerun limit and moves no stamp (R6)', async () => {

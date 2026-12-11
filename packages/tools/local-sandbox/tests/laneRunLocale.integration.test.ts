@@ -27,7 +27,14 @@ afterEach(() => {
 
 const alive = (pid: number): boolean => pid === process.pid || pid === 1;
 
-function rig(options: { resetSticks?: boolean; writeIgnored?: boolean; sizeReadFails?: boolean } = {}) {
+function rig(
+    options: {
+        resetSticks?: boolean;
+        writeIgnored?: boolean;
+        sizeReadFails?: boolean;
+        selected?: readonly string[];
+    } = {},
+) {
     const state = mkdtempSync(path.join(tmpdir(), 'laneRunLocale-'));
     dirs.push(state);
     const lockFile = path.join(state, 'maestroLanes.lock');
@@ -110,14 +117,20 @@ function rig(options: { resetSticks?: boolean; writeIgnored?: boolean; sizeReadF
         lockDir: path.join(state, 'locks'),
         baseEnv: {},
         acquireLock: () => acquireHostLock(lockFile, process.pid, alive, 'boot-a', 'maestro:lanes'),
-        selectFlows: () => Promise.resolve({ flows: ['a'], notes: [], owed: [] }),
-        pack: () => Promise.resolve(['a']),
+        selectFlows: () => Promise.resolve({ flows: options.selected ?? ['a'], notes: [], owed: [] }),
+        pack: () => Promise.resolve(options.selected ?? ['a']),
         identityCap: () => Promise.resolve(8),
         startServices: () => Promise.resolve({ resetLanes: () => Promise.resolve(), stop: () => Promise.resolve() }),
         createRunUsers: () => Promise.resolve(),
         removeRunUsers: () => Promise.resolve(),
         setupLane: () => Promise.resolve(),
-        checkScreens: () => Promise.resolve({ code: 0, results: new Map([['ios', new Map([['a', 'passed']])]]) }),
+        checkScreens: () =>
+            Promise.resolve({
+                code: 0,
+                results: new Map([
+                    ['ios', new Map((options.selected ?? ['a']).map((flow) => [flow, 'passed' as const]))],
+                ]),
+            }),
         settleStamp: () => {
             bookkeeping.push('settleStamp');
 
@@ -193,6 +206,39 @@ describe('a run under --locale en-GB', () => {
 
         expect(calls.some((entry) => entry.call === 'locale write sim-1 default' && entry.locked)).toBe(true);
         expect(existsSync(lockFile)).toBe(false);
+    });
+
+    it('refuses --locale en-DE when the runner widened the selection, before any device call, naming the extra flows', async () => {
+        const { deps, lockFile, calls } = rig({ selected: ['recipes/decimalInput', 'recipes/versions'] });
+
+        await expect(runLaneRun(deps, { ...request, locale: 'en-DE' })).rejects.toThrow(/recipes\/versions/u);
+
+        expect(calls).toEqual([]);
+        expect(existsSync(lockFile)).toBe(false);
+    });
+
+    it('runs --locale en-DE when the selection is exactly its flow, with or without the spine', async () => {
+        for (const selected of [['recipes/decimalInput'], ['auth/loginFlow', 'recipes/decimalInput']]) {
+            const { deps, calls } = rig({ selected });
+
+            expect(await runLaneRun(deps, { ...request, locale: 'en-DE' })).toBe(0);
+            expect(calls.some((entry) => entry.call === 'locale write sim-1 en-DE')).toBe(true);
+        }
+    });
+
+    it('does not apply the en-DE rule to en-GB: a wide selection runs', async () => {
+        const { deps } = rig({ selected: ['recipes/decimalInput', 'recipes/versions'] });
+
+        expect(await runLaneRun(deps, { ...request, locale: 'en-GB' })).toBe(0);
+    });
+
+    it('refuses en-DE for a widened list that holds only the extra flows beside no allowed one', async () => {
+        const { deps, calls } = rig({ selected: ['recipes/versions', 'recipes/rating'] });
+
+        await expect(runLaneRun(deps, { ...request, locale: 'en-DE' })).rejects.toThrow(
+            /recipes\/versions.*recipes\/rating/su,
+        );
+        expect(calls).toEqual([]);
     });
 
     it('makes no locale call when the text-size prepare fails, and still releases the lock', async () => {

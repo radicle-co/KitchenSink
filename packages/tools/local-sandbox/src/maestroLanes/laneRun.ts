@@ -24,7 +24,7 @@ import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
 import type { StagedOneOffs } from './oneOffStage.js';
-import { fitLaneCount, flowSelector, laneSpecs } from './lanePlanning.js';
+import { SPINE_FLOWS, fitLaneCount, flowSelector, flowsAllowedUnder, laneSpecs } from './lanePlanning.js';
 import { laneRunnerEnv, type LaneChild } from './laneProcess.js';
 import type { DeviceAdapter, LanePlatform, LaneSpec, RunContext } from './laneTypes.js';
 import type { SharedServices } from './sharedServices.js';
@@ -213,6 +213,19 @@ async function planPlatform(
 
     for (const note of notes) {
         deps.log(note);
+    }
+
+    // The runner widens a flow name its plan does not run to the whole plan, so the parse-time check on `--flows` is not
+    // enough: the resolved list is what runs. Refused before any device call.
+    const allowed = request.locale === undefined ? undefined : flowsAllowedUnder(request.locale);
+    const extra =
+        allowed === undefined ? [] : flows.filter((flow) => !allowed.includes(flow) && !SPINE_FLOWS.includes(flow));
+
+    if (extra.length > 0) {
+        throw new Error(
+            `maestro:lanes: --locale ${request.locale ?? ''} runs only ${(allowed ?? []).join(', ')}, but the runner's ` +
+                `selection also holds ${extra.join(', ')} (a flow name it does not run widens the selection) - nothing was started`,
+        );
     }
 
     if (flows.length === 0) {

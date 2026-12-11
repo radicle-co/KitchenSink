@@ -146,6 +146,9 @@ export interface LaneArgs {
 
 const DEFAULT_STAGGER_SECONDS = 20;
 
+/** The flows the runner adds to every narrowed run (its sign-in spine). One source: the post-selection check reads it. */
+export const SPINE_FLOWS: readonly string[] = ['auth/loginFlow'];
+
 /**
  * The only flows a locale may run, or `undefined` when it may run any. `en-DE` prints the day first, so versions.yaml's US
  * branch would fail under it: its one flow is the comma-decimal number flow, which 003A U12 S4 writes under this name.

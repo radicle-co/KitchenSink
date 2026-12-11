@@ -143,7 +143,7 @@ export const hasEntryText = (text: string): boolean => text.trim().length > 0;
  *   - `servingsPositive` / `timesNonNegative` are deliberately NOT parsed through the wire's
  *     `servings`/`prepTimeMinutes`/`cookTimeMinutes` fields, which additionally require an INTEGER
  *     (`positiveIntSchema`/`nonNegativeIntSchema`). The form has never enforced integer-ness (its numeric
- *     inputs parse via `parseNumericInput`, which accepts fractional text), so composing those fields would
+ *     inputs accept fractional text), so composing those fields would
  *     newly reject a fractional-but-positive value — a validation-behavior drift the DA5 acceptance bar
  *     (identical codes for every case) forbids. Only the genuinely shared "positive"/"non-negative" rule is
  *     kept, as an explicit comparison.

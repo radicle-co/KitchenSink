@@ -980,19 +980,6 @@ export const cuisineSuggestions = (typed: string): readonly string[] => {
 };
 
 /**
- * Parse a numeric text input to a finite number, coercing blank/invalid entries to 0 (validation, not this
- * render parse, decides whether 0 is acceptable for a given field). Pure.
- *
- * @param text - The raw input text.
- * @returns The parsed number, or 0 when the text is empty or not a finite number.
- */
-export const parseNumericInput = (text: string): number => {
-    const value = Number(text);
-
-    return Number.isFinite(value) ? value : 0;
-};
-
-/**
  * Parse a comma-separated text input into a trimmed, non-empty list of tokens. Pure — order-preserving;
  * empties are dropped. Retained as a general list-parsing util; the tags/dietary fields no longer use it (they
  * moved to the `ChipInput` token control — U6), which appends one chip at a time

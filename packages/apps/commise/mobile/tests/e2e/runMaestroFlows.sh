@@ -302,6 +302,7 @@ recipes:recipes/ingredientAddDetails
 recipes:recipes/ingredientVariantSearch
 recipes:recipes/ingredientRowVariant
 recipes:recipes/ingredientRowEditor
+recipes:recipes/decimalInput
 recipes:recipes/ingredientCandidates
 recipes:recipes/ingredientRemoteFoods
 recipes:recipes/pinnedActionBar

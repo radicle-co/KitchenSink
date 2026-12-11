@@ -638,6 +638,7 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
     const rangeShown = line.quantityHigh !== undefined || lineEditor.rangeShown(line.key);
     const low = amountFieldOf(line.quantity, lineEditor.amountText(line.key, 'low'), ctx.locale);
     const high = amountFieldOf(line.quantityHigh, lineEditor.amountText(line.key, 'high'), ctx.locale);
+
     // Leaving a field shows a plain number back in the region's form ("1,5" typed in en-US shows 1.5), so the cook sees
     // what was saved. A fraction stays as typed, and so does text the field could not read, marked, so the cook sees
     // what is wrong.
@@ -652,6 +653,7 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
             lineEditor.clearAmountText(line.key, bound);
         }
     };
+
     const unreadable = low.unreadable || (rangeShown && high.unreadable);
     const amountNote = unreadable ? { id: ingredientAmountNoteId(line.key), text: m.rowAmountInvalid } : undefined;
 

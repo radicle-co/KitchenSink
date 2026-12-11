@@ -5,7 +5,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { RecipeDrizzle } from '../../../database/client.js';
-import type { RecipeTx } from '../../../database/unitOfWork.js';
 import { makeFakeDrizzle, type FakeDrizzle } from '../../../__testing__/makeFakeDrizzle.js';
 import { SourceCorrectionsDal } from '../sourceCorrections.dal.js';
 
@@ -14,7 +13,9 @@ const TRIPLE_KEYS = ['sourceType', 'sourceKind', 'statementKind'] as const;
 
 let control: FakeDrizzle<RecipeDrizzle>;
 let dal: SourceCorrectionsDal;
-const tx = (): RecipeTx => control.db as unknown as RecipeTx;
+// The fake's `transaction` hands the callback the fake itself, typed as the real transaction handle.
+const inTx = <T>(work: (tx: Parameters<Parameters<RecipeDrizzle['transaction']>[0]>[0]) => Promise<T>): Promise<T> =>
+    control.db.transaction(work);
 const payload = (method: string): Record<string, unknown> =>
     control.calls.find((call) => call.method === method)?.args[0] as Record<string, unknown>;
 
@@ -40,7 +41,7 @@ describe('SourceCorrectionsDal reads decode origin', () => {
     it('lockRecipe', async () => {
         control.enqueue([{ ownerId: 'o', origin: 'paidSite', ...STALE }]);
 
-        const row = await dal.lockRecipe(tx(), RECIPE);
+        const row = await inTx((tx) => dal.lockRecipe(tx, RECIPE));
 
         expect(row).toMatchObject({ sourceType: 'imported_paid', sourceKind: 'paid_site', statementKind: 'source' });
         expect(row).not.toHaveProperty('origin');
@@ -49,23 +50,25 @@ describe('SourceCorrectionsDal reads decode origin', () => {
     it('answers undefined when no active recipe has that id', async () => {
         control.enqueue([]);
 
-        await expect(dal.lockRecipe(tx(), RECIPE)).resolves.toBeUndefined();
+        await expect(inTx((tx) => dal.lockRecipe(tx, RECIPE))).resolves.toBeUndefined();
     });
 });
 
 describe('SourceCorrectionsDal writes', () => {
     it('rewriteSource names origin and none of the triple', async () => {
-        await dal.rewriteSource(tx(), {
-            recipeId: RECIPE,
-            hold: false,
-            provenance: {
-                sourceType: 'imported_physical',
-                sourceKind: 'book',
-                statementKind: 'source',
-                sourceUrl: null,
-                sourceAttribution: 'A cookbook',
-            },
-        });
+        await inTx((tx) =>
+            dal.rewriteSource(tx, {
+                recipeId: RECIPE,
+                hold: false,
+                provenance: {
+                    sourceType: 'imported_physical',
+                    sourceKind: 'book',
+                    statementKind: 'source',
+                    sourceUrl: null,
+                    sourceAttribution: 'A cookbook',
+                },
+            }),
+        );
 
         expect(payload('set')).toMatchObject({ origin: 'book', visibility: 'private' });
 
@@ -75,27 +78,29 @@ describe('SourceCorrectionsDal writes', () => {
     });
 
     it('recordCorrection writes both sets: the triple columns stay NOT NULL until the contract change', async () => {
-        await dal.recordCorrection(tx(), {
-            recipeId: RECIPE,
-            actorAccountId: 'staff-1',
-            ground: 'ownerConfirmedByAccountEmail',
-            reason: 'wrong answer',
-            before: {
-                ownerId: 'o',
-                sourceType: 'user_created',
-                sourceKind: null,
-                statementKind: 'authored',
-                sourceUrl: null,
-                sourceAttribution: null,
-            },
-            after: {
-                sourceType: 'imported_paid',
-                sourceKind: 'paid_site',
-                statementKind: 'source',
-                sourceUrl: null,
-                sourceAttribution: 'A site',
-            },
-        });
+        await inTx((tx) =>
+            dal.recordCorrection(tx, {
+                recipeId: RECIPE,
+                actorAccountId: 'staff-1',
+                ground: 'ownerConfirmedByAccountEmail',
+                reason: 'wrong answer',
+                before: {
+                    ownerId: 'o',
+                    sourceType: 'user_created',
+                    sourceKind: null,
+                    statementKind: 'authored',
+                    sourceUrl: null,
+                    sourceAttribution: null,
+                },
+                after: {
+                    sourceType: 'imported_paid',
+                    sourceKind: 'paid_site',
+                    statementKind: 'source',
+                    sourceUrl: null,
+                    sourceAttribution: 'A site',
+                },
+            }),
+        );
 
         expect(payload('values')).toMatchObject({
             oldSourceType: 'user_created',

@@ -376,6 +376,38 @@ describe('RecipesDal writes and reads the source through origin (0103, ADR-0104)
         expect(valuesPayloads(control)[0]).not.toHaveProperty('origin');
     });
 
+    it('create with only a statement kind stores that statement over the user_created default', async () => {
+        control.enqueue([makeRecipeRow({ id: 'r-1' })], [], undefined);
+
+        await dal.create({ ...baseCreate, statementKind: 'authored' });
+
+        expect(valuesPayloads(control)[0]).toMatchObject({ origin: 'own' });
+    });
+
+    it('create with only a source kind refuses it: user_created never carries one', async () => {
+        await expect(dal.create({ ...baseCreate, sourceKind: 'book' })).rejects.toThrow(UnmappedOriginError);
+    });
+
+    it('setVisibility writes the stated provenance through origin and names no triple column', async () => {
+        control.enqueue([makeRecipeRow({ id: 'r-1' })], [], []);
+
+        await control.db.transaction((tx) =>
+            dal.setVisibility('r-1', 'private', tx, {
+                sourceType: 'imported_physical',
+                sourceKind: 'book',
+                statementKind: 'source',
+                sourceUrl: null,
+                sourceAttribution: 'A cookbook',
+            }),
+        );
+
+        expect(setPayload()).toMatchObject({ origin: 'book', visibility: 'private', sourceAttribution: 'A cookbook' });
+
+        for (const key of TRIPLE_KEYS) {
+            expect(setPayload()).not.toHaveProperty(key);
+        }
+    });
+
     it('create refuses a source shape no origin stores, instead of guessing', async () => {
         await expect(dal.create({ ...baseCreate, sourceType: 'imported_physical' })).rejects.toThrow(
             UnmappedOriginError,

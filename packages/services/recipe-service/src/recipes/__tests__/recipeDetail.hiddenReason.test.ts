@@ -91,4 +91,21 @@ describe('RecipeDetailAssembler.toDetailResponse: owner statement reads origin (
 
         expect(detail).toMatchObject({ statementKind: 'authored' });
     });
+
+    it('judges what the public version needs from the label the stored origin decodes to, whatever the triple says', async () => {
+        const stale = { sourceType: 'user_created', sourceKind: null, statementKind: null } as const;
+        const pasted = new Date('2026-01-01T00:00:00.000Z');
+        const { detail: publicDomain } = await read(
+            makeRecipeRow({ ownerId: OWNER, origin: 'publicDomain', contentPastedAt: pasted, ...stale }),
+            OWNER,
+        );
+        const { detail: unstated } = await read(
+            makeRecipeRow({ ownerId: OWNER, origin: 'unstated', contentPastedAt: pasted, ...stale }),
+            OWNER,
+        );
+
+        // Pasted text under a public-domain label needs a statement; the same text with no label does not. Only a reader of
+        // `origin` tells the two apart when the triples are equal.
+        expect(publicDomain.publicNeedsStatement).not.toEqual(unstated.publicNeedsStatement);
+    });
 });

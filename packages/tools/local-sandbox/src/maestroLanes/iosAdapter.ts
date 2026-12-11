@@ -15,6 +15,7 @@ import path from 'node:path';
 import type { LaneCost } from '@kitchensink/e2e-plan';
 import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 
+import { createIosLocaleDriver } from './iosLocale.js';
 import { createIosTextSizeDriver } from './iosTextSize.js';
 import { createMacShotLister, macShotFolder } from './shotFiles.js';
 import { IOS_MAX_LANES, laneSimulatorName, tunnelsFromManifest, type IosDevice } from './iosLane.js';
@@ -50,6 +51,11 @@ export class IosAdapter implements DeviceAdapter {
         folder: () => macShotFolder(this.session.shimEnv(1)['KS_MAC_TREE'] ?? ''),
     });
     readonly textSize = createIosTextSizeDriver({
+        ssh: (command) => this.session.ssh(command),
+        udidOf: (lane) => this.udids.get(lane.index),
+    });
+
+    readonly locale = createIosLocaleDriver({
         ssh: (command) => this.session.ssh(command),
         udidOf: (lane) => this.udids.get(lane.index),
     });

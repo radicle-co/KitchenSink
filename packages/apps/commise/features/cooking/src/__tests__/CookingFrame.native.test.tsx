@@ -35,6 +35,36 @@ const frame = (busy = false, withFoot = true, withPreview = true) => (
 );
 
 describe('CookingFrame (native)', () => {
+    it('draws its children in the foot, above the preview, and none without a foot', () => {
+        const { unmount } = render(
+            <CookingFrame
+                busy={false}
+                topBar={<Text>Top bar</Text>}
+                body={<Text>Body</Text>}
+                foot={{ preview: <Text>Preview</Text>, actions: <Text>Actions</Text> }}
+            >
+                <Text>Dock</Text>
+            </CookingFrame>,
+        );
+
+        const foot = screen.getByTestId('cooking-foot');
+
+        expect(foot.contains(screen.getByText('Dock'))).toBe(true);
+        expect(
+            screen.getByText('Dock').compareDocumentPosition(screen.getByText('Preview')) &
+                Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+        unmount();
+
+        render(
+            <CookingFrame busy={false} topBar={<Text>Top bar</Text>} body={<Text>Body</Text>}>
+                <Text>Dock</Text>
+            </CookingFrame>,
+        );
+
+        expect(screen.queryByText('Dock')).toBeNull();
+    });
+
     it('is the main landmark, busy only while loading', () => {
         const { unmount } = render(frame(true));
         expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');

@@ -56,6 +56,8 @@ export const PressScale: FC<PressScaleProps> = ({
     expanded,
     checked,
     width = 'auto',
+    onFocus,
+    onBlur,
 }) => {
     // A press gate has nothing to show before the first press, so the not-yet-known preference collapses to
     // "motion allowed" here — unlike an enter transition, which must hold its from-state until it knows.
@@ -67,6 +69,8 @@ export const PressScale: FC<PressScaleProps> = ({
             <Pressable
                 ref={ref}
                 onPress={onPress}
+                onFocus={onFocus}
+                onBlur={onBlur}
                 onPressIn={() => {
                     setPressed(true);
                 }}

@@ -15,6 +15,7 @@ import { consolePort } from './androidSerials.js';
 import { tunnelsFromManifest, type Tunnel } from './iosLane.js';
 import type { LaneSpec, RunContext } from './laneTypes.js';
 import type { LocalSettings } from './localSettings.js';
+import { helperInstallScript, maestroJarOf } from './maestroLocaleHelper.js';
 import { HOST_PORT_VARIABLES, type HostPorts } from './stackFacts.js';
 import { createMacShotLister, macShotFolder } from './shotFiles.js';
 import { MacSession, macPathsOf, remote, type MacShell } from './macSession.js';
@@ -108,6 +109,14 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
             } catch (error) {
                 return { ok: false, detail: error instanceof Error ? error.message : String(error) };
             }
+        },
+        installLocaleHelper: async (serial: string) => {
+            // Maestro's own driver app, out of the jar of the Maestro the lanes run on the Mac: never a copy in the repo.
+            const jar = maestroJarOf(session.paths.maestroBin);
+
+            await session.ssh(
+                `. ${remote(session.paths.androidEnv)} && ${remote('bash', '-c', helperInstallScript(jar, serial))}`,
+            );
         },
         abort: async (lane: LaneSpec) => {
             await session.androidLaneHost('stop', consolePort(lane.device));

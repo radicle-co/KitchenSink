@@ -45,6 +45,7 @@ function rig(abi: 'x86_64' | 'arm64-v8a', manifest = 'contentKey=k1\n', lost: Pr
 
             return Promise.resolve({ code: 0, stdout: args.includes('sys.boot_completed') && polls >= 2 ? '1\n' : '' });
         },
+        installLocaleHelper: () => Promise.resolve(),
         boot: (l) => {
             hostCalls.push(`boot ${l.device}`);
 

@@ -53,6 +53,16 @@ function tickedView(overrides: Partial<CookingTickedView> = {}): CookingTickedVi
 }
 
 describe('CookingStep (native)', () => {
+    it('nests what it is given as children after the lines', () => {
+        render(
+            <CookingStep {...stepProps()}>
+                <span>Time 5 min</span>
+            </CookingStep>,
+        );
+
+        expect(screen.getByText('Time 5 min')).toBeTruthy();
+    });
+
     it('is a region named by the place', () => {
         render(<CookingStep {...stepProps()} />);
 

@@ -9,6 +9,7 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { makeUnusedLocaleDriver } from '../src/maestroLanes/__fixtures__/unusedLocaleDriver.js';
 import { acquireHostLock, isHostLockHeldError } from '../src/maestroLanes/hostLock.js';
 import type { LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, type LaneRunDeps } from '../src/maestroLanes/laneRun.js';
@@ -43,6 +44,7 @@ function rig(options: { lost?: Promise<Error>; aborted?: () => boolean } = {}): 
         lost: () => options.lost ?? NEVER_LOST,
         laneCost: { cpus: 1, memBytes: 1 },
         maxLanes: 8,
+        locale: makeUnusedLocaleDriver('android'),
         textSize: {
             platform: 'android',
             deviceIdOf: (lane) => lane.device,
@@ -77,7 +79,7 @@ function rig(options: { lost?: Promise<Error>; aborted?: () => boolean } = {}): 
         lockDir: path.join(state, 'locks'),
         baseEnv: {},
         acquireLock: () => acquireHostLock(lockFile, process.pid, alive, 'boot-a', 'maestro:lanes'),
-        selectFlows: () => Promise.resolve({ flows: ['a'], notes: [], owed: [] }),
+        selectFlows: () => Promise.resolve({ flows: ['a'], notes: [], owed: [], spine: [] }),
         pack: () => Promise.resolve(['a']),
         identityCap: () => Promise.resolve(8),
         startServices: () => Promise.resolve({ resetLanes: () => Promise.resolve(), stop: () => Promise.resolve() }),
@@ -88,6 +90,7 @@ function rig(options: { lost?: Promise<Error>; aborted?: () => boolean } = {}): 
         settleStamp: () => Promise.resolve(),
         spawnLane: () => child,
         recordTextSize: () => undefined,
+        recordLocale: () => undefined,
         staggerMs: 0,
         log: () => undefined,
     };

@@ -17,16 +17,7 @@
  */
 import { execFile, spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import {
-    appendFileSync,
-    closeSync,
-    existsSync,
-    mkdirSync,
-    openSync,
-    readFileSync,
-    renameSync,
-    writeFileSync,
-} from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -49,6 +40,7 @@ import { acquireHostLock, currentBootId, pidIsAlive } from '../src/maestroLanes/
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, type LaneRunDeps, type Selection } from '../src/maestroLanes/laneRun.js';
+import { laneRunRequest, settingRecorders } from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
@@ -283,7 +275,7 @@ async function selectFlows(base: Env, platform: LanePlatform, selector: string) 
 
     if (outcome.code !== 0) {
         if (/can (run|serve) NONE/u.test(outcome.stderr)) {
-            return { flows: [], notes: [outcome.stderr.trim()], owed: [] };
+            return { flows: [], notes: [outcome.stderr.trim()], owed: [], spine: [] };
         }
 
         throw new Error(`maestro:lanes: the runner could not select flows: ${outcome.stderr.trim()}`);
@@ -291,6 +283,7 @@ async function selectFlows(base: Env, platform: LanePlatform, selector: string) 
 
     return {
         flows: values('flow'),
+        spine: values('spine'),
         owed: values('needs-sandbox').map((row) => row.split('|')[0] ?? ''),
         notes: [
             ...values('needs-sandbox').map((row) => `not run locally: needs sandbox - ${rowNote(row)}`),
@@ -629,12 +622,7 @@ async function main(argv: readonly string[]): Promise<number> {
         aborted: () => aborted,
         checkRerun: rerun.checkRerun,
         recordRerun: rerun.recordRerun,
-        recordTextSize: (lane, record) => {
-            // Written beside and renamed over, so a crash mid-write never leaves truncated JSON in the lane's authority file.
-            const file = path.join(lane.stateDir, 'textSize.json');
-            writeFileSync(`${file}.tmp`, `${JSON.stringify(record, null, 2)}\n`);
-            renameSync(`${file}.tmp`, file);
-        },
+        ...settingRecorders(),
         ...oneOffStaging({ oneOffs: args.oneOffs, maestroDir: path.join(REPO_ROOT, MAESTRO_DIR), runId: runStamp }),
         staggerMs: args.staggerSeconds * 1000,
         log,
@@ -645,15 +633,13 @@ async function main(argv: readonly string[]): Promise<number> {
     let worst = 0;
 
     for (const platforms of platformTurns(args.platforms, androidHost)) {
-        const code = await runLaneRun(deps, {
-            platforms,
-            requested: args.requested,
-            ...(args.textSize === undefined ? {} : { textSize: args.textSize }),
-            selection: {
+        const code = await runLaneRun(
+            deps,
+            laneRunRequest(args, platforms, {
                 android: choices.get('android')?.selection ?? 'all',
                 ios: choices.get('ios')?.selection ?? 'all',
-            },
-        });
+            }),
+        );
         worst = Math.max(worst, code);
 
         if (aborted) {

@@ -81,4 +81,8 @@ export interface PressScaleProps {
      * must also take the span's full width, as `Button` does), native on the `Pressable`.
      */
     readonly width?: PressScaleWidth;
+    /** Keyboard or D-pad focus reached the control. Native-only: on web, put the handler on the child you wrap. */
+    readonly onFocus?: () => void;
+    /** Keyboard or D-pad focus left the control. Native-only. */
+    readonly onBlur?: () => void;
 }

@@ -1,5 +1,6 @@
 /**
- * Reading the committed Maestro flows as YAML, for the guards that judge flow commands. Parsed, never grepped, so a comment or a change of quoting cannot hide a command.
+ * Reading the committed Maestro flows as YAML, for the guards that judge flow commands. Parsed, never grepped, so a
+ * comment or a change of quoting cannot hide a command.
  */
 
 import { execFileSync } from 'node:child_process';

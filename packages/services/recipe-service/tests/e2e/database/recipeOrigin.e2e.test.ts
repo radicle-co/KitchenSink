@@ -41,6 +41,7 @@ interface Columns {
     type?: string;
     kind?: string | null;
     stmt?: string | null;
+    clonedFromId?: string;
 }
 
 describe('recipes.origin on the full schema (migration 0103)', () => {
@@ -106,6 +107,10 @@ describe('recipes.origin on the full schema (migration 0103)', () => {
 
         if (columns.stmt !== undefined) {
             named.push(['statement_kind', columns.stmt]);
+        }
+
+        if (columns.clonedFromId !== undefined) {
+            named.push(['cloned_from_id', columns.clonedFromId]);
         }
 
         const web = columns.kind === 'public_web' || columns.origin === 'webPage';
@@ -266,14 +271,26 @@ describe('recipes.origin on the full schema (migration 0103)', () => {
             expect((await read(id(50)))[0]).toBe('paidSite');
         });
 
-        it('a clone of a canonical row, inserted with the triple only, succeeds and is mapped', async () => {
-            await insert(id(51), { type: 'imported_physical', kind: 'book', stmt: 'source' });
-            await insert(id(52), { type: 'imported_physical', kind: 'book', stmt: 'source' }, '');
+        it('a clone inserted with the triple only is mapped, and inherits the from-person attestation of its source', async () => {
+            await insert(id(51), { type: 'user_created', kind: null, stmt: 'fromPerson' });
             await roleDb.asOwner((client) =>
-                client.query(`UPDATE recipes SET cloned_from_id = $2 WHERE id = $1`, [id(52), id(51)]),
+                client.query(
+                    `INSERT INTO recipe_statement_attestations (recipe_id, recipe_ref, account_id, mode, choice, wording_version, locale, action)
+                     VALUES ($1, $1, $2, 'explicit', 'fromPerson', 'fromPerson.v1', 'en', 'update')`,
+                    [id(51), OWNER_ID],
+                ),
+            );
+            await insert(id(52), { type: 'imported_public', kind: null, stmt: null, clonedFromId: id(51) });
+
+            // Not the column default: only the sync trigger can have derived it from the triple.
+            expect((await read(id(52)))[0]).toBe('publicDomain');
+
+            const { rows } = await pool.query<{ choice: string }>(
+                `SELECT choice FROM recipe_statement_attestations WHERE recipe_id = $1`,
+                [id(52)],
             );
 
-            expect((await read(id(52)))[0]).toBe('book');
+            expect(rows.map((row) => row.choice)).toEqual(['fromPerson']);
         });
     });
 
@@ -300,12 +317,14 @@ describe('recipes.origin on the full schema (migration 0103)', () => {
 
     describe('AE17: the correction table pair', () => {
         async function correction(extraColumns: string, extraValues: unknown[]): Promise<void> {
+            const extraPlaceholders = extraValues.length === 0 ? '' : ', ' + placeholders(extraValues.length, 2);
+
             await pool.query(
                 `INSERT INTO recipe_source_corrections
                      (recipe_id, actor_account_id, old_source_type, new_source_type, old_statement_kind, new_statement_kind,
                       ground, reason${extraColumns})
                  VALUES ($1, 'staff-1', 'user_created', 'user_created', 'authored', NULL, 'ownerConfirmedByAccountEmail', 'r'
-                         ${extraValues.length === 0 ? '' : `, ${placeholders(extraValues.length, 2)}`})`,
+                         ${extraPlaceholders})`,
                 [id(70), ...extraValues],
             );
         }

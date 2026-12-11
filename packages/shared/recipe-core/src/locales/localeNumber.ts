@@ -29,8 +29,28 @@ interface Symbols {
 
 const normalizeMark = (mark: string): string => mark.replace(SPACE, ' ').replace(APOSTROPHE, '\u2019');
 
-/** The region's marks and group sizes, read from the engine. Builds an `Intl.NumberFormat`, so a caller reads it once per call. */
+const SYMBOLS = new Map<string, Symbols>();
+
+/**
+ * The region's marks and group sizes, read from the engine once per tag. This memoises a pure function: the editor reads
+ * it for every bound on every render and keystroke, building an `Intl.NumberFormat` each time on Hermes, and the tag set
+ * is bounded by `FORMAT_TAGS`.
+ */
 function symbolsOf(tag: string): Symbols {
+    const known = SYMBOLS.get(tag);
+
+    if (known !== undefined) {
+        return known;
+    }
+
+    const made = readSymbols(tag);
+    SYMBOLS.set(tag, made);
+
+    return made;
+}
+
+/** The region's marks and group sizes, read from the engine. */
+function readSymbols(tag: string): Symbols {
     const parts = new Intl.NumberFormat(tag, { useGrouping: true }).formatToParts(123456789.5);
     const decimal = parts.find((part) => part.type === 'decimal')?.value ?? '.';
     const group = normalizeMark(parts.find((part) => part.type === 'group')?.value ?? ',');
@@ -85,6 +105,14 @@ function groupedAsRegion(chunks: readonly string[], symbols: Symbols): boolean {
  * @param tag - The format tag.
  */
 export function parseLocaleNumber(text: string, tag: string): LocaleNumberReading {
+    const reading = readNumber(text, tag);
+
+    // A text of 309 or more digits is no number a field can hold: Number() answers Infinity, so it is refused.
+    return reading.kind === 'number' && !Number.isFinite(reading.value) ? REFUSED : reading;
+}
+
+/** {@link parseLocaleNumber} before the finite check. Pure given the engine. */
+function readNumber(text: string, tag: string): LocaleNumberReading {
     const trimmed = normalizeMark(text.trim());
 
     if (!isPlainNumberText(trimmed, tag) || !/\d/u.test(trimmed)) {
@@ -113,7 +141,10 @@ export function parseLocaleNumber(text: string, tag: string): LocaleNumberReadin
             (integer.every((chunk) => DIGITS.test(chunk)) &&
                 (integer.length === 1 || groupedAsRegion(integer, symbols)));
 
-        return (lastMark === '.' || lastMark === ',') && DIGITS.test(after) && integerRead
+        // A grouped integer ends with the region's own decimal mark ("1 234.5" is no en-ZA number).
+        const groupedOk = integer.length === 1 || lastMark === symbols.decimal;
+
+        return (lastMark === '.' || lastMark === ',') && DIGITS.test(after) && integerRead && groupedOk
             ? { kind: 'number', value: Number(`${integer.join('') || '0'}.${after}`) }
             : REFUSED;
     }
@@ -126,13 +157,42 @@ export function parseLocaleNumber(text: string, tag: string): LocaleNumberReadin
         : REFUSED;
 }
 
+const FORMATTERS = new Map<string, Intl.NumberFormat>();
+
+/** One formatter per tag and grouping, kept for the same reason as {@link symbolsOf}. */
+function formatterOf(tag: string, grouped: boolean): Intl.NumberFormat {
+    const key = `${tag}|${String(grouped)}`;
+    const known = FORMATTERS.get(key);
+
+    if (known !== undefined) {
+        return known;
+    }
+
+    const made = new Intl.NumberFormat(tag, { useGrouping: grouped, maximumFractionDigits: 10 });
+    FORMATTERS.set(key, made);
+
+    return made;
+}
+
 /**
- * Show a stored number in `tag`'s own form, with grouping and enough fraction digits that {@link parseLocaleNumber} reads
- * it back as the same number. Pure given the engine.
+ * Show a stored number in `tag`'s own form, with grouping, for text that is only read ("1,500"). Never for a field the
+ * cook edits: use {@link formatEditableNumber}. Pure given the engine.
  *
  * @param value - The stored number.
  * @param tag - The format tag.
  */
 export function formatLocaleNumber(value: number, tag: string): string {
-    return new Intl.NumberFormat(tag, { useGrouping: true, maximumFractionDigits: 10 }).format(value);
+    return formatterOf(tag, true).format(value);
+}
+
+/**
+ * Show a stored number for a field the cook edits: the region's decimal mark and no group mark, enough fraction digits
+ * that {@link parseLocaleNumber} reads it back as the same number. A grouped "1,500" would lose a digit to one
+ * backspace and read "1,50", which K1 takes as 1.5. Pure given the engine.
+ *
+ * @param value - The stored number.
+ * @param tag - The format tag.
+ */
+export function formatEditableNumber(value: number, tag: string): string {
+    return formatterOf(tag, false).format(value);
 }

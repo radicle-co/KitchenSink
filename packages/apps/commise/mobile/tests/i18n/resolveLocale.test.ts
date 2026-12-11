@@ -17,6 +17,7 @@ describe('resolveDeviceLocale', () => {
         ['DG', 'en-001'],
         // No readable region: the default.
         [null, 'en-US'],
+        ['gb', 'en-GB'],
         [undefined, 'en-US'],
         ['', 'en-US'],
         ['ZZ', 'en-US'],

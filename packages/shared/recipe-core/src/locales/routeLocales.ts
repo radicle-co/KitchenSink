@@ -126,3 +126,12 @@ export function formatTagFor(
 
     return tag !== DEFAULT_ROUTE_LOCALE && engineResolves(tag) === 'en' ? WORLD_ENGLISH : tag;
 }
+
+/**
+ * Every tag {@link formatTagFor} can answer except `en-US` (which is bare `en`'s data): `en-001` and each region with
+ * English formats. A phone loads its polyfill data for exactly this list (R2-KTD9), so no format tag lacks it. Pure data.
+ */
+export const FORMAT_TAGS: readonly FormatTag[] = [
+    WORLD_ENGLISH,
+    ...ENGLISH_FORMAT_REGIONS.filter((region) => region !== 'US').map((region): FormatTag => `en-${region}`),
+];

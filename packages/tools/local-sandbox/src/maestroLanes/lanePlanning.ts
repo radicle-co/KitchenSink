@@ -163,7 +163,8 @@ export const flowsAllowedUnder = (locale: DeviceLocale): readonly string[] | und
  * `E2E_IOS_DEVICE`, which beats the iPhone default. Pure.
  *
  * @throws On an unknown `--locale`, a text size beside a locale, or `--locale en-DE` with anything but its one flow named
- *   after `--flows` (no selection, another flow, a one-off, or `FULL_SUITE=1`). Also on a missing or unknown platform, a lane count that is not a positive integer, `--flows` naming nothing, a
+ *   after `--flows` (no selection, another flow, a one-off, or `FULL_SUITE=1`). Also on a missing or unknown platform,
+ *   a lane count that is not a positive integer, `--flows` naming nothing,
  *   flow named without `--flows`, any other argument, a stagger that is not a whole number of seconds, a device that is
  *   not `iphone` or `ipad` (the flag and the variable are named together), an iPad without an iOS platform, a blank
  *   `--one-off`, or `--one-off` beside `--flows` or `FULL_SUITE=1`.

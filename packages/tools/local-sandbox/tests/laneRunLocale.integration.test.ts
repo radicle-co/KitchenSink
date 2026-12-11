@@ -27,7 +27,7 @@ afterEach(() => {
 
 const alive = (pid: number): boolean => pid === process.pid || pid === 1;
 
-function rig(options: { resetSticks?: boolean; writeIgnored?: boolean } = {}) {
+function rig(options: { resetSticks?: boolean; writeIgnored?: boolean; sizeReadFails?: boolean } = {}) {
     const state = mkdtempSync(path.join(tmpdir(), 'laneRunLocale-'));
     dirs.push(state);
     const lockFile = path.join(state, 'maestroLanes.lock');
@@ -52,7 +52,9 @@ function rig(options: { resetSticks?: boolean; writeIgnored?: boolean } = {}) {
             read: (target) => {
                 note(`size read ${target.id}`);
 
-                return Promise.resolve('large');
+                return options.sizeReadFails === true
+                    ? Promise.reject(new Error('size read failed'))
+                    : Promise.resolve('large');
             },
             write: (target, size) => {
                 note(`size write ${target.id} ${size}`);
@@ -190,6 +192,20 @@ describe('a run under --locale en-GB', () => {
         await expect(runLaneRun(deps, { ...request, locale: 'en-GB' })).rejects.toThrow(/LOCALE FAILED lane=ios-1/u);
 
         expect(calls.some((entry) => entry.call === 'locale write sim-1 default' && entry.locked)).toBe(true);
+        expect(existsSync(lockFile)).toBe(false);
+    });
+
+    it('makes no locale call when the text-size prepare fails, and still releases the lock', async () => {
+        const { deps, lockFile, calls } = rig({ sizeReadFails: true });
+
+        await expect(runLaneRun(deps, { ...request, locale: 'en-GB' })).rejects.toThrow();
+
+        expect(calls.some((entry) => entry.call.startsWith('size read'))).toBe(true);
+        expect(
+            calls.filter(
+                (entry) => entry.call.startsWith('locale') && !entry.call.startsWith('locale write sim-1 default'),
+            ),
+        ).toEqual([]);
         expect(existsSync(lockFile)).toBe(false);
     });
 

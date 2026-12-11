@@ -393,7 +393,8 @@ export function openDeviceSettingSession<V extends string, L extends GuardLane>(
 
         await readEndOf(lane);
 
-        // The reset and its readback come before the record of them and the shot listing: neither may leave the device on the asked value.
+        // The reset and its readback come before the record of them and the shot listing: neither may leave the
+        // device on the asked value.
         let afterReset: string | null | undefined;
         let problem: string | undefined;
 

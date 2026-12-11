@@ -1,6 +1,9 @@
 /** The locale table and its readback classifier (LOCALEDOOR T3): what is a locale, and when two stores agree. */
 import { describe, expect, it } from 'vitest';
 
+import { LOCALE } from '../localeGuard.js';
+import { TEXT_SIZE } from '../textSizeGuard.js';
+
 import { classifyLocale, DEVICE_LOCALES, isDeviceLocale, localeTag } from '../localeValues.js';
 
 describe('the locale table', () => {
@@ -54,4 +57,11 @@ describe('what an iOS readback means (the language list | the region)', () => {
             expect(classifyLocale('ios', raw)).toBe('other');
         },
     );
+});
+
+describe('the device setting descriptors', () => {
+    it('keep the record of each setting in its own file, so the two never share one', () => {
+        expect(TEXT_SIZE.recordFile).toBe('textSize.json');
+        expect(LOCALE.recordFile).toBe('locale.json');
+    });
 });

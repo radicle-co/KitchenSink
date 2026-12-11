@@ -152,9 +152,9 @@ export interface LaneRunDeps {
      * refused. Absent for a run of committed flows.
      */
     stageOneOffs?(): StagedOneOffs;
-    /** Persist one lane's text-size record (`<lane.stateDir>/textSize.json`). Called after every phase. */
+    /** Persist one lane's text-size record, in the file the setting names. Called after every phase. */
     recordTextSize(lane: LaneSpec, record: TextSizeLaneRecord): void;
-    /** Persist one lane's locale record (`<lane.stateDir>/locale.json`), after every phase. */
+    /** Persist one lane's locale record, in the file the setting names, after every phase. */
     recordLocale(lane: LaneSpec, record: LocaleLaneRecord): void;
     readonly staggerMs: number;
     /** How long a stopped lane has to exit before it is killed. Defaults to {@link STOP_GRACE_MS}. */
@@ -543,11 +543,11 @@ async function runPlanned(
         // The settings go one after the other: calls to one device never interleave.
         deps.log(`text size: requested=${textSize} runStamp=${deps.runStamp}`);
 
-        if (locale !== undefined) {
-            deps.log(`locale: requested=${locale} runStamp=${deps.runStamp}`);
-        }
-
         for (const setting of settings) {
+            if (setting === locales) {
+                deps.log(`locale: requested=${locale ?? ''} runStamp=${deps.runStamp}`);
+            }
+
             await settleAll(started.map((lane) => setting.prepare(lane)));
         }
 

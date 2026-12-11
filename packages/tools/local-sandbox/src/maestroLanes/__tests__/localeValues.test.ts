@@ -1,0 +1,56 @@
+import { describe, expect, it } from 'vitest';
+
+import { classifyLocale, DEVICE_LOCALES, isDeviceLocale, localeTag } from '../localeValues.js';
+
+describe('the locale table', () => {
+    it('names exactly default, en-GB and en-DE, and nothing else is a locale (AE1)', () => {
+        expect([...DEVICE_LOCALES]).toEqual(['default', 'en-GB', 'en-DE']);
+        expect(isDeviceLocale('en-GB')).toBe(true);
+        expect(isDeviceLocale('fr-FR')).toBe(false);
+        expect(isDeviceLocale('en-US')).toBe(false);
+        expect(isDeviceLocale('')).toBe(false);
+    });
+
+    it('gives the one tag every consumer reads: en-US for the default, the locale itself otherwise', () => {
+        expect(DEVICE_LOCALES.map(localeTag)).toEqual(['en-US', 'en-GB', 'en-DE']);
+    });
+});
+
+describe('what an Android readback means (persist.sys.locale | the region in am get-config)', () => {
+    it.each([
+        ['en-GB|en-rGB', 'en-GB'],
+        ['en-DE|en-rDE', 'en-DE'],
+        ['en-US|en-rUS', 'default'],
+        ['|en-rUS', 'default'],
+    ])('reads %j as %s', (raw, expected) => {
+        expect(classifyLocale('android', raw)).toBe(expected);
+    });
+
+    it.each([['en-GB|en-rUS'], ['|en-rGB'], ['en-GB|en-rDE'], ['fr-FR|fr-rFR'], ['en-GB'], ['']])(
+        'does not count %j as a locale it names: the two stores must agree',
+        (raw) => {
+            expect(classifyLocale('android', raw)).toBe('other');
+        },
+    );
+
+    it('reads a missing value as other', () => {
+        expect(classifyLocale('android', null)).toBe('other');
+    });
+});
+
+describe('what an iOS readback means (AppleLanguages | AppleLocale)', () => {
+    it.each([
+        ['en-GB|en_GB', 'en-GB'],
+        ['en-DE|en_DE', 'en-DE'],
+        ['en-US|en_US', 'default'],
+    ])('reads %j as %s', (raw, expected) => {
+        expect(classifyLocale('ios', raw)).toBe(expected);
+    });
+
+    it.each([['en-GB|en_US'], ['en-US|en_GB'], ['en-GB|en_DE'], ['en-GB'], ['The domain/default pair does not exist']])(
+        'does not count %j: the language list and the region must agree',
+        (raw) => {
+            expect(classifyLocale('ios', raw)).toBe('other');
+        },
+    );
+});

@@ -3,9 +3,9 @@
  * can hide in it: refusals, call order, the words of every log line, the record, the reset and the timeouts. The
  * text-size suite (`textSizeGuard.test.ts`) keeps proving the real setting through the same engine.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { drive } from '../__fixtures__/fakeClock.js';
+import { drive, useFakeClock } from '../__fixtures__/fakeClock.js';
 import {
     isDeviceSettingRefusedError,
     openDeviceSettingSession,
@@ -41,12 +41,7 @@ interface FakeLane {
 
 const lane1: FakeLane = { platform: 'android', index: 1, device: 'emulator-5560' };
 
-beforeEach(() => {
-    vi.useFakeTimers();
-});
-afterEach(() => {
-    vi.useRealTimers();
-});
+useFakeClock();
 
 function setup(
     initial: string | null,

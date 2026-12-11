@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { drive } from '../__fixtures__/fakeClock.js';
+import { drive, useFakeClock } from '../__fixtures__/fakeClock.js';
 import {
     isTextSizeRefusedError,
     openTextSizeSession,
@@ -18,15 +18,6 @@ interface FakeLane {
 
 const lane1: FakeLane = { platform: 'android', index: 1, device: 'emulator-5560' };
 const lane2: FakeLane = { platform: 'android', index: 2, device: 'emulator-5562' };
-
-function useFakeClock(): void {
-    beforeEach(() => {
-        vi.useFakeTimers();
-    });
-    afterEach(() => {
-        vi.useRealTimers();
-    });
-}
 
 /** A device whose size is `current`; `calls` is every driver call in order. */
 function fakeDriver(initial: string | null, options: { onWrite?: (size: TextSize) => void } = {}) {

@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 
 /**
  * Drives the fake clock one millisecond at a time until `work` settles, so timer order is set by the test and not by
@@ -25,4 +25,18 @@ export async function drive<T>(work: Promise<T>): Promise<T> {
     }
 
     return tracked;
+}
+
+/**
+ * Installs fake timers before each test of the enclosing suite and the real ones after it.
+ *
+ * @sideEffect Registers `beforeEach` and `afterEach` hooks in the suite it is called in.
+ */
+export function useFakeClock(): void {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
 }

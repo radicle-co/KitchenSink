@@ -245,18 +245,20 @@ export const recipes = pgTable(
         check('recipes_visibility_check', sql`${table.visibility} IN ('public', 'private')`),
         check(
             'recipes_source_type_check',
-            sql`${table.sourceType} IN ('user_created', 'imported_public', 'imported_physical', 'imported_paid', 'commise_written')`,
+            sql`source_type IN ('user_created', 'imported_public', 'imported_physical', 'imported_paid', 'commise_written')`,
         ),
+        // The deprecated triple is named as raw columns in these CHECKs: they restate what the database enforces (0103), not read the
+        // deprecated model fields.
         // A book or a paid site states its source kind: the legacy shape with none is never produced (0103, KTD3).
         check(
             'recipes_imported_states_its_source',
-            sql`${table.sourceType} NOT IN ('imported_physical', 'imported_paid') OR ${table.sourceKind} IS NOT NULL`,
+            sql`source_type NOT IN ('imported_physical', 'imported_paid') OR source_kind IS NOT NULL`,
         ),
         // The one origin column (0103): its eight values, its agreement with the triple, and a web page's link.
         check('recipes_origin_check', inArray(table.origin, [...ORIGIN_VALUES])),
         check(
             'recipes_origin_matches_triple',
-            sql`${table.origin} = recipe_origin_of(${table.sourceType}, ${table.sourceKind}, ${table.statementKind})`,
+            sql`origin = recipe_origin_of(source_type, source_kind, statement_kind)`,
         ),
         check('recipes_origin_web_page_has_link', sql`${table.origin} <> 'webPage' OR ${table.sourceUrl} IS NOT NULL`),
         // The vocabulary is recipe-core's, spelled once, as `recipeImports.ts` does for its own kind column.

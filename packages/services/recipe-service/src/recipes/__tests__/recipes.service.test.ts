@@ -1255,16 +1255,17 @@ describe('RecipesService — the publish policy (owner rulings 2026-10-13: a cui
 
     it('judges the source from the stored origin, not the deprecated triple: a stale user_created triple does not ask a public-domain import for a cuisine', async () => {
         const stale = { sourceType: 'user_created', sourceKind: null, statementKind: null } as const;
+        const update = vi
+            .fn()
+            .mockResolvedValue(publishable({ origin: 'publicDomain', cuisine: null, currentVersion: 2, ...stale }));
         const dal = fakeRecipesDal({
             findById: vi.fn().mockResolvedValue(publishable({ origin: 'publicDomain', cuisine: null, ...stale })),
-            update: vi
-                .fn()
-                .mockResolvedValue(publishable({ origin: 'publicDomain', cuisine: null, currentVersion: 2, ...stale })),
+            update,
         });
 
         await newService(dal).update(principal(), 'r-1', { expectedVersion: 1, title: 'Kugel' }, undefined);
 
-        expect(dal.update).toHaveBeenCalled();
+        expect(update).toHaveBeenCalled();
     });
 });
 

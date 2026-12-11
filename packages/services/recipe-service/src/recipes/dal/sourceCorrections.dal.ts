@@ -18,7 +18,7 @@
  * @sideEffect Every method reads or writes Postgres through the transaction it is given.
  */
 import type { RecipeVisibility } from '@kitchensink/recipe-core';
-import { decodeOrigin, encodeOrigin, type OriginSource } from '@kitchensink/recipe-core/recipe-state';
+import { encodeOrigin } from '@kitchensink/recipe-core/recipe-state';
 import { and, eq, sql } from 'drizzle-orm';
 
 import type { ResolvedProvenance } from '../domain/provenancePolicy.js';
@@ -27,6 +27,7 @@ import { recipeSourceCorrections, recipes } from '../../database/schema/index.js
 import type { RecipeDrizzle } from '../../database/client.js';
 import type { RecipeTx } from '../../database/unitOfWork.js';
 import { descendantsCte } from './cloneWalks.js';
+import { withDecodedSource } from './decodedSource.js';
 import { activeRecipe } from './recipePredicates.js';
 
 /** What `recordCorrection` stores. */
@@ -44,13 +45,6 @@ export interface PreviewableRecipe extends CorrectableRecipe {
     readonly title: string;
     readonly visibility: RecipeVisibility;
     readonly sourceCorrectionHold: boolean;
-}
-
-/** A row that selected `origin`, with the source the domain reads decoded from it (once, at this boundary). */
-function withDecodedSource<T extends { readonly origin: string }>(row: T): Omit<T, 'origin'> & OriginSource {
-    const { origin, ...rest } = row;
-
-    return { ...rest, ...decodeOrigin(origin) };
 }
 
 export class SourceCorrectionsDal {
@@ -76,7 +70,7 @@ export class SourceCorrectionsDal {
             .from(recipes)
             .where(and(eq(recipes.id, id), activeRecipe()));
 
-        return row === undefined ? undefined : withDecodedSource(row);
+        return withDecodedSource(row);
     }
 
     /**
@@ -100,7 +94,7 @@ export class SourceCorrectionsDal {
             .where(and(eq(recipes.id, id), activeRecipe()))
             .for('update');
 
-        return row === undefined ? undefined : withDecodedSource(row);
+        return withDecodedSource(row);
     }
 
     /**

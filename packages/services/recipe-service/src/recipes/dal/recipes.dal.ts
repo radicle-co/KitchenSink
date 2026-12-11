@@ -32,7 +32,7 @@ import type {
     RecipeStatus,
     RecipeVisibility,
 } from '@kitchensink/recipe-core';
-import { decodeOrigin, encodeOrigin, type OriginSource, type OriginValue } from '@kitchensink/recipe-core/recipe-state';
+import { encodeOrigin, type OriginSource, type OriginValue } from '@kitchensink/recipe-core/recipe-state';
 import type { RecipeListSortBy } from '../dto/listRecipes.query.dto.js';
 import {
     activeRecipe,
@@ -43,6 +43,7 @@ import {
     type ReadableRecipeRow,
 } from './recipePredicates.js';
 import { IngredientLinesDal, type IngredientLineInput } from './ingredientLines.dal.js';
+import { withDecodedSource } from './decodedSource.js';
 import { PrivateSlotsDal } from './privateSlots.dal.js';
 import type { SlotFacts } from '../domain/privateSlotPolicy.js';
 
@@ -390,13 +391,7 @@ export class RecipesDal {
             .where(and(eq(recipes.id, id), activeRecipe()))
             .for('update');
 
-        if (row === undefined) {
-            return undefined;
-        }
-
-        const { origin, ...facts } = row;
-
-        return { ...facts, ...decodeOrigin(origin) };
+        return withDecodedSource(row);
     }
 
     /**

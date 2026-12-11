@@ -20,6 +20,7 @@ import { recipeApiErrorSchema } from '../../../src/common/apiError.schema.js';
 import {
     makeIngredientLineRow,
     makeRecipeRow,
+    withOriginOfTriple,
     makeRecipeStepRow,
     PUBLIC_CONFIRMATION_AS_SHOWN,
 } from '../../../src/__fixtures__/index.js';
@@ -84,7 +85,7 @@ const create = vi.fn(async (input: Partial<RecipeRow>, _tx?: unknown) => {
     return aggregateOf(stored);
 });
 const update = vi.fn(async (_id: string, patch: UpdateRecipeInput, _tx?: unknown) => {
-    stored = {
+    stored = withOriginOfTriple({
         ...stored,
         ...(patch.provenance === undefined ? {} : patch.provenance),
         ...(patch.visibility === undefined ? {} : { visibility: patch.visibility }),
@@ -92,13 +93,13 @@ const update = vi.fn(async (_id: string, patch: UpdateRecipeInput, _tx?: unknown
         // The data layer's COALESCE(content_pasted_at, now()): set once, never cleared.
         ...(patch.contentPasted === true ? { contentPastedAt: stored.contentPastedAt ?? AT } : {}),
         currentVersion: stored.currentVersion + 1,
-    };
+    });
 
     return aggregateOf(stored);
 });
 const setVisibility = vi.fn(
     async (_id: string, visibility: RecipeVisibility, _tx?: unknown, provenance?: UpdateRecipeInput['provenance']) => {
-        stored = { ...stored, ...(provenance === undefined ? {} : provenance), visibility };
+        stored = withOriginOfTriple({ ...stored, ...(provenance === undefined ? {} : provenance), visibility });
 
         return aggregateOf(stored);
     },

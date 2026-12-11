@@ -326,7 +326,9 @@ describe('useAuthoredFoodCreate — under a German device (R2-KTD11)', () => {
             wrapper: german,
         });
 
-        act(() => result.current.open('grandma blend', ROW));
+        act(() => {
+            result.current.open('grandma blend', ROW);
+        });
 
         for (const [field, value] of [
             ['calories', '1,234'],
@@ -334,10 +336,14 @@ describe('useAuthoredFoodCreate — under a German device (R2-KTD11)', () => {
             ['carbsG', '20'],
             ['fatG', '5'],
         ] as const) {
-            act(() => result.current.setField(field, value));
+            act(() => {
+                result.current.setField(field, value);
+            });
         }
 
-        act(() => result.current.submit());
+        act(() => {
+            result.current.submit();
+        });
 
         expect(mutation.mutate).toHaveBeenCalledWith(
             { name: 'grandma blend', macros: { calories: 1.234, proteinG: 12.5, carbsG: 20, fatG: 5 } },

@@ -107,7 +107,9 @@ describe('every numeric entry field is audited', () => {
     it('the files with a numeric entry field are exactly the regional fields and the audited exceptions', () => {
         const holders = modules.filter((file) => numericEntryHints(file, read(file)).length > 0);
 
-        expect(holders).toEqual([...REGIONAL_FIELDS, ...Object.keys(AUDITED_EXCEPTIONS)].sort());
+        expect(holders).toEqual(
+            [...REGIONAL_FIELDS, ...Object.keys(AUDITED_EXCEPTIONS)].sort((a, b) => a.localeCompare(b)),
+        );
     });
 });
 

@@ -163,12 +163,19 @@ describe('useFoodEdit', () => {
         };
         const { result } = setup(state, { updateAuthoredFood }, 'en-DE');
 
-        act(() => result.current.onOpen());
+        act(() => {
+            result.current.onOpen();
+        });
 
         expect(result.current.draft.proteinG).toBe('12,5');
 
-        act(() => result.current.onChange('calories', '1,234'));
-        await act(async () => result.current.onSubmit());
+        act(() => {
+            result.current.onChange('calories', '1,234');
+        });
+        await act(async () => {
+            result.current.onSubmit();
+            await Promise.resolve();
+        });
 
         expect(updateAuthoredFood).toHaveBeenCalledWith('food_1', {
             name: 'Oat milk',

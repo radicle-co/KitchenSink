@@ -5,14 +5,12 @@
  *
  * @pattern Bridge — {@link AndroidHost} is the implementor behind the Android adapter's abstraction
  */
-import { cpus, homedir, loadavg } from 'node:os';
-import path from 'node:path';
+import { cpus, loadavg } from 'node:os';
 
 import type { LaneCost } from '@kitchensink/e2e-plan';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 import { availableMemoryBytes } from '@kitchensink/e2e-plan/hostMemory';
 
-import { helperInstallScript } from './androidLocale.js';
 import { consolePort } from './androidSerials.js';
 import { notCollectedShots } from './shotFiles.js';
 import {
@@ -23,6 +21,7 @@ import {
     type RunContext,
     type ShotLister,
 } from './laneTypes.js';
+import { helperInstallScript, maestroJarOf } from './maestroLocaleHelper.js';
 
 export interface AndroidHost {
     /** The ABI of the emulators this host boots: the test app is built for it. */
@@ -136,8 +135,18 @@ export function createLocalAndroidHost(options: LocalAndroidHostOptions): Androi
             return { ok: result.code === 0, detail: result.code === 0 ? '' : result.stdout.trim() };
         },
         installLocaleHelper: async (serial) => {
-            const jar = path.join(homedir(), '.maestro/lib/maestro-client.jar');
-            const result = await commands.run('bash', ['-c', helperInstallScript(jar, serial)], {
+            // The Maestro the lanes run is the one the run environment puts first on PATH (the pinned CLI), so its jar is
+            // the one that holds the driver app of the same version.
+            const found = await commands.run('bash', ['-c', 'readlink -f "$(command -v maestro)"'], {
+                env: options.environment,
+            });
+            const bin = found.stdout.trim();
+
+            if (found.code !== 0 || bin === '') {
+                throw new Error(`locale: no maestro on PATH to take the helper app from, for ${serial}`);
+            }
+
+            const result = await commands.run('bash', ['-c', helperInstallScript(maestroJarOf(bin), serial)], {
                 env: options.environment,
             });
 

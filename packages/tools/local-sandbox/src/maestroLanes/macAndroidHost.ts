@@ -8,16 +8,14 @@
  * @pattern Facade over {@link MacSession} and `bin/mac/androidLaneHost.sh`
  * @sideEffect Runs commands on the Mac: boots and kills emulators, copies the APK, opens a tunnel.
  */
-import path from 'node:path';
-
 import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 
 import type { AndroidHost } from './androidHost.js';
-import { helperInstallScript } from './androidLocale.js';
 import { consolePort } from './androidSerials.js';
 import { tunnelsFromManifest, type Tunnel } from './iosLane.js';
 import type { LaneSpec, RunContext } from './laneTypes.js';
 import type { LocalSettings } from './localSettings.js';
+import { helperInstallScript, maestroJarOf } from './maestroLocaleHelper.js';
 import { HOST_PORT_VARIABLES, type HostPorts } from './stackFacts.js';
 import { createMacShotLister, macShotFolder } from './shotFiles.js';
 import { MacSession, macPathsOf, remote, type MacShell } from './macSession.js';
@@ -114,10 +112,7 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
         },
         installLocaleHelper: async (serial: string) => {
             // Maestro's own driver app, out of the jar of the Maestro the lanes run on the Mac: never a copy in the repo.
-            const jar = path.posix.join(
-                path.posix.dirname(path.posix.dirname(session.paths.maestroBin)),
-                'lib/maestro-client.jar',
-            );
+            const jar = maestroJarOf(session.paths.maestroBin);
 
             await session.ssh(
                 `. ${remote(session.paths.androidEnv)} && ${remote('bash', '-c', helperInstallScript(jar, serial))}`,

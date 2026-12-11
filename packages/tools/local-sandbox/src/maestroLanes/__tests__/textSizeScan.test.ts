@@ -93,7 +93,8 @@ const ALLOWED = new Set([
 
 /**
  * The locale rows (LOCALEDOOR T1, R7a): each names a pattern and the only files that may hold it. The refused patterns
- * have no allowed file at all, because the routes they name were tried and do not work (decisions/localeDoor-eng35.md).
+ * have no allowed file at all, because the routes they name were tried and do not work: a per-app locale is dropped by
+ * `pm clear`, and the `system_locales` setting is ignored by Android 14.
  */
 const LOCALE_ROWS: readonly {
     readonly why: string;
@@ -106,14 +107,18 @@ const LOCALE_ROWS: readonly {
         allowed: new Set(['src/maestroLanes/iosLocale.ts', 'src/maestroLanes/__tests__/localeDrivers.test.ts']),
     },
     {
-        why: 'writes or reads the Android system locale outside androidLocale.ts and the two helper installs',
-        pattern: /dev\.mobile\.maestro\.locale|LocaleSettingReceiver|CHANGE_CONFIGURATION|persist\.sys\.locale/u,
+        why: 'names the Maestro locale helper outside maestroLocaleHelper.ts',
+        pattern: /dev\.mobile\.maestro|LocaleSettingReceiver|CHANGE_CONFIGURATION/u,
         allowed: new Set([
-            'src/maestroLanes/androidLocale.ts',
-            'src/maestroLanes/androidHost.ts',
-            'src/maestroLanes/macAndroidHost.ts',
+            'src/maestroLanes/maestroLocaleHelper.ts',
+            'src/maestroLanes/__tests__/maestroLocaleHelper.test.ts',
             'src/maestroLanes/__tests__/localeDrivers.test.ts',
         ]),
+    },
+    {
+        why: 'reads the Android system locale outside androidLocale.ts',
+        pattern: /persist\.sys\.locale/u,
+        allowed: new Set(['src/maestroLanes/androidLocale.ts', 'src/maestroLanes/__tests__/localeDrivers.test.ts']),
     },
     {
         why: 'uses a locale route that does not work (per-app locales are dropped by pm clear, system_locales is ignored)',

@@ -8,7 +8,9 @@
  * The create mutation is mocked (its own behaviour is the client package's); the commit port is a deferred double, so
  * each test decides when, and how, the commit ends.
  */
+import { LocaleProvider } from '@commise/i18n/react';
 import { act, renderHook } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { seedLineKey } from '../../form/lineKey.js';
@@ -309,5 +311,37 @@ describe('useAuthoredFoodCreate — a port that throws', () => {
         expect(result.current.state).toMatchObject({ kind: 'open', submitFailed: true });
         act(() => result.current.cancel());
         expect(result.current.state).toEqual({ kind: 'closed' });
+    });
+});
+
+describe('useAuthoredFoodCreate — under a German device (R2-KTD11)', () => {
+    const german = ({ children }: { readonly children: ReactNode }) => (
+        <LocaleProvider locale="en-DE">{children}</LocaleProvider>
+    );
+
+    it('reads "1,234" as 1.234 and "12,5" as 12.5 and sends the numbers (under en-US "1,234" is 1234, out of range)', () => {
+        const mutation = createMutation(null);
+        useCreateAuthoredFoodMock.mockReturnValue(mutation);
+        const { result } = renderHook(() => useAuthoredFoodCreate({ commit: deferredCommit().commit }), {
+            wrapper: german,
+        });
+
+        act(() => result.current.open('grandma blend', ROW));
+
+        for (const [field, value] of [
+            ['calories', '1,234'],
+            ['proteinG', '12,5'],
+            ['carbsG', '20'],
+            ['fatG', '5'],
+        ] as const) {
+            act(() => result.current.setField(field, value));
+        }
+
+        act(() => result.current.submit());
+
+        expect(mutation.mutate).toHaveBeenCalledWith(
+            { name: 'grandma blend', macros: { calories: 1.234, proteinG: 12.5, carbsG: 20, fatG: 5 } },
+            expect.anything(),
+        );
     });
 });

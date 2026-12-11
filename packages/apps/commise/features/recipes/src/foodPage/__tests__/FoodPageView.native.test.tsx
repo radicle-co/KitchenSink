@@ -4,6 +4,7 @@
  * action leads on a phone, and the actions are reachable by role.
  */
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { LocaleProvider } from '@commise/i18n/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { render } from '@commise/ui/testing/tamagui';
@@ -214,5 +215,37 @@ describe('FoodPageView (native): where the actions sit (spec section 5.3)', () =
 
         expect(flexOf(groupOf('Edit')).flexDirection).toBe('row');
         expect(flexOf(groupOf('Edit')).flexWrap).toBe('wrap');
+    });
+});
+
+describe('FoodPageView (native): figures in the device region (R2-KTD11)', () => {
+    it('⛔ shows 1.5 g as "1,5 g" under en-DE and "1.5 g" under en-US, in the figures and the portions', () => {
+        const state = {
+            ...makeOwnState('private', { request: undefined }),
+            food: makeFood({
+                publicationState: 'private',
+                authoredMacros: { calories: 120, proteinG: 1.5, carbsG: 16, fatG: 5 },
+                portions: [{ label: '1 cup', gramWeight: 2.5, source: 'author' }],
+            }),
+        };
+
+        render(
+            <LocaleProvider locale="en-DE">
+                <FoodPageView {...makeViewProps(state)} />
+            </LocaleProvider>,
+        );
+
+        expect(screen.getByText('1,5 g')).toBeTruthy();
+        expect(screen.getByText('1 cup · 2,5 g')).toBeTruthy();
+        cleanup();
+
+        render(
+            <LocaleProvider locale="en-US">
+                <FoodPageView {...makeViewProps(state)} />
+            </LocaleProvider>,
+        );
+
+        expect(screen.getByText('1.5 g')).toBeTruthy();
+        expect(screen.getByText('1 cup · 2.5 g')).toBeTruthy();
     });
 });

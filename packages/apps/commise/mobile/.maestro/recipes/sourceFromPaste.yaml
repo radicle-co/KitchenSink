@@ -94,9 +94,7 @@ appId: ${APP_ID}
       timeout: 40000
 - assertVisible: 'www.allrecipes.com'
 
-# Removing a SAVED source: Remove does NOT focus the emptied field, so no keyboard opens over the sheet's note. "Source removed."
-# shows at the foot, and the held note is on screen beside the Public card, which is drawn unavailable. The notice lasts 6 s,
-# so the tap does not wait for the screen to settle (maestroTransientNoticeWait.test.ts).
+# Reopening the SAVED recipe: the source is locked, so the row proves the lock rather than a way to remove it.
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
@@ -111,35 +109,26 @@ appId: ${APP_ID}
       file: common/jumpToSection.yaml
       env:
           SECTION: 'Photos & publish'
-- runFlow:
-      file: common/scrollIntoTapView.yaml
-      env:
-          TARGET: 'Remove source'
-          DIRECTION: DOWN
-          TIMEOUT: 30000
-# iOS counts the row visible while the pinned action bar covers it, so bring it to mid-page first (the page's end has
-# the visibility cards below it, so it can reach the middle).
+# The saved source is LOCKED (the lock editor): the row shows the link as text, the address, and the reason, with no
+# Remove and no field. Scroll to the LAST line of the row, so the link and the address above it are on screen (the
+# pinned action bar hides the top of the row when the link alone is scrolled to).
 - scrollUntilVisible:
-      element:
-          text: 'Remove source'
+      element: 'Only Commise can change this source.'
       direction: DOWN
       centerElement: true
-      timeout: 8000
-      optional: true
-- tapOn:
-      text: 'Remove source'
-      waitToSettleTimeoutMs: 1000
-- extendedWaitUntil:
-      visible: 'Source removed.'
-      timeout: 10000
-# No keyboard rose: the held note is in view, with the Public card it explains.
-# The note is the Public card's hint: Android reads it as text, while iOS gives Maestro only the card's title, so there the
-# card stands in for it (the note's wording is the component tests' subject).
+      timeout: 30000
+- assertVisible: 'allrecipes.com.*'
+- assertVisible: 'https://www.allrecipes.com/recipe/1/soup/'
+- assertVisible: 'Only Commise can change this source.'
+- assertNotVisible: 'Remove source'
+# The Public card stays unavailable and the page says why. The note is the card's hint: Android reads it as text, while
+# iOS gives Maestro only the card's title, so there the card stands in for it (the note's wording is the component
+# tests' subject).
 - runFlow:
       when:
           platform: Android
       commands:
-          - assertVisible: 'This recipe stays private because it was saved with a source.'
+          - assertVisible: 'This recipe stays private because it’s from a web page\.'
 - runFlow:
       when:
           platform: iOS

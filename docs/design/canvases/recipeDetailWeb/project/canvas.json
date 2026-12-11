@@ -763,14 +763,14 @@
       "x": 0,
       "y": 33296,
       "w": 1280,
-      "h": 2000,
+      "h": 2120,
       "title": "Recipe detail, make public: a paid website (web, 1280)"
     },
     "RecipeMakePublicStatementPaidSiteWeb390.dc.html": {
       "x": 1360,
       "y": 33296,
       "w": 390,
-      "h": 3237,
+      "h": 3417,
       "title": "Recipe detail, make public: a paid website (web, 390)"
     },
     "RecipeRefusalNoticeWeb1280.dc.html": {
@@ -884,6 +884,20 @@
       "w": 320,
       "h": 808,
       "title": "Recipe detail, the action area at 320 px (web, 320)"
+    },
+    "RecipeSourceLockDetailWeb1280.dc.html": {
+      "x": 0,
+      "y": 56749,
+      "w": 1280,
+      "h": 2000,
+      "title": "Recipe detail, a locked or corrected source (web, 1280)"
+    },
+    "RecipeSourceLockDetailWeb390.dc.html": {
+      "x": 1360,
+      "y": 56749,
+      "w": 390,
+      "h": 3237,
+      "title": "Recipe detail, a locked or corrected source (web, 390)"
     }
   },
   "order": [
@@ -1008,6 +1022,8 @@
     "RecipeDetailHiddenWeb1280.dc.html",
     "RecipeDetailHiddenWeb390.dc.html",
     "RecipeDetailHiddenLinesWeb390.dc.html",
+    "RecipeSourceLockDetailWeb1280.dc.html",
+    "RecipeSourceLockDetailWeb390.dc.html",
     "RecipePublicVersionAboutOpenWeb390.dc.html",
     "RecipePublicVersionAboutHoverWeb1280.dc.html",
     "RecipePublicVersionAboutFocusWeb1280.dc.html",

@@ -50,6 +50,13 @@ const auth = vi.hoisted(() => ({ userId: 'user_cook' }));
 
 vi.mock('@clerk/expo', () => ({ useAuth: () => ({ userId: auth.userId }) }));
 
+// The support address the app's env names: the screen hands it to the editor for "Ask us to change it" (ADR-0100).
+vi.mock('../../src/config/env.js', async (importOriginal) => {
+    const original = await importOriginal<typeof import('../../src/config/env.js')>();
+
+    return { ...original, env: { ...original.env, EXPO_PUBLIC_SUPPORT_URL: 'https://help.example/contact' } };
+});
+
 // The editor's error reporter reaches the Sentry SDK, which needs the native runtime; the reporter is its own unit.
 vi.mock('../../src/observability/sentryErrorReporter.js', () => ({ reportErrorToSentry: vi.fn() }));
 
@@ -114,6 +121,24 @@ function renderScreen(client: RecipeServiceClient, props: Partial<Parameters<typ
 }
 
 describe('RecipeEditorScreen (native)', () => {
+    it('hands the editor the support address from the env, so a locked source offers "Ask us to change it"', async () => {
+        const client = createFakeRecipeServiceClient();
+        vi.spyOn(client, 'getRecipeById').mockResolvedValue(
+            makeRecipeDetail({
+                id: 'rec_1',
+                sourceType: 'imported_physical',
+                sourceKind: 'book',
+                sourceAttribution: 'Joy of Cooking',
+                statementKind: 'source',
+                sourceConfirmed: true,
+            }),
+        );
+
+        renderScreen(client, { recipeId: 'rec_1' });
+
+        expect(await screen.findByRole('link', { name: /Ask us to change it/u })).toBeTruthy();
+    });
+
     it('opens a new recipe blank, under its task title, with the four sections', () => {
         renderScreen(createFakeRecipeServiceClient());
 

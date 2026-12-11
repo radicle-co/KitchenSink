@@ -1,0 +1,31 @@
+/**
+ * @module @commise/features-recipes/form — `SourceAnsweredRow` (web): the Source row of an answer that is stored and not
+ * confirmed yet (ADR-0100): the answer, its citation, the warning that publishing locks it, and the control that changes
+ * it. The native leaf is `./SourceAnsweredRow.native.tsx`.
+ */
+import { useMessages } from '@commise/i18n/react';
+import type { FC } from 'react';
+
+import { editorMessages } from '../editor/messages.js';
+import { SourceStartButton } from './SourceStartButton.js';
+import { SourceCitation } from './SourceCitation.js';
+import type { SourceAnsweredRowProps } from './sourceRowProps.js';
+
+/**
+ * The Source row of an answer not confirmed yet.
+ *
+ * @componentKind render
+ */
+export const SourceAnsweredRow: FC<SourceAnsweredRowProps> = ({ answer, citation, onChangeAnswer }) => {
+    const { source: m } = useMessages(editorMessages);
+
+    return (
+        <div className="flex flex-col gap-1">
+            <span className="text-label text-ink-muted">{m.label}</span>
+            <span className="text-body-sm font-medium text-ink">{answer}</span>
+            <SourceCitation text={citation} />
+            <p className="text-caption text-ink-muted">{m.lockWarning}</p>
+            <SourceStartButton label={m.changeAnswer} onPress={onChangeAnswer} />
+        </div>
+    );
+};

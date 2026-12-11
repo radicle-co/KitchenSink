@@ -51,6 +51,12 @@ appId: ${APP_ID}
       visible: 'Where is this recipe from?'
       timeout: 20000
 # Publish privately is a choice, and Publish is the button: no answer is picked until the cook picks one.
+# The sixth row sits below the fold of the sheet's list. iOS counts a clipped row visible, so scrollIntoTapView would not
+# move, and the tap would land on nothing: swipe the list up by hand, then tap the row.
+- swipe:
+      start: 50%, 65%
+      end: 50%, 35%
+      duration: 500
 - tapOn: 'Publish privately'
 - tapOn:
       text: 'Publish'
@@ -88,6 +94,11 @@ appId: ${APP_ID}
       visible: 'Where is this recipe from?'
       timeout: 20000
 - tapOn: 'From a web page'
+# The link field opens under the answers, below the fold of the sheet's list: swipe it into view (see above).
+- swipe:
+      start: 50%, 65%
+      end: 50%, 35%
+      duration: 500
 - tapOn: 'Link to the page'
 - inputText: 'https://www.allrecipes.com/recipe/1/soup/'
 # The keyboard is closed with a tap on the sheet's own heading: closeEditorKeyboard.yaml is for the editor page.

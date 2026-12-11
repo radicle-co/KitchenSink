@@ -15,8 +15,30 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useStatementSheet } from '../useStatementSheet.js';
 import { initialSheet, type StatementSheetState, type StatementSurface } from '../sourceStatement.js';
 import { SourceStatementSheet } from '../SourceStatementSheet.js';
+import type { SourceStatementSheetProps } from '../sourceStatementSheetProps.js';
+import { useStatementSheetView, type UseStatementSheetViewOptions } from '../useStatementSheetView.js';
 
 afterEach(cleanup);
+
+/** The host: it owns why the sheet is asked, so it builds the view; the leaf draws plain data. */
+function Asked({
+    surface,
+    state,
+    recipeConfirmed = false,
+    failureText,
+    ...rest
+}: Omit<UseStatementSheetViewOptions, 'recipeConfirmed'> & {
+    readonly recipeConfirmed?: boolean;
+} & Omit<SourceStatementSheetProps, 'view'>) {
+    const view = useStatementSheetView({
+        surface,
+        state,
+        recipeConfirmed,
+        ...(failureText === undefined ? {} : { failureText }),
+    });
+
+    return <SourceStatementSheet view={view} {...rest} />;
+}
 
 function renderSheet(
     over: { readonly surface?: StatementSurface; readonly state?: Partial<StatementSheetState> } = {},
@@ -24,12 +46,7 @@ function renderSheet(
     const handlers = { dispatch: vi.fn(), onConfirm: vi.fn(), onDismiss: vi.fn() };
 
     render(
-        <SourceStatementSheet
-            open
-            surface={over.surface ?? 'editor'}
-            state={{ ...initialSheet(), ...over.state }}
-            {...handlers}
-        />,
+        <Asked open surface={over.surface ?? 'editor'} state={{ ...initialSheet(), ...over.state }} {...handlers} />,
     );
 
     return handlers;
@@ -50,9 +67,34 @@ describe('SourceStatementSheet (web) — choosing', () => {
         ).toBeTruthy();
     });
 
+    it('a row sheet has no body, so its description is the effect line alone', () => {
+        renderSheet({ surface: 'firstAnswer' });
+
+        expect(
+            screen.getByRole('dialog', {
+                name: 'Where is this recipe from?',
+                description: 'If your answer isn’t true, we can remove the recipe and limit your account.',
+            }),
+        ).toBeTruthy();
+    });
+
+    it('a row sheet draws no empty paragraph and no body id, and describes itself by its effect line only', () => {
+        renderSheet({ surface: 'firstAnswer' });
+
+        const empty = [...dialog().querySelectorAll('p')].filter((p) => p.textContent === '');
+
+        expect(empty).toEqual([]);
+        expect(dialog().querySelectorAll('[id$="-body"]')).toHaveLength(0);
+        // The dialog describes itself by the one line it has (the effect), never by a body id that names nothing.
+        const described = (dialog().getAttribute('aria-describedby') ?? '').split(' ');
+
+        expect(described).toHaveLength(1);
+        expect(document.getElementById(described[0] ?? '')?.textContent).toBeTruthy();
+    });
+
     it('renders nothing while closed', () => {
         render(
-            <SourceStatementSheet
+            <Asked
                 open={false}
                 surface="editor"
                 state={initialSheet()}
@@ -167,13 +209,18 @@ describe('SourceStatementSheet (web) — answered', () => {
                     'It’s my own recipe, in my own words, and any photos are mine. It isn’t copied from a website, book or another person. Goes public.',
             }),
         ).toBeTruthy();
+        // Publish confirms the source, so every third-party answer says it locks (ADR-0100): the note follows the hint.
         expect(
-            screen.getByRole('radio', { name: 'From a web page', description: 'Stays private to you.' }),
+            screen.getByRole('radio', {
+                name: 'From a web page',
+                description: 'Stays private to you. Once you confirm, this answer is locked.',
+            }),
         ).toBeTruthy();
         expect(
             screen.getByRole('radio', {
                 name: 'From another person',
-                description: 'A recipe someone gave you, like family or a friend. Stays private to you.',
+                description:
+                    'A recipe someone gave you, like family or a friend. Stays private to you. Once you confirm, this answer is locked.',
             }),
         ).toBeTruthy();
         // The editor's own fifth answer says what it is in its label alone.
@@ -314,10 +361,10 @@ describe('SourceStatementSheet (web) — dismiss', () => {
 describe('SourceStatementSheet (web) — focus on a failed Confirm', () => {
     /** The sheet wired to its real state, as a host wires it. */
     function Hosted() {
-        const sheet = useStatementSheet({ locale: 'en', onAnswer: vi.fn() });
+        const sheet = useStatementSheet({ locale: 'en', surface: 'editor', recipeConfirmed: false, onAnswer: vi.fn() });
 
         return (
-            <SourceStatementSheet
+            <Asked
                 open
                 surface="editor"
                 state={sheet.state}
@@ -352,7 +399,8 @@ describe('SourceStatementSheet — paid website', () => {
         expect(screen.queryByLabelText('Book or magazine title')).toBeNull();
         await userEvent.type(screen.getByLabelText('Website name or address'), 'S');
         expect(dispatch).toHaveBeenCalledWith({ type: 'paidSite', text: 'S' });
-        expect(screen.getByText(/Once you confirm, this answer is locked\./u)).toBeTruthy();
+        // Paid website and person lock when stated, and Publish confirms web and book too: every third-party answer says it.
+        expect(screen.getAllByText(/Once you confirm, this answer is locked\./u)).toHaveLength(4);
     });
 
     it('caps the citation field at the length the server takes', () => {
@@ -374,7 +422,7 @@ describe('SourceStatementSheet — paid website', () => {
     it('says the lock on the recipe page too', () => {
         renderSheet({ surface: 'recipePage' });
 
-        expect(screen.getByText(/Once you confirm, this answer is locked\./u)).toBeTruthy();
+        expect(screen.getAllByText(/Once you confirm, this answer is locked\./u)).toHaveLength(4);
     });
 });
 

@@ -1,0 +1,35 @@
+/**
+ * @module @commise/features-recipes/form — `SourceOwnRow` (native): the Source row of a confirmed "I wrote this" (ADR-0100),
+ * the React Native leaf of `./SourceOwnRow.tsx`. The help link opens through `onOpen`.
+ */
+import { useMessages } from '@commise/i18n/react';
+import { Text } from '@commise/ui/text';
+import type { FC } from 'react';
+import { YStack } from 'tamagui';
+
+import { editorMessages } from '../editor/messages.js';
+import { SourceHelpLink } from './SourceHelpLink.native.js';
+import { SourceStartButton } from './SourceStartButton.native.js';
+import type { SourceOwnRowProps, SourceNativeProps } from './sourceRowProps.js';
+
+/**
+ * The Source row of a confirmed "I wrote this".
+ *
+ * @componentKind render
+ */
+export const SourceOwnRow: FC<SourceNativeProps<SourceOwnRowProps>> = ({ answer, askHref, onOpen, onChangeAnswer }) => {
+    const { source: m } = useMessages(editorMessages);
+
+    return (
+        <YStack gap="$1">
+            <Text typeRole="label" color="$inkMuted">
+                {m.label}
+            </Text>
+            <Text typeRole="body" color="$ink">
+                {answer}
+            </Text>
+            <SourceStartButton label={m.changeOwn} onPress={onChangeAnswer} />
+            <SourceHelpLink href={askHref} text={m.askOtherNative} onOpen={onOpen} />
+        </YStack>
+    );
+};

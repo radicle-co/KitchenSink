@@ -170,7 +170,12 @@
         "RecipeVersionsScrolledIphone390": "the version history screen, which has no recipe action area",
         "RecipeVisibilityFailedAndroid384": "captioned header specimens of a failed visibility change; each card shows the refusal line, not the page (RD9b, designer departure)",
         "RecipeVisibilityFailedIpad820": "captioned header specimens of a failed visibility change; each card shows the refusal line, not the page (RD9b, designer departure)",
-        "RecipeVisibilityFailedIphone390": "captioned header specimens of a failed visibility change; each card shows the refusal line, not the page (RD9b, designer departure)"
+        "RecipeVisibilityFailedIphone390": "captioned header specimens of a failed visibility change; each card shows the refusal line, not the page (RD9b, designer departure)",
+        "RecipeSourceLockDetailAndroid384": "a specimen of one section or state; the action area is outside the drawn part",
+        "RecipeSourceLockDetailIpad820": "a specimen of one section or state; the action area is outside the drawn part",
+        "RecipeSourceLockDetailIphone390": "a specimen of one section or state; the action area is outside the drawn part",
+        "RecipeSourceLockDetailWeb1280": "a specimen of one section or state; the action area is outside the drawn part",
+        "RecipeSourceLockDetailWeb390": "a specimen of one section or state; the action area is outside the drawn part"
     },
     "noDeviceFrame": {
         "RecipeDetailExitSnackbarMobile": "a figure sheet: each figure draws its own screen",

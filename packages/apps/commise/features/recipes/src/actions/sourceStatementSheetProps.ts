@@ -1,19 +1,18 @@
 /**
  * @module @commise/features-recipes/actions — the contract `SourceStatementSheet`'s web and native leaves share (ADR-0095).
  */
-import type { StatementSheetAction, StatementSheetState, StatementSurface } from './sourceStatement.js';
+import type { StatementSheetAction } from './sourceStatement.js';
+import type { StatementSheetView } from './sourceStatementSheetModel.js';
 
 /**
- * Props for `SourceStatementSheet`: a pure render of the sheet's state. The state is held by `useStatementSheet`, so the
- * two leaves cannot differ about what a phase is.
+ * Props for `SourceStatementSheet`: a pure render of the view the host built from the sheet's state. The state is held
+ * by `useStatementSheet`, so the two leaves cannot differ about what a phase is.
  */
 export interface SourceStatementSheetProps {
     /** Whether the sheet is shown; closed, it renders nothing. */
     readonly open: boolean;
-    /** Where it is asked: the editor offers five answers and "Publish", the recipe page four and "Make public". */
-    readonly surface: StatementSurface;
-    /** What the cook has done in this opening. */
-    readonly state: StatementSheetState;
+    /** What it draws: plain data built by the host (`useStatementSheetView`), which owns why the sheet is asked. */
+    readonly view: StatementSheetView;
     /** Report what the cook did. */
     readonly dispatch: (action: StatementSheetAction) => void;
     /** The cook pressed the confirm. */
@@ -23,4 +22,9 @@ export interface SourceStatementSheetProps {
      * and none does while the change is in flight.
      */
     readonly onDismiss: () => void;
+    /**
+     * The sheet has left the screen and focus is back where it was (the design-system `Sheet`'s `onDismissed`): a host whose
+     * answer replaced the control that opened the sheet moves focus to the answer then, not while the sheet still holds it.
+     */
+    readonly onDismissed?: () => void;
 }

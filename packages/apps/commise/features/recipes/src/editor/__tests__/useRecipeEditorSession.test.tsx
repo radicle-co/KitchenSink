@@ -906,3 +906,82 @@ describe('useRecipeEditorSession — "Source removed." (ADR-0095)', () => {
         expect(screen.queryByText('Source removed.')).toBeNull();
     });
 });
+
+/** qse #488 round 4, finding 3: the session's two ports into the Source row, each pinned against its mutant. */
+describe('useRecipeEditorSession: what the Source row reads from the server (qse #488 round 4)', () => {
+    const unconfirmed = () =>
+        makeRecipeDetail({
+            id: 'rec_1',
+            currentVersion: 3,
+            status: RecipeStatus.DRAFT,
+            visibility: RecipeVisibility.PRIVATE,
+        });
+
+    it('⛔ a refused lock is read from the server, never from the cache, and the row draws it locked', async () => {
+        const client = createFakeRecipeServiceClient();
+        const confirmed = makeRecipeDetail({
+            ...unconfirmed(),
+            sourceConfirmed: true,
+            statementKind: 'fromPerson',
+        });
+        const read = vi.spyOn(client, 'getRecipeById').mockResolvedValue(confirmed);
+        const view = mount({ recipe: unconfirmed() }, client);
+
+        // The cache holds the version the editor opened on, fresh: a cache read would answer with it.
+        view.queryClient.setQueryData(recipeQueries(client).detail('rec_1').queryKey, unconfirmed());
+
+        act(() => {
+            view.result.current.editor.setField('title', 'Renamed soup');
+        });
+        act(() => {
+            view.result.current.editor.publish('');
+        });
+        await settle();
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+
+        expect(read).toHaveBeenCalledWith('rec_1');
+        expect(view.result.current.source.row).toEqual({ kind: 'lockedAnswer', answer: 'fromPerson' });
+    });
+
+    it('⛔ once a write confirms the source, the row reads the recipe the write answered with, not the one the editor opened on', async () => {
+        const opened = makeRecipeDetail({
+            ...unconfirmed(),
+            sourceKind: 'book',
+            sourceAttribution: 'Salt Fat Acid Heat',
+            sourceConfirmed: false,
+        });
+        const view = mount({ recipe: opened });
+
+        expect(view.result.current.source.row).toEqual({
+            kind: 'openAnswered',
+            answer: 'book',
+            citation: 'Salt Fat Acid Heat',
+        });
+
+        act(() => {
+            view.result.current.editor.setField('title', 'Renamed soup');
+        });
+        act(() => {
+            view.result.current.editor.checkpoint('sectionChange');
+        });
+        await settle();
+        act(() => {
+            view.port.sync(
+                view.port.lastSeq(),
+                makeRecipeDetail({
+                    ...unconfirmed(),
+                    currentVersion: 4,
+                    sourceConfirmed: true,
+                    statementKind: 'fromPerson',
+                }),
+            );
+        });
+        await settle();
+
+        expect(view.result.current.source.row).toEqual({ kind: 'lockedAnswer', answer: 'fromPerson' });
+    });
+});

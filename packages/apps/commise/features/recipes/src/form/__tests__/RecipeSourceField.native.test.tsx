@@ -11,6 +11,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { recordedTextInput, recordedTextInputs } from '@commise/ui/testing/record-text-inputs';
 import { SOURCE_LINK_INPUT_MAX_LENGTH } from '@kitchensink/recipe-core';
 
+const focus = vi.hoisted(() => ({ moved: vi.fn() }));
+
+vi.mock('react-native', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('react-native')>();
+
+    return { ...actual, AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: focus.moved } };
+});
+
 // react-native-web drops `accessibilityHint`, so the field is wrapped to record the accessibility props a screen reader is
 // actually given (`recordedTextInput`).
 vi.mock('@commise/ui/text-input', async (importOriginal) => {
@@ -25,6 +33,8 @@ import { recipeActionMessages } from '../../actions/messages.js';
 import { editorMessages } from '../../editor/messages.js';
 import { sourceFieldId } from '../fieldIds.js';
 import { RecipeSourceField } from '../RecipeSourceField.native.js';
+import { makeSourceRowBinding } from '../../__fixtures__/makeSourceRowBinding.js';
+import { SourceRowContext, type SourceRowBinding } from '../sourceRowContext.js';
 import type { SourceRowModel } from '../sourceLink.js';
 
 const m = editorMessages.en.source;
@@ -33,25 +43,77 @@ const URL = 'https://www.allrecipes.com/recipe/1/soup/';
 
 afterEach(() => {
     cleanup();
+    focus.moved.mockClear();
     recordedTextInputs.clear();
 });
 
-function renderRow(row: SourceRowModel, over: Partial<Parameters<typeof RecipeSourceField>[0]> = {}) {
-    const handlers = {
-        onChange: vi.fn(),
-        onRemove: vi.fn(),
-        onOpen: vi.fn(),
-        onTouched: vi.fn(),
+function inRow(binding: SourceRowBinding, onOpen: (url: string) => void) {
+    return (
+        <SourceRowContext value={binding}>
+            <RecipeSourceField onOpen={onOpen} />
+        </SourceRowContext>
+    );
+}
+
+function renderRow(row: SourceRowModel, over: Partial<SourceRowBinding> = {}) {
+    const binding = makeSourceRowBinding({ row, ...over });
+    const onOpen = vi.fn();
+    const view = render(inRow(binding, onOpen));
+
+    return {
+        ...binding,
+        onOpen,
+        withBinding: (next: Partial<SourceRowBinding>) => {
+            view.rerender(inRow({ ...binding, ...next }, onOpen));
+        },
     };
-
-    render(<RecipeSourceField row={row} {...handlers} {...over} />);
-
-    return handlers;
 }
 
 const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: m.label });
 
 describe('RecipeSourceField (native)', () => {
+    it('after a downgrade the screen reader moves to the answer, which the closed sheet left nowhere', () => {
+        const { withBinding } = renderRow({ kind: 'lockedAnswer', answer: 'book', citation: 'Joy' });
+
+        expect(focus.moved).not.toHaveBeenCalled();
+        withBinding({ focusSignal: 1 });
+
+        expect(focus.moved).toHaveBeenCalledTimes(1);
+        expect(focus.moved.mock.calls[0]?.[1]).toBe('focus');
+    });
+
+    it('the row swaps with the binding: own, then the locked answer the downgrade left, which takes focus on the signal', () => {
+        const { withBinding } = renderRow({ kind: 'own' });
+
+        expect(screen.getByText(a.answerAuthored)).toBeTruthy();
+        withBinding({ row: { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' }, focusSignal: 0 });
+        expect(screen.queryByText(a.answerAuthored)).toBeNull();
+        expect(focus.moved).not.toHaveBeenCalled();
+        withBinding({ row: { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' }, focusSignal: 1 });
+
+        expect(focus.moved).toHaveBeenCalledTimes(1);
+    });
+
+    it('a signal that is already ahead when the locked answer first mounts moves nothing: only an advance after it does', () => {
+        const { withBinding } = renderRow({ kind: 'own' });
+
+        withBinding({ row: { kind: 'lockedAnswer', answer: 'book', citation: 'Joy' }, focusSignal: 1 });
+
+        expect(focus.moved).not.toHaveBeenCalled();
+    });
+
+    it('rendered outside the editor surface it says so, rather than drawing nothing', () => {
+        const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+        try {
+            expect(() => render(<RecipeSourceField />)).toThrow(
+                'RecipeSourceField must be rendered inside <SourceRowContext> (RecipeEditorSurface provides it).',
+            );
+        } finally {
+            quiet.mockRestore();
+        }
+    });
+
     it('empty: a labelled URL field with the hint, and no Remove', () => {
         renderRow({ kind: 'empty', text: '' });
 
@@ -171,5 +233,80 @@ describe('RecipeSourceField (native)', () => {
 
         expect(screen.queryByText(m.invalid)).toBeNull();
         expect(screen.getByRole('button', { name: m.remove })).toBeTruthy();
+    });
+});
+
+const HELP = 'https://commise.app/support?recipe=r1';
+
+describe('RecipeSourceField (native): the row after the lock (ADR-0100)', () => {
+    it.each([
+        ['a locked web page', { kind: 'locked', site: 'allrecipes.com', url: URL }],
+        ['a locked book', { kind: 'lockedAnswer', answer: 'book', citation: 'The Sunday Roast Book' }],
+        ['a locked paid site', { kind: 'lockedAnswer', answer: 'paidSite', citation: 'Sam’s Kitchen' }],
+        ['another person', { kind: 'lockedAnswer', answer: 'fromPerson' }],
+        ['an answer this app cannot word', { kind: 'lockedAnswer' }],
+    ] as const)('%s: says who can change it, and the link opens the support page in the browser', (_name, row) => {
+        const { onOpen } = renderRow(row, { askHref: HELP });
+
+        fireEvent.click(screen.getByRole('link', { name: m.askChangeNative }));
+
+        expect(onOpen).toHaveBeenCalledWith(HELP);
+        expect(screen.getByText(m.locked)).toBeTruthy();
+    });
+
+    it('draws no help link when no support address is set, and the locked line still reads true', () => {
+        renderRow({ kind: 'lockedAnswer', answer: 'book', citation: '' });
+
+        expect(screen.queryByRole('link')).toBeNull();
+        expect(screen.getByText(m.locked)).toBeTruthy();
+    });
+
+    it('a locked book names the answer and its title', () => {
+        renderRow({ kind: 'lockedAnswer', answer: 'book', citation: 'The Sunday Roast Book' });
+
+        expect(screen.getByText(a.answerBook)).toBeTruthy();
+        expect(screen.getByText('The Sunday Roast Book')).toBeTruthy();
+    });
+
+    it('own: the answer and one button to change it, no locked line, and the other-source link in its own words', () => {
+        const { onAsk, onOpen } = renderRow({ kind: 'own' }, { askHref: HELP });
+
+        expect(screen.getByText(a.answerAuthored)).toBeTruthy();
+        expect(screen.queryByText(m.locked)).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: m.changeOwn }));
+        expect(onAsk).toHaveBeenCalledWith('downgrade');
+        fireEvent.click(screen.getByRole('link', { name: m.askOtherNative }));
+        expect(onOpen).toHaveBeenCalledWith(HELP);
+        expect(screen.queryByRole('link', { name: m.askChangeNative })).toBeNull();
+    });
+
+    it('open, answered: the stored book, its title, the warning, and the control that changes the answer', () => {
+        const { onAsk } = renderRow({ kind: 'openAnswered', answer: 'book', citation: 'The Sunday Roast Book' });
+
+        expect(screen.getByText(a.answerBook)).toBeTruthy();
+        expect(screen.getByText('The Sunday Roast Book')).toBeTruthy();
+        expect(screen.getByText(m.lockWarning)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: m.changeAnswer }));
+        expect(onAsk).toHaveBeenCalledWith('change');
+    });
+
+    it('open, none: the field with no warning, and the button that says where it is from', () => {
+        const { onAsk } = renderRow({ kind: 'empty', text: '' }, { askHref: HELP });
+
+        expect(screen.queryByText(m.lockWarning)).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: m.sayWhere }));
+        expect(onAsk).toHaveBeenCalledWith('firstAnswer');
+        expect(screen.queryByRole('link')).toBeNull();
+    });
+
+    it('a filled link warns that publishing locks it, or that the next save does once confirmed', () => {
+        renderRow({ kind: 'filled', text: URL, site: 'allrecipes.com', fromPaste: false });
+        expect(screen.getByText(m.lockWarning)).toBeTruthy();
+        expect(recordedTextInput(sourceFieldId).accessibilityHint).toContain(m.lockWarning);
+        cleanup();
+
+        renderRow({ kind: 'filled', text: URL, site: 'allrecipes.com', fromPaste: false, confirmed: true });
+        expect(screen.getByText(m.lockWarningSave)).toBeTruthy();
+        expect(screen.queryByText(m.lockWarning)).toBeNull();
     });
 });

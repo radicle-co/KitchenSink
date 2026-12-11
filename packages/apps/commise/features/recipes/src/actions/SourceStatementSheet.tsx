@@ -10,7 +10,7 @@
  * (the recipe page) none of them does, and the list and the dismiss are disabled. The confirm is drawn as unavailable, and
  * stays focusable, until an answer is chosen.
  *
- * What it draws is `sheetViewOf`'s, shared with the native leaf
+ * What it draws is `view`'s, built by the host with `useStatementSheetView` and shared with the native leaf
  * (`./SourceStatementSheet.native.tsx`); the state is `useStatementSheet`'s.
  *
  * @pattern Adapter over the design-system `Sheet` — the ask's words and its one dismiss path on the house sheet
@@ -18,36 +18,31 @@
 import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
-import { FieldLabel, fieldErrorId, Input } from '@commise/ui/input';
 import { RadioList } from '@commise/ui/radio-list';
 import { Sheet } from '@commise/ui/sheet';
 import { useId, type FC } from 'react';
 
-import { editorMessages } from '../editor/messages.js';
 import { recipeActionMessages } from './messages.js';
-import { sheetViewOf } from './sourceStatementSheetModel.js';
+import { StatementAnswerField } from './StatementAnswerField.js';
 import type { SourceStatementSheetProps } from './sourceStatementSheetProps.js';
 
 /**
  * The source-statement dialog.
  *
- * @componentKind render
+ * @componentKind orchestration
  */
 export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
     open,
-    surface,
-    state,
+    view,
     dispatch,
     onConfirm,
     onDismiss,
+    onDismissed,
 }) => {
-    const { sourceStatement: m, visibility } = useMessages(recipeActionMessages);
-    const { source } = useMessages(editorMessages);
-    const view = sheetViewOf({ surface, state, messages: m, shared: { source, failure: visibility.error } });
+    const { sourceStatement: m } = useMessages(recipeActionMessages);
     const ids = useId();
     const bodyId = `${ids}-body`;
     const effectId = `${ids}-effect`;
-    const fieldId = `${ids}-field`;
     const { field } = view;
 
     return (
@@ -60,11 +55,12 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
                 }
             }}
             title={m.title}
-            describedBy={[bodyId, effectId]}
+            describedBy={view.body === undefined ? [effectId] : [bodyId, effectId]}
             closeLabel={m.close}
             size="content"
             presentation="dialog"
             busy={view.busy}
+            {...(onDismissed === undefined ? {} : { onDismissed })}
             footer={
                 <div className="flex flex-col gap-3">
                     <p id={effectId} className="text-meta text-ink-muted">
@@ -89,9 +85,11 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
             }
         >
             <div className="flex flex-col gap-4">
-                <p id={bodyId} className="text-body text-ink">
-                    {m.body}
-                </p>
+                {view.body === undefined ? null : (
+                    <p id={bodyId} className="text-body text-ink">
+                        {view.body}
+                    </p>
+                )}
                 <RadioList
                     label={m.title}
                     options={view.options}
@@ -100,29 +98,7 @@ export const SourceStatementSheet: FC<SourceStatementSheetProps> = ({
                     onChange={(answer) => dispatch({ type: 'choose', answer })}
                 />
                 {field === undefined ? null : (
-                    <div className="flex flex-col gap-1">
-                        <FieldLabel forId={fieldId} label={field.label} />
-                        <Input
-                            id={fieldId}
-                            value={field.value}
-                            invalid={field.error !== undefined}
-                            {...(field.error === undefined ? {} : { describedBy: fieldErrorId(fieldId) })}
-                            inputMode={field.inputMode}
-                            {...(field.maxLength === undefined ? {} : { maxLength: field.maxLength })}
-                            autoCapitalize={field.autoCapitalize}
-                            {...(field.kind === 'link' ? { autoCorrect: false } : {})}
-                            disabled={view.busy}
-                            focusRequested={field.focusRequested}
-                            onFocusRequestHandled={() => dispatch({ type: 'focusHandled' })}
-                            onChangeText={(text) => dispatch({ type: field.kind, text })}
-                            onSubmit={onConfirm}
-                        />
-                        {field.error === undefined ? null : (
-                            <p id={fieldErrorId(fieldId)} className="text-caption text-danger-text">
-                                {field.error}
-                            </p>
-                        )}
-                    </div>
+                    <StatementAnswerField field={field} busy={view.busy} dispatch={dispatch} onConfirm={onConfirm} />
                 )}
                 {view.errorText === undefined ? null : (
                     <p role="alert" className="text-body text-danger-text">

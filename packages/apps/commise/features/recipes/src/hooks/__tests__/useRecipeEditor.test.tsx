@@ -113,6 +113,9 @@ function mount(
     const readRecipe = vi.fn<(id: string) => Promise<RecipeDetail>>(async () => {
         throw new Error('readRecipe: not expected in this test');
     });
+    const rereadRecipe = vi.fn<(id: string) => Promise<RecipeDetail>>(() =>
+        Promise.reject(new Error('rereadRecipe: not expected in this test')),
+    );
     const reportError = vi.fn<ErrorReporter>();
     const view = renderHook(
         (props: { readonly seed: EditorSeed; readonly pastePending?: boolean }) =>
@@ -127,6 +130,7 @@ function mount(
                 rebindLine,
                 setVisibility,
                 readRecipe,
+                rereadRecipe,
                 reportError,
                 pastePending: props.pastePending ?? false,
                 ...(pasteHold === undefined ? {} : { pasteHold }),
@@ -136,7 +140,18 @@ function mount(
         { initialProps: { seed } as { readonly seed: EditorSeed; readonly pastePending?: boolean } },
     );
 
-    return { ...view, port, drafts, onExit, onRecipeRef, rebindLine, setVisibility, readRecipe, reportError };
+    return {
+        ...view,
+        port,
+        drafts,
+        onExit,
+        onRecipeRef,
+        rebindLine,
+        setVisibility,
+        readRecipe,
+        rereadRecipe,
+        reportError,
+    };
 }
 
 /** Type a title (the draft floor's one requirement). */
@@ -4662,6 +4677,486 @@ describe('a row editor holds the draft’s server checkpoints', () => {
     });
 });
 
+/** ADR-0100: the Source row's own sheet queues its answer into the next write, and a refusal of it is data, not a retry. */
+describe("the Source row's own sheet (ADR-0100)", () => {
+    const fromPerson = {
+        statement: { kind: 'fromPerson', wording: { version: 'statementFromPerson.v2', locale: 'en' } },
+        visibility: RecipeVisibility.PRIVATE,
+    } as const;
+
+    it('⛔ an answer draws the row at once, moves the draft to Private and rides the next write', async () => {
+        const { result, port } = mount();
+
+        act(() => {
+            result.current.setValues({ ...complete(), visibility: RecipeVisibility.PUBLIC });
+        });
+        act(() => {
+            result.current.answerRowStatement(fromPerson, 'firstAnswer');
+        });
+        await settle();
+
+        expect(port.submitted[0]).toMatchObject({
+            payload: { input: { visibility: RecipeVisibility.PRIVATE, statement: { kind: 'fromPerson' } } },
+        });
+        expect(result.current.values.visibility).toBe(RecipeVisibility.PRIVATE);
+    });
+
+    it('⛔ an answer on a stored draft the cook changed nothing else in is still sent at the next checkpoint (it is not lost)', async () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const view = mount({ recipe: stored });
+
+        act(() => {
+            view.result.current.answerRowStatement(fromPerson, 'firstAnswer');
+        });
+        await settle();
+
+        expect(view.port.submitted[0]).toMatchObject({
+            intentKind: 'update',
+            payload: { input: { statement: { kind: 'fromPerson' } } },
+        });
+    });
+
+    it('⛔ a Publish refused for the lock does not finish: the cook stays, the rest is saved as a draft, nothing publishes behind their back', async () => {
+        const stored = makeRecipeDetail({
+            id: 'rec_1',
+            currentVersion: 3,
+            status: RecipeStatus.DRAFT,
+            visibility: RecipeVisibility.PRIVATE,
+        });
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.publish('');
+        });
+        await settle();
+        expect(view.port.submitted[0]).toMatchObject({ payload: { input: { status: 'published' } } });
+        const sentBefore = view.port.submitted.length;
+
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+
+        expect(view.result.current.sourceLockRefused).toBe(true);
+        expect(view.result.current.rowStated).toBeUndefined();
+        expect(view.onExit).not.toHaveBeenCalled();
+        // The rest of the draft went again, with no step toward Published or Public, and nobody left.
+        const resent = view.port.submitted.slice(sentBefore);
+
+        expect(resent).toHaveLength(1);
+        expect(resent[0]).toMatchObject({ payload: { input: { title: 'Renamed soup' } } });
+        expect(JSON.stringify(resent[0]?.payload)).not.toMatch(/"status":"published"|"visibility":"public"/u);
+
+        // The refused answer is forgotten: a later checkpoint does not send it again.
+        typeTitle(view.result, 'Renamed again');
+        act(() => {
+            view.result.current.checkpoint('sectionChange');
+        });
+        await settle();
+
+        expect(JSON.stringify(view.port.submitted.slice(sentBefore + 1))).not.toContain('statement');
+    });
+
+    describe('after a lock refusal the editor reads the recipe, and never writes to learn it', () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const locked = makeRecipeDetail({
+            id: 'rec_1',
+            currentVersion: 3,
+            status: RecipeStatus.DRAFT,
+            sourceConfirmed: true,
+            statementKind: 'fromPerson',
+        });
+
+        const refuseAnswer = async (view: ReturnType<typeof mount>) => {
+            act(() => {
+                view.result.current.answerRowStatement(fromPerson, 'firstAnswer');
+            });
+            await settle();
+            const sentBefore = view.port.submitted.length;
+
+            act(() => {
+                view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+            });
+            await settle();
+            await settle();
+
+            return sentBefore;
+        };
+
+        it('⛔ with nothing else changed it reads once, submits no write, and the stored recipe is the locked one (a staff correction at the same version)', async () => {
+            const view = mount({ recipe: stored });
+            view.rereadRecipe.mockResolvedValue(locked);
+
+            const sentBefore = await refuseAnswer(view);
+
+            expect(view.rereadRecipe).toHaveBeenCalledExactlyOnceWith('rec_1');
+            expect(view.port.submitted.slice(sentBefore)).toEqual([]);
+            expect(view.result.current.sourceLockRefused).toBe(true);
+            expect(view.result.current.storedRecipe).toMatchObject({
+                sourceConfirmed: true,
+                statementKind: 'fromPerson',
+            });
+        });
+
+        it('⛔ with other edits it reads first, then sends one write with those edits and no statement', async () => {
+            const view = mount({ recipe: stored });
+            view.rereadRecipe.mockResolvedValue(locked);
+
+            typeTitle(view.result, 'Renamed soup');
+            const sentBefore = await refuseAnswer(view);
+            const resent = view.port.submitted.slice(sentBefore);
+
+            expect(view.rereadRecipe).toHaveBeenCalledOnce();
+            expect(resent).toHaveLength(1);
+            expect(resent[0]).toMatchObject({ payload: { input: { title: 'Renamed soup' } } });
+            expect(JSON.stringify(resent[0]?.payload)).not.toContain('statement');
+        });
+
+        it('⛔ a read at another version is another editor’s work: nothing is adopted, and the edits go at the old version for the conflict path', async () => {
+            const view = mount({ recipe: stored });
+            view.rereadRecipe.mockResolvedValue({ ...locked, currentVersion: 4 });
+
+            typeTitle(view.result, 'Renamed soup');
+            const sentBefore = await refuseAnswer(view);
+            const resent = view.port.submitted.slice(sentBefore);
+
+            expect(view.result.current.storedRecipe).toMatchObject({ currentVersion: 3 });
+            expect(view.result.current.storedRecipe?.sourceConfirmed).not.toBe(true);
+            expect(resent).toHaveLength(1);
+            expect(resent[0]).toMatchObject({ payload: { input: { expectedVersion: 3 } } });
+        });
+
+        it('⛔ a failure while adopting the read is reported, and the cook’s edits still go', async () => {
+            const view = mount({ recipe: stored });
+            const broken = new Error('adopt failed');
+            view.rereadRecipe.mockResolvedValue(locked);
+            vi.mocked(view.drafts.adopt).mockImplementation(() => {
+                throw broken;
+            });
+
+            typeTitle(view.result, 'Renamed soup');
+            const sentBefore = await refuseAnswer(view);
+            const resent = view.port.submitted.slice(sentBefore);
+
+            expect(view.reportError).toHaveBeenCalledWith(broken, { operation: 'recipeSourceReread' });
+            expect(resent).toHaveLength(1);
+            expect(resent[0]).toMatchObject({ payload: { input: { title: 'Renamed soup' } } });
+        });
+
+        it('⛔ a failed read adopts nothing and keeps the notice, and the cook’s edits still go (one write, the title, no statement)', async () => {
+            const view = mount({ recipe: stored });
+            const offline = new Error('offline');
+            view.rereadRecipe.mockRejectedValue(offline);
+
+            typeTitle(view.result, 'Renamed soup');
+            const sentBefore = await refuseAnswer(view);
+            const resent = view.port.submitted.slice(sentBefore);
+
+            // A failed read is reported, not swallowed: a miswired read port must reach error reporting.
+            expect(view.reportError).toHaveBeenCalledWith(offline, { operation: 'recipeSourceReread' });
+
+            expect(resent).toHaveLength(1);
+            expect(resent[0]).toMatchObject({ payload: { input: { title: 'Renamed soup' } } });
+            expect(JSON.stringify(resent[0]?.payload)).not.toContain('statement');
+            expect(view.result.current.sourceLockRefused).toBe(true);
+            expect(view.result.current.storedRecipe?.sourceConfirmed).not.toBe(true);
+        });
+
+        it('⛔ a read that lands after the server facts moved is ignored', async () => {
+            const view = mount({ recipe: stored });
+            let land: ((detail: RecipeDetail) => void) | undefined;
+            view.rereadRecipe.mockReturnValue(
+                new Promise<RecipeDetail>((resolve) => {
+                    land = resolve;
+                }),
+            );
+            typeTitle(view.result, 'Renamed soup');
+            await refuseAnswer(view);
+
+            // Another answer taught the editor the recipe at a later version while the read was out.
+            act(() => {
+                view.port.sync(view.port.lastSeq(), makeRecipeDetail({ id: 'rec_1', currentVersion: 5 }));
+            });
+            await settle();
+            const sentBefore = view.port.submitted.length;
+            act(() => {
+                land?.(locked);
+            });
+            await settle();
+
+            expect(view.result.current.storedRecipe).toMatchObject({ currentVersion: 5 });
+            expect(view.result.current.storedRecipe?.sourceConfirmed).not.toBe(true);
+            // Nothing is adopted from the late read and nothing is sent after it: the one write is the refused one (its
+            // title, the answer, version 3), and the sync already took the title, so no edit is left to resend.
+            expect(view.port.submitted).toHaveLength(sentBefore);
+            expect(view.port.submitted).toHaveLength(1);
+            expect(view.port.submitted[0]).toMatchObject({
+                payload: { id: 'rec_1', input: { title: 'Renamed soup', expectedVersion: 3 } },
+            });
+
+            // The next edit goes at the version the editor learned (5), not the late read's (3).
+            typeTitle(view.result, 'Third soup');
+            act(() => {
+                view.result.current.saveChanges('');
+            });
+            await settle();
+
+            expect(view.port.submitted).toHaveLength(2);
+            expect(view.port.submitted[1]).toMatchObject({
+                payload: { id: 'rec_1', input: { title: 'Third soup', expectedVersion: 5 } },
+            });
+        });
+    });
+
+    it('⛔ the lock notice stays through the automatic resend and clears at the cook’s next Publish', async () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.publish('');
+        });
+        await settle();
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+
+        expect(view.result.current.sourceLockRefused).toBe(true);
+        expect(view.result.current.sourceLockRefusals).toBe(1);
+
+        act(() => {
+            view.result.current.publish('');
+        });
+
+        expect(view.result.current.sourceLockRefused).toBe(false);
+    });
+
+    it('⛔ a background draft save that succeeds does not clear the lock notice: only the cook’s next Publish or Save does', async () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.publish('');
+        });
+        await settle();
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+        expect(view.result.current.sourceLockRefused).toBe(true);
+
+        typeTitle(view.result, 'Renamed soup again');
+        act(() => {
+            view.result.current.checkpoint('sectionChange');
+        });
+        await settle();
+        await settle();
+
+        expect(view.port.submitted.length).toBeGreaterThan(1);
+        expect(view.result.current.sourceLockRefused).toBe(true);
+    });
+
+    it('⛔ a Save on a published recipe refused for the lock stays published: the resend is no draft write and the editor stays open', async () => {
+        const published = makeRecipeDetail({
+            id: 'rec_1',
+            currentVersion: 3,
+            status: RecipeStatus.PUBLISHED,
+            firstPublishedAt: '2026-11-01T00:00:00.000Z',
+        });
+        const view = mount({ recipe: published });
+        view.rereadRecipe.mockResolvedValue(published);
+
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.saveChanges('');
+        });
+        await settle();
+        const sentBefore = view.port.submitted.length;
+
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+
+        expect(view.result.current.sourceLockRefused).toBe(true);
+        expect(view.onExit).not.toHaveBeenCalled();
+        expect(JSON.stringify(view.port.submitted.slice(sentBefore))).not.toContain('"status":"draft"');
+    });
+
+    it('"I wrote this" in the change sheet clears the stored answer: it is held as the absence of one', () => {
+        const { result } = mount();
+
+        act(() => {
+            result.current.answerRowStatement(
+                {
+                    statement: { kind: 'authored', wording: { version: 'statementAuthored.v1', locale: 'en' } },
+                    visibility: RecipeVisibility.PUBLIC,
+                },
+                'change',
+            );
+        });
+
+        expect(result.current.rowStated).toEqual({ statement: null, locks: false });
+    });
+
+    describe('the row holds the rule\u2019s answer once (answerLocks)', () => {
+        const book = {
+            kind: 'book',
+            citation: 'Salt Fat Acid Heat',
+            wording: { version: 'statementBook.v2', locale: 'en' },
+        } as const;
+        const paid = {
+            kind: 'paid_site',
+            citation: 'Sam',
+            wording: { version: 'statementPaidSite.v1', locale: 'en' },
+        } as const;
+        const person = { kind: 'fromPerson', wording: { version: 'statementFromPerson.v2', locale: 'en' } } as const;
+
+        it.each([
+            ['a book from the first answer on a draft', book, 'firstAnswer', false],
+            ['a book from the change sheet on a draft', book, 'change', false],
+            ['a book from the downgrade, which confirms', book, 'downgrade', true],
+            ['a paid website from the first answer (it locks when stated)', paid, 'firstAnswer', true],
+            ['another person from the change sheet (it locks when stated)', person, 'change', true],
+        ] as const)('%s: locks %s', (_name, statement, sheet, locks) => {
+            const { result } = mount();
+
+            act(() => {
+                result.current.answerRowStatement({ statement, visibility: RecipeVisibility.PRIVATE }, sheet);
+            });
+
+            expect(result.current.rowStated?.locks).toBe(locks);
+        });
+
+        it('a book from the change sheet over a recipe whose source is already confirmed locks (the recipe\u2019s own fact is read)', () => {
+            const { result } = mount({
+                recipe: makeRecipeDetail({ id: 'rec_1', status: RecipeStatus.DRAFT, sourceConfirmed: true }),
+            });
+
+            act(() => {
+                result.current.answerRowStatement({ statement: book, visibility: RecipeVisibility.PRIVATE }, 'change');
+            });
+
+            expect(result.current.rowStated?.locks).toBe(true);
+        });
+    });
+
+    describe('two Source-row answers, one after the other', () => {
+        const book = {
+            kind: 'book',
+            citation: 'Salt Fat Acid Heat',
+            wording: { version: 'statementBook.v2', locale: 'en' },
+        } as const;
+        const person = { kind: 'fromPerson', wording: { version: 'statementFromPerson.v2', locale: 'en' } } as const;
+        const draftRecipe = (currentVersion: number) =>
+            makeRecipeDetail({ id: 'rec_1', status: RecipeStatus.DRAFT, currentVersion });
+
+        it('a pending write is replaced losslessly: the second answer rides the replacing record', async () => {
+            const { result, port } = mount({ recipe: draftRecipe(3) });
+
+            act(() => {
+                result.current.answerRowStatement(
+                    { statement: book, visibility: RecipeVisibility.PRIVATE },
+                    'firstAnswer',
+                );
+            });
+            await settle();
+            act(() => {
+                result.current.answerRowStatement(
+                    { statement: person, visibility: RecipeVisibility.PRIVATE },
+                    'change',
+                );
+            });
+            await settle();
+
+            expect(port.submitted).toHaveLength(2);
+            expect(port.submitted[1]).toMatchObject({ payload: { input: { statement: { kind: 'fromPerson' } } } });
+            expect(result.current.rowStated?.statement).toEqual(person);
+
+            act(() => {
+                port.sync(port.lastSeq(), draftRecipe(4));
+            });
+            await settle();
+
+            expect(result.current.rowStated).toBeUndefined();
+        });
+
+        it('⛔ a second answer given while the first write is on the wire is sent after it lands, never lost', async () => {
+            const { result, port } = mount({ recipe: draftRecipe(3) });
+
+            act(() => {
+                result.current.answerRowStatement(
+                    { statement: book, visibility: RecipeVisibility.PRIVATE },
+                    'firstAnswer',
+                );
+            });
+            await settle();
+            const firstSeq = port.lastSeq();
+            port.claim(firstSeq);
+            act(() => {
+                result.current.answerRowStatement(
+                    { statement: person, visibility: RecipeVisibility.PRIVATE },
+                    'change',
+                );
+            });
+            await settle();
+
+            expect(port.submitted).toHaveLength(1);
+
+            act(() => {
+                port.sync(firstSeq, draftRecipe(4));
+            });
+            await settle();
+
+            // The first landing did not carry the second answer, so the row still holds it and a second write sends it.
+            expect(result.current.rowStated?.statement).toEqual(person);
+            expect(port.submitted).toHaveLength(2);
+            expect(port.submitted[1]).toMatchObject({ payload: { input: { statement: { kind: 'fromPerson' } } } });
+
+            act(() => {
+                port.sync(port.lastSeq(), draftRecipe(5));
+            });
+            await settle();
+
+            expect(result.current.rowStated).toBeUndefined();
+        });
+    });
+
+    it('⛔ a refused answer is dropped, the refusal is told, and the rest of the draft goes again', async () => {
+        const { result, port } = mount();
+
+        act(() => {
+            result.current.setValues(complete());
+        });
+        act(() => {
+            result.current.answerRowStatement(fromPerson, 'firstAnswer');
+        });
+        await settle();
+        const first = port.submitted.length;
+
+        act(() => {
+            port.park(port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+
+        expect(result.current.sourceLockRefused).toBe(true);
+        expect(result.current.rowStated).toBeUndefined();
+        expect(port.submitted.length).toBeGreaterThan(first);
+        expect(port.submitted.at(-1)?.payload).not.toHaveProperty('input.statement');
+    });
+});
+
 /**
  * ADR-0095: a Publish that ends public asks where the recipe is from, once, after validation and before the slots question;
  * the answer rides the publishing write; and the passive line is sent only where it is drawn.
@@ -4847,6 +5342,44 @@ describe('the source question on Publish (ADR-0095)', () => {
         });
     });
 
+    it('the Publish sheet\u2019s paid-site answer wins over a row sheet answer held at the same time', () => {
+        const { result } = mount();
+        const bookRow = {
+            statement: {
+                kind: 'book',
+                citation: 'Salt Fat Acid Heat',
+                wording: { version: 'statementBook.v2', locale: 'en' },
+            },
+            visibility: RecipeVisibility.PRIVATE,
+        } as const;
+        const paid = {
+            statement: {
+                kind: 'paid_site',
+                citation: 'Sam’s Subscription Kitchen',
+                wording: { version: 'statementPaidSite.v1', locale: 'en' },
+            },
+            visibility: RecipeVisibility.PRIVATE,
+        } as const;
+
+        act(() => {
+            result.current.setValues(pasted());
+        });
+        act(() => {
+            result.current.publish('');
+        });
+        act(() => {
+            result.current.answerRowStatement(bookRow, 'firstAnswer');
+        });
+
+        expect(result.current.rowStated).toEqual({ statement: bookRow.statement, locks: false });
+
+        act(() => {
+            result.current.answerStatement(paid);
+        });
+
+        expect(result.current.rowStated).toEqual({ statement: paid.statement, locks: true });
+    });
+
     it('⛔ a paid-site answer is held as stated from the confirm, goes out Private with its statement, and is not stated before', async () => {
         const { result, port } = mount();
         const paid = {
@@ -4865,14 +5398,14 @@ describe('the source question on Publish (ADR-0095)', () => {
             result.current.publish('');
         });
 
-        expect(result.current.paidSiteStated).toBeUndefined();
+        expect(result.current.rowStated).toBeUndefined();
 
         act(() => {
             result.current.answerStatement(paid);
         });
         await settle();
 
-        expect(result.current.paidSiteStated).toBe('Sam’s Subscription Kitchen');
+        expect(result.current.rowStated).toEqual({ statement: paid.statement, locks: true });
         expect(port.submitted[0]).toMatchObject({
             payload: {
                 input: {
@@ -4954,5 +5487,343 @@ describe('the Source row’s link sends no wording (ADR-0095)', () => {
         const { input } = (port.submitted[0]?.payload ?? {}) as { input: { statement?: Record<string, unknown> } };
 
         expect(input.statement).toEqual({ kind: 'public_web', citation: 'https://www.allrecipes.com/recipe/1/soup/' });
+    });
+});
+
+const STORED_PAGE = 'https://www.bbcgoodfood.com/recipes/soup';
+const storedFromPage = () =>
+    makeRecipeDetail({
+        id: 'rec_1',
+        currentVersion: 3,
+        status: RecipeStatus.DRAFT,
+        visibility: RecipeVisibility.PRIVATE,
+        sourceType: 'imported_public',
+        sourceKind: 'public_web',
+        sourceUrl: STORED_PAGE,
+    });
+
+/** qse #488 round 2, finding 4: what a SOURCE_LOCKED refusal and the row's answers do to the draft. */
+describe('the Source lock refusal and the row answer’s side effects (qse #488 round 2)', () => {
+    const TYPED_PAGE = 'https://www.allrecipes.com/recipe/1/soup/';
+    const fromPerson = {
+        statement: { kind: 'fromPerson', wording: { version: 'statementFromPerson.v2', locale: 'en' } },
+        visibility: RecipeVisibility.PRIVATE,
+    } as const;
+
+    it('⛔ a refused write puts the field back to the stored link and forgets the answer, so the next write sends neither', async () => {
+        const stored = storedFromPage();
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        act(() => {
+            view.result.current.setValues({ ...view.result.current.values, sourceLink: TYPED_PAGE });
+        });
+        act(() => {
+            view.result.current.answerRowStatement(fromPerson, 'change');
+        });
+        await settle();
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+        const sent = view.port.submitted.length;
+
+        expect(view.result.current.values.sourceLink).toBe(STORED_PAGE);
+        expect(view.result.current.rowStated).toBeUndefined();
+
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.checkpoint('sectionChange');
+        });
+        await settle();
+
+        const next = JSON.stringify(view.port.submitted.slice(sent));
+
+        expect(next).not.toContain('statement');
+        expect(next).not.toContain(TYPED_PAGE);
+    });
+
+    it('"I wrote this" in the change sheet leaves a Public draft Public: only a Private answer moves it', () => {
+        const stored = makeRecipeDetail({
+            id: 'rec_1',
+            status: RecipeStatus.PUBLISHED,
+            firstPublishedAt: '2026-11-01T00:00:00.000Z',
+            visibility: RecipeVisibility.PUBLIC,
+            statementKind: 'authored',
+            sourceConfirmed: false,
+        });
+        const { result } = mount({ recipe: stored });
+
+        act(() => {
+            result.current.answerRowStatement(
+                {
+                    statement: { kind: 'authored', wording: { version: 'statementAuthored.v1', locale: 'en' } },
+                    visibility: RecipeVisibility.PUBLIC,
+                },
+                'change',
+            );
+        });
+
+        expect(result.current.values.visibility).toBe(RecipeVisibility.PUBLIC);
+    });
+
+    it('⛔ editing the Source link after a refusal clears the stale notice, and editing the title does not', async () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.publish('');
+        });
+        await settle();
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+        expect(view.result.current.sourceLockRefused).toBe(true);
+
+        typeTitle(view.result, 'Renamed again');
+
+        expect(view.result.current.sourceLockRefused).toBe(true);
+
+        act(() => {
+            view.result.current.dispatch({ kind: 'setSourceLink', link: TYPED_PAGE });
+        });
+
+        expect(view.result.current.sourceLockRefused).toBe(false);
+    });
+
+    it('a second refusal of the same write is counted again, so it is spoken again', async () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        for (const expected of [1, 2]) {
+            typeTitle(view.result, `Renamed soup ${String(expected)}`);
+            act(() => {
+                view.result.current.publish('');
+            });
+            await settle();
+            act(() => {
+                view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+            });
+            await settle();
+            await settle();
+
+            expect(view.result.current.sourceLockRefusals).toBe(expected);
+        }
+    });
+});
+
+/** qse #488 round 4, findings 1 and 2: the side effects of a row answer and of a refusal, each pinned against its mutant. */
+describe('the Source row answer and the refusal clear what they should and no more (qse #488 round 4)', () => {
+    const WEB_PAGE = 'https://x.example/r';
+    const bookRow = {
+        statement: {
+            kind: 'book',
+            citation: 'Salt Fat Acid Heat',
+            wording: { version: 'statementBook.v2', locale: 'en' },
+        },
+        visibility: RecipeVisibility.PRIVATE,
+    } as const;
+    const webRow = {
+        statement: {
+            kind: 'public_web',
+            citation: WEB_PAGE,
+            wording: { version: 'statementPublicWeb.v1', locale: 'en' },
+        },
+        visibility: RecipeVisibility.PRIVATE,
+    } as const;
+    const fromPerson = {
+        statement: { kind: 'fromPerson', wording: { version: 'statementFromPerson.v2', locale: 'en' } },
+        visibility: RecipeVisibility.PRIVATE,
+    } as const;
+
+    it('⛔ a row answer that nothing refused leaves the lock notice off, and an answer after a refusal turns it off', async () => {
+        const stored = storedFromPage();
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        act(() => {
+            view.result.current.answerRowStatement(bookRow, 'firstAnswer');
+        });
+
+        expect(view.result.current.sourceLockRefused).toBe(false);
+
+        await settle();
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+
+        expect(view.result.current.sourceLockRefused).toBe(true);
+
+        act(() => {
+            view.result.current.answerRowStatement(bookRow, 'firstAnswer');
+        });
+
+        expect(view.result.current.sourceLockRefused).toBe(false);
+    });
+
+    it('⛔ a web page given in the change sheet becomes the Source link and replaces the row answer before it', () => {
+        const { result } = mount();
+
+        act(() => {
+            result.current.answerRowStatement(bookRow, 'firstAnswer');
+        });
+
+        expect(result.current.rowStated?.statement).toEqual(bookRow.statement);
+
+        act(() => {
+            result.current.answerRowStatement(webRow, 'change');
+        });
+
+        expect(result.current.values.sourceLink).toBe(WEB_PAGE);
+        expect(result.current.rowStated).toBeUndefined();
+    });
+
+    it('⛔ a plain 403 on a write that carried a row answer is not resent with that answer', async () => {
+        const stored = storedFromPage();
+        const view = mount({ recipe: stored });
+
+        act(() => {
+            view.result.current.answerRowStatement(fromPerson, 'change');
+        });
+        await settle();
+
+        expect(JSON.stringify(view.port.submitted)).toContain('fromPerson');
+
+        const sent = view.port.submitted.length;
+
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403);
+        });
+        await settle();
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.retry();
+        });
+        await settle();
+        await settle();
+
+        expect(view.port.submitted.length).toBeGreaterThan(sent);
+        expect(JSON.stringify(view.port.submitted.slice(sent))).not.toContain('fromPerson');
+    });
+
+    it('⛔ a refusal forgets the row answer at once, while the re-read of the recipe is still on its way', async () => {
+        const view = mount({ recipe: storedFromPage() });
+        view.rereadRecipe.mockReturnValue(new Promise(() => undefined));
+
+        act(() => {
+            view.result.current.answerRowStatement(fromPerson, 'change');
+        });
+        await settle();
+
+        expect(view.result.current.rowStated).toBeDefined();
+
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+
+        expect(view.rereadRecipe).toHaveBeenCalled();
+        expect(view.result.current.rowStated).toBeUndefined();
+    });
+
+    it('⛔ a refusal forgets the Publish sheet’s paid-site answer at once, while the re-read is still on its way', async () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockReturnValue(new Promise(() => undefined));
+        const paid = {
+            statement: {
+                kind: 'paid_site',
+                citation: 'Sam’s Subscription Kitchen',
+                wording: { version: 'statementPaidSite.v1', locale: 'en' },
+            },
+            visibility: RecipeVisibility.PRIVATE,
+        } as const;
+
+        act(() => {
+            view.result.current.setValues({
+                ...complete(),
+                visibility: RecipeVisibility.PUBLIC,
+                pasted: true,
+            });
+        });
+        act(() => {
+            view.result.current.publish('');
+        });
+        act(() => {
+            view.result.current.answerStatement(paid);
+        });
+
+        expect(view.result.current.rowStated?.statement).toEqual(paid.statement);
+
+        await settle();
+
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+
+        expect(view.rereadRecipe).toHaveBeenCalled();
+        expect(view.result.current.rowStated).toBeUndefined();
+    });
+
+    it.each([
+        ['a stored web page with no address', { sourceKind: 'public_web', sourceUrl: undefined }],
+        [
+            'a stored book',
+            { sourceKind: 'book', sourceAttribution: 'Joy of Cooking', sourceUrl: 'https://old.example/' },
+        ],
+    ] as const)(
+        '⛔ a refusal over %s leaves no Source link, not the typed one nor a stale one',
+        async (_name, over) => {
+            const stored = makeRecipeDetail({ ...storedFromPage(), ...over });
+            const view = mount({ recipe: stored });
+            view.rereadRecipe.mockResolvedValue(stored);
+
+            act(() => {
+                view.result.current.setValues({ ...view.result.current.values, sourceLink: 'https://x.example/typed' });
+            });
+            act(() => {
+                view.result.current.answerRowStatement(fromPerson, 'change');
+            });
+            await settle();
+            act(() => {
+                view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+            });
+            await settle();
+
+            expect(view.result.current.values.sourceLink ?? '').toBe('');
+        },
+    );
+
+    it('⛔ an edit that is not to the Source link leaves the lock notice up', async () => {
+        const stored = makeRecipeDetail({ id: 'rec_1', currentVersion: 3, status: RecipeStatus.DRAFT });
+        const view = mount({ recipe: stored });
+        view.rereadRecipe.mockResolvedValue(stored);
+
+        typeTitle(view.result, 'Renamed soup');
+        act(() => {
+            view.result.current.publish('');
+        });
+        await settle();
+        act(() => {
+            view.port.park(view.port.lastSeq(), 403, { kind: 'recipeSourceLocked' });
+        });
+        await settle();
+        await settle();
+        expect(view.result.current.sourceLockRefused).toBe(true);
+
+        act(() => {
+            view.result.current.dispatch({ kind: 'addStep' });
+        });
+
+        expect(view.result.current.sourceLockRefused).toBe(true);
     });
 });

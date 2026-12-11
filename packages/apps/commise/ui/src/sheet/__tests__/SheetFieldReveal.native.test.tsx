@@ -108,6 +108,7 @@ const scrollRegion = (): HTMLElement => present(dialog().querySelector('[data-sc
 /** The scroll view's own node: its `onLayout` is the host's visible area. */
 const scroller = (): HTMLElement => present(scrollRegion().querySelector<HTMLElement>(':scope > *'), 'the scroller');
 const footer = (): HTMLElement => present(screen.getByRole('button', { name: 'Confirm' }).parentElement, 'the footer');
+
 const topBlock = (): HTMLElement => {
     const row = nearestAncestorHolding(
         screen.getByRole('button', { name: 'Close source' }),

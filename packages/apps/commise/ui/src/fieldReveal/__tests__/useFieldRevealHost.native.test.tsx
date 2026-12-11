@@ -665,6 +665,34 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         expect(seam.scrolls.at(-1)).toEqual({ y: 39, animated: true });
     });
 
+    it('a re-check whose end reads is cancelled by a new focus: nothing scrolls for the field the cook left', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        let open: () => void = () => undefined;
+        seam.gate = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        // The growth starts the re-check; the first field is now below the fold and its end reads, and its answer is held.
+        seam.measures = [
+            { top: 400, height: 47, offset: 0 },
+            { top: 440, height: 40, offset: 0 },
+        ];
+        await resize(rendered, 416);
+        // A second field takes focus meanwhile and is already in view.
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        const before = seam.scrolls.length;
+        seam.gate = null;
+        await act(async () => {
+            open();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toHaveLength(before);
+    });
+
     it('a re-check that cannot measure the field leaves nothing behind: the next shrink still scrolls', async () => {
         const rendered = host(300);
         seam.measures = [{ top: 100, height: 47, offset: 0 }, null];

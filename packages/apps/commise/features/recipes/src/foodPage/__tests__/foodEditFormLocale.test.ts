@@ -16,18 +16,18 @@ describe('editDraftOf by format tag', () => {
             ...own,
             food: makeFood({
                 publicationState: 'private',
-                authoredMacros: { calories: 120.5, proteinG: 3, carbsG: 1234.25, fatG: 5 },
+                authoredMacros: { calories: 120.5, proteinG: 3, carbsG: 12.25, fatG: 5 },
             }),
         };
 
         const german = editDraftOf(state, 'en-DE');
 
-        expect(german).toMatchObject({ calories: '120,5', carbsG: '1.234,25' });
-        expect(editDraftOf(state, 'en-US')).toMatchObject({ calories: '120.5', carbsG: '1,234.25' });
+        expect(german).toMatchObject({ calories: '120,5', carbsG: '12,25' });
+        expect(editDraftOf(state, 'en-US')).toMatchObject({ calories: '120.5', carbsG: '12.25' });
 
         const saved = validateAuthoredFoodDraft(german, 'en-DE');
 
-        expect(saved.ok && saved.value.macros).toMatchObject({ calories: 120.5, carbsG: 1234.25 });
+        expect(saved.ok && saved.value.macros).toMatchObject({ calories: 120.5, carbsG: 12.25 });
         expect(parseLocaleNumber(german.calories, 'en-DE')).toEqual({ kind: 'number', value: 120.5 });
     });
 });

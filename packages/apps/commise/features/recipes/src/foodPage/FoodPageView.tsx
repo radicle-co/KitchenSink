@@ -194,7 +194,7 @@ const FoodShown: FC<FoodPageViewProps & { readonly state: FoodShownState }> = ({
                         <li key={label} className="flex flex-wrap justify-between gap-x-4">
                             <span className="text-meta text-ink-muted">{label}</span>
                             <span className="text-meta text-ink">
-                                {amount === undefined ? '–' : `${figureText(amount)} ${m.unit[unit]}`}
+                                {amount === undefined ? '–' : `${figureText(amount, locale)} ${m.unit[unit]}`}
                             </span>
                         </li>
                     ))}
@@ -207,7 +207,7 @@ const FoodShown: FC<FoodPageViewProps & { readonly state: FoodShownState }> = ({
                     <ul className="flex flex-col gap-1">
                         {state.food.portions.map((portion) => (
                             <li key={portion.label} className="text-meta text-ink">
-                                {`${portion.label} · ${figureText(portion.gramWeight)} ${m.unit.g}`}
+                                {`${portion.label} · ${figureText(portion.gramWeight, locale)} ${m.unit.g}`}
                             </li>
                         ))}
                     </ul>

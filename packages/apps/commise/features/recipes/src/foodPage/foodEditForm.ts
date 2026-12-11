@@ -9,8 +9,6 @@ import type { UpdateAuthoredFoodResult } from '@kitchensink/food-service-client'
 import type { PublicationStateValue } from '@kitchensink/schema-food';
 
 import type { AuthoredFoodDraft } from '../hooks/authoredFoodCreate.model.js';
-import { formatLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';
-
 import { figureText } from './foodEditComparison.js';
 import type { FoodPageState } from './foodPageState.js';
 
@@ -29,10 +27,6 @@ const EDIT_FROM_REQUEST: ReadonlySet<PublicationStateValue> = new Set([
     'editNotApproved',
 ]);
 
-/** A figure as a field shows it: rounded to two decimals as the page reads it, in the region's own form. Pure. */
-const fieldText = (amount: number, formatTag: string): string =>
-    formatLocaleNumber(Number(figureText(amount)), formatTag);
-
 /**
  * The draft the form opens on. A waiting edit is edited from the WAITING version, never the public one under it (or the cook
  * loses it); a declined version is edited from itself, so the cook fixes the one thing staff named. Pure.
@@ -45,15 +39,15 @@ export function editDraftOf(state: EditableState, formatTag: string): AuthoredFo
 
         return {
             name: snapshot.name,
-            calories: fieldText(calories, formatTag),
-            proteinG: fieldText(proteinG, formatTag),
-            carbsG: fieldText(carbsG, formatTag),
-            fatG: fieldText(fatG, formatTag),
+            calories: figureText(calories, formatTag),
+            proteinG: figureText(proteinG, formatTag),
+            carbsG: figureText(carbsG, formatTag),
+            fatG: figureText(fatG, formatTag),
         };
     }
 
     const macros = state.food.authoredMacros;
-    const text = (value: number | undefined): string => (value === undefined ? '' : fieldText(value, formatTag));
+    const text = (value: number | undefined): string => (value === undefined ? '' : figureText(value, formatTag));
 
     return {
         name: state.food.name ?? '',

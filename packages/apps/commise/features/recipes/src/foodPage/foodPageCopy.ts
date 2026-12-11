@@ -113,12 +113,12 @@ function dateText(iso: string | undefined, locale: string): string {
         : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(iso)).replaceAll(' ', '\u00a0');
 }
 
-function comparisonOf(state: FoodShownState, m: FoodPageMessages): FoodPageCopy['comparison'] {
+function comparisonOf(state: FoodShownState, m: FoodPageMessages, locale: string): FoodPageCopy['comparison'] {
     if (state.kind !== 'editWaiting' || state.request === undefined) {
         return undefined;
     }
 
-    const rows = foodEditComparison(state.food, state.request.snapshot).map((row) => rowOf(row, m));
+    const rows = foodEditComparison(state.food, state.request.snapshot, locale).map((row) => rowOf(row, m));
 
     return { heading: m.yourEdit.heading, rows, rest: m.yourEdit.rest };
 }
@@ -148,7 +148,7 @@ export function foodPageCopyOf(state: FoodShownState, m: FoodPageMessages, local
     const base = {
         actionsDisabled: state.kind !== 'othersPublic' && state.actionsDisabled,
         actionsNote: state.kind !== 'othersPublic' && state.actionsDisabled ? m.offlineActions : undefined,
-        comparison: comparisonOf(state, m),
+        comparison: comparisonOf(state, m, locale),
     };
     const reason = state.kind !== 'othersPublic' ? state.request?.request.declineReason : null;
     const reasonLine = reason === null || reason === undefined ? [] : [fillTemplate(m.declined.reason, { reason })];

@@ -306,6 +306,7 @@ async function selectFlows(base: Env, platform: LanePlatform, selector: string) 
 
     return {
         flows: values('flow'),
+        spine: values('spine'),
         owed: values('needs-sandbox').map((row) => row.split('|')[0] ?? ''),
         notes: [
             ...values('needs-sandbox').map((row) => `not run locally: needs sandbox - ${rowNote(row)}`),

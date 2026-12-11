@@ -9,7 +9,7 @@
  */
 import type { GuardedTarget, GuardLane } from './deviceSettingGuard.js';
 import type { LocaleDriver } from './localeGuard.js';
-import { localeTag, type DeviceLocale } from './localeValues.js';
+import { storedLocale, type DeviceLocale } from './localeValues.js';
 import { remote } from './macSession.js';
 
 /** What the iOS locale driver needs: one command line on the Mac, and the lane's Simulator. */
@@ -54,10 +54,10 @@ export function createIosLocaleDriver(options: IosLocaleOptions): LocaleDriver {
             return `${language}|${(await defaults(target, 'read', '-g', 'AppleLocale')).trim()}`;
         },
         write: async (target, locale: DeviceLocale) => {
-            const tag = localeTag(locale);
+            const stored = storedLocale('ios', locale);
 
-            await defaults(target, 'write', '-g', 'AppleLanguages', '-array', tag);
-            await defaults(target, 'write', '-g', 'AppleLocale', '-string', tag.replace('-', '_'));
+            await defaults(target, 'write', '-g', 'AppleLanguages', '-array', stored.language);
+            await defaults(target, 'write', '-g', 'AppleLocale', '-string', stored.region);
         },
     };
 }

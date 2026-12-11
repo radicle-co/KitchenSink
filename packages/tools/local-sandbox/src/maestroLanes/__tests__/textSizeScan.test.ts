@@ -128,7 +128,7 @@ const LOCALE_ROWS: readonly {
 ];
 
 /** Why a file breaks a locale row, or `undefined`. The scan test itself holds the patterns, so it is exempt. */
-export function localeViolation(file: string, source: string): string | undefined {
+function localeViolation(file: string, source: string): string | undefined {
     if (file === 'src/maestroLanes/__tests__/textSizeScan.test.ts') {
         return undefined;
     }

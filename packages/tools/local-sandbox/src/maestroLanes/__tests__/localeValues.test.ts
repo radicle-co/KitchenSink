@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { LOCALE } from '../localeGuard.js';
 import { TEXT_SIZE } from '../textSizeGuard.js';
 
-import { classifyLocale, DEVICE_LOCALES, isDeviceLocale, localeTag } from '../localeValues.js';
+import { classifyLocale, DEVICE_LOCALES, isDeviceLocale, localeTag, storedLocale } from '../localeValues.js';
 
 describe('the locale table', () => {
     it('names exactly default, en-GB and en-DE, and nothing else is a locale (AE1)', () => {
@@ -57,6 +57,25 @@ describe('what an iOS readback means (the language list | the region)', () => {
             expect(classifyLocale('ios', raw)).toBe('other');
         },
     );
+});
+
+describe('storedLocale', () => {
+    it.each(['android', 'ios'] as const)(
+        'is read back as the same locale by the classifier, for every locale on %s',
+        (platform) => {
+            for (const locale of DEVICE_LOCALES) {
+                const stored = storedLocale(platform, locale);
+
+                expect(classifyLocale(platform, `${stored.language}|${stored.region}`), locale).toBe(locale);
+            }
+        },
+    );
+
+    it('spells the Android region with -r and the iOS region with an underscore', () => {
+        expect(storedLocale('android', 'en-GB')).toEqual({ language: 'en-GB', region: 'en-rGB' });
+        expect(storedLocale('ios', 'en-GB')).toEqual({ language: 'en-GB', region: 'en_GB' });
+        expect(storedLocale('ios', 'default')).toEqual({ language: 'en-US', region: 'en_US' });
+    });
 });
 
 describe('the device setting descriptors', () => {

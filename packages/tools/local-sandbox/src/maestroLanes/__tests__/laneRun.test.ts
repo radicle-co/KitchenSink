@@ -3,7 +3,6 @@
  * records the environment it was started with and exits with a code the test chooses. The real lane process code
  * spawns it, so the environment each lane is given and the exit code the run reports are what a real run would see.
  */
-import { makeUnusedLocaleDriver } from '../__fixtures__/unusedLocaleDriver.js';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -11,6 +10,7 @@ import { setImmediate } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { makeUnusedLocaleDriver } from '../__fixtures__/unusedLocaleDriver.js';
 import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec, type ShotLister } from '../laneTypes.js';
 import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
 import { textSizeValue, type TextSize } from '../textSizeValues.js';

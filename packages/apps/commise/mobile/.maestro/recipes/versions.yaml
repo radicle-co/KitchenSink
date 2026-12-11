@@ -207,7 +207,7 @@ appId: ${APP_ID}
 # are asserted by SHAPE, so the run does not depend on the clock. The form follows the device's region, and the door
 # tells the flow the region it set as DEVICE_LOCALE (LOCALEDOOR R9a, `maestro:lanes --locale`):
 #   - `en-GB`: the UK form ("8 Dec 2026, 14:30"), the month of three or four letters (CLDR writes "Sept"), no comma
-#     after the day. The shape is CLDR en-GB's; the device run at U12 S4's final head (AE9) confirms it on Hermes.
+#     after the day. The shape is CLDR en-GB's.
 #   - anything else, an unset DEVICE_LOCALE included: the US form ("Dec 8, 2026, 2:30 PM"), which is what the default
 #     lane (device region US) shows. So the US branch is "not en-GB", never "equals en-US", and no run skips the step.
 # Each branch rejects the other form, which `repoGuards/__tests__/maestroVersionsLocale.test.ts` runs from these very

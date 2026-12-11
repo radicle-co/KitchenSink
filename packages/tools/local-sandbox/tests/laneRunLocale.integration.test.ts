@@ -15,7 +15,7 @@ import type { LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, type LaneRunDeps } from '../src/maestroLanes/laneRun.js';
 import { NEVER_LOST, type DeviceAdapter } from '../src/maestroLanes/laneTypes.js';
 import type { LocaleLaneRecord } from '../src/maestroLanes/localeGuard.js';
-import { classifyLocale, localeTag } from '../src/maestroLanes/localeValues.js';
+import { storedLocale } from '../src/maestroLanes/localeValues.js';
 
 const dirs: string[] = [];
 
@@ -79,10 +79,10 @@ function rig(
             },
             write: (target, locale) => {
                 note(`locale write ${target.id} ${locale}`);
-                const tag = localeTag(locale);
+                const stored = storedLocale('ios', locale);
 
                 if (locale === 'default' ? options.resetSticks !== true : options.writeIgnored !== true) {
-                    device.raw = `${tag}|${tag.replace('-', '_')}`;
+                    device.raw = `${stored.language}|${stored.region}`;
                 }
 
                 return Promise.resolve();
@@ -117,7 +117,8 @@ function rig(
         lockDir: path.join(state, 'locks'),
         baseEnv: {},
         acquireLock: () => acquireHostLock(lockFile, process.pid, alive, 'boot-a', 'maestro:lanes'),
-        selectFlows: () => Promise.resolve({ flows: options.selected ?? ['a'], notes: [], owed: [] }),
+        selectFlows: () =>
+            Promise.resolve({ flows: options.selected ?? ['a'], notes: [], owed: [], spine: ['auth/loginFlow'] }),
         pack: () => Promise.resolve(options.selected ?? ['a']),
         identityCap: () => Promise.resolve(8),
         startServices: () => Promise.resolve({ resetLanes: () => Promise.resolve(), stop: () => Promise.resolve() }),
@@ -244,7 +245,7 @@ describe('a run under --locale en-GB', () => {
     it('makes no locale call when the text-size prepare fails, and still releases the lock', async () => {
         const { deps, lockFile, calls } = rig({ sizeReadFails: true });
 
-        await expect(runLaneRun(deps, { ...request, locale: 'en-GB' })).rejects.toThrow();
+        await expect(runLaneRun(deps, { ...request, locale: 'en-GB' })).rejects.toThrow(/size read failed/u);
 
         expect(calls.some((entry) => entry.call.startsWith('size read'))).toBe(true);
         expect(calls.filter((entry) => entry.call.startsWith('locale'))).toEqual([]);
@@ -266,12 +267,6 @@ describe('a run that names no locale', () => {
         expect(await runLaneRun(deps, request)).toBe(0);
 
         expect(calls.filter((entry) => entry.call.startsWith('locale'))).toEqual([]);
-        expect(bookkeeping).toContain('recordRerun');
-    });
-});
-
-describe('the fake device agrees with the real classifier', () => {
-    it('reads what it wrote as the locale written', () => {
-        expect(classifyLocale('ios', 'en-GB|en_GB')).toBe('en-GB');
+        expect(bookkeeping).toEqual(['checkRerun', 'recordRerun', 'settleStamp']);
     });
 });

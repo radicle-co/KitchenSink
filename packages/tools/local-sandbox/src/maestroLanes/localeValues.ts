@@ -20,6 +20,27 @@ export type LocaleReading = DeviceLocale | 'other';
 /** The language tag a locale is written as, and the value the flows read as `DEVICE_LOCALE`: `default` is `en-US`. */
 export const localeTag = (locale: DeviceLocale): string => (locale === 'default' ? 'en-US' : locale);
 
+/** The two stores a locale is kept in on a device: the language tag, and the region form of the platform. */
+export interface StoredLocale {
+    /** `en-GB`: Android `persist.sys.locale`, iOS the first `AppleLanguages` entry. */
+    readonly language: string;
+    /** Android `en-rGB` (the region in `am get-config`), iOS `en_GB` (`AppleLocale`). */
+    readonly region: string;
+}
+
+/**
+ * How a locale is stored on a platform: the one place the stored forms are spelled, read by the classifier and the iOS
+ * write. Pure.
+ *
+ * @param platform - The device platform.
+ * @param locale - The locale the door writes.
+ */
+export function storedLocale(platform: DevicePlatform, locale: DeviceLocale): StoredLocale {
+    const tag = localeTag(locale);
+
+    return { language: tag, region: platform === 'android' ? tag.replace('-', '-r') : tag.replace('-', '_') };
+}
+
 /**
  * What a raw readback means. Both platforms read two stores, joined by `|`, and a locale counts only when they agree:
  * Android reads `persist.sys.locale` and the region in `am get-config` (`en-rGB`); iOS reads `AppleLanguages` (the
@@ -39,11 +60,10 @@ export function classifyLocale(platform: DevicePlatform, raw: string | null): Lo
 
     return (
         DEVICE_LOCALES.find((locale) => {
-            const tag = localeTag(locale);
-            const regionOf = platform === 'android' ? tag.replace('-', '-r') : tag.replace('-', '_');
+            const stored = storedLocale(platform, locale);
             const androidDefault = platform === 'android' && locale === 'default' && language === '';
 
-            return (language === tag || androidDefault) && region === regionOf;
+            return (language === stored.language || androidDefault) && region === stored.region;
         }) ?? 'other'
     );
 }

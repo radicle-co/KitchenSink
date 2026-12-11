@@ -24,7 +24,7 @@ import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
 import type { StagedOneOffs } from './oneOffStage.js';
-import { SPINE_FLOWS, fitLaneCount, flowSelector, flowsAllowedUnder, laneSpecs } from './lanePlanning.js';
+import { fitLaneCount, flowSelector, flowsAllowedUnder, laneSpecs } from './lanePlanning.js';
 import { laneRunnerEnv, type LaneChild } from './laneProcess.js';
 import type { DeviceAdapter, LanePlatform, LaneSpec, RunContext } from './laneTypes.js';
 import type { SharedServices } from './sharedServices.js';
@@ -104,6 +104,8 @@ export interface LaneRunDeps {
         readonly notes: readonly string[];
         /** The selected sandbox-only flows the local filter dropped. */
         readonly owed: readonly string[];
+        /** The flows the runner's plan carries on every narrowed run. Absent means none. */
+        readonly spine?: readonly string[];
     }>;
     /** The runner's packer: lane `index` of `count`'s flows on a platform. */
     pack(platform: LanePlatform, index: number, count: number, flows: readonly string[]): Promise<readonly string[]>;
@@ -208,8 +210,12 @@ async function planPlatform(
 
     const selector = selection === 'all' || oneOffs.length > 0 ? '' : flowSelector(selection);
     // A one-off has no row in the runner's registry, so the runner's selector would refuse it: they are the flows.
-    const { flows, notes, owed } =
-        oneOffs.length > 0 ? { flows: oneOffs, notes: [], owed: [] } : await deps.selectFlows(platform, selector);
+    const {
+        flows,
+        notes,
+        owed,
+        spine = [],
+    } = oneOffs.length > 0 ? { flows: oneOffs, notes: [], owed: [] } : await deps.selectFlows(platform, selector);
 
     for (const note of notes) {
         deps.log(note);
@@ -217,15 +223,18 @@ async function planPlatform(
 
     // The runner widens a flow name its plan does not run to the whole plan, so the parse-time check on `--flows` is not
     // enough: the resolved list is what runs. Refused before any device call.
-    const allowed = request.locale === undefined ? undefined : flowsAllowedUnder(request.locale);
-    const extra =
-        allowed === undefined ? [] : flows.filter((flow) => !allowed.includes(flow) && !SPINE_FLOWS.includes(flow));
+    const { locale } = request;
+    const allowed = locale === undefined ? undefined : flowsAllowedUnder(locale);
 
-    if (extra.length > 0) {
-        throw new Error(
-            `maestro:lanes: --locale ${request.locale ?? ''} runs only ${(allowed ?? []).join(', ')}, but the runner's ` +
-                `selection also holds ${extra.join(', ')} (a flow name it does not run widens the selection) - nothing was started`,
-        );
+    if (locale !== undefined && allowed !== undefined) {
+        const extra = flows.filter((flow) => !allowed.includes(flow) && !spine.includes(flow));
+
+        if (extra.length > 0) {
+            throw new Error(
+                `maestro:lanes: --locale ${locale} runs only ${allowed.join(', ')}, but the runner's selection also ` +
+                    `holds ${extra.join(', ')} (a flow name it does not run widens the selection) - nothing was started`,
+            );
+        }
     }
 
     if (flows.length === 0) {

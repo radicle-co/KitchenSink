@@ -115,7 +115,7 @@ describe('the Android driver', () => {
     it('fails the write when the receiver answers a result other than 0, so a refused broadcast is not a success', async () => {
         const { driver } = fakeDevice({ broadcast: 'Broadcast completed: result=-1\n' });
 
-        await expect(prepareThrough(driver, android, 'en-GB')).rejects.toThrow(/locale/u);
+        await expect(prepareThrough(driver, android, 'en-GB')).rejects.toThrow(/the helper did not confirm en_GB/u);
     });
 
     it('fails the write when the receiver echoes another locale than the one asked', async () => {

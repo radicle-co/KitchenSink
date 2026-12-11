@@ -9,7 +9,7 @@
 import path from 'node:path';
 
 /** The helper's package. */
-export const HELPER_PACKAGE = 'dev.mobile.maestro';
+const HELPER_PACKAGE = 'dev.mobile.maestro';
 
 /** The component that takes the locale broadcast. */
 export const HELPER_RECEIVER = `${HELPER_PACKAGE}/.receivers.LocaleSettingReceiver`;

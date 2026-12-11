@@ -12,7 +12,8 @@ import type { LaneCost } from '@kitchensink/e2e-plan';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
 import type { LocaleDriver } from './localeGuard.js';
-import type { ShotList, TextSizeDriver } from './textSizeGuard.js';
+import type { ShotList } from './deviceSettingGuard.js';
+import type { TextSizeDriver } from './textSizeGuard.js';
 
 export type LanePlatform = 'android' | 'ios';
 

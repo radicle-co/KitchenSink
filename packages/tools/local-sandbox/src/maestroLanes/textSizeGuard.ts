@@ -7,6 +7,7 @@
  */
 import {
     isDeviceSettingRefusedError,
+    type DeviceSettingRefusedError,
     openDeviceSettingSession,
     type DeviceSetting,
     type DeviceSettingDriver,
@@ -16,8 +17,6 @@ import {
     type GuardLane,
 } from './deviceSettingGuard.js';
 import { classifyTextSize, textSizeValue, type TextSize } from './textSizeValues.js';
-
-export type { GuardedTarget, GuardLane, ShotList } from './deviceSettingGuard.js';
 
 /** The text-size setting: its words, its record file and the meaning of its raw values. */
 export const TEXT_SIZE: DeviceSetting<TextSize> = {
@@ -40,7 +39,7 @@ export type TextSizeSession<L extends GuardLane> = DeviceSettingSession<L>;
 export type TextSizeSessionDeps<L extends GuardLane> = DeviceSettingSessionDeps<TextSize, L>;
 
 /** Whether a value is the guard's refusal for a text-size call. */
-export const isTextSizeRefusedError = (value: unknown): boolean =>
+export const isTextSizeRefusedError = (value: unknown): value is DeviceSettingRefusedError =>
     isDeviceSettingRefusedError(value) && value.setting === TEXT_SIZE.label;
 
 /**

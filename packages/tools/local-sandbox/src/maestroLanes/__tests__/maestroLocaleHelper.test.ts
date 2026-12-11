@@ -2,10 +2,6 @@
  * The Maestro locale helper (LOCALEDOOR T4): the script that installs it from the pinned Maestro CLI's own jar and grants
  * it the permission, the jar path each host derives, and the refusals. This file may name the helper's commands
  * (`textSizeScan.test.ts`).
- *
- * The correction's "survives Maestro's own reinstall of its driver app" row cannot be shown by a fake: the locale is the
- * system's, not the helper's. It is proved by the T6 device run, where each lane's driver app is reinstalled by Maestro
- * after the door's install and the lane's `locale.json` still ends at the asked locale.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -67,9 +63,9 @@ describe('the Mac host installs the helper from the Mac Maestro', () => {
 
     it('fails when the Mac script fails', async () => {
         const { host } = makeMacAndroidRig({ failing: 'unzip -p' });
-        await host.prepare(makeRun(), APK_PATH, 'abc123').catch(() => undefined);
+        await host.prepare(makeRun(), APK_PATH, 'abc123');
 
-        await expect(host.installLocaleHelper(makeLane().device)).rejects.toThrow();
+        await expect(host.installLocaleHelper(makeLane().device)).rejects.toThrow(/exit 1/u);
     });
 });
 

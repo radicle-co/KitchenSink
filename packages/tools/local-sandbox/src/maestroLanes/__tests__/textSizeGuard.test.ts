@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { drive, useFakeClock } from '../__fixtures__/fakeClock.js';
+import type { GuardedTarget } from '../deviceSettingGuard.js';
 import {
     isTextSizeRefusedError,
     openTextSizeSession,
-    type GuardedTarget,
     type TextSizeDriver,
     type TextSizeLaneRecord,
 } from '../textSizeGuard.js';

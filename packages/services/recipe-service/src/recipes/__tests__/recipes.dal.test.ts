@@ -10,8 +10,11 @@
  */
 import { describe, it, expect, beforeEach } from 'vitest';
 
+import { UnmappedOriginError } from '@kitchensink/recipe-core/recipe-state';
+
 import { RecipesDal } from '../dal/recipes.dal.js';
 import type { RecipeDrizzle } from '../../database/client.js';
+import type { RecipeTx } from '../../database/unitOfWork.js';
 import { selectedSql } from '../../__testing__/selectedSql.js';
 import { makeFakeDrizzle, type FakeDrizzle } from '../../__testing__/makeFakeDrizzle.js';
 import { makeRecipeRow, makeRecipeStepRow } from '../../__fixtures__/index.js';
@@ -305,5 +308,158 @@ describe('RecipesDal.softDelete', () => {
         control.enqueue([]);
 
         expect(await dal.softDelete('missing')).toBe(false);
+    });
+});
+
+describe('RecipesDal writes and reads the source through origin (0103, ADR-0104)', () => {
+    let control: FakeControl;
+    let dal: RecipesDal;
+
+    beforeEach(() => {
+        control = createFakeDb();
+        dal = new RecipesDal(control.db);
+    });
+
+    const baseCreate = {
+        ownerId: 'owner-1',
+        title: 'Soup',
+        visibility: 'public' as const,
+        servings: 2,
+        prepTimeMinutes: 5,
+        cookTimeMinutes: 10,
+        totalTimeMinutes: 15,
+        tags: [],
+        dietaryFlags: [],
+        ingredientNamesText: '',
+        ingredients: [],
+        steps: [],
+    };
+    const TRIPLE_KEYS = ['sourceType', 'sourceKind', 'statementKind'] as const;
+
+    function setPayload(): Record<string, unknown> {
+        return control.calls.find((call) => call.method === 'set')?.args[0] as Record<string, unknown>;
+    }
+
+    it('create writes origin and never names the triple', async () => {
+        control.enqueue([makeRecipeRow({ id: 'r-1' })], [], undefined);
+
+        await dal.create({
+            ...baseCreate,
+            sourceType: 'imported_public',
+            sourceKind: 'public_web',
+            statementKind: 'source',
+            sourceUrl: 'https://example.com/r',
+        });
+
+        const payload = valuesPayloads(control)[0];
+
+        expect(payload).toMatchObject({ origin: 'webPage', sourceUrl: 'https://example.com/r' });
+
+        for (const key of TRIPLE_KEYS) {
+            expect(payload).not.toHaveProperty(key);
+        }
+    });
+
+    it('create fills the parts the caller left out as the old column defaults did', async () => {
+        control.enqueue([makeRecipeRow({ id: 'r-1' })], [], undefined);
+
+        await dal.create({ ...baseCreate, sourceType: 'imported_public' });
+
+        expect(valuesPayloads(control)[0]).toMatchObject({ origin: 'publicDomain' });
+    });
+
+    it('create names no origin when the caller names no part of the source (the column default applies)', async () => {
+        control.enqueue([makeRecipeRow({ id: 'r-1' })], [], undefined);
+
+        await dal.create(baseCreate);
+
+        expect(valuesPayloads(control)[0]).not.toHaveProperty('origin');
+    });
+
+    it('create with only a statement kind stores that statement over the user_created default', async () => {
+        control.enqueue([makeRecipeRow({ id: 'r-1' })], [], undefined);
+
+        await dal.create({ ...baseCreate, statementKind: 'authored' });
+
+        expect(valuesPayloads(control)[0]).toMatchObject({ origin: 'own' });
+    });
+
+    it('create with only a source kind refuses it: user_created never carries one', async () => {
+        await expect(dal.create({ ...baseCreate, sourceKind: 'book' })).rejects.toThrow(UnmappedOriginError);
+    });
+
+    it('setVisibility writes the stated provenance through origin and names no triple column', async () => {
+        control.enqueue([makeRecipeRow({ id: 'r-1' })], [], []);
+
+        await control.db.transaction((tx) =>
+            dal.setVisibility('r-1', 'private', tx, {
+                sourceType: 'imported_physical',
+                sourceKind: 'book',
+                statementKind: 'source',
+                sourceUrl: null,
+                sourceAttribution: 'A cookbook',
+            }),
+        );
+
+        expect(setPayload()).toMatchObject({ origin: 'book', visibility: 'private', sourceAttribution: 'A cookbook' });
+
+        for (const key of TRIPLE_KEYS) {
+            expect(setPayload()).not.toHaveProperty(key);
+        }
+    });
+
+    it('create refuses a source shape no origin stores, instead of guessing', async () => {
+        await expect(dal.create({ ...baseCreate, sourceType: 'imported_physical' })).rejects.toThrow(
+            UnmappedOriginError,
+        );
+    });
+
+    it('update replaces the source through origin and keeps the link and the attribution', async () => {
+        control.enqueue([makeRecipeRow({ id: 'r-1', currentVersion: 2 })], []);
+
+        await dal.update('r-1', {
+            expectedVersion: 1,
+            provenance: {
+                sourceType: 'imported_physical',
+                sourceKind: 'book',
+                statementKind: 'source',
+                sourceUrl: null,
+                sourceAttribution: 'A cookbook',
+            },
+        });
+
+        expect(setPayload()).toMatchObject({ origin: 'book', sourceUrl: null, sourceAttribution: 'A cookbook' });
+
+        for (const key of TRIPLE_KEYS) {
+            expect(setPayload()).not.toHaveProperty(key);
+        }
+    });
+
+    it('lockSlotFacts decodes the stored origin, whatever the deprecated triple says', async () => {
+        control.enqueue([
+            {
+                visibility: 'private',
+                status: 'draft',
+                origin: 'webPage',
+                sourceType: 'user_created',
+                sourceKind: null,
+                statementKind: null,
+                contentPastedAt: null,
+                clonedFromId: null,
+                sourceAttribution: null,
+                sourceUrl: 'https://example.com/r',
+                sourceConfirmedAt: null,
+                sourceCorrectionHold: false,
+            },
+        ]);
+
+        const facts = await dal.lockSlotFacts(control.db as unknown as RecipeTx, 'r-1');
+
+        expect(facts).toMatchObject({
+            sourceType: 'imported_public',
+            sourceKind: 'public_web',
+            statementKind: 'source',
+        });
+        expect(facts).not.toHaveProperty('origin');
     });
 });

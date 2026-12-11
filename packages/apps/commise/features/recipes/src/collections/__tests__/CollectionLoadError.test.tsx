@@ -13,7 +13,7 @@ import { collectionMessages } from '../messages.js';
 afterEach(cleanup);
 
 const { detail } = collectionMessages.en;
-const back = { label: 'Back to Collections', parent: 'Collections', onPress: vi.fn(), href: '/en/collections' };
+const back = { label: 'Back to Collections', parent: 'Collections', onPress: vi.fn(), href: '/en-US/collections' };
 
 describe('CollectionLoadError', () => {
     it('⛔ says a missing collection is not found, with why, and offers NO retry: a 404 is final', () => {
@@ -38,7 +38,9 @@ describe('CollectionLoadError', () => {
     it('keeps a real link back for a missing collection: its one action', () => {
         render(<CollectionLoadError error={new NotFoundError('gone')} onRetry={vi.fn()} back={back} />);
 
-        expect(screen.getByRole('link', { name: 'Back to Collections' }).getAttribute('href')).toBe('/en/collections');
+        expect(screen.getByRole('link', { name: 'Back to Collections' }).getAttribute('href')).toBe(
+            '/en-US/collections',
+        );
     });
 
     // The not-found rule lives HERE, not in the hosts: both hosts pass `back` unconditionally (it is a required prop), and

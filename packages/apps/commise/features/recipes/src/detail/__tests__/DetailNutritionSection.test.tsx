@@ -32,7 +32,7 @@ const draw = (
     recipe = counted,
     expanded = false,
     onToggle = vi.fn(),
-    dataSourcesHref: string | undefined = '/en/data-sources',
+    dataSourcesHref: string | undefined = '/en-US/data-sources',
 ) => {
     render(
         <DetailNutritionSection
@@ -138,7 +138,7 @@ describe('DetailNutritionSection (web) — expanded', () => {
 
         const link = screen.getByRole('link', { name: detail.nutritionSourcesLink });
 
-        expect(link.getAttribute('href')).toBe('/en/data-sources');
+        expect(link.getAttribute('href')).toBe('/en-US/data-sources');
     });
 
     it('draws none of the detail while collapsed', () => {

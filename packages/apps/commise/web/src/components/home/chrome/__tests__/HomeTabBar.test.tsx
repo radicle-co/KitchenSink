@@ -22,7 +22,7 @@ import { webMessages } from '@/i18n/messages';
 
 import { HomeTabBar } from '../HomeTabBar';
 
-const route = vi.hoisted(() => ({ pathname: '/en' }));
+const route = vi.hoisted(() => ({ pathname: '/en-US' }));
 
 vi.mock('next/navigation', () => ({ usePathname: () => route.pathname }));
 
@@ -47,7 +47,7 @@ const renderBar = (
 ) =>
     render(
         <ScrollHost>
-            <HomeTabBar chrome={chrome} locale="en" liveCapabilities={live} activeId={activeId} profile={profile} />
+            <HomeTabBar chrome={chrome} locale="en-US" liveCapabilities={live} activeId={activeId} profile={profile} />
         </ScrollHost>,
     );
 
@@ -78,9 +78,9 @@ describe('HomeTabBar (web)', () => {
     it('links each destination to its route', () => {
         renderBar();
 
-        expect(within(bar()).getByRole('link', { name: 'Recipes' }).getAttribute('href')).toBe('/en/recipes');
-        expect(within(bar()).getByRole('link', { name: 'Discover' }).getAttribute('href')).toBe('/en/discover');
-        expect(within(bar()).getByRole('link', { name: 'You' }).getAttribute('href')).toBe('/en/profile');
+        expect(within(bar()).getByRole('link', { name: 'Recipes' }).getAttribute('href')).toBe('/en-US/recipes');
+        expect(within(bar()).getByRole('link', { name: 'Discover' }).getAttribute('href')).toBe('/en-US/discover');
+        expect(within(bar()).getByRole('link', { name: 'You' }).getAttribute('href')).toBe('/en-US/profile');
     });
 
     it('marks the active destination with aria-current, the here-bar and the weight', () => {
@@ -116,7 +116,7 @@ describe('HomeTabBar (web)', () => {
     });
 
     it('scrolls to the top on a second tap at the tab’s root, instead of navigating', () => {
-        route.pathname = '/en/recipes';
+        route.pathname = '/en-US/recipes';
         renderBar('recipes');
 
         const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
@@ -127,18 +127,18 @@ describe('HomeTabBar (web)', () => {
     });
 
     it('navigates to the tab’s root on a second tap from a pushed route', () => {
-        route.pathname = '/en/recipes/01HX';
+        route.pathname = '/en-US/recipes/01HX';
         renderBar('recipes');
 
         const link = within(bar()).getByRole('link', { name: 'Recipes' });
         fireEvent.click(link);
 
         expect(window.scrollTo).not.toHaveBeenCalled();
-        expect(link.getAttribute('href')).toBe('/en/recipes');
+        expect(link.getAttribute('href')).toBe('/en-US/recipes');
     });
 
     it('leaves a tap on ANOTHER tab to navigate', () => {
-        route.pathname = '/en';
+        route.pathname = '/en-US';
         renderBar('home');
 
         const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
@@ -281,7 +281,7 @@ describe('HomeTabBar (web) — the You tab', () => {
         expect(disc?.className).not.toMatch(/\bsize-/u);
         expect(disc?.className).toContain('bg-action');
         expect(disc?.textContent).toBe('EM');
-        expect((disc?.firstElementChild as HTMLElement).style.fontSize).toBe('10px');
+        expect((disc?.firstElementChild as HTMLElement | null)?.style.fontSize).toBe('10px');
     });
 
     it('shows a blank pearl disc while the profile loads, with no glyph and no initials', () => {
@@ -339,7 +339,7 @@ describe('HomeTabBar (web) — the You tab', () => {
     });
 
     it('scrolls to the top on a second tap at Profile, instead of navigating', () => {
-        route.pathname = '/en/profile';
+        route.pathname = '/en-US/profile';
         renderBar('you');
 
         const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });

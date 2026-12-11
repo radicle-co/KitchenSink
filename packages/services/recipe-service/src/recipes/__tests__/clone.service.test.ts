@@ -249,7 +249,7 @@ describe('RecipesService.clone', () => {
     it('retains the source attribution (sourceType/sourceUrl/sourceAttribution) for an imported source', async () => {
         const { dal, create } = fakeDal(
             sourceAggregate({
-                sourceType: 'imported_public',
+                origin: 'publicDomain',
                 sourceUrl: 'https://example.com/x',
                 sourceAttribution: 'Chef A',
             }),
@@ -279,8 +279,24 @@ describe('RecipesService.clone', () => {
         expect(JSON.stringify(create.mock.calls[0]?.[0])).not.toContain('Cloned from');
     });
 
+    it('clones the source the stored origin names, whatever the deprecated triple says (0103)', async () => {
+        const { dal, create } = fakeDal(
+            sourceAggregate({
+                origin: 'webPage',
+                sourceType: 'user_created',
+                sourceKind: null,
+                statementKind: null,
+                sourceUrl: 'https://example.com/x',
+            }),
+        );
+
+        await service(dal).clone(CLONER_PRINCIPAL, 'src-1', undefined);
+
+        expect(create.mock.calls[0]?.[0]).toMatchObject({ sourceType: 'imported_public', sourceKind: 'public_web' });
+    });
+
     it('defaults a user_created / imported_public clone to public visibility', async () => {
-        const { dal, create } = fakeDal(sourceAggregate({ sourceType: 'imported_public' }));
+        const { dal, create } = fakeDal(sourceAggregate({ origin: 'publicDomain' }));
 
         await service(dal).clone(CLONER_PRINCIPAL, 'src-1', undefined);
 
@@ -290,7 +306,7 @@ describe('RecipesService.clone', () => {
     it('defaults an imported_paid clone to private visibility (may never be public)', async () => {
         // A paid source is private-only, so the owner clones their own copy.
         const { dal, create } = fakeDal(
-            sourceAggregate({ sourceType: 'imported_paid', visibility: 'private', ownerId: SOURCE_OWNER }),
+            sourceAggregate({ origin: 'paidSite', visibility: 'private', ownerId: SOURCE_OWNER }),
         );
 
         await service(dal).clone(SOURCE_OWNER_PRINCIPAL, 'src-1', undefined);

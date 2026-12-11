@@ -54,7 +54,7 @@ afterEach(() => {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
 });
 
-const BACK = { label: 'Back to Profile', parent: 'Profile', href: '/en/profile', onPress: () => undefined };
+const BACK = { label: 'Back to Profile', parent: 'Profile', href: '/en-US/profile', onPress: () => undefined };
 
 const renderPage = (props: { title?: string; onPress?: () => void } = {}) =>
     render(
@@ -211,7 +211,7 @@ describe('PushedPageFrame (web)', () => {
         fireEvent.click(back);
 
         expect(onPress).toHaveBeenCalledOnce();
-        expect(back.getAttribute('href')).toBe('/en/profile');
+        expect(back.getAttribute('href')).toBe('/en-US/profile');
     });
 
     it('puts Back before the H1 in DOM order, so the reading order matches the screen', () => {

@@ -22,7 +22,7 @@ const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 vi.mock('next/navigation', async (importOriginal) => ({
     ...(await importOriginal<typeof import('next/navigation')>()),
     useRouter: () => ({ push: pushMock, replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
-    usePathname: () => '/en',
+    usePathname: () => '/en-US',
 }));
 vi.mock('@/hooks/useUserProfile', () => ({
     useUserProfile: () => ({ data: { user: { displayName: 'Ada' } } }),
@@ -112,8 +112,8 @@ describe('AppShell — the page name', () => {
 
         const hrefs = pushMock.mock.calls.map(([href]) => String(href));
         expect(hrefs).toHaveLength(2);
-        expect(hrefs[0]).toMatch(/^\/en\/recipes\/new\?fresh=[\w-]+$/u);
-        expect(hrefs[1]).toMatch(/^\/en\/recipes\/new\?fresh=[\w-]+$/u);
+        expect(hrefs[0]).toMatch(/^\/en-US\/recipes\/new\?fresh=[\w-]+$/u);
+        expect(hrefs[1]).toMatch(/^\/en-US\/recipes\/new\?fresh=[\w-]+$/u);
         expect(hrefs[0]).not.toBe(hrefs[1]);
     });
 

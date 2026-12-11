@@ -375,7 +375,7 @@ export interface WebSurface {
  * `packages/apps/commise/web/scripts/cutoverSmoke.ts` documents having reported.
  *
  * @param origin - Origin to probe, e.g. `https://commise.app`.
- * @param path - Path to request, e.g. `/en`.
+ * @param path - Path to request, e.g. `/en-US`.
  * @param maxHops - Redirect budget; exceeding it is reported by {@link classifyChainTermination}.
  * @returns The chain, the terminal document, and its concatenated chunk JavaScript.
  * @sideEffect Performs HTTP requests against a deployed origin.

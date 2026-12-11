@@ -10,7 +10,7 @@ import { HeaderEyebrowBack } from '../HeaderEyebrowBack.js';
 
 afterEach(cleanup);
 
-const back = { label: 'Back to Collections', parent: 'Collections', href: '/en/collections', onPress: vi.fn() };
+const back = { label: 'Back to Collections', parent: 'Collections', href: '/en-US/collections', onPress: vi.fn() };
 
 describe('HeaderEyebrowBack (web)', () => {
     it('is a real link named "Back to {parent}", with the parent drawn beside the chevron', () => {
@@ -18,7 +18,7 @@ describe('HeaderEyebrowBack (web)', () => {
 
         const link = screen.getByRole('link', { name: 'Back to Collections', hidden: true });
 
-        expect(link.getAttribute('href')).toBe('/en/collections');
+        expect(link.getAttribute('href')).toBe('/en-US/collections');
         expect(link.textContent).toContain('Collections');
     });
 

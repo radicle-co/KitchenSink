@@ -13,6 +13,7 @@
         "./queue-names": "./src/recipeQueueNames.ts",
         "./source-event-names": "./src/sourceEventNames.ts",
         "./food-name": "./src/foodName.ts",
+        "./locales/route-locales": "./src/locales/routeLocales.ts",
         "./resolution/normalized-key": "./src/resolution/normalizedKey.ts",
         "./resolution/ranking-terms": "./src/resolution/rankingTerms.ts",
         "./resolution/band-authority-store": "./src/resolution/bandAuthorityStore.ts",
@@ -54,6 +55,7 @@
     },
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
+        "generate:route-regions": "tsx src/locales/generateRouteRegions.ts && prettier --write src/locales/routeRegions.generated.ts",
         "test": "vitest run",
         "lint": "eslint .",
         "typecheck": "tsc --noEmit",
@@ -65,8 +67,11 @@
         "@kitchensink/prettier": "*",
         "@kitchensink/typescript": "*",
         "@kitchensink/vitest": "*",
+        "cldr-core": "^49.0.0",
         "eslint": "^10.0.3",
+        "i18n-iso-countries": "^7.14.0",
         "prettier": "^3.10.1",
+        "tsx": "^4.23.15",
         "typescript": "^6.0.3",
         "vitest": "^4.1.12"
     },

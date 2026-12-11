@@ -99,6 +99,10 @@ describe('publicWordingOf', () => {
         expect(publicWordingOf('en')).toEqual({ version: 'publicConfirm.v1', locale: 'en' });
     });
 
+    it('records en, the catalog that served the words, when the route locale is en-US', () => {
+        expect(publicWordingOf('en-US')).toEqual({ version: 'publicConfirm.v1', locale: 'en' });
+    });
+
     it('records en for a locale the line fell back from', () => {
         expect(publicWordingOf('fr-CA')).toEqual({ version: 'publicConfirm.v1', locale: 'en' });
     });

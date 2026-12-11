@@ -2,7 +2,7 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { render, type RenderResult } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
 
-import type { Locale } from '@commise/i18n';
+import { DEFAULT_ROUTE_LOCALE, type Locale } from '@commise/i18n';
 import { LocaleProvider } from '@commise/i18n/react';
 import type { RecipeServiceClient } from '@kitchensink/recipe-service-client';
 import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
@@ -12,7 +12,7 @@ import { makeTestQueryClient } from './testQueryClient.js';
 
 /** Options accepted by {@link renderWithRecipeClient}. */
 export interface RenderWithRecipeClientOptions {
-    /** The locale supplied to `LocaleProvider`. Defaults to `'en'`. */
+    /** The locale supplied to `LocaleProvider`. Defaults to the route locale, `en-US`. */
     readonly locale?: Locale;
     /** A `QueryClient` to reuse across a render (e.g. to inspect its cache afterward). Defaults to a fresh,
      * retry-disabled instance per call. */
@@ -42,7 +42,7 @@ export function renderWithRecipeClient(
     client: RecipeServiceClient,
     options?: RenderWithRecipeClientOptions,
 ): RenderResult {
-    const locale = options?.locale ?? 'en';
+    const locale = options?.locale ?? DEFAULT_ROUTE_LOCALE;
     const queryClient = options?.queryClient ?? makeTestQueryClient();
 
     // Providers are supplied via RTL's `wrapper` option (not a hand-nested tree passed straight to `render`)

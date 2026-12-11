@@ -100,10 +100,10 @@ interface HookExemption {
 const HOOK_EXEMPTIONS: readonly HookExemption[] = [
     {
         file: 'packages/apps/commise/i18n/src/react.tsx',
-        hooks: 2,
+        hooks: 3,
         why:
-            'useLocale reads the module-private LocaleContext and useMessages resolves against it; splitting ' +
-            'them would have to export that context, widening the public surface to satisfy a file-count rule. ' +
+            'useLocale and useRouteLocale each read one half of the module-private LocaleContext and useMessages ' +
+            'resolves against the route half; splitting them would have to export that context, widening the public surface to satisfy a file-count rule. ' +
             'The same reasoning keeps recipe-service-client’s provider, its props type and its context reader ' +
             'together in one file.',
     },

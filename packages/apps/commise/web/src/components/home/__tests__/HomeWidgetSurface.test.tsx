@@ -44,7 +44,7 @@ const { profileRef } = vi.hoisted(() => ({
 vi.mock('next/navigation', async (importOriginal) => ({
     ...(await importOriginal<typeof import('next/navigation')>()),
     useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
-    usePathname: () => '/en',
+    usePathname: () => '/en-US',
 }));
 vi.mock('@/hooks/useUserProfile', () => ({ useUserProfile: () => profileRef.current }));
 // `useSearchShortcut` (in the shell) reads the viewer's settings (D19); this suite is not about the shortcut.
@@ -143,7 +143,7 @@ describe('HomeWidgetSurface (web) — host composition', () => {
         expect(screen.getByRole('region', { name: 'Home' })).toBeTruthy();
         // The sidebar's profile row is the one entry named "Profile"; the tab bar's is named "You"; the header has none.
         expect(screen.getAllByRole('link', { name: /^Profile/u })).toHaveLength(1);
-        expect(screen.getByRole('link', { name: 'You' }).getAttribute('href')).toBe('/en/profile');
+        expect(screen.getByRole('link', { name: 'You' }).getAttribute('href')).toBe('/en-US/profile');
         // The title row is the heading's text block and its row; the create button after it is the header's other child.
         expect(heading.parentElement?.parentElement?.querySelector('a, button')).toBeNull();
         expect(fab).toBeDefined();

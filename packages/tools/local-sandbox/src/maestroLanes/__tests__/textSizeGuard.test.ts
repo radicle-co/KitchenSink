@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     isTextSizeRefusedError,
@@ -17,6 +17,34 @@ interface FakeLane {
 
 const lane1: FakeLane = { platform: 'android', index: 1, device: 'emulator-5560' };
 const lane2: FakeLane = { platform: 'android', index: 2, device: 'emulator-5562' };
+
+/** Drives the fake clock one millisecond at a time until `work` settles, so timer order is set by the test, not by load. */
+async function drive<T>(work: Promise<T>): Promise<T> {
+    const state = { settled: false };
+    const tracked = work.finally(() => {
+        state.settled = true;
+    });
+    tracked.catch(() => undefined);
+
+    for (let step = 0; step < 10_000 && !state.settled; step += 1) {
+        await vi.advanceTimersByTimeAsync(1);
+    }
+
+    if (!state.settled) {
+        throw new Error('drive: the work did not settle within 10000 fake ms');
+    }
+
+    return tracked;
+}
+
+function useFakeClock(): void {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+}
 
 /** A device whose size is `current`; `calls` is every driver call in order. */
 function fakeDriver(initial: string | null, options: { onWrite?: (size: TextSize) => void } = {}) {
@@ -582,6 +610,8 @@ describe('what the run prints (H3, N7)', () => {
 });
 
 describe('an abandoned prepare cannot write after the reset (N1)', () => {
+    useFakeClock();
+
     it('a read that resolves after the timeout is followed by no write, and finish still resets', async () => {
         const fake = fakeDriver('1.0');
         const calls: string[] = [];
@@ -622,9 +652,9 @@ describe('an abandoned prepare cannot write after the reset (N1)', () => {
             callTimeoutMs: 20,
         });
 
-        await expect(session.prepare(lane1)).rejects.toThrow(/timed out/u);
-        await session.finish(lane1);
-        await new Promise((resolve) => setTimeout(resolve, 80));
+        await expect(drive(session.prepare(lane1))).rejects.toThrow(/timed out/u);
+        await drive(session.finish(lane1));
+        await vi.advanceTimersByTimeAsync(80);
 
         expect(calls).toContain('write default');
         expect(calls).not.toContain('write largest');
@@ -653,7 +683,7 @@ describe('an abandoned prepare cannot write after the reset (N1)', () => {
     it('a lane refused before its first record makes endsAsRequested false', async () => {
         const { session } = setup('1.0', { held: () => false });
 
-        await session.prepare(lane1).catch(() => undefined);
+        await drive(session.prepare(lane1).catch(() => undefined));
 
         expect(session.endsAsRequested()).toBe(false);
     });
@@ -686,10 +716,10 @@ describe('an abandoned prepare cannot write after the reset (N1)', () => {
             callTimeoutMs: 20,
         });
 
-        await session.prepare(lane1);
-        await session.readEnd(lane1);
+        await drive(session.prepare(lane1));
+        await drive(session.readEnd(lane1));
         order.length = 0;
-        await session.finish(lane1);
+        await drive(session.finish(lane1));
 
         expect(order).toEqual(['write default', 'list', 'record ok']);
     });
@@ -697,16 +727,18 @@ describe('an abandoned prepare cannot write after the reset (N1)', () => {
     it('reads end once even if readEnd and finish both ask', async () => {
         const { session, calls } = setup('1.0');
 
-        await session.prepare(lane1);
-        await session.readEnd(lane1);
+        await drive(session.prepare(lane1));
+        await drive(session.readEnd(lane1));
         const reads = calls.filter((call) => call.startsWith('read')).length;
-        await session.finish(lane1);
+        await drive(session.finish(lane1));
 
         expect(calls.filter((call) => call.startsWith('read'))).toHaveLength(reads + 1);
     });
 });
 
 describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
+    useFakeClock();
+
     function slowFirstRead(delayMs: number, options: { sendWrite?: boolean } = {}) {
         const readDelay = options.sendWrite === true ? 0 : delayMs;
         const fake = fakeDriver('1.0');
@@ -767,10 +799,10 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
     it('a read that returns after finish does not overwrite the finished record', async () => {
         const { session, records } = slowFirstRead(120);
 
-        await session.prepare(lane1).catch(() => undefined);
-        await session.finish(lane1);
+        await drive(session.prepare(lane1).catch(() => undefined));
+        await drive(session.finish(lane1));
         const finished = records.get(lane1);
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        await vi.advanceTimersByTimeAsync(200);
 
         expect(finished?.resetStatus).toBe('ok');
         expect(records.get(lane1)).toBe(finished);
@@ -780,12 +812,12 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
         const { session, records } = slowFirstRead(120, { sendWrite: true });
 
         // The first read returns at once; the first write is sent, then hangs well past the 20 ms timeout and the wait.
-        await session.prepare(lane1).catch(() => undefined);
-        await session.finish(lane1);
+        await drive(session.prepare(lane1).catch(() => undefined));
+        await drive(session.finish(lane1));
 
         expect(records.get(lane1)?.resetStatus).toBe('failed');
         expect(session.failed()).toBe(true);
-        await new Promise((resolve) => setTimeout(resolve, 150));
+        await vi.advanceTimersByTimeAsync(150);
     });
 
     it('a write that lands during the reset readback still fails the reset (R1)', async () => {
@@ -830,8 +862,8 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
             callTimeoutMs: 20,
         });
 
-        await session.prepare(lane1).catch(() => undefined);
-        await session.finish(lane1);
+        await drive(session.prepare(lane1).catch(() => undefined));
+        await drive(session.finish(lane1));
 
         expect(records.get(lane1)?.resetStatus).toBe('failed');
         expect(session.failed()).toBe(true);
@@ -858,8 +890,8 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
             shotsBetween: () => Promise.resolve([]),
             callTimeoutMs: 20,
         });
-        await session.prepare(lane1).catch(() => undefined);
-        await session.finish(lane1);
+        await drive(session.prepare(lane1).catch(() => undefined));
+        await drive(session.finish(lane1));
 
         expect(records.get(lane1)?.device).toBe('UDID-1');
     });
@@ -895,8 +927,8 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
             callTimeoutMs: 20,
         });
 
-        await session.prepare(lane1).catch(() => undefined);
-        await session.finish(lane1);
+        await drive(session.prepare(lane1).catch(() => undefined));
+        await drive(session.finish(lane1));
 
         expect(records.get(lane1)?.device).toBe('emulator-5560');
         expect(records.get(lane1)?.resetStatus).toBe('failed');
@@ -919,9 +951,9 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
             callTimeoutMs: 20,
         });
 
-        await session.prepare(lane1);
+        await drive(session.prepare(lane1));
         fake.set('1.0');
-        await session.finish(lane1);
+        await drive(session.finish(lane1));
 
         expect(fake.calls).toContain('write emulator-5560 default');
     });
@@ -943,8 +975,8 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
             callTimeoutMs: 20,
         });
 
-        await session.prepare(lane1);
-        await session.readEnd(lane1);
+        await drive(session.prepare(lane1));
+        await drive(session.readEnd(lane1));
 
         expect(session.failed()).toBe(true);
         expect(session.endsAsRequested()).toBe(false);
@@ -970,7 +1002,7 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
             callTimeoutMs: 20,
         });
 
-        await session.prepare(lane1).catch(() => undefined);
+        await drive(session.prepare(lane1).catch(() => undefined));
 
         expect(records.get(lane1)).toBeDefined();
         expect('start' in (records.get(lane1) ?? {})).toBe(false);
@@ -1001,9 +1033,9 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
             callTimeoutMs: 20,
         });
 
-        await session.prepare(lane1).catch(() => undefined);
-        await session.readEnd(lane1);
-        await session.finish(lane1);
+        await drive(session.prepare(lane1).catch(() => undefined));
+        await drive(session.readEnd(lane1));
+        await drive(session.finish(lane1));
 
         expect(session.failed()).toBe(true);
         expect(session.endsAsRequested()).toBe(false);
@@ -1012,10 +1044,10 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
     it('a hung write that returns after finish leaves the finished record unchanged (P1)', async () => {
         const { session, records, calls } = slowFirstRead(120, { sendWrite: true });
 
-        await session.prepare(lane1).catch(() => undefined);
-        await session.finish(lane1);
+        await drive(session.prepare(lane1).catch(() => undefined));
+        await drive(session.finish(lane1));
         const finished = records.get(lane1);
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        await vi.advanceTimersByTimeAsync(200);
 
         expect(calls).toContain('write largest landed');
         expect(records.get(lane1)).toBe(finished);
@@ -1056,10 +1088,10 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
         });
 
         // Read 1 and the write return at once; read 2 (the start read) hangs past the timeout and the finish wait.
-        await session.prepare(lane1).catch(() => undefined);
-        await session.finish(lane1);
+        await drive(session.prepare(lane1).catch(() => undefined));
+        await drive(session.finish(lane1));
         const finished = records.get(lane1);
-        await new Promise((resolve) => setTimeout(resolve, 200));
+        await vi.advanceTimersByTimeAsync(200);
 
         expect(records.get(lane1)).toBe(finished);
         expect(finished?.start).not.toBe('2.0');
@@ -1068,8 +1100,8 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
     it('a write that lands inside the finish wait is reset after it lands, and the reset is ok', async () => {
         const { session, calls, records } = slowFirstRead(30, { sendWrite: true });
 
-        await session.prepare(lane1).catch(() => undefined);
-        await session.finish(lane1);
+        await drive(session.prepare(lane1).catch(() => undefined));
+        await drive(session.finish(lane1));
 
         expect(records.get(lane1)?.resetStatus).toBe('ok');
         expect(calls.indexOf('write largest landed')).toBeGreaterThan(-1);
@@ -1079,8 +1111,8 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
     it('waits for an abandoned body that settles inside the wait, so its last write comes before the reset', async () => {
         const { session, calls } = slowFirstRead(30);
 
-        await session.prepare(lane1).catch(() => undefined);
-        await session.finish(lane1);
+        await drive(session.prepare(lane1).catch(() => undefined));
+        await drive(session.finish(lane1));
 
         expect(calls).not.toContain('write largest sent');
         expect(calls.indexOf('write default sent')).toBeGreaterThan(calls.indexOf('read 1'));
@@ -1102,9 +1134,9 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
             callTimeoutMs: 20,
         });
 
-        await session.prepare(lane1);
-        await session.readEnd(lane1);
-        await session.prepare(lane2).catch(() => undefined);
+        await drive(session.prepare(lane1));
+        await drive(session.readEnd(lane1));
+        await drive(session.prepare(lane2).catch(() => undefined));
 
         expect(session.endsAsRequested()).toBe(false);
     });
@@ -1126,7 +1158,7 @@ describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
             callTimeoutMs: 20,
         });
 
-        await session.prepare(lane1).catch(() => undefined);
-        await expect(session.finish(lane1)).resolves.toBeUndefined();
+        await drive(session.prepare(lane1).catch(() => undefined));
+        await expect(drive(session.finish(lane1))).resolves.toBeUndefined();
     });
 });

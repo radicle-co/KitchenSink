@@ -122,10 +122,10 @@ describe('RecipeListResults (web) — populated', () => {
 
     it('makes each card a link to its recipe when the host gives an href, and reports a plain click', async () => {
         const onSelectRecipe = vi.fn();
-        render(results({ hrefOf: (id) => `/en/recipes/${id}`, onSelectRecipe }));
+        render(results({ hrefOf: (id) => `/en-US/recipes/${id}`, onSelectRecipe }));
 
         const link = screen.getByRole('link', { name: 'Asparagus with Green Sauce' });
-        expect(link.getAttribute('href')).toBe('/en/recipes/rec_2');
+        expect(link.getAttribute('href')).toBe('/en-US/recipes/rec_2');
 
         await userEvent.click(link);
 

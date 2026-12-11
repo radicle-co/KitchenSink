@@ -62,7 +62,7 @@ function makePair(over: Partial<FidelityPairInput> = {}): FidelityPairInput {
     return {
         slug: 'home',
         mockupFile: 'screenHome.html',
-        route: '/en',
+        route: '/en-US',
         requirementIds: ['FR-046'],
         images: { mockup: 'home/mockup.png', implementation: 'home/implementation.png' },
         caveats: [],
@@ -353,7 +353,7 @@ describe('renderFidelityHtml', () => {
         expect(html).toContain('home/mockup.png');
         expect(html).toContain('home/implementation.png');
         expect(html).toContain('screenHome.html');
-        expect(html).toContain('/en');
+        expect(html).toContain('/en-US');
         expect(html).toContain('FR-046');
     });
 

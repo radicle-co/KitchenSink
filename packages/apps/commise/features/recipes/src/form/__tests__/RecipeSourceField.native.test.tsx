@@ -168,7 +168,7 @@ describe('RecipeSourceField (native)', () => {
     });
 
     it('a Commise link: its own error', () => {
-        renderRow({ kind: 'ownSite', text: 'https://commise.app/en' });
+        renderRow({ kind: 'ownSite', text: 'https://commise.app/en-US' });
 
         expect(screen.getByText(m.ownSite)).toBeTruthy();
         expect(screen.queryByText(m.invalid)).toBeNull();

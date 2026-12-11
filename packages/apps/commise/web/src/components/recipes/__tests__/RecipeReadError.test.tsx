@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const push = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-    useParams: () => ({ locale: 'en' }),
+    useParams: () => ({ locale: 'en-US' }),
     useRouter: () => ({ push }),
 }));
 
@@ -29,7 +29,7 @@ function renderError(error: unknown) {
     const onRetry = vi.fn();
 
     render(
-        <LocaleProvider locale="en">
+        <LocaleProvider locale="en-US">
             <RecipeReadError error={error} onRetry={onRetry} />
         </LocaleProvider>,
     );
@@ -54,11 +54,11 @@ describe('RecipeReadError', () => {
 
         const back = screen.getByRole('link', { name: 'Back to My recipes' });
 
-        expect(back.getAttribute('href')).toBe('/en/recipes');
+        expect(back.getAttribute('href')).toBe('/en-US/recipes');
 
         await userEvent.click(back);
 
-        expect(push).toHaveBeenCalledWith('/en/recipes');
+        expect(push).toHaveBeenCalledWith('/en-US/recipes');
     });
 
     it('says any other failure could not load the recipe, and its Try again retries', async () => {

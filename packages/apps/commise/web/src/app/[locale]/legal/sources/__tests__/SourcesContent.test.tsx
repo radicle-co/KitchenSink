@@ -20,7 +20,7 @@ const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('next/navigation', async (importOriginal) => ({
     ...(await importOriginal<typeof import('next/navigation')>()),
     useRouter: () => ({ push, replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
-    usePathname: () => '/en',
+    usePathname: () => '/en-US',
 }));
 vi.mock('@/lib/basePath', () => ({ withBasePath: (path: string) => path }));
 vi.mock('@/hooks/useUserProfile', () => ({
@@ -77,10 +77,10 @@ describe('SourcesContent (U25)', () => {
 
         const { bar: back } = expectOneBackInBarAndOneInHeader('Back to Profile');
 
-        expect(back.getAttribute('href')).toBe('/en/profile');
+        expect(back.getAttribute('href')).toBe('/en-US/profile');
 
         await userEvent.click(back);
 
-        expect(push).toHaveBeenCalledWith('/en/profile');
+        expect(push).toHaveBeenCalledWith('/en-US/profile');
     });
 });

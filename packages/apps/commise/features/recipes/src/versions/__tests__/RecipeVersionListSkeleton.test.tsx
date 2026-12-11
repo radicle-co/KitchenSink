@@ -39,7 +39,7 @@ describe('RecipeVersionListSkeleton (web)', () => {
 
     it('keeps the settled list’s header: the title, and the way back as its eyebrow alone', () => {
         const { container } = render(
-            <RecipeVersionListSkeleton label="Loading version history" onBack={vi.fn()} backHref="/en/recipes/r1" />,
+            <RecipeVersionListSkeleton label="Loading version history" onBack={vi.fn()} backHref="/en-US/recipes/r1" />,
         );
 
         expect(screen.getByRole('heading', { level: 1, name: versionList.heading })).toBeTruthy();
@@ -51,7 +51,7 @@ describe('RecipeVersionListSkeleton (web)', () => {
 
     it('names the eyebrow’s parent “Recipe”, not the control’s own label', () => {
         render(
-            <RecipeVersionListSkeleton label="Loading version history" onBack={vi.fn()} backHref="/en/recipes/r1" />,
+            <RecipeVersionListSkeleton label="Loading version history" onBack={vi.fn()} backHref="/en-US/recipes/r1" />,
         );
 
         expect(eyebrowBack().textContent).toBe(versionList.recipeParent);
@@ -82,7 +82,9 @@ describe('RecipeVersionListSkeleton (web)', () => {
     it('goes back when the back control is used', async () => {
         const user = userEvent.setup();
         const onBack = vi.fn();
-        render(<RecipeVersionListSkeleton label="Loading version history" onBack={onBack} backHref="/en/recipes/r1" />);
+        render(
+            <RecipeVersionListSkeleton label="Loading version history" onBack={onBack} backHref="/en-US/recipes/r1" />,
+        );
 
         await user.click(eyebrowBack());
 

@@ -95,7 +95,7 @@ async function renderContainer(library: readonly Recipe[], server: UserSettings 
     const settings = identityOver(server);
 
     await act(async () => {
-        renderWithRecipeClient(<RecipeListContainer locale="en" />, fake.client);
+        renderWithRecipeClient(<RecipeListContainer locale="en-US" />, fake.client);
     });
 
     return { ...fake, ...settings };
@@ -258,8 +258,10 @@ describe('RecipeListContainer (web)', () => {
         fireEvent.click(screen.getByRole('link', { name: 'Collections' }), { button: 0 });
         fireEvent.click(screen.getByRole('link', { name: 'Recipe 7' }), { button: 0 });
 
-        expect(pushMock).toHaveBeenNthCalledWith(1, '/en/collections');
-        expect(pushMock).toHaveBeenNthCalledWith(2, `/en/recipes/${base(7).id}`);
-        expect(screen.getByRole('link', { name: 'Recipe 7' }).getAttribute('href')).toBe(`/en/recipes/${base(7).id}`);
+        expect(pushMock).toHaveBeenNthCalledWith(1, '/en-US/collections');
+        expect(pushMock).toHaveBeenNthCalledWith(2, `/en-US/recipes/${base(7).id}`);
+        expect(screen.getByRole('link', { name: 'Recipe 7' }).getAttribute('href')).toBe(
+            `/en-US/recipes/${base(7).id}`,
+        );
     });
 });

@@ -66,7 +66,7 @@ const renderVersions = (ui: ReactElement, client: RecipeServiceClient): ReturnTy
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
-    useParams: () => ({ locale: 'en', id: 'rec_1' }),
+    useParams: () => ({ locale: 'en-US', id: 'rec_1' }),
     useRouter: () => ({ push: pushMock }),
 }));
 
@@ -202,7 +202,7 @@ describe('RecipeVersionsContainer', () => {
         // The route's client component still renders on the Next server, where a suspense read would fetch and
         // the browser client's retry policy would stall the response on the server's auth-not-ready error.
         const html = renderToString(
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <QueryClientProvider client={new QueryClient()}>
                     <RecipeServiceProvider client={client}>
                         <RecipeVersionsContainer recipeId="rec_1" />
@@ -410,7 +410,7 @@ describe('RecipeVersionsContainer', () => {
             renderVersions(<RecipeVersionsContainer recipeId="rec_1" />, client);
             await user.click(screen.getAllByRole('link', { name: 'Back to recipe' })[0] as HTMLElement);
 
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
         });
 
         it('draws the SAME Back controls once the history has loaded as it did while loading — no second one', async () => {
@@ -465,7 +465,7 @@ describe('RecipeVersionsContainer', () => {
 
             await user.click(bar);
 
-            expect(pushMock).toHaveBeenCalledWith('/en/recipes/rec_1');
+            expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
         });
 
         // One page names its parent the same at every width: the settled bar says whose history this is, by the recipe's title,

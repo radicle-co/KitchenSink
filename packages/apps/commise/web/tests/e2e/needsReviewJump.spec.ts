@@ -599,7 +599,7 @@ const KNOWN_NOTICES: readonly RegExp[] = [
  * Requests this suite's API mock does not answer, so the dev server answers 404: the connectivity probe and the food
  * sources list, which the page asks for whatever it opens. They are the environment's, not the jump's.
  */
-const UNMOCKED_REQUESTS: readonly RegExp[] = [/\/en\/health$/u, /\/api\/v1\/foods\/sources$/u];
+const UNMOCKED_REQUESTS: readonly RegExp[] = [/\/en-US\/health$/u, /\/api\/v1\/foods\/sources$/u];
 
 for (const frame of FRAMES) {
     test.describe(`the jump flow logs no errors — ${frame.name}`, () => {

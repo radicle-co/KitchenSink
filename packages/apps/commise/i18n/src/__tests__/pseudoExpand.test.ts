@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { resolveMessages, type LocalizedMessages } from '../dictionary.js';
-import { PSEUDO_LOCALE, SUPPORTED_LOCALES } from '../locales.js';
+import { CATALOG_LANGUAGES, DEFAULT_ROUTE_LOCALE, PSEUDO_LOCALE } from '../locales.js';
 import { pseudoExpand, pseudoString } from '../pseudo.js';
 
 /**
@@ -136,10 +136,11 @@ describe('resolveMessages under the pseudo-locale', () => {
 });
 
 describe('the pseudo-locale is not a shipped locale', () => {
-    // The shared list is mobile's too. The web app adds `en-XA` to ITS routable list only in a build that asks for it.
-    it('is absent from the shared SUPPORTED_LOCALES', () => {
-        expect(SUPPORTED_LOCALES).toEqual(['en']);
-        expect(SUPPORTED_LOCALES).not.toContain(PSEUDO_LOCALE);
+    // The web app adds `en-XA` to ITS routable list only in a build that asks for it.
+    it('is absent from the catalog languages and is not the route default', () => {
+        expect(CATALOG_LANGUAGES).toEqual(['en']);
+        expect(CATALOG_LANGUAGES).not.toContain(PSEUDO_LOCALE);
+        expect(DEFAULT_ROUTE_LOCALE).not.toBe(PSEUDO_LOCALE);
     });
 
     it('is en-XA', () => {

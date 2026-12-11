@@ -168,7 +168,7 @@ describe('ScrollHost (web)', () => {
      * `__NA` flag, so Next skips its router sync, never learns the hash, and its next commit rewrites the URL without it.
      */
     it('⛔ records the hash with a null state, so Next syncs its router to it', () => {
-        window.history.replaceState({ __NA: true }, '', '/en/recipes/new');
+        window.history.replaceState({ __NA: true }, '', '/en-US/recipes/new');
         const api = renderHost();
         const section = document.getElementById('b');
 

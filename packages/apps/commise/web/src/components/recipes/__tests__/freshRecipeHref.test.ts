@@ -8,11 +8,11 @@ import { freshRecipeHref, freshTokenOf, withDraftRef } from '../freshRecipeHref'
 
 describe('freshRecipeHref', () => {
     it('opens the new recipe route with the press token', () => {
-        expect(freshRecipeHref('en', 'tok-1')).toBe('/en/recipes/new?fresh=tok-1');
+        expect(freshRecipeHref('en-US', 'tok-1')).toBe('/en-US/recipes/new?fresh=tok-1');
     });
 
     it('encodes a token that is not URL-safe', () => {
-        expect(freshRecipeHref('en', 'a b&c')).toBe('/en/recipes/new?fresh=a+b%26c');
+        expect(freshRecipeHref('en-US', 'a b&c')).toBe('/en-US/recipes/new?fresh=a+b%26c');
     });
 });
 

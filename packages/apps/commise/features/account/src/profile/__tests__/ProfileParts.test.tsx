@@ -194,11 +194,11 @@ describe('ProfileRow (web)', () => {
     it('is a link when it has a destination, and a plain click goes to onPress', async () => {
         const onPress = vi.fn();
 
-        render(<ProfileRow {...row({ label: 'Food data sources', href: '/en/legal/sources', onPress })} />);
+        render(<ProfileRow {...row({ label: 'Food data sources', href: '/en-US/legal/sources', onPress })} />);
 
         const link = screen.getByRole('link', { name: /Food data sources/ });
 
-        expect(link.getAttribute('href')).toBe('/en/legal/sources');
+        expect(link.getAttribute('href')).toBe('/en-US/legal/sources');
 
         await userEvent.click(link);
 

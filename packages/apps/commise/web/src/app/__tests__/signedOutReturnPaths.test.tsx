@@ -30,48 +30,48 @@ const COLLECTION_ID = '01J9ZK3R6Q8N4W2V5X7Y1A3B5C';
 
 type Page = (props: never) => Promise<ReactElement>;
 
-const here = { params: Promise.resolve({ locale: 'en' }) };
-const withId = (id: string) => ({ params: Promise.resolve({ locale: 'en', id }) });
+const here = { params: Promise.resolve({ locale: 'en-US' }) };
+const withId = (id: string) => ({ params: Promise.resolve({ locale: 'en-US', id }) });
 
 /** `[page, load, props, the path the visitor was on]`. */
 const PAGES: readonly (readonly [string, () => Promise<{ default: Page }>, unknown, string])[] = [
-    ['/', () => import('../[locale]/page'), here, '/en'],
-    ['/collections', () => import('../[locale]/collections/page'), here, '/en/collections'],
+    ['/', () => import('../[locale]/page'), here, '/en-US'],
+    ['/collections', () => import('../[locale]/collections/page'), here, '/en-US/collections'],
     [
         '/collections/[id]',
         () => import('../[locale]/collections/[id]/page'),
         withId(COLLECTION_ID),
-        `/en/collections/${COLLECTION_ID}`,
+        `/en-US/collections/${COLLECTION_ID}`,
     ],
-    ['/recipes', () => import('../[locale]/recipes/page'), here, '/en/recipes'],
-    ['/recipes/new', () => import('../[locale]/recipes/new/page'), here, '/en/recipes/new'],
-    ['/recipes/[id]', () => import('../[locale]/recipes/[id]/page'), withId(RECIPE_ID), `/en/recipes/${RECIPE_ID}`],
+    ['/recipes', () => import('../[locale]/recipes/page'), here, '/en-US/recipes'],
+    ['/recipes/new', () => import('../[locale]/recipes/new/page'), here, '/en-US/recipes/new'],
+    ['/recipes/[id]', () => import('../[locale]/recipes/[id]/page'), withId(RECIPE_ID), `/en-US/recipes/${RECIPE_ID}`],
     [
         '/recipes/[id]/edit',
         () => import('../[locale]/recipes/[id]/edit/page'),
         withId(RECIPE_ID),
-        `/en/recipes/${RECIPE_ID}/edit`,
+        `/en-US/recipes/${RECIPE_ID}/edit`,
     ],
     [
         '/recipes/[id]/versions',
         () => import('../[locale]/recipes/[id]/versions/page'),
         withId(RECIPE_ID),
-        `/en/recipes/${RECIPE_ID}/versions`,
+        `/en-US/recipes/${RECIPE_ID}/versions`,
     ],
     [
         '/discover',
         () => import('../[locale]/discover/page'),
         { ...here, searchParams: Promise.resolve({}) },
-        '/en/discover',
+        '/en-US/discover',
     ],
     [
         '/recipes/[id]/cook',
         () => import('../[locale]/recipes/[id]/cook/page'),
         withId(RECIPE_ID),
-        `/en/recipes/${RECIPE_ID}/cook`,
+        `/en-US/recipes/${RECIPE_ID}/cook`,
     ],
-    ['/profile', () => import('../[locale]/profile/page'), here, '/en/profile'],
-    ['/legal/sources', () => import('../[locale]/legal/sources/page'), here, '/en/legal/sources'],
+    ['/profile', () => import('../[locale]/profile/page'), here, '/en-US/profile'],
+    ['/legal/sources', () => import('../[locale]/legal/sources/page'), here, '/en-US/legal/sources'],
 ];
 
 beforeEach(() => {
@@ -86,7 +86,7 @@ describe.each(PAGES)('%s, signed out', (_route, load, props, path) => {
         const { default: page } = await load();
 
         await expect(page(props as never)).rejects.toThrow(
-            `NEXT_REDIRECT:/en/sign-in?redirect_url=${encodeURIComponent(path)}`,
+            `NEXT_REDIRECT:/en-US/sign-in?redirect_url=${encodeURIComponent(path)}`,
         );
     });
 });
@@ -97,11 +97,11 @@ describe('/discover, signed out', () => {
 
         await expect(
             page({
-                params: Promise.resolve({ locale: 'en' }),
+                params: Promise.resolve({ locale: 'en-US' }),
                 searchParams: Promise.resolve({ q: 'pasta', tag: ['quick', 'veg'] }),
             } as never),
         ).rejects.toThrow(
-            `NEXT_REDIRECT:/en/sign-in?redirect_url=${encodeURIComponent('/en/discover?q=pasta&tag=quick&tag=veg')}`,
+            `NEXT_REDIRECT:/en-US/sign-in?redirect_url=${encodeURIComponent('/en-US/discover?q=pasta&tag=quick&tag=veg')}`,
         );
     });
 });

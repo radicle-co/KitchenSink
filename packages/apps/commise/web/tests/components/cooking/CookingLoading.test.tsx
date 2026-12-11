@@ -14,7 +14,7 @@ import CookingLoading from '@/app/[locale]/recipes/[id]/cook/loading';
 const { replaceMock } = vi.hoisted(() => ({ replaceMock: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
-    useParams: () => ({ locale: 'en', id: 'rec_1' }),
+    useParams: () => ({ locale: 'en-US', id: 'rec_1' }),
     useRouter: () => ({ replace: replaceMock }),
 }));
 
@@ -31,7 +31,7 @@ afterEach(() => {
 describe('CookingLoading', () => {
     it('draws the loading frame, and its Exit replaces the route with the recipe page', async () => {
         render(
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <CookingProviders>
                     <CookingLoading />
                 </CookingProviders>
@@ -41,12 +41,12 @@ describe('CookingLoading', () => {
         expect(screen.getByRole('main').getAttribute('aria-busy')).toBe('true');
         await userEvent.setup().click(screen.getByRole('button', { name: 'Exit cooking mode' }));
 
-        expect(replaceMock).toHaveBeenCalledExactlyOnceWith('/en/recipes/rec_1');
+        expect(replaceMock).toHaveBeenCalledExactlyOnceWith('/en-US/recipes/rec_1');
     });
 
     it('shows the offline notice above the top bar while offline, and none while online', () => {
         const frame = (
-            <LocaleProvider locale="en">
+            <LocaleProvider locale="en-US">
                 <CookingProviders>
                     <CookingLoading />
                 </CookingProviders>

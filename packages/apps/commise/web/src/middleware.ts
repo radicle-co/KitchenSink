@@ -1,7 +1,7 @@
 import { clerkMiddleware } from '@clerk/nextjs/server';
 import { NextResponse } from 'next/server';
 
-import { localeFromPathname, negotiateLocale, withLocalePath } from '@/lib/i18n';
+import { localeFromPathname, localeRedirectPath, negotiateLocale } from '@/lib/i18n';
 import { notARecipeRewrite } from '@/lib/recipeRouteId';
 
 // ⚠️ DELIBERATE — this middleware negotiates + redirects the LOCALE (Next.js App Router i18n: `/{locale}/…`), and
@@ -35,27 +35,38 @@ export default clerkMiddleware((_auth, req) => {
         return NextResponse.next();
     }
 
+    const redirectPath =
+        localeFromPathname(pathname) === null
+            ? localeRedirectPath(pathname, negotiateLocale(req.headers.get('accept-language')))
+            : null;
+
+    if (redirectPath !== null) {
+        const url = req.nextUrl.clone();
+        url.pathname = redirectPath;
+
+        const response = NextResponse.redirect(url, 307);
+
+        // The target depends on Accept-Language, so no shared cache may hand one browser another's region (R2-KTD6).
+        // `Vercel-CDN-Cache-Control` is the CDN's own header, which `Cache-Control` alone does not stop there.
+        response.headers.set('Cache-Control', 'private, no-store');
+        response.headers.set('Vercel-CDN-Cache-Control', 'no-store');
+
+        return response;
+    }
+
     // Already locale-prefixed → pass through, unless it is a recipe route whose id is not a recipe id. That one is
     // rewritten to a path no route matches, so the global not-found answers 404 — the page's own `notFound()` streams
     // under `[locale]/loading.tsx` and would answer 200 (see `lib/recipeRouteId.ts`).
-    if (localeFromPathname(pathname)) {
-        const notARecipe = notARecipeRewrite(pathname);
+    const notARecipe = notARecipeRewrite(pathname);
 
-        if (notARecipe === undefined) {
-            return NextResponse.next();
-        }
-
-        const url = req.nextUrl.clone();
-        url.pathname = notARecipe;
-
-        return NextResponse.rewrite(url);
+    if (notARecipe === undefined) {
+        return NextResponse.next();
     }
 
-    // Locale-less page request → redirect to the negotiated locale's path.
     const url = req.nextUrl.clone();
-    url.pathname = withLocalePath(pathname, negotiateLocale(req.headers.get('accept-language')));
+    url.pathname = notARecipe;
 
-    return NextResponse.redirect(url);
+    return NextResponse.rewrite(url);
 });
 
 export const config = {

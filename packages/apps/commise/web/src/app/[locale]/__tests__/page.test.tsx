@@ -63,10 +63,10 @@ describe('the locale root auth gate (front door)', () => {
 
         // Sign-in is the target, and it carries the destination (W-01): the locale root, so a signed-in visitor
         // lands on Home again.
-        await expect(HomePage({ params: Promise.resolve({ locale: 'en' }) })).rejects.toThrow(
-            'NEXT_REDIRECT:/en/sign-in?redirect_url=%2Fen',
+        await expect(HomePage({ params: Promise.resolve({ locale: 'en-US' }) })).rejects.toThrow(
+            'NEXT_REDIRECT:/en-US/sign-in?redirect_url=%2Fen-US',
         );
-        expect(mockedRedirect).toHaveBeenCalledWith('/en/sign-in?redirect_url=%2Fen');
+        expect(mockedRedirect).toHaveBeenCalledWith('/en-US/sign-in?redirect_url=%2Fen-US');
     });
 
     it('never routes a signed-out caller through an interstitial landing surface', async () => {
@@ -75,16 +75,16 @@ describe('the locale root auth gate (front door)', () => {
         // above by redirecting twice.
         mockSignedOut();
 
-        await expect(HomePage({ params: Promise.resolve({ locale: 'en' }) })).rejects.toThrow(/NEXT_REDIRECT/);
+        await expect(HomePage({ params: Promise.resolve({ locale: 'en-US' }) })).rejects.toThrow(/NEXT_REDIRECT/);
 
         const targets = mockedRedirect.mock.calls.map(([url]) => url);
-        expect(targets).toEqual(['/en/sign-in?redirect_url=%2Fen']);
+        expect(targets).toEqual(['/en-US/sign-in?redirect_url=%2Fen-US']);
     });
 
     it('renders Home for a SIGNED-IN caller, without redirecting', async () => {
         mockSignedIn();
 
-        const element = await HomePage({ params: Promise.resolve({ locale: 'en' }) });
+        const element = await HomePage({ params: Promise.resolve({ locale: 'en-US' }) });
 
         expect(element.type).toBe(HomeWidgetSurface);
         expect(mockedRedirect).not.toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe('the locale root auth gate (front door)', () => {
  */
 describe('a path segment that is not a supported locale', () => {
     /**
-     * `fr` is here, not a locale this app ships (`SUPPORTED_LOCALES` is `['en']`). It used to be the input of a
+     * `fr` is here, not a locale this app ships (the route default is `en-US`). It used to be the input of a
      * "keeps the caller in their own locale" case that expected `/fr/sign-in` — a page outcome the layout's own
      * `notFound()` already made unreachable. That case is deleted rather than kept: with one locale shipped,
      * the locale in the redirect target is proved by the `en` cases above.

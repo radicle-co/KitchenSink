@@ -1,7 +1,7 @@
 import { match } from '@formatjs/intl-localematcher';
 import Negotiator from 'negotiator';
 
-import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from './locales.js';
+import { DEFAULT_ROUTE_LOCALE, type Locale } from './locales.js';
 
 /**
  * Pick the best available locale for a caller's requested tags (browser/device preference order), using
@@ -10,13 +10,15 @@ import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type Locale } from './locales.js';
  * (the matcher throws `RangeError` on invalid tags; we swallow it). Pure.
  *
  * @param requested - Requested language tags, most-preferred first.
- * @param available - Locales to choose from (defaults to {@link SUPPORTED_LOCALES}).
- * @param fallback - Returned when nothing matches (defaults to {@link DEFAULT_LOCALE}).
+ * @param available - Locales to choose from (defaults to just {@link DEFAULT_ROUTE_LOCALE}: every caller still
+ *     answers `en-US` until the web and phone callers move to the region rule).
+ * @param fallback - Returned when nothing matches (defaults to {@link DEFAULT_ROUTE_LOCALE}, so a caller that
+ *     passes no list always gets `en-US`).
  */
 export function matchLocale(
     requested: readonly string[],
-    available: readonly Locale[] = SUPPORTED_LOCALES,
-    fallback: Locale = DEFAULT_LOCALE,
+    available: readonly Locale[] = [DEFAULT_ROUTE_LOCALE],
+    fallback: Locale = DEFAULT_ROUTE_LOCALE,
 ): Locale {
     if (requested.length === 0) {
         return fallback;

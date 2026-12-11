@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 
 import type { LocalizedMessages } from '@commise/i18n';
-import { useMessages } from '@commise/i18n/react';
+import { useLocale, useMessages } from '@commise/i18n/react';
 
 import { renderWithProviders } from '../renderWithProviders.js';
 
@@ -27,9 +27,19 @@ describe('renderWithProviders', () => {
         expect(screen.getByText('Hello')).toBeTruthy();
     });
 
-    it('defaults to the "en" locale when none is supplied', () => {
-        renderWithProviders(<Greeting />);
+    it('defaults to the route locale, en-US, when none is supplied, and still reads the en catalog', () => {
+        function Locale() {
+            return <span>{useLocale()}</span>;
+        }
 
+        renderWithProviders(
+            <>
+                <Locale />
+                <Greeting />
+            </>,
+        );
+
+        expect(screen.getByText('en-US')).toBeTruthy();
         expect(screen.getByText('Hello')).toBeTruthy();
     });
 

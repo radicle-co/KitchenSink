@@ -54,7 +54,7 @@ afterEach(cleanup);
 
 describe('SignInForm', () => {
     const mount = (): Props => {
-        renderWithProviders(<SignInForm signUpUrl="/pr-1/en/sign-up" forceRedirectUrl="/en" />);
+        renderWithProviders(<SignInForm signUpUrl="/pr-1/en-US/sign-up" forceRedirectUrl="/en-US" />);
 
         return seen.signIn as Props;
     };
@@ -63,8 +63,8 @@ describe('SignInForm', () => {
         const props = mount();
 
         expect(props['routing']).toBe('hash');
-        expect(props['signUpUrl']).toBe('/pr-1/en/sign-up');
-        expect(props['forceRedirectUrl']).toBe('/en');
+        expect(props['signUpUrl']).toBe('/pr-1/en-US/sign-up');
+        expect(props['forceRedirectUrl']).toBe('/en-US');
     });
 
     it('builds the light appearance in a light browser', () => {
@@ -85,7 +85,7 @@ describe('SignInForm', () => {
 
 describe('SignUpForm', () => {
     const mount = (): Props => {
-        renderWithProviders(<SignUpForm signInUrl="/pr-1/en/sign-in" forceRedirectUrl="/en" />);
+        renderWithProviders(<SignUpForm signInUrl="/pr-1/en-US/sign-in" forceRedirectUrl="/en-US" />);
 
         return seen.signUp as Props;
     };
@@ -94,8 +94,8 @@ describe('SignUpForm', () => {
         const props = mount();
 
         expect(props['routing']).toBe('hash');
-        expect(props['signInUrl']).toBe('/pr-1/en/sign-in');
-        expect(props['forceRedirectUrl']).toBe('/en');
+        expect(props['signInUrl']).toBe('/pr-1/en-US/sign-in');
+        expect(props['forceRedirectUrl']).toBe('/en-US');
     });
 
     it('builds its appearance for the browser’s scheme too', () => {
@@ -105,7 +105,7 @@ describe('SignUpForm', () => {
     });
 
     it('renders only the widget (the layout is the page’s)', () => {
-        const { container } = render(<SignUpForm signInUrl="/x" forceRedirectUrl="/en" />);
+        const { container } = render(<SignUpForm signInUrl="/x" forceRedirectUrl="/en-US" />);
 
         expect(container.querySelector('[data-clerk="sign-up"]')).not.toBeNull();
     });

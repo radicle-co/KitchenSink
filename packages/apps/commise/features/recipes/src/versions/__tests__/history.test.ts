@@ -232,19 +232,19 @@ describe('unrestorablePositionsFor', () => {
 
 describe('versionBackOf', () => {
     it('has no Back without a way back', () => {
-        expect(versionBackOf('Back to recipe', 'Recipe', undefined, '/en/recipes/r1')).toBeUndefined();
+        expect(versionBackOf('Back to recipe', 'Recipe', undefined, '/en-US/recipes/r1')).toBeUndefined();
     });
 
     it('carries the label, the parent and the press, and the address only when there is one', () => {
         const onBack = vi.fn();
-        const withHref = versionBackOf('Back to recipe', 'Recipe', onBack, '/en/recipes/r1');
+        const withHref = versionBackOf('Back to recipe', 'Recipe', onBack, '/en-US/recipes/r1');
         const withoutHref = versionBackOf('Back to recipe', 'Recipe', onBack, undefined);
 
         expect(withHref).toEqual({
             label: 'Back to recipe',
             parent: 'Recipe',
             onPress: onBack,
-            href: '/en/recipes/r1',
+            href: '/en-US/recipes/r1',
         });
         // Absent, not `undefined`: the contract's `href?` rejects an explicit `undefined`.
         expect('href' in withoutHref).toBe(false);

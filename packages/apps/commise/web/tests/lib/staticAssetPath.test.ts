@@ -1,6 +1,6 @@
 /**
  * The middleware matcher skips a request whose path names a static file (`[^?]*\.(?:html?|css|…)`), so `clerkMiddleware`
- * never runs for it and a page that reaches `auth()` throws — a 500 for `/en/collections/cover.png`. The page-side
+ * never runs for it and a page that reaches `auth()` throws — a 500 for `/en-US/collections/cover.png`. The page-side
  * guard, `isStaticAssetPath`, must therefore answer EXACTLY as the matcher does.
  *
  * The matcher is a build-time literal Next reads statically, so it cannot import the guard's list. This suite is what
@@ -38,40 +38,40 @@ describe('the matcher the guard is held to', () => {
 
 describe('isStaticAssetPath answers as the middleware matcher does', () => {
     const paths = [
-        '/en/collections/cover.png',
-        '/en/collections/cover.PNG',
-        '/en/collections/cover.png/more',
-        '/en/collections/cover.pngx',
+        '/en-US/collections/cover.png',
+        '/en-US/collections/cover.PNG',
+        '/en-US/collections/cover.png/more',
+        '/en-US/collections/cover.pngx',
         '/x.png/recipes',
-        '/en/legal/sources.html',
-        '/en/legal/sources.htm',
-        '/en/a.css',
-        '/en/a.js',
-        '/en/a.jsx',
-        '/en/a.json',
-        '/en/a.jpeg',
-        '/en/a.jpg',
-        '/en/a.webp',
-        '/en/a.gif',
-        '/en/a.svg',
-        '/en/a.ttf',
-        '/en/a.woff',
-        '/en/a.woff2',
-        '/en/a.ico',
-        '/en/a.csv',
-        '/en/a.doc',
-        '/en/a.docx',
-        '/en/a.xls',
-        '/en/a.xlsx',
-        '/en/a.zip',
-        '/en/a.webmanifest',
-        '/en/a.txt',
-        '/en/a.xml',
-        '/en/a.pdf',
-        '/en/collections/0a6c2f4e-8b1d-4c3a-9e2f-1d2c3b4a5f60',
-        '/en/collections/col_dinners',
-        '/en/recipes/new',
-        '/en',
+        '/en-US/legal/sources.html',
+        '/en-US/legal/sources.htm',
+        '/en-US/a.css',
+        '/en-US/a.js',
+        '/en-US/a.jsx',
+        '/en-US/a.json',
+        '/en-US/a.jpeg',
+        '/en-US/a.jpg',
+        '/en-US/a.webp',
+        '/en-US/a.gif',
+        '/en-US/a.svg',
+        '/en-US/a.ttf',
+        '/en-US/a.woff',
+        '/en-US/a.woff2',
+        '/en-US/a.ico',
+        '/en-US/a.csv',
+        '/en-US/a.doc',
+        '/en-US/a.docx',
+        '/en-US/a.xls',
+        '/en-US/a.xlsx',
+        '/en-US/a.zip',
+        '/en-US/a.webmanifest',
+        '/en-US/a.txt',
+        '/en-US/a.xml',
+        '/en-US/a.pdf',
+        '/en-US/collections/0a6c2f4e-8b1d-4c3a-9e2f-1d2c3b4a5f60',
+        '/en-US/collections/col_dinners',
+        '/en-US/recipes/new',
+        '/en-US',
         '/',
     ] as const;
 
@@ -83,13 +83,13 @@ describe('isStaticAssetPath answers as the middleware matcher does', () => {
         for (const extension of STATIC_ASSET_EXTENSIONS) {
             const concrete = extension.replace('(?!on)', '').replace('?', '');
 
-            expect(isStaticAssetPath(`/en/x.${concrete}`), extension).toBe(true);
-            expect(middlewareRuns(`/en/x.${concrete}`), extension).toBe(false);
+            expect(isStaticAssetPath(`/en-US/x.${concrete}`), extension).toBe(true);
+            expect(middlewareRuns(`/en-US/x.${concrete}`), extension).toBe(false);
         }
     });
 
     it('reads the path only: a file name in the query string is not a file request', () => {
-        expect(isStaticAssetPath('/en/discover?q=cover.png')).toBe(false);
-        expect(middlewareRuns('/en/discover?q=cover.png')).toBe(true);
+        expect(isStaticAssetPath('/en-US/discover?q=cover.png')).toBe(false);
+        expect(middlewareRuns('/en-US/discover?q=cover.png')).toBe(true);
     });
 });

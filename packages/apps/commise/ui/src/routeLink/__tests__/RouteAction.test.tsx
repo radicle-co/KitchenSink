@@ -14,7 +14,7 @@ describe('RouteAction', () => {
         const onPress = vi.fn();
 
         render(
-            <RouteAction href="/en/x" onPress={onPress} className="c">
+            <RouteAction href="/en-US/x" onPress={onPress} className="c">
                 Go
             </RouteAction>,
         );
@@ -35,7 +35,7 @@ describe('RouteAction', () => {
         const onPress = vi.fn();
 
         render(
-            <RouteAction href="/en/x" onPress={onPress} className="c">
+            <RouteAction href="/en-US/x" onPress={onPress} className="c">
                 Go
             </RouteAction>,
         );
@@ -62,7 +62,7 @@ describe('RouteAction', () => {
         expect(onPress).toHaveBeenCalledTimes(1);
     });
 
-    it.each([{ href: '/en/x' }, {}])('always renders a focusable element (%o)', (props) => {
+    it.each([{ href: '/en-US/x' }, {}])('always renders a focusable element (%o)', (props) => {
         render(
             <RouteAction onPress={() => undefined} className="c" {...props}>
                 Go

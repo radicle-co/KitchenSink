@@ -12,7 +12,7 @@
  * is a full page load of `/`, the way out of a crash a retry reproduces deterministically.
  */
 import { boundaryMessages } from '@commise/features-core/boundary/messages';
-import { DEFAULT_LOCALE, resolveMessages } from '@commise/i18n';
+import { DEFAULT_LOCALE, DEFAULT_ROUTE_LOCALE, resolveMessages } from '@commise/i18n';
 import * as Sentry from '@sentry/nextjs';
 import { useEffect } from 'react';
 
@@ -33,7 +33,7 @@ export default function GlobalError({
     }, [error]);
 
     return (
-        <html lang={DEFAULT_LOCALE}>
+        <html lang={DEFAULT_ROUTE_LOCALE}>
             <head>
                 <meta name="color-scheme" content="light dark" />
                 <title>{shared.errorTitle}</title>

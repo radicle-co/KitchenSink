@@ -18,6 +18,7 @@
  * @sideEffect Every method reads or writes Postgres through the transaction it is given.
  */
 import type { RecipeVisibility } from '@kitchensink/recipe-core';
+import { encodeOrigin } from '@kitchensink/recipe-core/recipe-state';
 import { and, eq, sql } from 'drizzle-orm';
 
 import type { ResolvedProvenance } from '../domain/provenancePolicy.js';
@@ -26,6 +27,7 @@ import { recipeSourceCorrections, recipes } from '../../database/schema/index.js
 import type { RecipeDrizzle } from '../../database/client.js';
 import type { RecipeTx } from '../../database/unitOfWork.js';
 import { descendantsCte } from './cloneWalks.js';
+import { withDecodedSource } from './decodedSource.js';
 import { activeRecipe } from './recipePredicates.js';
 
 /** What `recordCorrection` stores. */
@@ -60,9 +62,7 @@ export class SourceCorrectionsDal {
                 ownerId: recipes.ownerId,
                 title: recipes.title,
                 visibility: recipes.visibility,
-                sourceType: recipes.sourceType,
-                sourceKind: recipes.sourceKind,
-                statementKind: recipes.statementKind,
+                origin: recipes.origin,
                 sourceUrl: recipes.sourceUrl,
                 sourceAttribution: recipes.sourceAttribution,
                 sourceCorrectionHold: recipes.sourceCorrectionHold,
@@ -70,7 +70,7 @@ export class SourceCorrectionsDal {
             .from(recipes)
             .where(and(eq(recipes.id, id), activeRecipe()));
 
-        return row;
+        return withDecodedSource(row);
     }
 
     /**
@@ -86,9 +86,7 @@ export class SourceCorrectionsDal {
         const [row] = await tx
             .select({
                 ownerId: recipes.ownerId,
-                sourceType: recipes.sourceType,
-                sourceKind: recipes.sourceKind,
-                statementKind: recipes.statementKind,
+                origin: recipes.origin,
                 sourceUrl: recipes.sourceUrl,
                 sourceAttribution: recipes.sourceAttribution,
             })
@@ -96,7 +94,7 @@ export class SourceCorrectionsDal {
             .where(and(eq(recipes.id, id), activeRecipe()))
             .for('update');
 
-        return row;
+        return withDecodedSource(row);
     }
 
     /**
@@ -117,9 +115,7 @@ export class SourceCorrectionsDal {
         await tx
             .update(recipes)
             .set({
-                sourceType: provenance.sourceType,
-                sourceKind: provenance.sourceKind,
-                statementKind: provenance.statementKind,
+                origin: encodeOrigin(provenance),
                 sourceUrl: provenance.sourceUrl,
                 sourceAttribution: provenance.sourceAttribution,
                 sourceConfirmedAt: sql`COALESCE(${recipes.sourceConfirmedAt}, now())`,
@@ -149,6 +145,9 @@ export class SourceCorrectionsDal {
             newSourceKind: after.sourceKind,
             oldStatementKind: before.statementKind,
             newStatementKind: after.statementKind,
+            // The correction table keeps both sets until the contract change: its triple columns stay NOT NULL (KTD5).
+            oldOrigin: encodeOrigin(before),
+            newOrigin: encodeOrigin(after),
             oldSourceUrl: before.sourceUrl,
             newSourceUrl: after.sourceUrl,
             oldSourceAttribution: before.sourceAttribution,

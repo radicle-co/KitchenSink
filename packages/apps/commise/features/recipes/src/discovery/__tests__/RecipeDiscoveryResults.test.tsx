@@ -197,11 +197,11 @@ describe('RecipeDiscoveryResults (web) — empty catalogue and no-result states'
 
 describe('RecipeDiscoveryResults (web) — populated', () => {
     it('renders one card per result in a list, each a link named by its title', () => {
-        renderResults({ results: threeResults, hrefOf: (id) => `/en/recipes/${id}` });
+        renderResults({ results: threeResults, hrefOf: (id) => `/en-US/recipes/${id}` });
 
         expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(3);
         expect(screen.getByRole('link', { name: 'Mediterranean Grilled Lamb' }).getAttribute('href')).toBe(
-            '/en/recipes/rec_1',
+            '/en-US/recipes/rec_1',
         );
         expect(screen.getByRole('link', { name: 'Asparagus with Green Sauce' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Gourmet Garden Salad' })).toBeTruthy();

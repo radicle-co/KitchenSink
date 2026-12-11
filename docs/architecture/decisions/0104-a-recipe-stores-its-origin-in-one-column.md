@@ -44,36 +44,49 @@ fourth vocabulary.
     - **A sync trigger,** `recipes_origin_sync` (BEFORE INSERT OR UPDATE), keeps the four columns in step from whichever
       side a statement changed. A write from the previous release sets only the triple and the trigger derives
       `origin`. A write from the new service sets `origin` and the trigger derives the triple. On insert a non-default
-      `origin` wins. A CHECK, `recipes_origin_matches_triple`, fails any row where they disagree.
+      `origin` wins. When both sides change in one statement, neither wins and nothing is derived: a silent overwrite
+      would hide a writer bug. A CHECK, `recipes_origin_matches_triple`, fails any row where they disagree.
+    - **One mapping, in SQL, that fails closed.** `recipe_origin_of(source_type, source_kind, statement_kind)` and its
+      inverse `recipe_origin_triple(origin)` are plpgsql CASE statements with no ELSE, so a value outside the table
+      raises `case_not_found` (SQLSTATE 20000). The backfill, the triggers and every CHECK call them and hold no copy.
+      The TypeScript twin is the recipe-core origin codec.
     - **Functions and triggers move to `origin`,** each with `CREATE OR REPLACE`, and each gives the answer it gives
       today: `recipe_needs_statement`, `recipe_is_from_person` (which keeps its attestation arm),
-      `recipes_clone_inherits_from_person`, and `recipes_stated_source_has_evidence`. The constraint trigger of the last
+      `recipes_clone_inherits_from_person`, and `recipes_stated_source_has_evidence`. `recipe_held_from_readers` (the read
+      rule) and the erasure predicate stay on the triple and its key format (see the raw SQL bullet below). The constraint trigger of the last
       is dropped and created again as `UPDATE OF source_kind, origin, source_url`, with
       `WHEN (NEW.origin IN ('webPage', 'book', 'paidSite'))`. It names both columns because Postgres matches
       `UPDATE OF` against the statement's SET list, and a previous-release write never names `origin`. The tables that
       keep their own `source_kind` and `statement_kind` (the evidence and the import tables) are not touched.
     - **The correction audit table** gets `old_origin` and `new_origin`, each with a CHECK on the eight values. They are
       backfilled with the append-only trigger disabled and enabled again inside the migration's one transaction. The
-      expand change adds no NOT NULL, because a previous-release writer sets neither column. A BEFORE INSERT trigger
-      on `recipe_source_corrections` fills both columns from the triple, and the contract change does the final
-      backfill and sets NOT NULL. The writer writes both sets during the window. The append-only function also freezes
+      expand change adds no NOT NULL, because a previous-release writer sets neither column. Each column is non-null by
+      CHECK instead (`old_origin IS NOT NULL AND old_origin = recipe_origin_of(old_*)`, and the same for `new_`). A
+      BEFORE INSERT trigger on `recipe_source_corrections` fills both columns from the triple, and the contract change
+      does the final backfill and sets NOT NULL. The writer writes both sets during the window. The append-only function also freezes
       the new columns in its relabel branch.
     - **A new CHECK refuses two shapes** that today's CHECKs allow and no writer produces: `imported_physical` or
-      `imported_paid` with no source kind and no statement. The backfill maps them like the other rows, and the CHECK
-      stops new ones.
-    - **Step order inside the expand change:** add the column and its CHECK; backfill `origin`; add the sync trigger and
+      `imported_paid` with no source kind and no statement. The CHECK, `recipes_imported_states_its_source`, is
+      validated first in the migration and is not `NOT VALID`, so one statement fails closed in every stage that holds
+      such a row, and nobody needs read access to a stage. The mapping still names the two shapes, so a correction row
+      that holds one backfills.
+    - **Step order inside the expand change:** add the refusal CHECK, validated; add the two mapping functions; add the
+      column and its CHECK; backfill `origin`; add the sync trigger and
       the matches-triple CHECK; replace the functions and the constraint trigger; restate the CHECKs on `origin`; add
       the correction table's new columns, backfill them with its append-only trigger disabled and then enabled again,
       add its fill trigger, and replace its append-only function. The service and every reader move in the same
       release.
-    - **Raw SQL outside migrations** that names the old columns, such as the erasure worker's private-only key
-      predicate, moves to `origin` in the same change, and its key format moves with it.
+    - **Raw SQL outside migrations** that names the old columns moves to `origin` in the same change, except the read
+      rule and the erasure predicate. They stay on the triple key format through the expand. They move in the contract
+      change, which ships a function that accepts both formats for one release before the triple arm is dropped,
+      because recipe-workers binds the keys from its own stack.
     - **Contract (a later change).** It waits for two things: every deployed reader of the triple, the Drizzle
       declarations included, and one release with no rollback after the deployed service stopped reading and writing
       the triple. In order: do the final backfill of the correction table's new columns and set them NOT NULL, replace
       the append-only function without the old columns, narrow the constraint trigger to
       `UPDATE OF origin, source_url`, drop the sync trigger, `recipes_origin_matches_triple` and the old CHECKs, then
-      drop the three columns and the old triple columns of the correction table.
+      the refusal CHECK and the correction table's matches CHECKs, then the two mapping functions (they depend on the
+      CHECKs), then drop the three columns and the old triple columns of the correction table.
 3. **The pairing CHECKs are restated on `origin`,** and the old ones stay until the contract change. The restated
    rules allow every row the old ones allow, with one exception: the new CHECK above, which refuses two shapes no
    writer produces. Today's schema allows `book` and `paidSite` with no citation, and so does `origin`. A stricter rule

@@ -21,7 +21,7 @@ const { RedactedAnalytics } = await import('@/components/app/RedactedAnalytics')
 const { RecipeProviders } = await import('@/components/recipes/RecipeProviders');
 const { SidebarPreferenceProvider } = await import('@/components/home/chrome/sidebarPreferenceContext');
 const { getDictionary } = await import('@/i18n/getDictionary');
-const { DEFAULT_LOCALE } = await import('@/lib/i18n');
+const { DEFAULT_LOCALE, DEFAULT_ROUTE_LOCALE } = await import('@/lib/i18n');
 const { default: GlobalNotFound, metadata } = await import('../global-not-found.js');
 
 /** EVERY element of the given type in `node`'s tree, depth-first through `children`. Pure. */
@@ -84,8 +84,21 @@ describe('global-not-found.tsx', () => {
         const [html] = collectElementsByType(element, 'html');
         const [localeProvider] = collectElementsByType(element, LocaleProvider);
 
-        expect(html?.props).toMatchObject({ lang: DEFAULT_LOCALE });
-        expect(localeProvider?.props).toMatchObject({ locale: DEFAULT_LOCALE });
+        expect(html.props).toMatchObject({ lang: 'en-US' });
+        expect(localeProvider.props).toMatchObject({ locale: 'en-US' });
+        expect(DEFAULT_ROUTE_LOCALE).toBe('en-US');
+    });
+
+    it('sends sign-in, sign-up and sign-out to the en-US routes', () => {
+        const [clerk] = collectElementsByType(GlobalNotFound(), ClerkProvider);
+
+        expect(clerk.props).toMatchObject({
+            signInUrl: '/en-US/sign-in',
+            signUpUrl: '/en-US/sign-up',
+            signInFallbackRedirectUrl: '/en-US',
+            signUpFallbackRedirectUrl: '/en-US',
+            afterSignOutUrl: '/en-US',
+        });
     });
 
     it('mounts the redacting analytics leaf exactly once, never the raw vendor leaf', () => {

@@ -61,7 +61,7 @@ describe('RecipeDetailView (web) — a line whose food is private to another coo
     const view = () =>
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [nameless('private', FoodResolutionStatus.RESOLVED_UNAVAILABLE), salt],
@@ -114,7 +114,7 @@ describe('RecipeDetailView (web) — the amount above a stand-in (designAnswers.
     const rowOf = (line: RecipeIngredientView, name: string): HTMLElement => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [line] })}
             />,
@@ -194,7 +194,7 @@ describe('RecipeDetailView (web) — a removed food that took its name with it',
     const view = () =>
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [nameless('gone', FoodResolutionStatus.FOOD_REMOVED), salt] })}
             />,
@@ -244,7 +244,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
     it('shows the not-loaded stand-in on each line', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(2)}
                 unreachableRetry={retry()}
             />,
@@ -257,7 +257,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
         const onRetry = vi.fn();
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(2)}
                 unreachableRetry={retry({ onRetry })}
             />,
@@ -274,7 +274,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
     it('uses the singular sentence for one line', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(1)}
                 unreachableRetry={retry()}
             />,
@@ -285,7 +285,11 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
 
     it('shows nothing when food answered for every line', () => {
         render(
-            <RecipeDetailView dataSourcesHref="/en/legal/sources" recipe={loadedRecipe()} unreachableRetry={retry()} />,
+            <RecipeDetailView
+                dataSourcesHref="/en-US/legal/sources"
+                recipe={loadedRecipe()}
+                unreachableRetry={retry()}
+            />,
         );
 
         expect(screen.queryByText(en.unreachableNoticeOne)).toBeNull();
@@ -297,7 +301,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
         // failed at transport unmounted the pressed button and dropped focus. Now the page-level notice yields.
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(1)}
                 refreshNotice={pageNotice(true)}
                 unreachableRetry={retry()}
@@ -312,7 +316,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
     it('⛔ keeps focus on Try again when a retry pressed there fails at transport', () => {
         const { rerender } = render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(1)}
                 unreachableRetry={retry()}
             />,
@@ -322,7 +326,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
         button.focus();
         rerender(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(1)}
                 refreshNotice={pageNotice(true)}
                 unreachableRetry={retry()}
@@ -335,7 +339,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
     it('the page-level notice still speaks when no line is unreachable', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={loadedRecipe()}
                 refreshNotice={pageNotice(true)}
                 unreachableRetry={retry()}
@@ -347,13 +351,17 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
 
     it('⛔ keeps its status region mounted before any line is unreachable, so it announces when one is', () => {
         const { rerender } = render(
-            <RecipeDetailView dataSourcesHref="/en/legal/sources" recipe={loadedRecipe()} unreachableRetry={retry()} />,
+            <RecipeDetailView
+                dataSourcesHref="/en-US/legal/sources"
+                recipe={loadedRecipe()}
+                unreachableRetry={retry()}
+            />,
         );
         const regionsBefore = within(ingredientsSection()).getAllByRole('status');
 
         rerender(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(1)}
                 unreachableRetry={retry()}
             />,
@@ -368,7 +376,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
     it('⛔ moves focus to the Ingredients heading when a retry loads every name, and says so there', () => {
         const { rerender } = render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(1)}
                 unreachableRetry={retry()}
             />,
@@ -377,7 +385,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
         within(ingredientsSection()).getByRole('button', { name: en.refreshRetry }).focus();
         rerender(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={loadedRecipe()}
                 unreachableRetry={retry({ recoveries: 1 })}
             />,
@@ -393,7 +401,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
         // A partial recovery is not counted (`isUnreachableRecovery`), so `recoveries` does not move.
         const { rerender } = render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(2)}
                 unreachableRetry={retry()}
             />,
@@ -403,7 +411,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
         button.focus();
         rerender(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(1)}
                 unreachableRetry={retry()}
             />,
@@ -418,14 +426,18 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
     it('⛔ moves nothing when a background refetch loads the names — the cook did not ask', () => {
         const { rerender } = render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(1)}
                 unreachableRetry={retry()}
             />,
         );
 
         rerender(
-            <RecipeDetailView dataSourcesHref="/en/legal/sources" recipe={loadedRecipe()} unreachableRetry={retry()} />,
+            <RecipeDetailView
+                dataSourcesHref="/en-US/legal/sources"
+                recipe={loadedRecipe()}
+                unreachableRetry={retry()}
+            />,
         );
 
         expect(document.activeElement).toBe(document.body);
@@ -434,7 +446,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
     it('⛔ moves nothing when a LATER outage clears by itself, after an earlier retry recovered', () => {
         const { rerender } = render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(1)}
                 unreachableRetry={retry()}
             />,
@@ -442,7 +454,7 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
 
         rerender(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={loadedRecipe()}
                 unreachableRetry={retry({ recoveries: 1 })}
             />,
@@ -450,14 +462,14 @@ describe('RecipeDetailView (web) — lines food could not be asked about', () =>
         (document.activeElement as HTMLElement | null)?.blur();
         rerender(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={unreachableRecipe(1)}
                 unreachableRetry={retry({ recoveries: 1 })}
             />,
         );
         rerender(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 recipe={loadedRecipe()}
                 unreachableRetry={retry({ recoveries: 1 })}
             />,

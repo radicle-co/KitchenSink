@@ -81,7 +81,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('renders the title as the top-level heading', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Mediterranean Grilled Lamb' })}
             />,
@@ -93,7 +93,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('does not wrap the title or the description in a gradient title band', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Lamb', description: 'Tender and herby.' })}
             />,
@@ -116,7 +116,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('renders the description', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ description: 'Tender and herby.' })}
             />,
@@ -129,7 +129,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('sets the title in the large-title role and never clamps it (§6.1)', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Mediterranean Grilled Lamb' })}
             />,
@@ -144,7 +144,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('leads with the cuisine and, on another cook’s recipe, the author', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     cuisine: 'Moroccan',
@@ -164,7 +164,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('sets the title in the display face', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Lamb' })}
             />,
@@ -180,7 +180,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('lays the fact tiles in a wrapping row, each growing to share it', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Lamb' })}
             />,
@@ -197,7 +197,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('stacks the steps column’s sections 32 apart', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Lamb' })}
             />,
@@ -223,7 +223,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('puts the ingredients and the steps column 32 apart', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Lamb' })}
             />,
@@ -244,7 +244,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('leaves 48 below the last section, more than the 32 between sections', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Lamb' })}
             />,
@@ -260,7 +260,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('draws each ingredient group under its label heading, in stored order', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -293,7 +293,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('draws no group heading for an ungrouped recipe', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeIngredientView({ name: 'Salt' })] })}
             />,
@@ -305,7 +305,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('shows dietary flags and tags as one line of TEXT — nothing there is pressable (Settled 21)', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ dietaryFlags: ['Gluten-Free'], tags: ['grill', 'summer'] })}
             />,
@@ -320,7 +320,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('states the owner’s visibility under the title, legibly, and no rating', () => {
         renderAsOwner(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 viewerIsOwner
                 recipe={makeRecipeDetail({ averageRating: 4.8, ratingCount: 12, visibility: RecipeVisibility.PUBLIC })}
@@ -336,7 +336,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('shows another cook’s viewer no visibility', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ visibility: RecipeVisibility.PUBLIC })}
             />,
@@ -350,7 +350,7 @@ describe('RecipeDetailView (web) — header', () => {
         const long = 'Slow-roasted shoulder. '.repeat(12);
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ description: long })}
             />,
@@ -370,7 +370,7 @@ describe('RecipeDetailView (web) — header', () => {
     it('offers no More for a description too short to clamp', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ description: 'Tender and herby.' })}
             />,
@@ -390,7 +390,7 @@ describe('RecipeDetailView (web) — steel-as-text below the hero is WCAG-AA leg
         const user = userEvent.setup();
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ steps: [makeStepView({ stepNumber: 1, instruction: 'Rub the lamb.' })] })}
             />,
@@ -409,7 +409,7 @@ describe('RecipeDetailView (web) — steel-as-text below the hero is WCAG-AA leg
     it('makes the step timer label legible', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     steps: [makeStepView({ stepNumber: 1, instruction: 'Rest the lamb.', timerSeconds: 120 })],
@@ -428,7 +428,7 @@ describe('RecipeDetailView (web) — steel-as-text below the hero is WCAG-AA leg
     it('says a step timer in hours and minutes, marked as a timer', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     steps: [makeStepView({ stepNumber: 1, instruction: 'Roast low.', timerSeconds: 16200 })],
@@ -445,9 +445,9 @@ describe('RecipeDetailView (web) — steel-as-text below the hero is WCAG-AA leg
     it('shows no version number in the footer, but still offers the history', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
-                versionsHref="/en/recipes/rec_1/versions"
+                versionsHref="/en-US/recipes/rec_1/versions"
                 recipe={makeRecipeDetail({ currentVersion: 3 })}
             />,
         );
@@ -461,7 +461,7 @@ describe('RecipeDetailView (web) — meta', () => {
     it('renders prep and total times and servings', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     prepTimeMinutes: 15,
@@ -485,7 +485,7 @@ describe('RecipeDetailView (web) — meta', () => {
     it('orders the fact tiles Total, Prep, Difficulty, and hides a missing time (§6.1)', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     prepTimeMinutes: 0,
@@ -507,7 +507,7 @@ describe('RecipeDetailView (web) — ingredients', () => {
     it('renders each ingredient with its formatted quantity and name', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -525,7 +525,7 @@ describe('RecipeDetailView (web) — ingredients', () => {
     it('renders ingredient notes when present', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeIngredientView({ note: 'butterflied' })] })}
             />,
@@ -538,7 +538,7 @@ describe('RecipeDetailView (web) — ingredients', () => {
     it('opens and closes the Nutrition row from the page, collapsed on arrival (aria-expanded)', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ nutrition: makeNutrition({ calories: 520 }) })}
             />,
@@ -562,7 +562,7 @@ describe('RecipeDetailView (web) — ingredients', () => {
     it('leaves the figures out and gives one line when no ingredient was counted', () => {
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     nutrition: makeNutrition({ calories: 0, proteinG: 0, carbsG: 0, fatG: 0, isComplete: false }),
@@ -578,7 +578,7 @@ describe('RecipeDetailView (web) — ingredients', () => {
     it('marks user-entered ingredients with a badge', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeIngredientView({ isUserEntered: true })] })}
             />,
@@ -590,7 +590,7 @@ describe('RecipeDetailView (web) — ingredients', () => {
     it('does not show the custom badge for resolved ingredients', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeIngredientView({ isUserEntered: false })] })}
             />,
@@ -604,7 +604,7 @@ describe('RecipeDetailView (web) — instructions', () => {
     it('renders steps in an ordered list', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     steps: [
@@ -631,7 +631,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
     it('renders the per-serving macros', () => {
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     nutrition: makeNutrition({ calories: 520, proteinG: 32, carbsG: 18, fatG: 34 }),
@@ -647,7 +647,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
     it('shows an estimated indicator when nutrition is incomplete', () => {
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ nutrition: makeNutrition({ isComplete: false }) })}
             />,
@@ -659,7 +659,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
     it('hides the estimated indicator when nutrition is complete', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ nutrition: makeNutrition({ isComplete: true }) })}
             />,
@@ -671,7 +671,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
     it('⛔ says so when the figures were served from saved food data (KTD-3b)', () => {
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ nutrition: makeNutrition({ freshness: 'stale' }) })}
             />,
@@ -684,7 +684,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
     it('shows no freshness sentence for figures fetched for this read', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ nutrition: makeNutrition({ freshness: 'fresh' }) })}
             />,
@@ -698,7 +698,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
         // reorder, so it is not a claim about visual position.
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     nutrition: makeNutrition({ isComplete: false, rangeDerivedBound: 'low', freshness: 'stale' }),
@@ -730,7 +730,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
     it('shows the custom sentence, and no catalog sentence or link, for a recipe of user-entered lines (FR-007a)', () => {
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     nutrition: makeNutrition({ isComplete: true }),
@@ -780,7 +780,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
     it('shows both sentences, each once, for a recipe with a catalog line and a user-entered line', () => {
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -800,7 +800,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
     it('counts a line whose food could not be asked: saved catalog figures stand in for it (KTD-3b)', () => {
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -819,7 +819,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
     it('does not count a line whose catalog figures the verification gate withheld (U14)', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -839,7 +839,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
     it('shows neither sentence for a recipe with no ingredients', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [] })}
             />,
@@ -853,7 +853,7 @@ describe('RecipeDetailView (web) — nutrition', () => {
     it('⛔ names no single source anywhere on the read view (D16)', () => {
         const { container } = renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -875,7 +875,7 @@ describe('RecipeDetailView (web) — photos', () => {
     it('renders each photo with an accessible name', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Grilled Lamb', photos: [makePhoto({ url: 'https://cdn/x.jpg' })] })}
             />,
@@ -887,7 +887,7 @@ describe('RecipeDetailView (web) — photos', () => {
     it('renders no photo gallery when the recipe has no photos', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ photos: [] })}
             />,
@@ -911,7 +911,7 @@ describe('RecipeDetailView (web) — photos', () => {
         );
         const { container } = render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Lamb', photos, coverPhotoUrl: 'https://cdn/p0.thumb.jpg' })}
             />,
@@ -954,7 +954,7 @@ describe('RecipeDetailView (web) — tap-to-check and the current step', () => {
         const user = userEvent.setup();
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={cookable()}
             />,
@@ -982,7 +982,7 @@ describe('RecipeDetailView (web) — tap-to-check and the current step', () => {
             });
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ id: 'rec_butter_twins', servings: 4, ingredients: [butter(), butter()] })}
             />,
@@ -1005,7 +1005,7 @@ describe('RecipeDetailView (web) — tap-to-check and the current step', () => {
         const user = userEvent.setup();
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={cookable()}
             />,
@@ -1021,7 +1021,7 @@ describe('RecipeDetailView (web) — tap-to-check and the current step', () => {
         const user = userEvent.setup();
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={cookable()}
             />,
@@ -1047,7 +1047,7 @@ describe('RecipeDetailView (web) — tap-to-check and the current step', () => {
             <ScrollHost>
                 <CookMarksProvider subject="user_test" backend={backend}>
                     <RecipeDetailView
-                        dataSourcesHref="/en/legal/sources"
+                        dataSourcesHref="/en-US/legal/sources"
                         unreachableRetry={idleUnreachableRetry}
                         recipe={cookable()}
                     />
@@ -1061,7 +1061,7 @@ describe('RecipeDetailView (web) — tap-to-check and the current step', () => {
             <ScrollHost>
                 <CookMarksProvider subject="user_test" backend={backend}>
                     <RecipeDetailView
-                        dataSourcesHref="/en/legal/sources"
+                        dataSourcesHref="/en-US/legal/sources"
                         unreachableRetry={idleUnreachableRetry}
                         recipe={cookable()}
                     />
@@ -1081,7 +1081,7 @@ describe('RecipeDetailView (web) — Screen on (§6.3)', () => {
     it('draws no Screen on control where the browser cannot keep the screen awake — never a disabled one', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail()}
                 headerActions={<button type="button">Edit recipe</button>}
@@ -1101,7 +1101,7 @@ describe('RecipeDetailView (web) — Screen on (§6.3)', () => {
         try {
             render(
                 <RecipeDetailView
-                    dataSourcesHref="/en/legal/sources"
+                    dataSourcesHref="/en-US/legal/sources"
                     unreachableRetry={idleUnreachableRetry}
                     recipe={makeRecipeDetail()}
                     headerActions={<button type="button">Edit recipe</button>}
@@ -1130,9 +1130,9 @@ describe('RecipeDetailView (web) — empty sections (§6.7)', () => {
     it('says a recipe has no steps and no ingredients, and offers the owner the editor at each', () => {
         renderAsOwner(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
-                editHref="/en/recipes/rec_1/edit"
+                editHref="/en-US/recipes/rec_1/edit"
                 viewerIsOwner
                 recipe={makeRecipeDetail({ steps: [], ingredients: [] })}
             />,
@@ -1140,20 +1140,20 @@ describe('RecipeDetailView (web) — empty sections (§6.7)', () => {
 
         expect(screen.getByText('No steps yet.')).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Add steps' }).getAttribute('href')).toBe(
-            '/en/recipes/rec_1/edit#steps',
+            '/en-US/recipes/rec_1/edit#steps',
         );
         expect(screen.getByText('No ingredients yet.')).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Add ingredients' }).getAttribute('href')).toBe(
-            '/en/recipes/rec_1/edit#ingredients',
+            '/en-US/recipes/rec_1/edit#ingredients',
         );
     });
 
     it('offers another cook no editor', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
-                editHref="/en/recipes/rec_1/edit"
+                editHref="/en-US/recipes/rec_1/edit"
                 recipe={makeRecipeDetail({ steps: [] })}
             />,
         );
@@ -1166,19 +1166,19 @@ describe('RecipeDetailView (web) — empty sections (§6.7)', () => {
     it('gives the owner an Edit link on each filled section heading', () => {
         renderAsOwner(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
-                editHref="/en/recipes/rec_1/edit"
+                editHref="/en-US/recipes/rec_1/edit"
                 viewerIsOwner
                 recipe={makeRecipeDetail()}
             />,
         );
 
         expect(screen.getByRole('link', { name: 'Edit steps' }).getAttribute('href')).toBe(
-            '/en/recipes/rec_1/edit#steps',
+            '/en-US/recipes/rec_1/edit#steps',
         );
         expect(screen.getByRole('link', { name: 'Edit ingredients' }).getAttribute('href')).toBe(
-            '/en/recipes/rec_1/edit#ingredients',
+            '/en-US/recipes/rec_1/edit#ingredients',
         );
     });
 });
@@ -1210,9 +1210,9 @@ describe('RecipeDetailView (web) — the owner’s Needs review control', () => 
     });
     const view = (over: Partial<ComponentProps<typeof RecipeDetailView>> = {}) => (
         <RecipeDetailView
-            dataSourcesHref="/en/legal/sources"
+            dataSourcesHref="/en-US/legal/sources"
             unreachableRetry={idleUnreachableRetry}
-            editHref="/en/recipes/rec_1/edit"
+            editHref="/en-US/recipes/rec_1/edit"
             recipe={recipe}
             {...over}
         />
@@ -1223,8 +1223,8 @@ describe('RecipeDetailView (web) — the owner’s Needs review control', () => 
         const links = screen.getAllByRole('link', { name: 'Needs review: Plain flour' });
 
         expect(links.map((link) => link.getAttribute('href'))).toEqual([
-            '/en/recipes/rec_1/edit#ingredients/4.1',
-            '/en/recipes/rec_1/edit#ingredients/4.2',
+            '/en-US/recipes/rec_1/edit#ingredients/4.1',
+            '/en-US/recipes/rec_1/edit#ingredients/4.2',
         ]);
     });
 
@@ -1280,7 +1280,7 @@ describe('RecipeDetailView (web) — the owner’s Needs review control', () => 
         renderAsOwner(view({ viewerIsOwner: true, recipe: twoLines }));
         const link = screen.getByRole('link', { name: 'Needs review: Smoked Paprika' });
 
-        expect(link.getAttribute('href')).toBe('/en/recipes/rec_1/edit#ingredients/3.1');
+        expect(link.getAttribute('href')).toBe('/en-US/recipes/rec_1/edit#ingredients/3.1');
         expect(link.closest('li')).toBe(screen.getByRole('checkbox', { name: /Smoked Paprika/u }).closest('li'));
         expect(screen.getByRole('checkbox', { name: /Salt/u }).closest('li')?.querySelector('a')).toBeNull();
     });
@@ -1297,16 +1297,16 @@ describe('RecipeDetailView (web) — footer facts (§6.1)', () => {
     it('links the version history, and states no version number', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
-                versionsHref="/en/recipes/rec_1/versions"
+                versionsHref="/en-US/recipes/rec_1/versions"
                 recipe={makeRecipeDetail({ currentVersion: 3 })}
             />,
         );
 
         expect(screen.queryByText('Version 3')).toBeNull();
         expect(screen.getByRole('link', { name: 'Version history' }).getAttribute('href')).toBe(
-            '/en/recipes/rec_1/versions',
+            '/en-US/recipes/rec_1/versions',
         );
     });
 
@@ -1315,9 +1315,9 @@ describe('RecipeDetailView (web) — footer facts (§6.1)', () => {
     it('puts the status and the Version history link in a wrapping row 16 apart, with no separator', () => {
         renderAsOwner(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
-                versionsHref="/en/recipes/rec_1/versions"
+                versionsHref="/en-US/recipes/rec_1/versions"
                 viewerIsOwner
                 recipe={makeRecipeDetail({ visibility: RecipeVisibility.PUBLIC })}
             />,
@@ -1334,7 +1334,7 @@ describe('RecipeDetailView (web) — footer facts (§6.1)', () => {
     it('draws no Version history link without an address', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ currentVersion: 3 })}
             />,
@@ -1346,7 +1346,7 @@ describe('RecipeDetailView (web) — footer facts (§6.1)', () => {
     it('puts the caller’s actions in the action row, before the description', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ description: 'Tender and herby.' })}
                 headerActions={<button type="button">Save a copy</button>}
@@ -1363,7 +1363,7 @@ describe('RecipeDetailView (web) — hero cover (mockup screenRecipeDetail)', ()
     it('LEADS the screen with the cover hero — it precedes the title heading in document order', () => {
         const { container } = render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Lamb', photos: [makePhoto({ url: 'https://cdn/hero.jpg' })] })}
             />,
@@ -1380,7 +1380,7 @@ describe('RecipeDetailView (web) — hero cover (mockup screenRecipeDetail)', ()
     it('renders the tint band hero for a recipe with no cover, with no monogram', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Lamb', coverPhotoUrl: undefined, photos: [] })}
             />,
@@ -1400,7 +1400,7 @@ describe('RecipeDetailView (web) — touch targets (44px floor)', () => {
     it('gives the step toggle a 44px target and every ingredient row 44px (REWRITTEN for owner C5 + T1: it was 48)', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail()}
             />,
@@ -1439,7 +1439,7 @@ describe('RecipeDetailView (web) — a long ingredient line cannot push the row 
     it('lets the ingredient name shrink and wrap rather than overflow the row', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={longIngredient()}
             />,
@@ -1462,7 +1462,7 @@ describe('RecipeDetailView (web) — a long ingredient line cannot push the row 
     it('keeps the quantity in the flowing block, ahead of a long name', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={longIngredient()}
             />,
@@ -1530,7 +1530,7 @@ describe('RecipeDetailView (web) — a status badge flows inside the name block 
         it(`renders ${what} inside the name's text block`, () => {
             render(
                 <RecipeDetailView
-                    dataSourcesHref="/en/legal/sources"
+                    dataSourcesHref="/en-US/legal/sources"
                     unreachableRetry={idleUnreachableRetry}
                     recipe={makeRecipeDetail({ ingredients: [line, healthy] })}
                 />,
@@ -1544,7 +1544,7 @@ describe('RecipeDetailView (web) — a status badge flows inside the name block 
         it(`gives the row no badge column beside the name for ${what}`, () => {
             render(
                 <RecipeDetailView
-                    dataSourcesHref="/en/legal/sources"
+                    dataSourcesHref="/en-US/legal/sources"
                     unreachableRetry={idleUnreachableRetry}
                     recipe={makeRecipeDetail({ ingredients: [line, healthy] })}
                 />,
@@ -1573,7 +1573,7 @@ describe('RecipeDetailView (web) — recipe source', () => {
     it('renders the source link for a recipe that has one, with no viewer context at all', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     sourceUrl: 'https://www.seriouseats.com/recipes/lamb',
@@ -1593,7 +1593,7 @@ describe('RecipeDetailView (web) — recipe source', () => {
         // The regression this locks: provenance must not be coupled to the clone affordance again.
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ sourceAttribution: 'Grandma’s cookbook' })}
             />,
@@ -1605,7 +1605,7 @@ describe('RecipeDetailView (web) — recipe source', () => {
     it('renders NO source affordance for a recipe that has none', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({})}
             />,
@@ -1653,7 +1653,7 @@ describe('RecipeDetailView (web) — serving scale', () => {
     const renderAt = (servings: number, nutritionExpanded = false) =>
         render(
             <RecipeDetailBody
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={scalable()}
                 servings={servings}
@@ -1680,7 +1680,7 @@ describe('RecipeDetailView (web) — serving scale', () => {
     it('opens at the serving count the recipe was created with', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={scalable()}
             />,
@@ -1698,7 +1698,7 @@ describe('RecipeDetailView (web) — serving scale', () => {
         // remembers to pass it down).
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={scalable()}
             />,
@@ -1714,7 +1714,7 @@ describe('RecipeDetailView (web) — serving scale', () => {
     it('keeps each recipe’s scale to itself', async () => {
         const { unmount } = render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={scalable()}
             />,
@@ -1724,7 +1724,7 @@ describe('RecipeDetailView (web) — serving scale', () => {
 
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ id: 'rec_other', servings: 2 })}
             />,
@@ -1796,7 +1796,7 @@ describe('RecipeDetailView (web) — serving scale', () => {
     it('renders a recipe authored beyond the display cap at its own yield rather than crashing', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ id: 'rec_huge', servings: 250 })}
             />,
@@ -1817,7 +1817,7 @@ describe('RecipeDetailView (web) — ranged and absent quantities (U9)', () => {
     it('renders a stated range as a span, not as its lower bound alone', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -1837,7 +1837,7 @@ describe('RecipeDetailView (web) — ranged and absent quantities (U9)', () => {
     it('renders an ABSENT quantity as the unit alone, with no fabricated number (R40)', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -1860,7 +1860,7 @@ describe('RecipeDetailView (web) — ranged and absent quantities (U9)', () => {
     it('discloses that the nutrition figure came from one bound of a stated range (R38)', () => {
         renderWithNutritionOpen(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ nutrition: makeNutrition({ rangeDerivedBound: 'low' }) })}
             />,
@@ -1872,7 +1872,7 @@ describe('RecipeDetailView (web) — ranged and absent quantities (U9)', () => {
     it('shows NO range disclosure when nothing was collapsed', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ nutrition: makeNutrition() })}
             />,
@@ -1893,7 +1893,7 @@ describe('RecipeDetailView — ingredient preparation (U26)', () => {
     it('renders the preparation when the line carries one', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [makeIngredientView({ name: 'Onion', preparation: 'finely chopped' })],
@@ -1909,7 +1909,7 @@ describe('RecipeDetailView — ingredient preparation (U26)', () => {
     it('⛔ NEVER concatenates the preparation into the food name', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [makeIngredientView({ name: 'Onion', preparation: 'finely chopped' })],
@@ -1925,7 +1925,7 @@ describe('RecipeDetailView — ingredient preparation (U26)', () => {
     it('renders BOTH the preparation and a `notes` display override — they are different facts', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({
                     ingredients: [
@@ -1946,7 +1946,7 @@ describe('RecipeDetailView — ingredient preparation (U26)', () => {
     it('renders NOTHING extra for a line that states no preparation', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ ingredients: [makeIngredientView({ name: 'Salt' })] })}
             />,
@@ -1970,7 +1970,7 @@ describe('RecipeDetailView (web) — a failed refresh of what is on screen', () 
     function viewWith(refreshNotice: ReturnType<typeof notice>) {
         return (
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Mediterranean Grilled Lamb' })}
                 refreshNotice={refreshNotice}
@@ -2007,7 +2007,7 @@ describe('RecipeDetailView (web) — controls over the hero (A-014)', () => {
     it('lays the caller’s hero controls over the photo, ahead of the title in the reading order', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Lamb', photos: [makePhoto({ url: 'https://img.test/a.jpg' })] })}
                 heroControls={<button type="button">Back to My recipes</button>}
@@ -2024,7 +2024,7 @@ describe('RecipeDetailView (web) — controls over the hero (A-014)', () => {
     it('draws no overlay when the caller passes none', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail({ title: 'Lamb' })}
             />,
@@ -2047,7 +2047,7 @@ describe('RecipeDetailView (web) — Screen on has no caption', () => {
         try {
             render(
                 <RecipeDetailView
-                    dataSourcesHref="/en/legal/sources"
+                    dataSourcesHref="/en-US/legal/sources"
                     unreachableRetry={idleUnreachableRetry}
                     recipe={makeRecipeDetail()}
                     headerActions={<button type="button">Edit recipe</button>}
@@ -2065,7 +2065,7 @@ describe('RecipeDetailView (web) — Screen on has no caption', () => {
     it('draws no hint and no switch without it', () => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={makeRecipeDetail()}
             />,
@@ -2081,7 +2081,7 @@ describe('RecipeDetailView (web) — the top block with and without a photo (P1)
     const topBlock = (recipe: ReturnType<typeof makeRecipeDetail>): { hero: string[]; header: string[] } => {
         render(
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 recipe={recipe}
             />,
@@ -2141,7 +2141,7 @@ describe('RecipeDetailView (web) — the visibility notice', () => {
     const MOMENT: VisibilityNotice = { kind: 'moment', text: NOTICE };
     const ownerView = (visibilityNotice?: VisibilityNotice, viewerIsOwner = true): ReactElement => (
         <RecipeDetailView
-            dataSourcesHref="/en/legal/sources"
+            dataSourcesHref="/en-US/legal/sources"
             unreachableRetry={idleUnreachableRetry}
             {...(viewerIsOwner ? { viewerIsOwner } : {})}
             {...(visibilityNotice === undefined ? {} : { visibilityNotice })}
@@ -2221,7 +2221,7 @@ describe('RecipeDetailView (web) — the visibility notice', () => {
         const ANNOUNCEMENT = STANDING.text;
         const standingView = (notice?: VisibilityNotice, announcement?: string, viewerIsOwner = true): ReactElement => (
             <RecipeDetailView
-                dataSourcesHref="/en/legal/sources"
+                dataSourcesHref="/en-US/legal/sources"
                 unreachableRetry={idleUnreachableRetry}
                 {...(viewerIsOwner ? { viewerIsOwner } : {})}
                 {...(notice === undefined ? {} : { visibilityNotice: notice })}
@@ -2301,7 +2301,7 @@ describe('RecipeDetailView (web) — the Hidden status and its line (hiddenViews
     } as const satisfies VisibilityNotice;
     const hiddenView = (viewerIsOwner: boolean, notice?: VisibilityNotice): ReactElement => (
         <RecipeDetailView
-            dataSourcesHref="/en/legal/sources"
+            dataSourcesHref="/en-US/legal/sources"
             unreachableRetry={idleUnreachableRetry}
             {...(viewerIsOwner ? { viewerIsOwner } : {})}
             {...(notice === undefined ? {} : { visibilityNotice: notice })}

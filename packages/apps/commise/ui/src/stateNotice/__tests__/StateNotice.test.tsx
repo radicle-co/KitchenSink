@@ -52,12 +52,12 @@ describe('StateNotice (web)', () => {
         render(
             <StateNotice
                 title="Failed."
-                secondary={{ label: 'Back to My recipes', icon: 'chevronLeft', onPress, href: '/en/recipes' }}
+                secondary={{ label: 'Back to My recipes', icon: 'chevronLeft', onPress, href: '/en-US/recipes' }}
             />,
         );
         const link = screen.getByRole('link', { name: 'Back to My recipes' });
 
-        expect(link.getAttribute('href')).toBe('/en/recipes');
+        expect(link.getAttribute('href')).toBe('/en-US/recipes');
 
         fireEvent.click(link);
         expect(onPress).toHaveBeenCalledTimes(1);
@@ -99,7 +99,7 @@ describe('StateNotice (web)', () => {
         render(
             <StateNotice
                 title="Failed."
-                primary={{ label: 'Try again', icon: 'refreshCw', onPress: vi.fn(), href: '/en/recipes' }}
+                primary={{ label: 'Try again', icon: 'refreshCw', onPress: vi.fn(), href: '/en-US/recipes' }}
             />,
         );
         const link = screen.getByRole('link', { name: 'Try again' });

@@ -78,10 +78,10 @@ describe('the old-locale redirect, on the real next/server', () => {
     });
 
     it.each([
-        ['en-GB', '/en/recipes', '/en-GB/recipes'],
+        ['en-GB', '/EN/recipes', '/en-GB/recipes'],
         ['fr-FR,fr;q=0.9', '/recipes', '/en-FR/recipes'],
-        ['es-IC', '/en/recipes', '/en-001/recipes'],
-        ['es-IC, fr-FR', '/en/recipes', '/en-001/recipes'],
+        ['es-IC', '/EN/recipes', '/en-001/recipes'],
+        ['es-IC, fr-FR', '/EN/recipes', '/en-001/recipes'],
         ['es-419', '/recipes', '/en-US/recipes'],
         ['en, en-GB;q=0.9', '/recipes', '/en-GB/recipes'],
     ])('negotiates %s for %s to %s', async (acceptLanguage, path, target) => {
@@ -125,7 +125,7 @@ describe('the old-locale redirect, on the real next/server', () => {
     );
 
     it("sends both no-store headers on every locale 307, so no shared cache hands one browser the other's region", async () => {
-        for (const path of ['/en/recipes', '/recipes', '/en-gb/recipes', '/en-UK/x']) {
+        for (const path of ['/EN/recipes', '/recipes', '/en-gb/recipes', '/en-UK/x']) {
             const response = await run(path, { headers: { 'accept-language': 'en-GB' } });
 
             expect(response.headers.get('cache-control'), path).toBe('private, no-store');

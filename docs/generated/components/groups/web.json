@@ -4,14 +4,14 @@
     "packageName": "@commise/web",
     "layer": "app",
     "coverage": {
-        "components": 89,
-        "implementations": 89,
+        "components": 90,
+        "implementations": 90,
         "props": 106,
-        "documentedComponents": 86,
-        "implementationsWithModuleDoc": 67,
-        "implementationsWithComponentDoc": 63,
+        "documentedComponents": 87,
+        "implementationsWithModuleDoc": 68,
+        "implementationsWithComponentDoc": 64,
         "documentedProps": 63,
-        "implementationsWithKind": 39,
+        "implementationsWithKind": 40,
         "componentsWithPatternTag": 36,
         "crossPlatformComponents": 0
     },
@@ -1714,6 +1714,44 @@
                             "declaredIn": "packages/apps/commise/web/src/components/app/AppShell.tsx"
                         }
                     ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
+            "id": "web/components/app/CanonicalLink",
+            "name": "CanonicalLink",
+            "group": "web",
+            "packageName": "@commise/web",
+            "layer": "app",
+            "dir": "packages/apps/commise/web/src/components/app",
+            "patterns": [],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CanonicalLink",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/web/src/components/app/CanonicalLink.tsx",
+                    "dir": "packages/apps/commise/web/src/components/app",
+                    "moduleDoc": "The page's `rel=canonical` link: its own path under the address of the format locale (`/en-BR/...` names\n`/en-001/...`). It guides search engines only and never redirects, so every region's address stays valid. React\nhoists the `<link>` into `<head>`. Mounted by `[locale]/layout.tsx`, not by `appDocument`, because the global 404\npage has no page to name.\n\n⚠️ It takes the route tag, never `useLocale()`: the format tag is not an address of the page the person is on.",
+                    "moduleTags": [],
+                    "description": "Render the canonical link for the current address, or nothing when the provider's tag is no route locale.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "orchestration"

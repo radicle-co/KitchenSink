@@ -67,7 +67,7 @@ describe('middleware (locale gate)', () => {
         const mod = await import('@/middleware');
         const handler = mod.default as unknown as Handler;
 
-        for (const path of ['/en/recipes', '/profile', '/en-gb/recipes', '/en-UK/x', '/']) {
+        for (const path of ['/EN/recipes', '/profile', '/en-gb/recipes', '/en-UK/x', '/']) {
             const res = await handler(undefined, makeReq(path));
 
             expect(res.status, path).toBe(307);

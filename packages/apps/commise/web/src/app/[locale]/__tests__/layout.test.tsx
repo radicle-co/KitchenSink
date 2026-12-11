@@ -209,7 +209,7 @@ describe('the locale root layout preserves its provider composition', () => {
 describe('the locale root layout carries the address into the document (T006c)', () => {
     /** The props of the one element of `type` in the rendered tree. */
     async function propsOf(locale: string, type: unknown): Promise<Record<string, unknown>> {
-        const [element] = collectElementsByType(await renderLayout(locale), type);
+        const element = collectElementsByType(await renderLayout(locale), type).at(0);
 
         assert(element !== undefined);
 

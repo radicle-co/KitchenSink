@@ -84,7 +84,5 @@ function canonicalCase(segment: string): string {
         return segment;
     }
 
-    const [language = '', region] = parts;
-
-    return region === undefined ? language.toLowerCase() : `${language.toLowerCase()}-${region.toUpperCase()}`;
+    return parts.map((part, index) => (index === 0 ? part.toLowerCase() : part.toUpperCase())).join('-');
 }

@@ -165,7 +165,7 @@ describe('localeRedirectPath', () => {
     });
 
     it('replaces an old English segment with the negotiated region', () => {
-        expect(localeRedirectPath('/en/recipes', 'en-GB')).toBe('/en-GB/recipes');
+        expect(localeRedirectPath('/EN/recipes', 'en-GB')).toBe('/en-GB/recipes');
         expect(localeRedirectPath('/en-UK/recipes', 'en-GB')).toBe('/en-GB/recipes');
         expect(localeRedirectPath('/recipes', 'en-FR')).toBe('/en-FR/recipes');
         expect(localeRedirectPath('/en-150/x', 'en-001')).toBe('/en-001/en-150/x');

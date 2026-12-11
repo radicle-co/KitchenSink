@@ -7,8 +7,6 @@
  * page has no page to name.
  *
  * ⚠️ It takes the route tag, never `useLocale()`: the format tag is not an address of the page the person is on.
- *
- * @componentKind orchestration
  */
 import { useRouteLocale } from '@commise/i18n/react';
 import { usePathname } from 'next/navigation';
@@ -18,7 +16,11 @@ import { withBasePath } from '@/lib/basePath';
 import { canonicalPathFor } from '@/lib/canonicalPath';
 import { isRoutableLocale } from '@/lib/i18n';
 
-/** Render the canonical link for the current address, or nothing when the provider's tag is no route locale. */
+/**
+ * Render the canonical link for the current address, or nothing when the provider's tag is no route locale.
+ *
+ * @componentKind orchestration
+ */
 export function CanonicalLink(): ReactElement | null {
     const route = useRouteLocale();
     const pathname = usePathname();

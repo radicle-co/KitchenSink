@@ -5,8 +5,6 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { parseLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';
-
 import { readAmountField, readLeadingMeasure, type AmountFieldReading } from '../leadingMeasure.js';
 import { quantityInputValue } from '../props.js';
 
@@ -34,6 +32,62 @@ describe('readAmountField by format tag: the R2-KTD11 table', () => {
         ['1,23,456.5', 'en-US', UNREADABLE],
     ] as const)('reads %j under %s', (typed, tag, reading) => {
         expect(readAmountField(typed, tag)).toEqual(reading);
+    });
+
+    // All 36 cells of the signed R2-KTD11 table (9 inputs by 4 regions), each with its literal value.
+    it.each([
+        ['1,5', 'en-US', amount(1.5)],
+        ['1,5', 'en-DE', amount(1.5)],
+        ['1,5', 'en-ZA', amount(1.5)],
+        ['1,5', 'en-IN', amount(1.5)],
+        ['1.5', 'en-US', amount(1.5)],
+        ['1.5', 'en-DE', amount(1.5)],
+        ['1.5', 'en-ZA', amount(1.5)],
+        ['1.5', 'en-IN', amount(1.5)],
+        ['1.234,5', 'en-US', UNREADABLE],
+        ['1.234,5', 'en-DE', amount(1234.5)],
+        ['1.234,5', 'en-ZA', UNREADABLE],
+        ['1.234,5', 'en-IN', UNREADABLE],
+        ['1,234.5', 'en-US', amount(1234.5)],
+        ['1,234.5', 'en-DE', UNREADABLE],
+        ['1,234.5', 'en-ZA', UNREADABLE],
+        ['1,234.5', 'en-IN', amount(1234.5)],
+        ['1.234', 'en-US', amount(1.234)],
+        ['1.234', 'en-DE', amount(1234)],
+        ['1.234', 'en-ZA', amount(1.234)],
+        ['1.234', 'en-IN', amount(1.234)],
+        ['1,234', 'en-US', amount(1234)],
+        ['1,234', 'en-DE', amount(1.234)],
+        ['1,234', 'en-ZA', amount(1.234)],
+        ['1,234', 'en-IN', amount(1234)],
+        ['1\u00A0234,5', 'en-US', UNREADABLE],
+        ['1\u00A0234,5', 'en-DE', UNREADABLE],
+        ['1\u00A0234,5', 'en-ZA', amount(1234.5)],
+        ['1\u00A0234,5', 'en-IN', UNREADABLE],
+        ['1 234,5', 'en-US', UNREADABLE],
+        ['1 234,5', 'en-DE', UNREADABLE],
+        ['1 234,5', 'en-ZA', amount(1234.5)],
+        ['1 234,5', 'en-IN', UNREADABLE],
+        ['1,23,456.5', 'en-US', UNREADABLE],
+        ['1,23,456.5', 'en-DE', UNREADABLE],
+        ['1,23,456.5', 'en-ZA', UNREADABLE],
+        ['1,23,456.5', 'en-IN', amount(123456.5)],
+    ] as const)('table cell: reads %j under %s', (typed, tag, reading) => {
+        expect(readAmountField(typed, tag)).toEqual(reading);
+    });
+
+    it.each([
+        ['9'.repeat(400), 'en-US'],
+        [`${'9'.repeat(400)},5`, 'en-DE'],
+    ] as const)('answers a number too long to be finite as unreadable, never Infinity (%#)', (typed, tag) => {
+        expect(readAmountField(typed, tag)).toEqual(UNREADABLE);
+    });
+
+    it.each([
+        ['1 234.5', 'en-ZA'],
+        ['1 234 567.25', 'en-FR'],
+    ] as const)('refuses a grouped integer with a foreign decimal mark: %j under %s', (typed, tag) => {
+        expect(readAmountField(typed, tag)).toEqual(UNREADABLE);
     });
 
     it('answers a refused plain number as unreadable and never hands it to the measure reader', () => {
@@ -68,8 +122,9 @@ describe('quantityInputValue shows the stored value in the format tag form', () 
     it.each([
         [1.5, 'en-US', '1.5'],
         [1.5, 'en-DE', '1,5'],
-        [1234, 'en-DE', '1.234'],
-        [1234, 'en-US', '1,234'],
+        [1234, 'en-DE', '1234'],
+        [1234, 'en-US', '1234'],
+        [1234.5, 'en-DE', '1234,5'],
         [0.333, 'en-DE', '0,333'],
     ] as const)('shows %s under %s as %s', (value, tag, shown) => {
         expect(quantityInputValue(value, tag)).toBe(shown);
@@ -95,20 +150,5 @@ describe('the add field and paste read free text with no region', () => {
     it('reads "1,234 g flour" as 1234 g and "1,5 kg" as 1.5 kg, whatever the region', () => {
         expect(readLeadingMeasure('1,234 g flour').quantity).toEqual({ kind: 'exact', value: 1234 });
         expect(readLeadingMeasure('1,5 kg flour').quantity).toEqual({ kind: 'exact', value: 1.5 });
-    });
-});
-
-describe('the Amount field has one number parser', () => {
-    it('reads a plain number only through the locale parser: the two agree on every table cell', () => {
-        for (const [typed, tag] of [
-            ['1.234', 'en-DE'],
-            ['1,234', 'en-DE'],
-            ['1.5', 'en-US'],
-        ] as const) {
-            const parsed = parseLocaleNumber(typed, tag);
-            const field = readAmountField(typed, tag);
-
-            expect(field.kind === 'amount' ? field.value : null).toBe(parsed.kind === 'number' ? parsed.value : null);
-        }
     });
 });

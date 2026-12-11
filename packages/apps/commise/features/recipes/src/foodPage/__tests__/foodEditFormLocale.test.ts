@@ -30,4 +30,22 @@ describe('editDraftOf by format tag', () => {
         expect(saved.ok && saved.value.macros).toMatchObject({ calories: 120.5, carbsG: 12.25 });
         expect(parseLocaleNumber(german.calories, 'en-DE')).toEqual({ kind: 'number', value: 120.5 });
     });
+
+    it('shows an edit field with no group mark, so one backspace never changes the order of magnitude', () => {
+        const own = makeOwnState('private', { request: undefined });
+        const state = {
+            ...own,
+            food: makeFood({
+                publicationState: 'private',
+                authoredMacros: { calories: 1234, proteinG: 3, carbsG: 12.25, fatG: 5 },
+            }),
+        };
+
+        expect(editDraftOf(state, 'en-US').calories).toBe('1234');
+        expect(editDraftOf(state, 'en-DE').calories).toBe('1234');
+        expect(parseLocaleNumber(editDraftOf(state, 'en-US').calories.slice(0, -1), 'en-US')).toEqual({
+            kind: 'number',
+            value: 123,
+        });
+    });
 });

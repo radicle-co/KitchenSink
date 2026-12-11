@@ -9,7 +9,7 @@ import type { UpdateAuthoredFoodResult } from '@kitchensink/food-service-client'
 import type { PublicationStateValue } from '@kitchensink/schema-food';
 
 import type { AuthoredFoodDraft } from '../hooks/authoredFoodCreate.model.js';
-import { figureText } from './foodEditComparison.js';
+import { editableFigureText } from './foodEditComparison.js';
 import type { FoodPageState } from './foodPageState.js';
 
 /** A page state the cook can edit from. */
@@ -39,15 +39,16 @@ export function editDraftOf(state: EditableState, formatTag: string): AuthoredFo
 
         return {
             name: snapshot.name,
-            calories: figureText(calories, formatTag),
-            proteinG: figureText(proteinG, formatTag),
-            carbsG: figureText(carbsG, formatTag),
-            fatG: figureText(fatG, formatTag),
+            calories: editableFigureText(calories, formatTag),
+            proteinG: editableFigureText(proteinG, formatTag),
+            carbsG: editableFigureText(carbsG, formatTag),
+            fatG: editableFigureText(fatG, formatTag),
         };
     }
 
     const macros = state.food.authoredMacros;
-    const text = (value: number | undefined): string => (value === undefined ? '' : figureText(value, formatTag));
+    const text = (value: number | undefined): string =>
+        value === undefined ? '' : editableFigureText(value, formatTag);
 
     return {
         name: state.food.name ?? '',

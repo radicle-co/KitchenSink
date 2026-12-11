@@ -179,6 +179,12 @@ describe('quantityInputValue (U9 — what a quantity field DISPLAYS)', () => {
 
     it('shows an absent bound as an EMPTY field, not a zero and not "NaN" (R40)', () => {
         expect(quantityInputValue(undefined, 'en-US')).toBe('');
+    });
+
+    it('shows an amount with no group mark and the region’s decimal mark, so a backspace never shrinks it', () => {
+        expect(quantityInputValue(1500, 'en-US')).toBe('1500');
+        expect(quantityInputValue(1500, 'en-DE')).toBe('1500');
+        expect(quantityInputValue(1234.5, 'en-DE')).toBe('1234,5');
         expect(quantityInputValue(Number.NaN, 'en-US')).toBe('');
     });
 

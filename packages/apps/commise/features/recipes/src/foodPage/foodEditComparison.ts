@@ -5,7 +5,7 @@
  * Macros to macros: the public version's figures are the food's `authoredMacros`, which food-service reads from the live
  * row by nutrient identity, and the waiting edit's are its `PublicationSnapshot.macros`.
  */
-import { formatLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';
+import { formatEditableNumber, formatLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';
 import type { AuthoredMacros, FoodResponse, PublicationSnapshot } from '@kitchensink/schema-food';
 
 /** A figure the comparison can list, in the order it lists them. */
@@ -31,6 +31,11 @@ const UNIT_OF: Readonly<Record<keyof AuthoredMacros, 'kcal' | 'g'>> = {
 /** A figure as the cook reads it, in the format tag's own form: two decimals at most, and only when it has some. Pure. */
 export function figureText(amount: number, formatTag: string): string {
     return formatLocaleNumber(Math.round(amount * 100) / 100, formatTag);
+}
+
+/** A figure for a field the cook edits: {@link figureText}'s rounding, with no group mark (see `formatEditableNumber`). Pure. */
+export function editableFigureText(amount: number, formatTag: string): string {
+    return formatEditableNumber(Math.round(amount * 100) / 100, formatTag);
 }
 
 /**

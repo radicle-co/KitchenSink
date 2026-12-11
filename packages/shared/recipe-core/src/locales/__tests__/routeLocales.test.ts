@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
     CATALOG_LANGUAGES,
@@ -133,6 +133,10 @@ describe('formatTagFor', () => {
 });
 
 describe('formatTagFromMap (R2-KTD12: the map alone, no engine)', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
     it.each([
         ['en-GB', 'en-GB'],
         ['en-BR', 'en-001'],
@@ -144,11 +148,10 @@ describe('formatTagFromMap (R2-KTD12: the map alone, no engine)', () => {
         expect(formatTagFromMap(route)).toBe(tag);
     });
 
-    it('never asks the engine, so a stubbed engine that lacks en-GB changes nothing', () => {
+    it('never asks the engine, so an engine that lacks en-GB cannot change the answer', () => {
         const spy = vi.spyOn(Intl, 'DateTimeFormat');
 
         expect(formatTagFromMap('en-GB')).toBe('en-GB');
         expect(spy).not.toHaveBeenCalled();
-        spy.mockRestore();
     });
 });

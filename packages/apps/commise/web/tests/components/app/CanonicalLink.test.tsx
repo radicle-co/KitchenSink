@@ -42,10 +42,14 @@ describe('CanonicalLink', () => {
         expect(canonicalHrefs()).toEqual([]);
     });
 
-    it('renders no link for a tag that is no route locale (no provider, a catalog-only fixture)', () => {
+    it('renders no link with no provider, where the route tag is the catalog default en', () => {
         nav.pathname = '/collections';
         render(<CanonicalLink />);
-        cleanup();
+
+        expect(canonicalHrefs()).toEqual([]);
+    });
+
+    it('renders no link for a catalog-only tag that is no route locale', () => {
         renderAt('es', '/es/collections');
 
         expect(canonicalHrefs()).toEqual([]);

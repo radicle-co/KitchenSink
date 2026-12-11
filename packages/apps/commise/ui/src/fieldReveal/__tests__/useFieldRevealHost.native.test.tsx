@@ -727,6 +727,25 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         expect(seam.scrolls).toEqual([]);
     });
 
+    it('a re-check belongs to its own focus: a later focus is checked once, not again as a re-check', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        // The growth asks for the first field's re-check, which runs and finds the field in view.
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await resize(rendered, 416);
+        // A second field takes focus below the fold with a readable end; the answers are there for a second check too,
+        // so a check that should not run would scroll again.
+        const second = [
+            { top: 400, height: 47, offset: 0 },
+            { top: 440, height: 40, offset: 0 },
+        ];
+        seam.measures = [...second, ...second];
+        await focusWithEnd(rendered);
+
+        expect(seam.scrolls).toEqual([{ y: 72, animated: true }]);
+    });
+
     it('a re-check that cannot measure the field leaves nothing behind: the next shrink still scrolls', async () => {
         const rendered = host(300);
         seam.measures = [{ top: 100, height: 47, offset: 0 }, null];

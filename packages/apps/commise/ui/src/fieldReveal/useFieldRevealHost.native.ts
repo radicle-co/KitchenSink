@@ -371,7 +371,8 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     }, [focus, listOpen, laidOut, area.shrinks]);
 
     // The one exception to the growth rule: an end the host could not read (the sheet's footer while it is pinned) asks for
-    // one re-check on the next growth, because the footer unpins after the last shrink. It re-checks only when `rechecks` advances for the focus that was asked for.
+    // one re-check on the next growth, because the footer unpins after the last shrink.
+    // It re-checks only when `rechecks` advances for the focus that was asked for.
     useEffect(() => {
         const view = currentScroller();
 

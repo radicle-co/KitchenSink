@@ -51,15 +51,27 @@ function symbolsOf(tag: string): Symbols {
     return made;
 }
 
-/** The region's marks and group sizes, read from the engine. */
-function readSymbols(tag: string): Symbols {
-    const parts = new Intl.NumberFormat(tag, { useGrouping: true }).formatToParts(123456789.5);
-    const decimal = parts.find((part) => part.type === 'decimal')?.value ?? '.';
-    const group = normalizeMark(parts.find((part) => part.type === 'group')?.value ?? ',');
-    const sizes = parts.filter((part) => part.type === 'integer').map((part) => part.value.length);
-    const primary = sizes.at(-1) ?? 3;
+/** The marks between the digit runs of a formatted number: `"1,234.5"` gives `[",", "."]`. */
+const marksBetweenDigits = (formatted: string): readonly string[] => {
+    const marks = formatted.split(/\d+/u);
 
-    return { decimal, group, primary, secondary: sizes.at(-2) ?? primary };
+    return marks.slice(1, -1);
+};
+
+/**
+ * The region's marks and group sizes, read from the engine with `format` alone. Hermes on iOS has no
+ * `NumberFormat.prototype.formatToParts`, which crashed the first device run, so a formatted sample is read apart by its
+ * digit runs instead.
+ */
+function readSymbols(tag: string): Symbols {
+    const numbers = new Intl.NumberFormat(tag, { useGrouping: true, maximumFractionDigits: 1 });
+    const decimal = marksBetweenDigits(numbers.format(1.5))[0] ?? '.';
+    const grouped = numbers.format(123456789);
+    const group = normalizeMark(marksBetweenDigits(grouped)[0] ?? ',');
+    const sizes = grouped.split(/\D+/u).map((chunk) => chunk.length);
+    const primary = sizes[sizes.length - 1] ?? 3;
+
+    return { decimal, group, primary, secondary: sizes[sizes.length - 2] ?? primary };
 }
 
 /**

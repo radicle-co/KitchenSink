@@ -72,6 +72,14 @@ describe('the provider carries { route, format } (R2-KTD4)', () => {
         expect(screen.getByText('date:Dec 8, 2026')).toBeTruthy();
     });
 
+    it('with no provider both tags are the catalog default en, and text still resolves (qse, S2 follow-up)', () => {
+        render(<Probe />);
+
+        expect(screen.getByText('route:en')).toBeTruthy();
+        expect(screen.getByText('format:en')).toBeTruthy();
+        expect(screen.getByText('text:Hello')).toBeTruthy();
+    });
+
     it('a tag that is no route locale passes through as both tags (catalog-only fixtures)', () => {
         renderAt('es');
 

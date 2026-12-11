@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
     CATALOG_LANGUAGES,
     DEFAULT_ROUTE_LOCALE,
     formatTagFor,
+    formatTagFromMap,
     isRouteLocale,
     negotiateRouteLocale,
     type RouteLocale,
@@ -128,5 +129,29 @@ describe('formatTagFor', () => {
 
     it('keeps the tag when the engine holds it', () => {
         expect(formatTagFor('en-GB', (tag) => tag)).toBe('en-GB');
+    });
+});
+
+describe('formatTagFromMap (R2-KTD12: the map alone, no engine)', () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it.each([
+        ['en-GB', 'en-GB'],
+        ['en-BR', 'en-001'],
+        ['en-001', 'en-001'],
+        ['en-XK', 'en-001'],
+        ['en-US', 'en-US'],
+        ['en-XA', 'en-US'],
+    ] as const)('%s gives %s', (route, tag) => {
+        expect(formatTagFromMap(route)).toBe(tag);
+    });
+
+    it('never asks the engine, so an engine that lacks en-GB cannot change the answer', () => {
+        const spy = vi.spyOn(Intl, 'DateTimeFormat');
+
+        expect(formatTagFromMap('en-GB')).toBe('en-GB');
+        expect(spy).not.toHaveBeenCalled();
     });
 });

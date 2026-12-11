@@ -77,10 +77,67 @@ describe('the old-locale redirect, on the real next/server', () => {
         expect(locationOf(response)).toBe('/en-US/recipes?_rsc=abc');
     });
 
-    it('sends a French browser on a bare path to en-US, a shipped locale', async () => {
-        const response = await run('/recipes', { headers: { 'accept-language': 'fr-FR,fr;q=0.9' } });
+    it.each([
+        ['en-GB', '/EN/recipes', '/en-GB/recipes'],
+        ['fr-FR,fr;q=0.9', '/recipes', '/en-FR/recipes'],
+        ['es-IC', '/EN/recipes', '/en-001/recipes'],
+        ['es-IC, fr-FR', '/EN/recipes', '/en-001/recipes'],
+        ['es-419', '/recipes', '/en-US/recipes'],
+        ['en, en-GB;q=0.9', '/recipes', '/en-GB/recipes'],
+    ])('negotiates %s for %s to %s', async (acceptLanguage, path, target) => {
+        const response = await run(path, { headers: { 'accept-language': acceptLanguage } });
 
-        expect(locationOf(response)).toBe('/en-US/recipes');
+        expect(response.status).toBe(307);
+        expect(locationOf(response)).toBe(target);
+    });
+
+    it('puts the case right with one 307, whatever Accept-Language says (Q4)', async () => {
+        const response = await run('/en-gb/recipes?a=1', { headers: { 'accept-language': 'fr-FR' } });
+
+        expect(response.status).toBe(307);
+        expect(locationOf(response)).toBe('/en-GB/recipes?a=1');
+    });
+
+    it.each(['/en-ZZ/recipes', '/en-EU/recipes', '/en-UK/recipes', '/en-AA/recipes', '/en-zz/recipes', '/EN/recipes'])(
+        'sends %s, with no Accept-Language, one 307 to /en-US/recipes',
+        async (path) => {
+            const response = await run(path, { headers: { 'accept-language': '' } });
+
+            expect(response.status).toBe(307);
+            expect(locationOf(response)).toBe('/en-US/recipes');
+        },
+    );
+
+    it('reads /en-150/recipes as locale-less: one 307 to /en-US/en-150/recipes', async () => {
+        const response = await run('/en-150/recipes', { headers: { 'accept-language': '' } });
+
+        expect(locationOf(response)).toBe('/en-US/en-150/recipes');
+    });
+
+    it.each(['/en-GB/recipes', '/en-BR/recipes', '/en-XK/recipes', '/en-001/recipes'])(
+        'passes %s with no redirect',
+        async (path) => {
+            const response = await run(path, { headers: { 'accept-language': 'fr-FR' } });
+
+            expect(response.headers.get('location')).toBeNull();
+            expect(response.status).toBe(200);
+        },
+    );
+
+    it("sends both no-store headers on every locale 307, so no shared cache hands one browser the other's region", async () => {
+        for (const path of ['/EN/recipes', '/recipes', '/en-gb/recipes', '/en-UK/x']) {
+            const response = await run(path, { headers: { 'accept-language': 'en-GB' } });
+
+            expect(response.headers.get('cache-control'), path).toBe('private, no-store');
+            expect(response.headers.get('vercel-cdn-cache-control'), path).toBe('no-store');
+        }
+    });
+
+    it('gives two Accept-Language values on one URL two Locations', async () => {
+        const gb = await run('/recipes', { headers: { 'accept-language': 'en-GB' } });
+        const fr = await run('/recipes', { headers: { 'accept-language': 'fr-FR' } });
+
+        expect([locationOf(gb), locationOf(fr)]).toEqual(['/en-GB/recipes', '/en-FR/recipes']);
     });
 
     it('lets a shipped path through with no redirect', async () => {

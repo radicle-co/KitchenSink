@@ -23,6 +23,7 @@ import {
     withLineKeys,
     type UnkeyedFormIngredient,
 } from '../../__fixtures__/index.js';
+import { NO_FOCUS } from '../../common/controlFocus.js';
 import type { IngredientEntry } from '../../hooks/useIngredientEntry.js';
 import type { IngredientRowEditor } from '../../hooks/useIngredientRowEditor.js';
 import { recipeMessages } from '../../messages.js';
@@ -81,6 +82,9 @@ const nameless = (over: Partial<UnkeyedFormIngredient> = {}): UnkeyedFormIngredi
     ...over,
 });
 
+/** The focus level the Amount field's request lives on, apart from the others so a test can tell which bound took it. */
+const amountLevel = { requested: false, onHandled: () => undefined };
+
 /** The field group's focus requests, each a spy. */
 const makeFocus = (refusal: RefusalFocus = { pointed: false, onHandled: () => undefined }) => {
     const level = { requested: false, onHandled: () => undefined };
@@ -90,7 +94,7 @@ const makeFocus = (refusal: RefusalFocus = { pointed: false, onHandled: () => un
         open: () => level,
         actions: () => level,
         editor: () => level,
-        amount: () => level,
+        amount: () => amountLevel,
         trailing: level,
         refusal: { name: () => refusal, trailing: refusal },
         request: vi.fn<RowFocus['request']>(),
@@ -848,6 +852,17 @@ describe('ingredientRowViewOf — Done while an amount is unreadable (designer d
         expect(focus.request).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'amount');
     });
 
+    it.each([
+        { name: 'only the lower bound is unreadable', typed: { low: 'abc' }, low: true },
+        { name: 'only the upper bound is unreadable and the range is shown', typed: { high: '3 ish' }, low: false },
+        { name: 'both bounds are unreadable', typed: { low: 'abc', high: '3 ish' }, low: true },
+    ])('hands the request to the field it belongs to when $name', ({ typed, low }) => {
+        const { row } = onlyRow({ lines: [bound({ quantity: 2, quantityHigh: 3 })], typed });
+
+        expect(row.lineEditor.amountFocus).toBe(low ? amountLevel : NO_FOCUS);
+        expect(row.lineEditor.amountHighFocus).toBe(low ? NO_FOCUS : amountLevel);
+    });
+
     it('still closes when every amount reads, and returns focus to the row', () => {
         const { row, lineEditor, focus, values } = onlyRow({
             lines: [bound({ quantity: 1.5 })],
@@ -908,6 +923,13 @@ describe('ingredientRowViewOf — the Amount field in the format tag form (R2-KT
 
         expect(lineEditor.clearAmountText).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'low');
         expect(lineEditor.clearAmountText).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'high');
+    });
+
+    it('on blur of an Amount field that was never typed in, does nothing and does not throw', () => {
+        const { row, lineEditor } = onlyRow({ lines: [bound({ quantity: 2 })], locale: 'en-DE' });
+
+        expect(() => row.lineEditor.onAmountLowBlur()).not.toThrow();
+        expect(lineEditor.clearAmountText).not.toHaveBeenCalled();
     });
 
     it('on blur keeps text it cannot read, so the cook sees what is wrong', () => {

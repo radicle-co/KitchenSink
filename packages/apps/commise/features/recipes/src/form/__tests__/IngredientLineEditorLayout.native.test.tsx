@@ -7,10 +7,9 @@ import { render } from '@commise/ui/testing/tamagui';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { NO_FOCUS } from '../../common/controlFocus.js';
+import { makeRowLineEditorView } from '../../__fixtures__/rowLineEditorView.js';
 import { IngredientLineEditor } from '../IngredientLineEditor.native.js';
 import { recipeFormMessages } from '../messages.js';
-import type { RowLineEditorView } from '../ingredientRowView.js';
 
 const windowWidth = vi.hoisted(() => ({ current: 390 }));
 
@@ -27,50 +26,7 @@ afterEach(() => {
 
 const m = recipeFormMessages.en;
 
-const view: RowLineEditorView = {
-    title: 'Flour',
-    closeLabel: 'Close',
-    food: 'Flour',
-    ids: {
-        amount: 'amount-1',
-        amountHigh: 'amountHigh-1',
-        unit: 'unit-1',
-        displayText: 'displayText-1',
-        note: 'note-1',
-        prep: 'prep-1',
-    },
-    amountLow: '2',
-    amountHigh: '3',
-    rangeShown: true,
-    amountInvalid: false,
-    amountNote: undefined,
-    amountFocus: NO_FOCUS,
-    amountHighFocus: NO_FOCUS,
-    unit: 'cup',
-    unitSuggestions: ['cup'],
-    unitNote: undefined,
-    displayText: '',
-    displayTextPlaceholder: 'Flour',
-    note: '',
-    prep: '',
-    describedBy: { quantity: undefined, quantityHigh: undefined, unit: undefined },
-    detailsOffered: false,
-    detailsOpen: false,
-    onAmountLow: vi.fn(),
-    onAmountHigh: vi.fn(),
-    onAmountLowBlur: vi.fn(),
-    onAmountHighBlur: vi.fn(),
-    onAddRange: vi.fn(),
-    onRemoveRange: vi.fn(),
-    onUnit: vi.fn(),
-    onPrep: vi.fn(),
-    onDisplayText: vi.fn(),
-    onNote: vi.fn(),
-    onChangeFood: undefined,
-    onToggleDetails: vi.fn(),
-    onDone: vi.fn(),
-    onCancel: vi.fn(),
-};
+const view = makeRowLineEditorView();
 
 /** The element that holds a field's label: the field's own box. */
 const fieldBox = (label: string): HTMLElement =>

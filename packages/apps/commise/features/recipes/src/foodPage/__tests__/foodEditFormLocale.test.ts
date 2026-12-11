@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { parseLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';
 
-import { makeFood, makeOwnState } from '../__fixtures__/foodPageFixtures.js';
+import { makeFiguresState, makeFood, makeOwnState } from '../__fixtures__/foodPageFixtures.js';
 import { editDraftOf } from '../foodEditForm.js';
 import { validateAuthoredFoodDraft } from '../../hooks/authoredFoodCreate.model.js';
 
@@ -47,5 +47,9 @@ describe('editDraftOf by format tag', () => {
             kind: 'number',
             value: 123,
         });
+    });
+
+    it('opens a figure the food does not have as an empty field, never "NaN"', () => {
+        expect(editDraftOf(makeFiguresState(), 'en-DE')).toMatchObject({ calories: '', proteinG: '', fatG: '' });
     });
 });

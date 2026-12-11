@@ -64,6 +64,17 @@ export function makeOwnState(
     } as EditableState;
 }
 
+/** A private author state whose own figures (none when omitted) and one portion are the given ones (a fractional gram shows the region's mark). */
+export function makeFiguresState(
+    authoredMacros?: FoodResponse['authoredMacros'],
+    portions: FoodResponse['portions'] = [],
+): EditableState {
+    return {
+        ...makeOwnState('private', { request: undefined }),
+        food: makeFood({ publicationState: 'private', authoredMacros, portions }),
+    } as EditableState;
+}
+
 /** The view’s props with every handler a spy-able no-op. */
 export function makeViewProps(state: FoodPageState, handlers: Partial<FoodPageViewProps> = {}): FoodPageViewProps {
     const none = (): void => undefined;

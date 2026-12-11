@@ -598,6 +598,22 @@ describe('RecipeIngredientsFields (web) — the ⋯ (§7.5.1)', () => {
     });
 });
 
+/** Opens the rice row's editor sheet (under `locale` when given) and answers its Amount field, emptied. */
+async function openRiceAmount(options: { readonly locale?: string; readonly seen?: RecipeFormValues[] } = {}) {
+    const user = userEvent.setup();
+    const leaf = <StatefulLeaf initial={[RICE]} {...(options.seen === undefined ? {} : { seen: options.seen })} />;
+
+    render(options.locale === undefined ? leaf : <LocaleProvider locale={options.locale}>{leaf}</LocaleProvider>);
+
+    await user.click(screen.getByRole('button', { name: /^Edit 300 g Arborio rice/ }));
+    const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
+    const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
+
+    await user.clear(amount);
+
+    return { user, sheet, amount };
+}
+
 describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7.5.2, below 600)', () => {
     it('the open control opens a sheet titled by the food, holding Amount, Unit and Preparation', async () => {
         const user = userEvent.setup();
@@ -718,15 +734,9 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
     ])(
         'the amount reads "$typed" as $quantity, and after it loses focus shows "$shown"',
         async ({ typed, quantity, shown }) => {
-            const user = userEvent.setup();
             const seen: RecipeFormValues[] = [];
-            render(<StatefulLeaf initial={[RICE]} seen={seen} />);
+            const { user, sheet, amount } = await openRiceAmount({ seen });
 
-            await user.click(screen.getByRole('button', { name: 'Edit 300 g Arborio rice' }));
-            const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
-            const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
-
-            await user.clear(amount);
             await user.type(amount, typed);
             await user.click(within(sheet).getByLabelText(en.rowPrepLabel));
 
@@ -737,19 +747,9 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
     );
 
     it('under en-DE, a "." typed on a keyboard with no comma reads as the decimal (K2), and the field shows the comma', async () => {
-        const user = userEvent.setup();
         const seen: RecipeFormValues[] = [];
-        render(
-            <LocaleProvider locale="en-DE">
-                <StatefulLeaf initial={[RICE]} seen={seen} />
-            </LocaleProvider>,
-        );
+        const { user, sheet, amount } = await openRiceAmount({ locale: 'en-DE', seen });
 
-        await user.click(screen.getByRole('button', { name: /^Edit 300 g Arborio rice/ }));
-        const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
-        const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
-
-        await user.clear(amount);
         await user.type(amount, '1.5');
 
         expect(seen.at(-1)?.ingredients[0]?.quantity).toBe(1.5);
@@ -760,14 +760,8 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
     });
 
     it('a refused plain number is NOT cleared on blur: it stays as typed and marked, so the cook sees what is wrong', async () => {
-        const user = userEvent.setup();
-        render(<StatefulLeaf initial={[RICE]} />);
+        const { user, sheet, amount } = await openRiceAmount();
 
-        await user.click(screen.getByRole('button', { name: 'Edit 300 g Arborio rice' }));
-        const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
-        const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
-
-        await user.clear(amount);
         await user.type(amount, '1.234,5');
         await user.click(within(sheet).getByLabelText(en.rowPrepLabel));
 
@@ -776,19 +770,9 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
     });
 
     it('Done does not close the editor while the amount cannot be read: focus goes to the marked field (designer 2026-12-11)', async () => {
-        const user = userEvent.setup();
         const seen: RecipeFormValues[] = [];
-        render(
-            <LocaleProvider locale="en-DE">
-                <StatefulLeaf initial={[RICE]} seen={seen} />
-            </LocaleProvider>,
-        );
+        const { user, sheet, amount } = await openRiceAmount({ locale: 'en-DE', seen });
 
-        await user.click(screen.getByRole('button', { name: /^Edit 300 g Arborio rice/ }));
-        const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
-        const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
-
-        await user.clear(amount);
         // The US form under en-DE: "1,234" reads as 1.234 on the way, and the finished "1,234.5" is refused.
         await user.type(amount, '1,234.5');
         await user.click(within(sheet).getByRole('button', { name: en.rowDone }));
@@ -806,15 +790,9 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
     });
 
     it('an amount it cannot read stays in the field, marked invalid and described by its note', async () => {
-        const user = userEvent.setup();
         const seen: RecipeFormValues[] = [];
-        render(<StatefulLeaf initial={[RICE]} seen={seen} />);
+        const { user, sheet, amount } = await openRiceAmount({ seen });
 
-        await user.click(screen.getByRole('button', { name: 'Edit 300 g Arborio rice' }));
-        const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
-        const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
-
-        await user.clear(amount);
         await user.type(amount, 'a few');
         await user.click(within(sheet).getByLabelText(en.rowPrepLabel));
 

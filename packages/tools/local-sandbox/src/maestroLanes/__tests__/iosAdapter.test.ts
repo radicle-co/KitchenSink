@@ -224,6 +224,8 @@ describe('IosAdapter', () => {
         expect(joined).toContain('laneHost.sh ensure 2 iphone');
         expect(joined).toContain('laneHost.sh erase UDID-2');
         expect(joined).toContain('laneHost.sh boot UDID-2');
+        // A Simulator that kept a killed run's locale or app data must be erased BEFORE it boots, never after.
+        expect(joined.indexOf('laneHost.sh erase UDID-2')).toBeLessThan(joined.indexOf('laneHost.sh boot UDID-2'));
         // Rewritten on purpose (CL-MACLOCK): the iOS app folder is ksIos/apps/ios/<key> now.
         expect(joined).toContain('laneHost.sh install UDID-2 ksIos/apps/ios/abc');
     });

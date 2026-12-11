@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { drive, installFakeClock } from '../__fixtures__/fakeClock.js';
+import type { GuardedTarget } from '../deviceSettingGuard.js';
 import {
     isTextSizeRefusedError,
     openTextSizeSession,
-    type GuardedTarget,
     type TextSizeDriver,
     type TextSizeLaneRecord,
 } from '../textSizeGuard.js';
@@ -17,34 +18,6 @@ interface FakeLane {
 
 const lane1: FakeLane = { platform: 'android', index: 1, device: 'emulator-5560' };
 const lane2: FakeLane = { platform: 'android', index: 2, device: 'emulator-5562' };
-
-/** Drives the fake clock one millisecond at a time until `work` settles, so timer order is set by the test, not by load. */
-async function drive<T>(work: Promise<T>): Promise<T> {
-    const state = { settled: false };
-    const tracked = work.finally(() => {
-        state.settled = true;
-    });
-    tracked.catch(() => undefined);
-
-    for (let step = 0; step < 10_000 && !state.settled; step += 1) {
-        await vi.advanceTimersByTimeAsync(1);
-    }
-
-    if (!state.settled) {
-        throw new Error('drive: the work did not settle within 10000 fake ms');
-    }
-
-    return tracked;
-}
-
-function useFakeClock(): void {
-    beforeEach(() => {
-        vi.useFakeTimers();
-    });
-    afterEach(() => {
-        vi.useRealTimers();
-    });
-}
 
 /** A device whose size is `current`; `calls` is every driver call in order. */
 function fakeDriver(initial: string | null, options: { onWrite?: (size: TextSize) => void } = {}) {
@@ -610,7 +583,7 @@ describe('what the run prints (H3, N7)', () => {
 });
 
 describe('an abandoned prepare cannot write after the reset (N1)', () => {
-    useFakeClock();
+    installFakeClock();
 
     it('a read that resolves after the timeout is followed by no write, and finish still resets', async () => {
         const fake = fakeDriver('1.0');
@@ -737,7 +710,7 @@ describe('an abandoned prepare cannot write after the reset (N1)', () => {
 });
 
 describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
-    useFakeClock();
+    installFakeClock();
 
     function slowFirstRead(delayMs: number, options: { sendWrite?: boolean } = {}) {
         const readDelay = options.sendWrite === true ? 0 : delayMs;

@@ -21,6 +21,7 @@ import {
     type RunContext,
     type ShotLister,
 } from './laneTypes.js';
+import { helperInstallScript, maestroJarOf } from './maestroLocaleHelper.js';
 
 export interface AndroidHost {
     /** The ABI of the emulators this host boots: the test app is built for it. */
@@ -37,6 +38,8 @@ export interface AndroidHost {
     boot(lane: LaneSpec): Promise<void>;
     /** Install the staged APK. `detail` is the error text of a failed install, so the adapter can say why. */
     install(lane: LaneSpec): Promise<{ readonly ok: boolean; readonly detail: string }>;
+    /** Install Maestro's own driver app on the serial from the pinned Maestro CLI's jar, and grant it `CHANGE_CONFIGURATION`. */
+    installLocaleHelper(serial: string): Promise<void>;
     /** Stop an emulator whose boot never completed. */
     abort(lane: LaneSpec): Promise<void>;
     stop(lane: LaneSpec): Promise<void>;
@@ -130,6 +133,28 @@ export function createLocalAndroidHost(options: LocalAndroidHostOptions): Androi
             const result = await adb(lane.device, 'install', '-r', options.apk);
 
             return { ok: result.code === 0, detail: result.code === 0 ? '' : result.stdout.trim() };
+        },
+        installLocaleHelper: async (serial) => {
+            // The Maestro the lanes run is the one the run environment puts first on PATH (the pinned CLI), so its jar is
+            // the one that holds the driver app of the same version.
+            const found = await commands.run('bash', ['-c', 'readlink -f "$(command -v maestro)"'], {
+                env: options.environment,
+            });
+            const bin = found.stdout.trim();
+
+            if (found.code !== 0 || bin === '') {
+                throw new Error(`locale: no maestro on PATH to take the helper app from, for ${serial}`);
+            }
+
+            const result = await commands.run('bash', ['-c', helperInstallScript(maestroJarOf(bin), serial)], {
+                env: options.environment,
+            });
+
+            if (result.code !== 0) {
+                const detail = `${result.stdout}\n${result.stderr ?? ''}`.trim();
+
+                throw new Error(`locale: installing the Maestro helper on ${serial} failed: ${detail}`);
+            }
         },
         abort: (lane) => {
             const pid = booted.get(lane.device);

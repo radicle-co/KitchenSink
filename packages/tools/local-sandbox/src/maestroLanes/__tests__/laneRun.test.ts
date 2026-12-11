@@ -10,6 +10,7 @@ import { setImmediate } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { makeUnusedLocaleDriver } from '../__fixtures__/unusedLocaleDriver.js';
 import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec, type ShotLister } from '../laneTypes.js';
 import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
 import { textSizeValue, type TextSize } from '../textSizeValues.js';
@@ -81,6 +82,7 @@ function fakeAdapter(
     return {
         platform,
         textSize: fakeTextSize(events, platform, sizes),
+        locale: makeUnusedLocaleDriver(platform),
         shots: fakeShots(platform),
         lost: () => lost,
         laneCost: { cpus: 1, memBytes: 1 },
@@ -183,6 +185,7 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
     const given: LaneRunDeps = {
         adapterFor: (platform) => fakeAdapter(events, platform, NEVER_LOST, sizes),
         aborted: () => false,
+        recordLocale: () => undefined,
         recordTextSize: (lane, record) => {
             records.set(`${lane.platform}-${String(lane.index)}`, record);
         },
@@ -201,7 +204,7 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
                 },
             };
         },
-        selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [] }),
+        selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [], spine: [] }),
         pack: (_platform, index, count) =>
             Promise.resolve(['a', 'b', 'c', 'd'].filter((_, position) => position % count === index - 1)),
         identityCap: () => Promise.resolve(8),
@@ -434,7 +437,7 @@ describe('runLaneRun — a lane run over fakes', () => {
 
     it('starts no device, service or lane when nothing is selected, and passes', async () => {
         const { events, state, deps } = harness({
-            selectFlows: () => Promise.resolve({ flows: [], notes: ['nothing local'], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: [], notes: ['nothing local'], owed: [], spine: [] }),
         });
 
         expect(await runLaneRun(deps, { platforms: ['android'], requested: 2, selection: ['x'] })).toBe(0);
@@ -444,7 +447,7 @@ describe('runLaneRun — a lane run over fakes', () => {
 
     it('lowers the lane count until every lane holds a flow, before any device boots', async () => {
         const { events, deps } = harness({
-            selectFlows: () => Promise.resolve({ flows: ['p', 'q', 'r'], notes: [], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: ['p', 'q', 'r'], notes: [], owed: [], spine: [] }),
             pack: (_platform, index) => Promise.resolve(index === 1 ? ['p', 'q', 'r'] : []),
         });
 
@@ -473,7 +476,7 @@ describe('runLaneRun — a lane run over fakes', () => {
     it('refuses, and starts nothing, when flows are planned but no packing gives any lane a flow', async () => {
         const settled: unknown[] = [];
         const { events, deps } = harness({
-            selectFlows: () => Promise.resolve({ flows: ['p'], notes: [], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: ['p'], notes: [], owed: [], spine: [] }),
             pack: () => Promise.resolve([]),
             settleStamp: (input) => {
                 settled.push(input);
@@ -498,6 +501,7 @@ describe('runLaneRun — a lane run over fakes', () => {
             readonly laneCost = { cpus: 1, memBytes: 1 };
             readonly maxLanes = 8;
             readonly textSize = fakeTextSize(events, 'android', new Map());
+            readonly locale = makeUnusedLocaleDriver('android');
             readonly shots = fakeShots('android');
             constructor(private readonly prefix: string) {}
             hostFacts = () => Promise.resolve({ cpus: 64, load1: 0, memAvailable: 1024 });
@@ -648,7 +652,9 @@ describe('runLaneRun — the run users', () => {
     });
 
     it('makes none, and removes none, when nothing runs', async () => {
-        const { events, deps } = harness({ selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: [] }) });
+        const { events, deps } = harness({
+            selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: [], spine: [] }),
+        });
 
         await runLaneRun(deps, { platforms: ['android'], selection: 'all' });
 
@@ -797,7 +803,7 @@ describe('runLaneRun — the green stamp settles after the check', () => {
     it('hands each planned platform its flows, what the sandbox-only drop owes, the results and the check verdict', async () => {
         const settled: unknown[] = [];
         const { deps } = harness({
-            selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: ['spine'] }),
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: ['spine'], spine: [] }),
             pack: () => Promise.resolve(['a', 'b']),
             checkScreens: () => Promise.resolve({ code: 1, results }),
             settleStamp: (input) => {
@@ -823,7 +829,7 @@ describe('runLaneRun — the green stamp settles after the check', () => {
     it('settles a platform that had nothing to run, with no flows: an empty selection is a pass of nothing', async () => {
         const settled: { platform: string; flows: readonly string[] }[] = [];
         const { deps } = harness({
-            selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: ['spine'] }),
+            selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: ['spine'], spine: [] }),
             settleStamp: (input) => {
                 settled.push(input);
 
@@ -1220,7 +1226,7 @@ describe('runLaneRun: one-off flows', () => {
     });
 
     it('runs only the staged ids: the selector is never asked, and each lane is packed over them', async () => {
-        const selectFlows = vi.fn(() => Promise.resolve({ flows: ['committed'], notes: [], owed: [] }));
+        const selectFlows = vi.fn(() => Promise.resolve({ flows: ['committed'], notes: [], owed: [], spine: [] }));
         const pack = vi.fn((_platform: string, index: number, count: number, flows: readonly string[]) =>
             Promise.resolve(flows.filter((_, position) => position % count === index - 1)),
         );
@@ -1371,7 +1377,7 @@ describe('runLaneRun: the preflight of each adapter', () => {
                     platform === 'ios' ? new Error('no iOS app for key abc') : undefined,
                 ),
             selectFlows: (platform) =>
-                Promise.resolve({ flows: platform === 'ios' ? [] : ['a', 'b'], notes: [], owed: [] }),
+                Promise.resolve({ flows: platform === 'ios' ? [] : ['a', 'b'], notes: [], owed: [], spine: [] }),
         };
 
         const code = await runLaneRun(deps, {
@@ -1408,7 +1414,7 @@ describe('runLaneRun: the preflight of each adapter', () => {
 
 describe('runLaneRun: a flow passes only on a recorded pass, and the door says so for each flow', () => {
     const fourFlows = {
-        selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [] }),
+        selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [], spine: [] }),
         pack: () => Promise.resolve(['a', 'b', 'c', 'd']),
     };
 
@@ -1518,7 +1524,7 @@ describe('runLaneRun: the rerun limit', () => {
         events.filter((event) => noLanes.some((word) => event.startsWith(word)));
 
     const results = (flows: Readonly<Record<string, 'passed' | 'failed' | 'skipped'>>): Partial<LaneRunDeps> => ({
-        selectFlows: () => Promise.resolve({ flows: Object.keys(flows), notes: [], owed: [] }),
+        selectFlows: () => Promise.resolve({ flows: Object.keys(flows), notes: [], owed: [], spine: [] }),
         pack: () => Promise.resolve(Object.keys(flows)),
         checkScreens: () =>
             Promise.resolve({ code: 0, results: new Map([['android', new Map(Object.entries(flows))]]) }),
@@ -1571,7 +1577,7 @@ describe('runLaneRun: the rerun limit', () => {
         const { deps } = harness({
             checkRerun: asked,
             recordRerun: record,
-            selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: [], notes: [], owed: [], spine: [] }),
         });
 
         expect(await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: 'all' })).toBe(0);
@@ -1586,7 +1592,7 @@ describe('runLaneRun: the rerun limit', () => {
             recordRerun: record,
             ...results({ a: 'passed', b: 'failed', c: 'skipped' }),
             // d has no recorded result at all: the lane stopped quietly.
-            selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [], spine: [] }),
             pack: () => Promise.resolve(['a', 'b', 'c', 'd']),
         });
 
@@ -1614,7 +1620,7 @@ describe('runLaneRun: the rerun limit', () => {
                         ['ios', new Map([['a', 'failed']])],
                     ]),
                 }),
-            selectFlows: () => Promise.resolve({ flows: ['a'], notes: [], owed: [] }),
+            selectFlows: () => Promise.resolve({ flows: ['a'], notes: [], owed: [], spine: [] }),
             pack: () => Promise.resolve(['a']),
         });
 

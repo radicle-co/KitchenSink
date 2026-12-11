@@ -10,6 +10,7 @@ import { maestroSlotForShard } from '@kitchensink/e2e-fixtures/testPool';
 
 import { isIosDevice, type IosDevice } from './iosLane.js';
 import type { LanePlatform, LaneSpec } from './laneTypes.js';
+import { DEVICE_LOCALES, isDeviceLocale, type DeviceLocale } from './localeValues.js';
 import { isTextSize, type TextSize } from './textSizeValues.js';
 
 /** The emulator the owner runs by hand. A lane never drives it. */
@@ -139,17 +140,30 @@ export interface LaneArgs {
     readonly oneOffs?: readonly string[];
     /** `--text-size`: absent when the run did not ask, which the door runs and checks as `default`. */
     readonly textSize?: TextSize;
+    /** `--locale`: absent when the run did not ask, which leaves the device's locale alone. */
+    readonly locale?: DeviceLocale;
 }
 
 const DEFAULT_STAGGER_SECONDS = 20;
 
 /**
+ * The only flows a locale may run, or `undefined` when it may run any. `en-DE` prints the day first, so versions.yaml's US
+ * branch would fail under it: its one flow is the comma-decimal number flow. Pure.
+ *
+ * @param locale - The locale a run names.
+ */
+export const flowsAllowedUnder = (locale: DeviceLocale): readonly string[] | undefined =>
+    locale === 'en-DE' ? ['recipes/decimalInput'] : undefined;
+
+/**
  * Read `--platform android|ios|both [--lanes <n>] [--flows <f...> | --one-off <path>...]
- * [--ios-device iphone|ipad] [--text-size default|largest]`. `FULL_SUITE=1` runs everything, `MAESTRO_LANE_STAGGER_SECONDS` (whole seconds,
+ * [--ios-device iphone|ipad] [--text-size default|largest | --locale default|en-GB|en-DE]`. `FULL_SUITE=1` runs everything, `MAESTRO_LANE_STAGGER_SECONDS` (whole seconds,
  * default 20) spaces the lane starts, and the flag beats
  * `E2E_IOS_DEVICE`, which beats the iPhone default. Pure.
  *
- * @throws On a missing or unknown platform, a lane count that is not a positive integer, `--flows` naming nothing, a
+ * @throws On an unknown `--locale`, a text size beside a locale, or `--locale en-DE` with anything but its one flow named
+ *   after `--flows` (no selection, another flow, a one-off, or `FULL_SUITE=1`). Also on a missing or unknown platform,
+ *   a lane count that is not a positive integer, `--flows` naming nothing,
  *   flow named without `--flows`, any other argument, a stagger that is not a whole number of seconds, a device that is
  *   not `iphone` or `ipad` (the flag and the variable are named together), an iPad without an iOS platform, a blank
  *   `--one-off`, or `--one-off` beside `--flows` or `FULL_SUITE=1`.
@@ -169,6 +183,7 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
                 'ios-device': { type: 'string' },
                 'one-off': { type: 'string', multiple: true },
                 'text-size': { type: 'string' },
+                locale: { type: 'string' },
             },
         });
     } catch (error) {
@@ -215,6 +230,31 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
         throw new Error(`maestro:lanes: --text-size '${textSize}' is not default|largest`);
     }
 
+    const locale = parsed.values['locale'];
+
+    if (locale !== undefined && !isDeviceLocale(locale)) {
+        throw new Error(`maestro:lanes: --locale '${locale}' is not ${DEVICE_LOCALES.join('|')}`);
+    }
+
+    if (locale !== undefined && textSize !== undefined) {
+        throw new Error(
+            'maestro:lanes: --text-size and --locale name two device settings: a run changes one device setting',
+        );
+    }
+
+    const onlyFlows = locale === undefined ? undefined : flowsAllowedUnder(locale);
+
+    if (locale !== undefined && onlyFlows !== undefined) {
+        const named = flows === true ? parsed.positionals : [];
+        const exact = named.length > 0 && named.every((flow) => onlyFlows.includes(flow));
+
+        if (!exact || env['FULL_SUITE'] === '1') {
+            throw new Error(
+                `maestro:lanes: --locale ${locale} runs only ${onlyFlows.join(', ')}: name it after --flows`,
+            );
+        }
+    }
+
     const stagger = env['MAESTRO_LANE_STAGGER_SECONDS'];
 
     if (stagger !== undefined && !/^\d+$/u.test(stagger)) {
@@ -235,6 +275,7 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
         staggerSeconds: stagger === undefined ? DEFAULT_STAGGER_SECONDS : Number(stagger),
         ...(oneOffs.length === 0 ? {} : { oneOffs }),
         ...(textSize === undefined ? {} : { textSize }),
+        ...(locale === undefined ? {} : { locale }),
     };
 }
 

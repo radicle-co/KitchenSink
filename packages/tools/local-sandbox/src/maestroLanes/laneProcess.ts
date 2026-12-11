@@ -11,6 +11,7 @@ import path from 'node:path';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
 import type { LaneSpec } from './laneTypes.js';
+import { localeTag, type DeviceLocale } from './localeValues.js';
 import { processGroup, type StopSignal } from './stopGroups.js';
 
 /** The file in a lane's state folder the runner records the screens its flows showed to. */
@@ -83,16 +84,22 @@ export function laneRunnerEnv(input: {
     readonly adapterEnv: Readonly<Record<string, string>>;
     /** The staged one-off flow ids the runner runs instead of selecting from its registry; none for a normal run. */
     readonly oneOffFlows?: readonly string[];
+    /** The locale the run set on its devices; absent when the run names none, so the flows see no `DEVICE_LOCALE`. */
+    readonly locale?: DeviceLocale;
 }): Env {
     const { lane } = input;
 
+    // A locale the caller's own shell exported is never the run's: only `--locale` names one.
+    const base = Object.fromEntries(Object.entries(input.base).filter(([key]) => key !== 'MAESTRO_DEVICE_LOCALE'));
+
     return {
-        ...input.base,
+        ...base,
         MAESTRO_PLATFORM: lane.platform,
         MAESTRO_FLOW_SELECTOR: input.selector,
         ...(input.oneOffFlows === undefined || input.oneOffFlows.length === 0
             ? {}
             : { MAESTRO_ONE_OFF_FLOWS: input.oneOffFlows.join(' ') }),
+        ...(input.locale === undefined ? {} : { MAESTRO_DEVICE_LOCALE: localeTag(input.locale) }),
         MAESTRO_SHARD_INDEX: String(lane.index),
         MAESTRO_SHARD_COUNT: String(lane.count),
         MAESTRO_DRIVER_PORT: String(lane.driverPort),

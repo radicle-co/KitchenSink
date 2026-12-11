@@ -688,6 +688,11 @@ MAESTRO_FIXTURE_ENV_FILE="${MAESTRO_FIXTURE_ENV_FILE:-${RUNNER_TEMP:-${TMPDIR:-/
 # @sideEffect Reads the manifest file; assigns the global MAESTRO_FIXTURE_ENV_ARGS.
 maestro_load_fixture_env_args() {
     MAESTRO_FIXTURE_ENV_ARGS=()
+    # The locale the lane door set on the devices (`maestro:lanes --locale`), for the flows that branch on it. A run
+    # with no door leaves it unset.
+    if [ -n "${MAESTRO_DEVICE_LOCALE:-}" ]; then
+        MAESTRO_FIXTURE_ENV_ARGS+=(-e "DEVICE_LOCALE=${MAESTRO_DEVICE_LOCALE}")
+    fi
     [ -f "$MAESTRO_FIXTURE_ENV_FILE" ] || return 0
 
     local pair
@@ -939,7 +944,8 @@ maestro_platform_flows() {
 # for this shard's flows, `skipped=` for flows the selector did not choose, `excluded=` for flows the platform
 # cannot run, `deferred=` for flows another shard runs, `local-only=<flow>|<reason>` for flows that need the local stack (every
 # run but `MAESTRO_LOCAL=1`), and — under `MAESTRO_LOCAL=1` only — `needs-sandbox=<flow>|<reason>` for flows the local stack
-# cannot serve, and `prerequisite-not-run=<flow>|<reason>` for the spine a narrowed run carries without naming it. Run
+# cannot serve, `prerequisite-not-run=<flow>|<reason>` for the spine a narrowed run carries without naming it, and
+# `spine=<flow>` for every spine flow of the plan. Run
 # mode consumes exactly this, and the guards
 # execute it, so the composition CI runs is the composition that is tested.
 #
@@ -998,6 +1004,8 @@ maestro_shard_selection() {
     printf '%s\n' "$filtered" | grep '^excluded=' || true
     printf '%s\n' "$local_verdict" | grep -E '^(needs-sandbox|prerequisite-not-run)=' || true
     printf '%s\n' "$deployed_verdict" | grep '^local-only=' || true
+    # The spine the plan carries, so a caller never keeps its own copy of which flow it is.
+    printf '%s\n' "$FLOW_PLAN" | sed -n 's/^spine:/spine=/p'
 }
 
 # maestro_one_off_selection

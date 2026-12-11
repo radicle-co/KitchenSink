@@ -1,0 +1,112 @@
+// @vitest-environment node
+/**
+ * LOCALEDOOR R9a: `recipes/versions.yaml` asserts the date and the relative time of a version row in the form that
+ * matches the run's `DEVICE_LOCALE`. The two branches read the flow's own patterns and conditions, never a copy, so a
+ * pattern edited in the flow is the pattern tested here.
+ *
+ * What it can fail on: a branch that accepts the other form, a condition pair that covers a value twice or not at all,
+ * and a locale-sensitive assert left outside a branch.
+ *
+ * The UK strings are what CLDR en-GB prints in Node's ICU (the stand-in until the device run shows Hermes' own output,
+ * AE9). The US strings are the ones recorded from the device runs of #631.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+import YAML from 'yaml';
+
+const FLOW = join(
+    fileURLToPath(new URL('../../../../', import.meta.url)),
+    'packages/apps/commise/mobile/.maestro/recipes/versions.yaml',
+);
+
+interface Step {
+    readonly assertVisible?: string | { readonly text?: string };
+    readonly runFlow?: { readonly when?: { readonly true?: string }; readonly commands?: readonly Step[] };
+}
+
+const steps = (): readonly Step[] => {
+    const documents = YAML.parseAllDocuments(readFileSync(FLOW, 'utf8'));
+
+    return (documents.at(-1)?.toJS() ?? []) as readonly Step[];
+};
+
+const textOf = (step: Step): string | undefined =>
+    typeof step.assertVisible === 'string' ? step.assertVisible : step.assertVisible?.text;
+
+const branches = (): readonly { readonly when: string; readonly patterns: readonly string[] }[] =>
+    steps().flatMap((step) => {
+        const when = step.runFlow?.when?.true;
+
+        return when === undefined || !when.includes('DEVICE_LOCALE')
+            ? []
+            : [
+                  {
+                      when,
+                      patterns: (step.runFlow?.commands ?? []).flatMap((inner) => textOf(inner) ?? []),
+                  },
+              ];
+    });
+
+/** Whether a branch's `${...}` condition holds for a value (`undefined` is a run with no DEVICE_LOCALE at all). */
+const holds = (when: string, value: string | undefined): boolean =>
+    Boolean(new Function('DEVICE_LOCALE', `return (${when.replace(/^\$\{|\}$/gu, '')});`)(value));
+
+/** Maestro matches an assert's regex against the whole text of the element. */
+const matches = (pattern: string, text: string): boolean => new RegExp(`^(?:${pattern})$`, 'u').test(text);
+
+const US_DATES = ['Dec 8, 2026, 2:30 PM', 'Dec 8, 2026 at 2:30 PM', 'Sep 21, 2026, 11:05 AM'];
+const UK_DATES = ['8 Dec 2026, 14:30', '8 Dec 2026 at 14:30', '21 Sept 2026, 09:05'];
+const RELATIVE = ['Version 3 · Edited now', 'Version 3 · Edited 1 minute ago', 'Version 2 · Edited 12 minutes ago'];
+
+const branchFor = (value: string | undefined) => {
+    const found = branches().filter((branch) => holds(branch.when, value));
+
+    expect(found).toHaveLength(1);
+
+    return found[0]!;
+};
+
+describe('versions.yaml branches its locale-sensitive asserts on DEVICE_LOCALE', () => {
+    it.each([['en-GB'], ['en-US'], ['default'], ['de-DE'], ['']])('runs exactly one branch for %j', (value) => {
+        expect(branchFor(value).patterns.length).toBeGreaterThan(0);
+    });
+
+    it('runs exactly one branch when DEVICE_LOCALE is not set at all, and it is the US one', () => {
+        expect(branchFor(undefined)).toEqual(branchFor('en-US'));
+        expect(branchFor('en-GB')).not.toEqual(branchFor('en-US'));
+    });
+
+    it('the en-GB branch accepts every UK date and rejects every US one', () => {
+        const [date] = branchFor('en-GB').patterns;
+
+        expect(UK_DATES.every((text) => matches(date ?? '', text))).toBe(true);
+        expect(US_DATES.some((text) => matches(date ?? '', text))).toBe(false);
+    });
+
+    it('the other branch accepts every US date and rejects every UK one', () => {
+        const [date] = branchFor('en-US').patterns;
+
+        expect(US_DATES.every((text) => matches(date ?? '', text))).toBe(true);
+        expect(UK_DATES.some((text) => matches(date ?? '', text))).toBe(false);
+    });
+
+    it.each([['en-GB'], ['en-US']])('the %s branch keeps the relative-time assert on the version row', (value) => {
+        const relative = branchFor(value).patterns.find((pattern) => pattern.includes('Edited'));
+
+        expect(RELATIVE.every((text) => matches(relative ?? '(none)', text))).toBe(true);
+    });
+
+    it('leaves no locale-sensitive assert outside a branch', () => {
+        const sensitive = /\[AP\]M|ago|\[0-9\]\{4\}|Edited/u;
+        const outside = steps().flatMap((step) => {
+            const text = textOf(step);
+
+            return text !== undefined && sensitive.test(text) ? [text] : [];
+        });
+
+        expect(outside).toEqual([]);
+    });
+});

@@ -39,6 +39,7 @@ describe('the Android driver', () => {
     function fakeDevice(options: { broadcast?: string; region?: string; helperFails?: boolean } = {}) {
         const calls: string[] = [];
         const state = { persist: '', region: 'en-rUS' };
+
         const adb = (serial: string, ...args: string[]): Promise<{ code: number; stdout: string }> => {
             calls.push(`${serial} ${args.join(' ')}`);
 
@@ -70,6 +71,7 @@ describe('the Android driver', () => {
 
             return Promise.resolve({ code: 0, stdout: '' });
         };
+
         const installHelper = (serial: string): Promise<void> => {
             calls.push(`helper ${serial}`);
 
@@ -146,6 +148,7 @@ describe('the iOS driver', () => {
     function fakeSimulator() {
         const commands: string[] = [];
         const state = { language: 'en-US', locale: 'en_US' };
+
         const ssh = (command: string): Promise<string> => {
             commands.push(command);
             const write = /-g AppleLanguages -array (\S+)/u.exec(command)?.[1];

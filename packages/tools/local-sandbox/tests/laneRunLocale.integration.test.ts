@@ -36,9 +36,11 @@ function rig(options: { resetSticks?: boolean; writeIgnored?: boolean } = {}) {
     const records: LocaleLaneRecord[] = [];
     const bookkeeping: string[] = [];
     const device = { raw: 'en-US|en_US' };
+
     const note = (call: string): void => {
         calls.push({ call, locked: existsSync(lockFile) });
     };
+
     const adapter: DeviceAdapter = {
         platform: 'ios',
         lost: () => NEVER_LOST,

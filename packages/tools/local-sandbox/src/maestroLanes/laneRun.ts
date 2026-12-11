@@ -388,6 +388,7 @@ async function runPlanned(
             evidenceDir: failureEvidenceDir(lane.stateDir, deps.runStamp),
             adapterEnv: plan?.adapter.laneEnv(lane) ?? {},
             oneOffFlows: plan?.oneOffs ?? [],
+            ...(locale === undefined ? {} : { locale }),
         });
     };
 
@@ -636,7 +637,7 @@ async function runPlanned(
         // Read every lane's size at the END, before the screen check, the rerun record and the stamp: a run whose size
         // was not held to the end earns neither.
         await Promise.all(started.map((lane) => sizes.readEnd(lane)));
-        await Promise.all(started.map((lane) => locales?.readEnd(lane)));
+        await Promise.all(locales === undefined ? [] : started.map((lane) => locales.readEnd(lane)));
         const held = sizes.endsAsRequested() && (locales?.endsAsRequested() ?? true);
         outcomes.allowed &&= held;
 
@@ -684,7 +685,7 @@ async function runPlanned(
         firstFailure([
             // The locale goes back first, then the text size, both before the lock is released; neither finish throws.
             async () => {
-                await Promise.all(started.map((lane) => locales?.finish(lane)));
+                await Promise.all(locales === undefined ? [] : started.map((lane) => locales.finish(lane)));
                 await Promise.all(started.map((lane) => sizes.finish(lane)));
             },
             () => services.stop(lanes),
@@ -703,7 +704,7 @@ async function runPlanned(
             // The lanes ended without a result, so their size is read now: a run whose end is missing or wrong (a lost
             // tunnel reaches no device) records no outcome (2b).
             await Promise.all(started.map((lane) => sizes.readEnd(lane)));
-            await Promise.all(started.map((lane) => locales?.readEnd(lane)));
+            await Promise.all(locales === undefined ? [] : started.map((lane) => locales.readEnd(lane)));
             outcomes.allowed &&= sizes.endsAsRequested() && (locales?.endsAsRequested() ?? true);
             recordRerun(() => true);
         }

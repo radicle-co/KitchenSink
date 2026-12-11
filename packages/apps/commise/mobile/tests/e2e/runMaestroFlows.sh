@@ -688,6 +688,11 @@ MAESTRO_FIXTURE_ENV_FILE="${MAESTRO_FIXTURE_ENV_FILE:-${RUNNER_TEMP:-${TMPDIR:-/
 # @sideEffect Reads the manifest file; assigns the global MAESTRO_FIXTURE_ENV_ARGS.
 maestro_load_fixture_env_args() {
     MAESTRO_FIXTURE_ENV_ARGS=()
+    # The locale the lane door set on the devices (`maestro:lanes --locale`), for the flows that branch on it. A run
+    # with no door leaves it unset.
+    if [ -n "${MAESTRO_DEVICE_LOCALE:-}" ]; then
+        MAESTRO_FIXTURE_ENV_ARGS+=(-e "DEVICE_LOCALE=${MAESTRO_DEVICE_LOCALE}")
+    fi
     [ -f "$MAESTRO_FIXTURE_ENV_FILE" ] || return 0
 
     local pair

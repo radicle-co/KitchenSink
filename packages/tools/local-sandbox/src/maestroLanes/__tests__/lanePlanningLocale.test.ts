@@ -6,6 +6,12 @@ import { flowsAllowedUnder, parseLaneArgs } from '../lanePlanning.js';
 const ANDROID = ['--platform', 'android'];
 const NUMBER_FLOW = flowsAllowedUnder('en-DE')?.[0] ?? 'missing';
 
+describe('the en-DE flow is named the way `--flows` names flows', () => {
+    it('is a flow id (`recipes/decimalInput`), never a file name: an id with `.yaml` is unknown and would expand to the whole suite', () => {
+        expect(flowsAllowedUnder('en-DE')).toEqual(['recipes/decimalInput']);
+    });
+});
+
 describe('--locale (AE1, AE6)', () => {
     it('reads the three locales, and leaves it absent when the run does not ask', () => {
         expect(parseLaneArgs(ANDROID, {}).locale).toBeUndefined();

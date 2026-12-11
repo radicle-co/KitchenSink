@@ -154,7 +154,7 @@ const DEFAULT_STAGGER_SECONDS = 20;
  * @param locale - The locale a run names.
  */
 export const flowsAllowedUnder = (locale: DeviceLocale): readonly string[] | undefined =>
-    locale === 'en-DE' ? ['recipes/decimalInput.yaml'] : undefined;
+    locale === 'en-DE' ? ['recipes/decimalInput'] : undefined;
 
 /**
  * Read `--platform android|ios|both [--lanes <n>] [--flows <f...> | --one-off <path>...]

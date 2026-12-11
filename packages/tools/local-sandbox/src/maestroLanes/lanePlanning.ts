@@ -146,7 +146,7 @@ export interface LaneArgs {
 
 const DEFAULT_STAGGER_SECONDS = 20;
 
-/** The flows the runner adds to every narrowed run (its sign-in spine). One source: the post-selection check reads it. */
+/** The flows the runner adds to every narrowed run (its sign-in spine). The runner owns the list; a repoGuards row holds this copy equal. */
 export const SPINE_FLOWS: readonly string[] = ['auth/loginFlow'];
 
 /**

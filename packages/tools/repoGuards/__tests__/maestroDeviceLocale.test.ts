@@ -17,6 +17,30 @@ const SCRIPT = readFileSync(
     'utf8',
 );
 
+const PLANNING = readFileSync(
+    join(
+        fileURLToPath(new URL('../../../../', import.meta.url)),
+        'packages/tools/local-sandbox/src/maestroLanes/lanePlanning.ts',
+    ),
+    'utf8',
+);
+
+describe('the door copy of the runner spine', () => {
+    it('holds exactly the spine flows of the runner FLOW_PLAN, so the en-DE selection check cannot drift from it', () => {
+        const plan = /^FLOW_PLAN="([^"]*)"/mu.exec(SCRIPT)?.[1] ?? '';
+        const spine = plan
+            .split('\n')
+            .filter((line) => line.startsWith('spine:'))
+            .map((line) => line.slice('spine:'.length));
+        const copy = [
+            ...(/SPINE_FLOWS: readonly string\[\] = \[([^\]]*)\]/u.exec(PLANNING)?.[1] ?? '').matchAll(/'([^']+)'/gu),
+        ].map((match) => match[1]);
+
+        expect(spine.length).toBeGreaterThan(0);
+        expect(copy).toEqual(spine);
+    });
+});
+
 describe('runMaestroFlows.sh and DEVICE_LOCALE', () => {
     it('adds -e DEVICE_LOCALE from MAESTRO_DEVICE_LOCALE to the fixture arguments, only when it is non-empty', () => {
         expect(SCRIPT).toMatch(

@@ -42,8 +42,13 @@ describe('--locale en-DE runs only the number flow, so versions.yaml can never r
         expect(() => parseLaneArgs([...ANDROID, '--locale', 'en-DE', ...extra], {})).toThrow(/en-DE .* only/u);
     });
 
-    it('refuses en-DE under FULL_SUITE=1', () => {
-        expect(() => parseLaneArgs([...ANDROID, '--locale', 'en-DE'], { FULL_SUITE: '1' })).toThrow(/en-DE .* only/u);
+    it('refuses en-DE under FULL_SUITE=1 even with the number flow named, so only that clause refuses it', () => {
+        expect(() =>
+            parseLaneArgs([...ANDROID, '--locale', 'en-DE', '--flows', NUMBER_FLOW], { FULL_SUITE: '1' }),
+        ).toThrow(/en-DE .* only/u);
+        expect(parseLaneArgs([...ANDROID, '--locale', 'en-DE', '--flows', NUMBER_FLOW], {}).selection).toEqual([
+            NUMBER_FLOW,
+        ]);
     });
 
     it('lets en-GB and the default run any selection', () => {

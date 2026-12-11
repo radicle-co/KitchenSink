@@ -24,11 +24,18 @@ describe('runMaestroFlows.sh and DEVICE_LOCALE', () => {
         );
     });
 
-    it('builds that list before every maestro test command, which already expands it', () => {
-        const load = SCRIPT.indexOf('maestro_load_fixture_env_args\n');
-        const commands = [...SCRIPT.matchAll(/maestro .*\btest\b.*MAESTRO_FIXTURE_ENV_ARGS/gu)];
+    it('loads the fixture arguments before the first maestro test command that expands them', () => {
+        const load = SCRIPT.search(/^\s+maestro_load_fixture_env_args$/mu);
+        const first = SCRIPT.search(/^\s+maestro .*\btest\b.*MAESTRO_FIXTURE_ENV_ARGS/mu);
 
         expect(load).toBeGreaterThan(0);
-        expect(commands.length).toBeGreaterThanOrEqual(2);
+        expect(first).toBeGreaterThan(0);
+        expect(load).toBeLessThan(first);
+    });
+
+    it('expands the list in every maestro test command', () => {
+        expect(
+            [...SCRIPT.matchAll(/^\s+maestro .*\btest\b.*MAESTRO_FIXTURE_ENV_ARGS/gmu)].length,
+        ).toBeGreaterThanOrEqual(2);
     });
 });

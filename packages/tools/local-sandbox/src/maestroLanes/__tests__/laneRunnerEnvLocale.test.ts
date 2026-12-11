@@ -1,17 +1,10 @@
+/** The runner env's locale entry (LOCALEDOOR R9a): named by a run that names a locale, and never inherited otherwise. */
 import { describe, expect, it } from 'vitest';
 
 import { laneRunnerEnv } from '../laneProcess.js';
-import type { LaneSpec } from '../laneTypes.js';
+import { makeLane } from '../__fixtures__/macAndroidHostRig.js';
 
-const lane = {
-    platform: 'ios',
-    index: 1,
-    count: 1,
-    device: 'sim',
-    driverPort: 7001,
-    stateDir: '/state/ios-1',
-    fixtureEnvFile: '/state/ios-1/fixture.env',
-} as unknown as LaneSpec;
+const lane = makeLane({ platform: 'ios', device: 'sim', stateDir: '/state/ios-1' });
 
 const input = { base: {}, lane, selector: '', lockDir: '/locks', evidenceDir: '/ev', adapterEnv: {} };
 
@@ -26,5 +19,18 @@ describe('the runner env carries the run locale for the flows (R9a)', () => {
 
     it('names nothing when the run names no locale, so the flow sees an unset DEVICE_LOCALE', () => {
         expect(laneRunnerEnv(input)).not.toHaveProperty('MAESTRO_DEVICE_LOCALE');
+    });
+
+    it('drops a MAESTRO_DEVICE_LOCALE the caller exported, so a run with no locale never inherits one', () => {
+        const env = laneRunnerEnv({ ...input, base: { MAESTRO_DEVICE_LOCALE: 'en-GB', PATH: '/bin' } });
+
+        expect(env).not.toHaveProperty('MAESTRO_DEVICE_LOCALE');
+        expect(env['PATH']).toBe('/bin');
+    });
+
+    it('lets the run own locale win over one the caller exported', () => {
+        const env = laneRunnerEnv({ ...input, base: { MAESTRO_DEVICE_LOCALE: 'en-GB' }, locale: 'en-DE' });
+
+        expect(env['MAESTRO_DEVICE_LOCALE']).toBe('en-DE');
     });
 });

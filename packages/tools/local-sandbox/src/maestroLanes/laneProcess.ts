@@ -89,8 +89,11 @@ export function laneRunnerEnv(input: {
 }): Env {
     const { lane } = input;
 
+    // A locale the caller's own shell exported is never the run's: only `--locale` names one.
+    const { MAESTRO_DEVICE_LOCALE: _inherited, ...base } = input.base;
+
     return {
-        ...input.base,
+        ...base,
         MAESTRO_PLATFORM: lane.platform,
         MAESTRO_FLOW_SELECTOR: input.selector,
         ...(input.oneOffFlows === undefined || input.oneOffFlows.length === 0

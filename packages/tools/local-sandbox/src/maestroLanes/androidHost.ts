@@ -151,9 +151,9 @@ export function createLocalAndroidHost(options: LocalAndroidHostOptions): Androi
             });
 
             if (result.code !== 0) {
-                throw new Error(
-                    `locale: installing the Maestro helper on ${serial} failed: ${`${result.stdout}\n${result.stderr ?? ''}`.trim()}`,
-                );
+                const detail = `${result.stdout}\n${result.stderr ?? ''}`.trim();
+
+                throw new Error(`locale: installing the Maestro helper on ${serial} failed: ${detail}`);
             }
         },
         abort: (lane) => {

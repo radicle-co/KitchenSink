@@ -251,7 +251,7 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
 
     const onlyFlows = locale === undefined ? undefined : flowsAllowedUnder(locale);
 
-    if (onlyFlows !== undefined) {
+    if (locale !== undefined && onlyFlows !== undefined) {
         const named = flows === true ? parsed.positionals : [];
         const exact = named.length > 0 && named.every((flow) => onlyFlows.includes(flow));
 

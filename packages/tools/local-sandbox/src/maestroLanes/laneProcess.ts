@@ -90,7 +90,7 @@ export function laneRunnerEnv(input: {
     const { lane } = input;
 
     // A locale the caller's own shell exported is never the run's: only `--locale` names one.
-    const { MAESTRO_DEVICE_LOCALE: _inherited, ...base } = input.base;
+    const base = Object.fromEntries(Object.entries(input.base).filter(([key]) => key !== 'MAESTRO_DEVICE_LOCALE'));
 
     return {
         ...base,

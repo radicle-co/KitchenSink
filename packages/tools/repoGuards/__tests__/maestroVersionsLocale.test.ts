@@ -50,9 +50,30 @@ const branches = (): readonly { readonly when: string; readonly patterns: readon
               ];
     });
 
-/** Whether a branch's `${...}` condition holds for a value (`undefined` is a run with no DEVICE_LOCALE at all). */
-const holds = (when: string, value: string | undefined): boolean =>
-    Boolean(new Function('DEVICE_LOCALE', `return (${when.replace(/^\$\{|\}$/gu, '')});`)(value));
+const IS_REGION = /^typeof DEVICE_LOCALE !== 'undefined' && DEVICE_LOCALE == '([^']+)'$/u;
+const IS_NOT_REGION = /^typeof DEVICE_LOCALE === 'undefined' \|\| DEVICE_LOCALE != '([^']+)'$/u;
+
+/**
+ * Whether a branch's `${...}` condition holds for a value (`undefined` is a run with no DEVICE_LOCALE at all). The two
+ * shapes the flow uses are read, never evaluated: any other shape throws, so a new form fails this test until it is
+ * taught here.
+ */
+const holds = (when: string, value: string | undefined): boolean => {
+    const condition = when.replace(/^\$\{|\}$/gu, '');
+    const region = IS_REGION.exec(condition)?.[1];
+
+    if (region !== undefined) {
+        return value === region;
+    }
+
+    const other = IS_NOT_REGION.exec(condition)?.[1];
+
+    if (other !== undefined) {
+        return value !== other;
+    }
+
+    throw new Error(`versions.yaml uses a DEVICE_LOCALE condition shape this test does not read: ${condition}`);
+};
 
 /** Maestro matches an assert's regex against the whole text of the element. */
 const matches = (pattern: string, text: string): boolean => new RegExp(`^(?:${pattern})$`, 'u').test(text);
@@ -65,8 +86,24 @@ const branchFor = (value: string | undefined) => {
     const found = branches().filter((branch) => holds(branch.when, value));
 
     expect(found).toHaveLength(1);
+    const only = found.at(0);
 
-    return found[0]!;
+    if (only === undefined) {
+        throw new Error(`no versions.yaml branch holds for DEVICE_LOCALE=${String(value)}`);
+    }
+
+    return only;
+};
+
+/** The date pattern of the branch that runs for a value: the first assert in it. */
+const datePattern = (value: string | undefined): string => {
+    const date = branchFor(value).patterns.at(0);
+
+    if (date === undefined) {
+        throw new Error(`the branch for DEVICE_LOCALE=${String(value)} asserts no date`);
+    }
+
+    return date;
 };
 
 describe('versions.yaml branches its locale-sensitive asserts on DEVICE_LOCALE', () => {
@@ -80,23 +117,29 @@ describe('versions.yaml branches its locale-sensitive asserts on DEVICE_LOCALE',
     });
 
     it('the en-GB branch accepts every UK date and rejects every US one', () => {
-        const [date] = branchFor('en-GB').patterns;
+        const date = datePattern('en-GB');
 
-        expect(UK_DATES.every((text) => matches(date ?? '', text))).toBe(true);
-        expect(US_DATES.some((text) => matches(date ?? '', text))).toBe(false);
+        expect(UK_DATES.every((text) => matches(date, text))).toBe(true);
+        expect(US_DATES.some((text) => matches(date, text))).toBe(false);
     });
 
     it('the other branch accepts every US date and rejects every UK one', () => {
-        const [date] = branchFor('en-US').patterns;
+        const date = datePattern('en-US');
 
-        expect(US_DATES.every((text) => matches(date ?? '', text))).toBe(true);
-        expect(UK_DATES.some((text) => matches(date ?? '', text))).toBe(false);
+        expect(US_DATES.every((text) => matches(date, text))).toBe(true);
+        expect(UK_DATES.some((text) => matches(date, text))).toBe(false);
     });
 
     it.each([['en-GB'], ['en-US']])('the %s branch keeps the relative-time assert on the version row', (value) => {
-        const relative = branchFor(value).patterns.find((pattern) => pattern.includes('Edited'));
+        const relative = branchFor(value)
+            .patterns.filter((pattern) => pattern.includes('Edited'))
+            .at(0);
 
-        expect(RELATIVE.every((text) => matches(relative ?? '(none)', text))).toBe(true);
+        if (relative === undefined) {
+            throw new Error(`the ${value} branch keeps no relative-time assert`);
+        }
+
+        expect(RELATIVE.every((text) => matches(relative, text))).toBe(true);
     });
 
     it('leaves no locale-sensitive assert outside a branch', () => {

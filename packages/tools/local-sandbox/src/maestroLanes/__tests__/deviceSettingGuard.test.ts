@@ -23,7 +23,13 @@ const MOOD: DeviceSetting<Mood> = {
     recordFile: 'mood.json',
     defaultValue: 'calm',
     valueOf: (_platform, value) => (value === 'loud' ? 'L' : 'C'),
-    classify: (_platform, raw) => (raw === 'L' ? 'loud' : raw === 'C' || raw === null ? 'calm' : 'other'),
+    classify: (_platform, raw) => {
+        if (raw === 'L') {
+            return 'loud';
+        }
+
+        return raw === 'C' || raw === null ? 'calm' : 'other';
+    },
 };
 
 interface FakeLane {
@@ -109,7 +115,8 @@ describe('the engine refuses before any driver call', () => {
         const error = await session.prepare(lane1).catch((caught: unknown) => caught);
 
         expect(isDeviceSettingRefusedError(error)).toBe(true);
-        expect(error).toMatchObject({ setting: 'mood', message: expect.stringContaining('mood: the host lock') });
+        expect(error).toMatchObject({ setting: 'mood' });
+        expect(error instanceof Error ? error.message : '').toContain('mood: the host lock');
         expect(calls).toEqual([]);
     });
 

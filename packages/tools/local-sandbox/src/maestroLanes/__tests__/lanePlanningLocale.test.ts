@@ -43,7 +43,7 @@ describe('--locale en-DE runs only the number flow, so versions.yaml can never r
         ['no flows named (the selector would pick)', []],
         ['another flow', ['--flows', 'recipes/versions.yaml']],
         ['the number flow beside another', ['--flows', NUMBER_FLOW, 'recipes/versions.yaml']],
-        ['a one-off flow', ['--one-off', '/tmp/x.yaml']],
+        ['a one-off flow', ['--one-off', 'flows/x.yaml']],
     ])('refuses en-DE with %s', (_name, extra) => {
         expect(() => parseLaneArgs([...ANDROID, '--locale', 'en-DE', ...extra], {})).toThrow(/en-DE .* only/u);
     });

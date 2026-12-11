@@ -41,16 +41,26 @@ describe('the door copy of the runner spine', () => {
     });
 });
 
+/** The script's lines with their indent removed: every check below is one line at a time, never one regex over the file. */
+const LINES = SCRIPT.split('\n').map((line) => line.trim());
+
+const isMaestroTest = (line: string): boolean =>
+    line.startsWith('maestro ') && line.includes(' test ') && line.includes('MAESTRO_FIXTURE_ENV_ARGS');
+
 describe('runMaestroFlows.sh and DEVICE_LOCALE', () => {
     it('adds -e DEVICE_LOCALE from MAESTRO_DEVICE_LOCALE to the fixture arguments, only when it is non-empty', () => {
-        expect(SCRIPT).toMatch(
-            /if \[ -n "\$\{MAESTRO_DEVICE_LOCALE:-\}" \]; then\n\s+MAESTRO_FIXTURE_ENV_ARGS\+=\(-e "DEVICE_LOCALE=\$\{MAESTRO_DEVICE_LOCALE\}"\)\n\s+fi/u,
-        );
+        const guard = LINES.indexOf('if [ -n "${MAESTRO_DEVICE_LOCALE:-}" ]; then');
+
+        expect(guard).toBeGreaterThan(-1);
+        expect(LINES.slice(guard + 1, guard + 3)).toEqual([
+            'MAESTRO_FIXTURE_ENV_ARGS+=(-e "DEVICE_LOCALE=${MAESTRO_DEVICE_LOCALE}")',
+            'fi',
+        ]);
     });
 
     it('loads the fixture arguments before the first maestro test command that expands them', () => {
-        const load = SCRIPT.search(/^\s+maestro_load_fixture_env_args$/mu);
-        const first = SCRIPT.search(/^\s+maestro .*\btest\b.*MAESTRO_FIXTURE_ENV_ARGS/mu);
+        const load = LINES.indexOf('maestro_load_fixture_env_args');
+        const first = LINES.findIndex(isMaestroTest);
 
         expect(load).toBeGreaterThan(0);
         expect(first).toBeGreaterThan(0);
@@ -58,8 +68,6 @@ describe('runMaestroFlows.sh and DEVICE_LOCALE', () => {
     });
 
     it('expands the list in every maestro test command', () => {
-        expect(
-            [...SCRIPT.matchAll(/^\s+maestro .*\btest\b.*MAESTRO_FIXTURE_ENV_ARGS/gmu)].length,
-        ).toBeGreaterThanOrEqual(2);
+        expect(LINES.filter(isMaestroTest).length).toBeGreaterThanOrEqual(2);
     });
 });

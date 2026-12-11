@@ -6,11 +6,11 @@
     "coverage": {
         "components": 112,
         "implementations": 176,
-        "props": 1646,
+        "props": 1648,
         "documentedComponents": 112,
         "implementationsWithModuleDoc": 176,
         "implementationsWithComponentDoc": 162,
-        "documentedProps": 1302,
+        "documentedProps": 1304,
         "implementationsWithKind": 144,
         "componentsWithPatternTag": 111,
         "crossPlatformComponents": 64
@@ -9398,6 +9398,15 @@
                             "declaredIn": "packages/apps/commise/ui/src/input/props.ts"
                         },
                         {
+                            "name": "onBlur",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Called when the field loses focus, by the cook or by a screen change. A host that shows the value back in another form reads it.",
+                            "declaredIn": "packages/apps/commise/ui/src/input/props.ts"
+                        },
+                        {
                             "name": "onChangeText",
                             "type": "(text: string) => void",
                             "typeDetail": null,
@@ -9644,6 +9653,15 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "The most characters the field takes; typing stops there, so a too-long value is never entered.",
+                            "declaredIn": "packages/apps/commise/ui/src/input/props.ts"
+                        },
+                        {
+                            "name": "onBlur",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Called when the field loses focus, by the cook or by a screen change. A host that shows the value back in another form reads it.",
                             "declaredIn": "packages/apps/commise/ui/src/input/props.ts"
                         },
                         {

@@ -2349,7 +2349,7 @@
             "layer": "app",
             "dir": "packages/apps/commise/mobile/src/i18n",
             "patterns": [
-                "Adapter over the device's locale list — projects `expo-localization`'s tags onto the shared\nprovider's single-locale contract through the pure `resolveDeviceLocale`."
+                "Adapter over the device's locale list — projects `expo-localization`'s first region onto the shared\nprovider's single-locale contract through the pure `resolveDeviceLocale`."
             ],
             "platforms": [
                 "web"
@@ -2365,11 +2365,11 @@
                     "dir": "packages/apps/commise/mobile/src/i18n",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "Detect the device locale and provide it to the tree via the shared {@link SharedLocaleProvider}, so\ncomponents resolve copy with `useMessages`. `useLocales` re-renders when the OS locale changes (Android;\niOS's list is fixed for the process). Wrap the app root in this.\n\n⚠️ Twenty-three lines, one `useMemo`, renders only `children` — it reads like a render leaf and is not. It\nis ORCHESTRATION because it is the ONE place the device's locale list becomes the app's locale: every\nstring in the app is resolved against the value decided here, and a second reader of `useLocales` would be\na second answer to the same question.",
+                    "description": "Detect the device locale and provide it to the tree via the shared {@link SharedLocaleProvider}, so\ncomponents resolve copy with `useMessages`. `useLocales` re-renders when the OS locale changes (Android;\niOS's list is fixed for the process). Wrap the app root in this.\n\n⚠️ A few lines, renders only `children` — it reads like a render leaf and is not. It\nis ORCHESTRATION because it is the ONE place the device's locale list becomes the app's locale: every\nstring in the app is resolved against the value decided here, and a second reader of `useLocales` would be\na second answer to the same question.",
                     "tags": [
                         {
                             "name": "pattern",
-                            "text": "Adapter over the device's locale list — projects `expo-localization`'s tags onto the shared\nprovider's single-locale contract through the pure `resolveDeviceLocale`."
+                            "text": "Adapter over the device's locale list — projects `expo-localization`'s first region onto the shared\nprovider's single-locale contract through the pure `resolveDeviceLocale`."
                         },
                         {
                             "name": "componentKind",

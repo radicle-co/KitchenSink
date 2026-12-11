@@ -20,7 +20,6 @@
  */
 import { type Locale, fillTemplate } from '@commise/i18n';
 import type { ActionMenuItem } from '@commise/ui/action-menu';
-import { isPlainNumberText } from '@kitchensink/recipe-core/locales/locale-number';
 
 import { isStandInName, lineAmountName } from '../detail/lineName.js';
 import { formatAmount, isLineNeedsReview, lineSummary, lineTailOf } from '../detail/model.js';
@@ -64,7 +63,7 @@ import { rowMenuOf, type RowMenuAction } from './rowMenu.js';
 import { rowSecondLineOf } from './rowSecondLine.js';
 import { shortlistSettledAt, type ShortlistPanelProps } from './shortlistPanel.model.js';
 import { unitSuggestionsOf } from './unitSuggestions.js';
-import type { ControlFocus } from '../common/controlFocus.js';
+import { NO_FOCUS, type ControlFocus } from '../common/controlFocus.js';
 import type { RowFocus } from './useRowFocus.js';
 import type { RecipeFormErrors } from './validate.js';
 import type { RecipeFormIngredient, RecipeFormValues } from './values.js';
@@ -211,9 +210,9 @@ export interface RowLineEditorView {
     /** The notice's focus request: a level the notice group takes while the editor is open (an arrival at the line). */
     readonly noticeFocus?: ControlFocus;
     /** The lower bound's focus request: a Done refused for an unreadable amount lands on the first field the cook must fix. */
-    readonly amountFocus?: ControlFocus;
+    readonly amountFocus: ControlFocus;
     /** The upper bound's, for the same refusal when only it is unreadable. */
-    readonly amountHighFocus?: ControlFocus;
+    readonly amountHighFocus: ControlFocus;
     /** The food as one line: its name, and its calories per 100 g when food publishes them. */
     readonly food: string;
     readonly ids: Readonly<Record<IngredientEditorField, string>>;
@@ -588,9 +587,6 @@ interface LineEditorInput {
     readonly amountFocus: ControlFocus;
 }
 
-/** A focus request nothing has raised. */
-const NO_FOCUS: ControlFocus = { requested: false, onHandled: () => undefined };
-
 /** What one bound of the Amount field shows, and whether its text states no amount. */
 interface AmountFieldView {
     readonly text: string;
@@ -653,12 +649,12 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
     const showBack = (bound: AmountBound): void => {
         const typed = lineEditor.amountText(line.key, bound);
 
-        if (
-            typed !== undefined &&
-            isPlainNumberText(typed, ctx.locale) &&
-            readAmountField(typed, ctx.locale).kind !== 'unreadable'
-        ) {
-            lineEditor.clearAmountText(line.key, bound);
+        if (typed !== undefined) {
+            const reading = readAmountField(typed, ctx.locale);
+
+            if (reading.kind === 'amount' && reading.via === 'locale') {
+                lineEditor.clearAmountText(line.key, bound);
+            }
         }
     };
 

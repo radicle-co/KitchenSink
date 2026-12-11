@@ -4,6 +4,7 @@
  */
 import { vi } from 'vitest';
 
+import { NO_FOCUS } from '../common/controlFocus.js';
 import type { RowLineEditorView } from '../form/ingredientRowView.js';
 
 /**
@@ -30,6 +31,8 @@ export function makeRowLineEditorView(overrides: Partial<RowLineEditorView> = {}
         rangeShown: true,
         amountInvalid: false,
         amountNote: undefined,
+        amountFocus: NO_FOCUS,
+        amountHighFocus: NO_FOCUS,
         unit: 'cup',
         unitSuggestions: ['cup'],
         unitNote: undefined,

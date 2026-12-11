@@ -41,6 +41,7 @@ export interface IngredientLineEditorProps {
  * them to nothing): empty means no amount, never "0" (R40). A Done refused for an unreadable amount asks it for focus.
  *
  * @pattern Adapter over the DOM's `focus()`, through the house focus request
+ * @componentKind render
  */
 const AmountField: FC<{
     readonly id: string;
@@ -49,12 +50,12 @@ const AmountField: FC<{
     readonly describedBy: string | undefined;
     readonly onChange: (text: string) => void;
     readonly onBlur: () => void;
-    readonly focus: ControlFocus | undefined;
+    readonly focus: ControlFocus;
     readonly accessibleName?: string;
 }> = ({ id, value, invalid, describedBy, onChange, onBlur, focus, accessibleName }) => {
     const node = useRef<HTMLInputElement>(null);
 
-    useFocusRequest(focus?.requested === true, () => node.current?.focus(), focus?.onHandled);
+    useFocusRequest(focus.requested, () => node.current?.focus(), focus.onHandled);
 
     return (
         <input

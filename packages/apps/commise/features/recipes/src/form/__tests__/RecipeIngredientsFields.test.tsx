@@ -798,11 +798,10 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
             expect(document.activeElement).toBe(amount);
         });
         expect(amount.getAttribute('aria-invalid')).toBe('true');
-        expect(
-            (amount.getAttribute('aria-describedby') ?? '')
-                .split(' ')
-                .map((id) => document.getElementById(id)?.textContent),
-        ).toContain(en.rowAmountInvalid);
+        // The marked field's description is the message, so a screen reader reads it where focus lands.
+        expect(within(sheet).getByRole('textbox', { name: en.rowAmountLabel, description: en.rowAmountInvalid })).toBe(
+            amount,
+        );
         // Done stays enabled: a greyed button would hide the reason.
         expect(within(sheet).getByRole<HTMLButtonElement>('button', { name: en.rowDone }).disabled).toBe(false);
     });

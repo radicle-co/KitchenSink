@@ -7,6 +7,7 @@ import { render } from '@commise/ui/testing/tamagui';
 import { cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { NO_FOCUS } from '../../common/controlFocus.js';
 import { IngredientLineEditor } from '../IngredientLineEditor.native.js';
 import { recipeFormMessages } from '../messages.js';
 import type { RowLineEditorView } from '../ingredientRowView.js';
@@ -43,6 +44,8 @@ const view: RowLineEditorView = {
     rangeShown: true,
     amountInvalid: false,
     amountNote: undefined,
+    amountFocus: NO_FOCUS,
+    amountHighFocus: NO_FOCUS,
     unit: 'cup',
     unitSuggestions: ['cup'],
     unitNote: undefined,

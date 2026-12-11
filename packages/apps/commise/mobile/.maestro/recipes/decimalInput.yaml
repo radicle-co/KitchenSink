@@ -1,7 +1,7 @@
 appId: ${APP_ID}
 ---
-# A decimal amount in the cook's own form (003A U12 rev 2, R2-KTD11). The row editor's Amount field and the row beside it
-# show a number as the device's region writes it, and the field reads what the cook types the same way:
+# A decimal amount in the cook's own form (003A U12 rev 2, R2-KTD11). The row editor's Amount field shows a number as the
+# device's region writes it, and reads what the cook types the same way (the row summary prints 1.5 as "1½" in every region):
 #   - `en-DE` (`maestro:lanes --locale en-DE`, the only run the door gives this flow): the decimal mark is a comma, so
 #     "1.5" typed on the keyboard's dot key (many Android keyboards offer only ".") is read as 1.5 and shown back as "1,5".
 #   - anything else, an unset DEVICE_LOCALE included: the US form, "1.5".
@@ -51,23 +51,22 @@ appId: ${APP_ID}
           platform: Android
       commands:
           - hideKeyboard
-# Leaving the Amount field showed the stored amount back in the region's form; the row's name carries it too.
+# Leaving the Amount field showed the stored amount back in the region's form.
 - assertVisible:
       text: "${typeof DEVICE_LOCALE !== 'undefined' && DEVICE_LOCALE == 'en-DE' ? '1,5' : '1.5'}"
       label: 'the Amount field shows 1.5 in the form of the device region'
 - tapOn: 'Done'
 - extendedWaitUntil:
       visible:
-          text: "${typeof DEVICE_LOCALE !== 'undefined' && DEVICE_LOCALE == 'en-DE' ? 'Edit 1,5 cups Flour' : 'Edit 1.5 cups Flour'}"
+          text: '1½ cups Flour'
       timeout: 20000
-      label: 'the row shows the amount in the form of the device region'
+      label: 'the row shows the stored 1.5 as a fraction, whatever the region'
 
 # "1.5" reads as 1.5 under any marks, so it cannot tell the regions apart. "1.234" can: en-DE reads the dot as the group mark
 # (1234) and shows it back with no group mark ("1234", so one backspace cannot shrink it); the US form reads 1.234. It goes
 # in the upper bound, a field with nothing in it: `eraseText` deletes only before the caret, and a tap does not promise
 # where the caret lands, so the lower bound is never retyped.
-- tapOn:
-      text: "${typeof DEVICE_LOCALE !== 'undefined' && DEVICE_LOCALE == 'en-DE' ? 'Edit 1,5 cups Flour' : 'Edit 1.5 cups Flour'}"
+- tapOn: '1½ cups Flour'
 - tapOn: 'Add a range'
 - tapOn: 'Amount, up to'
 - inputText: '1.234'

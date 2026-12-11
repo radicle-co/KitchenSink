@@ -62,9 +62,14 @@ export interface LeadingMeasureReading {
     readonly measureText: string;
 }
 
-/** What the row editor's Amount field reads from one bound's text. */
+/**
+ * What the row editor's Amount field reads from one bound's text. An amount says which reader of the chain read it: the
+ * format tag's number parser (`locale`) or the shared measure reader (`measure`: a fraction, `½`, a non-ASCII digit).
+ */
 export type AmountFieldReading =
-    { readonly kind: 'blank' } | { readonly kind: 'amount'; readonly value: number } | { readonly kind: 'unreadable' };
+    | { readonly kind: 'blank' }
+    | { readonly kind: 'amount'; readonly value: number; readonly via: 'locale' | 'measure' }
+    | { readonly kind: 'unreadable' };
 
 /** One decimal digit, in any script. */
 const DIGIT = /^\p{Nd}$/u;
@@ -242,7 +247,7 @@ export function readAmountField(text: string, formatTag: string): AmountFieldRea
         const reading = parseLocaleNumber(typed, formatTag);
 
         return reading.kind === 'number' && reading.value > 0
-            ? { kind: 'amount', value: reading.value }
+            ? { kind: 'amount', value: reading.value, via: 'locale' }
             : UNREADABLE_FIELD;
     }
 
@@ -250,7 +255,7 @@ export function readAmountField(text: string, formatTag: string): AmountFieldRea
 
     return read === undefined || read.high !== undefined || read.taken !== tokens.length
         ? UNREADABLE_FIELD
-        : { kind: 'amount', value: read.low };
+        : { kind: 'amount', value: read.low, via: 'measure' };
 }
 
 /**

@@ -8,7 +8,11 @@ import { describe, expect, it } from 'vitest';
 import { readAmountField, readLeadingMeasure, type AmountFieldReading } from '../leadingMeasure.js';
 import { quantityInputValue } from '../props.js';
 
-const amount = (value: number): AmountFieldReading => ({ kind: 'amount', value });
+const amount = (value: number, via: 'locale' | 'measure' = 'locale'): AmountFieldReading => ({
+    kind: 'amount',
+    value,
+    via,
+});
 const UNREADABLE: AmountFieldReading = { kind: 'unreadable' };
 const NBSP = ' ';
 
@@ -104,10 +108,10 @@ describe('readAmountField by format tag: the R2-KTD11 table', () => {
     });
 
     it('sends text that is not a plain number to the measure reader, as today, under any region', () => {
-        expect(readAmountField('1 1/2', 'en-ZA')).toEqual(amount(1.5));
-        expect(readAmountField('½', 'en-DE')).toEqual(amount(0.5));
-        expect(readAmountField('1½', 'en-DE')).toEqual(amount(1.5));
-        expect(readAmountField('٣', 'en-DE')).toEqual(amount(3));
+        expect(readAmountField('1 1/2', 'en-ZA')).toEqual(amount(1.5, 'measure'));
+        expect(readAmountField('½', 'en-DE')).toEqual(amount(0.5, 'measure'));
+        expect(readAmountField('1½', 'en-DE')).toEqual(amount(1.5, 'measure'));
+        expect(readAmountField('٣', 'en-DE')).toEqual(amount(3, 'measure'));
         expect(readAmountField('2 cups', 'en-DE')).toEqual(UNREADABLE);
         expect(readAmountField('2-3', 'en-DE')).toEqual(UNREADABLE);
         expect(readAmountField('', 'en-DE')).toEqual({ kind: 'blank' });

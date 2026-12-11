@@ -422,27 +422,27 @@ describe('readLeadingMeasure', () => {
  * number and not a valid amount should be treated the same"). A blank field states no amount, never zero (R40).
  */
 describe('readAmountField', () => {
-    const amount = (value: number): AmountFieldReading => ({ kind: 'amount', value });
+    const amount = (value: number, via: 'locale' | 'measure'): AmountFieldReading => ({ kind: 'amount', value, via });
     const BLANK: AmountFieldReading = { kind: 'blank' };
     const UNREADABLE: AmountFieldReading = { kind: 'unreadable' };
 
     it.each([
         { typed: '', reading: BLANK, why: 'an empty field states no amount' },
         { typed: '   ', reading: BLANK, why: 'whitespace states no amount' },
-        { typed: '2', reading: amount(2), why: 'a whole number' },
-        { typed: ' 2 ', reading: amount(2), why: 'padding is not part of the amount' },
-        { typed: '1.5', reading: amount(1.5), why: 'a decimal point' },
-        { typed: '1,5', reading: amount(1.5), why: 'a decimal comma' },
-        { typed: '1.', reading: amount(1), why: 'a trailing decimal point, on the way to "1.5"' },
-        { typed: '1,', reading: amount(1), why: 'a trailing decimal comma, on the way to "1,5"' },
+        { typed: '2', reading: amount(2, 'locale'), why: 'a whole number' },
+        { typed: ' 2 ', reading: amount(2, 'locale'), why: 'padding is not part of the amount' },
+        { typed: '1.5', reading: amount(1.5, 'locale'), why: 'a decimal point' },
+        { typed: '1,5', reading: amount(1.5, 'locale'), why: 'a decimal comma' },
+        { typed: '1.', reading: amount(1, 'locale'), why: 'a trailing decimal point, on the way to "1.5"' },
+        { typed: '1,', reading: amount(1, 'locale'), why: 'a trailing decimal comma, on the way to "1,5"' },
         { typed: '.', reading: UNREADABLE, why: 'a decimal point alone is not an amount' },
-        { typed: '1/2', reading: amount(0.5), why: 'an ASCII fraction' },
-        { typed: '½', reading: amount(0.5), why: 'a unicode fraction' },
-        { typed: '1 1/2', reading: amount(1.5), why: 'a mixed number' },
-        { typed: '1½', reading: amount(1.5), why: 'a mixed number with a unicode fraction' },
-        { typed: '1-1/2', reading: amount(1.5), why: 'a hyphenated mixed number' },
-        { typed: '1,000', reading: amount(1000), why: 'a thousands comma' },
-        { typed: '٣', reading: amount(3), why: 'a non-ASCII decimal digit' },
+        { typed: '1/2', reading: amount(0.5, 'measure'), why: 'an ASCII fraction' },
+        { typed: '½', reading: amount(0.5, 'measure'), why: 'a unicode fraction' },
+        { typed: '1 1/2', reading: amount(1.5, 'measure'), why: 'a mixed number' },
+        { typed: '1½', reading: amount(1.5, 'measure'), why: 'a mixed number with a unicode fraction' },
+        { typed: '1-1/2', reading: amount(1.5, 'measure'), why: 'a hyphenated mixed number' },
+        { typed: '1,000', reading: amount(1000, 'locale'), why: 'a thousands comma' },
+        { typed: '٣', reading: amount(3, 'measure'), why: 'a non-ASCII decimal digit' },
         { typed: '1,5000', reading: UNREADABLE, why: 'an ambiguous comma reads no amount rather than a wrong one' },
         { typed: '0', reading: UNREADABLE, why: 'zero is not an amount' },
         { typed: '-1', reading: UNREADABLE, why: 'a negative is not an amount' },

@@ -28,14 +28,17 @@ const UNIT_OF: Readonly<Record<keyof AuthoredMacros, 'kcal' | 'g'>> = {
     fatG: 'g',
 };
 
+/** A figure at two decimals at most: the precision the page shows and the edit form opens on. Pure. */
+const roundFigure = (amount: number): number => Math.round(amount * 100) / 100;
+
 /** A figure as the cook reads it, in the format tag's own form: two decimals at most, and only when it has some. Pure. */
 export function figureText(amount: number, formatTag: string): string {
-    return formatLocaleNumber(Math.round(amount * 100) / 100, formatTag);
+    return formatLocaleNumber(roundFigure(amount), formatTag);
 }
 
 /** A figure for a field the cook edits: {@link figureText}'s rounding, with no group mark (see `formatEditableNumber`). Pure. */
 export function editableFigureText(amount: number, formatTag: string): string {
-    return formatEditableNumber(Math.round(amount * 100) / 100, formatTag);
+    return formatEditableNumber(roundFigure(amount), formatTag);
 }
 
 /**

@@ -6,6 +6,7 @@
  * measure reader's (ADR-0071), which holds no locale.
  *
  * @pattern Parser: parse, don't validate, at the field boundary. The answer is a number or `refused`, never `NaN`.
+ * @pattern Memoization: the engine's symbols and formatters are kept per tag, so a render builds each once.
  */
 /** What a text states: a number, or nothing the region reads. */
 export type LocaleNumberReading = { readonly kind: 'number'; readonly value: number } | { readonly kind: 'refused' };
@@ -32,9 +33,10 @@ const normalizeMark = (mark: string): string => mark.replace(SPACE, ' ').replace
 const SYMBOLS = new Map<string, Symbols>();
 
 /**
- * The region's marks and group sizes, read from the engine once per tag. This memoises a pure function: the editor reads
- * it for every bound on every render and keystroke, building an `Intl.NumberFormat` each time on Hermes, and the tag set
- * is bounded by `FORMAT_TAGS`.
+ * The region's marks and group sizes, read from the engine once per tag. The editor reads them for every bound on every
+ * render and keystroke, and each read would build an `Intl.NumberFormat` on Hermes.
+ *
+ * @sideEffect Records the engine's answer for the next caller (the module's per-tag cache).
  */
 function symbolsOf(tag: string): Symbols {
     const known = SYMBOLS.get(tag);
@@ -62,7 +64,7 @@ function readSymbols(tag: string): Symbols {
 
 /**
  * Whether a text is made of what a plain number is typed with: ASCII digits, `.`, `,`, spaces and the region's own group
- * mark. Anything else (a fraction, `½`, a non-ASCII digit, a range) is free text for the measure reader. Pure.
+ * mark. Anything else (a fraction, `½`, a non-ASCII digit, a range) is free text for the measure reader. Same input, same output; reads the per-tag cache.
  *
  * @param text - The field's text.
  * @param tag - The format tag.
@@ -99,7 +101,7 @@ function groupedAsRegion(chunks: readonly string[], symbols: Symbols): boolean {
  * every region, so "1,5" and "1.5" both read 1.5 and no edit is multiplied by 10 or 1000. A mark followed by exactly
  * three final digits takes the region's own reading ("1.234" is 1234 under `en-DE`, 1.234 under `en-US`). A text with
  * both marks is read only when they are the region's own group and decimal marks, in that order, and grouped as the
- * region groups. Everything else, including text that is not a plain number, is refused. Pure given the engine.
+ * region groups. Everything else, including text that is not a plain number, is refused. Same input, same output; reads the per-tag cache.
  *
  * @param text - The field's text.
  * @param tag - The format tag.
@@ -111,7 +113,7 @@ export function parseLocaleNumber(text: string, tag: string): LocaleNumberReadin
     return reading.kind === 'number' && !Number.isFinite(reading.value) ? REFUSED : reading;
 }
 
-/** {@link parseLocaleNumber} before the finite check. Pure given the engine. */
+/** {@link parseLocaleNumber} before the finite check. Same input, same output; reads the per-tag cache. */
 function readNumber(text: string, tag: string): LocaleNumberReading {
     const trimmed = normalizeMark(text.trim());
 
@@ -159,7 +161,11 @@ function readNumber(text: string, tag: string): LocaleNumberReading {
 
 const FORMATTERS = new Map<string, Intl.NumberFormat>();
 
-/** One formatter per tag and grouping, kept for the same reason as {@link symbolsOf}. */
+/**
+ * One formatter per tag and grouping, kept for the same reason as {@link symbolsOf}.
+ *
+ * @sideEffect Records the formatter for the next caller (the module's per-tag cache).
+ */
 function formatterOf(tag: string, grouped: boolean): Intl.NumberFormat {
     const key = `${tag}|${String(grouped)}`;
     const known = FORMATTERS.get(key);
@@ -176,7 +182,7 @@ function formatterOf(tag: string, grouped: boolean): Intl.NumberFormat {
 
 /**
  * Show a stored number in `tag`'s own form, with grouping, for text that is only read ("1,500"). Never for a field the
- * cook edits: use {@link formatEditableNumber}. Pure given the engine.
+ * cook edits: use {@link formatEditableNumber}. Same input, same output; reads the per-tag cache.
  *
  * @param value - The stored number.
  * @param tag - The format tag.
@@ -188,7 +194,7 @@ export function formatLocaleNumber(value: number, tag: string): string {
 /**
  * Show a stored number for a field the cook edits: the region's decimal mark and no group mark, enough fraction digits
  * that {@link parseLocaleNumber} reads it back as the same number. A grouped "1,500" would lose a digit to one
- * backspace and read "1,50", which K1 takes as 1.5. Pure given the engine.
+ * backspace and read "1,50", which K1 takes as 1.5. Same input, same output; reads the per-tag cache.
  *
  * @param value - The stored number.
  * @param tag - The format tag.

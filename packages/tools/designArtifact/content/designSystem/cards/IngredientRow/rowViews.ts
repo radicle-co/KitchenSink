@@ -118,6 +118,8 @@ function rowView(seed: typeof seedLineKey, number: number, facts: RowFacts): Ing
             rangeShown: false,
             amountInvalid: false,
             amountNote: undefined,
+            amountFocus: focus,
+            amountHighFocus: focus,
             unit: '',
             unitSuggestions: [],
             unitNote: undefined,

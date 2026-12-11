@@ -53,8 +53,8 @@ const AmountField: FC<{
             value={value}
             onChangeText={onChange}
             onBlur={onBlur}
-            focusRequested={focus?.requested === true}
-            {...(focus === undefined ? {} : { onFocusRequestHandled: focus.onHandled })}
+            focusRequested={focus.requested}
+            onFocusRequestHandled={focus.onHandled}
             invalid={invalid}
             {...(note === undefined ? {} : { error: note })}
         />

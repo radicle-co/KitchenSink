@@ -67,7 +67,9 @@ const AmountField: FC<{
             aria-label={accessibleName}
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={(event) => {
+                onChange(event.target.value);
+            }}
             onBlur={onBlur}
             // §7.5.2: a 64 px amount field.
             className={`block w-16 text-ink tabular-nums ${FIELD_CLASS}`}

@@ -794,7 +794,9 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
         await user.click(within(sheet).getByRole('button', { name: en.rowDone }));
 
         expect(screen.getByRole('dialog', { name: 'Arborio rice' })).toBeTruthy();
-        await vi.waitFor(() => expect(document.activeElement).toBe(amount));
+        await vi.waitFor(() => {
+            expect(document.activeElement).toBe(amount);
+        });
         expect(amount.getAttribute('aria-invalid')).toBe('true');
         expect(
             (amount.getAttribute('aria-describedby') ?? '')

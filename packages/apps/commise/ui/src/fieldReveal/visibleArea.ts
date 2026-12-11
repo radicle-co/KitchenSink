@@ -53,7 +53,6 @@ export function areaResized(previous: VisibleArea, height: number): VisibleArea 
 /**
  * The area after an ordinary focus check answered. A check that could not read its end arms the re-check for its focus,
  * or makes it due at once when the area grew while the check was in flight; a check that read it, or has none, disarms.
- * The re-check itself never calls this, so it runs once.
  *
  * @param previous - The area.
  * @param grewBefore - The growth count when the check started.

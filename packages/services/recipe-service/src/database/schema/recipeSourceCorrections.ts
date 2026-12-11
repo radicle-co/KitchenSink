@@ -13,8 +13,9 @@ import {
     SOURCE_CORRECTION_REASON_MAX_LENGTH,
     type SourceCorrectionGround,
 } from '@kitchensink/recipe-core';
+import type { OriginValue } from '@kitchensink/recipe-core/recipe-state';
 
-import { recipes } from './recipes.js';
+import { ORIGIN_VALUES, recipes } from './recipes.js';
 
 export const recipeSourceCorrections = pgTable(
     'recipe_source_corrections',
@@ -32,6 +33,9 @@ export const recipeSourceCorrections = pgTable(
         newSourceKind: text('new_source_kind'),
         oldStatementKind: text('old_statement_kind'),
         newStatementKind: text('new_statement_kind'),
+        /** The origin the triple above maps to (0103). Filled by trigger, held by CHECK, NOT NULL at the contract change. */
+        oldOrigin: text('old_origin').$type<OriginValue>(),
+        newOrigin: text('new_origin').$type<OriginValue>(),
         oldSourceUrl: text('old_source_url'),
         newSourceUrl: text('new_source_url'),
         oldSourceAttribution: text('old_source_attribution'),
@@ -48,6 +52,16 @@ export const recipeSourceCorrections = pgTable(
         check(
             'recipe_source_corrections_actor_shape',
             sql`${table.actorAccountId} !~ '^erased_' OR ${table.actorAccountId} ~ '^erased_[0-9a-f]{32}$'`,
+        ),
+        check('recipe_source_corrections_old_origin_check', inArray(table.oldOrigin, [...ORIGIN_VALUES])),
+        check('recipe_source_corrections_new_origin_check', inArray(table.newOrigin, [...ORIGIN_VALUES])),
+        check(
+            'recipe_source_corrections_old_origin_matches',
+            sql`${table.oldOrigin} IS NOT NULL AND ${table.oldOrigin} = recipe_origin_of(${table.oldSourceType}, ${table.oldSourceKind}, ${table.oldStatementKind})`,
+        ),
+        check(
+            'recipe_source_corrections_new_origin_matches',
+            sql`${table.newOrigin} IS NOT NULL AND ${table.newOrigin} = recipe_origin_of(${table.newSourceType}, ${table.newSourceKind}, ${table.newStatementKind})`,
         ),
         index('recipe_source_corrections_recipe_idx').on(table.recipeId, table.recordedAt),
     ],

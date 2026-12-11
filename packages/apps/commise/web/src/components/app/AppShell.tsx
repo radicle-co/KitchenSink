@@ -20,7 +20,7 @@
  */
 import { homeMessages } from '@commise/features-core/home';
 import { offlineNoticeMessages } from '@commise/features-core/offline';
-import { useLocale, useMessages } from '@commise/i18n/react';
+import { useRouteLocale, useMessages } from '@commise/i18n/react';
 import { SyncNoticeHost } from '@commise/query/sync-notice-host';
 import { RecipeCreateButton } from '@commise/features-recipes';
 import { LIVE_CAPABILITIES } from '@commise/features-recipes/widget';
@@ -73,7 +73,7 @@ export const AppShell: FC<AppShellProps> = ({
     const { home } = useMessages(webMessages);
     const homeCopy = useMessages(homeMessages);
     const offline = useMessages(offlineNoticeMessages);
-    const locale = useLocale();
+    const locale = useRouteLocale();
     const router = useRouter();
     const profile = profileEntryOf(useUserProfile());
     const pageTitle = home.chrome.pageTitles[titleId];

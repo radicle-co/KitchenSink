@@ -12,7 +12,7 @@ const WAITING = makeRequest({ status: 'pending', declineReason: null });
 
 describe('editDraftOf', () => {
     it('starts from the food’s own figures, as text', () => {
-        expect(editDraftOf(makeOwnState('private', { request: undefined }), 'en-US'), 'en-US').toEqual({
+        expect(editDraftOf(makeOwnState('private', { request: undefined }), 'en-US')).toEqual({
             name: 'Oat milk',
             calories: '120',
             proteinG: '3',
@@ -22,17 +22,17 @@ describe('editDraftOf', () => {
     });
 
     it('⛔ a waiting edit is edited from the waiting version, never the public one under it', () => {
-        expect(editDraftOf(makeOwnState('editWaiting', { request: WAITING }), 'en-US'), 'en-US').toMatchObject({
+        expect(editDraftOf(makeOwnState('editWaiting', { request: WAITING }), 'en-US')).toMatchObject({
             calories: '135',
         });
     });
 
     it.each(['notApproved', 'editNotApproved'] as const)('%s starts from the declined version', (kind) => {
-        expect(editDraftOf(makeOwnState(kind), 'en-US'), 'en-US').toMatchObject({ calories: '135' });
+        expect(editDraftOf(makeOwnState(kind), 'en-US')).toMatchObject({ calories: '135' });
     });
 
     it('a public food with no request read yet starts from the public figures', () => {
-        expect(editDraftOf(makeOwnState('public', { request: undefined }), 'en-US'), 'en-US').toMatchObject({
+        expect(editDraftOf(makeOwnState('public', { request: undefined }), 'en-US')).toMatchObject({
             calories: '120',
         });
     });

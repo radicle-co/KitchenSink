@@ -6,7 +6,7 @@
  * @pattern Specification: {@link isRouteLocale} says which tags may start an address.
  * @pattern Factory: {@link formatTagFor} makes the tag every formatter takes from a route locale.
  * @pattern Policy: {@link negotiateRouteLocale} picks the route locale for a person's language list. It becomes the
- * only rule once the web and phone callers move to it; until then `matchLocale` still answers `en-US` for them.
+ * only rule for the web and the phone.
  */
 import { ENGLISH_FORMAT_REGIONS, ROUTE_REGIONS } from './routeRegions.generated.js';
 

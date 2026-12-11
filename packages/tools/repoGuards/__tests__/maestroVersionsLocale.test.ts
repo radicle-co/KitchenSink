@@ -7,7 +7,8 @@
  * What it can fail on: a branch that accepts the other form, a condition pair that covers a value twice or not at all,
  * and a locale-sensitive assert left outside a branch.
  *
- * The UK strings are what CLDR en-GB prints in Node's ICU. The US strings are the ones recorded from the device runs of #631.
+ * The UK strings are what CLDR en-GB prints in Node's ICU. The US strings are the ones recorded from the device
+ * runs of #631.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

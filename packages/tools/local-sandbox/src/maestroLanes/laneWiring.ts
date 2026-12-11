@@ -1,8 +1,6 @@
 /**
- * What the door hands the lane run, and where each device setting is recorded (LOCALEDOOR). They were wiring inside the
- * entry file, which no test reaches.
- *
- * @pattern Adapter (command-line arguments to the lane run's request, and a setting to its record file)
+ * The lane door's two seams to the outside: the lane run's request built from the command line, and the record file of
+ * each device setting.
  */
 import { renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -26,7 +24,11 @@ function writeSettingRecord(lane: LaneSpec, setting: DeviceSetting<string>, reco
     renameSync(`${file}.tmp`, file);
 }
 
-/** The two record writers the lane run takes: each setting is written to its own file. */
+/**
+ * The two record writers the lane run takes: each setting is written to its own file.
+ *
+ * @pattern Adapter (a setting's record to the file the setting names)
+ */
 export function settingRecorders(): Pick<LaneRunDeps, 'recordTextSize' | 'recordLocale'> {
     return {
         recordTextSize: (lane, record) => {

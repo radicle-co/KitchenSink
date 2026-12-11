@@ -1,6 +1,6 @@
 /**
- * What the door hands the lane run, and where it records each device setting (LOCALEDOOR). Both were wiring inside the
- * entry file that no test reached: a dropped `--locale` or a record in the wrong file read as a run that works.
+ * The request the door hands the lane run and the file each device setting is recorded in: a dropped `--locale` or a
+ * record in the wrong file fails a row here.
  */
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

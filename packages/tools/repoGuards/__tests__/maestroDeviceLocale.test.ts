@@ -35,14 +35,39 @@ describe('runMaestroFlows.sh shard-selection prints the spine of its plan', () =
 });
 
 describe('runMaestroFlows.sh and DEVICE_LOCALE', () => {
-    it('adds -e DEVICE_LOCALE from MAESTRO_DEVICE_LOCALE to the fixture arguments, only when it is non-empty', () => {
-        const guard = LINES.indexOf('if [ -n "${MAESTRO_DEVICE_LOCALE:-}" ]; then');
+    /** The fixture arguments the runner's own function builds, with no fixture file, one argument per line. */
+    const fixtureArgs = (deviceLocale: string | undefined): string[] => {
+        const script = join(REPO_ROOT, 'packages/apps/commise/mobile/tests/e2e/runMaestroFlows.sh');
+        const result = spawnSync(
+            '/bin/bash',
+            [
+                '-c',
+                `source "$1"; maestro_load_fixture_env_args; printf '%s\\n' \${MAESTRO_FIXTURE_ENV_ARGS[@]+"\${MAESTRO_FIXTURE_ENV_ARGS[@]}"}`,
+                'bash',
+                script,
+            ],
+            {
+                encoding: 'utf8',
+                env: {
+                    ...process.env,
+                    MAESTRO_FIXTURE_ENV_FILE: '/nonexistent/fixtureEnv',
+                    MAESTRO_DEVICE_LOCALE: deviceLocale,
+                },
+            },
+        );
 
-        expect(guard).toBeGreaterThan(-1);
-        expect(LINES.slice(guard + 1, guard + 3)).toEqual([
-            'MAESTRO_FIXTURE_ENV_ARGS+=(-e "DEVICE_LOCALE=${MAESTRO_DEVICE_LOCALE}")',
-            'fi',
-        ]);
+        expect(result.status, result.stderr).toBe(0);
+
+        return result.stdout.split('\n').filter((line) => line !== '');
+    };
+
+    it('adds -e DEVICE_LOCALE from MAESTRO_DEVICE_LOCALE to the fixture arguments, even with no fixture file', () => {
+        expect(fixtureArgs('en-GB')).toEqual(['-e', 'DEVICE_LOCALE=en-GB']);
+    });
+
+    it('adds nothing when MAESTRO_DEVICE_LOCALE is unset or empty', () => {
+        expect(fixtureArgs(undefined)).toEqual([]);
+        expect(fixtureArgs('')).toEqual([]);
     });
 
     it('loads the fixture arguments before the first maestro test command that expands them', () => {

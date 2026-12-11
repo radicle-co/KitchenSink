@@ -49,6 +49,9 @@ export type RevealRequest =
     | { readonly kind: 'start'; readonly field: RevealTarget }
     | { readonly kind: 'nearest'; readonly field: RevealTarget };
 
+/** The request of a field that holds focus: the field to keep in view, and an end to show with it. */
+export type FocusRequest = Extract<RevealRequest, { readonly kind: 'focus' }>;
+
 /** The request of a field's list: the one kind the opening's reducer holds. */
 export type ListRequest = Extract<RevealRequest, { readonly kind: 'list' }>;
 
@@ -72,7 +75,8 @@ const RELEASE_NOTHING = (): void => undefined;
 
 /**
  * The revealer of a field no scroller can show: it asks nothing and releases nothing. A `target` still hears that it was
- * shown, at once: a field under a `Modal` has no host to scroll it, and would otherwise never get the screen-reader cursor.
+ * shown, at once: a field under a `Modal` and outside any scroller of its own has no host to scroll it, and would otherwise never
+ * get the screen-reader cursor.
  */
 export const revealNothing: FieldRevealer = (request) => {
     if (request.kind === 'target') {

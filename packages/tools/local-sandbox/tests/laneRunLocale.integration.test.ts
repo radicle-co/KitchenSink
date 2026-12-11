@@ -201,11 +201,7 @@ describe('a run under --locale en-GB', () => {
         await expect(runLaneRun(deps, { ...request, locale: 'en-GB' })).rejects.toThrow();
 
         expect(calls.some((entry) => entry.call.startsWith('size read'))).toBe(true);
-        expect(
-            calls.filter(
-                (entry) => entry.call.startsWith('locale') && !entry.call.startsWith('locale write sim-1 default'),
-            ),
-        ).toEqual([]);
+        expect(calls.filter((entry) => entry.call.startsWith('locale'))).toEqual([]);
         expect(existsSync(lockFile)).toBe(false);
     });
 

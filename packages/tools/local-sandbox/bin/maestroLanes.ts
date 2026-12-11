@@ -635,6 +635,11 @@ async function main(argv: readonly string[]): Promise<number> {
             writeFileSync(`${file}.tmp`, `${JSON.stringify(record, null, 2)}\n`);
             renameSync(`${file}.tmp`, file);
         },
+        recordLocale: (lane, record) => {
+            const file = path.join(lane.stateDir, 'locale.json');
+            writeFileSync(`${file}.tmp`, `${JSON.stringify(record, null, 2)}\n`);
+            renameSync(`${file}.tmp`, file);
+        },
         ...oneOffStaging({ oneOffs: args.oneOffs, maestroDir: path.join(REPO_ROOT, MAESTRO_DIR), runId: runStamp }),
         staggerMs: args.staggerSeconds * 1000,
         log,
@@ -649,6 +654,7 @@ async function main(argv: readonly string[]): Promise<number> {
             platforms,
             requested: args.requested,
             ...(args.textSize === undefined ? {} : { textSize: args.textSize }),
+            ...(args.locale === undefined ? {} : { locale: args.locale }),
             selection: {
                 android: choices.get('android')?.selection ?? 'all',
                 ios: choices.get('ios')?.selection ?? 'all',

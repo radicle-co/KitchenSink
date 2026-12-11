@@ -29,6 +29,8 @@ import { laneRunnerEnv, type LaneChild } from './laneProcess.js';
 import type { DeviceAdapter, LanePlatform, LaneSpec, RunContext } from './laneTypes.js';
 import type { SharedServices } from './sharedServices.js';
 import { KILL_WAIT_MS, STOP_GRACE_MS, stopTargets, type StopSignal } from './stopGroups.js';
+import { openLocaleSession, type LocaleLaneRecord } from './localeGuard.js';
+import type { DeviceLocale } from './localeValues.js';
 import { openTextSizeSession, type TextSizeLaneRecord } from './textSizeGuard.js';
 import type { TextSize } from './textSizeValues.js';
 
@@ -43,6 +45,8 @@ export interface LaneRunRequest {
     readonly selection: Selection | Readonly<Record<LanePlatform, Selection>>;
     /** `--text-size`: the size every lane runs at. Absent means `default`, written and read back like any other. */
     readonly textSize?: TextSize;
+    /** Absent when the run names no locale: the door then makes no locale call at all. */
+    readonly locale?: DeviceLocale;
 }
 
 const selectionFor = (selection: LaneRunRequest['selection'], platform: LanePlatform): Selection =>
@@ -149,6 +153,8 @@ export interface LaneRunDeps {
     stageOneOffs?(): StagedOneOffs;
     /** Persist one lane's text-size record (`<lane.stateDir>/textSize.json`). Called after every phase. */
     recordTextSize(lane: LaneSpec, record: TextSizeLaneRecord): void;
+    /** Persist one lane's locale record (`<lane.stateDir>/locale.json`), after every phase. */
+    recordLocale(lane: LaneSpec, record: LocaleLaneRecord): void;
     readonly staggerMs: number;
     /** How long a stopped lane has to exit before it is killed. Defaults to {@link STOP_GRACE_MS}. */
     readonly stopGraceMs?: number;
@@ -267,6 +273,9 @@ async function planPlatform(
 export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Promise<number> {
     const lock = deps.acquireLock();
     const textSize = request.textSize ?? 'default';
+    const { locale } = request;
+    // A run under any other text size or locale is evidence work: no rerun limit and no stamp.
+    const allDefault = textSize === 'default' && (locale ?? 'default') === 'default';
 
     if (lock.reclaimedFrom !== undefined) {
         deps.log(
@@ -288,7 +297,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
         const planned = plans.filter((plan) => plan.flows.length > 0);
         // No rerun limit for a run at another size (N6): its flows are evidence work, and the limit's key carries no size.
         const refusals =
-            planned.length === 0 || textSize !== 'default'
+            planned.length === 0 || !allDefault
                 ? []
                 : (deps.checkRerun?.(planned.map((plan) => ({ platform: plan.adapter.platform, flows: plan.flows }))) ??
                   []);
@@ -319,6 +328,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                       deps,
                       lock,
                       textSize,
+                      locale,
                       run,
                       plans.filter((plan) => plan.lanes.length > 0),
                       lanes,
@@ -332,7 +342,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                 candidate.oneOffs.length === 0 &&
                 !deps.aborted() &&
                 outcome.sizesHeld &&
-                textSize === 'default',
+                allDefault,
         )) {
             await deps.settleStamp({
                 platform: plan.adapter.platform,
@@ -360,6 +370,7 @@ async function runPlanned(
     deps: LaneRunDeps,
     lock: HostLock,
     textSize: TextSize,
+    locale: DeviceLocale | undefined,
     run: RunContext,
     plans: readonly PlatformPlan[],
     lanes: readonly LaneSpec[],
@@ -398,7 +409,7 @@ async function runPlanned(
     let recorded = false;
     // A run at another size, or one whose size was not held to the end, tells the rerun limit nothing: its key carries
     // no size, so a largest failure would count against the default limit and a largest pass would clear a default one.
-    const outcomes = { allowed: textSize === 'default' };
+    const outcomes = { allowed: textSize === 'default' && (locale ?? 'default') === 'default' };
 
     /** Tell the rerun limit how every planned flow ended, once. */
     const recordRerun = (failedOf: (platform: LanePlatform, flow: string) => boolean): void => {
@@ -457,6 +468,27 @@ async function runPlanned(
         callTimeoutMs: FINISH_CALL_TIMEOUT_MS,
     });
 
+    /** The locale session, opened only when the run names a locale: otherwise no locale call is ever made. */
+    const locales =
+        locale === undefined
+            ? undefined
+            : openLocaleSession<LaneSpec>({
+                  lock,
+                  lanes,
+                  driverOf: (platform) => adapterOfPlatform(platform).locale,
+                  requested: locale,
+                  runStamp: deps.runStamp,
+                  log: (line) => {
+                      deps.log(line);
+                  },
+                  record: (lane, record) => {
+                      deps.recordLocale(lane, record);
+                  },
+                  clockMs: (lane) => adapterFor(lane).shots.nowMs(),
+                  shotsBetween: (lane, from, to) => adapterFor(lane).shots.between(from, to),
+                  callTimeoutMs: FINISH_CALL_TIMEOUT_MS,
+              });
+
     const runLanes = async (): Promise<number> => {
         await deps.createRunUsers(platforms);
         await services.resetLanes(lanes);
@@ -493,6 +525,13 @@ async function runPlanned(
         // a flow at a size nobody checked. Settled, not raced, so a failed one leaves no write half done.
         deps.log(`text size: requested=${textSize} runStamp=${deps.runStamp}`);
         await settleAll(started.map((lane) => sizes.prepare(lane)));
+
+        // The locale is next, and only on a run that names one. Calls to one device never interleave: the text-size
+        // prepare of every lane has settled first.
+        if (locales !== undefined) {
+            deps.log(`locale: requested=${locale ?? ''} runStamp=${deps.runStamp}`);
+            await settleAll(started.map((lane) => locales.prepare(lane)));
+        }
 
         // Asked once, now: a loss that happened already (a stale forward answered the probe, then the tunnel ended)
         // is still there to read. `setImmediate` settles only after every queued microtask has run, so a loss that is
@@ -597,7 +636,8 @@ async function runPlanned(
         // Read every lane's size at the END, before the screen check, the rerun record and the stamp: a run whose size
         // was not held to the end earns neither.
         await Promise.all(started.map((lane) => sizes.readEnd(lane)));
-        const held = sizes.endsAsRequested();
+        await Promise.all(started.map((lane) => locales?.readEnd(lane)));
+        const held = sizes.endsAsRequested() && (locales?.endsAsRequested() ?? true);
         outcomes.allowed &&= held;
 
         const runPlans = plans.filter((plan) => plan.lanes.length > 0);
@@ -642,7 +682,11 @@ async function runPlanned(
     // The size goes back to the default FIRST: it needs the lanes' devices up and the lock held, and it never throws.
     const tearDown = (): Promise<Error | undefined> =>
         firstFailure([
-            () => Promise.all(started.map((lane) => sizes.finish(lane))),
+            // The locale goes back first, then the text size, both before the lock is released; neither finish throws.
+            async () => {
+                await Promise.all(started.map((lane) => locales?.finish(lane)));
+                await Promise.all(started.map((lane) => sizes.finish(lane)));
+            },
             () => services.stop(lanes),
             () => deps.removeRunUsers(platforms),
             ...started.map((lane) => async () => planOf.get(lane)?.adapter.stopDevice(lane)),
@@ -659,7 +703,8 @@ async function runPlanned(
             // The lanes ended without a result, so their size is read now: a run whose end is missing or wrong (a lost
             // tunnel reaches no device) records no outcome (2b).
             await Promise.all(started.map((lane) => sizes.readEnd(lane)));
-            outcomes.allowed &&= sizes.endsAsRequested();
+            await Promise.all(started.map((lane) => locales?.readEnd(lane)));
+            outcomes.allowed &&= sizes.endsAsRequested() && (locales?.endsAsRequested() ?? true);
             recordRerun(() => true);
         }
 
@@ -680,7 +725,9 @@ async function runPlanned(
         throw cleanup;
     }
 
-    return { code: Math.max(code, sizes.failed() ? 1 : 0), sizesHeld: !sizes.failed() };
+    const held = !sizes.failed() && locales?.failed() !== true;
+
+    return { code: Math.max(code, held ? 0 : 1), sizesHeld: held };
 }
 
 /**

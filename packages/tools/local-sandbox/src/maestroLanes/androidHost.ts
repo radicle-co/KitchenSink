@@ -5,12 +5,14 @@
  *
  * @pattern Bridge — {@link AndroidHost} is the implementor behind the Android adapter's abstraction
  */
-import { cpus, loadavg } from 'node:os';
+import { cpus, homedir, loadavg } from 'node:os';
+import path from 'node:path';
 
 import type { LaneCost } from '@kitchensink/e2e-plan';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 import { availableMemoryBytes } from '@kitchensink/e2e-plan/hostMemory';
 
+import { helperInstallScript } from './androidLocale.js';
 import { consolePort } from './androidSerials.js';
 import { notCollectedShots } from './shotFiles.js';
 import {
@@ -37,6 +39,8 @@ export interface AndroidHost {
     boot(lane: LaneSpec): Promise<void>;
     /** Install the staged APK. `detail` is the error text of a failed install, so the adapter can say why. */
     install(lane: LaneSpec): Promise<{ readonly ok: boolean; readonly detail: string }>;
+    /** Install Maestro's own driver app on the serial from the pinned Maestro CLI's jar, and grant it `CHANGE_CONFIGURATION`. */
+    installLocaleHelper(serial: string): Promise<void>;
     /** Stop an emulator whose boot never completed. */
     abort(lane: LaneSpec): Promise<void>;
     stop(lane: LaneSpec): Promise<void>;
@@ -130,6 +134,18 @@ export function createLocalAndroidHost(options: LocalAndroidHostOptions): Androi
             const result = await adb(lane.device, 'install', '-r', options.apk);
 
             return { ok: result.code === 0, detail: result.code === 0 ? '' : result.stdout.trim() };
+        },
+        installLocaleHelper: async (serial) => {
+            const jar = path.join(homedir(), '.maestro/lib/maestro-client.jar');
+            const result = await commands.run('bash', ['-c', helperInstallScript(jar, serial)], {
+                env: options.environment,
+            });
+
+            if (result.code !== 0) {
+                throw new Error(
+                    `locale: installing the Maestro helper on ${serial} failed: ${`${result.stdout}\n${result.stderr ?? ''}`.trim()}`,
+                );
+            }
         },
         abort: (lane) => {
             const pid = booted.get(lane.device);

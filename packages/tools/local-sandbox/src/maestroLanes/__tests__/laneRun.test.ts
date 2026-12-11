@@ -3,6 +3,7 @@
  * records the environment it was started with and exits with a code the test chooses. The real lane process code
  * spawns it, so the environment each lane is given and the exit code the run reports are what a real run would see.
  */
+import { makeUnusedLocaleDriver } from '../__fixtures__/unusedLocaleDriver.js';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -81,6 +82,7 @@ function fakeAdapter(
     return {
         platform,
         textSize: fakeTextSize(events, platform, sizes),
+        locale: makeUnusedLocaleDriver(platform),
         shots: fakeShots(platform),
         lost: () => lost,
         laneCost: { cpus: 1, memBytes: 1 },
@@ -183,6 +185,7 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
     const given: LaneRunDeps = {
         adapterFor: (platform) => fakeAdapter(events, platform, NEVER_LOST, sizes),
         aborted: () => false,
+        recordLocale: () => undefined,
         recordTextSize: (lane, record) => {
             records.set(`${lane.platform}-${String(lane.index)}`, record);
         },
@@ -498,6 +501,7 @@ describe('runLaneRun — a lane run over fakes', () => {
             readonly laneCost = { cpus: 1, memBytes: 1 };
             readonly maxLanes = 8;
             readonly textSize = fakeTextSize(events, 'android', new Map());
+            readonly locale = makeUnusedLocaleDriver('android');
             readonly shots = fakeShots('android');
             constructor(private readonly prefix: string) {}
             hostFacts = () => Promise.resolve({ cpus: 64, load1: 0, memAvailable: 1024 });

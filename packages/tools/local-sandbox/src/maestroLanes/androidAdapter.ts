@@ -17,6 +17,7 @@ import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
 import { createLocalAndroidHost, type AndroidHost } from './androidHost.js';
 import { ANDROID_LANE_SERIALS } from './androidSerials.js';
+import { createAndroidLocaleDriver } from './androidLocale.js';
 import { createAndroidTextSizeDriver } from './androidTextSize.js';
 import type { CommandPort, DeviceAdapter, LaneSpec, RunContext } from './laneTypes.js';
 
@@ -91,6 +92,10 @@ export function createAndroidAdapter(options: AndroidAdapterOptions): DeviceAdap
         platform: 'android',
         laneCost: host.laneCost,
         textSize: createAndroidTextSizeDriver((serial, ...args) => host.adb(serial, ...args)),
+        locale: createAndroidLocaleDriver({
+            adb: (serial, ...args) => host.adb(serial, ...args),
+            installHelper: (serial) => host.installLocaleHelper(serial),
+        }),
         shots: host.shots,
         maxLanes: ANDROID_LANE_SERIALS.length,
         hostFacts: () => host.hostFacts(),

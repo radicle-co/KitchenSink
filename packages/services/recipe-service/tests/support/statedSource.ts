@@ -5,12 +5,17 @@
  * stated kind needs its evidence row in the SAME transaction (the deferred backstop of migration 0086). A suite that only needs
  * "a private-only label" names the label and gets the rest here, in one place.
  */
+import { ORIGIN_STORED_SOURCE } from '@kitchensink/recipe-core/recipe-state';
+
 import type { RecipeDrizzle } from '../../src/database/client.js';
 import { recipeSourceEvidence, recipes } from '../../src/database/schema/index.js';
 
 type NewRecipe = typeof recipes.$inferInsert;
 
-const STATED_KIND = { imported_physical: 'book', imported_paid: 'paid_site' } as const;
+const STATED_KIND = {
+    imported_physical: ORIGIN_STORED_SOURCE.ORIGIN_BOOK.sourceKind,
+    imported_paid: ORIGIN_STORED_SOURCE.ORIGIN_PAID_SITE.sourceKind,
+} as const;
 
 /**
  * Inserts the rows, completing each book or paid-site label with its kind, its statement and one evidence row, in ONE

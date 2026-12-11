@@ -24,6 +24,8 @@ import {
     type RdsLikeDatabase,
 } from '@kitchensink/service-test-harness';
 
+import { ORIGIN_STORED_SOURCE, Origin } from '@kitchensink/recipe-core/recipe-state';
+
 import { ensureDatabaseExists, runMigrations } from '../../../src/lambdas/migrate/handler.js';
 
 const MIGRATION = '0103_recipe_origin';
@@ -325,6 +327,23 @@ describe('migration 0103 over recipes that already exist', () => {
             const result = await applyAll(stage);
 
             expect(result.applied).toContain(MIGRATION);
+        });
+
+        it('the SQL inverse recipe_origin_triple agrees with the TypeScript codec for all eight origins', async () => {
+            for (const key of Object.keys(Origin) as (keyof typeof Origin)[]) {
+                const { rows } = await stage.pool.query<{
+                    source_type: string;
+                    source_kind: string | null;
+                    statement_kind: string | null;
+                }>(`SELECT source_type, source_kind, statement_kind FROM recipe_origin_triple($1)`, [Origin[key]]);
+                const expected = ORIGIN_STORED_SOURCE[key];
+
+                expect(rows[0], key).toEqual({
+                    source_type: expected.sourceType,
+                    source_kind: expected.sourceKind,
+                    statement_kind: expected.statementKind,
+                });
+            }
         });
 
         it('AE1: every seeded recipe gets the origin KTD1 names', async () => {

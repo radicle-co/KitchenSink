@@ -53,6 +53,32 @@ describe('encodeOrigin / decodeOrigin', () => {
         );
     });
 
+    it('never puts a person-bearing field of a wider input into the refusal value', () => {
+        const wider = {
+            sourceType: 'user_created',
+            sourceKind: 'book',
+            statementKind: 'source',
+            sourceAttribution: 'Aunt Maria',
+            sourceUrl: 'https://example.test/maria',
+        } as const;
+
+        const refusal = (() => {
+            try {
+                return encodeOrigin(wider);
+            } catch (error) {
+                return error;
+            }
+        })();
+
+        if (!isUnmappedOriginError(refusal)) {
+            throw new Error('encodeOrigin must refuse this shape');
+        }
+
+        expect(refusal.value).not.toContain('Maria');
+        expect(refusal.value).not.toContain('example.test');
+        expect(refusal.value).toContain('"sourceKind":"book"');
+    });
+
     it('refuses a shape no CHECK accepts', () => {
         expect(() => encodeOrigin({ sourceType: 'user_created', sourceKind: 'book', statementKind: 'source' })).toThrow(
             UnmappedOriginError,

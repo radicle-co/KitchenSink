@@ -37,7 +37,7 @@ export {
     encodeOrigin,
     isUnmappedOriginError,
 } from './originCodec.js';
-export type { OriginSource, OriginValue, StoredSource } from './originCodec.js';
+export type { OriginSource, OriginValue } from './originCodec.js';
 export { TRANSITIONS, GUARD_NAMES } from './transitions.js';
 export type { GuardName, Move, TransitionRow } from './transitions.js';
 export { CREATIONS } from './creations.js';

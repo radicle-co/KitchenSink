@@ -1,10 +1,11 @@
 /**
  * The origin codec: the ONE TypeScript statement of the mapping between `recipes.origin` and the old
  * `(source_type, source_kind, statement_kind)` triple (ADR-0104 Decision 2; KTD1, KTD5 and KTD7 of the origin expand plan).
- * The SQL twin is `recipe_origin_triple` in migration `recipe_origin`; a database test holds the two together.
+ * The SQL twin is `recipe_origin_triple` in migration `recipe_origin`; the local e2e test `recipeOriginExpand.e2e.test.ts`
+ * compares the two for all eight origins.
  *
- * recipe-service reads and writes `origin` only at its persistence boundary and decodes it to the triple the domain already
- * speaks, so no policy, no wire field and no client changes.
+ * recipe-service decodes `origin` to the triple the domain already speaks where a row is first read, so no policy, no wire
+ * field and no client changes.
  *
  * @pattern Registry — {@link ORIGIN_STORED_SOURCE}, one row per {@link Origin} key; `satisfies` makes a missing value a build failure.
  * @pattern Codec — {@link encodeOrigin} and {@link decodeOrigin} are one total mapping that refuses what it cannot represent.
@@ -83,7 +84,13 @@ export function encodeOrigin(source: OriginSource): OriginValue {
     });
 
     if (key === undefined || key === 'ORIGIN_COMMISE_WRITTEN') {
-        throw new UnmappedOriginError('No origin stores this source shape.', JSON.stringify(source));
+        // Only the triple: a wider caller object may carry a person's name or link, which must not reach a log.
+        const { sourceType, sourceKind, statementKind } = source;
+
+        throw new UnmappedOriginError(
+            'No origin stores this source shape.',
+            JSON.stringify({ sourceType, sourceKind, statementKind }),
+        );
     }
 
     return Origin[key];

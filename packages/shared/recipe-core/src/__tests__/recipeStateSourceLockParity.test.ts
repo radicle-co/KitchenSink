@@ -8,12 +8,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { fromPersonOf } from '../fromPerson.js';
-import { RecipeSourceType, privateRuleOf } from '../recipe.types.js';
-import { decodeOrigin, encodeOrigin, type OriginSource } from '../recipeState/originCodec.js';
+import { RecipeSourceType } from '../recipe.types.js';
 import { SOURCE_LOCK } from '../recipeState/recipeStateValues.js';
 import { sourceLockOf, type CorrectableSourceFacts } from '../sourceRules.js';
-import { statementRequiredOf } from '../statementRequired.js';
 
 const UC = RecipeSourceType.USER_CREATED;
 const PUB = RecipeSourceType.IMPORTED_PUBLIC;
@@ -103,49 +100,5 @@ describe('sourceLockOf parity (O4)', () => {
 
     it('keeps all three answers reachable', () => {
         expect(new Set(ROWS.map((row) => row[2]))).toEqual(new Set([OPEN, DOWN, LOCKED]));
-    });
-});
-
-/** The seven triples the database produces (KTD1), each as the domain reads it. */
-const CANONICAL: readonly OriginSource[] = [
-    { sourceType: 'user_created', sourceKind: null, statementKind: null },
-    { sourceType: 'user_created', sourceKind: null, statementKind: 'authored' },
-    { sourceType: 'user_created', sourceKind: null, statementKind: 'fromPerson' },
-    { sourceType: 'imported_public', sourceKind: null, statementKind: null },
-    { sourceType: 'imported_public', sourceKind: 'public_web', statementKind: 'source' },
-    { sourceType: 'imported_physical', sourceKind: 'book', statementKind: 'source' },
-    { sourceType: 'imported_paid', sourceKind: 'paid_site', statementKind: 'source' },
-];
-
-describe('the origin path answers the same rows (O4)', () => {
-    it.each(CANONICAL)('%j', (triple) => {
-        const viaOrigin = decodeOrigin(encodeOrigin(triple));
-
-        const answers = (t: OriginSource) => {
-            const { sourceType } = t;
-
-            return [
-                ...[false, true].flatMap((sourceConfirmed) =>
-                    [false, true].map((attestedFromPerson) =>
-                        sourceLockOf({
-                            sourceType,
-                            sourceKind: t.sourceKind,
-                            statementKind: t.statementKind,
-                            clonedFromId: null,
-                            sourceConfirmed,
-                            attestedFromPerson,
-                        }),
-                    ),
-                ),
-                privateRuleOf(sourceType, t.sourceKind),
-                fromPersonOf({ statementKind: t.statementKind, attestedFromPerson: false }),
-                fromPersonOf({ statementKind: t.statementKind, attestedFromPerson: true }),
-                ...[false, true].map((contentPasted) =>
-                    statementRequiredOf({ sourceType, statementKind: t.statementKind, contentPasted, evidence: [] }),
-                ),
-            ];
-        };
-
-        expect(answers(viaOrigin)).toEqual(answers(triple));
     });
 });

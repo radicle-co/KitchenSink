@@ -62,4 +62,15 @@ test.describe('a region address (T006d)', () => {
         expect([gb.cdn, fr.cdn]).not.toContain('HIT');
         expect(gb.cacheControl).toBe('private, no-store');
     });
+
+    test('the served HTML at /en-BR/ holds one canonical link in head, at /en-001/', async ({ request }) => {
+        const response = await request.get(`${BASE_PATH}/en-BR/sign-in`);
+        const html = await response.text();
+        const head = /<head[\s\S]*?<\/head>/u.exec(html)?.[0] ?? '';
+        const links = [...head.matchAll(/<link\b[^>]*\brel="canonical"[^>]*>/gu)].map((match) => match[0]);
+
+        expect(response.status()).toBe(200);
+        expect(links).toHaveLength(1);
+        expect(links[0]).toContain(`href="${BASE_PATH}/en-001/sign-in"`);
+    });
 });

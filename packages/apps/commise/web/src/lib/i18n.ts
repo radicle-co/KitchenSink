@@ -2,7 +2,7 @@
 // (`/{locale}/…`, Next.js App Router i18n): middleware negotiates + redirects locale-less requests, and
 // the `[locale]` segment carries it through the tree. These helpers are pure so the middleware logic is
 // unit-testable without a request.
-import { isRouteLocale, negotiateRouteLocale } from '@kitchensink/recipe-core/locales/route-locales';
+import { isRouteLocale, negotiateRouteLocale, type RouteLocale } from '@kitchensink/recipe-core/locales/route-locales';
 import { localesFromAcceptLanguage, type Locale } from '@commise/i18n';
 
 export { DEFAULT_LOCALE, DEFAULT_ROUTE_LOCALE } from '@commise/i18n';
@@ -18,7 +18,7 @@ const PSEUDO_BUILD = process.env['COMMISE_PSEUDO_LOCALE'] === '1';
  * Whether `value` is a locale this build routes: `en-` plus an assigned region, `en-001`, or `en-XA` in a pseudo build
  * (ADR-0107). There is no list of them to hold: about 250 regions are the Specification in recipe-core. Pure.
  */
-export function isRoutableLocale(value: string): value is Locale {
+export function isRoutableLocale(value: string): value is RouteLocale {
     return isRouteLocale(value, { pseudo: PSEUDO_BUILD });
 }
 
@@ -73,9 +73,18 @@ export function localeRedirectPath(pathname: string, locale: Locale): string | n
     return withLocalePath(ENGLISH_LOCALE_SEGMENT.test(first) ? restPath : pathname, locale);
 }
 
-/** `en-gb` as `en-GB`: the language lower case, the region upper case. A tag with no region stays as lower case. Pure. */
+/**
+ * `en-gb` as `en-GB`: the language lower case, the region upper case. Only a one-part or two-part segment is folded, so
+ * `en-gb-x` is left as it is and never reads as a route locale. Pure.
+ */
 function canonicalCase(segment: string): string {
-    const [language = '', region] = segment.split('-');
+    const parts = segment.split('-');
+
+    if (parts.length > 2) {
+        return segment;
+    }
+
+    const [language = '', region] = parts;
 
     return region === undefined ? language.toLowerCase() : `${language.toLowerCase()}-${region.toUpperCase()}`;
 }

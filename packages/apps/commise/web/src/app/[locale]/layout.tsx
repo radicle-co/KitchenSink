@@ -9,8 +9,9 @@ import { getDictionary } from '@/i18n/getDictionary';
 import { DEFAULT_ROUTE_LOCALE, isRoutableLocale } from '@/lib/i18n';
 
 /**
- * Statically render the default route locale only. The other ~250 regions render on demand: prerendering them all
- * would build every page 250 times, and none of them differs in anything but its dates and numbers.
+ * The prerender set, should this route ever become static: the default route locale only. Today the layout reads
+ * `cookies()`, so every page renders per request. The other ~250 regions would render on demand, because prerendering
+ * them all builds every page 250 times for a difference in dates and numbers alone.
  */
 export function generateStaticParams(): { locale: string }[] {
     return [{ locale: DEFAULT_ROUTE_LOCALE }];

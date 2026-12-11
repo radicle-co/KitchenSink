@@ -159,6 +159,11 @@ describe('localeRedirectPath', () => {
         expect(localeRedirectPath(pathname, 'en-US')).toBe(target);
     });
 
+    it('puts the negotiated region in front of a segment with more than two parts, never folding it (en-gb-x)', () => {
+        expect(localeRedirectPath('/en-gb-x/recipes', 'en-FR')).toBe('/en-FR/en-gb-x/recipes');
+        expect(localeRedirectPath('/EN-GB-X', 'en-US')).toBe('/en-US/EN-GB-X');
+    });
+
     it('replaces an old English segment with the negotiated region', () => {
         expect(localeRedirectPath('/en/recipes', 'en-GB')).toBe('/en-GB/recipes');
         expect(localeRedirectPath('/en-UK/recipes', 'en-GB')).toBe('/en-GB/recipes');

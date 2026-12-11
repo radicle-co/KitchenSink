@@ -30,10 +30,24 @@ describe('CanonicalLink', () => {
         ['en-BR', '/en-BR/collections', '/pr-9/en-001/collections'],
         ['en-001', '/en-001/collections', '/pr-9/en-001/collections'],
         ['en-XK', '/en-XK/collections', '/pr-9/en-001/collections'],
-        ['en-XA', '/en-XA/collections', '/pr-9/en-US/collections'],
     ])('at %s %s names exactly one canonical link, %s, with no query', (locale, pathname, href) => {
         renderAt(locale, pathname);
 
         expect(canonicalHrefs()).toEqual([href]);
+    });
+
+    it('renders no link at en-XA outside a pseudo build, where it is no route locale', () => {
+        renderAt('en-XA', '/en-XA/collections');
+
+        expect(canonicalHrefs()).toEqual([]);
+    });
+
+    it('renders no link for a tag that is no route locale (no provider, a catalog-only fixture)', () => {
+        nav.pathname = '/collections';
+        render(<CanonicalLink />);
+        cleanup();
+        renderAt('es', '/es/collections');
+
+        expect(canonicalHrefs()).toEqual([]);
     });
 });

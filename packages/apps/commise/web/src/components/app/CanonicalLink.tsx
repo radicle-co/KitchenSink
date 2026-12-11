@@ -8,7 +8,6 @@
  *
  * ⚠️ It takes the route tag, never `useLocale()`: the format tag is not an address of the page the person is on.
  *
- * @pattern Null Object render-wise (adds only a head link); reads the address through Next's router hook.
  * @componentKind orchestration
  */
 import { useRouteLocale } from '@commise/i18n/react';
@@ -17,8 +16,14 @@ import type { ReactElement } from 'react';
 
 import { withBasePath } from '@/lib/basePath';
 import { canonicalPathFor } from '@/lib/canonicalPath';
+import { isRoutableLocale } from '@/lib/i18n';
 
-/** Render the canonical link for the current address. */
-export function CanonicalLink(): ReactElement {
-    return <link rel="canonical" href={withBasePath(canonicalPathFor(useRouteLocale(), usePathname()))} />;
+/** Render the canonical link for the current address, or nothing when the provider's tag is no route locale. */
+export function CanonicalLink(): ReactElement | null {
+    const route = useRouteLocale();
+    const pathname = usePathname();
+
+    return isRoutableLocale(route) ? (
+        <link rel="canonical" href={withBasePath(canonicalPathFor(route, pathname))} />
+    ) : null;
 }

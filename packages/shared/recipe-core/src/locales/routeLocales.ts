@@ -95,6 +95,21 @@ function resolvedByEngine(tag: string): string {
 }
 
 /**
+ * The format tag the generated map gives a route locale, with no look at the running engine: `en-<region>` when CLDR
+ * holds English formats for the region, else `en-001`; `en-XA` and `en-US` give `en-US`. The same answer on every
+ * engine, so it decides routing and the canonical link (R2-KTD12). Pure.
+ */
+export function formatTagFromMap(route: RouteLocale): FormatTag {
+    const region = route.slice(3);
+
+    if (route === PSEUDO_ROUTE_LOCALE || region === 'US') {
+        return DEFAULT_ROUTE_LOCALE;
+    }
+
+    return ENGLISH_FORMAT_REGION_SET.has(region) ? `en-${region}` : WORLD_ENGLISH;
+}
+
+/**
  * The tag every date and number formatter takes for a route locale: `en-<region>` when CLDR holds English formats for
  * the region, else `en-001`; `en-XA` formats as `en-US`. If the running engine lacks the tag and resolves it to bare
  * `en`, the answer is `en-001`, never the US form (`en-US` itself is bare `en`'s data, so it stays). Pure given the
@@ -107,13 +122,7 @@ export function formatTagFor(
     route: RouteLocale,
     engineResolves: (tag: string) => string = resolvedByEngine,
 ): FormatTag {
-    const region = route.slice(3);
+    const tag = formatTagFromMap(route);
 
-    if (route === PSEUDO_ROUTE_LOCALE || region === 'US') {
-        return DEFAULT_ROUTE_LOCALE;
-    }
-
-    const tag: FormatTag = ENGLISH_FORMAT_REGION_SET.has(region) ? `en-${region}` : WORLD_ENGLISH;
-
-    return engineResolves(tag) === 'en' ? WORLD_ENGLISH : tag;
+    return tag !== DEFAULT_ROUTE_LOCALE && engineResolves(tag) === 'en' ? WORLD_ENGLISH : tag;
 }

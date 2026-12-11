@@ -71,10 +71,15 @@ describe('storedLocale', () => {
         },
     );
 
-    it('spells the Android region with -r and the iOS region with an underscore', () => {
-        expect(storedLocale('android', 'en-GB')).toEqual({ language: 'en-GB', region: 'en-rGB' });
-        expect(storedLocale('ios', 'en-GB')).toEqual({ language: 'en-GB', region: 'en_GB' });
-        expect(storedLocale('ios', 'default')).toEqual({ language: 'en-US', region: 'en_US' });
+    it.each([
+        ['android', 'default', 'en-US', 'en-rUS'],
+        ['android', 'en-GB', 'en-GB', 'en-rGB'],
+        ['android', 'en-DE', 'en-DE', 'en-rDE'],
+        ['ios', 'default', 'en-US', 'en_US'],
+        ['ios', 'en-GB', 'en-GB', 'en_GB'],
+        ['ios', 'en-DE', 'en-DE', 'en_DE'],
+    ] as const)('spells %s %s as %s and %s', (platform, locale, language, region) => {
+        expect(storedLocale(platform, locale)).toEqual({ language, region });
     });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { drive, useFakeClock } from '../__fixtures__/fakeClock.js';
+import { drive, installFakeClock } from '../__fixtures__/fakeClock.js';
 import type { GuardedTarget } from '../deviceSettingGuard.js';
 import {
     isTextSizeRefusedError,
@@ -583,7 +583,7 @@ describe('what the run prints (H3, N7)', () => {
 });
 
 describe('an abandoned prepare cannot write after the reset (N1)', () => {
-    useFakeClock();
+    installFakeClock();
 
     it('a read that resolves after the timeout is followed by no write, and finish still resets', async () => {
         const fake = fakeDriver('1.0');
@@ -710,7 +710,7 @@ describe('an abandoned prepare cannot write after the reset (N1)', () => {
 });
 
 describe('an abandoned prepare after the run is over (P1, P2, P4)', () => {
-    useFakeClock();
+    installFakeClock();
 
     function slowFirstRead(delayMs: number, options: { sendWrite?: boolean } = {}) {
         const readDelay = options.sendWrite === true ? 0 : delayMs;

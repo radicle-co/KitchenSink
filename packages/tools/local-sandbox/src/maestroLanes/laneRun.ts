@@ -104,8 +104,8 @@ export interface LaneRunDeps {
         readonly notes: readonly string[];
         /** The selected sandbox-only flows the local filter dropped. */
         readonly owed: readonly string[];
-        /** The flows the runner's plan carries on every narrowed run. Absent means none. */
-        readonly spine?: readonly string[];
+        /** The flows the runner's plan carries on every narrowed run. */
+        readonly spine: readonly string[];
     }>;
     /** The runner's packer: lane `index` of `count`'s flows on a platform. */
     pack(platform: LanePlatform, index: number, count: number, flows: readonly string[]): Promise<readonly string[]>;
@@ -210,12 +210,10 @@ async function planPlatform(
 
     const selector = selection === 'all' || oneOffs.length > 0 ? '' : flowSelector(selection);
     // A one-off has no row in the runner's registry, so the runner's selector would refuse it: they are the flows.
-    const {
-        flows,
-        notes,
-        owed,
-        spine = [],
-    } = oneOffs.length > 0 ? { flows: oneOffs, notes: [], owed: [] } : await deps.selectFlows(platform, selector);
+    const { flows, notes, owed, spine } =
+        oneOffs.length > 0
+            ? { flows: oneOffs, notes: [], owed: [], spine: [] }
+            : await deps.selectFlows(platform, selector);
 
     for (const note of notes) {
         deps.log(note);

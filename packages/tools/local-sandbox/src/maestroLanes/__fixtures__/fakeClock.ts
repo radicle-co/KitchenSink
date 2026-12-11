@@ -32,7 +32,7 @@ export async function drive<T>(work: Promise<T>): Promise<T> {
  *
  * @sideEffect Registers `beforeEach` and `afterEach` hooks in the suite it is called in.
  */
-export function useFakeClock(): void {
+export function installFakeClock(): void {
     beforeEach(() => {
         vi.useFakeTimers();
     });

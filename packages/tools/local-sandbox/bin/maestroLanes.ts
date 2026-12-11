@@ -298,7 +298,7 @@ async function selectFlows(base: Env, platform: LanePlatform, selector: string) 
 
     if (outcome.code !== 0) {
         if (/can (run|serve) NONE/u.test(outcome.stderr)) {
-            return { flows: [], notes: [outcome.stderr.trim()], owed: [] };
+            return { flows: [], notes: [outcome.stderr.trim()], owed: [], spine: [] };
         }
 
         throw new Error(`maestro:lanes: the runner could not select flows: ${outcome.stderr.trim()}`);

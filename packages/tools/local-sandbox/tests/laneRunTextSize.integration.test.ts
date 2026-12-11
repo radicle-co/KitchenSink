@@ -79,7 +79,7 @@ function rig(options: { lost?: Promise<Error>; aborted?: () => boolean } = {}): 
         lockDir: path.join(state, 'locks'),
         baseEnv: {},
         acquireLock: () => acquireHostLock(lockFile, process.pid, alive, 'boot-a', 'maestro:lanes'),
-        selectFlows: () => Promise.resolve({ flows: ['a'], notes: [], owed: [] }),
+        selectFlows: () => Promise.resolve({ flows: ['a'], notes: [], owed: [], spine: [] }),
         pack: () => Promise.resolve(['a']),
         identityCap: () => Promise.resolve(8),
         startServices: () => Promise.resolve({ resetLanes: () => Promise.resolve(), stop: () => Promise.resolve() }),

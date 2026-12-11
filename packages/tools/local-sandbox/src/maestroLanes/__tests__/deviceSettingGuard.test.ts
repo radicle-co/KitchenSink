@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { drive, useFakeClock } from '../__fixtures__/fakeClock.js';
+import { drive, installFakeClock } from '../__fixtures__/fakeClock.js';
 import {
     isDeviceSettingRefusedError,
     openDeviceSettingSession,
@@ -41,7 +41,7 @@ interface FakeLane {
 
 const lane1: FakeLane = { platform: 'android', index: 1, device: 'emulator-5560' };
 
-useFakeClock();
+installFakeClock();
 
 function setup(
     initial: string | null,

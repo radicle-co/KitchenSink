@@ -72,7 +72,6 @@ const AmountField: FC<{
                 onChange(event.target.value);
             }}
             onBlur={onBlur}
-            // §7.5.2: a 64 px amount field.
             className={`block w-16 text-ink tabular-nums ${FIELD_CLASS}`}
         />
     );

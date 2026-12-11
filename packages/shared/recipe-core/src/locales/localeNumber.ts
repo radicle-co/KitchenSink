@@ -26,6 +26,8 @@ interface Symbols {
     /** The size of the group beside the decimal mark, and of the groups before it. */
     readonly primary: number;
     readonly secondary: number;
+    /** What a plain number's text may hold: ASCII digits are checked apart; these are the marks and the space. */
+    readonly allowed: ReadonlySet<string>;
 }
 
 const normalizeMark = (mark: string): string => mark.replace(SPACE, ' ').replace(APOSTROPHE, '\u2019');
@@ -71,7 +73,13 @@ function readSymbols(tag: string): Symbols {
     const sizes = grouped.split(/\D+/u).map((chunk) => chunk.length);
     const primary = sizes[sizes.length - 1] ?? 3;
 
-    return { decimal, group, primary, secondary: sizes[sizes.length - 2] ?? primary };
+    return {
+        decimal,
+        group,
+        primary,
+        secondary: sizes[sizes.length - 2] ?? primary,
+        allowed: new Set(['.', ',', ' ', group]),
+    };
 }
 
 /**
@@ -82,7 +90,7 @@ function readSymbols(tag: string): Symbols {
  * @param tag - The format tag.
  */
 export function isPlainNumberText(text: string, tag: string): boolean {
-    const allowed = new Set(['.', ',', ' ', symbolsOf(tag).group]);
+    const { allowed } = symbolsOf(tag);
 
     for (const char of normalizeMark(text.trim())) {
         if (!ASCII_DIGIT.test(char) && !allowed.has(char)) {
@@ -121,7 +129,6 @@ function groupedAsRegion(chunks: readonly string[], symbols: Symbols): boolean {
 export function parseLocaleNumber(text: string, tag: string): LocaleNumberReading {
     const reading = readNumber(text, tag);
 
-    // A text of 309 or more digits is no number a field can hold: Number() answers Infinity, so it is refused.
     return reading.kind === 'number' && !Number.isFinite(reading.value) ? REFUSED : reading;
 }
 

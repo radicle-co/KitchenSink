@@ -12,13 +12,15 @@
  * @pattern Decorator — `PressScale` adds the press motion around the button
  * @pattern Style Recipe — `ICON_BUTTON_CLASS` (the target, ring and press fill) plus one tone class is the whole look,
  *     shared with a control that keeps its own element
- * @pattern Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken. It is the one
- *     reason this leaf holds a ref: `.focus()` has no declarative form.
+ * @pattern Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken, whether a host
+ *     raises it (`focusRequested`) or the screen's focus-request store does (`focusId`, through `useFocusTarget`). It
+ *     is the one reason this leaf holds a ref: `.focus()` has no declarative form.
  */
 import { useRef, type FC } from 'react';
 
 import { refusedPressProps } from '../button/busyControlProps.js';
 import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
+import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
 import { Icon } from '../icon/Icon.js';
 import { PressScale } from '../pressScale/PressScale.js';
@@ -59,15 +61,22 @@ export const IconButton: FC<IconButtonProps> = ({
     disabled = false,
     focusRequested = false,
     onFocusRequestHandled,
+    focusId,
 }) => {
     const node = useRef<HTMLButtonElement>(null);
     useFocusRequest(focusRequested, () => node.current?.focus(), onFocusRequestHandled);
+    const focusHandlers = useFocusTarget(focusId, () => {
+        node.current?.focus();
+
+        return document.activeElement === node.current;
+    });
 
     return (
         <PressScale>
             <button
                 ref={node}
                 type="button"
+                {...focusHandlers}
                 aria-label={accessibilityLabel}
                 className={`${ICON_BUTTON_CLASS} ${ICON_BUTTON_TONE_CLASS[tone]} ${ICON_BUTTON_DISABLED_CLASS}`}
                 {...refusedPressProps({

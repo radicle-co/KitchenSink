@@ -4,16 +4,16 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 19,
-        "implementations": 35,
-        "props": 133,
-        "documentedComponents": 19,
-        "implementationsWithModuleDoc": 35,
-        "implementationsWithComponentDoc": 35,
-        "documentedProps": 122,
-        "implementationsWithKind": 35,
-        "componentsWithPatternTag": 9,
-        "crossPlatformComponents": 17
+        "components": 22,
+        "implementations": 40,
+        "props": 142,
+        "documentedComponents": 22,
+        "implementationsWithModuleDoc": 40,
+        "implementationsWithComponentDoc": 40,
+        "documentedProps": 129,
+        "implementationsWithKind": 40,
+        "componentsWithPatternTag": 10,
+        "crossPlatformComponents": 19
     },
     "components": [
         {
@@ -39,7 +39,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingDone.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingDone — the web Done body.\n\nThe title is the page's h1 in the largeTitle role, focusable by the host (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`) so\nfocus can move to it when Done opens; the host moves it, because a focus move is behaviour. The screen-off line shows\nonly where the screen was kept on. Done's two actions are not here: they are pinned in the foot by\n`CookingDoneActions`, where Back and Next sit on a step.",
+                    "moduleDoc": "CookingDone — the web Done body.\n\nThe title is the page's h1 in the largeTitle role, focusable (`tabIndex={-1}`, `COOKING_DONE_TITLE_ID`). The host\nmoves focus to it when Done opens; after that, the focus-request store asks for it (`COOKING_DONE_TITLE_FOCUS_ID`)\nwhen a Cancel or Stop takes the last row off Done. The screen-off line shows only where the screen was kept on.\nDone's two actions are not here: they are pinned in the foot by `CookingDoneActions`, where Back and Next sit on a\nstep.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -66,12 +66,12 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
-                            "name": "screenOff",
+                            "name": "screenNote",
                             "type": "string",
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "\"The screen can turn off again.\", only where the screen was kept on.",
+                            "description": "The line about the screen, only where it was kept on: \"The screen can turn off again.\", or \"The screen stays on\nuntil your {label} timer ends.\" while a timer holds it on.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
@@ -93,7 +93,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingDone.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingDone — the native Done body: the title as the screen's heading in the large-title role, the\nrecipe line, and \"The screen can turn off again\" only where the screen was kept on. Its two actions are not here: they\nare pinned in the foot by `CookingDoneActions`, where Back and Next sit on a step. When it opens, screen-reader focus\nmoves to the title, once per mount, never on a re-render.\n\nProps → JSX, apart from that one focus move.",
+                    "moduleDoc": "CookingDone — the native Done body: the title as the screen's heading in the large-title role, the\nrecipe line, and \"The screen can turn off again\" only where the screen was kept on. Its two actions are not here:\nthey are pinned in the foot by `CookingDoneActions`, where Back and Next sit on a step. When it opens,\nscreen-reader focus moves to the title, once per mount, never on a re-render. When a Cancel or Stop takes a row off\nDone, the focus-request store asks for the title (`COOKING_DONE_TITLE_FOCUS_ID`), so it lands there again after the\nbutton it was on is gone.\n\nProps → JSX, apart from that one focus move.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -124,12 +124,12 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
-                            "name": "screenOff",
+                            "name": "screenNote",
                             "type": "string",
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "\"The screen can turn off again.\", only where the screen was kept on.",
+                            "description": "The line about the screen, only where it was kept on: \"The screen can turn off again.\", or \"The screen stays on\nuntil your {label} timer ends.\" while a timer holds it on.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
@@ -257,6 +257,60 @@
             ]
         },
         {
+            "id": "featuresCooking/CookingFootInsets",
+            "name": "CookingFootInsets",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src",
+            "patterns": [
+                "Adapter — the foot's rectangle, as `PopupInsetsProvider` reads page chrome",
+                "Observer — a `ResizeObserver` over the foot, restarted when the foot is a new node"
+            ],
+            "platforms": [
+                "web"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingFootInsets",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingFootInsets.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell and no column, so the host keeps centring on the viewport; only the bottom changes.\nThe foot's node reaches the provider through a callback ref held as state, so a foot the frame remounts is followed.\n\nIt holds the foot's node and wraps the provider.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Observer — a `ResizeObserver` over the foot, restarted when the foot is a new node"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Adapter — the foot's rectangle, as `PopupInsetsProvider` reads page chrome"
+                        }
+                    ],
+                    "description": "The cooking screen's foot, as the snackbar host reads it.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
+        {
             "id": "featuresCooking/CookingFrame",
             "name": "CookingFrame",
             "group": "featuresCooking",
@@ -313,6 +367,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested at the top of the foot, above the preview: the timer dock, when a timer runs. Shows only with a foot.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "column",
                             "type": "ReactNode",
                             "typeDetail": null,
@@ -327,7 +390,7 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one. The frame owns the spacing between the two. Absent for a full-screen notice.",
+                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one, and the frame's children (the timer dock) above both. The frame owns the spacing between them.\nAbsent for a full-screen notice.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
@@ -394,6 +457,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
                         },
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested at the top of the foot, above the preview: the timer dock, when a timer runs. Shows only with a foot.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "column",
                             "type": "ReactNode",
                             "typeDetail": null,
@@ -408,8 +480,17 @@
                             "typeDetail": null,
                             "required": false,
                             "defaultValue": null,
-                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one. The frame owns the spacing between the two. Absent for a full-screen notice.",
+                            "description": "Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while\nthere is one, and the frame's children (the timer dock) above both. The frame owns the spacing between them.\nAbsent for a full-screen notice.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
+                            "name": "onFootLayout",
+                            "type": "((event: LayoutChangeEvent) => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The foot's layout, which the screen reports to the navigator so the one snackbar host draws above it.",
+                            "declaredIn": null
                         },
                         {
                             "name": "topBar",
@@ -1198,6 +1279,7 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/cooking/src",
             "patterns": [
+                "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other",
                 "Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another",
                 "Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another"
             ],
@@ -1223,6 +1305,10 @@
                         {
                             "name": "pattern",
                             "text": "Mediator — the session model, the web's key and swipe adapters and the render components meet here, so no render component knows another"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other"
                         }
                     ],
                     "description": "The web cooking session.",
@@ -1272,6 +1358,10 @@
                         {
                             "name": "pattern",
                             "text": "Mediator — the session model, the swipe rule and the render components meet here, so no render component knows another"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Inversion of Control — the screen provides the focus-request store the dock hook made to its controls, so\n    the dock and the controls never reach for each other"
                         }
                     ],
                     "description": "The native cooking session.",
@@ -1528,6 +1618,15 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested after the lines: the offer to time this step, when it has one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "focus",
                             "type": "CookingLineView",
                             "typeDetail": null,
@@ -1618,6 +1717,15 @@
                     "exportKind": "named",
                     "props": [
                         {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Nested after the lines: the offer to time this step, when it has one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        },
+                        {
                             "name": "focus",
                             "type": "CookingLineView",
                             "typeDetail": null,
@@ -1697,6 +1805,186 @@
                             "defaultValue": null,
                             "description": "Once every line is ticked, the next step; absent otherwise and on the last step.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/cookingViewProps.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/CookingTimerDock",
+            "name": "CookingTimerDock",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingTimerDock",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, pinned in\n    the foot above the Next preview and the actions. The rows share the foot's 16 px gutter with the preview and Back\n    / Next.\n\nProps → JSX.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingTimerDock — the web timer dock: the frame that holds one row for each timer of this recipe, pinned in"
+                        }
+                    ],
+                    "description": "The web timer dock.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The rows, chosen by the screen.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CookingTimerDock",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerDock.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned\n    in the foot.\n\nProps → JSX.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingTimerDock — the native timer dock: the frame that holds one row for each timer of this recipe, pinned"
+                        }
+                    ],
+                    "description": "The native timer dock.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "children",
+                            "type": "ReactNode",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The rows, chosen by the screen.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerDock.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresCooking/CookingTimerOffer",
+            "name": "CookingTimerOffer",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src",
+            "patterns": [],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingTimerOffer",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button.\n\nProps → JSX.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button."
+                        }
+                    ],
+                    "description": "The web offer.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "offer",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
+                {
+                    "name": "CookingTimerOffer",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src",
+                    "moduleDoc": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button.\n\nProps → JSX.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingTimerOffer — the \"Time 20 min\" offer under a step: one house button."
+                        }
+                    ],
+                    "description": "The native offer.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "offer",
+                            "type": "TimerRowAction",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx"
                         }
                     ],
                     "usesRefApi": [],

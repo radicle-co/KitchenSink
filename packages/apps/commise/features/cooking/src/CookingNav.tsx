@@ -11,6 +11,7 @@
 import { Button } from '@commise/ui/button';
 import type { FC } from 'react';
 
+import { COOKING_FORWARD_FOCUS_ID } from './cookingFocusIds.js';
 import { nameOf } from './cookingCopy.js';
 import { NARROW_ROW } from './cookingLayout.js';
 import type { CookingNavProps } from './cookingViewProps.js';
@@ -45,6 +46,7 @@ export const CookingNav: FC<CookingNavProps> = ({ back, forward, disabled }) => 
                 iconPlacement="end"
                 disabled={disabled}
                 onPress={forward.onPress}
+                focusId={COOKING_FORWARD_FOCUS_ID}
                 {...nameOf(forward)}
             >
                 {forward.label}

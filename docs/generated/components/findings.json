@@ -5,10 +5,10 @@
         "cross-platform-props-diverge": 33,
         "missing-component-doc": 165,
         "missing-module-doc": 24,
-        "platform-singleton": 116,
+        "platform-singleton": 119,
         "ref-api": 24,
         "undeclared-kind": 177,
-        "undocumented-prop": 236
+        "undocumented-prop": 245
     },
     "findings": [
         {
@@ -287,6 +287,80 @@
             "message": "Add `@componentKind render` or `@componentKind orchestration` as the last tag of the JSDoc directly above `ConfirmDialog` in packages/apps/commise/ui/src/confirmDialog/ConfirmDialog.tsx (docs/CODING_STANDARDS.md §11.2)",
             "evidence": [
                 "packages/apps/commise/ui/src/confirmDialog/ConfirmDialog.tsx#ConfirmDialog"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/DoneTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "stop"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/DoneTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/DoneTimerRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "stop"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/PausedTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "cancel",
+                "resume"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/PausedTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/PausedTimerRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "cancel",
+                "resume"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/RunningTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "cancel",
+                "pause"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/cookingTimerRow/RunningTimerRow",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/RunningTimerRow.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "cancel",
+                "pause"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/cookingTimerRow/TimerRowFrame",
+            "sourcePath": "packages/apps/commise/ui/src/cookingTimerRow/TimerRowFrame.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
             ]
         },
         {
@@ -584,6 +658,26 @@
             ]
         },
         {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/focusRequest/FocusRequestProvider",
+            "sourcePath": "packages/apps/commise/ui/src/focusRequest/FocusRequestProvider.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "designSystem/focusRequest/FocusRequestProvider",
+            "sourcePath": "packages/apps/commise/ui/src/focusRequest/FocusRequestProvider.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "store"
+            ]
+        },
+        {
             "rule": "cross-platform-props-diverge",
             "severity": "review",
             "component": "designSystem/heroButton/HeroButton",
@@ -631,8 +725,8 @@
             "sourcePath": "packages/apps/commise/ui/src/iconButton/IconButton.tsx",
             "message": "the web and native leaves declare different prop names",
             "evidence": [
-                "web: accessibilityLabel disabled focusRequested icon onFocusRequestHandled onPress tone",
-                "native: accessibilityLabel description disabled expanded focusRequested icon onFocusRequestHandled onPress ref tone"
+                "web: accessibilityLabel disabled focusId focusRequested icon onFocusRequestHandled onPress tone",
+                "native: accessibilityLabel description disabled expanded focusId focusRequested icon onFocusRequestHandled onPress ref tone"
             ]
         },
         {
@@ -6557,14 +6651,24 @@
             ]
         },
         {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresCooking/CookingFootInsets",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingFootInsets.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "web"
+            ]
+        },
+        {
             "rule": "cross-platform-props-diverge",
             "severity": "review",
             "component": "featuresCooking/CookingFrame",
             "sourcePath": "packages/apps/commise/features/cooking/src/CookingFrame.tsx",
             "message": "the web and native leaves declare different prop names",
             "evidence": [
-                "web: body busy column foot topBar",
-                "native: body bodySwipe busy column foot topBar"
+                "web: body busy children column foot topBar",
+                "native: body bodySwipe busy children column foot onFootLayout topBar"
             ]
         },
         {
@@ -6699,8 +6803,8 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/CookingStep.tsx",
             "message": "the web and native leaves declare different prop names",
             "evidence": [
-                "web: focus label lineOf then ticked track upNext",
-                "native: focus focusRequested label lineOf onFocusHandled then ticked track upNext"
+                "web: children focus label lineOf then ticked track upNext",
+                "native: children focus focusRequested label lineOf onFocusHandled then ticked track upNext"
             ]
         },
         {
@@ -6723,6 +6827,26 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "track"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/CookingTimerOffer",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "offer"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/CookingTimerOffer",
+            "sourcePath": "packages/apps/commise/features/cooking/src/CookingTimerOffer.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "offer"
             ]
         },
         {

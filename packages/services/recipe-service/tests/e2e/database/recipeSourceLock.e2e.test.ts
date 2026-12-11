@@ -290,7 +290,7 @@ describe('the source lock schema (migration 0092)', () => {
                      VALUES ($1, $2, 'user_created', 'user_created', 'authored', 'source', 'ownerConfirmedByAccountEmail', 'x')`,
                     [RECIPE_ID, OWNER_ID],
                 ),
-            ).rejects.toMatchObject({ code: '20000', where: expect.stringContaining('recipe_origin_of') });
+            ).rejects.toMatchObject({ code: '20000', where: expect.stringContaining('recipe_origin_of') as unknown });
         });
 
         it('lets the service role INSERT and SELECT a record', async () => {

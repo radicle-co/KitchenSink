@@ -15,7 +15,12 @@ const OWNER_ID = '01JU7ORIGIN00000000000OWNER';
 const ID_PREFIX = '66666666-6666-4666-8666-';
 const CHECK_VIOLATION = '23514';
 /** SQLSTATE 20000 (`case_not_found`) raised inside `recipe_origin_of`: `where` names the function, so `recipe_origin_triple`'s own refusal cannot pass for it. */
-const REFUSED_BY_ORIGIN_OF = { code: '20000', where: expect.stringContaining('recipe_origin_of') };
+const REFUSED_BY_ORIGIN_OF = { code: '20000', where: expect.stringContaining('recipe_origin_of') as unknown };
+
+/** The parameter list `$from, $from+1, ...` for `count` parameters. */
+function placeholders(count: number, from: number): string {
+    return Array.from({ length: count }, (_value, index) => `$${String(index + from)}`).join(', ');
+}
 
 /** KTD1's inverse: what each origin is stored as. */
 const INVERSE: readonly (readonly [origin: string, type: string, kind: string | null, stmt: string | null])[] = [
@@ -119,7 +124,7 @@ describe('recipes.origin on the full schema (migration 0103)', () => {
         try {
             await client.query('BEGIN');
             await client.query(
-                `INSERT INTO recipes (${names.join(', ')}) VALUES (${values.map((_v, i) => `$${i + 1}`).join(', ')}) ${extra}`,
+                `INSERT INTO recipes (${names.join(', ')}) VALUES (${placeholders(values.length, 1)}) ${extra}`,
                 values,
             );
 
@@ -145,7 +150,7 @@ describe('recipes.origin on the full schema (migration 0103)', () => {
             source_kind: string | null;
             statement_kind: string | null;
         }>(`SELECT origin, source_type, source_kind, statement_kind FROM recipes WHERE id = $1`, [recipeId]);
-        const row = rows[0];
+        const row = rows.at(0);
 
         if (row === undefined) {
             throw new Error('recipe not found');
@@ -278,7 +283,7 @@ describe('recipes.origin on the full schema (migration 0103)', () => {
 
             await expect(
                 pool.query(`UPDATE recipes SET origin = 'book' WHERE id = $1`, [id(60)]),
-            ).rejects.toMatchObject({ message: expect.stringContaining('no recipe_source_evidence row') });
+            ).rejects.toMatchObject({ message: expect.stringContaining('no recipe_source_evidence row') as unknown });
         });
 
         it('fires on a source_kind-only (previous release) update of the triple', async () => {
@@ -289,7 +294,7 @@ describe('recipes.origin on the full schema (migration 0103)', () => {
                     `UPDATE recipes SET source_type = 'imported_physical', source_kind = 'book', statement_kind = 'source' WHERE id = $1`,
                     [id(61)],
                 ),
-            ).rejects.toMatchObject({ message: expect.stringContaining('no recipe_source_evidence row') });
+            ).rejects.toMatchObject({ message: expect.stringContaining('no recipe_source_evidence row') as unknown });
         });
     });
 
@@ -300,7 +305,7 @@ describe('recipes.origin on the full schema (migration 0103)', () => {
                      (recipe_id, actor_account_id, old_source_type, new_source_type, old_statement_kind, new_statement_kind,
                       ground, reason${extraColumns})
                  VALUES ($1, 'staff-1', 'user_created', 'user_created', 'authored', NULL, 'ownerConfirmedByAccountEmail', 'r'
-                         ${extraValues.map((_v, i) => `, $${i + 2}`).join('')})`,
+                         ${extraValues.length === 0 ? '' : `, ${placeholders(extraValues.length, 2)}`})`,
                 [id(70), ...extraValues],
             );
         }

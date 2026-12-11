@@ -34,7 +34,7 @@ const OWNER_ID = '01JU7STMTKIND0000000000OWNER';
 const RECIPE_ID = '88888888-8888-4888-8888-000000000b01';
 const PARITY_PREFIX = '88888888-8888-4888-8888-0000002';
 /** SQLSTATE of `case_not_found`: since migration 0103 the origin mapping refuses a triple outside its table before any CHECK runs. */
-const CASE_NOT_FOUND = { code: '20000', where: expect.stringContaining('recipe_origin_of') };
+const CASE_NOT_FOUND = { code: '20000', where: expect.stringContaining('recipe_origin_of') as unknown };
 
 /** The `source_kind` each label may carry: the 0071 pairing, restated here so a drift in either is a failing row. */
 const KIND_FOR_LABEL: Readonly<Record<RecipeSourceType, RecipeSourceKind | null>> = {

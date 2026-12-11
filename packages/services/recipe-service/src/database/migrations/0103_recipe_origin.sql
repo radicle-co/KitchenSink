@@ -74,7 +74,8 @@ ALTER TABLE recipes
         ('unstated', 'own', 'webPage', 'book', 'paidSite', 'person', 'publicDomain', 'commiseWritten'));
 
 -- Only the no-op source-confirmed ratchet fires here: the sync trigger below does not exist yet.
-UPDATE recipes SET origin = recipe_origin_of(source_type, source_kind, statement_kind);
+-- Every row is NULL here (the column is new), so the WHERE selects them all; it keeps the statement qualified.
+UPDATE recipes SET origin = recipe_origin_of(source_type, source_kind, statement_kind) WHERE origin IS NULL;
 
 -- ── 5. The two sides stay in step for one release ─────────────────────────────────────────────────────────────────────────────
 -- A BEFORE trigger cannot see the SET list, so it compares values (NEW with OLD on UPDATE, NEW with the column defaults on
@@ -203,7 +204,8 @@ ALTER TABLE recipe_source_corrections
 ALTER TABLE recipe_source_corrections DISABLE TRIGGER trg_recipe_source_corrections_append_only;
 UPDATE recipe_source_corrections
    SET old_origin = recipe_origin_of(old_source_type, old_source_kind, old_statement_kind),
-       new_origin = recipe_origin_of(new_source_type, new_source_kind, new_statement_kind);
+       new_origin = recipe_origin_of(new_source_type, new_source_kind, new_statement_kind)
+ WHERE old_origin IS NULL;
 ALTER TABLE recipe_source_corrections ENABLE TRIGGER trg_recipe_source_corrections_append_only;
 
 -- A previous-release insert names the triple only: each side is filled from it.

@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
+import { z } from 'zod';
 
 import { DATABASE_ROLES, NO_TABLE_POLICY, applyMigrations, readMigrationManifest } from '@kitchensink/db-schema-guard';
 import {
@@ -29,6 +30,8 @@ import { ORIGIN_STORED_SOURCE, Origin } from '@kitchensink/recipe-core/recipe-st
 import { ensureDatabaseExists, runMigrations } from '../../../src/lambdas/migrate/handler.js';
 
 const MIGRATION = '0103_recipe_origin';
+/** The Docker binary: a developer's machine puts it in different places (WSL, macOS). */
+const DOCKER = process.env['DOCKER_BIN'] ?? 'docker';
 const sourceMigrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../../../src/database/migrations');
 
 /** `PRIVATE_ONLY_SOURCE_KEYS_JSON` as main holds it (KTD6), pasted: never imported, so a change to the real list fails here. */
@@ -256,7 +259,7 @@ describe('migration 0103 over recipes that already exist', () => {
             // Legacy correction rows: the triple columns have no value CHECK, so these shapes can exist on a stage.
             const host = uuid(n++);
 
-            await seedRecipe(client, host, PRODUCIBLE[0]![0]);
+            await seedRecipe(client, host, PRODUCIBLE[0][0]);
 
             for (const [legacy] of LEGACY) {
                 const { rows } = await client.query<{ id: string }>(
@@ -268,7 +271,7 @@ describe('migration 0103 over recipes that already exist', () => {
                     [host, legacy.type, legacy.kind, legacy.stmt],
                 );
 
-                correctionIds.push({ id: rows[0]!.id, legacy: true });
+                correctionIds.push({ id: rows[0].id, legacy: true });
             }
         });
 
@@ -319,7 +322,9 @@ describe('migration 0103 over recipes that already exist', () => {
             await client.query('ROLLBACK');
         });
 
-        expect([...accepted].sort()).toEqual([...PRODUCIBLE, ...LEGACY].map(([t]) => tripleKey(t)).sort());
+        expect([...accepted].sort((a, b) => a.localeCompare(b))).toEqual(
+            [...PRODUCIBLE, ...LEGACY].map(([t]) => tripleKey(t)).sort((a, b) => a.localeCompare(b)),
+        );
     });
 
     describe('after applying 0103', () => {
@@ -365,7 +370,7 @@ describe('migration 0103 over recipes that already exist', () => {
                 [correctionIds.map((row) => row.id)],
             );
 
-            expect(rows.map((row) => row.old_origin)).toEqual(['paidSite', 'book'].sort().reverse().sort().reverse());
+            expect(rows.map((row) => row.old_origin)).toEqual(['paidSite', 'book']);
 
             for (const [legacy, origin] of LEGACY) {
                 const { rows: called } = await stage.pool.query<{ origin: string }>(
@@ -422,7 +427,7 @@ describe('migration 0103 over recipes that already exist', () => {
                 expect((await answersOf(row.id))['held'], tripleKey(row.triple)).toBe(row.answers['held']);
             }
 
-            const keys: string[] = JSON.parse(MAIN_PRIVATE_ONLY_KEYS);
+            const keys = z.array(z.string()).parse(JSON.parse(MAIN_PRIVATE_ONLY_KEYS));
 
             for (const [i, key] of keys.entries()) {
                 const [type = '', kind = ''] = key.split(':');
@@ -444,7 +449,7 @@ describe('migration 0103 over recipes that already exist', () => {
                 await expect(
                     asOwner(stage.pool, (client) =>
                         client.query(`UPDATE recipe_source_corrections SET ${column} = ${column} WHERE id = $1`, [
-                            correctionIds[0]!.id,
+                            correctionIds[0].id,
                         ]),
                     ),
                     column,
@@ -453,7 +458,7 @@ describe('migration 0103 over recipes that already exist', () => {
 
             await expect(
                 asOwner(stage.pool, (client) =>
-                    client.query(`DELETE FROM recipe_source_corrections WHERE id = $1`, [correctionIds[0]!.id]),
+                    client.query(`DELETE FROM recipe_source_corrections WHERE id = $1`, [correctionIds[0].id]),
                 ),
             ).rejects.toThrow(/append-only/);
         });
@@ -488,7 +493,7 @@ function causeText(error: unknown): string {
 /** `pg_dump --schema-only --no-owner`, run inside the server's own container so client and server versions match. */
 function schemaDump(stage: Stage): string {
     const port = new URL(stage.provisioned.masterUrl).port;
-    const container = execFileSync('docker', ['ps', '--filter', `publish=${port}`, '--format', '{{.Names}}'], {
+    const container = execFileSync(DOCKER, ['ps', '--filter', `publish=${port}`, '--format', '{{.Names}}'], {
         encoding: 'utf8',
     })
         .trim()
@@ -499,7 +504,7 @@ function schemaDump(stage: Stage): string {
     }
 
     const dump = execFileSync(
-        'docker',
+        DOCKER,
         ['exec', container, 'pg_dump', '-U', 'postgres', '--schema-only', '--no-owner', stage.database],
         { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
     );

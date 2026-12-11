@@ -77,17 +77,19 @@ async function seedRecipe(
     pool: pg.Pool,
     values: Partial<RecipeRow> & { ownerId: string; title: string },
 ): Promise<string> {
-    const [id] = await insertRecipesWithStatedSources(db, [
-        {
-            servings: 1,
-            prepTimeMinutes: 5,
-            cookTimeMinutes: 10,
-            totalTimeMinutes: 15,
-            cuisine: 'Italian',
-            ingredientNamesText: values.title.toLowerCase(),
-            ...values,
-        },
-    ]);
+    const id = (
+        await insertRecipesWithStatedSources(db, [
+            {
+                servings: 1,
+                prepTimeMinutes: 5,
+                cookTimeMinutes: 10,
+                totalTimeMinutes: 15,
+                cuisine: 'Italian',
+                ingredientNamesText: values.title.toLowerCase(),
+                ...values,
+            },
+        ])
+    ).at(0);
 
     if (id === undefined) {
         throw new Error('recipe insert returned no row');

@@ -23,7 +23,7 @@ const roleDb = recipeDb();
 /** SQLSTATE of a CHECK violation, and of `case_not_found` (the origin mapping refusing a triple, migration 0103). */
 const CHECK_VIOLATION = '23514';
 /** `where` names the refusing function: `recipe_origin_triple` also raises 20000, and must not pass for `recipe_origin_of`. */
-const CASE_NOT_FOUND = { code: '20000', where: expect.stringContaining('recipe_origin_of') };
+const CASE_NOT_FOUND = { code: '20000', where: expect.stringContaining('recipe_origin_of') as unknown };
 const OWNER_ID = '01JU7SRCKIND0000000000OWNER';
 const RECIPE_ID = '55555555-5555-4555-8555-000000000961';
 

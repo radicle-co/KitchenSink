@@ -91,6 +91,89 @@ const ALLOWED = new Set([
     'src/maestroLanes/__tests__/textSizeScan.test.ts',
 ]);
 
+/**
+ * The locale rows (LOCALEDOOR T1, R7a): each names a pattern and the only files that may hold it. The refused patterns
+ * have no allowed file at all, because the routes they name were tried and do not work (decisions/localeDoor-eng35.md).
+ */
+const LOCALE_ROWS: readonly {
+    readonly why: string;
+    readonly pattern: RegExp;
+    readonly allowed: ReadonlySet<string>;
+}[] = [
+    {
+        why: 'writes or reads the iOS locale outside iosLocale.ts',
+        pattern: /AppleLanguages|AppleLocale/u,
+        allowed: new Set(['src/maestroLanes/iosLocale.ts', 'src/maestroLanes/__tests__/localeDrivers.test.ts']),
+    },
+    {
+        why: 'writes or reads the Android system locale outside androidLocale.ts and the two helper installs',
+        pattern: /dev\.mobile\.maestro\.locale|LocaleSettingReceiver|CHANGE_CONFIGURATION|persist\.sys\.locale/u,
+        allowed: new Set([
+            'src/maestroLanes/androidLocale.ts',
+            'src/maestroLanes/androidHost.ts',
+            'src/maestroLanes/macAndroidHost.ts',
+            'src/maestroLanes/__tests__/localeDrivers.test.ts',
+        ]),
+    },
+    {
+        why: 'uses a locale route that does not work (per-app locales are dropped by pm clear, system_locales is ignored)',
+        pattern: /set-app-locales|system_locales/u,
+        allowed: new Set(),
+    },
+];
+
+/** Why a file breaks a locale row, or `undefined`. The scan test itself holds the patterns, so it is exempt. */
+export function localeViolation(file: string, source: string): string | undefined {
+    if (file === 'src/maestroLanes/__tests__/textSizeScan.test.ts') {
+        return undefined;
+    }
+
+    const pieces = commandText(file, source);
+
+    return LOCALE_ROWS.find((row) => !row.allowed.has(file) && pieces.some((piece) => row.pattern.test(piece)))?.why;
+}
+
+describe('the locale source scan (R7a)', () => {
+    it('flags each locale command outside its driver (the scan can fail)', () => {
+        expect(localeViolation('x.ts', "run('defaults', 'write', '-g', 'AppleLanguages');")).toBeDefined();
+        expect(localeViolation('x.ts', "run('defaults', 'read', '-g', 'AppleLocale');")).toBeDefined();
+        expect(
+            localeViolation('x.ts', "adb('shell', 'am', 'broadcast', '-a', 'dev.mobile.maestro.locale');"),
+        ).toBeDefined();
+        expect(
+            localeViolation('x.ts', "adb('shell', 'pm', 'grant', h, 'android.permission.CHANGE_CONFIGURATION');"),
+        ).toBeDefined();
+        expect(localeViolation('x.ts', "adb('shell', 'getprop', 'persist.sys.locale');")).toBeDefined();
+        expect(localeViolation('x.sh', 'adb shell cmd locale set-app-locales io.x --locales en-GB')).toBeDefined();
+        expect(
+            localeViolation('x.ts', "adb('shell', 'settings', 'put', 'system', 'system_locales', 'en-GB');"),
+        ).toBeDefined();
+    });
+
+    it('refuses the failed routes even in a driver file, and allows the working one only in its own files', () => {
+        expect(
+            localeViolation('src/maestroLanes/androidLocale.ts', "adb('cmd', 'locale', 'set-app-locales');"),
+        ).toBeDefined();
+        expect(localeViolation('src/maestroLanes/androidLocale.ts', "getprop('persist.sys.locale');")).toBeUndefined();
+        expect(localeViolation('src/maestroLanes/iosLocale.ts', "defaults('AppleLocale');")).toBeUndefined();
+        expect(localeViolation('src/maestroLanes/iosLocale.ts', "getprop('persist.sys.locale');")).toBeDefined();
+    });
+
+    it('ignores a comment that names the command', () => {
+        expect(localeViolation('x.ts', '// persist.sys.locale and AppleLanguages\nconst a = 1;')).toBeUndefined();
+    });
+
+    it('finds no locale violation in local-sandbox source, bin and tests', () => {
+        const root = path.join(import.meta.dirname, '../../..');
+        const files = globSync(['src/**/*.ts', 'bin/**/*.{ts,sh}', 'tests/**/*.ts'], { cwd: root });
+        const offenders = files
+            .map((file) => [file, localeViolation(file, readFileSync(path.join(root, file), 'utf8'))] as const)
+            .filter(([, why]) => why !== undefined);
+
+        expect(offenders).toEqual([]);
+    });
+});
+
 describe('the text-size source scan', () => {
     it('flags a misplaced simctl ui line, a font_scale write and a simctl on booted (the scan can fail)', () => {
         expect(textSizeViolation('x.ts', "run('xcrun', 'simctl', 'ui', udid, 'content_size');")).toBeDefined();
@@ -130,7 +213,7 @@ describe('the text-size source scan', () => {
         const root = path.join(import.meta.dirname, '../../..');
         const offenders = globSync(['src/**/*.ts', 'bin/**/*.ts', 'tests/**/*.ts'], { cwd: root }).filter(
             (file) =>
-                file !== 'src/maestroLanes/textSizeGuard.ts' &&
+                file !== 'src/maestroLanes/deviceSettingGuard.ts' &&
                 castsGuardedTarget(file, readFileSync(path.join(root, file), 'utf8')),
         );
 

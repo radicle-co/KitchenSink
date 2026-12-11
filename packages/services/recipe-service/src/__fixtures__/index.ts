@@ -7,7 +7,12 @@
  * the shared domain `Recipe` (`makeRecipe` — the wire/domain contract from `@kitchensink/recipe-core`).
  */
 import { PUBLIC_CONFIRM_WORDINGS, type Recipe } from '@kitchensink/recipe-core';
-import { decodeOrigin, encodeOrigin, type OriginSource } from '@kitchensink/recipe-core/recipe-state';
+import {
+    ORIGIN_STORED_SOURCE,
+    decodeOrigin,
+    encodeOrigin,
+    type OriginSource,
+} from '@kitchensink/recipe-core/recipe-state';
 
 import type {
     IngredientRow,
@@ -27,7 +32,10 @@ export const PUBLIC_CONFIRMATION_AS_SHOWN = { version: PUBLIC_CONFIRM_WORDINGS[0
 /** Stable base timestamps so equality assertions are deterministic. */
 const BASE_DATE = new Date('2026-01-01T00:00:00.000Z');
 
-const STATED_KIND_OF_LABEL = { imported_physical: 'book', imported_paid: 'paid_site' } as const;
+const STATED_KIND_OF_LABEL = {
+    imported_physical: ORIGIN_STORED_SOURCE.ORIGIN_BOOK.sourceKind,
+    imported_paid: ORIGIN_STORED_SOURCE.ORIGIN_PAID_SITE.sourceKind,
+} as const;
 
 /**
  * The source triple a row's overrides name, over the unstated default, completed the way the database requires: a book or a

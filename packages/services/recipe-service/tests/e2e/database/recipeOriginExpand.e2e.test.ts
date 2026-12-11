@@ -431,14 +431,20 @@ describe('migration 0103 over recipes that already exist', () => {
 
             for (const [i, key] of keys.entries()) {
                 const [type = '', kind = ''] = key.split(':');
-                const { rows } = await stage.pool
-                    .query<{ held: boolean }>(
-                        `SELECT recipe_held_from_readers(r, $1::jsonb) AS held
-                       FROM (SELECT $2::text AS source_type, NULLIF($3::text, '') AS source_kind, $4::uuid AS id,
-                                    false AS source_correction_hold) r`,
-                        [MAIN_PRIVATE_ONLY_KEYS, type, kind, uuid(2000 + i)],
-                    )
-                    .catch(() => ({ rows: [{ held: true }] }));
+                // A real `recipes` record with only the columns the read rule reads: the function takes the table's row type, so
+                // an anonymous record would be a type error and prove nothing.
+                const { rows } = await stage.pool.query<{ held: boolean }>(
+                    `SELECT recipe_held_from_readers(json_populate_record(NULL::recipes, $2::json), $1::jsonb) AS held`,
+                    [
+                        MAIN_PRIVATE_ONLY_KEYS,
+                        JSON.stringify({
+                            id: uuid(2000 + i),
+                            source_type: type,
+                            source_kind: kind === '' ? null : kind,
+                            source_correction_hold: false,
+                        }),
+                    ],
+                );
 
                 expect(rows[0]?.held, key).toBe(true);
             }

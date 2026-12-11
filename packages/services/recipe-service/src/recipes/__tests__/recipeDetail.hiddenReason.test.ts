@@ -104,8 +104,9 @@ describe('RecipeDetailAssembler.toDetailResponse: owner statement reads origin (
             OWNER,
         );
 
-        // Pasted text under a public-domain label needs a statement; the same text with no label does not. Only a reader of
-        // `origin` tells the two apart when the triples are equal.
-        expect(publicDomain.publicNeedsStatement).not.toEqual(unstated.publicNeedsStatement);
+        // Pasted text with no label is the cook's own and needs a statement; under a public-domain label it does not. Only a
+        // reader of `origin` tells the two apart when the triples are equal.
+        expect(publicDomain.publicNeedsStatement).toBe(false);
+        expect(unstated.publicNeedsStatement).toBe(true);
     });
 });

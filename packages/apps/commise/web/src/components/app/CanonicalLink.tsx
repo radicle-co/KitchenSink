@@ -7,6 +7,8 @@
  * page has no page to name.
  *
  * ⚠️ It takes the route tag, never `useLocale()`: the format tag is not an address of the page the person is on.
+ *
+ * @pattern Adapter binding Next's pathname hook and the route locale to the one head link a page carries.
  */
 import { useRouteLocale } from '@commise/i18n/react';
 import { usePathname } from 'next/navigation';

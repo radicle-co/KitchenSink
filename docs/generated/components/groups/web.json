@@ -12,7 +12,7 @@
         "implementationsWithComponentDoc": 64,
         "documentedProps": 63,
         "implementationsWithKind": 40,
-        "componentsWithPatternTag": 36,
+        "componentsWithPatternTag": 37,
         "crossPlatformComponents": 0
     },
     "components": [
@@ -1727,7 +1727,9 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/app",
-            "patterns": [],
+            "patterns": [
+                "Adapter binding Next's pathname hook and the route locale to the one head link a page carries."
+            ],
             "platforms": [
                 "web"
             ],
@@ -1741,7 +1743,12 @@
                     "sourcePath": "packages/apps/commise/web/src/components/app/CanonicalLink.tsx",
                     "dir": "packages/apps/commise/web/src/components/app",
                     "moduleDoc": "The page's `rel=canonical` link: its own path under the address of the format locale (`/en-BR/...` names\n`/en-001/...`). It guides search engines only and never redirects, so every region's address stays valid. React\nhoists the `<link>` into `<head>`. Mounted by `[locale]/layout.tsx`, not by `appDocument`, because the global 404\npage has no page to name.\n\n⚠️ It takes the route tag, never `useLocale()`: the format tag is not an address of the page the person is on.",
-                    "moduleTags": [],
+                    "moduleTags": [
+                        {
+                            "name": "pattern",
+                            "text": "Adapter binding Next's pathname hook and the route locale to the one head link a page carries."
+                        }
+                    ],
                     "description": "Render the canonical link for the current address, or nothing when the provider's tag is no route locale.",
                     "tags": [
                         {

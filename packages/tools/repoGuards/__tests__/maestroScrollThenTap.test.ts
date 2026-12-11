@@ -810,7 +810,7 @@ function footerProblems(source: string): readonly FooterRule[] {
         broken.push('one-swipe-in-band');
     }
 
-    if (ys !== undefined && ys.start <= ys.end) {
+    if (ys === undefined || ys.start <= ys.end) {
         broken.push('swipe-moves-content-up');
     }
 
@@ -849,7 +849,7 @@ const GOOD_FLOW = `appId: x
 
 const FOOTER_MUTANTS: ReadonlyArray<readonly [FooterRule, string, string]> = [
     ['scroll-before-swipe', "- scrollUntilVisible:\n      element: 'Paste a list'\n      direction: DOWN\n", ''],
-    ['one-swipe-in-band', 'end: 50%,58%', 'end: 50%,90%'],
+    ['one-swipe-in-band', 'start: 50%,70%', 'start: 50%,95%'],
     ['swipe-moves-content-up', 'start: 50%,70%\n      end: 50%,58%', 'start: 50%,58%\n      end: 50%,70%'],
     ['final-assert-two-sided', "      above:\n          text: 'Preview'\n", ''],
     [

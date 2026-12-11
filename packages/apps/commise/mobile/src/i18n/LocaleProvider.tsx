@@ -20,13 +20,14 @@ I18nManager.allowRTL(true);
  * string in the app is resolved against the value decided here, and a second reader of `useLocales` would be
  * a second answer to the same question.
  *
- * @pattern Adapter over the device's locale list — projects `expo-localization`'s tags onto the shared
+ * @pattern Adapter over the device's locale list — projects `expo-localization`'s first region onto the shared
  *     provider's single-locale contract through the pure `resolveDeviceLocale`.
  * @componentKind orchestration
  */
 export function LocaleProvider({ children }: { readonly children: ReactNode }) {
     const deviceLocales = useLocales();
-    const locale = useMemo(() => resolveDeviceLocale(deviceLocales.map((entry) => entry.languageTag)), [deviceLocales]);
+    const regionCode = deviceLocales[0]?.regionCode;
+    const locale = useMemo(() => resolveDeviceLocale(regionCode), [regionCode]);
 
     return <SharedLocaleProvider locale={locale}>{children}</SharedLocaleProvider>;
 }

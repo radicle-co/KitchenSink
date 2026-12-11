@@ -70,6 +70,17 @@ describe('negotiateRouteLocale', () => {
         expect(negotiateRouteLocale([`es-${region}`, 'fr-FR'])).toBe('en-001');
     });
 
+    it('never throws on a malformed list, and answers en-US when nothing in it names a region', () => {
+        expect(negotiateRouteLocale(['not a tag!!'])).toBe('en-US');
+        expect(negotiateRouteLocale(['', '-', 'en-'])).toBe('en-US');
+    });
+
+    it('answers a locale of the supported set whatever is asked', () => {
+        for (const tags of [['zz'], ['en-ZZ'], ['fr-XX'], ['en-EU'], ['x-private'], ['en-QO'], ['en-AN']]) {
+            expect(isRouteLocale(negotiateRouteLocale(tags))).toBe(true);
+        }
+    });
+
     it('never maximizes: a bare language has no region, so en alone is en-US', () => {
         expect(negotiateRouteLocale(['en'])).toBe('en-US');
         expect(negotiateRouteLocale(['zh'])).toBe('en-US');

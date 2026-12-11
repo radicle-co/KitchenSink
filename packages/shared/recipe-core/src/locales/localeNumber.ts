@@ -1,8 +1,8 @@
 /**
  * @module @kitchensink/recipe-core/locales/locale-number: how one region writes a plain number (R2-KTD11). A structured
  * number field shows and reads its text in the format tag's own form, and the stored value stays locale-neutral. The
- * decimal and group symbols and the group sizes come from `Intl.NumberFormat(...).formatToParts`, never a table, so
- * they change with CLDR and nowhere else. Free text ("1,5 cups", fractions, ranges) is not read here: that is the
+ * decimal and group symbols and the group sizes come from the engine's own `Intl.NumberFormat(...).format` output, never
+ * a table, so they change with CLDR and nowhere else. Free text ("1,5 cups", fractions, ranges) is not read here: that is the
  * measure reader's (ADR-0071), which holds no locale.
  *
  * @pattern Parser: parse, don't validate, at the field boundary. The answer is a number or `refused`, never `NaN`.

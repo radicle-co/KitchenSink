@@ -43,6 +43,7 @@ const focus = {
     open: () => level,
     actions: () => level,
     editor: () => level,
+    amount: () => level,
     trailing: level,
     refusal: { name: () => refusal, trailing: refusal },
     request: vi.fn<RowFocus['request']>(),

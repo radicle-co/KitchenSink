@@ -22,6 +22,7 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type FC } from 'react';
 
+import { LocaleProvider } from '@commise/i18n/react';
 import { FoodResolutionStatus } from '@kitchensink/recipe-core';
 
 import { RecipeIngredientsFields } from '../RecipeIngredientsFields.js';
@@ -734,6 +735,75 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
             expect(amount.getAttribute('aria-invalid')).toBeNull();
         },
     );
+
+    it('under en-DE, a "." typed on a keyboard with no comma reads as the decimal (K2), and the field shows the comma', async () => {
+        const user = userEvent.setup();
+        const seen: RecipeFormValues[] = [];
+        render(
+            <LocaleProvider locale="en-DE">
+                <StatefulLeaf initial={[RICE]} seen={seen} />
+            </LocaleProvider>,
+        );
+
+        await user.click(screen.getByRole('button', { name: /^Edit 300 g Arborio rice/ }));
+        const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
+        const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
+
+        await user.clear(amount);
+        await user.type(amount, '1.5');
+
+        expect(seen.at(-1)?.ingredients[0]?.quantity).toBe(1.5);
+
+        await user.click(within(sheet).getByLabelText(en.rowPrepLabel));
+
+        expect(amount.value).toBe('1,5');
+    });
+
+    it('a refused plain number is NOT cleared on blur: it stays as typed and marked, so the cook sees what is wrong', async () => {
+        const user = userEvent.setup();
+        render(<StatefulLeaf initial={[RICE]} />);
+
+        await user.click(screen.getByRole('button', { name: 'Edit 300 g Arborio rice' }));
+        const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
+        const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
+
+        await user.clear(amount);
+        await user.type(amount, '1.234,5');
+        await user.click(within(sheet).getByLabelText(en.rowPrepLabel));
+
+        expect(amount.value).toBe('1.234,5');
+        expect(amount.getAttribute('aria-invalid')).toBe('true');
+    });
+
+    it('Done does not close the editor while the amount cannot be read: focus goes to the marked field (designer 2026-12-11)', async () => {
+        const user = userEvent.setup();
+        const seen: RecipeFormValues[] = [];
+        render(
+            <LocaleProvider locale="en-DE">
+                <StatefulLeaf initial={[RICE]} seen={seen} />
+            </LocaleProvider>,
+        );
+
+        await user.click(screen.getByRole('button', { name: /^Edit 300 g Arborio rice/ }));
+        const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
+        const amount = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountLabel });
+
+        await user.clear(amount);
+        // The US form under en-DE: "1,234" reads as 1.234 on the way, and the finished "1,234.5" is refused.
+        await user.type(amount, '1,234.5');
+        await user.click(within(sheet).getByRole('button', { name: en.rowDone }));
+
+        expect(screen.getByRole('dialog', { name: 'Arborio rice' })).toBeTruthy();
+        await vi.waitFor(() => expect(document.activeElement).toBe(amount));
+        expect(amount.getAttribute('aria-invalid')).toBe('true');
+        expect(
+            (amount.getAttribute('aria-describedby') ?? '')
+                .split(' ')
+                .map((id) => document.getElementById(id)?.textContent),
+        ).toContain(en.rowAmountInvalid);
+        // Done stays enabled: a greyed button would hide the reason.
+        expect(within(sheet).getByRole<HTMLButtonElement>('button', { name: en.rowDone }).disabled).toBe(false);
+    });
 
     it('an amount it cannot read stays in the field, marked invalid and described by its note', async () => {
         const user = userEvent.setup();

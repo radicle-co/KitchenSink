@@ -38,7 +38,9 @@ export interface IngredientLineEditorProps {
 
 /**
  * A text field for one bound of the amount, so "1/2", "½" and "1,5" reach the reader (a number input would sanitise
- * them to nothing): empty means no amount, never "0" (R40).
+ * them to nothing): empty means no amount, never "0" (R40). A Done refused for an unreadable amount asks it for focus.
+ *
+ * @pattern Adapter over the DOM's `focus()`, through the house focus request
  */
 const AmountField: FC<{
     readonly id: string;
@@ -47,23 +49,31 @@ const AmountField: FC<{
     readonly describedBy: string | undefined;
     readonly onChange: (text: string) => void;
     readonly onBlur: () => void;
+    readonly focus: ControlFocus | undefined;
     readonly accessibleName?: string;
-}> = ({ id, value, invalid, describedBy, onChange, onBlur, accessibleName }) => (
-    <input
-        id={id}
-        type="text"
-        inputMode="decimal"
-        autoComplete="off"
-        value={value}
-        aria-label={accessibleName}
-        aria-invalid={invalid || undefined}
-        aria-describedby={describedBy}
-        onChange={(event) => onChange(event.target.value)}
-        onBlur={onBlur}
-        // §7.5.2: a 64 px amount field.
-        className={`block w-16 text-ink tabular-nums ${FIELD_CLASS}`}
-    />
-);
+}> = ({ id, value, invalid, describedBy, onChange, onBlur, focus, accessibleName }) => {
+    const node = useRef<HTMLInputElement>(null);
+
+    useFocusRequest(focus?.requested === true, () => node.current?.focus(), focus?.onHandled);
+
+    return (
+        <input
+            ref={node}
+            id={id}
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            value={value}
+            aria-label={accessibleName}
+            aria-invalid={invalid || undefined}
+            aria-describedby={describedBy}
+            onChange={(event) => onChange(event.target.value)}
+            onBlur={onBlur}
+            // §7.5.2: a 64 px amount field.
+            className={`block w-16 text-ink tabular-nums ${FIELD_CLASS}`}
+        />
+    );
+};
 
 /**
  * The notice that heads the editor of a line under review: what is wrong, then the cook's own words. A group an arrival
@@ -163,6 +173,7 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                         describedBy={view.describedBy.quantity}
                         onChange={view.onAmountLow}
                         onBlur={view.onAmountLowBlur}
+                        focus={view.amountFocus}
                     />
                     {view.rangeShown && (
                         <>
@@ -177,6 +188,7 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                                 describedBy={view.describedBy.quantityHigh}
                                 onChange={view.onAmountHigh}
                                 onBlur={view.onAmountHighBlur}
+                                focus={view.amountHighFocus}
                                 accessibleName={m.rowAmountHighLabel}
                             />
                         </>

@@ -90,6 +90,7 @@ const makeFocus = (refusal: RefusalFocus = { pointed: false, onHandled: () => un
         open: () => level,
         actions: () => level,
         editor: () => level,
+        amount: () => level,
         trailing: level,
         refusal: { name: () => refusal, trailing: refusal },
         request: vi.fn<RowFocus['request']>(),
@@ -818,6 +819,54 @@ describe('ingredientRowViewOf — the row editor’s Amount field reads like the
         const { row } = onlyRow({ lines: [bound({ quantity: 2 })], typed: { low: '3' } });
 
         expect(row.lineEditor.amountLow).toBe('2');
+    });
+});
+
+describe('ingredientRowViewOf — Done while an amount is unreadable (designer decision 2026-12-11)', () => {
+    it('keeps the editor open and asks the Amount field for focus, so the cook sees the marked field', () => {
+        const { row, lineEditor, focus, values } = onlyRow({
+            lines: [bound({ quantity: 1.234 })],
+            typed: { low: '1,234.5' },
+            locale: 'en-DE',
+        });
+
+        row.lineEditor.onDone();
+
+        expect(lineEditor.close).not.toHaveBeenCalled();
+        expect(focus.request).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'amount');
+    });
+
+    it('does the same for an unreadable upper bound while the range is shown', () => {
+        const { row, lineEditor, focus, values } = onlyRow({
+            lines: [bound({ quantity: 2, quantityHigh: 3 })],
+            typed: { high: '3 ish' },
+        });
+
+        row.lineEditor.onDone();
+
+        expect(lineEditor.close).not.toHaveBeenCalled();
+        expect(focus.request).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'amount');
+    });
+
+    it('still closes when every amount reads, and returns focus to the row', () => {
+        const { row, lineEditor, focus, values } = onlyRow({
+            lines: [bound({ quantity: 1.5 })],
+            typed: { low: '1,5' },
+            locale: 'en-DE',
+        });
+
+        row.lineEditor.onDone();
+
+        expect(lineEditor.close).toHaveBeenCalledOnce();
+        expect(focus.request).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'open');
+    });
+
+    it('lets Cancel discard an unreadable amount as before', () => {
+        const { row, lineEditor } = onlyRow({ lines: [bound({ quantity: 2 })], typed: { low: 'abc' } });
+
+        row.lineEditor.onCancel();
+
+        expect(lineEditor.close).toHaveBeenCalledOnce();
     });
 });
 

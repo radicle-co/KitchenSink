@@ -55,6 +55,34 @@ appId: ${APP_ID}
 - assertVisible:
       text: "${typeof DEVICE_LOCALE !== 'undefined' && DEVICE_LOCALE == 'en-DE' ? '1,5' : '1.5'}"
       label: 'the Amount field shows 1.5 in the form of the device region'
+# "1.5" reads as 1.5 under any marks, so it cannot tell the regions apart. "1.234" can: en-DE reads the dot as the group
+# mark (1234) and shows it back with no group mark ("1234", so one backspace cannot shrink it), and the US form reads 1.234.
+# The field's text is two or three characters in a 64 px field, so the tap lands past its end and the caret is at the end:
+# `eraseText` (which deletes only before the caret) clears all of it.
+- tapOn: 'Amount'
+- eraseText
+- inputText: '1.234'
+- tapOn: 'Unit'
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
+- assertVisible:
+      text: "${typeof DEVICE_LOCALE !== 'undefined' && DEVICE_LOCALE == 'en-DE' ? '1234' : '1.234'}"
+      label: 'the Amount field shows 1.234 as the device region reads it'
+- tapOn: 'Amount'
+- eraseText
+- inputText: '1.5'
+- tapOn: 'Unit'
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
+- assertVisible:
+      text: "${typeof DEVICE_LOCALE !== 'undefined' && DEVICE_LOCALE == 'en-DE' ? '1,5' : '1.5'}"
+      label: 'the Amount field shows 1.5 again in the form of the device region'
 - tapOn: 'Done'
 - extendedWaitUntil:
       visible:

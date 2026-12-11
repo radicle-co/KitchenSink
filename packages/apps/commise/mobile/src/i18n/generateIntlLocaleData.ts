@@ -3,10 +3,11 @@
  *
  * @sideEffect Writes the generated module beside this script.
  */
-import { FORMAT_TAGS } from '@kitchensink/recipe-core/locales/route-locales';
 import { writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+import { FORMAT_TAGS } from '@kitchensink/recipe-core/locales/route-locales';
 
 import { renderIntlLocaleDataModule } from './intlLocaleDataSource';
 

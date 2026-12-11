@@ -738,3 +738,153 @@ describe('the shared step clears the editor’s pinned header', () => {
         expect(selectedIds(source).filter((id) => !declaredInAppSource(id))).toEqual([]);
     });
 });
+
+/**
+ * AE3 (iOS `recipes/pasteMatchChoose`, largest text): "Paste a list" sits below the empty-ingredients message, behind the
+ * editor's pinned Preview/Publish footer. Maestro's `above` compares TOP edges, so the check is a floor: the flow scrolls to
+ * the control, takes one fixed swipe inside the scroller's visible band, and ends with a two-sided assert, clear of the
+ * footer (`above` its "Preview") and not under the pinned header. Each rule is a pure function over the flow source, so
+ * it is proven on a good fixture and on one mutant per rule, and then applied to the real flow.
+ */
+const FOOTER_LABEL = 'Preview';
+const CONTROL = 'Paste a list';
+
+/** The scroller's visible band at the largest text, as a percentage of the screen height (header 18%, footer 78%). */
+const BAND = { top: 18, bottom: 78 } as const;
+
+const FOOTER_RULES = [
+    'scroll-before-swipe',
+    'one-swipe-in-band',
+    'swipe-moves-content-up',
+    'final-assert-two-sided',
+    'assert-directly-before-tap',
+    'label-names-footer',
+] as const;
+
+type FooterRule = (typeof FOOTER_RULES)[number];
+
+/** The flow's top-level steps. Pure. */
+const stepsOf = (source: string): readonly unknown[] => {
+    const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
+
+    return Array.isArray(steps) ? steps : [];
+};
+
+const commandOf = (step: unknown, name: string): unknown => (isRecord(step) ? step[name] : undefined);
+
+/** Which footer rules a flow source breaks. A flow with no tap on the control breaks all of them. Pure. */
+function footerProblems(source: string): readonly FooterRule[] {
+    const steps = stepsOf(source);
+    const tapAt = steps.findIndex((step) => commandOf(step, 'tapOn') === CONTROL);
+
+    if (tapAt < 1) {
+        return FOOTER_RULES;
+    }
+
+    const before = steps.slice(0, tapAt);
+    const last = before.at(-1);
+    const assertion = commandOf(last, 'assertVisible');
+    const swipes = before.flatMap((step) => {
+        const swipe = commandOf(step, 'swipe');
+
+        return swipe === undefined ? [] : [swipe];
+    });
+    const ys = swipes.length === 1 ? swipeYs(swipes[0]) : undefined;
+    const scrollAt = before.findIndex((step) => commandOf(step, 'scrollUntilVisible') !== undefined);
+    const swipeAt = before.findIndex((step) => commandOf(step, 'swipe') !== undefined);
+    const own = isRecord(assertion) ? assertion : {};
+    const above = isRecord(own['above']) ? own['above']['text'] : undefined;
+    const below = isRecord(own['below']) ? own['below']['id'] : undefined;
+    const label = typeof own['label'] === 'string' ? own['label'] : '';
+    const broken: FooterRule[] = [];
+
+    if (scrollAt < 0 || swipeAt < scrollAt) {
+        broken.push('scroll-before-swipe');
+    }
+
+    if (
+        ys === undefined ||
+        [ys.start, ys.end].some((y) => y < BAND.top || y > BAND.bottom) ||
+        Math.abs(ys.start - ys.end) < 8
+    ) {
+        broken.push('one-swipe-in-band');
+    }
+
+    if (ys !== undefined && ys.start <= ys.end) {
+        broken.push('swipe-moves-content-up');
+    }
+
+    if (own['text'] !== CONTROL || above !== FOOTER_LABEL || below !== HEADER_ID || own['optional'] === true) {
+        broken.push('final-assert-two-sided');
+    }
+
+    if (assertion === undefined) {
+        broken.push('assert-directly-before-tap');
+    }
+
+    if (!label.includes(FOOTER_LABEL) || !label.includes(HEADER_ID)) {
+        broken.push('label-names-footer');
+    }
+
+    return broken;
+}
+
+const GOOD_FLOW = `appId: x
+---
+- scrollUntilVisible:
+      element: 'Paste a list'
+      direction: DOWN
+- swipe:
+      start: 50%,70%
+      end: 50%,58%
+- assertVisible:
+      text: 'Paste a list'
+      above:
+          text: 'Preview'
+      below:
+          id: pinnedHeaderScroller
+      label: 'Paste a list is above the footer Preview and below pinnedHeaderScroller'
+- tapOn: 'Paste a list'
+`;
+
+const FOOTER_MUTANTS: ReadonlyArray<readonly [FooterRule, string, string]> = [
+    ['scroll-before-swipe', "- scrollUntilVisible:\n      element: 'Paste a list'\n      direction: DOWN\n", ''],
+    ['one-swipe-in-band', 'end: 50%,58%', 'end: 50%,90%'],
+    ['swipe-moves-content-up', 'start: 50%,70%\n      end: 50%,58%', 'start: 50%,58%\n      end: 50%,70%'],
+    ['final-assert-two-sided', "      above:\n          text: 'Preview'\n", ''],
+    [
+        'label-names-footer',
+        "label: 'Paste a list is above the footer Preview and below pinnedHeaderScroller'",
+        "label: 'visible'",
+    ],
+];
+
+describe('the footer rules, on a good flow and on one mutant per rule', () => {
+    it('hold on the good fixture', () => {
+        expect(footerProblems(GOOD_FLOW)).toEqual([]);
+    });
+
+    it.each(FOOTER_MUTANTS)('%s is the only rule a mutant of it breaks', (rule, from, to) => {
+        expect(GOOD_FLOW).toContain(from);
+        expect(footerProblems(GOOD_FLOW.replace(from, to))).toEqual([rule]);
+    });
+
+    it('a two-sided assert with the header side dropped breaks the two-sided rule', () => {
+        const noHeader = GOOD_FLOW.replace('      below:\n          id: pinnedHeaderScroller\n', '');
+
+        expect(footerProblems(noHeader)).toContain('final-assert-two-sided');
+    });
+
+    it('a flow with no tap on the control breaks every rule', () => {
+        expect(footerProblems('appId: x\n---\n- tapOn: other\n')).toEqual(FOOTER_RULES);
+    });
+});
+
+describe('iOS pasteMatchChoose clears the editor’s pinned footer', () => {
+    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', 'pasteMatchChoose.yaml'), 'utf8');
+    const problems = footerProblems(source);
+
+    it.each(FOOTER_RULES)('holds the rule %s', (rule) => {
+        expect(problems).not.toContain(rule);
+    });
+});

@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    areaResized,
-    armUnreadEnd,
-    NO_AREA,
-    recheckReleased,
-    type FocusRequest,
-    type VisibleArea,
-} from '../visibleArea.js';
+import { areaResized, armUnreadEnd, NO_AREA, recheckRan, recheckReleased, type VisibleArea } from '../visibleArea.js';
+import type { FocusRequest } from '../fieldRevealContext.js';
 
 const first: FocusRequest = { kind: 'focus', field: { measureLayout: () => undefined } };
 const second: FocusRequest = { kind: 'focus', field: { measureLayout: () => undefined } };
@@ -75,5 +69,22 @@ describe('recheckReleased', () => {
 
     it('makes the next growth ask for nothing after a blur', () => {
         expect(areaResized(recheckReleased(armedForFirst, first), 400).recheck).toEqual({ kind: 'idle' });
+    });
+});
+
+describe('recheckRan', () => {
+    const dueForFirst: VisibleArea = { ...laidOut, recheck: { kind: 'due', for: first } };
+
+    it('turns the due re-check of that focus into idle, so a second growth asks for nothing', () => {
+        const after = recheckRan(dueForFirst, first);
+
+        expect(after.recheck).toEqual({ kind: 'idle' });
+        expect(areaResized(after, 400).recheck).toEqual({ kind: 'idle' });
+    });
+
+    it('leaves a due re-check of another focus, an armed one, and an idle area as they are', () => {
+        expect(recheckRan(dueForFirst, second)).toBe(dueForFirst);
+        expect(recheckRan(armedForFirst, first)).toBe(armedForFirst);
+        expect(recheckRan(laidOut, first)).toBe(laidOut);
     });
 });

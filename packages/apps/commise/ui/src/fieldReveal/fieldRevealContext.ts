@@ -49,6 +49,9 @@ export type RevealRequest =
     | { readonly kind: 'start'; readonly field: RevealTarget }
     | { readonly kind: 'nearest'; readonly field: RevealTarget };
 
+/** The request of a field that holds focus: the field to keep in view, and an end to show with it. */
+export type FocusRequest = Extract<RevealRequest, { readonly kind: 'focus' }>;
+
 /** The request of a field's list: the one kind the opening's reducer holds. */
 export type ListRequest = Extract<RevealRequest, { readonly kind: 'list' }>;
 

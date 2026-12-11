@@ -36,8 +36,8 @@
  *
  * It holds no ref of its own: it reads the host's scroller ref inside effects and event handlers, never in render.
  *
- * @pattern Facade — one headless hook over the `fitsBelow` Specification, the `revealReducer` State and the
- *     `measureField` Adapter
+ * @pattern Facade — one headless hook over the `fitsBelow` Specification, the `revealReducer` State, the visible area's
+ *     re-check State (`visibleArea`) and the `measureField` Adapter
  */
 import { useEffect, useEffectEvent, useReducer, useState, type RefObject } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
@@ -53,8 +53,8 @@ import {
     spacerHasRoom,
     spacerHeight,
 } from './fieldReveal.js';
-import type { FieldRevealer, ListRequest, RevealRequest } from './fieldRevealContext.js';
-import { areaResized, armUnreadEnd, NO_AREA, recheckReleased, type FocusRequest } from './visibleArea.js';
+import type { FieldRevealer, FocusRequest, ListRequest, RevealRequest } from './fieldRevealContext.js';
+import { areaResized, armUnreadEnd, NO_AREA, recheckRan, recheckReleased } from './visibleArea.js';
 import { measureField, scrollContentTo, type RevealScroller } from './measureField.native.js';
 import type { RevealSpacerProps } from './RevealSpacer.native.js';
 import { focusSpanBottom, spanTarget, startSpanTarget } from './spanReveal.js';
@@ -71,8 +71,6 @@ export interface FieldRevealHost {
 
 /** A request to show an element once: its start, or only if it is hidden. */
 type StartRequest = Extract<RevealRequest, { readonly kind: 'start' | 'nearest' }>;
-
-/** A focus the host holds. */
 
 /** The two requests the host holds in one slot: an arrival waits for a scroll, a focus waits for a blur. */
 type PendingRequest = Extract<RevealRequest, { readonly kind: 'arrival' | 'focus' }>;
@@ -242,7 +240,16 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
 
         void Promise.all([measureField(request.field, view), end === undefined ? null : measureField(end, view)]).then(
             ([measure, endMeasure]) => {
-                if (released || measure === null) {
+                if (released) {
+                    return;
+                }
+
+                // The re-check is spent whatever it finds, so it is never asked for again.
+                if (recheck) {
+                    setArea((previous) => recheckRan(previous, request));
+                }
+
+                if (measure === null) {
                     return;
                 }
 
@@ -294,8 +301,7 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
         return checkFocus(focus, view, false);
     }, [focus, listOpen, laidOut, area.shrinks]);
 
-    // The one exception to the growth rule: an end the host could not read (the sheet's footer while it is pinned) asks for
-    // one re-check on the next growth, because the footer unpins after the last shrink.
+    // The one exception to the growth rule: an end the host could not read asks for one re-check on the next growth.
     // It re-checks only when the re-check becomes due, and only for the focus that was asked for.
     useEffect(() => {
         const view = currentScroller();

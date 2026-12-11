@@ -1,16 +1,13 @@
-import type { RevealRequest } from './fieldRevealContext.js';
-
-/** A focus the host holds: the field to keep in view, and the end (an open row editor's Done and Cancel) to show with it. */
-export type FocusRequest = Extract<RevealRequest, { readonly kind: 'focus' }>;
+import type { FocusRequest } from './fieldRevealContext.js';
 
 /**
- * The one-shot re-read of an `end` the host could not read (the sheet's footer while it is pinned), as a state machine
- * whose every state names the focus it belongs to. `idle`: nothing waits. `armed`: a check left that focus's end unread,
- * and the next growth asks for the re-check. `due`: the re-check is asked for, and only that focus may run it.
+ * The one-shot re-read of a focus's `end` that a check could not read, as a state machine whose every state names the
+ * focus it belongs to. `idle`: nothing waits. `armed`: a check left that focus's end unread, and the next growth asks for
+ * the re-check. `due`: the re-check is asked for, and only that focus may run it; `recheckRan` ends it.
  *
- * @pattern State (a discriminated union with total transitions; the same shape as `revealReducer`)
+ * @pattern State (a discriminated union with total transitions)
  */
-export type Recheck =
+type Recheck =
     | { readonly kind: 'idle' }
     | { readonly kind: 'armed'; readonly for: FocusRequest }
     | { readonly kind: 'due'; readonly for: FocusRequest };
@@ -84,6 +81,17 @@ export function armUnreadEnd(
  */
 export function recheckReleased(previous: VisibleArea, released: FocusRequest): VisibleArea {
     return previous.recheck.kind !== 'idle' && previous.recheck.for === released
+        ? { ...previous, recheck: IDLE }
+        : previous;
+}
+
+/**
+ * The area after the re-check of `request` answered: its due re-check is spent, so nothing asks for it again.
+ *
+ * @returns The same object when no re-check is due for that focus. Pure.
+ */
+export function recheckRan(previous: VisibleArea, request: FocusRequest): VisibleArea {
+    return previous.recheck.kind === 'due' && previous.recheck.for === request
         ? { ...previous, recheck: IDLE }
         : previous;
 }

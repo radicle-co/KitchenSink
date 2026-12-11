@@ -801,6 +801,7 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
         expect(within(sheet).getByRole('textbox', { name: en.rowAmountLabel, description: en.rowAmountInvalid })).toBe(
             amount,
         );
+        // Done stays enabled: a greyed button would hide the reason.
         expect(within(sheet).getByRole<HTMLButtonElement>('button', { name: en.rowDone }).disabled).toBe(false);
     });
 

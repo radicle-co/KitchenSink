@@ -129,6 +129,8 @@ function groupedAsRegion(chunks: readonly string[], symbols: Symbols): boolean {
 export function parseLocaleNumber(text: string, tag: string): LocaleNumberReading {
     const reading = readNumber(text, tag);
 
+    // A text of 309 or more digits is no number a field can hold: Number() answers Infinity, so it is refused.
+
     return reading.kind === 'number' && !Number.isFinite(reading.value) ? REFUSED : reading;
 }
 

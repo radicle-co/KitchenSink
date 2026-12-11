@@ -79,6 +79,14 @@ describe('encodeOrigin / decodeOrigin', () => {
         expect(refusal.value).toContain('"sourceKind":"book"');
     });
 
+    it('refuses commise_written on write: it is a storage value 003B writes, never a shape this release produces (KTD7)', () => {
+        // Reason for the cast: the domain `OriginSource` cannot name `commise_written` (KTD6), which is the point of this row; a
+        // caller that reaches the codec with one anyway must be refused.
+        const stored = ORIGIN_STORED_SOURCE.ORIGIN_COMMISE_WRITTEN as unknown as OriginSource;
+
+        expect(() => encodeOrigin(stored)).toThrow(UnmappedOriginError);
+    });
+
     it('refuses a shape no CHECK accepts', () => {
         expect(() => encodeOrigin({ sourceType: 'user_created', sourceKind: 'book', statementKind: 'source' })).toThrow(
             UnmappedOriginError,

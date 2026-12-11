@@ -5,6 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { drive } from '../__fixtures__/fakeClock.js';
 import {
     isDeviceSettingRefusedError,
     openDeviceSettingSession,
@@ -46,21 +47,6 @@ beforeEach(() => {
 afterEach(() => {
     vi.useRealTimers();
 });
-
-/** Advances the fake clock one millisecond at a time until `work` settles. */
-async function drive<T>(work: Promise<T>): Promise<T> {
-    const state = { settled: false };
-    const tracked = work.finally(() => {
-        state.settled = true;
-    });
-    tracked.catch(() => undefined);
-
-    for (let step = 0; step < 10_000 && !state.settled; step += 1) {
-        await vi.advanceTimersByTimeAsync(1);
-    }
-
-    return tracked;
-}
 
 function setup(
     initial: string | null,
@@ -186,12 +172,27 @@ describe('prepare, readEnd and finish', () => {
 });
 
 describe('timeouts', () => {
-    it('times a hung prepare out, marks the run failed, and forbids a later write on that lane', async () => {
-        const { session, calls } = setup('C', { write: () => new Promise<void>(() => undefined) });
+    it('times a hung prepare out, marks the run failed, refuses a later prepare write, and still resets on finish', async () => {
+        const calls: string[] = [];
+        const { session } = setup('C', {
+            write: (target, value) => {
+                calls.push(`write ${target.id} ${value}`);
+
+                return new Promise<void>(() => undefined);
+            },
+        });
 
         await expect(drive(session.prepare(lane1))).rejects.toThrow(/timed out/u);
 
         expect(session.failed()).toBe(true);
-        expect(calls).toEqual(['read emulator-5560']);
+        expect(calls).toEqual(['write emulator-5560 loud']);
+
+        await expect(drive(session.prepare(lane1))).rejects.toThrow(/abandoned/u);
+
+        expect(calls).toEqual(['write emulator-5560 loud']);
+
+        await drive(session.finish(lane1));
+
+        expect(calls).toEqual(['write emulator-5560 loud', 'write emulator-5560 calm']);
     });
 });

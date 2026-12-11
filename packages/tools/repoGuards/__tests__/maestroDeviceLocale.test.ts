@@ -5,25 +5,14 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-const SCRIPT = readFileSync(
-    join(
-        fileURLToPath(new URL('../../../../', import.meta.url)),
-        'packages/apps/commise/mobile/tests/e2e/runMaestroFlows.sh',
-    ),
-    'utf8',
-);
+import { REPO_ROOT } from './maestroFlowYaml.js';
 
-const PLANNING = readFileSync(
-    join(
-        fileURLToPath(new URL('../../../../', import.meta.url)),
-        'packages/tools/local-sandbox/src/maestroLanes/lanePlanning.ts',
-    ),
-    'utf8',
-);
+const SCRIPT = readFileSync(join(REPO_ROOT, 'packages/apps/commise/mobile/tests/e2e/runMaestroFlows.sh'), 'utf8');
+
+const PLANNING = readFileSync(join(REPO_ROOT, 'packages/tools/local-sandbox/src/maestroLanes/lanePlanning.ts'), 'utf8');
 
 describe('the door copy of the runner spine', () => {
     it('holds exactly the spine flows of the runner FLOW_PLAN, so the en-DE selection check cannot drift from it', () => {

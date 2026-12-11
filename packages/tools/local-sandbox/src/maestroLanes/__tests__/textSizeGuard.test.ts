@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { drive } from '../__fixtures__/fakeClock.js';
 import {
     isTextSizeRefusedError,
     openTextSizeSession,
@@ -17,25 +18,6 @@ interface FakeLane {
 
 const lane1: FakeLane = { platform: 'android', index: 1, device: 'emulator-5560' };
 const lane2: FakeLane = { platform: 'android', index: 2, device: 'emulator-5562' };
-
-/** Drives the fake clock one millisecond at a time until `work` settles, so timer order is set by the test, not by load. */
-async function drive<T>(work: Promise<T>): Promise<T> {
-    const state = { settled: false };
-    const tracked = work.finally(() => {
-        state.settled = true;
-    });
-    tracked.catch(() => undefined);
-
-    for (let step = 0; step < 10_000 && !state.settled; step += 1) {
-        await vi.advanceTimersByTimeAsync(1);
-    }
-
-    if (!state.settled) {
-        throw new Error('drive: the work did not settle within 10000 fake ms');
-    }
-
-    return tracked;
-}
 
 function useFakeClock(): void {
     beforeEach(() => {

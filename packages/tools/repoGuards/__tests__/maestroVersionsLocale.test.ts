@@ -12,42 +12,40 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
-import YAML from 'yaml';
 
-const FLOW = join(
-    fileURLToPath(new URL('../../../../', import.meta.url)),
-    'packages/apps/commise/mobile/.maestro/recipes/versions.yaml',
-);
+import { FLOW_ROOT, REPO_ROOT, isRecord, parseFlow, textOf } from './maestroFlowYaml.js';
 
-interface Step {
-    readonly assertVisible?: string | { readonly text?: string };
-    readonly runFlow?: { readonly when?: { readonly true?: string }; readonly commands?: readonly Step[] };
-}
+const FLOW = join(REPO_ROOT, FLOW_ROOT, 'recipes/versions.yaml');
 
-const steps = (): readonly Step[] => {
-    const documents = YAML.parseAllDocuments(readFileSync(FLOW, 'utf8'));
+/** The flow's steps: its last YAML document, which must be a list. */
+const stepsOf = (file: string, source: string): readonly unknown[] => {
+    const steps = parseFlow(file, source).at(-1);
 
-    return (documents.at(-1)?.toJS() ?? []) as readonly Step[];
+    if (!Array.isArray(steps)) {
+        throw new Error(`${file} holds no list of steps`);
+    }
+
+    return steps;
 };
 
-const textOf = (step: Step): string | undefined =>
-    typeof step.assertVisible === 'string' ? step.assertVisible : step.assertVisible?.text;
+const steps = (): readonly unknown[] => stepsOf(FLOW, readFileSync(FLOW, 'utf8'));
+
+const assertText = (step: unknown): string | undefined => (isRecord(step) ? textOf(step['assertVisible']) : undefined);
 
 const branches = (): readonly { readonly when: string; readonly patterns: readonly string[] }[] =>
     steps().flatMap((step) => {
-        const when = step.runFlow?.when?.true;
+        const run = isRecord(step) ? step['runFlow'] : undefined;
+        const when = isRecord(run) && isRecord(run['when']) ? run['when']['true'] : undefined;
 
-        return when === undefined || !when.includes('DEVICE_LOCALE')
-            ? []
-            : [
-                  {
-                      when,
-                      patterns: (step.runFlow?.commands ?? []).flatMap((inner) => textOf(inner) ?? []),
-                  },
-              ];
+        if (typeof when !== 'string' || !when.includes('DEVICE_LOCALE')) {
+            return [];
+        }
+
+        const commands: readonly unknown[] = isRecord(run) && Array.isArray(run['commands']) ? run['commands'] : [];
+
+        return [{ when, patterns: commands.flatMap((inner) => assertText(inner) ?? []) }];
     });
 
 const IS_REGION = /^typeof DEVICE_LOCALE !== 'undefined' && DEVICE_LOCALE == '([^']+)'$/u;
@@ -142,10 +140,15 @@ describe('versions.yaml branches its locale-sensitive asserts on DEVICE_LOCALE',
         expect(RELATIVE.every((text) => matches(relative, text))).toBe(true);
     });
 
+    it('throws on a flow that does not parse or holds no step list, so a broken flow cannot read as "no branches"', () => {
+        expect(() => stepsOf('broken.yaml', 'appId: [unclosed')).toThrow(/does not parse/u);
+        expect(() => stepsOf('notAList.yaml', 'appId: x')).toThrow(/holds no list of steps/u);
+    });
+
     it('leaves no locale-sensitive assert outside a branch', () => {
         const sensitive = /\[AP\]M|ago|\[0-9\]\{4\}|Edited/u;
         const outside = steps().flatMap((step) => {
-            const text = textOf(step);
+            const text = assertText(step);
 
             return text !== undefined && sensitive.test(text) ? [text] : [];
         });

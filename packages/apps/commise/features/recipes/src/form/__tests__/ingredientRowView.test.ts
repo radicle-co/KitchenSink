@@ -928,7 +928,9 @@ describe('ingredientRowViewOf — the Amount field in the format tag form (R2-KT
     it('on blur of an Amount field that was never typed in, does nothing and does not throw', () => {
         const { row, lineEditor } = onlyRow({ lines: [bound({ quantity: 2 })], locale: 'en-DE' });
 
-        expect(() => row.lineEditor.onAmountLowBlur()).not.toThrow();
+        expect(() => {
+            row.lineEditor.onAmountLowBlur();
+        }).not.toThrow();
         expect(lineEditor.clearAmountText).not.toHaveBeenCalled();
     });
 

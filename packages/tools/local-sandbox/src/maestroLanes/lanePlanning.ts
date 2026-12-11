@@ -10,6 +10,7 @@ import { maestroSlotForShard } from '@kitchensink/e2e-fixtures/testPool';
 
 import { isIosDevice, type IosDevice } from './iosLane.js';
 import type { LanePlatform, LaneSpec } from './laneTypes.js';
+import { DEVICE_LOCALES, flowsAllowedUnder, isDeviceLocale, type DeviceLocale } from './localeValues.js';
 import { isTextSize, type TextSize } from './textSizeValues.js';
 
 /** The emulator the owner runs by hand. A lane never drives it. */
@@ -139,13 +140,15 @@ export interface LaneArgs {
     readonly oneOffs?: readonly string[];
     /** `--text-size`: absent when the run did not ask, which the door runs and checks as `default`. */
     readonly textSize?: TextSize;
+    /** `--locale`: absent when the run did not ask, which leaves the device's locale alone. */
+    readonly locale?: DeviceLocale;
 }
 
 const DEFAULT_STAGGER_SECONDS = 20;
 
 /**
  * Read `--platform android|ios|both [--lanes <n>] [--flows <f...> | --one-off <path>...]
- * [--ios-device iphone|ipad] [--text-size default|largest]`. `FULL_SUITE=1` runs everything, `MAESTRO_LANE_STAGGER_SECONDS` (whole seconds,
+ * [--ios-device iphone|ipad] [--text-size default|largest | --locale default|en-GB|en-DE]`. `FULL_SUITE=1` runs everything, `MAESTRO_LANE_STAGGER_SECONDS` (whole seconds,
  * default 20) spaces the lane starts, and the flag beats
  * `E2E_IOS_DEVICE`, which beats the iPhone default. Pure.
  *
@@ -169,6 +172,7 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
                 'ios-device': { type: 'string' },
                 'one-off': { type: 'string', multiple: true },
                 'text-size': { type: 'string' },
+                locale: { type: 'string' },
             },
         });
     } catch (error) {
@@ -215,6 +219,31 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
         throw new Error(`maestro:lanes: --text-size '${textSize}' is not default|largest`);
     }
 
+    const locale = parsed.values['locale'];
+
+    if (locale !== undefined && !isDeviceLocale(locale)) {
+        throw new Error(`maestro:lanes: --locale '${locale}' is not ${DEVICE_LOCALES.join('|')}`);
+    }
+
+    if (locale !== undefined && textSize !== undefined) {
+        throw new Error(
+            'maestro:lanes: --text-size and --locale name two device settings: a run changes one device setting',
+        );
+    }
+
+    const onlyFlows = locale === undefined ? undefined : flowsAllowedUnder(locale);
+
+    if (onlyFlows !== undefined) {
+        const named = flows === true ? parsed.positionals : [];
+        const exact = named.length > 0 && named.every((flow) => onlyFlows.includes(flow));
+
+        if (!exact || oneOffs.length > 0 || env['FULL_SUITE'] === '1') {
+            throw new Error(
+                `maestro:lanes: --locale ${locale} runs only ${onlyFlows.join(', ')}: name it after --flows`,
+            );
+        }
+    }
+
     const stagger = env['MAESTRO_LANE_STAGGER_SECONDS'];
 
     if (stagger !== undefined && !/^\d+$/u.test(stagger)) {
@@ -235,6 +264,7 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
         staggerSeconds: stagger === undefined ? DEFAULT_STAGGER_SECONDS : Number(stagger),
         ...(oneOffs.length === 0 ? {} : { oneOffs }),
         ...(textSize === undefined ? {} : { textSize }),
+        ...(locale === undefined ? {} : { locale }),
     };
 }
 

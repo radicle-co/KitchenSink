@@ -10,6 +10,13 @@ export type DeviceLocale = (typeof DEVICE_LOCALES)[number];
 export const isDeviceLocale = (value: string): value is DeviceLocale =>
     DEVICE_LOCALES.some((locale) => locale === value);
 
+/**
+ * The only flows a locale may run, or `undefined` when it may run any. `en-DE` prints the day first, so versions.yaml's
+ * US branch would fail under it: its one flow is the comma-decimal number flow, which 003A U12 S4 writes under this name.
+ */
+export const flowsAllowedUnder = (locale: DeviceLocale): readonly string[] | undefined =>
+    locale === 'en-DE' ? ['recipes/decimalInput.yaml'] : undefined;
+
 export type LocalePlatform = 'android' | 'ios';
 
 /** What a readback means: one of the locales, or something the door never writes (`other`). */

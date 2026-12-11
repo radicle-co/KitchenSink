@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+
+import { parseLaneArgs } from '../lanePlanning.js';
+import { flowsAllowedUnder } from '../localeValues.js';
+
+const ANDROID = ['--platform', 'android'];
+const NUMBER_FLOW = flowsAllowedUnder('en-DE')?.[0] ?? 'missing';
+
+describe('--locale (AE1, AE6)', () => {
+    it('reads the three locales, and leaves it absent when the run does not ask', () => {
+        expect(parseLaneArgs(ANDROID, {}).locale).toBeUndefined();
+        expect(parseLaneArgs([...ANDROID, '--locale', 'default'], {}).locale).toBe('default');
+        expect(parseLaneArgs([...ANDROID, '--locale', 'en-GB'], {}).locale).toBe('en-GB');
+        expect(parseLaneArgs([...ANDROID, '--locale', 'en-DE', '--flows', NUMBER_FLOW], {}).locale).toBe('en-DE');
+    });
+
+    it.each(['fr-FR', '', 'en-US', 'en_GB', 'EN-GB'])('refuses the locale %j and names the allowed values', (raw) => {
+        expect(() => parseLaneArgs([...ANDROID, '--locale', raw], {})).toThrow(/--locale .* default\|en-GB\|en-DE/u);
+    });
+
+    it('refuses a text size and a locale together, naming the one-setting rule', () => {
+        expect(() => parseLaneArgs([...ANDROID, '--text-size', 'largest', '--locale', 'en-GB'], {})).toThrow(
+            /--text-size and --locale .* one device setting/u,
+        );
+    });
+});
+
+describe('--locale en-DE runs only the number flow, so versions.yaml can never run under it', () => {
+    it('names exactly one allowed flow, and it is not versions.yaml', () => {
+        expect(flowsAllowedUnder('en-DE')).toHaveLength(1);
+        expect(NUMBER_FLOW).not.toContain('versions');
+        expect(flowsAllowedUnder('en-GB')).toBeUndefined();
+        expect(flowsAllowedUnder('default')).toBeUndefined();
+    });
+
+    it.each([
+        ['no flows named (the selector would pick)', []],
+        ['another flow', ['--flows', 'recipes/versions.yaml']],
+        ['the number flow beside another', ['--flows', NUMBER_FLOW, 'recipes/versions.yaml']],
+        ['a one-off flow', ['--one-off', '/tmp/x.yaml']],
+    ])('refuses en-DE with %s', (_name, extra) => {
+        expect(() => parseLaneArgs([...ANDROID, '--locale', 'en-DE', ...extra], {})).toThrow(/en-DE .* only/u);
+    });
+
+    it('refuses en-DE under FULL_SUITE=1', () => {
+        expect(() => parseLaneArgs([...ANDROID, '--locale', 'en-DE'], { FULL_SUITE: '1' })).toThrow(/en-DE .* only/u);
+    });
+
+    it('lets en-GB and the default run any selection', () => {
+        expect(parseLaneArgs([...ANDROID, '--locale', 'en-GB', '--flows', 'recipes/versions.yaml'], {}).locale).toBe(
+            'en-GB',
+        );
+        expect(parseLaneArgs([...ANDROID, '--locale', 'default'], { FULL_SUITE: '1' }).selection).toBe('all');
+    });
+});

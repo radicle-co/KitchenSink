@@ -147,7 +147,7 @@ describe('cues made of an event', () => {
 
 describe('temperature cues', () => {
     const subjects = ['it', 'they', 'the thermometer', 'the internal temperature'];
-    const verbs = ['reaches', 'reads'];
+    const verbs = ['reaches', 'reach', 'reads', 'read'];
 
     it('has a row for every subject and verb of the lists', () => {
         expect(sorted(subjects)).toEqual(sorted(TEMPERATURE_SUBJECTS));
@@ -414,4 +414,26 @@ describe('the one temperature pattern', () => {
         expect(cueIn('Bake for 25 minutes at 350 degrees F until golden.')).toBe('golden');
         expect(cueIn('Bake for 25 minutes at 180C until golden.')).toBe('golden');
     });
+});
+
+describe('thermometer subjects (R4-5) and repeat phrases (R4-6)', () => {
+    it.each([
+        ['Heat the oil for 5 minutes, until it reaches 180 °C.', 'it reaches 180 °C'],
+        ['Heat the oil for 5 minutes, until the oil reaches 180 °C.', 'the oil reaches 180 °C'],
+        ['Heat the oil for 5 minutes, until it reads 74 °C.', 'it reads 74 °C'],
+        ['Heat the oil for 5 minutes, until they reach 74 °C.', 'they reach 74 °C'],
+    ])('reads %s', (line, cue) => {
+        expect(cueIn(line)).toBe(cue);
+    });
+
+    it('gives none for a longer subject', () => {
+        expect(cueIn('Heat the oil for 5 minutes, until the oil in the pan reaches 180 °C.')).toBeUndefined();
+    });
+
+    it.each(['Cook each side for 3 minutes until golden.', 'Fry in batches for 3 minutes until golden.'])(
+        'reads the cue of "%s"',
+        (line) => {
+            expect(cueIn(line)).toBe('golden');
+        },
+    );
 });

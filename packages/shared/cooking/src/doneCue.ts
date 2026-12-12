@@ -51,11 +51,11 @@ export const CUE_TRAILERS: readonly string[] = [
     'in the centre',
 ];
 
-/** What a thermometer reading is said of ("it reaches 74 °C"). */
+/** Longer subjects of a thermometer reading, beside the one-word subject phrase of R4-5 ("the oil reaches 180 °C"). */
 export const TEMPERATURE_SUBJECTS: readonly string[] = ['it', 'they', 'the thermometer', 'the internal temperature'];
 
 /** The verbs of a thermometer reading. */
-export const TEMPERATURE_VERBS: readonly string[] = ['reaches', 'reads'];
+export const TEMPERATURE_VERBS: readonly string[] = ['reaches', 'reach', 'reads', 'read'];
 
 /**
  * What ends the clause after "until". The cue must be in the first clause, so a cue after one of these belongs to a
@@ -98,7 +98,7 @@ const ADJECTIVES = String.raw`${ADJECTIVE}(?:\s+and\s+${ADJECTIVE})*`;
 const CUE_EVENTS = [
     String.raw`(?:the\s+)?(?:juices\s+(?:run|are)|juice\s+(?:runs|is))\s+clear`,
     String.raw`(?:a|the)\s+(?:skewer|toothpick|knife|cake\s+tester)(?:\s+inserted\s+(?:in|into)\s+the\s+(?:center|centre|middle))?\s+comes\s+out\s+clean`,
-    String.raw`(?:${anyOf(TEMPERATURE_SUBJECTS)})\s+(?:${anyOf(TEMPERATURE_VERBS)})\s+${TEMPERATURE_SOURCE}`,
+    String.raw`(?:${anyOf(TEMPERATURE_SUBJECTS)}|(?:it|they)|(?:the|its|their)\s+\p{L}+)\s+(?:${anyOf(TEMPERATURE_VERBS)})\s+${TEMPERATURE_SOURCE}`,
 ];
 
 /**

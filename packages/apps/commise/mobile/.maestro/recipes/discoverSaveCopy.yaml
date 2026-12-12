@@ -33,8 +33,7 @@ appId: ${APP_ID}
       # Centred: a control that scrolls in at the screen's foot sits under the tab bar, where an iOS tap reaches the bar and
       # opens My recipes instead (run 38988891871).
       centerElement: true
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 
 # SAVE. Nothing opens by itself: the snackbar and the control both say it, and Discover is still on screen.
 - tapOn: 'Save a copy of ${E2E_RECIPE_RISOTTO}'

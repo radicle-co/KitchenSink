@@ -108,8 +108,7 @@ appId: ${APP_ID}
       direction: DOWN
       timeout: 20000
       centerElement: true
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 - tapOn: 'Add step'
 - tapOn: 'Step 1'
 - inputText: 'Roast.'
@@ -126,8 +125,7 @@ appId: ${APP_ID}
       element: '“smoked flour” isn’t in the recipe yet\. Choose a food for it, or press Cancel to keep boneless skinless chicken breasts\.'
       direction: UP
       timeout: 20000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'Close editor'
 
 # Build spec §7.8, native: the refusal moves only the screen-reader cursor to the row's field. The keyboard stays down

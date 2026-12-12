@@ -38,8 +38,7 @@ appId: ${APP_ID}
       element: 'Title'
       direction: UP
       timeout: 20000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible:
       text: 'Sections\. Current: Details\..*'
 

@@ -47,8 +47,7 @@ appId: ${APP_ID}
       element: 'You can filter by up to 6 ingredients. Remove one to add another.'
       direction: DOWN
       timeout: 20000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 # The search box is gone: its example text ("chicken") is no longer drawn. (The group's name, "Has ingredient", stays.)
 - assertNotVisible: 'chicken'
 - assertVisible:
@@ -61,8 +60,7 @@ appId: ${APP_ID}
       element: 'chicken'
       direction: DOWN
       timeout: 20000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 - assertNotVisible: 'You can filter by up to 6 ingredients. Remove one to add another.'
 
 - tapOn: 'Show \d+ recipes?|Show recipes'

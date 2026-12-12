@@ -135,8 +135,7 @@ appId: ${APP_ID}
       # The line lands above the add field the cook is at: one page, so it is UP.
       direction: UP
       timeout: 30000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 
 # Steps — as with Ingredients, the seeded recipe already has steps, so this add is coverage of the add-a-step path,
 # not what opens the gate.

@@ -5,7 +5,7 @@ import type { OneReading, ReadingSpan } from './durationReading.js';
 
 /**
  * Doneness cues the cook can see, feel, smell or measure, after "until". Precision first (D6): a sign that is not
- * here ("thick", "firm", "puffed") gives today's alarm body, and a word joins only by a reviewed change with a row in
+ * here ("thick", "stiff", "elastic" alone) gives today's alarm body, and a word joins only by a reviewed change with a row in
  * `doneCue.test.ts` and a label in the corpus.
  */
 export const CUE_WORDS: readonly string[] = [
@@ -94,27 +94,35 @@ export const SUBJECT_VERBS: readonly string[] = ['is', 'are', 'turns', 'turn', '
 /** A word right before the time that makes it a repeat ("every 5 minutes"), so the time is no length of this step. */
 export const REPEAT_WORDS: readonly string[] = ['every', 'once', 'twice', 'each'];
 
+/** A preposition right before the time that dates a LATER step ("turn after 4 minutes"), so it is no length of this step. */
+export const TIMING_PREPOSITIONS: readonly string[] = ['after', 'at'];
+
+/** Words that may stand between such a preposition and the time ("after about 3 minutes"). */
+export const TIMING_ADVERBS: readonly string[] = ['about', 'around', 'roughly', 'approximately', 'another'];
+
 const anyOf = (words: readonly string[]): string => words.map(escapeRegExp).join('|');
 
 const LETTER_OR_JOINER = String.raw`\p{L}'\-`;
 const MODIFIERS = String.raw`(?:(?:${anyOf(CUE_MODIFIERS)})[\s-]+)*`;
 const ADJECTIVE = String.raw`${MODIFIERS}(?:${anyOf(CUE_WORDS)})`;
 const ADJECTIVES = String.raw`${ADJECTIVE}(?:\s+and\s+${ADJECTIVE})*`;
+/** The ONE subject allow-list (R4-1, R4-5): "it" or "they", or "the", "its" or "their" and one word. */
+const SUBJECT_PHRASE = String.raw`(?:(?:it|they)|(?:the|its|their)\s+\p{L}+)`;
 const CUE_EVENTS = [
     String.raw`(?:stiff|soft)\s+peaks\s+(?:form|hold)`,
-    String.raw`(?:(?:it|they)|(?:the|its|their)\s+\p{L}+)\s+(?:${anyOf(SUBJECT_VERBS)}|becomes|become)\s+elastic`,
+    String.raw`${SUBJECT_PHRASE}\s+(?:${anyOf(SUBJECT_VERBS)})\s+elastic`,
     String.raw`(?:the\s+)?(?:juices\s+(?:run|are)|juice\s+(?:runs|is))\s+clear`,
     String.raw`(?:a|the)\s+(?:skewer|toothpick|knife|cake\s+tester)(?:\s+inserted\s+(?:in|into)\s+the\s+(?:center|centre|middle))?\s+comes\s+out\s+clean`,
-    String.raw`(?:${anyOf(TEMPERATURE_SUBJECTS)}|(?:it|they)|(?:the|its|their)\s+\p{L}+)\s+(?:${anyOf(TEMPERATURE_VERBS)})\s+${TEMPERATURE_SOURCE}`,
+    String.raw`(?:${anyOf(TEMPERATURE_SUBJECTS)}|${SUBJECT_PHRASE})\s+(?:${anyOf(TEMPERATURE_VERBS)})\s+${TEMPERATURE_SOURCE}`,
 ];
 
 /**
  * What may stand between "until" and an adjective cue: nothing, or ONE subject phrase ("it is", "the crust turns"). A
  * cue that does not start the clause belongs to a later action (R4-1), and there is no verb list to say which.
  */
-const SUBJECT = String.raw`(?:(?:it|they)|(?:the|its|their)\s+\p{L}+)\s+(?:${anyOf(SUBJECT_VERBS)})\s+`;
+const SUBJECT = String.raw`${SUBJECT_PHRASE}\s+(?:${anyOf(SUBJECT_VERBS)})\s+`;
 
-/** A cue that STARTS its clause and ENDS it, with an optional trailer after it. Group 1 is the subject, group 2 the cue. */
+/** A cue that STARTS its clause and ENDS it, with an optional trailer after it. Group 1 is the subject, group 2 the adjective cue, group 3 an event cue with its own subject. */
 const CUE = new RegExp(
     String.raw`^(${SUBJECT})?(${ADJECTIVES})(?=(?:\s+(?:${anyOf(CUE_TRAILERS)}))?\s*$)|^(${CUE_EVENTS.join('|')})(?=(?:\s+(?:${anyOf(CUE_TRAILERS)}))?\s*$)`,
     'iu',
@@ -132,6 +140,11 @@ const ENDER = new RegExp(
 );
 
 const REPEAT = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(REPEAT_WORDS)})\s+$`, 'iu');
+
+const LATER_STEP = new RegExp(
+    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(TIMING_PREPOSITIONS)})\s+(?:(?:${anyOf(TIMING_ADVERBS)})\s+)?$`,
+    'iu',
+);
 
 const CUE_WORD_BEFORE_AND = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(CUE_WORDS)})\s*$`, 'iu');
 const CUE_WORD_AFTER_AND = new RegExp(String.raw`^\s+${ADJECTIVE}(?![${LETTER_OR_JOINER}])`, 'iu');
@@ -182,7 +195,9 @@ function clauseEnd(line: string, from: number): number {
  * @returns The offsets of the cue in `line` (the cue words, without a trailer), or `undefined`. Pure.
  */
 export function readDonenessCue(line: string, reading: OneReading): ReadingSpan | undefined {
-    if (reading.perRepeat === true || REPEAT.test(line.slice(0, reading.span.start)) || NEGATION.test(line)) {
+    const beforeTime = line.slice(0, reading.span.start);
+
+    if (reading.perRepeat === true || REPEAT.test(beforeTime) || LATER_STEP.test(beforeTime) || NEGATION.test(line)) {
         return undefined;
     }
 

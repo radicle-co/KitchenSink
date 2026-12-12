@@ -1,5 +1,6 @@
 import { CATALOG_LANGUAGES } from '@kitchensink/recipe-core/locales/route-locales';
 
+import type { OneReading, ReadingSpan } from './durationReading.js';
 import { readDonenessCue } from './doneCue.js';
 import { isEnglishLine } from './englishLine.js';
 
@@ -9,7 +10,7 @@ export type CatalogLanguage = (typeof CATALOG_LANGUAGES)[number];
 /** What one language needs to quote a step line: whether the whole line is in it, and how its cue is read. */
 export interface CueRuleSet {
     readonly isLineInLanguage: (line: string) => boolean;
-    readonly readCue: typeof readDonenessCue;
+    readonly readCue: (line: string, reading: OneReading) => ReadingSpan | undefined;
 }
 
 /** A rule table. It may lack a language (a locale mapped at run time), and a lacking language means no quote. */

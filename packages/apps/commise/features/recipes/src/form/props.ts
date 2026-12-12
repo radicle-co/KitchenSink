@@ -22,6 +22,7 @@ import {
     type RecipeMealType,
     RecipeVisibility,
 } from '@kitchensink/recipe-core';
+import { formatEditableNumber } from '@kitchensink/recipe-core/locales/locale-number';
 
 import type { PublicRefusalMessages } from '../actions/messages.js';
 import { effectiveVisibility, refusedDraftPrivate, type PrivateRefusal } from '../actions/privateGate.js';
@@ -839,8 +840,8 @@ export const ingredientSections = (values: RecipeFormValues): readonly RecipeIng
  * @param bound - The stated bound, or `undefined`/`NaN` when the line states none.
  * @returns The input's value text (`''` when no amount is stated).
  */
-export const quantityInputValue = (bound?: number): string =>
-    bound === undefined || !Number.isFinite(bound) ? '' : String(bound);
+export const quantityInputValue = (bound: number | undefined, formatTag: string): string =>
+    bound === undefined || !Number.isFinite(bound) ? '' : formatEditableNumber(bound, formatTag);
 
 /** One selectable meal type in the picker. `value` absent = the "not stated" option (clears the field). */
 export interface MealTypeOption {
@@ -976,19 +977,6 @@ export const cuisineSuggestions = (typed: string): readonly string[] => {
     );
 
     return [...starts, ...later].map(({ cuisine }) => cuisine);
-};
-
-/**
- * Parse a numeric text input to a finite number, coercing blank/invalid entries to 0 (validation, not this
- * render parse, decides whether 0 is acceptable for a given field). Pure.
- *
- * @param text - The raw input text.
- * @returns The parsed number, or 0 when the text is empty or not a finite number.
- */
-export const parseNumericInput = (text: string): number => {
-    const value = Number(text);
-
-    return Number.isFinite(value) ? value : 0;
 };
 
 /**

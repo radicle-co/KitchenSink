@@ -3,6 +3,7 @@
  * `useFoodEdit` (states 13 and 14): the form opens on the right draft, a private food saves at once, a public food’s edit is
  * sent for review and says so on the 202, nothing is sent when nothing changed, and a failure keeps the draft.
  */
+import { LocaleProvider } from '@commise/i18n/react';
 import { ConflictError, type FoodServiceClient } from '@kitchensink/food-service-client';
 import { FoodServiceProvider } from '@kitchensink/food-service-client/hooks';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -23,14 +24,18 @@ afterEach(() => {
     show.mockReset();
 });
 
-function setup(state: EditableState, client: Partial<FoodServiceClient>) {
+function setup(state: EditableState, client: Partial<FoodServiceClient>, locale?: 'en-DE') {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const wrapper = ({ children }: { readonly children: ReactNode }) =>
-        createElement(
+
+    const wrapper = ({ children }: { readonly children: ReactNode }) => {
+        const tree = createElement(
             QueryClientProvider,
             { client: queryClient },
             createElement(FoodServiceProvider, { client: client as FoodServiceClient, subject: 'user_a', children }),
         );
+
+        return locale === undefined ? tree : createElement(LocaleProvider, { locale, children: tree });
+    };
 
     return renderHook(() => useFoodEdit(state), { wrapper });
 }
@@ -145,5 +150,36 @@ describe('useFoodEdit', () => {
 
         expect(result.current.open).toBe(false);
         expect(updateAuthoredFood).not.toHaveBeenCalled();
+    });
+
+    it('⛔ under a German device the draft shows 12.5 as "12,5", and saving "1,234" sends 1.234 (en-US reads 1234)', async () => {
+        const updateAuthoredFood = vi.fn().mockResolvedValue({ kind: 'applied', food: makeFood() });
+        const state = {
+            ...makeOwnState('private', { request: undefined }),
+            food: makeFood({
+                publicationState: 'private',
+                authoredMacros: { calories: 120, proteinG: 12.5, carbsG: 16, fatG: 5 },
+            }),
+        };
+        const { result } = setup(state, { updateAuthoredFood }, 'en-DE');
+
+        act(() => {
+            result.current.onOpen();
+        });
+
+        expect(result.current.draft.proteinG).toBe('12,5');
+
+        act(() => {
+            result.current.onChange('calories', '1,234');
+        });
+        await act(async () => {
+            result.current.onSubmit();
+            await Promise.resolve();
+        });
+
+        expect(updateAuthoredFood).toHaveBeenCalledWith('food_1', {
+            name: 'Oat milk',
+            macros: { calories: 1.234, proteinG: 12.5, carbsG: 16, fatG: 5 },
+        });
     });
 });

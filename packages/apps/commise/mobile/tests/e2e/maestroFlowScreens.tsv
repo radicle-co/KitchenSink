@@ -102,6 +102,7 @@ recipes/createAuthoredFood	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, R
 recipes/ingredientAddDetails	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/ingredientVariantSearch	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/ingredientRowVariant	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
+recipes/decimalInput	HomeScreen, RecipeEditorScreen, RecipeListScreen
 recipes/ingredientRowEditor	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/ingredientCandidates	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/ingredientRemoteFoods	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen

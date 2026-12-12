@@ -23,6 +23,7 @@ import {
     withLineKeys,
     type UnkeyedFormIngredient,
 } from '../../__fixtures__/index.js';
+import { NO_FOCUS } from '../../common/controlFocus.js';
 import type { IngredientEntry } from '../../hooks/useIngredientEntry.js';
 import type { IngredientRowEditor } from '../../hooks/useIngredientRowEditor.js';
 import { recipeMessages } from '../../messages.js';
@@ -81,6 +82,9 @@ const nameless = (over: Partial<UnkeyedFormIngredient> = {}): UnkeyedFormIngredi
     ...over,
 });
 
+/** The Amount field's own focus level, apart from the others, so a test can tell which bound took the request. */
+const amountLevel = { requested: false, onHandled: () => undefined };
+
 /** The field group's focus requests, each a spy. */
 const makeFocus = (refusal: RefusalFocus = { pointed: false, onHandled: () => undefined }) => {
     const level = { requested: false, onHandled: () => undefined };
@@ -90,6 +94,7 @@ const makeFocus = (refusal: RefusalFocus = { pointed: false, onHandled: () => un
         open: () => level,
         actions: () => level,
         editor: () => level,
+        amount: () => amountLevel,
         trailing: level,
         refusal: { name: () => refusal, trailing: refusal },
         request: vi.fn<RowFocus['request']>(),
@@ -120,6 +125,8 @@ interface Setup {
     readonly groupCount?: number;
     /** The text the cook typed in each amount bound while the editor is open (`LineEditorState.amountText`). */
     readonly typed?: { readonly low?: string; readonly high?: string };
+    /** The format tag the row reads and shows numbers in; absent is bare `en`. */
+    readonly locale?: string;
     /** The draft's visibility; absent keeps the fixture's default. */
     readonly visibility?: RecipeVisibility;
     /** Open a food's page (`⋯` Open food); absent means the host offers none. */
@@ -152,6 +159,7 @@ const rowsOf = (setup: Setup) => {
         toggleDetails: vi.fn<() => void>(),
         amountText: (_key: IngredientLineKey, bound: 'low' | 'high') => setup.typed?.[bound],
         setAmountText: vi.fn<(key: IngredientLineKey, bound: 'low' | 'high', text: string) => void>(),
+        clearAmountText: vi.fn<(key: IngredientLineKey, bound: 'low' | 'high') => void>(),
     };
     const openFoodDetails = vi.fn<(key: IngredientLineKey) => void>();
     const openMoveToGroup = vi.fn<(key: IngredientLineKey) => void>();
@@ -164,7 +172,7 @@ const rowsOf = (setup: Setup) => {
         focus,
         m,
         shared,
-        locale: 'en',
+        locale: setup.locale ?? 'en',
         commitCopy: {
             form: m,
             added: shared.ingredientPickerStatus.added,
@@ -815,6 +823,127 @@ describe('ingredientRowViewOf — the row editor’s Amount field reads like the
         const { row } = onlyRow({ lines: [bound({ quantity: 2 })], typed: { low: '3' } });
 
         expect(row.lineEditor.amountLow).toBe('2');
+    });
+});
+
+describe('ingredientRowViewOf — Done while an amount is unreadable (designer decision 2026-12-11)', () => {
+    it('keeps the editor open and asks the Amount field for focus, so the cook sees the marked field', () => {
+        const { row, lineEditor, focus, values } = onlyRow({
+            lines: [bound({ quantity: 1.234 })],
+            typed: { low: '1,234.5' },
+            locale: 'en-DE',
+        });
+
+        row.lineEditor.onDone();
+
+        expect(lineEditor.close).not.toHaveBeenCalled();
+        expect(focus.request).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'amount');
+    });
+
+    it('does the same for an unreadable upper bound while the range is shown', () => {
+        const { row, lineEditor, focus, values } = onlyRow({
+            lines: [bound({ quantity: 2, quantityHigh: 3 })],
+            typed: { high: '3 ish' },
+        });
+
+        row.lineEditor.onDone();
+
+        expect(lineEditor.close).not.toHaveBeenCalled();
+        expect(focus.request).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'amount');
+    });
+
+    it.each([
+        { name: 'only the lower bound is unreadable', typed: { low: 'abc' }, low: true },
+        { name: 'only the upper bound is unreadable and the range is shown', typed: { high: '3 ish' }, low: false },
+        { name: 'both bounds are unreadable', typed: { low: 'abc', high: '3 ish' }, low: true },
+    ])('hands the request to the field it belongs to when $name', ({ typed, low }) => {
+        const { row } = onlyRow({ lines: [bound({ quantity: 2, quantityHigh: 3 })], typed });
+
+        expect(row.lineEditor.amountFocus).toBe(low ? amountLevel : NO_FOCUS);
+        expect(row.lineEditor.amountHighFocus).toBe(low ? NO_FOCUS : amountLevel);
+    });
+
+    it('still closes when every amount reads, and returns focus to the row', () => {
+        const { row, lineEditor, focus, values } = onlyRow({
+            lines: [bound({ quantity: 1.5 })],
+            typed: { low: '1,5' },
+            locale: 'en-DE',
+        });
+
+        row.lineEditor.onDone();
+
+        expect(lineEditor.close).toHaveBeenCalledOnce();
+        expect(focus.request).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'open');
+    });
+
+    it('lets Cancel discard an unreadable amount as before', () => {
+        const { row, lineEditor } = onlyRow({ lines: [bound({ quantity: 2 })], typed: { low: 'abc' } });
+
+        row.lineEditor.onCancel();
+
+        expect(lineEditor.close).toHaveBeenCalledOnce();
+    });
+});
+
+describe('ingredientRowViewOf — the Amount field in the format tag form (R2-KTD11)', () => {
+    it('shows the stored amount in the region form, and reads the cook’s text the same way', () => {
+        const { row, dispatch } = onlyRow({ lines: [bound({ quantity: 1.5 })], locale: 'en-DE' });
+
+        expect(row.lineEditor.amountLow).toBe('1,5');
+
+        row.lineEditor.onAmountLow('1.234,5');
+
+        expect(dispatch).toHaveBeenCalledWith({ kind: 'setIngredientQuantityLow', index: 0, value: 1234.5 });
+    });
+
+    it('marks a plain number the region refuses, and leaves the draft alone', () => {
+        const { row, dispatch } = onlyRow({
+            lines: [bound({ quantity: 2 })],
+            typed: { low: '1.234,5' },
+            locale: 'en-US',
+        });
+
+        row.lineEditor.onAmountLow('1.234,5');
+
+        expect(dispatch).not.toHaveBeenCalled();
+        expect(row.lineEditor).toMatchObject({ amountLow: '1.234,5', amountInvalid: true });
+    });
+
+    it('on blur shows the stored value back in the region form: the typed "1.5" gives way to "1,5"', () => {
+        const { row, lineEditor, values } = onlyRow({
+            lines: [bound({ quantity: 1.5, quantityHigh: 2.5 })],
+            typed: { low: '1.5', high: '2.5' },
+            locale: 'en-DE',
+        });
+
+        expect(row.lineEditor).toMatchObject({ amountLow: '1.5', amountHigh: '2.5' });
+
+        row.lineEditor.onAmountLowBlur();
+        row.lineEditor.onAmountHighBlur();
+
+        expect(lineEditor.clearAmountText).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'low');
+        expect(lineEditor.clearAmountText).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'high');
+    });
+
+    it('on blur of an Amount field that was never typed in, does nothing and does not throw', () => {
+        const { row, lineEditor } = onlyRow({ lines: [bound({ quantity: 2 })], locale: 'en-DE' });
+
+        expect(() => {
+            row.lineEditor.onAmountLowBlur();
+        }).not.toThrow();
+        expect(lineEditor.clearAmountText).not.toHaveBeenCalled();
+    });
+
+    it('on blur keeps text it cannot read, so the cook sees what is wrong', () => {
+        const { row, lineEditor } = onlyRow({
+            lines: [bound({ quantity: 2 })],
+            typed: { low: 'abc' },
+            locale: 'en-DE',
+        });
+
+        row.lineEditor.onAmountLowBlur();
+
+        expect(lineEditor.clearAmountText).not.toHaveBeenCalled();
     });
 });
 

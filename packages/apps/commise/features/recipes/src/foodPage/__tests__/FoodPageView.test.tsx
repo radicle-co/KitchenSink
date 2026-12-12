@@ -6,11 +6,18 @@
  */
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { LocaleProvider } from '@commise/i18n/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { buttonSurfaceClass } from '@commise/ui/button';
 
-import { makeFood, makeOwnState, makeRequest, makeViewProps } from '../__fixtures__/foodPageFixtures.js';
+import {
+    makeFood,
+    makeFiguresState,
+    makeOwnState,
+    makeRequest,
+    makeViewProps,
+} from '../__fixtures__/foodPageFixtures.js';
 import { FoodPageView } from '../FoodPageView.js';
 import type { FoodPageState } from '../foodPageState.js';
 
@@ -251,5 +258,45 @@ describe('FoodPageView (web): the phone and tablet split uses the house containe
 
         expect(classes).toContain('@regular/main:flex-row');
         expect(classes).not.toMatch(/(^|\s)sm:/u);
+    });
+});
+
+describe('FoodPageView (web): figures in the device region (R2-KTD11)', () => {
+    it('⛔ shows 1.5 g as "1,5 g" under en-DE and "1.5 g" under en-US, in the figures and the portions', () => {
+        const state = makeFiguresState({ calories: 120, proteinG: 1.5, carbsG: 16, fatG: 5 }, [
+            { label: '1 cup', gramWeight: 2.5, source: 'author' },
+        ]);
+
+        render(
+            <LocaleProvider locale="en-DE">
+                <FoodPageView {...makeViewProps(state)} />
+            </LocaleProvider>,
+        );
+
+        expect(screen.getByText('1,5 g')).toBeTruthy();
+        expect(screen.getByText('1 cup · 2,5 g')).toBeTruthy();
+        cleanup();
+
+        render(
+            <LocaleProvider locale="en-US">
+                <FoodPageView {...makeViewProps(state)} />
+            </LocaleProvider>,
+        );
+
+        expect(screen.getByText('1.5 g')).toBeTruthy();
+        expect(screen.getByText('1 cup · 2.5 g')).toBeTruthy();
+    });
+
+    it('shows a dash for a figure the food does not have (an author state with no figures), never NaN', () => {
+        const state = makeFiguresState();
+
+        render(
+            <LocaleProvider locale="en-DE">
+                <FoodPageView {...makeViewProps(state)} />
+            </LocaleProvider>,
+        );
+
+        expect(screen.getAllByText('–').length).toBeGreaterThan(0);
+        expect(screen.queryByText(/NaN/u)).toBeNull();
     });
 });

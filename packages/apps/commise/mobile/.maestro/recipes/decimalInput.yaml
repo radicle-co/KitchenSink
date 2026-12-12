@@ -1,0 +1,85 @@
+appId: ${APP_ID}
+---
+# A decimal amount in the cook's own form (003A U12 rev 2, R2-KTD11). The row editor's Amount field shows a number as the
+# device's region writes it, and reads what the cook types the same way (the row summary prints 1.5 as "1½" in every region):
+#   - `en-DE` (`maestro:lanes --locale en-DE`, the only run the door gives this flow): the decimal mark is a comma, so
+#     "1.5" typed on the keyboard's dot key (many Android keyboards offer only ".") is read as 1.5 and shown back as "1,5".
+#   - anything else, an unset DEVICE_LOCALE included: the US form, "1.5".
+# So the flow runs in both forms and no run skips a step. It also proves on Hermes what Node cannot: that
+# `Intl.NumberFormat` prints and the amount reader reads the region's marks.
+#
+# It types into a new recipe and discards it, so it leaves the library as it found it. It picks the run's probe food
+# `Flour` (`e2e-seed provision`), so it needs the food service.
+- runFlow: ../auth/signin.yaml
+
+- assertVisible: 'My recipes'
+- tapOn: 'New recipe'
+- assertVisible: 'Close editor'
+- runFlow:
+      file: common/typeTitle.yaml
+      env:
+          TITLE: 'Maestro Decimal Input'
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Add an ingredient'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
+- tapOn: 'Add an ingredient'
+- inputText: 'Flou'
+- extendedWaitUntil:
+      visible:
+          text: 'Your foods'
+      timeout: 30000
+- tapOn: 'Flour, your food'
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Edit Flour'
+          DIRECTION: UP
+          TIMEOUT: 30000
+- tapOn: 'Edit Flour'
+- tapOn: 'Amount'
+# The dot key, in every region (K1, K2): a mark with one or two digits after it is the decimal.
+- inputText: '1.5'
+- tapOn: 'Unit'
+- inputText: 'cups'
+# ⛔ On Android the keyboard's own action key is ALSO named "Done" and a bare tap resolves to it, so Android closes the
+# keyboard first (`ingredientRowEditor.yaml`). iOS keeps the bare tap.
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
+# Leaving the Amount field showed the stored amount back in the region's form.
+- assertVisible:
+      text: "${typeof DEVICE_LOCALE !== 'undefined' && DEVICE_LOCALE == 'en-DE' ? '1,5' : '1.5'}"
+      label: 'the Amount field shows 1.5 in the form of the device region'
+- tapOn: 'Done'
+- extendedWaitUntil:
+      visible:
+          # Android shows "1½ cups Flour" with a no-break space, iOS names the control "Edit 1½ cups Flour": `.` and `.*` match both.
+          text: '.*1½.cups.Flour'
+      timeout: 20000
+      label: 'the row shows the stored 1.5 as a fraction, whatever the region'
+
+# "1.5" reads as 1.5 under any marks, so it cannot tell the regions apart. "1.234" can: en-DE reads the dot as the group mark
+# (1234) and shows it back with no group mark ("1234", so one backspace cannot shrink it); the US form reads 1.234. It goes
+# in the upper bound, a field with nothing in it: `eraseText` deletes only before the caret, and a tap does not promise
+# where the caret lands, so the lower bound is never retyped.
+- tapOn: '.*1½.cups.Flour'
+- tapOn: 'Add a range'
+- tapOn: 'Amount, up to'
+- inputText: '1.234'
+- tapOn: 'Unit'
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
+- assertVisible:
+      text: "${typeof DEVICE_LOCALE !== 'undefined' && DEVICE_LOCALE == 'en-DE' ? '1234' : '1.234'}"
+      label: 'the upper Amount field shows 1.234 as the device region reads it'
+- tapOn: 'Cancel'
+
+- runFlow: common/discardDraft.yaml

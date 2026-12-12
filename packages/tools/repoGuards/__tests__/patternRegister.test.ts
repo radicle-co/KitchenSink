@@ -203,7 +203,7 @@ const REF_SITES: Readonly<Record<string, RefSite>> = {
     },
     'featuresRecipes/form/IngredientLineEditor': {
         verdict: 'sanctioned',
-        why: "One node handle, the review notice that heads the row editor, for a host focus request: an arrival at a line under review lands on the notice, so a screen reader reads what is wrong first and no text field takes the keyboard. `.focus({ preventScroll: true })` has no declarative form, the page's own jump has already placed the row, and the request is the house level (`useFocusRequest`) the row view clears on acknowledgement.",
+        why: "Two node handles, each for a host focus request. The review notice that heads the row editor: an arrival at a line under review lands on the notice, so a screen reader reads what is wrong first and no text field takes the keyboard (`.focus({ preventScroll: true })`; the page's own jump has already placed the row). The web Amount field (`AmountField`): a Done refused for an unreadable amount moves focus to the marked bound, so the cook sees what to fix (`.focus()`). Neither has a declarative form, and each request is the house level (`useFocusRequest`) the row view clears on acknowledgement. The house `Input` would hold the second handle itself, but the web `Input` has no accessible-name prop yet (a board follow-up).",
     },
     'designSystem/keyboardAvoider/KeyboardLift': {
         verdict: 'sanctioned',

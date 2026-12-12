@@ -43,45 +43,51 @@ const SNAPSHOT: PublicationSnapshot = {
 
 describe('foodEditComparison', () => {
     it('is empty when the edit changes nothing', () => {
-        expect(foodEditComparison(FOOD, SNAPSHOT)).toEqual([]);
+        expect(foodEditComparison(FOOD, SNAPSHOT, 'en-US')).toEqual([]);
     });
 
     it('lists only the changed fields, public value first', () => {
-        const rows = foodEditComparison(FOOD, { ...SNAPSHOT, macros: { ...SNAPSHOT.macros, calories: 135 } });
+        const rows = foodEditComparison(FOOD, { ...SNAPSHOT, macros: { ...SNAPSHOT.macros, calories: 135 } }, 'en-US');
 
         expect(rows).toEqual([{ field: 'calories', from: '120', to: '135', unit: 'kcal' }]);
     });
 
     it('lists a rename as a Name row', () => {
-        const rows = foodEditComparison(FOOD, { ...SNAPSHOT, name: 'Oat drink' });
+        const rows = foodEditComparison(FOOD, { ...SNAPSHOT, name: 'Oat drink' }, 'en-US');
 
         expect(rows).toEqual([{ field: 'name', from: 'Oat milk', to: 'Oat drink', unit: null }]);
     });
 
     it('lists several changes in a fixed order: name, calories, protein, carbs, fat', () => {
-        const rows = foodEditComparison(FOOD, {
-            ...SNAPSHOT,
-            name: 'X',
-            macros: { calories: 1, proteinG: 4, carbsG: 17, fatG: 6 },
-        });
+        const rows = foodEditComparison(
+            FOOD,
+            {
+                ...SNAPSHOT,
+                name: 'X',
+                macros: { calories: 1, proteinG: 4, carbsG: 17, fatG: 6 },
+            },
+            'en-US',
+        );
 
         expect(rows.map((row) => row.field)).toEqual(['name', 'calories', 'proteinG', 'carbsG', 'fatG']);
     });
 
     it('shows a figure with its decimals only when it has some', () => {
-        const rows = foodEditComparison(FOOD, { ...SNAPSHOT, macros: { ...SNAPSHOT.macros, proteinG: 3.5 } });
+        const rows = foodEditComparison(FOOD, { ...SNAPSHOT, macros: { ...SNAPSHOT.macros, proteinG: 3.5 } }, 'en-US');
 
         expect(rows[0]).toMatchObject({ from: '3', to: '3.5' });
     });
 
     it('compares with the author’s figures, never the nutrient rows', () => {
-        const rows = foodEditComparison(FOOD, { ...SNAPSHOT, macros: { ...SNAPSHOT.macros, fatG: 7 } });
+        const rows = foodEditComparison(FOOD, { ...SNAPSHOT, macros: { ...SNAPSHOT.macros, fatG: 7 } }, 'en-US');
 
         expect(rows).toEqual([{ field: 'fatG', from: '5', to: '7', unit: 'g' }]);
     });
 
     it('a food with no authored figures lists every figure the edit states, from nothing', () => {
-        expect(foodEditComparison(WITHOUT_MACROS, SNAPSHOT).map((row) => [row.field, row.from, row.to])).toEqual([
+        expect(
+            foodEditComparison(WITHOUT_MACROS, SNAPSHOT, 'en-US').map((row) => [row.field, row.from, row.to]),
+        ).toEqual([
             ['calories', '', '120'],
             ['proteinG', '', '3'],
             ['carbsG', '', '16'],

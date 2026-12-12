@@ -6,7 +6,7 @@
  *
  * @pattern Headless hook — the form's state for the platform sheets to render
  */
-import { useMessages } from '@commise/i18n/react';
+import { useLocale, useMessages } from '@commise/i18n/react';
 import { isConflictError } from '@kitchensink/food-service-client';
 import { useUpdateAuthoredFood } from '@kitchensink/food-service-client/hooks';
 import { useSnackbar } from '@commise/ui/snackbar';
@@ -60,16 +60,19 @@ export function useFoodEdit(page: FoodPageState): FoodEditSession {
     // Only the author's own food has a form; any other state opens nothing (the page offers no Edit there).
     const state = isEditable(page) ? page : undefined;
     const { edit: m } = useMessages(foodPageMessages);
+    const formatTag = useLocale();
     const { show } = useSnackbar();
     const update = useUpdateAuthoredFood();
     const [open, setOpen] = useState(false);
-    const [draft, setDraft] = useState<AuthoredFoodDraft>(() => (state === undefined ? NO_DRAFT : editDraftOf(state)));
+    const [draft, setDraft] = useState<AuthoredFoodDraft>(() =>
+        state === undefined ? NO_DRAFT : editDraftOf(state, formatTag),
+    );
     const [fieldErrors, setFieldErrors] = useState<AuthoredFoodFieldErrors>({});
     const [duplicate, setDuplicate] = useState(false);
-    const start = state === undefined ? NO_DRAFT : editDraftOf(state);
+    const start = state === undefined ? NO_DRAFT : editDraftOf(state, formatTag);
 
     const onSubmit = (): void => {
-        const verdict = validateAuthoredFoodDraft(draft);
+        const verdict = validateAuthoredFoodDraft(draft, formatTag);
 
         if (!verdict.ok) {
             setFieldErrors(verdict.fieldErrors);

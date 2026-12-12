@@ -54,6 +54,7 @@ export const Input: FC<InputProps> = ({
     focusRequested = false,
     onFocusRequestHandled,
     onFocus,
+    onBlur,
 }) => {
     const theme = useTheme();
     const node = useRef<NativeTextInput>(null);
@@ -71,7 +72,10 @@ export const Input: FC<InputProps> = ({
                 setFocused(true);
                 onFocus?.();
             }}
-            onBlur={() => setFocused(false)}
+            onBlur={() => {
+                setFocused(false);
+                onBlur?.();
+            }}
             value={value}
             onChangeText={onChangeText}
             aria-labelledby={fieldLabelId(id)}

@@ -127,7 +127,7 @@ const FoodShown: FC<FoodPageViewProps & { readonly state: FoodShownState }> = ({
                     </DesignText>
                     {state.food.portions.map((portion) => (
                         <DesignText key={portion.label} typeRole="meta" color="$ink">
-                            {`${portion.label} · ${figureText(portion.gramWeight)} ${m.unit.g}`}
+                            {`${portion.label} · ${figureText(portion.gramWeight, locale)} ${m.unit.g}`}
                         </DesignText>
                     ))}
                 </YStack>
@@ -235,6 +235,7 @@ const EditComparison: FC<{ readonly comparison: NonNullable<FoodPageCopy['compar
 /** "Nutrition per 100 g": the four figures the author wrote, a dash for one the food does not carry. Render. */
 const NutritionFigures: FC<{ readonly food: FoodShownState['food'] }> = ({ food }) => {
     const m = useMessages(foodPageMessages);
+    const formatTag = useLocale();
     const macros = food.authoredMacros;
     const figures: readonly (readonly [string, number | undefined, 'kcal' | 'g'])[] = [
         [m.nutrition.calories, macros?.calories, 'kcal'],
@@ -254,7 +255,7 @@ const NutritionFigures: FC<{ readonly food: FoodShownState['food'] }> = ({ food 
                         {label}
                     </DesignText>
                     <DesignText typeRole="meta" color="$ink">
-                        {amount === undefined ? '–' : `${figureText(amount)} ${m.unit[unit]}`}
+                        {amount === undefined ? '–' : `${figureText(amount, formatTag)} ${m.unit[unit]}`}
                     </DesignText>
                 </XStack>
             ))}

@@ -6,7 +6,7 @@
  */
 export { CATALOG_LANGUAGES, DEFAULT_LOCALE, DEFAULT_ROUTE_LOCALE, PSEUDO_LOCALE } from './locales.js';
 export type { Locale } from './locales.js';
-export { matchLocale, localesFromAcceptLanguage } from './matcher.js';
+export { localesFromAcceptLanguage } from './matcher.js';
 export { resolveMessages, servedLocaleOf } from './dictionary.js';
 export type { LocalizedMessages } from './dictionary.js';
 export { PSEUDO_EXPANSION, pseudoExpand, pseudoString } from './pseudo.js';

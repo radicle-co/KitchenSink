@@ -55,8 +55,8 @@ describe('CookingAlarm (web)', () => {
         render(<CookingAlarm {...props({ rangeNote: 'It rang for 3 minutes.' })} />);
 
         const dialog = screen.getByRole('alertdialog');
-        const words = screen.getByText('25 min timer done').closest('[tabindex="0"]');
-        const more = screen.getByText('Not yet? Add time. The oven sets the pace.').closest('[tabindex="0"]');
+        const words = screen.getByText('25 min timer done').closest('.overflow-y-auto');
+        const more = screen.getByText('Not yet? Add time. The oven sets the pace.').closest('.overflow-y-auto');
         const stop = screen.getByRole('button', { name: /Stop alarm/u });
 
         expect(dialog.className).toContain('max-h-[calc(100dvh-2rem)]');
@@ -104,7 +104,9 @@ describe('CookingAlarm (web)', () => {
 
         const inside = within(screen.getByRole('alertdialog')).getAllByRole('alert');
 
-        expect(inside.map((region) => region.textContent).sort()).toEqual(['', announcement].sort());
+        expect(inside.map((region) => region.textContent ?? '').sort((a, b) => a.localeCompare(b))).toEqual(
+            ['', announcement].sort((a, b) => a.localeCompare(b)),
+        );
         expect(document.body.querySelectorAll('[role="alert"]')).toHaveLength(inside.length);
     });
 
@@ -131,7 +133,13 @@ describe('CookingAlarm (web)', () => {
 
         render(
             <FocusRequestProvider store={store}>
-                <CookingAlarm {...props({ onShown: () => store.request(ALARM_FOCUS_ID) })} />
+                <CookingAlarm
+                    {...props({
+                        onShown: () => {
+                            store.request(ALARM_FOCUS_ID);
+                        },
+                    })}
+                />
             </FocusRequestProvider>,
         );
 
@@ -173,7 +181,7 @@ describe('CookingAlarm (web)', () => {
         expect(onSheetOpenChange).not.toHaveBeenCalled();
     });
 
-    it('does not close on a press outside it', async () => {
+    it('does not close on a press outside it', () => {
         const onStop = vi.fn();
 
         render(<CookingAlarm {...props({ onStop })} />);

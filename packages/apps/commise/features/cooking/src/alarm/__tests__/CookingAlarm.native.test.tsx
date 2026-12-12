@@ -163,7 +163,9 @@ describe('CookingAlarm (native)', () => {
         );
         vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 
-        act(() => store.request(ALARM_FOCUS_ID));
+        act(() => {
+            store.request(ALARM_FOCUS_ID);
+        });
 
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(screen.getByLabelText(GROUP), 'focus');

@@ -40,7 +40,9 @@ describe('Sheet (web): the title as a focus target', () => {
         const { store } = setup('sheet-title');
 
         screen.getByRole('button', { name: 'Close ingredients' }).focus();
-        act(() => store.request('sheet-title'));
+        act(() => {
+            store.request('sheet-title');
+        });
 
         expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Ingredients' }));
     });
@@ -49,7 +51,9 @@ describe('Sheet (web): the title as a focus target', () => {
         const { store } = setup('sheet-title');
 
         screen.getByRole('button', { name: 'Close ingredients' }).focus();
-        act(() => store.request('somewhere-else'));
+        act(() => {
+            store.request('somewhere-else');
+        });
 
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close ingredients' }));
     });
@@ -58,7 +62,9 @@ describe('Sheet (web): the title as a focus target', () => {
         const { store } = setup(undefined);
 
         screen.getByRole('button', { name: 'Close ingredients' }).focus();
-        act(() => store.request('sheet-title'));
+        act(() => {
+            store.request('sheet-title');
+        });
 
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close ingredients' }));
     });
@@ -67,7 +73,9 @@ describe('Sheet (web): the title as a focus target', () => {
         const { store } = setup('sheet-title', false);
 
         screen.getByRole('button', { name: 'Elsewhere' }).focus();
-        act(() => store.request('sheet-title'));
+        act(() => {
+            store.request('sheet-title');
+        });
 
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Elsewhere' }));
     });

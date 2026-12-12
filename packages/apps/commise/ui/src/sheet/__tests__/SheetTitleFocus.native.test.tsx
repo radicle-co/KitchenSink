@@ -56,7 +56,9 @@ describe('Sheet (native): the title as a focus target', () => {
 
         const opened = vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.length;
 
-        act(() => store.request('sheet-title'));
+        act(() => {
+            store.request('sheet-title');
+        });
 
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(opened + 1);
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(
@@ -70,7 +72,9 @@ describe('Sheet (native): the title as a focus target', () => {
 
         const opened = vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.length;
 
-        act(() => store.request('somewhere-else'));
+        act(() => {
+            store.request('somewhere-else');
+        });
 
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(opened);
     });
@@ -80,7 +84,9 @@ describe('Sheet (native): the title as a focus target', () => {
 
         const opened = vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.length;
 
-        act(() => store.request('sheet-title'));
+        act(() => {
+            store.request('sheet-title');
+        });
 
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(opened);
     });
@@ -88,7 +94,9 @@ describe('Sheet (native): the title as a focus target', () => {
     it('does nothing for a request made while the sheet is closed', () => {
         const store = setup('sheet-title', false);
 
-        act(() => store.request('sheet-title'));
+        act(() => {
+            store.request('sheet-title');
+        });
 
         expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalled();
     });

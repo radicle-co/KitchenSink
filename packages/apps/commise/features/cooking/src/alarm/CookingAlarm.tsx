@@ -18,7 +18,6 @@
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
 import { useReturnFocusOnClose } from '@commise/ui/dialog-focus';
-import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { LiveRegion } from '@commise/ui/live-region';
 import { surfaceToneClass } from '@commise/ui/surface-tone';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
@@ -40,10 +39,10 @@ const CONTENT_CLASS = [
 
 /**
  * A scroll region: it takes the height the dialog has left, so Stop stays in view on a short window or at large text
- * (D114). The words use one, and "Not yet?" with the add buttons another. It is focusable so a keyboard can scroll it,
- * and its ring is the house inset ring, drawn inside the box where the scroll would clip an outer one.
+ * (D114). The words use one, and "Not yet?" with the add buttons another. A keyboard scrolls it where the browser
+ * focuses scrollers (Chrome, Edge, Firefox); the add buttons inside the second region are focusable anyway.
  */
-const SCROLL_CLASS = `flex min-h-0 flex-col gap-4 overflow-y-auto ${FOCUS_RING_CLASS.inset}`;
+const SCROLL_CLASS = 'flex min-h-0 flex-col gap-4 overflow-y-auto';
 
 /**
  * The web alarm dialog.
@@ -105,7 +104,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                     <LiveRegion politeness="assertive" visuallyHidden occurrence={occurrence}>
                         {announcement}
                     </LiveRegion>
-                    <div tabIndex={0} className={SCROLL_CLASS}>
+                    <div className={SCROLL_CLASS}>
                         <p id={overlineId} className="text-meta text-inverse-ink">
                             {overline}
                         </p>
@@ -122,7 +121,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                     <Button variant="primary" size="lg" width="fill" icon="x" focusId={ALARM_FOCUS_ID} onPress={onStop}>
                         {stopLabel}
                     </Button>
-                    <div tabIndex={0} className={SCROLL_CLASS}>
+                    <div className={SCROLL_CLASS}>
                         <p className="text-meta text-inverse-ink">{notYet}</p>
                         <DialogActions sideBySideFrom={400} shares="equal">
                             <Button variant="secondary" icon="plus" width="fill" onPress={onAddFive}>

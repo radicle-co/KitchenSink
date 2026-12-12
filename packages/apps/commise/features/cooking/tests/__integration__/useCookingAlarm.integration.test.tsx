@@ -39,21 +39,21 @@ const MINUTE = 60_000;
 const order: string[] = [];
 let alarmShown = false;
 const playedWithNoAlarm: number[] = [];
-const sound: AlarmSound = {
-    prime: vi.fn(() => {
-        order.push('prime');
-    }),
-    play: vi.fn(() => {
-        order.push('play');
+// The spies are named apart from the object, so a test reads each as a function and never as a method off `sound`.
+const prime = vi.fn<AlarmSound['prime']>(() => {
+    order.push('prime');
+});
+const play = vi.fn<AlarmSound['play']>(() => {
+    order.push('play');
 
-        if (!alarmShown) {
-            playedWithNoAlarm.push(order.length);
-        }
-    }),
-    stop: vi.fn(() => {
-        order.push('stop');
-    }),
-};
+    if (!alarmShown) {
+        playedWithNoAlarm.push(order.length);
+    }
+});
+const stop = vi.fn<AlarmSound['stop']>(() => {
+    order.push('stop');
+});
+const sound: AlarmSound = { prime, play, stop };
 
 let subject: string | null = 'user_1';
 const { kept } = makeKeptStore();
@@ -97,9 +97,9 @@ beforeEach(() => {
     vi.useFakeTimers();
     order.length = 0;
     playedWithNoAlarm.length = 0;
-    vi.mocked(sound.prime).mockClear();
-    vi.mocked(sound.play).mockClear();
-    vi.mocked(sound.stop).mockClear();
+    prime.mockClear();
+    play.mockClear();
+    stop.mockClear();
     subject = 'user_1';
 });
 
@@ -117,7 +117,7 @@ describe('useCookingAlarm over the real timer store', () => {
         });
 
         expect(view.result.current.alarm).toBeUndefined();
-        expect(sound.play).not.toHaveBeenCalled();
+        expect(play).not.toHaveBeenCalled();
     });
 
     it('rings once, with the alarm on screen when the sound starts (D101)', () => {
@@ -126,7 +126,7 @@ describe('useCookingAlarm over the real timer store', () => {
         ring(view);
 
         expect(view.result.current.alarm?.headline).toBe('20 min timer done');
-        expect(sound.play).toHaveBeenCalledTimes(1);
+        expect(play).toHaveBeenCalledTimes(1);
         expect(playedWithNoAlarm).toEqual([]);
     });
 
@@ -141,7 +141,7 @@ describe('useCookingAlarm over the real timer store', () => {
         });
 
         expect(view.result.current.alarm).toBeUndefined();
-        expect(sound.stop).toHaveBeenCalledTimes(1);
+        expect(stop).toHaveBeenCalledTimes(1);
         expect(request).not.toHaveBeenCalled();
     });
 
@@ -198,14 +198,14 @@ describe('useCookingAlarm over the real timer store', () => {
         ] as const)('$name on the first keeps the second ringing aloud', ({ call }) => {
             const view = mountTwo();
 
-            expect(sound.play).toHaveBeenCalledTimes(1);
+            expect(play).toHaveBeenCalledTimes(1);
 
             act(() => {
                 view.result.current.alarm?.[call]();
             });
 
             expect(view.result.current.alarm).toBeDefined();
-            expect(sound.play).toHaveBeenCalledTimes(2);
+            expect(play).toHaveBeenCalledTimes(2);
             expect(order.at(-1)).toBe('play');
         });
 
@@ -224,7 +224,7 @@ describe('useCookingAlarm over the real timer store', () => {
 
             expect(next?.occurrence).toBe(1);
             // No body: the second timer's step is not in the recipe.
-            expect(next?.announcement).toBe(`${next?.headline}. ${next?.overline}`);
+            expect(next?.announcement).toBe([next?.headline, next?.overline].join('. '));
         });
 
         it("adds the body to the next ring's announcement when it has one", () => {
@@ -237,7 +237,7 @@ describe('useCookingAlarm over the real timer store', () => {
             const next = view.result.current.alarm;
 
             expect(next?.body).toBeDefined();
-            expect(next?.announcement).toBe(`${next?.headline}. ${next?.overline}. ${next?.body}`);
+            expect(next?.announcement).toBe([next?.headline, next?.overline, next?.body].join('. '));
         });
 
         it('asks for no focus while another timer still rings', () => {
@@ -289,8 +289,8 @@ describe('useCookingAlarm over the real timer store', () => {
 
         const row = view.result.current.dock.timerDock.rows[0];
 
-        expect(row?.kind).toBe('running');
-        expect(row?.summary.figure).toBeTruthy();
+        expect(row.kind).toBe('running');
+        expect(row.summary.figure).toBeTruthy();
         act(() => {
             vi.advanceTimersByTime(ms - 1000);
         });

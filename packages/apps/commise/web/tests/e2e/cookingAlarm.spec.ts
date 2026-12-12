@@ -32,6 +32,8 @@ test.use({ viewport: { width: 390, height: 844 } });
 /** Make `play()` refuse until the page has had a user activation, as a strict autoplay policy does. */
 async function strictAutoplay(page: Page): Promise<void> {
     await page.addInitScript(() => {
+        // The original is called back with `.call(this)` below, so it is never used detached from its element.
+        // eslint-disable-next-line @typescript-eslint/unbound-method
         const play = HTMLMediaElement.prototype.play;
         let tapped = false;
 

@@ -21377,7 +21377,7 @@
                             ],
                             "required": false,
                             "defaultValue": "paper",
-                            "description": "The surface the sheet paints: `paper` (the default) or `inverse`, for the alarm. A token-only appearance prop. A\n`ToneScope` around the sheet cannot do it, because the sheet states its own scope and fill inside the Modal.",
+                            "description": "The surface the sheet paints: `paper` (the default) or `inverse`. A token-only appearance prop. A\n`ToneScope` around the sheet cannot do it, because the sheet states its own scope and fill inside the Modal.",
                             "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
                         }
                     ],

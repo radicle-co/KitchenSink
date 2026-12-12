@@ -6,11 +6,11 @@
     "coverage": {
         "components": 22,
         "implementations": 40,
-        "props": 142,
+        "props": 143,
         "documentedComponents": 22,
         "implementationsWithModuleDoc": 40,
         "implementationsWithComponentDoc": 40,
-        "documentedProps": 129,
+        "documentedProps": 130,
         "implementationsWithKind": 40,
         "componentsWithPatternTag": 10,
         "crossPlatformComponents": 19
@@ -2827,7 +2827,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timer",
-                    "moduleDoc": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094).\n\nMounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a\ntimer outlives every screen and every route and ends only with the cook who started it: a change from a cook to\nnobody or to another cook clears it, and Clerk's loading `undefined` changes nothing.\n\nIt renders only its children. What it constructs is the point: the store, its connection to the clock and the app\nfocus, and the rule that ends it.",
+                    "moduleDoc": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094).\n\nMounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a\ntimer outlives every screen and every route and ends only with the cook who started it: a change from a cook to\nnobody or to another cook clears it, and Clerk's loading `undefined` changes nothing.\n\nIt renders only its children. What it constructs is the point: the store, its connection to the clock and the app\nfocus, and the rule that ends it. The alarm sound is built by the app root and handed down, so the one instance the\ncook's tap primes is the one that rings, across every exit from and return to cooking mode.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2846,7 +2846,7 @@
                     "tags": [
                         {
                             "name": "param",
-                            "text": "props - The cook, the kept store and the subtree."
+                            "text": "props - The cook, the kept store, the alarm sound and the subtree."
                         },
                         {
                             "name": "returns",
@@ -2871,6 +2871,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The device's kept session store: the record every timer change is written through to.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx"
+                        },
+                        {
+                            "name": "sound",
+                            "type": "AlarmSound",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The session's one alarm sound, built by the app root. Required, with no silent default, so a root that forgets\nit fails to compile instead of shipping an alarm that makes no sound.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx"
                         },
                         {

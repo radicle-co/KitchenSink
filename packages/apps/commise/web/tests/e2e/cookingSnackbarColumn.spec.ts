@@ -12,9 +12,10 @@ import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipe
  * column: centred on the viewport. The component tests stub every rectangle, so only a browser can see that the foot is
  * the drawn column, that the CSS hides the slot under the band, and that the 1rem gutter matches the host's padding.
  *
- * Every project here runs Chromium, so the DevTools protocol is there. A cook's large text on the web is the browser's own default font size, which moves `rem` and the `em` in a media
- * query; the cases that need it set it through Chromium's DevTools protocol and run on Chromium only. The first of
- * them proves the mechanism moves the two-pane query. Selectors are role and label only; no `waitForTimeout`.
+ * A cook's large text on the web is the browser's own default font size, which moves `rem` and the `em` in a media
+ * query. The cases that need it set it through the DevTools protocol, which needs Chromium: `newCDPSession` throws on
+ * any other browser, so a non-Chromium project fails here loudly rather than skipping. The first of them proves the
+ * mechanism moves the two-pane query. Selectors are role and label only; no `waitForTimeout`.
  */
 
 const ROAST_ID = 'c0000000-0000-4000-8000-0000000000b1';

@@ -133,3 +133,4 @@ touchTargetSizes.spec.ts	/, /discover, /recipes/[id], /recipes/[id]/edit, /recip
 toolbarReflow.spec.ts	*
 regionAddress.spec.ts	/, /recipes, /sign-in/[[...sign-in]]
 cookingAlarm.spec.ts	/, /recipes/[id]/cook
+cookingSnackbarColumn.spec.ts	/, /recipes/[id]/cook, /sign-in/[[...sign-in]]

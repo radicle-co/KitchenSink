@@ -9,11 +9,11 @@
  * does.
  *
  * It re-places when an entry registers or unregisters, when `place()` is called as a snackbar shows, and when an
- * entry's `watch` says its chrome resized. A reader measures the page, so it is read only then, never from
- * `getBottom`, which React calls during render. The watch starts when the entry registers and stops when it withdraws,
- * so the store holds no listener of its own. It follows the chrome's SIZE only: a bar that moves without resizing (the
- * editor's bar leaving the viewport's foot as the page scrolls, or a viewport that changes height) is read again at
- * the next of the events above.
+ * entry's `watch` fires, which it does when what its reader reads changes. A reader measures the page, so it is read
+ * only then, never from `getBottom`, which React calls during render. The watch starts when the entry registers and
+ * stops when it withdraws, so the store holds no listener of its own. It follows what a watch reports only: a bar that
+ * moves without a watch firing (the editor's bar leaving the viewport's foot as the page scrolls, or a viewport that
+ * changes height) is read again at the next of the events above.
  *
  * @pattern Observer — a store of the page entries, read by the host through `useSyncExternalStore`
  */

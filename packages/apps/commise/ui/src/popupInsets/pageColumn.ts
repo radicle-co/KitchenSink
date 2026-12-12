@@ -7,8 +7,8 @@
  * itself by.
  * So it is its own optional facet of a registered entry, never fields of `PopupInsets`.
  *
- * The rule for a route: the app shell states its column, and a route that draws outside the shell (a full-screen route
- * with no sidebar) states none, so the snackbar centres on the viewport there. Do not register one for such a route.
+ * The rule for a route outside the shell: one that draws its own content column states it; one that draws none
+ * (sign-in, sign-up) states none, so the snackbar centres on the viewport there.
  */
 
 /** The CSS px of the viewport outside the content column on each side: a fixed box's `left` and `right`. */

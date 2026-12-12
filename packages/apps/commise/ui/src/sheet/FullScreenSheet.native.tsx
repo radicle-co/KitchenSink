@@ -28,6 +28,7 @@ import { OverlayHost } from '../overlay/OverlayHost.native.js';
 import { OverlayView } from '../overlay/OverlayView.native.js';
 import { useReduceMotion } from '../motion/useReduceMotion.native.js';
 import { surfaceFill } from '../surfaceTone/surfaceFill.js';
+import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import { ToneScope } from '../surfaceTone/ToneScope.native.js';
 import { useTheme } from '../theme/useTheme.native.js';
 import { sheetAnimationType } from './sheetPresentation.js';
@@ -56,16 +57,27 @@ export interface FullScreenSheetProps {
      * reading cursor into the sheet does it here (design §S8.1, §S16).
      */
     readonly onShow?: () => void;
+    /**
+     * The surface the sheet paints: `paper` (the default) or `inverse`, for the alarm. A token-only appearance prop. A
+     * `ToneScope` around the sheet cannot do it, because the sheet states its own scope and fill inside the Modal.
+     */
+    readonly tone?: Extract<SurfaceTone, 'paper' | 'inverse'>;
     readonly children?: ReactNode;
 }
 
 /**
  * A full-screen modal sheet whose content clears the device's system bars.
  *
- * @param props - The accessible label, the dismissal callback, and the sheet body.
+ * @param props - The accessible label, the dismissal callback, the surface tone and the sheet body.
  * @returns The modal window wrapping an inset-padded surface.
  */
-export const FullScreenSheet: FC<FullScreenSheetProps> = ({ label, onRequestClose, onShow, children }) => {
+export const FullScreenSheet: FC<FullScreenSheetProps> = ({
+    label,
+    onRequestClose,
+    onShow,
+    tone = 'paper',
+    children,
+}) => {
     const insets = useSafeAreaInsets();
     const reduceMotion = useReduceMotion();
     const theme = useTheme();
@@ -78,14 +90,14 @@ export const FullScreenSheet: FC<FullScreenSheetProps> = ({ label, onRequestClos
             animationType={sheetAnimationType(reduceMotion)}
             presentationStyle="fullScreen"
         >
-            <ToneScope tone="paper">
+            <ToneScope tone={tone}>
                 <OverlayView
                     collapsable={false}
                     accessibilityLabel={label}
                     style={[
                         styles.surface,
                         {
-                            backgroundColor: surfaceFill(theme, 'paper'),
+                            backgroundColor: surfaceFill(theme, tone),
                             // Base pad PLUS the device inset on every edge — the whole point of this primitive.
                             paddingTop: SHEET_PADDING + insets.top,
                             paddingBottom: SHEET_PADDING + insets.bottom,

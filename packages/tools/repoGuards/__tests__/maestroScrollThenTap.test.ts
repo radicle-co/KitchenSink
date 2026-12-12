@@ -177,6 +177,9 @@ export function malformedCalls(calls: readonly StepCall[]): readonly string[] {
         .map(({ file, env }) => `${file}: ${SHARED_STEP} called with ${JSON.stringify(env)}`);
 }
 
+/** The longest a settle may wait, in ms: 2 s per scroll is what a flow can afford. */
+const SETTLE_TIMEOUT_MS = 2000;
+
 /**
  * Every `scrollUntilVisible` whose run of scrolls is not followed straight away by `waitForAnimationToEnd`. Pure.
  *
@@ -189,17 +192,23 @@ export function malformedCalls(calls: readonly StepCall[]): readonly string[] {
  */
 export function unsettledScrolls(file: string, source: string): readonly string[] {
     const scrolls = (command: unknown): boolean => isRecord(command) && isRecord(command['scrollUntilVisible']);
+    // A bare `waitForAnimationToEnd` takes Maestro's default timeout, which on a screen that never stops animating costs far
+    // more than the cap per scroll, so the settle must name a timeout, and a short one.
+    const settles = (command: unknown): boolean =>
+        isRecord(command) &&
+        isRecord(command['waitForAnimationToEnd']) &&
+        typeof command['waitForAnimationToEnd']['timeout'] === 'number' &&
+        command['waitForAnimationToEnd']['timeout'] <= SETTLE_TIMEOUT_MS;
 
     return parseFlow(file, source).flatMap((document) =>
         [...commandLists(document)].flatMap((commands) =>
-            commands.flatMap((command, index): string[] => {
-                const next = commands[index + 1];
-                const settled = next === 'waitForAnimationToEnd' || (isRecord(next) && 'waitForAnimationToEnd' in next);
-
-                return scrolls(command) && !scrolls(next) && !settled
-                    ? [`${file}: a scrollUntilVisible is not followed by waitForAnimationToEnd (timeout: 2000)`]
-                    : [];
-            }),
+            commands.flatMap((command, index): string[] =>
+                scrolls(command) && !scrolls(commands[index + 1]) && !settles(commands[index + 1])
+                    ? [
+                          `${file}: a scrollUntilVisible is not followed by waitForAnimationToEnd (timeout: ${SETTLE_TIMEOUT_MS} at most)`,
+                      ]
+                    : [],
+            ),
         ),
     );
 }
@@ -299,11 +308,28 @@ describe('the rules themselves', () => {
         expect(unsettledScrolls('a.yaml', flow(`${scroll}- tapOn: 'Save'\n- waitForAnimationToEnd\n`))).toHaveLength(1);
     });
 
-    it('accepts a run of scrolls settled once after the last, in either command form', () => {
+    it('accepts a run of scrolls settled once after the last, with a timeout of 2000 or less', () => {
         const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
 
-        expect(unsettledScrolls('a.yaml', flow(`${scroll}${scroll}- waitForAnimationToEnd\n`))).toEqual([]);
-        expect(unsettledScrolls('a.yaml', flow(`${scroll}- waitForAnimationToEnd:\n    timeout: 2000\n`))).toEqual([]);
+        expect(
+            unsettledScrolls('a.yaml', flow(`${scroll}${scroll}- waitForAnimationToEnd:\n    timeout: 2000\n`)),
+        ).toEqual([]);
+        expect(unsettledScrolls('a.yaml', flow(`${scroll}- waitForAnimationToEnd:\n    timeout: 500\n`))).toEqual([]);
+    });
+
+    it('refuses a bare settle and a settle with a timeout over 2000', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+
+        expect(unsettledScrolls('a.yaml', flow(`${scroll}- waitForAnimationToEnd\n`))).toHaveLength(1);
+        expect(unsettledScrolls('a.yaml', flow(`${scroll}- waitForAnimationToEnd:\n    timeout: 5000\n`))).toHaveLength(
+            1,
+        );
+    });
+
+    it('finds an unsettled scroll inside onFlowStart', () => {
+        const hook = "appId: x\nonFlowStart:\n  - scrollUntilVisible:\n      element: 'Save'\n---\n- tapOn: 'Save'\n";
+
+        expect(unsettledScrolls('a.yaml', hook)).toHaveLength(1);
     });
 
     it('finds an unsettled scroll nested inside runFlow commands', () => {

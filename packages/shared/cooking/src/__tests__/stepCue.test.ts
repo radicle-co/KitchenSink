@@ -7,10 +7,10 @@ import { countGraphemes } from 'unicode-segmenter/grapheme';
 
 import { DONE_CUE_ROWS } from '../__fixtures__/doneCues.js';
 import { lineOfGraphemes } from '../__fixtures__/graphemeLines.js';
-import { CUE_RULES } from '../cueRules.js';
+import { CUE_RULES, type CueRules } from '../cueRules.js';
 import { readDuration } from '../duration.js';
 import { isEnglishLine } from '../englishLine.js';
-import { CUE_LINE_MAX_GRAPHEMES, stepCueLine, type StepCueInput } from '../stepCue.js';
+import { CUE_LINE_MAX_GRAPHEMES, stepCueLine } from '../stepCue.js';
 
 const JUICES = 'Roast for 40 minutes, until the juices run clear.';
 
@@ -60,9 +60,13 @@ describe('stepCueLine', () => {
     });
 
     it('gives none, and does not throw, for a language the table lacks', () => {
-        const lacking = { language: 'xx' } as unknown as Pick<StepCueInput, 'language'>;
+        expect(stepCueLine(input([JUICES], 2_400), {})).toBeUndefined();
+    });
 
-        expect(stepCueLine({ ...input([JUICES], 2_400), ...lacking })).toBeUndefined();
+    it("reads only the table's own entries, never an inherited one", () => {
+        const inheriting: CueRules = Object.create(CUE_RULES);
+
+        expect(stepCueLine(input([JUICES], 2_400), inheriting)).toBeUndefined();
     });
 
     it('gives none for a catalog language whose table entry is the fallback', () => {
@@ -71,10 +75,6 @@ describe('stepCueLine', () => {
 
     it('asks the rule set of the language for the gate and the reader', () => {
         const real = CUE_RULES.en;
-
-        if (real === 'fallback') {
-            throw new Error('en has rules');
-        }
 
         expect(stepCueLine(input([JUICES], 2_400), { en: real })).toBe(JUICES);
         expect(stepCueLine(input([JUICES], 2_400), { en: { ...real, isLineInLanguage: () => false } })).toBeUndefined();

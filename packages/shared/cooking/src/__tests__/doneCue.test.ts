@@ -48,6 +48,10 @@ describe('cue words', () => {
         'translucent',
         'soft',
         'fragrant',
+        'thickened',
+        'firm',
+        'puffed',
+        'al dente',
     ];
 
     it('has a row for every entry of the list', () => {
@@ -103,6 +107,7 @@ describe('trailers after a cue', () => {
         'in the thickest part',
         'in the center',
         'in the centre',
+        'to the touch',
     ];
 
     it('has a row for every entry of the list', () => {
@@ -456,5 +461,34 @@ describe('traps the second labeller named', () => {
         ['Bake for 20 minutes until just set.', 'just set'],
     ])('keeps a modifier that stands before a cue word: %s', (line, cue) => {
         expect(cueIn(line)).toBe(cue);
+    });
+});
+
+describe('the cues added after the numbers gate (P71)', () => {
+    it.each([
+        ['Simmer for 20 minutes until thickened.', 'thickened'],
+        ['Freeze for 3 hours until firm.', 'firm'],
+        ['Freeze for 3 hours until firm to the touch.', 'firm'],
+        ['Bake for 15 minutes until puffed.', 'puffed'],
+        ['Bake for 15 minutes until puffed and golden.', 'puffed and golden'],
+        ['Cook the pasta for 9 minutes until al dente.', 'al dente'],
+        ['Beat for 4 minutes until stiff peaks form.', 'stiff peaks form'],
+        ['Beat for 4 minutes until stiff peaks hold.', 'stiff peaks hold'],
+        ['Cook for 5 minutes until soft peaks form.', 'soft peaks form'],
+        ['Knead for 10 minutes until the dough is elastic.', 'the dough is elastic'],
+        ['Knead for 10 minutes until it becomes elastic.', 'it becomes elastic'],
+    ])('reads %s', (line, cue) => {
+        expect(cueIn(line)).toBe(cue);
+    });
+
+    it.each([
+        'Whisk for 3 minutes until thick.',
+        'Beat for 4 minutes until peaks form.',
+        'Beat for 4 minutes until stiff.',
+        'Knead for 10 minutes until elastic.',
+        'Chill for 2 hours until firm enough to slice so the jelly is set.',
+        'Bake for 10 minutes until puffed to keep the pastry crisp.',
+    ])('gives none for %s', (line) => {
+        expect(cueIn(line)).toBeUndefined();
     });
 });

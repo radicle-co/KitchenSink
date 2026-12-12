@@ -142,12 +142,16 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     none('process', 'Mix for 5 minutes until just combined.'),
     none('process', 'Soak the beans for 30 minutes until needed.'),
     none('process', 'Chill for 2 hours until ready to serve.'),
-    lost('process', 'Knead for 10 minutes until the dough is elastic.', 'the dough is elastic'),
-    lost('process', 'Beat for 4 minutes until stiff peaks form.', 'stiff peaks form'),
-    lost('process', 'Simmer for 20 minutes until thickened.', 'thickened'),
-    lost('process', 'Freeze for 3 hours until firm.', 'firm'),
+    cue('Knead for 10 minutes until the dough is elastic.', 'the dough is elastic'),
+    cue('Beat for 4 minutes until stiff peaks form.', 'stiff peaks form'),
+    cue('Simmer for 20 minutes until thickened.', 'thickened'),
+    cue('Freeze for 3 hours until firm.', 'firm'),
     none('process', 'Rest the dough for 20 minutes until you are ready to bake.'),
-    lost('process', 'Cook for 5 minutes until soft peaks form.', 'soft peaks form'),
+    none('process', 'Beat for 4 minutes until stiff.'),
+    none('process', 'Knead for 10 minutes until elastic.'),
+    none('process', 'Whip for 3 minutes until peaks form.'),
+    none('process', 'Cook the rice for 12 minutes until the water is absorbed.'),
+    cue('Cook for 5 minutes until soft peaks form.', 'soft peaks form'),
 
     // ── The border list (plan R1-4) ──────────────────────────────────────────────────────────────────────────
     lost('border', 'Simmer for 15 minutes until reduced by half.', 'reduced by half'),
@@ -240,9 +244,9 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     // ── A cue word that names no sign, or sits in a longer phrase ────────────────────────────────────────────
     lost('unlistedCue', 'Simmer for 10 minutes until the brown sugar dissolves.', 'the brown sugar dissolves'),
     lost('unlistedCue', 'Cook for 8 minutes until the tender greens wilt.', 'the tender greens wilt'),
-    lost('unlistedCue', 'Cook the pasta for 9 minutes until al dente.', 'al dente'),
+    cue('Cook the pasta for 9 minutes until al dente.', 'al dente'),
     none('unlistedCue', 'Fry for 5 minutes until the oil is hot.'),
-    lost('unlistedCue', 'Bake for 15 minutes until puffed and golden.', 'puffed and golden'),
+    cue('Bake for 15 minutes until puffed and golden.', 'puffed and golden'),
 
     // ── English cue words inside a line that is not English (RT4, RT7) ───────────────────────────────────────
     none('codeSwitch', 'Faire dorer 10 minutes until golden.'),

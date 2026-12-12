@@ -218,6 +218,15 @@ describe('createAlarmSound (web)', () => {
         expect(element.calls.at(-1)).toBe('play muted=false loop=true at=0');
     });
 
+    it('a second prime before the first unlock settles unlocks again, rewound', () => {
+        const sound = createAlarmSound('/a.wav');
+
+        sound.prime();
+        sound.prime();
+
+        expect(only().calls).toEqual(['play muted=false loop=false at=0', 'play muted=false loop=false at=0']);
+    });
+
     it('after stop, the next prime works again', () => {
         const sound = createAlarmSound('/a.wav');
 

@@ -178,6 +178,12 @@ describe('createAlarmSound (native)', () => {
         await settle();
 
         expect(expoAudioCalls.filter((call) => call.startsWith('play'))).toEqual([]);
+
+        // The gate really opened: the next ring plays once.
+        sound.play();
+        await settle();
+
+        expect(expoAudioCalls.filter((call) => call.startsWith('play'))).toEqual(['play:loop=true']);
     });
 
     it('plays again after a stop', async () => {
@@ -203,6 +209,11 @@ describe('createAlarmSound (native)', () => {
         await settle();
 
         expect(expoAudioCalls.filter((call) => call.startsWith('setAudioMode'))).toEqual([MODE, MODE]);
+
+        sound.play();
+        await settle();
+
+        expect(expoAudioCalls).toContain('play:loop=true');
     });
 
     it('makes a fresh player after the first one failed to start, and drops the broken one', async () => {
@@ -228,5 +239,48 @@ describe('createAlarmSound (native)', () => {
         expect(stubPlayers).toHaveLength(2);
         expect(expoAudioCalls).toContain('remove');
         expect(stubPlayers[1]?.playing).toBe(true);
+    });
+
+    it('a second play while the audio mode is still pending does not throw, and vibrates once', async () => {
+        modeGate.held = true;
+        const sound = createAlarmSound(7);
+
+        expect(() => {
+            sound.play();
+            sound.play();
+        }).not.toThrow();
+        expect(vibrate).toHaveBeenCalledTimes(1);
+
+        modeGate.release();
+        await settle();
+
+        expect(stubPlayers).toHaveLength(1);
+        expect(stubPlayers[0]?.playing).toBe(true);
+    });
+
+    it('still plays again after a stop whose pause threw', async () => {
+        const sound = createAlarmSound(7);
+
+        sound.play();
+        await settle();
+
+        const player = stubPlayers[0];
+
+        if (player === undefined) {
+            throw new Error('no player');
+        }
+
+        player.failPause = true;
+
+        expect(() => {
+            sound.stop();
+        }).not.toThrow();
+
+        player.failPause = false;
+        player.playing = false;
+        sound.play();
+        await settle();
+
+        expect(expoAudioCalls.filter((call) => call.startsWith('play'))).toHaveLength(2);
     });
 });

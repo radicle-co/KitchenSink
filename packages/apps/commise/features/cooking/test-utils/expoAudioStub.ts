@@ -13,6 +13,8 @@ export interface StubPlayer {
     loop: boolean;
     /** Make the next `play` throw, as a failing device would. */
     failPlay: boolean;
+    /** Make `pause` throw, as a player the OS released would. */
+    failPause: boolean;
     play(): void;
     pause(): void;
     seekTo(seconds: number): Promise<void>;
@@ -69,6 +71,7 @@ export function createAudioPlayer(source: unknown): StubPlayer {
         playing: false,
         loop: false,
         failPlay: false,
+        failPause: false,
         play() {
             expoAudioCalls.push(`play:loop=${String(player.loop)}`);
 
@@ -80,6 +83,11 @@ export function createAudioPlayer(source: unknown): StubPlayer {
         },
         pause() {
             expoAudioCalls.push('pause');
+
+            if (player.failPause) {
+                throw new Error('the player was released');
+            }
+
             player.playing = false;
         },
         remove() {

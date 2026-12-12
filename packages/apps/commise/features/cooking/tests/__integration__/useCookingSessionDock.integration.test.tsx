@@ -1,12 +1,13 @@
 import { LocaleProvider } from '@commise/i18n/react';
 import { SnackbarHost } from '@commise/ui/snackbar';
-import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { COOKING_DONE_TITLE_FOCUS_ID, TIMER_OFFER_FOCUS_ID } from '../../src/cookingFocusIds.js';
 import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
+import { NULL_ALARM_SOUND, useAlarmSound, type AlarmSound } from '../../src/timer/alarmSound.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
 import { timerDockRows } from '../../src/timer/timerDockRows.js';
 import { useCookingSessionDock } from '../../src/useCookingSessionDock.js';
@@ -33,7 +34,7 @@ const RECIPE = makeCookingRecipe({
 const { kept } = makeKeptStore();
 const wrapper = ({ children }: { readonly children: ReactNode }) => (
     <LocaleProvider locale="en">
-        <TimerProvider subject="user_1" kept={kept}>
+        <TimerProvider subject="user_1" kept={kept} sound={NULL_ALARM_SOUND}>
             <SnackbarHost>{children}</SnackbarHost>
         </TimerProvider>
     </LocaleProvider>
@@ -122,5 +123,69 @@ describe('useCookingSessionDock over the real timer store and focus store', () =
 
         expect(result.current.focusStore.isPending(COOKING_DONE_TITLE_FOCUS_ID)).toBe(true);
         expect(result.current.focusStore.isPending(TIMER_OFFER_FOCUS_ID)).toBe(false);
+    });
+});
+
+/**
+ * The one alarm sound the app root injects: the instance a tap primes is the same object after the cook leaves cooking
+ * mode and comes back, because the provider above the screens holds it and the screens only read it. Mutation lens: a
+ * screen that built its own sound would hand the second visit a different object.
+ */
+describe('the alarm sound across leaving and re-entering cooking mode', () => {
+    it('hands every visit the one injected object, and a priming tap on each visit reaches it', () => {
+        const prime = vi.fn();
+        const play = vi.fn();
+        const sound: AlarmSound = { prime, play, stop: vi.fn() };
+        const seen: AlarmSound[] = [];
+
+        const Visit = (): ReactNode => {
+            seen.push(useAlarmSound());
+
+            const { timerDock } = useCookingSessionDock({ recipe: RECIPE, position: 2, finished: false });
+            const row = timerDock.rows.at(0);
+
+            return (
+                <>
+                    <button type="button" onClick={timerDock.offer?.onPress}>
+                        start
+                    </button>
+                    <button
+                        type="button"
+                        onClick={row !== undefined && row.kind === 'running' ? row.pause.onPress : undefined}
+                    >
+                        pause
+                    </button>
+                    <button
+                        type="button"
+                        onClick={row !== undefined && row.kind === 'paused' ? row.resume.onPress : undefined}
+                    >
+                        resume
+                    </button>
+                </>
+            );
+        };
+
+        const Root = ({ inCooking }: { readonly inCooking: boolean }) => (
+            <LocaleProvider locale="en">
+                <TimerProvider subject="user_1" kept={kept} sound={sound}>
+                    <SnackbarHost>{inCooking ? <Visit /> : null}</SnackbarHost>
+                </TimerProvider>
+            </LocaleProvider>
+        );
+        const view = render(<Root inCooking />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'start' }));
+
+        expect(prime).toHaveBeenCalledTimes(1);
+
+        view.rerender(<Root inCooking={false} />);
+        view.rerender(<Root inCooking />);
+        fireEvent.click(screen.getByRole('button', { name: 'pause' }));
+        fireEvent.click(screen.getByRole('button', { name: 'resume' }));
+
+        expect(prime).toHaveBeenCalledTimes(2);
+        expect(seen.length).toBeGreaterThan(1);
+        expect(seen.every((heard) => heard === sound)).toBe(true);
+        expect(play).not.toHaveBeenCalled();
     });
 });

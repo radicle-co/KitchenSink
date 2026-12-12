@@ -4,7 +4,7 @@
  * The committed alarm files, read as bytes: both apps hold the one generated file, and it has the loop length, the
  * peak and the silence the alarm depends on.
  */
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import wavefile from 'wavefile';
@@ -15,7 +15,9 @@ import { ALARM_FILE_PATHS, encodeAlarmWav } from '../generateAlarmSound';
 
 const { WaveFile } = wavefile;
 const at = (seconds: number): number => Math.round(seconds * ALARM_SAMPLE_RATE);
-const committed = ALARM_FILE_PATHS.map((path) => ({ path, bytes: readFileSync(fileURLToPath(path)) }));
+const committed = await Promise.all(
+    ALARM_FILE_PATHS.map(async (path) => ({ path, bytes: await readFile(fileURLToPath(path)) })),
+);
 
 describe('the committed alarm file', () => {
     it('is the same bytes in the web app and the mobile app', () => {

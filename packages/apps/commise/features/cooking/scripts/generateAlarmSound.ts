@@ -2,7 +2,7 @@
  * @module generateAlarmSound — writes the alarm's WAV from its samples. Run `npm run sound:generate` in this package
  * after a change to `alarmSamples.ts`; a test fails while a committed copy differs from what this writes.
  */
-import { writeFileSync } from 'node:fs';
+import { writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 import wavefile from 'wavefile';
@@ -34,14 +34,12 @@ export function encodeAlarmWav(): Uint8Array {
 }
 
 /** @sideEffect Writes the file to both app paths, creating nothing but the files themselves. */
-function main(): void {
+async function main(): Promise<void> {
     const bytes = encodeAlarmWav();
 
-    for (const path of ALARM_FILE_PATHS) {
-        writeFileSync(fileURLToPath(path), bytes);
-    }
+    await Promise.all(ALARM_FILE_PATHS.map((path) => writeFile(fileURLToPath(path), bytes)));
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    main();
+    await main();
 }

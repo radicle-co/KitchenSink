@@ -130,6 +130,20 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(playedWithNoAlarm).toEqual([]);
     });
 
+    it('moves the overline on from "just now" as the ring ages, with no other event', () => {
+        const view = mount();
+
+        ring(view);
+        const first = view.result.current.alarm?.overline;
+
+        act(() => {
+            vi.advanceTimersByTime(MINUTE);
+        });
+
+        expect(first).toContain('just now');
+        expect(view.result.current.alarm?.overline).toContain('rang 1 min ago');
+    });
+
     it('Stop ends the ring and the sound, and itself asks for no focus (the dialog closing does)', () => {
         const view = mount();
 
@@ -249,6 +263,22 @@ describe('useCookingAlarm over the real timer store', () => {
             });
 
             expect(request).not.toHaveBeenCalled();
+        });
+
+        it("asks what follows the stopped timer's own row, though another timer is still on the list", () => {
+            const view = mountTwo();
+            const lost = view.result.current.alarm?.onFocusLost;
+            const request = vi.spyOn(view.result.current.dock.focusStore, 'request');
+
+            act(() => {
+                view.result.current.alarm?.onStop();
+            });
+            act(() => {
+                lost?.();
+            });
+
+            // 'a' is gone, so its Pause is no target, whatever else the store still holds.
+            expect(request).not.toHaveBeenCalledWith(timerPrimaryFocusId('a'));
         });
     });
 

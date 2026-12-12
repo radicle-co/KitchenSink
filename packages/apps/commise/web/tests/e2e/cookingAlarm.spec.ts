@@ -8,24 +8,43 @@ import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipe
  * The cooking alarm in a real browser (S3a U5b): a ring opens the Stop dialog and the sound plays only once the cook has
  * tapped Start (the prime), Stop ends it, and the dialog takes a click at its centre over an open Ingredients sheet.
  *
- * The browser starts with Chromium's strict autoplay policy, for this spec only, so a play that no tap unlocked is
- * refused as it is on a phone. `window.Audio` is wrapped to record each element the app builds. The recipe API is
+ * Playwright's headless Chromium plays audio with no tap whatever the autoplay flag says (measured: with
+ * `--autoplay-policy=user-gesture-required` and with `--mute-audio` dropped, `play()` still resolved). So this spec makes
+ * the policy itself: `HTMLMediaElement.play` rejects with `NotAllowedError` until the page has had a real user
+ * activation (`navigator.userActivation.hasBeenActive`, the browser's own record of a tap). It proves the app asks for
+ * sound only after the Start tap; it cannot prove iOS Safari's per-element unlock, which E2E-WRAP checks on a phone.
+ * `window.Audio` is wrapped to record each element the app builds. The recipe API is
  * mocked (`mockRecipeApi`), and the fake clock steps past the timer.
  */
 
 const RECIPE_ID = 'c0000000-0000-4000-8000-0000000000b1';
+// The offer reads the step's stored length, so step 2 carries 20 minutes.
 const STEPS = ['Chop the onion.', 'Roast it for 20 min.', 'Serve.'].map((instruction, index) => ({
     stepNumber: index + 1,
     instruction,
+    ...(index === 1 ? { timerSeconds: 1200 } : {}),
 }));
 const MINUTE_MS = 60_000;
 
-test.use({
-    viewport: { width: 390, height: 844 },
-    launchOptions: { args: ['--autoplay-policy=user-gesture-required'] },
-});
+test.use({ viewport: { width: 390, height: 844 } });
+
+/** Make `play()` refuse until the page has had a user activation, as a strict autoplay policy does. */
+async function strictAutoplay(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        const play = HTMLMediaElement.prototype.play;
+
+        HTMLMediaElement.prototype.play = function strictPlay(this: HTMLMediaElement) {
+            if (!navigator.userActivation.hasBeenActive) {
+                return Promise.reject(new DOMException('play() needs a user gesture first', 'NotAllowedError'));
+            }
+
+            return play.call(this);
+        };
+    });
+}
 
 async function openCooking(page: Page): Promise<void> {
+    await strictAutoplay(page);
     await page.addInitScript(() => {
         const made: HTMLAudioElement[] = [];
         const Original = window.Audio;
@@ -79,7 +98,8 @@ test.describe('the cooking alarm', () => {
         await expect.poll(() => alarmPaused(page)).toBe(true);
     });
 
-    test('negative control: a play that no tap unlocked is refused by this browser', async ({ page }) => {
+    test('negative control: a play that no tap unlocked is refused', async ({ page }) => {
+        await strictAutoplay(page);
         await page.goto(route('/'));
 
         const refusal = await page.evaluate(() =>

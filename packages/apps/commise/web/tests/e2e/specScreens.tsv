@@ -132,3 +132,4 @@ statementSheetScrollbars.spec.ts	/, /recipes, /recipes/[id], /recipes/[id]/edit,
 touchTargetSizes.spec.ts	/, /discover, /recipes/[id], /recipes/[id]/edit, /recipes/[id]/versions, /sign-in/[[...sign-in]]
 toolbarReflow.spec.ts	*
 regionAddress.spec.ts	/, /recipes, /sign-in/[[...sign-in]]
+cookingAlarm.spec.ts	/, /recipes/[id]/cook

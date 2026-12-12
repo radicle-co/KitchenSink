@@ -390,6 +390,26 @@ describe('the shared step lifts the target clear of the tab bar', () => {
     it('anchors nothing to a position, which a top-edge comparison cannot read', () => {
         expect(JSON.stringify(clearance[0])).not.toContain('above');
     });
+
+    /**
+     * The size of the lift. On the iOS lane device (402 x 874 pt) the 10% lift (87 pt, which moved the row 76 pt) left
+     * accountErasure's "Erase my data" row 46 pt under the bar (run of 2026-12-11), so the row needs at least 122 pt of
+     * move plus a margin. At 0.87 content pt per gesture pt that is a swipe of at least 18% of the screen height (157 pt).
+     * The lift goes up (the start lies below the end) and both ends lie below the pinned header band (above 20%) and above
+     * the bottom edge (under 95%).
+     */
+    it('lifts by at least 18% of the screen height, upward, inside the screen', () => {
+        const commands = clearance[0]?.['commands'];
+        const swipe = Array.isArray(commands)
+            ? commands.find((command) => isRecord(command) && 'swipe' in command)
+            : undefined;
+        const ys = swipeYs(isRecord(swipe) ? swipe['swipe'] : undefined);
+
+        expect(ys).toBeDefined();
+        expect((ys?.start ?? 0) - (ys?.end ?? 0)).toBeGreaterThanOrEqual(18);
+        expect(ys?.end ?? 0).toBeGreaterThan(20);
+        expect(ys?.start ?? 100).toBeLessThan(95);
+    });
 });
 
 /**

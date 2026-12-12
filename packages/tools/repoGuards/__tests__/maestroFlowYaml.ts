@@ -22,6 +22,8 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
  * Whether a `runFlow` path names a flow. By file NAME, not by `common/…`: the flows beside a shared step in
  * `recipes/common/` call it by its bare name, and a suffix test on `common/…` silently missed those calls. Pure.
  */
+export const namesFlow = (path: string, name: string): boolean => path === name || path.endsWith(`/${name}`);
+
 /**
  * Whether a command in `file` is a call to the settle step: its `runFlow` path resolves, from the calling flow, to exactly
  * {@link SETTLE_STEP} (a same-named file elsewhere is not it), and the call carries no `when:`, which could skip the settle.
@@ -34,8 +36,6 @@ export function callsSettleStep(file: string, command: unknown): boolean {
 
     return typeof target === 'string' && !conditional && posix.join(posix.dirname(file), target) === SETTLE_STEP;
 }
-
-export const namesFlow = (path: string, name: string): boolean => path === name || path.endsWith(`/${name}`);
 
 /** The text a selector names: a bare string, or a `{ text }` selector. Pure. */
 export function textOf(selector: unknown): string | undefined {

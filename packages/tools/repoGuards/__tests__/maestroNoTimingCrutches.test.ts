@@ -86,13 +86,10 @@ const FOCUS_RETAP_EXCEPTIONS: readonly string[] = [
 const TIMED_WAIT_EXCEPTIONS: readonly string[] = ['packages/apps/commise/mobile/.maestro/auth/launchCleared.yaml'];
 
 /**
- * The one step that may call `waitForAnimationToEnd` is `SETTLE_STEP` (declared in maestroFlowYaml.ts), the settle every
- * `scrollUntilVisible` is followed by (owner decision 2026-12-12, "Maestro scroll settle"). iOS keeps decelerating after a scroll and Maestro's own wait does
- * not cover it, so a tap at the end of a scroll was spent stopping it. The wait lives in this one file, with its cap, so
- * no flow holds a wait of its own; `maestroScrollThenTap.test.ts` makes every scroll call the step.
+ * The longest the settle step (`SETTLE_STEP`, declared in maestroFlowYaml.ts) may wait, in ms. iOS keeps decelerating
+ * after a scroll and Maestro's own wait does not cover it, so the step waits for the screen to stop (owner decision
+ * 2026-12-12, "Maestro scroll settle"). The wait and this cap live in that one file, so no flow holds a wait of its own.
  */
-
-/** The longest the settle step may wait, in ms. */
 const SETTLE_STEP_MAX_MS = 2000;
 
 const WAIT_COMMAND = 'waitForAnimationToEnd';

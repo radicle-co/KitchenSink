@@ -183,7 +183,7 @@ export function malformedCalls(calls: readonly StepCall[]): readonly string[] {
         .map(({ file, env }) => `${file}: ${SHARED_STEP} called with ${JSON.stringify(env)}`);
 }
 
-/** The shared step every scroll is followed by; it holds the one `waitForAnimationToEnd` and its 2 s cap. */
+/** The settle step's file name, as the flows and the messages name it. */
 const SETTLE_STEP_NAME = 'settleAfterScroll.yaml';
 
 /**

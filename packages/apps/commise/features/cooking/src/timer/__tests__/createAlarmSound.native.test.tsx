@@ -57,6 +57,8 @@ describe('createAlarmSound (native)', () => {
 
         expect(expoAudioCalls).toEqual([]);
         expect(cancel).toHaveBeenCalled();
+        // A stop with no player is not a failure.
+        expect(onFailure).not.toHaveBeenCalled();
     });
 
     it('prime sets the audio mode and nothing else, and only once across primes and plays', async () => {
@@ -295,12 +297,41 @@ describe('createAlarmSound (native)', () => {
 
         expect(stubPlayers).toHaveLength(2);
         expect(stubPlayers.some((player) => player.playing)).toBe(false);
+        // Each failed attempt is reported with its operation, and each broken player is let go.
+        expect(
+            onFailure.mock.calls.filter(([, context]) => (context as { alarmSound: string }).alarmSound === 'play'),
+        ).toHaveLength(2);
+        expect(expoAudioCalls.filter((call) => call === 'remove')).toHaveLength(2);
 
         playFailsEverywhere.on = false;
         sound.play();
         await settle();
 
+        expect(stubPlayers).toHaveLength(3);
         expect(stubPlayers.at(-1)?.playing).toBe(true);
+    });
+
+    it('reports a seek refused on stop, with the stop operation, and does not throw', async () => {
+        const sound = createAlarmSound(7, onFailure);
+
+        sound.play();
+        await settle();
+        sound.stop();
+        sound.play();
+        await settle();
+
+        const player = stubPlayers.at(0);
+
+        if (player === undefined) {
+            throw new Error('no player');
+        }
+
+        player.failSeek = true;
+        sound.stop();
+        await settle();
+
+        expect(onFailure).toHaveBeenCalledTimes(1);
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'stop' });
     });
 
     it('plays even when the audio mode was refused, and says so', async () => {

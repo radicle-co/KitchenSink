@@ -12,8 +12,8 @@
  * maestro-orchestra's bytecode), so a blanket `centerElement` fails at a page's end. The fix is ONE shared step,
  * `common/scrollIntoTapView.yaml`: a required scroll, then an OPTIONAL short centring pass.
  *
- * A second rule, `unsettledScrolls`: every `scrollUntilVisible` is followed straight away by a call to the shared settle
- * step (`recipes/common/settleAfterScroll.yaml`), so a tap at the end of a scroll is not spent stopping it (iOS keeps
+ * A second rule, `unsettledScrolls`: every `scrollUntilVisible` is followed straight away by a call to the shared
+ * settle step (`recipes/common/settleAfterScroll.yaml`), so a tap at the end of a scroll is not spent stopping it (iOS keeps
  * decelerating, and Maestro's own wait does not cover it).
  *
  * The rule, over every committed flow, parsed as YAML (not grepped, so comments and quoting cannot hide a pair): a
@@ -218,10 +218,9 @@ const AT = `${FLOW_ROOT}/recipes/a.yaml`;
 /**
  * Every call to the settle step that does not directly follow a scroll gesture. Pure.
  *
- * The owner approved one wait, after a scroll gesture (decision 2026-12-12, amended: a `scrollUntilVisible` or a swipe), so
- * the step is not a general pause: a call at the start of a flow, after a tap or any other command, or twice in a row is
- * refused. A call counts by the step's file name, so a conditional or
- * mis-pathed call is still judged.
+ * The owner approved one wait, after a scroll gesture (decision 2026-12-12, amended: a `scrollUntilVisible` or a
+ * swipe), so the step is not a general pause: a call at the start of a flow, after a tap or any other command, or twice
+ * in a row is refused. A call counts by the step's file name, so a conditional or mis-pathed call is still judged.
  *
  * @param file - The flow's path, for the report.
  * @param source - The flow's YAML.

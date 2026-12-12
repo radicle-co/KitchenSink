@@ -32,8 +32,9 @@ appId: ${APP_ID}
 # is at the bottom.
 #
 # ⛔ WHY EVERY SCROLL GESTURE, THE SWIPE INCLUDED, IS FOLLOWED BY A CALL TO `settleAfterScroll.yaml`. iOS keeps
-# decelerating after a scroll and Maestro's own wait does not cover it, so a tap straight after the scroll is spent stopping it (#640 step 4). The settle step waits until the
-# screen stops changing (it holds the one wait and its cap) and returns at once when nothing moves.
+# decelerating after a scroll and Maestro's own wait does not cover it, so a tap straight after the scroll is spent
+# stopping it (#640 step 4). The settle step waits until the screen stops changing (it holds the one wait and its cap)
+# and returns at once when nothing moves.
 #
 # `maestroScrollThenTap.test.ts` refuses a bare `scrollUntilVisible` followed by a tap on the same element anywhere else,
 # and holds the on-screen rule above.

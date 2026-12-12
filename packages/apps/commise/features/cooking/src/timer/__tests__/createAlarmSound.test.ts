@@ -49,6 +49,11 @@ class FakeAudio {
     }
 }
 
+const onFailure = vi.fn();
+
+/** What a browser rejects `play()` with: a `DOMException`-like value carrying a `name`. */
+const rejection = (name: string): Error => Object.assign(new Error(name), { name });
+
 const only = (): FakeAudio => {
     const first = FakeAudio.instances.at(0);
 
@@ -63,6 +68,7 @@ const only = (): FakeAudio => {
 
 beforeEach(() => {
     FakeAudio.instances.length = 0;
+    onFailure.mockClear();
     vi.stubGlobal('Audio', FakeAudio);
 });
 
@@ -72,7 +78,7 @@ afterEach(() => {
 
 describe('createAlarmSound (web)', () => {
     it('creates no element until the first prime or play, and loads the file it was given', () => {
-        const sound = createAlarmSound('/sounds/cookingAlarm.wav');
+        const sound = createAlarmSound('/sounds/cookingAlarm.wav', onFailure);
 
         expect(FakeAudio.instances).toHaveLength(0);
 
@@ -87,7 +93,7 @@ describe('createAlarmSound (web)', () => {
     });
 
     it('primes UNMUTED and rewound, then pauses when the play resolves', async () => {
-        const sound = createAlarmSound('/a.wav');
+        const sound = createAlarmSound('/a.wav', onFailure);
 
         sound.prime();
         const element = only();
@@ -104,20 +110,20 @@ describe('createAlarmSound (web)', () => {
         const session = { type: 'auto' };
 
         vi.stubGlobal('navigator', { audioSession: session });
-        createAlarmSound('/a.wav').prime();
+        createAlarmSound('/a.wav', onFailure).prime();
 
         expect(session.type).toBe('ambient');
 
         vi.stubGlobal('navigator', {});
 
         expect(() => {
-            createAlarmSound('/a.wav').prime();
+            createAlarmSound('/a.wav', onFailure).prime();
         }).not.toThrow();
     });
 
     it('takes the playback session (the one that sounds on silent) only while ringing, and lets it go on stop', () => {
         const session = { type: 'auto' };
-        const sound = createAlarmSound('/a.wav');
+        const sound = createAlarmSound('/a.wav', onFailure);
 
         vi.stubGlobal('navigator', { audioSession: session });
         sound.prime();
@@ -131,7 +137,7 @@ describe('createAlarmSound (web)', () => {
     });
 
     it('plays on loop from the start, and a second play while playing does nothing', () => {
-        const sound = createAlarmSound('/a.wav');
+        const sound = createAlarmSound('/a.wav', onFailure);
 
         sound.play();
         sound.play();
@@ -140,7 +146,7 @@ describe('createAlarmSound (web)', () => {
     });
 
     it('stops: pauses, rewinds and clears the loop, and a second stop is safe', () => {
-        const sound = createAlarmSound('/a.wav');
+        const sound = createAlarmSound('/a.wav', onFailure);
 
         sound.play();
         only().currentTime = 7;
@@ -155,7 +161,7 @@ describe('createAlarmSound (web)', () => {
     });
 
     it('plays again after a stop', () => {
-        const sound = createAlarmSound('/a.wav');
+        const sound = createAlarmSound('/a.wav', onFailure);
 
         sound.play();
         sound.stop();
@@ -166,12 +172,12 @@ describe('createAlarmSound (web)', () => {
     });
 
     it('swallows a rejected play, from the prime and from the alarm', async () => {
-        const sound = createAlarmSound('/a.wav');
+        const sound = createAlarmSound('/a.wav', onFailure);
 
         sound.prime();
-        only().settle(new Error('NotAllowedError'));
+        only().settle(rejection('NotAllowedError'));
         sound.play();
-        only().settle(new Error('NotAllowedError'));
+        only().settle(rejection('NotAllowedError'));
         await Promise.resolve();
         await Promise.resolve();
 
@@ -179,7 +185,7 @@ describe('createAlarmSound (web)', () => {
     });
 
     it('THE RACE: a prime resolving after play must not pause the alarm', async () => {
-        const sound = createAlarmSound('/a.wav');
+        const sound = createAlarmSound('/a.wav', onFailure);
 
         sound.prime();
         sound.play();
@@ -194,7 +200,7 @@ describe('createAlarmSound (web)', () => {
     });
 
     it('a prime while ringing does nothing', () => {
-        const sound = createAlarmSound('/a.wav');
+        const sound = createAlarmSound('/a.wav', onFailure);
 
         sound.play();
         sound.prime();
@@ -203,11 +209,11 @@ describe('createAlarmSound (web)', () => {
     });
 
     it('after a rejected play, the next prime unlocks again and nothing pauses it afterwards', async () => {
-        const sound = createAlarmSound('/a.wav');
+        const sound = createAlarmSound('/a.wav', onFailure);
 
         sound.play();
         only().paused = true;
-        only().settle(new Error('NotAllowedError'));
+        only().settle(rejection('NotAllowedError'));
         await Promise.resolve();
         await Promise.resolve();
         sound.prime();
@@ -219,7 +225,7 @@ describe('createAlarmSound (web)', () => {
     });
 
     it('a second prime before the first unlock settles unlocks again, rewound', () => {
-        const sound = createAlarmSound('/a.wav');
+        const sound = createAlarmSound('/a.wav', onFailure);
 
         sound.prime();
         sound.prime();
@@ -228,12 +234,74 @@ describe('createAlarmSound (web)', () => {
     });
 
     it('after stop, the next prime works again', () => {
-        const sound = createAlarmSound('/a.wav');
+        const sound = createAlarmSound('/a.wav', onFailure);
 
         sound.play();
         sound.stop();
         sound.prime();
 
         expect(only().calls.at(-1)).toBe('play muted=false loop=false at=0');
+    });
+
+    it('reports a prime that failed for a real reason, but not a missing gesture or an interrupted play', async () => {
+        const sound = createAlarmSound('/a.wav', onFailure);
+        const real = rejection('NotSupportedError');
+
+        sound.prime();
+        only().settle(rejection('NotAllowedError'));
+        sound.prime();
+        only().settle(rejection('AbortError'));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(onFailure).not.toHaveBeenCalled();
+
+        sound.prime();
+        only().settle(real);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(onFailure).toHaveBeenCalledTimes(1);
+        expect(onFailure).toHaveBeenCalledWith(real, { alarmSound: 'prime' });
+    });
+
+    it('reports a refused ring once per ring, and again on the next ring', async () => {
+        const sound = createAlarmSound('/a.wav', onFailure);
+        const flush = async (): Promise<void> => {
+            await Promise.resolve();
+            await Promise.resolve();
+        };
+
+        sound.play();
+        only().paused = true;
+        only().settle(rejection('NotAllowedError'));
+        await flush();
+        sound.play();
+        only().paused = true;
+        only().settle(rejection('NotAllowedError'));
+        await flush();
+
+        expect(onFailure).toHaveBeenCalledTimes(1);
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'play' });
+
+        sound.stop();
+        sound.play();
+        only().paused = true;
+        only().settle(rejection('NotAllowedError'));
+        await flush();
+
+        expect(onFailure).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not report the play that a stop interrupted', async () => {
+        const sound = createAlarmSound('/a.wav', onFailure);
+
+        sound.play();
+        sound.stop();
+        only().settle(rejection('AbortError'));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(onFailure).not.toHaveBeenCalled();
     });
 });

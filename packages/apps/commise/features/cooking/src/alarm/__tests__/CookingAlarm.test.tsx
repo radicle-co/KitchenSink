@@ -5,6 +5,7 @@
  */
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { Sheet } from '@commise/ui/sheet';
+import { surfaceToneClass } from '@commise/ui/surface-tone';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type FC } from 'react';
@@ -84,6 +85,29 @@ describe('CookingAlarm (web)', () => {
         expect(words?.contains(screen.getByText('It rang for 3 minutes.'))).toBe(true);
         expect(more?.contains(screen.getByRole('button', { name: /\+ 5 min/u }))).toBe(true);
         expect(more?.contains(screen.getByRole('button', { name: /\+ 10 min/u }))).toBe(true);
+    });
+
+    it('draws above an open sheet, on the inverse surface, as a fixed box', () => {
+        render(<CookingAlarm {...props()} />);
+
+        const { classList } = screen.getByRole('alertdialog');
+
+        // z-[60] is above the sheet and the snackbar host (AE14); a missing class puts the alarm behind them.
+        expect(classList.contains('z-[60]')).toBe(true);
+        expect(classList.contains('fixed')).toBe(true);
+
+        for (const token of surfaceToneClass('inverse').split(' ')) {
+            expect(classList.contains(token)).toBe(true);
+        }
+    });
+
+    it('renders nothing for a missing body or range note: no empty description and no empty paragraph', () => {
+        render(<CookingAlarm {...props({ body: undefined, rangeNote: undefined })} />);
+
+        const words = screen.getByText('25 min timer done').closest('.overflow-y-auto');
+
+        // The overline and the headline only.
+        expect(words?.children).toHaveLength(2);
     });
 
     it('has no aria-describedby when there is no body, so nothing points at a missing description', () => {

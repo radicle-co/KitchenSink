@@ -18,6 +18,16 @@ function hasAudioSession(value: unknown): value is AudioSessionHolder {
 }
 
 /**
+ * Set the page's audio session where the browser has one. `playback` sounds on the iOS silent switch but is exclusive,
+ * so it can pause the cook's own music. `ambient` mixes with other audio. Only the ring takes `playback`.
+ */
+function setSessionType(type: 'ambient' | 'playback'): void {
+    if (hasAudioSession(navigator)) {
+        navigator.audioSession.type = type;
+    }
+}
+
+/**
  * Build the web alarm sound.
  *
  * @param src - Where the browser fetches the alarm file.
@@ -46,10 +56,7 @@ export function createAlarmSound(src: string): AlarmSound {
                 return;
             }
 
-            if (hasAudioSession(navigator)) {
-                navigator.audioSession.type = 'playback';
-            }
-
+            setSessionType('ambient');
             audio.muted = false;
             audio.currentTime = 0;
             // The file starts with silence, so this unlock is inaudible. A rejection (no gesture) changes nothing.
@@ -69,6 +76,7 @@ export function createAlarmSound(src: string): AlarmSound {
                 return;
             }
 
+            setSessionType('playback');
             audio.loop = true;
             audio.muted = false;
             audio.currentTime = 0;
@@ -79,6 +87,7 @@ export function createAlarmSound(src: string): AlarmSound {
                 return;
             }
 
+            setSessionType('ambient');
             element.loop = false;
             element.pause();
             element.currentTime = 0;

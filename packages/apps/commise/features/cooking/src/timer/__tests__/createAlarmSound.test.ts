@@ -100,19 +100,34 @@ describe('createAlarmSound (web)', () => {
         expect(element.calls).toEqual(['play muted=false loop=false at=0', 'pause']);
     });
 
-    it('sets the audio session to playback where the browser has one, and skips it where not', () => {
+    it('keeps the audio session mixable at prime, so a tap never pauses the cook’s music', () => {
         const session = { type: 'auto' };
 
         vi.stubGlobal('navigator', { audioSession: session });
         createAlarmSound('/a.wav').prime();
 
-        expect(session.type).toBe('playback');
+        expect(session.type).toBe('ambient');
 
         vi.stubGlobal('navigator', {});
 
         expect(() => {
             createAlarmSound('/a.wav').prime();
         }).not.toThrow();
+    });
+
+    it('takes the playback session (the one that sounds on silent) only while ringing, and lets it go on stop', () => {
+        const session = { type: 'auto' };
+        const sound = createAlarmSound('/a.wav');
+
+        vi.stubGlobal('navigator', { audioSession: session });
+        sound.prime();
+        sound.play();
+
+        expect(session.type).toBe('playback');
+
+        sound.stop();
+
+        expect(session.type).toBe('ambient');
     });
 
     it('plays on loop from the start, and a second play while playing does nothing', () => {

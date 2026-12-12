@@ -75,6 +75,9 @@ function layOutFoot(height: number): void {
     });
 }
 
+/** The alarm's one reading group: the element named by the headline, overline and the step's words. */
+const alarmWords = () => screen.getByLabelText(/Step.2: Roast/u);
+
 const cursor = () => vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.at(-1)?.[0];
 
 beforeEach(() => {
@@ -226,19 +229,19 @@ describe('CookingScreen (native): a timer that ends on its own (decisions/0138 s
     });
 
     it.each([/^Pause /, /^Cancel /])(
-        'moves the cursor to Stop alarm when the timer ends under a focused %s',
+        'moves the cursor to the alarm words when the timer ends under a focused %s',
         (control) => {
             const disconnect = startAndRing(control);
 
-            expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(button(/^Stop alarm/), 'focus');
+            expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(alarmWords(), 'focus');
             disconnect();
         },
     );
 
-    it('moves the cursor to Stop alarm even when no Pause or Cancel was focused', () => {
+    it('moves the cursor to the alarm words even when no Pause or Cancel was focused', () => {
         const disconnect = startAndRing(undefined);
 
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(button(/^Stop alarm/), 'focus');
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(alarmWords(), 'focus');
         disconnect();
     });
 });

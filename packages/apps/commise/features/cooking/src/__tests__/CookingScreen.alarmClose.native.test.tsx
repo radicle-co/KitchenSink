@@ -91,13 +91,14 @@ describe('CookingScreen (native): the cursor after the alarm closes, no sheet op
         expect(lastTarget()).toBe(button(/^Pause /));
     });
 
-    it('moves nothing while a second timer still rings, and the dialog stays up', () => {
+    it('while a second timer still rings, the dialog stays up and the cursor goes to its words, never behind it', () => {
         mountRinging(ringing('a', 1), ringing('b', 2));
 
         fireEvent.click(button(/^Stop alarm/));
 
-        expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalled();
         expect(button(/^Stop alarm/)).toBeTruthy();
+        expect(vi.mocked(AccessibilityInfo.sendAccessibilityEvent)).toHaveBeenCalledTimes(1);
+        expect(lastTarget()).toBe(screen.getByLabelText(/Step.2: Roast/u));
     });
 
     it('moves the cursor once the last ringing timer is stopped', () => {

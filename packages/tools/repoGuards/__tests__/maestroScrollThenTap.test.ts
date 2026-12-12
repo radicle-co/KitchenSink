@@ -177,6 +177,33 @@ export function malformedCalls(calls: readonly StepCall[]): readonly string[] {
         .map(({ file, env }) => `${file}: ${SHARED_STEP} called with ${JSON.stringify(env)}`);
 }
 
+/**
+ * Every `scrollUntilVisible` whose run of scrolls is not followed straight away by `waitForAnimationToEnd`. Pure.
+ *
+ * iOS keeps decelerating after a scroll, and Maestro's own wait does not cover it, so a tap at the end of the scroll is
+ * spent stopping the scroll (the #640 step-4 finding). A run of consecutive scrolls needs ONE settle, after its last.
+ *
+ * @param file - The flow's path, for the report.
+ * @param source - The flow's YAML.
+ * @returns One message per unsettled run of scrolls.
+ */
+export function unsettledScrolls(file: string, source: string): readonly string[] {
+    const scrolls = (command: unknown): boolean => isRecord(command) && isRecord(command['scrollUntilVisible']);
+
+    return parseFlow(file, source).flatMap((document) =>
+        [...commandLists(document)].flatMap((commands) =>
+            commands.flatMap((command, index): string[] => {
+                const next = commands[index + 1];
+                const settled = next === 'waitForAnimationToEnd' || (isRecord(next) && 'waitForAnimationToEnd' in next);
+
+                return scrolls(command) && !scrolls(next) && !settled
+                    ? [`${file}: a scrollUntilVisible is not followed by waitForAnimationToEnd (timeout: 2000)`]
+                    : [];
+            }),
+        ),
+    );
+}
+
 const flow = (body: string): string => `appId: x\n---\n${body}`;
 const PAIR = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n- tapOn: 'Save'\n";
 
@@ -265,6 +292,28 @@ describe('the rules themselves', () => {
         expect(stepCallsIn('a.yaml', call('notscrollIntoTapView.yaml'))).toEqual([]);
     });
 
+    it('refuses a scroll with no settle after it, and one whose settle comes after another command', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+
+        expect(unsettledScrolls('a.yaml', flow(scroll))).toHaveLength(1);
+        expect(unsettledScrolls('a.yaml', flow(`${scroll}- tapOn: 'Save'\n- waitForAnimationToEnd\n`))).toHaveLength(1);
+    });
+
+    it('accepts a run of scrolls settled once after the last, in either command form', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+
+        expect(unsettledScrolls('a.yaml', flow(`${scroll}${scroll}- waitForAnimationToEnd\n`))).toEqual([]);
+        expect(unsettledScrolls('a.yaml', flow(`${scroll}- waitForAnimationToEnd:\n    timeout: 2000\n`))).toEqual([]);
+    });
+
+    it('finds an unsettled scroll nested inside runFlow commands', () => {
+        const nested = flow(
+            "- runFlow:\n    commands:\n      - scrollUntilVisible:\n          element: 'Save'\n      - tapOn: 'Save'\n",
+        );
+
+        expect(unsettledScrolls('a.yaml', nested)).toHaveLength(1);
+    });
+
     it('fails, rather than skips, a flow that does not parse', () => {
         expect(() => scrollTapPairsIn('broken.yaml', flow("- tapOn: 'Save\n- tapOn: [\n"))).toThrow(
             /broken.yaml does not parse/,
@@ -312,6 +361,16 @@ describe('every scroll-then-tap in the Maestro suite is centred', () => {
 
         expect(BARE_ALLOWED.filter((entry) => !live(entry)).map(({ file, text }) => `${file}: ${text}`)).toEqual([]);
         expect(BARE_ALLOWED.filter(({ reason }) => reason.trim() === '')).toEqual([]);
+    });
+});
+
+describe('every scroll in the Maestro suite settles before the next command', () => {
+    it('leaves no scrollUntilVisible without a waitForAnimationToEnd straight after it', () => {
+        const refused = committedFlowFiles().flatMap((file) =>
+            unsettledScrolls(file, readFileSync(join(REPO_ROOT, file), 'utf8')),
+        );
+
+        expect(refused).toEqual([]);
     });
 });
 

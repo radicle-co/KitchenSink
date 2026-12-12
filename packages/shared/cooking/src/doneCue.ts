@@ -20,6 +20,10 @@ export const CUE_WORDS: readonly string[] = [
     'translucent',
     'soft',
     'fragrant',
+    'thickened',
+    'firm',
+    'puffed',
+    'al dente',
 ];
 
 /** Words that may stand in front of a cue word and stay part of the cue ("lightly browned", "golden brown"). */
@@ -49,6 +53,7 @@ export const CUE_TRAILERS: readonly string[] = [
     'in the thickest part',
     'in the center',
     'in the centre',
+    'to the touch',
 ];
 
 /** Longer subjects of a thermometer reading, beside the one-word subject phrase of R4-5 ("the oil reaches 180 °C"). */
@@ -96,6 +101,8 @@ const MODIFIERS = String.raw`(?:(?:${anyOf(CUE_MODIFIERS)})[\s-]+)*`;
 const ADJECTIVE = String.raw`${MODIFIERS}(?:${anyOf(CUE_WORDS)})`;
 const ADJECTIVES = String.raw`${ADJECTIVE}(?:\s+and\s+${ADJECTIVE})*`;
 const CUE_EVENTS = [
+    String.raw`(?:stiff|soft)\s+peaks\s+(?:form|hold)`,
+    String.raw`(?:(?:it|they)|(?:the|its|their)\s+\p{L}+)\s+(?:${anyOf(SUBJECT_VERBS)}|becomes|become)\s+elastic`,
     String.raw`(?:the\s+)?(?:juices\s+(?:run|are)|juice\s+(?:runs|is))\s+clear`,
     String.raw`(?:a|the)\s+(?:skewer|toothpick|knife|cake\s+tester)(?:\s+inserted\s+(?:in|into)\s+the\s+(?:center|centre|middle))?\s+comes\s+out\s+clean`,
     String.raw`(?:${anyOf(TEMPERATURE_SUBJECTS)}|(?:it|they)|(?:the|its|their)\s+\p{L}+)\s+(?:${anyOf(TEMPERATURE_VERBS)})\s+${TEMPERATURE_SOURCE}`,
@@ -109,7 +116,7 @@ const SUBJECT = String.raw`(?:(?:it|they)|(?:the|its|their)\s+\p{L}+)\s+(?:${any
 
 /** A cue that STARTS its clause and ENDS it, with an optional trailer after it. Group 1 is the subject, group 2 the cue. */
 const CUE = new RegExp(
-    String.raw`^(${SUBJECT})?(${ADJECTIVES})(?=(?:\s+(?:${anyOf(CUE_TRAILERS)}))?\s*$)|^()(${CUE_EVENTS.join('|')})(?=(?:\s+(?:${anyOf(CUE_TRAILERS)}))?\s*$)`,
+    String.raw`^(${SUBJECT})?(${ADJECTIVES})(?=(?:\s+(?:${anyOf(CUE_TRAILERS)}))?\s*$)|^(${CUE_EVENTS.join('|')})(?=(?:\s+(?:${anyOf(CUE_TRAILERS)}))?\s*$)`,
     'iu',
 );
 
@@ -193,7 +200,7 @@ export function readDonenessCue(line: string, reading: OneReading): ReadingSpan 
 
         if (found !== null) {
             const subject = found[1] ?? '';
-            const cue = found[2] ?? found[4] ?? '';
+            const cue = found[2] ?? found[3] ?? '';
             const start = from + subject.length;
 
             return { start, end: start + cue.length };

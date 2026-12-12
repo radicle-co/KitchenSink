@@ -26,8 +26,8 @@ export interface StepCueInput {
  * {@link CUE_LINE_MAX_GRAPHEMES} graphemes, and the whole line is in the language. Otherwise `undefined`. Pure.
  */
 export function stepCueLine(input: StepCueInput, rules: CueRules = CUE_RULES): string | undefined {
-    // A language the table lacks (a locale mapped at run time) is `undefined` at run time, whatever the Record type says.
-    const rule = rules[input.language] as CueRules[CatalogLanguage] | undefined;
+    // `hasOwn`, so a run-time language such as "constructor" is a gap, not an inherited member of the table.
+    const rule = Object.hasOwn(rules, input.language) ? rules[input.language] : undefined;
     const source = sourceLineOf(input);
 
     if (

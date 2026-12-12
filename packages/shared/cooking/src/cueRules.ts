@@ -12,8 +12,8 @@ export interface CueRuleSet {
     readonly readCue: typeof readDonenessCue;
 }
 
-/** The rule table the facade reads. Its shape is the one shape a rule table takes. */
-export type CueRules = Readonly<Record<CatalogLanguage, CueRuleSet | 'fallback'>>;
+/** A rule table. It may lack a language (a locale mapped at run time), and a lacking language means no quote. */
+export type CueRules = Readonly<Partial<Record<CatalogLanguage, CueRuleSet | 'fallback'>>>;
 
 /**
  * The cue rules of each catalog language, or an explicit `'fallback'` (today's alarm body). The Record is exhaustive on
@@ -21,6 +21,6 @@ export type CueRules = Readonly<Record<CatalogLanguage, CueRuleSet | 'fallback'>
  *
  * DESIGN PATTERN: Registry of Strategies, keyed by the catalog-language type.
  */
-export const CUE_RULES: CueRules = {
+export const CUE_RULES = {
     en: { isLineInLanguage: isEnglishLine, readCue: readDonenessCue },
-};
+} satisfies Record<CatalogLanguage, CueRuleSet | 'fallback'>;

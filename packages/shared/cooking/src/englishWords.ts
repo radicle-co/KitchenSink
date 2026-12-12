@@ -149,7 +149,7 @@ warmer watery wet whole wide widely wild wilted wobbly wooden worth wrinkled yel
 
 /** Equipment, parts of food and places in the kitchen. */
 const THINGS = `
-air-fryer airfryer apron aluminium aluminum baking basin basket bag baggie bain-marie bar base basin bat baster beaker
+peak peaks air-fryer airfryer apron aluminium aluminum baking basin basket bag baggie bain-marie bar base basin bat baster beaker
 bench blade blender board boiler bone bones bottle bowl bowls box brick broiler brush bubble bubbles bucket burner
 butcher cabinet cake cast casserole cavity ceramic chopper chopstick chopsticks circle cleaver clingfilm cloth colander
 container cooker cookie cooktop cooler cord counter cracker crock crockpot crown crumb crumbs crust crusts cupboard

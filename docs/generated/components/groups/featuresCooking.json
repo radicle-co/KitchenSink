@@ -6,11 +6,11 @@
     "coverage": {
         "components": 23,
         "implementations": 42,
-        "props": 169,
+        "props": 176,
         "documentedComponents": 23,
         "implementationsWithModuleDoc": 42,
         "implementationsWithComponentDoc": 42,
-        "documentedProps": 148,
+        "documentedProps": 155,
         "implementationsWithKind": 42,
         "componentsWithPatternTag": 11,
         "crossPlatformComponents": 20
@@ -40,7 +40,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/alarm",
-                    "moduleDoc": "CookingAlarm — the web alarm dialog: a Radix `AlertDialog` on the inverse surface, open for as long as it is\nrendered. Its host renders it only while a timer rings, so the dialog is the whole of \"the alarm is showing\".\n\n- Escape is Stop: `onOpenChange(false)` maps to `onStop`, with no mode prop (designer D104). A press outside does\n  nothing, and the browser's Back is untouched (D103).\n- It is named by its headline, then its overline, and described by its body (D109).\n- It takes no focus itself: the host moves it to Stop through the screen's focus store when it opens. When it closes,\n  focus goes back to the control the cook was on; if that control is gone, the host is told (D109).\n- It writes to no live region: the alert dialog role is announced once when it opens.",
+                    "moduleDoc": "CookingAlarm — the web alarm dialog: a Radix `AlertDialog` on the inverse surface, open for as long as it is\nrendered. Its host renders it only while a timer rings, so the dialog is the whole of \"the alarm is showing\".\n\n- Escape is Stop: `onOpenChange(false)` maps to `onStop`, with no mode prop (designer D104). A press outside does\n  nothing, and the browser's Back is untouched (D103).\n- It is named by its headline, then its overline, and described by its body (D109).\n- It takes no focus itself: the host moves it to Stop through the screen's focus store when it opens. When it closes,\n  focus goes back to the control the cook was on; if that control is gone, the host is told (D109).\n- The alert dialog role says the first ring once, when it opens. When the dialog stays up for the NEXT ringing timer,\n  focus stays on Stop and the house `LiveRegion` says that timer's words. It sits inside the dialog, because\n  `aria-modal` hides regions outside it from some screen readers, and it is empty for the first ring (D113).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -88,6 +88,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         },
                         {
+                            "name": "announcement",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What a screen reader says when the dialog stays up for the NEXT ringing timer: \"{headline}. {overline}. {body}\",\nwithout \". {body}\" when there is none. Empty for the first ring, which the dialog's own name and description say.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
                             "name": "body",
                             "type": "string | undefined",
                             "typeDetail": null,
@@ -95,6 +104,15 @@
                             "defaultValue": null,
                             "description": "\"Step {n}: {first line}\", or `undefined` when the step is not the open recipe's (the S18 case is out).",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "groupLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The phone's one reading group: \"{headline}. {overline}. {body}. {rangeNote}\", each part only when there is one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
                         },
                         {
                             "name": "headline",
@@ -113,6 +131,15 @@
                             "defaultValue": null,
                             "description": "",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "occurrence",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "How many rings the dialog has moved on to since it opened: 0 for the first. Each change says the announcement.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
                         },
                         {
                             "name": "onAddFive",
@@ -147,7 +174,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The dialog is on screen: the host moves the reading cursor to Stop.",
+                            "description": "A ring is on screen, the first or the next: the host moves the reading cursor to the alarm's first stop.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
                         },
                         {
@@ -196,7 +223,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/alarm",
-                    "moduleDoc": "CookingAlarm.native — the phone alarm dialog: a full-screen inverse sheet that only the Stop and + time\nbuttons close. Android Back, the VoiceOver escape and every swipe do nothing (designer D104): a ring is not\nsomething the cook may dismiss without choosing what happens to the timer.\n\nIt is named by its headline, then its overline (D109), and tells its host when it is on screen so the reading cursor\ncan move to Stop. When it closes, the host decides where the cursor goes (there is no snapshot to return to).",
+                    "moduleDoc": "CookingAlarm.native — the phone alarm dialog: a full-screen inverse sheet that only the Stop and + time\nbuttons close. Android Back, the VoiceOver escape and every swipe do nothing (designer D104): a ring is not\nsomething the cook may dismiss without choosing what happens to the timer.\n\nIt is named by its headline, then its overline (D109), and tells its host when it is on screen so the reading cursor\ncan move to Stop. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is\nno snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -244,6 +271,15 @@
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         },
                         {
+                            "name": "announcement",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What a screen reader says when the dialog stays up for the NEXT ringing timer: \"{headline}. {overline}. {body}\",\nwithout \". {body}\" when there is none. Empty for the first ring, which the dialog's own name and description say.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
                             "name": "body",
                             "type": "string | undefined",
                             "typeDetail": null,
@@ -251,6 +287,15 @@
                             "defaultValue": null,
                             "description": "\"Step {n}: {first line}\", or `undefined` when the step is not the open recipe's (the S18 case is out).",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "groupLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The phone's one reading group: \"{headline}. {overline}. {body}. {rangeNote}\", each part only when there is one.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
                         },
                         {
                             "name": "headline",
@@ -269,6 +314,15 @@
                             "defaultValue": null,
                             "description": "",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "occurrence",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "How many rings the dialog has moved on to since it opened: 0 for the first. Each change says the announcement.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
                         },
                         {
                             "name": "onAddFive",
@@ -303,7 +357,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "The dialog is on screen: the host moves the reading cursor to Stop.",
+                            "description": "A ring is on screen, the first or the next: the host moves the reading cursor to the alarm's first stop.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
                         },
                         {
@@ -2948,6 +3002,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The Clear ticks label, and the accessible name of the sheet's × close.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingIngredientsFrameProps.ts"
+                        },
+                        {
+                            "name": "hidden",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The host has hidden the sheet while another window (the alarm) is up; `open` stays true. Native only: React Native\nshows one window at a time on iOS, so a second Modal never appears over the sheet's.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingIngredientsFrameProps.ts"
                         },
                         {

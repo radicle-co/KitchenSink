@@ -38,6 +38,8 @@ appId: ${APP_ID}
       element: 'Title'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 - assertVisible:
       text: 'Sections\. Current: Details\..*'
 

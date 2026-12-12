@@ -30,4 +30,6 @@ appId: ${APP_ID}
       element: 'My recipes'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 - assertVisible: 'My recipes'

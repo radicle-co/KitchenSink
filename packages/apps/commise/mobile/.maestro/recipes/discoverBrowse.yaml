@@ -49,6 +49,8 @@ appId: ${APP_ID}
       element: 'New'
       direction: DOWN
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 - assertVisible: 'See all'
 - scrollUntilVisible:
       element: 'Quick'
@@ -61,6 +63,8 @@ appId: ${APP_ID}
       element: 'Discover'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 
 # 2. Filters are a bottom sheet (`@commise/ui/sheet`, ingredientSpecialization.md §S8.1a): the facet ladders are
 # hidden until the "Filters" button opens the sheet, titled "Filters". Every close route shuts it: "Show {n} recipes",
@@ -113,6 +117,8 @@ appId: ${APP_ID}
       element: '${E2E_RECIPE_RISOTTO}'
       direction: DOWN
       timeout: 40000
+- waitForAnimationToEnd:
+      timeout: 2000
 - assertNotVisible: 'Trending'
 
 # Clearing the query returns to the curated rails.
@@ -120,6 +126,8 @@ appId: ${APP_ID}
       element: 'Search recipes'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 # The field's own clear control, not a tap and `eraseText`: the tap puts the caret where it lands, which is mid-way
 # through a query as long as `Risotto ${E2E_RUN_KEY}`, and `eraseText` deletes only what is before the caret (emulator,
 # 2026-10-18: the field kept "03-e94064a4"). The tap after it focuses the empty field.

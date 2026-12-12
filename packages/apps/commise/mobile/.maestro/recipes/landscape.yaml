@@ -67,6 +67,8 @@ onFlowComplete:
       element: '8 Lamb loin chops'
       direction: DOWN
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 # The detail's Back is named for where it goes ("Back to My recipes"), so it is unique: the system navigation bar
 # publishes a node named exactly `Back`, and in landscape it sits on a side edge (see maestroBackSelectorAnchoring.test.ts).
 - runFlow:
@@ -111,6 +113,8 @@ onFlowComplete:
       centerElement: true
       timeout: 20000
       optional: true
+- waitForAnimationToEnd:
+      timeout: 2000
 - runFlow:
       file: common/typeIngredientFilter.yaml
       env:
@@ -146,6 +150,8 @@ onFlowComplete:
       centerElement: true
       timeout: 20000
       optional: true
+- waitForAnimationToEnd:
+      timeout: 2000
 - tapOn: 'Filter by ${E2E_PROBE_INGREDIENT}'
 # ⛔ The ingredient field keeps the soft keyboard up, and sideways it covers everything below ~46% of the screen, which is
 # where `scrollUntilVisible` swipes (the screen's centre): the swipe lands on a key and moves nothing, and the unpinned
@@ -292,6 +298,8 @@ onFlowComplete:
       centerElement: true
       timeout: 15000
       optional: true
+- waitForAnimationToEnd:
+      timeout: 2000
 - tapOn: 'Add an ingredient'
 - inputText: 'Flou'
 - runFlow:
@@ -337,6 +345,8 @@ onFlowComplete:
       element: 'Maestro Landscape Draft'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 
 # Throw the draft away through the editor's own header menu: × or Back would keep it, because the editor saves on
 # exit (build spec §3.5). The menu is in the pinned header, so it is reachable wherever the page is scrolled.

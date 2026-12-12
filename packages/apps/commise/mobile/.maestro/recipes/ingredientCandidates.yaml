@@ -58,6 +58,8 @@ appId: ${APP_ID}
       # The line lands above the add field the cook is at: one page, so it is UP.
       direction: UP
       timeout: 30000
+- waitForAnimationToEnd:
+      timeout: 2000
 
 # Change food to the words by name. The field opens on the food's name with the caret at its end, so the name is erased
 # first. The by-name option sits under "Not listed?", after the foods the list found.

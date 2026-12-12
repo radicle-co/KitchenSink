@@ -69,6 +69,8 @@ appId: ${APP_ID}
       element: 'Edit Maestro Garlic'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 - assertVisible:
       text: 'Edit Maestro Garlic'
       above: 'Edit Maestro Cumin'

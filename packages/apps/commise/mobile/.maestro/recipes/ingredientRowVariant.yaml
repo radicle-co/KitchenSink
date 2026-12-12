@@ -48,6 +48,8 @@ appId: ${APP_ID}
       direction: UP
       timeout: 30000
       label: 'the first line binds the "fried" variant'
+- waitForAnimationToEnd:
+      timeout: 2000
 - tapOn: 'Add an ingredient'
 - inputText: 'beef bris'
 - extendedWaitUntil:
@@ -64,6 +66,8 @@ appId: ${APP_ID}
       # The line lands above the add field the cook is at: one page, so it is UP.
       direction: UP
       timeout: 30000
+- waitForAnimationToEnd:
+      timeout: 2000
 # The add field is still focused, so the soft keyboard hides the lower rows: close it first, which leaves the page at its top.
 - runFlow: common/closeEditorKeyboard.yaml
 # The first line sits below the top; bring it into view, for the assertions over both.
@@ -74,6 +78,8 @@ appId: ${APP_ID}
       direction: DOWN
       timeout: 20000
       centerElement: true
+- waitForAnimationToEnd:
+      timeout: 2000
 
 # The variant's parts sit under the root name, and the root-bound line shows the name only (R28).
 # iOS merges a row's dotted line into the row's own label ("Edit <name>"), so the part is not a node of its own there; the

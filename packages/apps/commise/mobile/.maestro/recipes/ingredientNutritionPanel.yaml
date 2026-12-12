@@ -47,6 +47,8 @@ appId: ${APP_ID}
       # The line lands above the add field the cook is at: one page, so it is UP.
       direction: UP
       timeout: 30000
+- waitForAnimationToEnd:
+      timeout: 2000
 - tapOn: 'Actions for Flour'
 - tapOn: 'Food details'
 - extendedWaitUntil:

@@ -11,6 +11,8 @@
  * The foot's and the slot's nodes reach the provider through callback refs held as state, so a node the frame remounts
  * is followed.
  *
+ * A change of the root font size while a bar shows is not watched: the bar is re-placed at the next `place()`.
+ *
  * It holds the foot's and the slot's nodes and wraps the provider.
  *
  * @pattern Observer — one `ResizeObserver` over the foot, the slot and the root element, restarted when a node is new

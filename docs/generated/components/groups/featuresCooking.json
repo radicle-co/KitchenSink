@@ -6,11 +6,11 @@
     "coverage": {
         "components": 22,
         "implementations": 40,
-        "props": 142,
+        "props": 143,
         "documentedComponents": 22,
         "implementationsWithModuleDoc": 40,
         "implementationsWithComponentDoc": 40,
-        "documentedProps": 129,
+        "documentedProps": 130,
         "implementationsWithKind": 40,
         "componentsWithPatternTag": 10,
         "crossPlatformComponents": 19
@@ -279,7 +279,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingFootInsets.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell, and it draws its own column, so it states that column: where two panes draw, the\nband the bar fills over the step column (`stepColumnBandOf`); where one pane draws (Done, a step with no ingredients,\nor the band under which the ingredients slot is hidden) it states the whole viewport, so the bar sits as it does on a\nroute that states none. Two panes are read from the layout actually drawn: the ingredients slot has width.\nThe foot's and the slot's nodes reach the provider through callback refs held as state, so a node the frame remounts\nis followed.\n\nIt holds the foot's and the slot's nodes and wraps the provider.",
+                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell, and it draws its own column, so it states that column: where two panes draw, the\nband the bar fills over the step column (`stepColumnBandOf`); where one pane draws (Done, a step with no ingredients,\nor the band under which the ingredients slot is hidden) it states the whole viewport, so the bar sits as it does on a\nroute that states none. Two panes are read from the layout actually drawn: the ingredients slot has width.\nThe foot's and the slot's nodes reach the provider through callback refs held as state, so a node the frame remounts\nis followed.\n\nA change of the root font size while a bar shows is not watched: the bar is re-placed at the next `place()`.\n\nIt holds the foot's and the slot's nodes and wraps the provider.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -331,7 +331,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingFrame.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingFrame — the web cooking surface: full screen, outside AppShell, because cooking is a\nfocused task.\n\nOne centred column at every band: the top bar pinned at the top, the foot pinned at the bottom (the\nNext preview above the actions), and only the body between them scrolls, so a focus line taller than the screen at\nthe largest text never pushes the place or Back / Next away. The foot keeps a gap above it, so a line cut off at the\nbottom of the body reads as more to scroll. The surface is a size container, for the under-360 width rules and the\nshort-screen height rule, and is busy while the recipe loads.\n\nGiven a `column`, the frame wraps it in a probe the snackbar host reads the layout from, and sets it beside the whole stack (notice, top bar, body and foot) in\n`CookingTwoColumnLayout`,\nand the stack keeps its own 680 cap there. Without one it is the one centred column above.\n\nThe route's offline notice (`CookingNoticeSlot`) is the first thing in the centred column, above the top bar and\nstarting where it starts.\n\nProps → JSX, plus the notice slot it reads from context.",
+                    "moduleDoc": "CookingFrame — the web cooking surface: full screen, outside AppShell, because cooking is a\nfocused task.\n\nOne centred column at every band: the top bar pinned at the top, the foot pinned at the bottom (the\nNext preview above the actions), and only the body between them scrolls, so a focus line taller than the screen at\nthe largest text never pushes the place or Back / Next away. The foot keeps a gap above it, so a line cut off at the\nbottom of the body reads as more to scroll. The surface is a size container, for the under-360 width rules and the\nshort-screen height rule, and is busy while the recipe loads.\n\nGiven a `column`, the frame wraps it in a probe the snackbar host reads the layout from, and sets it beside the whole\nstack (notice, top bar, body and foot) in `CookingTwoColumnLayout`, and the stack keeps its own 680 cap there.\nWithout one it is the one centred column above.\n\nThe route's offline notice (`CookingNoticeSlot`) is the first thing in the centred column, above the top bar and\nstarting where it starts.\n\nProps → JSX, plus the notice slot it reads from context.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2827,7 +2827,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/timer",
-                    "moduleDoc": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094).\n\nMounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a\ntimer outlives every screen and every route and ends only with the cook who started it: a change from a cook to\nnobody or to another cook clears it, and Clerk's loading `undefined` changes nothing.\n\nIt renders only its children. What it constructs is the point: the store, its connection to the clock and the app\nfocus, and the rule that ends it.",
+                    "moduleDoc": "TimerProvider — makes the session's one timer store and ends it with the cook (S3a.U3, ADR-0094).\n\nMounted once, high in the app (web `RecipeProviders`, mobile `RecipeServiceGate`), fed Clerk's raw `userId`, so a\ntimer outlives every screen and every route and ends only with the cook who started it: a change from a cook to\nnobody or to another cook clears it, and Clerk's loading `undefined` changes nothing.\n\nIt renders only its children. What it constructs is the point: the store, its connection to the clock and the app\nfocus, and the rule that ends it. The alarm sound is built by the app root and handed down, so the one instance the\ncook's tap primes is the one that rings, across every exit from and return to cooking mode.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -2846,7 +2846,7 @@
                     "tags": [
                         {
                             "name": "param",
-                            "text": "props - The cook, the kept store and the subtree."
+                            "text": "props - The cook, the kept store, the alarm sound and the subtree."
                         },
                         {
                             "name": "returns",
@@ -2871,6 +2871,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The device's kept session store: the record every timer change is written through to.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx"
+                        },
+                        {
+                            "name": "sound",
+                            "type": "AlarmSound",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The session's one alarm sound, built by the app root. Required, with no silent default, so a root that forgets\nit fails to compile instead of shipping an alarm that makes no sound.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/timer/TimerProvider.tsx"
                         },
                         {

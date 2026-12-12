@@ -1,0 +1,109 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { signInWithTicket } from './utils/auth';
+import { route } from './utils/basePath';
+import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
+
+/**
+ * The cooking alarm in a real browser (S3a U5b): a ring opens the Stop dialog and the sound plays only once the cook has
+ * tapped Start (the prime), Stop ends it, and the dialog takes a click at its centre over an open Ingredients sheet.
+ *
+ * The browser starts with Chromium's strict autoplay policy, for this spec only, so a play that no tap unlocked is
+ * refused as it is on a phone. `window.Audio` is wrapped to record each element the app builds. The recipe API is
+ * mocked (`mockRecipeApi`), and the fake clock steps past the timer.
+ */
+
+const RECIPE_ID = 'c0000000-0000-4000-8000-0000000000b1';
+const STEPS = ['Chop the onion.', 'Roast it for 20 min.', 'Serve.'].map((instruction, index) => ({
+    stepNumber: index + 1,
+    instruction,
+}));
+const MINUTE_MS = 60_000;
+
+test.use({
+    viewport: { width: 390, height: 844 },
+    launchOptions: { args: ['--autoplay-policy=user-gesture-required'] },
+});
+
+async function openCooking(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        const made: HTMLAudioElement[] = [];
+        const Original = window.Audio;
+        (window as unknown as { __alarmAudio: HTMLAudioElement[] }).__alarmAudio = made;
+        window.Audio = function WrappedAudio(this: unknown, src?: string) {
+            const element = new Original(src);
+            made.push(element);
+
+            return element;
+        } as unknown as typeof Audio;
+    });
+    await page.route('**/_vercel/insights/**', (request) =>
+        request.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
+    );
+    await page.route('**/health', (request) =>
+        request.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok"}' }),
+    );
+    await signInWithTicket(page);
+    const viewerId = await readViewerAppId(page);
+    await mockRecipeApi(page, {
+        viewerId,
+        recipes: [makeRecipeDetail({ id: RECIPE_ID, ownerId: viewerId, title: 'Roast', steps: STEPS })],
+    });
+    await page.clock.install();
+    await page.goto(route(`/recipes/${RECIPE_ID}/cook`));
+    await page.getByRole('button', { name: 'Next step, step 2' }).click();
+    await page.getByRole('button', { name: 'Time 20 min' }).click();
+}
+
+/** The state of the alarm element the app built: undefined while none exists. */
+const alarmPaused = (page: Page): Promise<boolean | undefined> =>
+    page.evaluate(() => (window as unknown as { __alarmAudio: HTMLAudioElement[] }).__alarmAudio.at(0)?.paused);
+
+test.describe('the cooking alarm', () => {
+    test('rings with the dialog up, after the Start tap primed the sound, and Stop alarm ends it', async ({ page }) => {
+        await openCooking(page);
+
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole('button', { name: /^Stop alarm/u })).toBeFocused();
+        await expect.poll(() => alarmPaused(page)).toBe(false);
+
+        await dialog.getByRole('button', { name: /^Stop alarm/u }).click();
+
+        await expect(dialog).toBeHidden();
+        await expect.poll(() => alarmPaused(page)).toBe(true);
+    });
+
+    test('negative control: a play that no tap unlocked is refused by this browser', async ({ page }) => {
+        await page.goto(route('/'));
+
+        const refusal = await page.evaluate(() =>
+            new Audio('/sounds/cookingAlarm.wav').play().then(
+                () => 'played',
+                (error: unknown) => (error instanceof Error ? error.name : 'other'),
+            ),
+        );
+
+        expect(refusal).toBe('NotAllowedError');
+    });
+
+    test('takes a click at its centre over the open Ingredients sheet, and the sheet stays', async ({ page }) => {
+        await openCooking(page);
+        await page.getByRole('button', { name: 'Ingredients' }).click();
+        const sheetClose = page.getByRole('button', { name: /^Close ingredients/iu });
+
+        await expect(sheetClose).toBeVisible();
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const stop = page.getByRole('alertdialog').getByRole('button', { name: /^Stop alarm/u });
+        const box = await stop.boundingBox();
+
+        await page.mouse.click((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2);
+
+        await expect(page.getByRole('alertdialog')).toBeHidden();
+        await expect(sheetClose).toBeVisible();
+    });
+});

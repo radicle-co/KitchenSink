@@ -85,9 +85,15 @@ appId: ${APP_ID}
       visible:
           text: '.*your choice.*'
       timeout: 40000
-- extendedWaitUntil:
-      visible: 'Search for a food for 1 tsp salt'
-      timeout: 20000
+# The next open line opens below the chosen one, which at the largest text fills the scroller (iOS run of 2026-12-12: the
+# wrapped milk row left the salt line's search field below the fold), so scroll to it before asserting it.
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Search for a food for 1 tsp salt'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
+- assertVisible: 'Search for a food for 1 tsp salt'
 
 - runFlow:
       file: common/discardDraft.yaml

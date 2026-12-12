@@ -127,16 +127,8 @@ describe('CookingScreen: two timers ringing', () => {
             });
             // Every element that takes focus from here on. A timer that runs on after + time has a control in the dock
             // behind the sheet, and a close rule that ignored the open sheet would send focus there.
-            const focused: HTMLElement[] = [];
-            const realFocus = HTMLElement.prototype.focus;
+            const focus = vi.spyOn(HTMLElement.prototype, 'focus');
 
-            vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function focusRecorded(
-                this: HTMLElement,
-                options?: FocusOptions,
-            ) {
-                focused.push(this);
-                realFocus.call(this, options);
-            });
             fireEvent.click(screen.getByRole('button', { name: control }));
             // Radix hands focus back from a timeout after the dialog unmounts.
             act(() => {
@@ -147,10 +139,13 @@ describe('CookingScreen: two timers ringing', () => {
             expect(screen.queryByRole('alertdialog', { name: /timer done/u })).toBeNull();
             expect(document.activeElement).toBe(screen.getByRole('heading', { name: /ingredient/iu }));
             expect(
-                focused.filter(
-                    (element) =>
-                        element !== document.body && element.closest('[role="dialog"], [role="alertdialog"]') === null,
-                ),
+                focus.mock.contexts
+                    .filter((context): context is HTMLElement => context instanceof HTMLElement)
+                    .filter(
+                        (element) =>
+                            element !== document.body &&
+                            element.closest('[role="dialog"], [role="alertdialog"]') === null,
+                    ),
             ).toEqual([]);
             disconnect();
         },

@@ -18,6 +18,7 @@
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
 import { useReturnFocusOnClose } from '@commise/ui/dialog-focus';
+import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { LiveRegion } from '@commise/ui/live-region';
 import { surfaceToneClass } from '@commise/ui/surface-tone';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
@@ -31,10 +32,17 @@ import type { CookingAlarmProps } from './cookingAlarmProps.js';
  * an open sheet and the snackbar host (AE14).
  */
 const CONTENT_CLASS = [
-    'fixed left-1/2 top-1/2 z-[60] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4',
-    'rounded-xl px-6 py-6 text-inverse-ink shadow-lg',
+    'fixed left-1/2 top-1/2 z-[60] flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4',
+    'max-h-[calc(100dvh-2rem)] rounded-xl px-6 py-6 text-inverse-ink shadow-lg',
     surfaceToneClass('inverse'),
 ].join(' ');
+
+/**
+ * A scroll region: it takes the height the dialog has left, so Stop stays in view on a short window or at large text
+ * (D114). The words use one, and "Not yet?" with the add buttons another. It is focusable so a keyboard can scroll it, and its ring is the house inset ring, drawn
+ * inside the box where the scroll would clip an outer one.
+ */
+const SCROLL_CLASS = `flex min-h-0 flex-col gap-4 overflow-y-auto ${FOCUS_RING_CLASS.inset}`;
 
 /**
  * The web alarm dialog.
@@ -96,28 +104,34 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                     <LiveRegion politeness="assertive" visuallyHidden occurrence={occurrence}>
                         {announcement}
                     </LiveRegion>
-                    <p id={overlineId} className="text-meta text-inverse-ink">
-                        {overline}
-                    </p>
-                    <AlertDialog.Title id={headlineId} className="text-section-title text-inverse-ink">
-                        {headline}
-                    </AlertDialog.Title>
-                    {body === undefined ? null : (
-                        <AlertDialog.Description className="text-body text-inverse-ink">{body}</AlertDialog.Description>
-                    )}
-                    {rangeNote === undefined ? null : <p className="text-body text-inverse-ink">{rangeNote}</p>}
+                    <div tabIndex={0} className={SCROLL_CLASS}>
+                        <p id={overlineId} className="text-meta text-inverse-ink">
+                            {overline}
+                        </p>
+                        <AlertDialog.Title id={headlineId} className="text-section-title text-inverse-ink">
+                            {headline}
+                        </AlertDialog.Title>
+                        {body === undefined ? null : (
+                            <AlertDialog.Description className="text-body text-inverse-ink">
+                                {body}
+                            </AlertDialog.Description>
+                        )}
+                        {rangeNote === undefined ? null : <p className="text-body text-inverse-ink">{rangeNote}</p>}
+                    </div>
                     <Button variant="primary" size="lg" width="fill" icon="x" focusId={ALARM_FOCUS_ID} onPress={onStop}>
                         {stopLabel}
                     </Button>
-                    <p className="text-meta text-inverse-ink">{notYet}</p>
-                    <DialogActions sideBySideFrom={400} shares="equal">
-                        <Button variant="secondary" icon="plus" width="fill" onPress={onAddFive}>
-                            {add5Label}
-                        </Button>
-                        <Button variant="secondary" icon="plus" width="fill" onPress={onAddTen}>
-                            {add10Label}
-                        </Button>
-                    </DialogActions>
+                    <div tabIndex={0} className={SCROLL_CLASS}>
+                        <p className="text-meta text-inverse-ink">{notYet}</p>
+                        <DialogActions sideBySideFrom={400} shares="equal">
+                            <Button variant="secondary" icon="plus" width="fill" onPress={onAddFive}>
+                                {add5Label}
+                            </Button>
+                            <Button variant="secondary" icon="plus" width="fill" onPress={onAddTen}>
+                                {add10Label}
+                            </Button>
+                        </DialogActions>
+                    </div>
                 </AlertDialog.Content>
             </AlertDialog.Portal>
         </AlertDialog.Root>

@@ -51,6 +51,32 @@ describe('CookingAlarm (web)', () => {
         );
     });
 
+    it('caps its height and scrolls the words and the add-time block, so Stop stays in view on a short window', () => {
+        render(<CookingAlarm {...props({ rangeNote: 'It rang for 3 minutes.' })} />);
+
+        const dialog = screen.getByRole('alertdialog');
+        const words = screen.getByText('25 min timer done').closest('[tabindex="0"]');
+        const more = screen.getByText('Not yet? Add time. The oven sets the pace.').closest('[tabindex="0"]');
+        const stop = screen.getByRole('button', { name: /Stop alarm/u });
+
+        expect(dialog.className).toContain('max-h-[calc(100dvh-2rem)]');
+        expect(words).not.toBeNull();
+        expect(more).not.toBeNull();
+        expect(words).not.toBe(more);
+
+        for (const region of [words, more]) {
+            expect(region?.className).toContain('overflow-y-auto');
+            expect(region?.className).toContain('min-h-0');
+            expect(region?.contains(stop)).toBe(false);
+        }
+
+        expect(words?.contains(screen.getByText('Pasta timer · rang just now'))).toBe(true);
+        expect(words?.contains(screen.getByText(/Roast 25 minutes/u))).toBe(true);
+        expect(words?.contains(screen.getByText('It rang for 3 minutes.'))).toBe(true);
+        expect(more?.contains(screen.getByRole('button', { name: /\+ 5 min/u }))).toBe(true);
+        expect(more?.contains(screen.getByRole('button', { name: /\+ 10 min/u }))).toBe(true);
+    });
+
     it('has no aria-describedby when there is no body, so nothing points at a missing description', () => {
         render(<CookingAlarm {...props({ body: undefined })} />);
 

@@ -126,6 +126,28 @@ test.describe('the cooking alarm', () => {
         expect(refusal).toBe('NotAllowedError');
     });
 
+    test('keeps the dialog and Stop in view, and the add buttons reachable, on a 320 by 568 window at 200% text', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await openCooking(page);
+        // 200% text: the browser's font size doubles from 16 px to 32 px, which every rem length follows.
+        await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+
+        await expect(dialog).toBeVisible();
+
+        await expect(dialog).toBeInViewport({ ratio: 1 });
+        await expect(dialog.getByRole('button', { name: /^Stop alarm/u })).toBeInViewport({ ratio: 1 });
+
+        // The add buttons sit in a scroll region of their own. A click scrolls to a button and fails if anything covers
+        // it, so a click that lands proves it is reachable; adding time ends the ring and closes the dialog.
+        await dialog.getByRole('button', { name: /^\+ 5 min/u }).click();
+        await expect(dialog).toBeHidden();
+    });
+
     test('takes a click at its centre over the open Ingredients sheet, and the sheet stays', async ({ page }) => {
         await openCooking(page);
         await page.getByRole('button', { name: 'Ingredients' }).click();

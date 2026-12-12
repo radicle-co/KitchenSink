@@ -18,10 +18,10 @@ import { isEnglishLine } from '../englishLine.js';
 
 /**
  * The share of the lines where a cook reads a cue (a labelled cue, or one a precision rule leaves out) that the path
- * must find. Measured after the P71 additions: 54 of 98. A ratchet: raising it is free, lowering it (or adding rows that
+ * must find. Measured after the P71 additions and three redteam rows: 57 of 101. A ratchet: raising it is free, lowering it (or adding rows that
  * lower the share) is a TEST-CHANGE that needs qse's record.
  */
-export const RECALL_FLOOR = 0.55;
+export const RECALL_FLOOR = 0.56;
 
 /** The text of the cue the whole path finds in a line, or `undefined`. */
 function cueOf(line: string): string | undefined {

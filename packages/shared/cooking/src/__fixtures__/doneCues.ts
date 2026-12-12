@@ -76,6 +76,9 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     // ── Cues the reader must find ────────────────────────────────────────────────────────────────────────────
     cue('Roast for 40 minutes, until the juices run clear.', 'the juices run clear', true),
     cue('Bake for 25 minutes until golden.', 'golden', true),
+    cue('Cook each side for 3 minutes until golden.', 'golden'),
+    cue('Heat the oil for 5 minutes until the oil reaches 180 °C.', 'the oil reaches 180 °C'),
+    cue('Heat the oil for 5 minutes until the oil reads 180 °C.', 'the oil reads 180 °C'),
     cue('Bake for 25 minutes or until golden brown.', 'golden brown', true),
     cue(
         'Bake for 30 minutes, or until a toothpick inserted into the center comes out clean.',

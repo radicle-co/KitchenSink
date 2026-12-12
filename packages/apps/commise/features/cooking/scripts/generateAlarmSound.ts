@@ -2,7 +2,6 @@
  * @module generateAlarmSound — writes the alarm's WAV from its samples. Run `npm run sound:generate` in this package
  * after a change to `alarmSamples.ts`; a test fails while a committed copy differs from what this writes.
  */
-/// <reference types="node" />
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

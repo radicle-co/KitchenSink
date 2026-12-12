@@ -4,7 +4,6 @@
  * The committed alarm files, read as bytes: both apps hold the one generated file, and it has the loop length, the
  * peak and the silence the alarm depends on.
  */
-/// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

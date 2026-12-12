@@ -43,7 +43,7 @@ import {
     jscpdSees,
     touchesModuleSurface,
 } from './scanScope.mjs';
-import { typecheckProjects } from './typecheckProjects.mjs';
+import { overlayPlan } from './typecheckProjects.mjs';
 import {
     depcruiseEdgeSpecifier,
     envReads,
@@ -492,8 +492,19 @@ await tool('eslint-overlay', () => {
         };
         const isNext = Boolean(deps.next);
         const reactVersion = (/\d+(\.\d+)?/.exec(deps.react ?? '') ?? ['19.0'])[0];
-        const projects = typecheckProjects(pkg.scripts?.typecheck).filter((p) => existsSync(join(cwd, p)));
-        const typeAware = projects.length > 0 || existsSync(join(cwd, 'tsconfig.json'));
+        let plan;
+        try {
+            plan = overlayPlan(pkg.scripts?.typecheck, (p) => existsSync(join(cwd, p)));
+        } catch (err) {
+            failures.push(`${root || '.'}: ${err instanceof Error ? err.message : String(err)}`);
+            continue;
+        }
+        const { projects, missing, typeAware, mode } = plan;
+        if (missing.length > 0) {
+            // A named project that is not there is this package's failure, never a quiet loss of type information.
+            failures.push(`${root || '.'}: typecheck names ${missing.join(', ')}, which does not exist`);
+            continue;
+        }
         const rel = group.map((f) => relative(root, f));
         // ⛔ ONE PACKAGE'S CRASH MUST NOT DISCARD THE OTHER FORTY-FOUR. This used to let `lint`'s throw
         // escape the loop, so a single rule crash in one package made the whole tool FAILED with 0 targets —
@@ -521,9 +532,7 @@ await tool('eslint-overlay', () => {
                 );
             }
         }
-        modes.push(
-            `${root || '.'}: ${typeAware ? 'type-aware' : 'syntactic (no tsconfig.json)'}${isNext ? ' +next' : ''}`,
-        );
+        modes.push(`${root || '.'}: ${mode}${isNext ? ' +next' : ''}`);
         for (const res of results) {
             targets++;
             for (const m of res.messages) {

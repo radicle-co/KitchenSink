@@ -26,6 +26,12 @@ import tseslint from 'typescript-eslint';
 const typeAware = process.env['SCQ_TYPE_AWARE'] === '1';
 const tsconfigRootDir = process.env['SCQ_TSCONFIG_ROOT'] ?? process.cwd();
 const projects = JSON.parse(process.env['SCQ_TSCONFIG_PROJECTS'] ?? 'null');
+if (
+    projects !== null &&
+    !(Array.isArray(projects) && projects.length > 0 && projects.every((p) => typeof p === 'string' && p !== ''))
+) {
+    throw new Error('SCQ_TSCONFIG_PROJECTS must be a JSON array of non-empty project paths');
+}
 const typeInfo = projects === null ? { projectService: true } : { project: projects };
 const code = ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'];
 const ts = ['**/*.{ts,tsx,mts,cts}'];
@@ -74,11 +80,9 @@ export default [
     {
         files: code,
         plugins: { n: nodePlugin },
-        // n/no-sync reads type information and throws without it, which failed a whole package (a file outside every project).
-        rules: {
-            ...(typeAware ? { 'n/no-sync': 'warn' } : {}),
-            'n/handle-callback-err': 'warn',
-            'n/no-process-exit': 'warn',
-        },
+        rules: { 'n/no-sync': 'warn', 'n/handle-callback-err': 'warn', 'n/no-process-exit': 'warn' },
     },
+    // n/no-sync throws when the TypeScript parser has no program (a ts file outside every project, linted syntactically);
+    // plain JS files parse without one and keep the rule.
+    ...(typeAware ? [] : [{ files: ts, rules: { 'n/no-sync': 'off' } }]),
 ];

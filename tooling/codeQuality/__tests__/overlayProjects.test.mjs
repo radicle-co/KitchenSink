@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { typecheckProjects } from '../typecheckProjects.mjs';
+import { overlayPlan, typecheckProjects } from '../typecheckProjects.mjs';
 
 const HOME = join(dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = mkdtempSync(join(tmpdir(), 'overlayProjects-'));
@@ -21,10 +21,73 @@ describe('typecheckProjects: the projects a typecheck script compiles', () => {
         ['tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json', ['tsconfig.json', 'tsconfig.scripts.json']],
         ['npx tsc --project scripts/tsconfig.json; echo done', ['scripts/tsconfig.json']],
         ['eslint . && tsc -p tsconfig.fit.json', ['tsconfig.fit.json']],
+        ['tsc --noEmit -p=tsconfig.scripts.json', ['tsconfig.scripts.json']],
+        ['tsc --project=scripts/tsconfig.json', ['scripts/tsconfig.json']],
     ];
     for (const [script, expected] of table) {
         it(`${JSON.stringify(script)} gives ${JSON.stringify(expected)}`, () => {
             assert.deepEqual(typecheckProjects(script), expected);
+        });
+    }
+});
+
+describe('typecheckProjects refuses build mode, which names no single project', () => {
+    for (const script of ['tsc -b', 'tsc --build tsconfig.json', 'tsc --noEmit && tsc -b']) {
+        it(`${script} throws`, () => {
+            assert.throws(() => typecheckProjects(script), /build mode/);
+        });
+    }
+});
+
+describe('overlayPlan: how one package is linted', () => {
+    const has =
+        (...files) =>
+        (file) =>
+            files.includes(file);
+    const table = [
+        [
+            'no typecheck, no tsconfig',
+            undefined,
+            has(),
+            { projects: [], missing: [], typeAware: false, mode: 'syntactic (no tsconfig.json)' },
+        ],
+        [
+            'no typecheck, a tsconfig.json',
+            undefined,
+            has('tsconfig.json'),
+            {
+                projects: [],
+                missing: [],
+                typeAware: true,
+                mode: 'type-aware (no typecheck project: project service, tsconfig.json only)',
+            },
+        ],
+        [
+            'two projects',
+            'tsc && tsc -p tsconfig.scripts.json',
+            has('tsconfig.json', 'tsconfig.scripts.json'),
+            {
+                projects: ['tsconfig.json', 'tsconfig.scripts.json'],
+                missing: [],
+                typeAware: true,
+                mode: 'type-aware (tsconfig.json, tsconfig.scripts.json)',
+            },
+        ],
+        [
+            'a named project that is missing',
+            'tsc -p tsconfig.fit.json',
+            has(),
+            {
+                projects: ['tsconfig.fit.json'],
+                missing: ['tsconfig.fit.json'],
+                typeAware: true,
+                mode: 'type-aware (tsconfig.fit.json)',
+            },
+        ],
+    ];
+    for (const [name, script, exists, expected] of table) {
+        it(name, () => {
+            assert.deepEqual(overlayPlan(script, exists), expected);
         });
     }
 });
@@ -77,6 +140,23 @@ const overlay = (root, files, env) => {
 const PROJECTS = JSON.stringify(['tsconfig.json', 'tsconfig.scripts.json']);
 
 describe('the overlay reads the typecheck projects', () => {
+    it('refuses a project list that is not an array of non-empty strings, rather than lint without types', () => {
+        const root = makePackage('badList');
+        for (const bad of ['"tsconfig.json"', '[]', '[""]', '[1]']) {
+            const run = spawnSync(
+                join(HOME, 'node_modules', '.bin', 'eslint'),
+                ['--config', join(HOME, 'overlayConfig.mjs'), '--no-config-lookup', 'src/a.ts'],
+                {
+                    cwd: root,
+                    encoding: 'utf8',
+                    env: { ...process.env, SCQ_TYPE_AWARE: '1', SCQ_TSCONFIG_PROJECTS: bad },
+                },
+            );
+            assert.notEqual(run.status, 0, bad);
+            assert.match(run.stderr, /SCQ_TSCONFIG_PROJECTS must be/, bad);
+        }
+    });
+
     it('gives scripts/x.ts type information and reports n/no-sync on it', () => {
         const root = makePackage('typed');
         const [res] = overlay(root, ['scripts/x.ts'], { SCQ_TYPE_AWARE: '1', SCQ_TSCONFIG_PROJECTS: PROJECTS });

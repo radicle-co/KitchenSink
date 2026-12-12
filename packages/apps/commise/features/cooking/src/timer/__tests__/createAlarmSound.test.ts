@@ -17,7 +17,7 @@ class FakeAudio {
     paused = true;
     currentTime = 12;
     preload = '';
-    private settlers: { resolve: () => void; reject: (reason: Error) => void }[] = [];
+    private settlers: { resolve: () => void; reject: (reason: unknown) => void }[] = [];
 
     constructor(readonly src: string) {
         FakeAudio.instances.push(this);
@@ -46,6 +46,11 @@ class FakeAudio {
         } else {
             next?.reject(outcome);
         }
+    }
+
+    /** Reject the oldest unsettled `play` with any value, an `Error` or not. */
+    rejectWith(reason: unknown): void {
+        this.settlers.shift()?.reject(reason);
     }
 }
 
@@ -318,5 +323,32 @@ describe('createAlarmSound (web)', () => {
         await Promise.resolve();
 
         expect(onFailure).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        { name: 'undefined', reason: undefined },
+        { name: 'a plain object that only looks like an interrupted play', reason: { name: 'AbortError' } },
+    ])('reports a play rejected with $name, which is not an Error', async ({ reason }) => {
+        const sound = createAlarmSound('/a.wav', onFailure);
+
+        sound.play();
+        only().rejectWith(reason);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(onFailure).toHaveBeenCalledTimes(1);
+        expect(onFailure).toHaveBeenCalledWith(reason, { alarmSound: 'play' });
+    });
+
+    it('reports a prime rejected with a plain object that only looks like a missing tap', async () => {
+        const sound = createAlarmSound('/a.wav', onFailure);
+        const reason = { name: 'NotAllowedError' };
+
+        sound.prime();
+        only().rejectWith(reason);
+        await Promise.resolve();
+        await Promise.resolve();
+
+        expect(onFailure).toHaveBeenCalledWith(reason, { alarmSound: 'prime' });
     });
 });

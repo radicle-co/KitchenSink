@@ -4,10 +4,11 @@
  */
 import { stepDigestsOf, type RingingTimer } from '@kitchensink/cooking-core';
 import { RecipeStatus } from '@kitchensink/recipe-core';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
+import { makeRecipeIngredientView } from '../__fixtures__/makeRecipeIngredientView.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.js';
 import { CookingScreen } from '../CookingScreen.js';
 import { createTimerStore } from '../timer/timerStore.js';
@@ -51,7 +52,12 @@ function mount(...timers: RingingTimer[]): void {
     );
 }
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+});
 
 describe('CookingScreen: two timers ringing', () => {
     it('keeps focus on Stop alarm when the first is stopped, and the dialog stays up', async () => {
@@ -66,4 +72,86 @@ describe('CookingScreen: two timers ringing', () => {
         expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
         expect(document.activeElement).toBe(next);
     });
+
+    it.each([/^Stop alarm/u, /^\+ 5 min/u])(
+        'puts focus on the Ingredients sheet title when %s closes an alarm over the open sheet',
+        (control) => {
+            // A narrow window: the Ingredients open as a sheet, which the alarm rings over.
+            vi.stubGlobal('matchMedia', () => ({
+                matches: false,
+                addEventListener: vi.fn(),
+                removeEventListener: vi.fn(),
+            }));
+            vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+            const { Wrapper, store } = makeCookingWrapper();
+            const disconnect = store.connect();
+
+            render(
+                <CookingScreen
+                    read={{
+                        kind: 'ready',
+                        viewerIsOwner: true,
+                        recipe: makeCookingRecipe({
+                            id: 'r1',
+                            status: RecipeStatus.PUBLISHED,
+                            steps: STEPS,
+                            ingredients: [makeRecipeIngredientView({ ingredientId: 'ing_flour', name: 'flour' })],
+                        }),
+                    }}
+                    recipeId="r1"
+                    onLeave={vi.fn()}
+                    onEdit={vi.fn()}
+                    onHome={vi.fn()}
+                />,
+                { wrapper: Wrapper },
+            );
+            fireEvent.click(screen.getByRole('button', { name: 'Ingredients' }));
+            // The cook's focus is on the page itself, so the alarm's close finds it lost and the rule must choose.
+            if (document.activeElement instanceof HTMLElement) {
+                document.activeElement.blur();
+            }
+
+            act(() => {
+                store.start({
+                    recipeId: 'r1',
+                    stepIndex: 1,
+                    stepDigest: DIGESTS[1] ?? '',
+                    label: undefined,
+                    origin: { kind: 'added' },
+                    durationMs: 60_000,
+                });
+            });
+            act(() => {
+                vi.advanceTimersByTime(120_000);
+            });
+            // Every element that takes focus from here on. A timer that runs on after + time has a control in the dock
+            // behind the sheet, and a close rule that ignored the open sheet would send focus there.
+            const focused: HTMLElement[] = [];
+            const realFocus = HTMLElement.prototype.focus;
+
+            vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function focusRecorded(
+                this: HTMLElement,
+                options?: FocusOptions,
+            ) {
+                focused.push(this);
+                realFocus.call(this, options);
+            });
+            fireEvent.click(screen.getByRole('button', { name: control }));
+            // Radix hands focus back from a timeout after the dialog unmounts.
+            act(() => {
+                vi.advanceTimersByTime(50);
+            });
+
+            // The sheet is still open under the alarm, so the cook returns to its title, never to the dock behind it.
+            expect(screen.queryByRole('alertdialog', { name: /timer done/u })).toBeNull();
+            expect(document.activeElement).toBe(screen.getByRole('heading', { name: /ingredient/iu }));
+            expect(
+                focused.filter(
+                    (element) =>
+                        element !== document.body && element.closest('[role="dialog"], [role="alertdialog"]') === null,
+                ),
+            ).toEqual([]);
+            disconnect();
+        },
+    );
 });

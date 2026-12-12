@@ -89,6 +89,18 @@ describe('CookingScreen (native): the alarm closes over an open sheet', () => {
         disconnect();
     });
 
+    it('sends no focus to the dock behind the sheet when + time closes the alarm over it', () => {
+        const disconnect = ringOverOpenSheet();
+
+        fireEvent.click(screen.getByRole('button', { name: /^\+ 5 min/u }));
+
+        // The timer runs again, so a rule that ignored the open sheet would send the cursor to its Pause control.
+        const pause = screen.getByRole('button', { name: /^Pause/u, hidden: true });
+
+        expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalledWith(pause, 'focus');
+        disconnect();
+    });
+
     it('sets the Ingredients sheet aside while the alarm is up, so iOS can present the alarm, and brings it back', () => {
         const disconnect = ringOverOpenSheet();
 

@@ -64,7 +64,9 @@ describe('stepCueLine', () => {
     });
 
     it("reads only the table's own entries, never an inherited one", () => {
-        class InheritingTable {}
+        class InheritingTable {
+            declare readonly en?: undefined;
+        }
         Object.setPrototypeOf(InheritingTable.prototype, CUE_RULES);
         const inheriting: CueRules = new InheritingTable();
 

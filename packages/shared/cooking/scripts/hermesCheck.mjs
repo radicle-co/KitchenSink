@@ -40,12 +40,16 @@ const hermesc = join(
     'hermesc',
 );
 
-const missing =
-    vm === undefined || !existsSync(vm)
-        ? 'HERMES_VM must name a built Hermes VM binary (see the header of this script). Nothing is skipped.'
-        : !existsSync(hermesc)
-          ? `hermesc not found at ${hermesc}`
-          : undefined;
+/** Why the check cannot run, or `undefined` when it can. */
+function whyNotReady() {
+    if (vm === undefined || !existsSync(vm)) {
+        return 'HERMES_VM must name a built Hermes VM binary (see the header of this script). Nothing is skipped.';
+    }
+
+    return existsSync(hermesc) ? undefined : `hermesc not found at ${hermesc}`;
+}
+
+const missing = whyNotReady();
 
 if (missing !== undefined) {
     console.error(missing);

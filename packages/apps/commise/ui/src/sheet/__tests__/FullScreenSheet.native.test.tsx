@@ -143,6 +143,38 @@ describe('FullScreenSheet (native) — safe-area insets', () => {
     });
 });
 
+// The alarm dialog is an inverse surface. A `ToneScope` composed AROUND the sheet cannot make it one: the sheet states
+// its own scope and paints its own fill inside the Modal, so the tone is a token-only appearance prop.
+describe('FullScreenSheet (native) — tone', () => {
+    const fillOf = (tone?: 'paper' | 'inverse'): string | undefined => {
+        render(
+            <FullScreenSheet
+                label="Tone sheet"
+                onRequestClose={() => undefined}
+                {...(tone === undefined ? {} : { tone })}
+            >
+                <Text>{'SHEET BODY'}</Text>
+            </FullScreenSheet>,
+        );
+
+        const fill = appliedStyle(surface('Tone sheet'), 'background-color');
+
+        cleanup();
+
+        return fill;
+    };
+
+    it('paints the paper surface by default, and says so when asked', () => {
+        expect(fillOf()).toBeTruthy();
+        expect(fillOf('paper')).toBe(fillOf());
+    });
+
+    it('paints the inverse surface when the tone is inverse', () => {
+        expect(fillOf('inverse')).toBeTruthy();
+        expect(fillOf('inverse')).not.toBe(fillOf('paper'));
+    });
+});
+
 describe('FullScreenSheet (native) — dismissal', () => {
     it('wires the RN Modal onRequestClose (Android hardware back / web Escape) to the supplied callback', async () => {
         const user = userEvent.setup();

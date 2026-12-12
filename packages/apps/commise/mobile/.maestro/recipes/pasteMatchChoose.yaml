@@ -58,10 +58,24 @@ appId: ${APP_ID}
           TARGET: 'Choose the milk you use'
           DIRECTION: DOWN
           TIMEOUT: 240000
+# The heading can be on screen with its options still below the fold (iOS run of 2026-12-12 at the largest text: the heading
+# sat at the footer's edge, so the step above stopped, and the options were not in the tree), so scroll to the options too.
 # iOS merges the default's tag into the row's name ("whole milk, Default"); Android draws the tag alone.
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: '.*Default.*'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
 - assertVisible: '.*Default.*'
 - assertNotVisible:
       text: '.*your choice.*'
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Search for a food for 2 cups milk'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
 - assertVisible: 'Search for a food for 2 cups milk'
 # The other open line is a collapsed row that names what it needs. The first line's options fill a phone's screen, so
 # the row sits below them (Android device pass, 2026-11-06: the list ran to the action bar, and the row was off screen).

@@ -34,10 +34,11 @@ export function sourceLineOf(input: SourceLineInput): SourceLine | undefined {
 
         return reading.kind === 'one' && reading.seconds === input.timerSeconds ? [{ index, line, reading }] : [];
     });
-    const [only, ...others] = matches;
+    // `at` is typed `T | undefined`, so the guard below is a real one whatever `noUncheckedIndexedAccess` says.
+    const only = matches.at(0);
 
     // An undefined stored length equals no reading's seconds, so it matches no line and ends here.
-    if (only === undefined || others.length > 0 || (input.lineIndex !== null && input.lineIndex !== only.index)) {
+    if (only === undefined || matches.length > 1 || (input.lineIndex !== null && input.lineIndex !== only.index)) {
         return undefined;
     }
 

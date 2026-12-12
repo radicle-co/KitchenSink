@@ -56,7 +56,7 @@ describe('the corpus', () => {
     });
 
     it.each(Object.entries(MINIMUM_ROWS))('holds at least %s rows of the trap class', (group, minimum) => {
-        expect(DONE_CUE_ROWS.filter((row) => row.group === group).length).toBeGreaterThanOrEqual(minimum ?? 0);
+        expect(DONE_CUE_ROWS.filter((row) => row.group === group).length).toBeGreaterThanOrEqual(minimum);
     });
 
     it('holds at least 10 must-hit rows', () => {

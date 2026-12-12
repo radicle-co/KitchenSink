@@ -10,6 +10,22 @@ const NOT_WORD = /[^\p{L}\p{M}'-]+/u;
 /** Variation selectors (U+FE0F) and the keycap mark (U+20E3) are marks of an emoji, not of a letter, so they never make a word. */
 const VARIATION_SELECTORS = /[\uFE00-\uFE0F\u20E3]/gu;
 
+/** `token` without the apostrophes at its two ends (a quote mark, not a contraction). Linear: no backtracking pattern. */
+function trimApostrophes(token: string): string {
+    let start = 0;
+    let end = token.length;
+
+    while (start < end && token.charAt(start) === "'") {
+        start += 1;
+    }
+
+    while (end > start && token.charAt(end - 1) === "'") {
+        end -= 1;
+    }
+
+    return token.slice(start, end);
+}
+
 /** The words of a line, as the allow-list reads them. */
 function wordsOf(line: string): readonly string[] {
     return line
@@ -20,7 +36,8 @@ function wordsOf(line: string): readonly string[] {
         .replace(TEMPERATURE, ' ')
         .split(NOT_WORD)
         .flatMap((token) => token.split('-'))
-        .map((token) => token.replace(/^'+|'+$/gu, '').replace(/'s$/u, ''))
+        .map((token) => trimApostrophes(token))
+        .map((token) => (token.endsWith("'s") ? token.slice(0, -2) : token))
         .filter((token) => token !== '');
 }
 

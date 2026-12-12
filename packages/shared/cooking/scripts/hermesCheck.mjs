@@ -40,53 +40,55 @@ const hermesc = join(
     'hermesc',
 );
 
-if (vm === undefined || !existsSync(vm)) {
-    console.error('HERMES_VM must name a built Hermes VM binary (see the header of this script). Nothing is skipped.');
-    process.exit(1);
-}
+const missing =
+    vm === undefined || !existsSync(vm)
+        ? 'HERMES_VM must name a built Hermes VM binary (see the header of this script). Nothing is skipped.'
+        : !existsSync(hermesc)
+          ? `hermesc not found at ${hermesc}`
+          : undefined;
 
-if (!existsSync(hermesc)) {
-    console.error(`hermesc not found at ${hermesc}`);
-    process.exit(1);
-}
+if (missing !== undefined) {
+    console.error(missing);
+    process.exitCode = 1;
+} else {
+    const work = mkdtempSync(join(tmpdir(), 'hermesCheck-'));
 
-const work = mkdtempSync(join(tmpdir(), 'hermesCheck-'));
+    try {
+        const bundle = join(work, 'bundle.js');
+        const bytecode = join(work, 'bundle.hbc');
 
-try {
-    const bundle = join(work, 'bundle.js');
-    const bytecode = join(work, 'bundle.hbc');
+        await build({
+            entryPoints: [join(root, 'scripts/hermesEntry.ts')],
+            outfile: bundle,
+            bundle: true,
+            format: 'iife',
+            target: 'es2019',
+            platform: 'neutral',
+            mainFields: ['module', 'main'],
+            logLevel: 'error',
+        });
 
-    await build({
-        entryPoints: [join(root, 'scripts/hermesEntry.ts')],
-        outfile: bundle,
-        bundle: true,
-        format: 'iife',
-        target: 'es2019',
-        platform: 'neutral',
-        mainFields: ['module', 'main'],
-        logLevel: 'error',
-    });
+        execFileSync(hermesc, ['-emit-binary', '-out', bytecode, bundle], { stdio: 'inherit' });
 
-    execFileSync(hermesc, ['-emit-binary', '-out', bytecode, bundle], { stdio: 'inherit' });
+        const run = (file, args) => execFileSync(file, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
+        const node = JSON.parse(run(process.execPath, [bundle]));
+        const hermes = JSON.parse(run(vm, ['-b', bytecode]));
+        const rows = Object.keys(node);
+        const differing = rows.filter((row) => JSON.stringify(node[row]) !== JSON.stringify(hermes[row]));
 
-    const run = (file, args) => execFileSync(file, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
-    const node = JSON.parse(run(process.execPath, [bundle]));
-    const hermes = JSON.parse(run(vm, ['-b', bytecode]));
-    const rows = Object.keys(node);
-    const differing = rows.filter((row) => JSON.stringify(node[row]) !== JSON.stringify(hermes[row]));
+        for (const row of rows) {
+            console.log(
+                `${differing.includes(row) ? 'DIFF' : 'same'}  node=${JSON.stringify(node[row])}  hermes=${JSON.stringify(hermes[row])}  ${row}`,
+            );
+        }
 
-    for (const row of rows) {
-        console.log(
-            `${differing.includes(row) ? 'DIFF' : 'same'}  node=${JSON.stringify(node[row])}  hermes=${JSON.stringify(hermes[row])}  ${row}`,
-        );
+        if (Object.keys(hermes).length !== rows.length || differing.length > 0) {
+            console.error(`${differing.length} of ${rows.length} rows differ between Node and Hermes.`);
+            process.exitCode = 1;
+        } else {
+            console.log(`All ${rows.length} rows are identical on Node and Hermes.`);
+        }
+    } finally {
+        rmSync(work, { recursive: true, force: true });
     }
-
-    if (Object.keys(hermes).length !== rows.length || differing.length > 0) {
-        console.error(`${differing.length} of ${rows.length} rows differ between Node and Hermes.`);
-        process.exitCode = 1;
-    } else {
-        console.log(`All ${rows.length} rows are identical on Node and Hermes.`);
-    }
-} finally {
-    rmSync(work, { recursive: true, force: true });
 }

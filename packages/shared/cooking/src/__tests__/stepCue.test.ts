@@ -64,7 +64,9 @@ describe('stepCueLine', () => {
     });
 
     it("reads only the table's own entries, never an inherited one", () => {
-        const inheriting: CueRules = Object.create(CUE_RULES);
+        class InheritingTable {}
+        Object.setPrototypeOf(InheritingTable.prototype, CUE_RULES);
+        const inheriting: CueRules = new InheritingTable();
 
         expect(stepCueLine(input([JUICES], 2_400), inheriting)).toBeUndefined();
     });
@@ -91,7 +93,7 @@ describe('stepCueLine', () => {
 
             expect(countGraphemes(line)).toBe(160);
 
-            expect(line.length).not.toBe(countGraphemes(line));
+            expect(line).not.toHaveLength(countGraphemes(line));
             expect(stepCueLine(input([line], 2_400))).toBe(line);
         });
 

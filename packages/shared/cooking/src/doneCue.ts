@@ -149,8 +149,9 @@ const LATER_STEP = new RegExp(
 const CUE_WORD_BEFORE_AND = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(CUE_WORDS)})\s*$`, 'iu');
 const CUE_WORD_AFTER_AND = new RegExp(String.raw`^\s+${ADJECTIVE}(?![${LETTER_OR_JOINER}])`, 'iu');
 
+const NEGATION_WORDS = anyOf(NEGATIONS).replace(/ /gu, String.raw`\s+`);
 const NEGATION = new RegExp(
-    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(NEGATIONS).replaceAll(' ', String.raw`\s+`)})(?![${LETTER_OR_JOINER}])|[\p{L}]n['’]t(?!\p{L})`,
+    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${NEGATION_WORDS})(?![${LETTER_OR_JOINER}])|[\p{L}]n['’]t(?!\p{L})`,
     'iu',
 );
 
@@ -203,7 +204,7 @@ export function readDonenessCue(line: string, reading: OneReading): ReadingSpan 
 
     const before = BEFORE_UNTIL.exec(line.slice(reading.span.end));
 
-    if (before === null || (before[1] !== undefined && before[2] !== undefined)) {
+    if (before === null || (before.at(1) !== undefined && before.at(2) !== undefined)) {
         return undefined;
     }
 
@@ -214,8 +215,8 @@ export function readDonenessCue(line: string, reading: OneReading): ReadingSpan 
         const found = CUE.exec(line.slice(from, end));
 
         if (found !== null) {
-            const subject = found[1] ?? '';
-            const cue = found[2] ?? found[3] ?? '';
+            const subject = found.at(1) ?? '';
+            const cue = found.at(2) ?? found.at(3) ?? '';
             const start = from + subject.length;
 
             return { start, end: start + cue.length };

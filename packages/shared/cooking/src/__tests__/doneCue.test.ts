@@ -35,7 +35,7 @@ function cueIn(line: string): string | undefined {
 }
 
 /** The entries a table holds, so a row table that misses one fails. */
-const sorted = (entries: Iterable<string>): readonly string[] => [...entries].sort();
+const sorted = (entries: Iterable<string>): readonly string[] => [...entries].sort((a, b) => a.localeCompare(b));
 
 describe('cue words', () => {
     const words = [

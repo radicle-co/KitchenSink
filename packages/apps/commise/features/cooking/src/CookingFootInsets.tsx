@@ -4,16 +4,22 @@
  * @module CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the
  * timer's Undo) draws above the dock and Back / Next instead of over them.
  *
- * The cooking route has no AppShell and no column, so the host keeps centring on the viewport; only the bottom changes.
- * The foot's node reaches the provider through a callback ref held as state, so a foot the frame remounts is followed.
+ * The cooking route has no AppShell, and it draws its own column, so it states that column: where two panes draw, the
+ * band the bar fills over the step column (`stepColumnBandOf`); where one pane draws (Done, a step with no ingredients,
+ * or the band under which the ingredients slot is hidden) it states the whole viewport, so the bar sits as it does on a
+ * route that states none. Two panes are read from the layout actually drawn: the ingredients slot has width.
+ * The foot's and the slot's nodes reach the provider through callback refs held as state, so a node the frame remounts
+ * is followed.
  *
- * It holds the foot's node and wraps the provider.
+ * It holds the foot's and the slot's nodes and wraps the provider.
  *
- * @pattern Observer — a `ResizeObserver` over the foot, restarted when the foot is a new node
+ * @pattern Observer — one `ResizeObserver` over the foot, the slot and the root element, restarted when a node is new
  * @pattern Adapter — the foot's rectangle, as `PopupInsetsProvider` reads page chrome
  */
-import { PopupInsetsProvider, useResizeWatch, type PopupInsets } from '@commise/ui/popup-insets';
-import { createContext, useCallback, useContext, useState, type FC, type ReactNode } from 'react';
+import { PopupInsetsProvider, useResizeWatchAll, type PageColumn, type PopupInsets } from '@commise/ui/popup-insets';
+import { createContext, useCallback, useContext, useMemo, useState, type FC, type ReactNode } from 'react';
+
+import { stepColumnBandOf } from './stepColumnBand.js';
 
 /** The id of the foot the frame draws: the Back / forward row, with the timer dock above it while a timer runs. */
 export const COOKING_FOOT_ID = 'cooking-foot';
@@ -47,6 +53,18 @@ export function useFootRef(): (node: HTMLElement | null) => void {
     return useContext(FootRefContext);
 }
 
+const SlotRefContext = createContext<(node: HTMLElement | null) => void>(() => undefined);
+
+/**
+ * The callback ref for the ingredients slot's probe. The frame sets it on a wrapper around the ingredients column, so
+ * the host reads two panes from the slot's drawn width; outside a `CookingFootInsets` it does nothing.
+ *
+ * @returns A stable callback ref.
+ */
+export function useSlotRef(): (node: HTMLElement | null) => void {
+    return useContext(SlotRefContext);
+}
+
 /**
  * The cooking screen's foot, as the snackbar host reads it.
  *
@@ -64,13 +82,31 @@ export const CookingFootInsets: FC<{ readonly children: ReactNode }> = ({ childr
             }),
         [foot],
     );
-    const watch = useResizeWatch(foot);
+    const [slot, setSlot] = useState<HTMLElement | null>(null);
+    // Read only when the host places, on the client, so the server render never touches `document`.
+    const column = useCallback((): PageColumn => {
+        const footBox = foot?.getBoundingClientRect();
+        const root = document.documentElement;
+
+        return stepColumnBandOf({
+            footLeft: footBox?.left ?? 0,
+            footWidth: footBox?.width ?? 0,
+            viewportWidth: root.clientWidth,
+            remPx: parseFloat(getComputedStyle(root).fontSize),
+            twoPane: slot !== null && slot.getBoundingClientRect().width > 0,
+        });
+    }, [foot, slot]);
+    // The root element resizes with the viewport, which covers the column sliding without resizing above its cap.
+    const nodes = useMemo(() => (foot === null ? [] : [foot, slot, foot.ownerDocument.documentElement]), [foot, slot]);
+    const watch = useResizeWatchAll(nodes);
 
     return (
         <FootRefContext value={setFoot}>
-            <PopupInsetsProvider reader={reader} watch={watch}>
-                {children}
-            </PopupInsetsProvider>
+            <SlotRefContext value={setSlot}>
+                <PopupInsetsProvider reader={reader} watch={watch} column={column}>
+                    {children}
+                </PopupInsetsProvider>
+            </SlotRefContext>
         </FootRefContext>
     );
 };

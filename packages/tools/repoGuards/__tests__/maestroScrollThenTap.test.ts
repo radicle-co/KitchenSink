@@ -366,7 +366,10 @@ describe('the shared step lifts the target clear of the tab bar', () => {
     const clearance = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
         const run = isRecord(step) ? step['runFlow'] : undefined;
 
-        return isRecord(run) && JSON.stringify(run).includes('"swipe"') ? [run] : [];
+        const when = isRecord(run) ? run['when'] : undefined;
+        const visible = isRecord(when) ? when['visible'] : undefined;
+
+        return isRecord(run) && isRecord(visible) && visible['id'] === 'appTabBar' ? [run] : [];
     });
 
     it('has one swipe block, for a downward step with the tab bar on screen', () => {

@@ -17,6 +17,7 @@ import {
 
 const samples = alarmSamples(ALARM_SAMPLE_RATE);
 const at = (seconds: number): number => Math.round(seconds * ALARM_SAMPLE_RATE);
+
 const peakOf = (from: number, to: number): number => {
     let peak = 0;
 
@@ -26,6 +27,7 @@ const peakOf = (from: number, to: number): number => {
 
     return peak;
 };
+
 /** Frequency of a window, from the count of upward zero crossings. */
 const hertzOf = (from: number, to: number): number => {
     let crossings = 0;

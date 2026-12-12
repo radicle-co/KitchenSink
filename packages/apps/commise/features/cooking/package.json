@@ -19,7 +19,8 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "test:mutation": "stryker run stryker.conf.json",
-        "test:mutation:native": "stryker run stryker.native.conf.json"
+        "test:mutation:native": "stryker run stryker.native.conf.json",
+        "sound:generate": "tsx scripts/generateAlarmSound.ts"
     },
     "dependencies": {
         "@commise/features-core": "*",
@@ -55,6 +56,7 @@
         "@tanstack/react-query": "^5.62.0",
         "@testing-library/react": "^16.3.0",
         "@testing-library/user-event": "^14.0.0",
+        "@types/node": "^24.13.3",
         "@types/react": "^19.0.0",
         "eslint": "^10.0.3",
         "jsdom": "^30.0.1",
@@ -64,8 +66,10 @@
         "react-native": "0.86.0",
         "react-native-web": "^0.21.2",
         "tamagui": "^3.1.9",
+        "tsx": "^4.23.15",
         "typescript": "^6.0.3",
-        "vitest": "^4.1.12"
+        "vitest": "^4.1.12",
+        "wavefile": "^11.0.0"
     },
     "engines": {
         "node": "24.x"

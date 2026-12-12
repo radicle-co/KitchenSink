@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     expoAudioCalls,
     modeGate,
+    playFailsEverywhere,
     playingLag,
     resetExpoAudio,
     settlePlaying,
@@ -252,7 +253,7 @@ describe('createAlarmSound (native)', () => {
         expect(expoAudioCalls).toContain('play:loop=true');
     });
 
-    it('makes a fresh player after the first one failed to start, and drops the broken one', async () => {
+    it('rings from a fresh player after ONE play when the first player fails to start, and drops the broken one', async () => {
         const sound = createAlarmSound(7, onFailure);
 
         sound.play();
@@ -268,13 +269,47 @@ describe('createAlarmSound (native)', () => {
         broken.failPlay = true;
         sound.play();
         await settle();
-        sound.stop();
-        sound.play();
-        await settle();
 
         expect(stubPlayers).toHaveLength(2);
         expect(expoAudioCalls).toContain('remove');
         expect(stubPlayers[1]?.playing).toBe(true);
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'play' });
+    });
+
+    it('tries a fresh player only once per start: a second failure leaves the vibration and the next play tries again', async () => {
+        const sound = createAlarmSound(7, onFailure);
+
+        sound.play();
+        await settle();
+        sound.stop();
+        const first = stubPlayers.at(0);
+
+        if (first === undefined) {
+            throw new Error('no player');
+        }
+
+        first.failPlay = true;
+        playFailsEverywhere.on = true;
+        sound.play();
+        await settle();
+
+        expect(stubPlayers).toHaveLength(2);
+        expect(stubPlayers.some((player) => player.playing)).toBe(false);
+
+        playFailsEverywhere.on = false;
+        sound.play();
+        await settle();
+
+        expect(stubPlayers.at(-1)?.playing).toBe(true);
+    });
+
+    it('plays even when the audio mode was refused, and says so', async () => {
+        modeGate.failNext = true;
+        createAlarmSound(7, onFailure).play();
+        await settle();
+
+        expect(expoAudioCalls).toContain('play:loop=true');
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'mode' });
     });
 
     it('a second play while the audio mode is still pending does not throw, and vibrates once', async () => {
@@ -302,7 +337,7 @@ describe('createAlarmSound (native)', () => {
         expect(stubPlayers.at(0)?.playing).toBe(true);
     });
 
-    it('still plays again after a stop whose pause threw', async () => {
+    it('rings from a fresh player after a stop whose pause threw, and lets the broken one go', async () => {
         const sound = createAlarmSound(7, onFailure);
 
         sound.play();
@@ -321,12 +356,35 @@ describe('createAlarmSound (native)', () => {
         }).not.toThrow();
         // The pause really threw: the stub left the player playing.
         expect(player.playing).toBe(true);
+        expect(expoAudioCalls).toContain('remove');
 
-        player.failPause = false;
         sound.play();
         await settle();
 
-        expect(expoAudioCalls.filter((call) => call.startsWith('play'))).toHaveLength(2);
+        expect(stubPlayers).toHaveLength(2);
+        expect(stubPlayers[1]?.playing).toBe(true);
+    });
+
+    it('starts a new ring even when the device still reports the stopped player as playing (the ringing guard)', async () => {
+        const sound = createAlarmSound(7, onFailure);
+
+        sound.play();
+        await settle();
+        sound.stop();
+
+        const player = stubPlayers.at(0);
+
+        if (player === undefined) {
+            throw new Error('no player');
+        }
+
+        // The device reports `playing` a moment late after a pause, so the new ring finds it still true.
+        player.playing = true;
+        expoAudioCalls.length = 0;
+        sound.play();
+        await settle();
+
+        expect(expoAudioCalls).toContain('play:loop=true');
     });
 
     it('reports a refused play, a refused rewind and a refused pause, each with its operation', async () => {

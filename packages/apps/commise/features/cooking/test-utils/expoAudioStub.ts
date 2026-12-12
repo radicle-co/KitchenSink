@@ -34,6 +34,9 @@ export const stubPlayers: StubPlayer[] = [];
  */
 export const playingLag = { on: false };
 
+/** When true, every player's `play` throws, as a device whose audio is gone does. */
+export const playFailsEverywhere = { on: false };
+
 /** Make every player that has had `play` called report `playing`, as the device does a moment later. */
 export function settlePlaying(): void {
     stubPlayers.forEach((player) => {
@@ -61,6 +64,7 @@ export function resetExpoAudio(): void {
     expoAudioCalls.length = 0;
     stubPlayers.length = 0;
     playingLag.on = false;
+    playFailsEverywhere.on = false;
     modeGate.held = false;
     modeGate.failNext = false;
     modeGate.pending.length = 0;
@@ -97,7 +101,7 @@ export function createAudioPlayer(source: unknown): StubPlayer {
         play() {
             expoAudioCalls.push(`play:loop=${String(player.loop)}`);
 
-            if (player.failPlay) {
+            if (player.failPlay || playFailsEverywhere.on) {
                 throw new Error('the device refused to play');
             }
 

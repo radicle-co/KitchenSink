@@ -171,7 +171,7 @@ describe('createAlarmSound (web)', () => {
         expect(only().loop).toBe(true);
     });
 
-    it('swallows a rejected play, from the prime and from the alarm', async () => {
+    it('reports a ring the browser refused once, and not a prime that had no tap yet', async () => {
         const sound = createAlarmSound('/a.wav', onFailure);
 
         sound.prime();
@@ -182,6 +182,20 @@ describe('createAlarmSound (web)', () => {
         await Promise.resolve();
 
         expect(only().loop).toBe(true);
+        expect(onFailure).toHaveBeenCalledTimes(1);
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'play' });
+    });
+
+    it('a prime during a ring whose play was refused keeps the playback session, so the ring sounds on silent', () => {
+        const session = { type: 'auto' };
+        const sound = createAlarmSound('/a.wav', onFailure);
+
+        vi.stubGlobal('navigator', { audioSession: session });
+        sound.play();
+        only().paused = true;
+        sound.prime();
+
+        expect(session.type).toBe('playback');
     });
 
     it('THE RACE: a prime resolving after play must not pause the alarm', async () => {

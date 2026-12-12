@@ -11,8 +11,9 @@
  */
 import { useMessages } from '@commise/i18n/react';
 import type { FocusRequestStore } from '@commise/ui/focus-request';
+import { useState } from 'react';
 
-import { ALARM_STOP_FOCUS_ID, COOKING_SHEET_TITLE_FOCUS_ID, timerPrimaryFocusId } from '../cookingFocusIds.js';
+import { ALARM_FOCUS_ID, COOKING_SHEET_TITLE_FOCUS_ID, timerPrimaryFocusId } from '../cookingFocusIds.js';
 import type { CookingRecipe } from '../cookingViewProps.js';
 import { cookingMessages } from '../messages.js';
 import { useAlarmSound } from '../timer/alarmSound.js';
@@ -20,7 +21,7 @@ import { useCookingTimers } from '../timer/useCookingTimers.js';
 import { useSecondTick } from '../timer/useSecondTick.js';
 import { useTimerStore } from '../timer/useTimerStore.js';
 import { alarmCloseFocusTarget } from './alarmCloseFocus.js';
-import { alarmView } from './alarmView.js';
+import { alarmView, spokenLine } from './alarmView.js';
 import type { CookingAlarmProps } from './cookingAlarmProps.js';
 import { useAlarmSoundDriver } from './useAlarmSoundDriver.js';
 
@@ -57,7 +58,20 @@ export function useCookingAlarm({
     const head = alarmQueue.at(0);
     const nowMs = useSecondTick(head !== undefined);
 
-    useAlarmSoundDriver(head === undefined ? undefined : `${head.id}:${head.run}`);
+    const ringKey = head === undefined ? undefined : `${head.id}:${head.run}`;
+
+    useAlarmSoundDriver(ringKey);
+
+    // How many rings this dialog has moved on to. It starts at 0 whenever no timer rang just before, so the first ring is
+    // left to the dialog's own name and every next one, while the dialog stays up, is said again.
+    const [rings, setRings] = useState<{ readonly key: string | undefined; readonly moved: number }>({
+        key: undefined,
+        moved: 0,
+    });
+
+    if (rings.key !== ringKey) {
+        setRings({ key: ringKey, moved: ringKey === undefined || rings.key === undefined ? 0 : rings.moved + 1 });
+    }
 
     if (head === undefined) {
         return undefined;
@@ -73,15 +87,21 @@ export function useCookingAlarm({
         command({ kind: 'addTime', id, run, addMs });
     };
 
+    const view = alarmView({ timer: head, recipe, nowMs, copy });
+    const moved = rings.key === ringKey ? rings.moved : 0;
+
     return {
-        ...alarmView({ timer: head, recipe, nowMs, copy }),
+        ...view,
+        groupLabel: spokenLine([view.headline, view.overline, view.body, view.rangeNote]),
+        announcement: moved === 0 ? '' : spokenLine([view.headline, view.overline, view.body]),
+        occurrence: moved,
         onStop: () => {
             command({ kind: 'stop', id, run });
         },
         onAddFive: addTime(5 * MINUTE_MS),
         onAddTen: addTime(10 * MINUTE_MS),
         onShown: () => {
-            focus.request(ALARM_STOP_FOCUS_ID);
+            focus.request(ALARM_FOCUS_ID);
         },
         onFocusLost: () => {
             // Read live: the closure above is from the render before the press.

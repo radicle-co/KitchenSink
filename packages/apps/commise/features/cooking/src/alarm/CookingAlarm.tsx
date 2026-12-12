@@ -9,17 +9,20 @@
  * - It is named by its headline, then its overline, and described by its body (D109).
  * - It takes no focus itself: the host moves it to Stop through the screen's focus store when it opens. When it closes,
  *   focus goes back to the control the cook was on; if that control is gone, the host is told (D109).
- * - It writes to no live region: the alert dialog role is announced once when it opens.
+ * - The alert dialog role says the first ring once, when it opens. When the dialog stays up for the NEXT ringing timer,
+ *   focus stays on Stop and the house `LiveRegion` says that timer's words. It sits inside the dialog, because
+ *   `aria-modal` hides regions outside it from some screen readers, and it is empty for the first ring (D113).
  *
  * @pattern Adapter over `@radix-ui/react-alert-dialog`, with the design-system `Button`
  */
 import { Button } from '@commise/ui/button';
 import { useReturnFocusOnClose } from '@commise/ui/dialog-focus';
+import { LiveRegion } from '@commise/ui/live-region';
 import { surfaceToneClass } from '@commise/ui/surface-tone';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import { useId, type FC } from 'react';
 
-import { ALARM_STOP_FOCUS_ID } from '../cookingFocusIds.js';
+import { ALARM_FOCUS_ID } from '../cookingFocusIds.js';
 import type { CookingAlarmProps } from './cookingAlarmProps.js';
 
 /**
@@ -53,6 +56,8 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     onAddTen,
     onShown,
     onFocusLost,
+    announcement,
+    occurrence,
 }) => {
     const headlineId = useId();
     const overlineId = useId();
@@ -87,6 +92,9 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                     }}
                     className={CONTENT_CLASS}
                 >
+                    <LiveRegion politeness="assertive" visuallyHidden occurrence={occurrence}>
+                        {announcement}
+                    </LiveRegion>
                     <p id={overlineId} className="text-meta text-inverse-ink">
                         {overline}
                     </p>
@@ -97,14 +105,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                         <AlertDialog.Description className="text-body text-inverse-ink">{body}</AlertDialog.Description>
                     )}
                     {rangeNote === undefined ? null : <p className="text-body text-inverse-ink">{rangeNote}</p>}
-                    <Button
-                        variant="primary"
-                        size="lg"
-                        width="fill"
-                        icon="x"
-                        focusId={ALARM_STOP_FOCUS_ID}
-                        onPress={onStop}
-                    >
+                    <Button variant="primary" size="lg" width="fill" icon="x" focusId={ALARM_FOCUS_ID} onPress={onStop}>
                         {stopLabel}
                     </Button>
                     <p className="text-meta text-inverse-ink">{notYet}</p>

@@ -4,6 +4,7 @@
  * then a no-op), a ring that survives a change of cook, and a close that sends focus to the wrong control each fail a
  * row here.
  */
+import { stepDigestsOf } from '@kitchensink/cooking-core';
 import { LocaleProvider } from '@commise/i18n/react';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import { act, cleanup, render, renderHook } from '@testing-library/react';
@@ -15,7 +16,7 @@ import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import type { CookingAlarmProps } from '../../src/alarm/cookingAlarmProps.js';
 import { useCookingAlarm } from '../../src/alarm/useCookingAlarm.js';
 import {
-    ALARM_STOP_FOCUS_ID,
+    ALARM_FOCUS_ID,
     COOKING_SHEET_TITLE_FOCUS_ID,
     TIMER_OFFER_FOCUS_ID,
     timerPrimaryFocusId,
@@ -145,14 +146,14 @@ describe('useCookingAlarm over the real timer store', () => {
     });
 
     describe('two timers ringing (the limit is 1 until S6, so the state is handed to the store)', () => {
-        const ringing = (id: string, endedAt: number) =>
+        const ringing = (id: string, endedAt: number, stepDigest = id) =>
             ({
                 kind: 'ringing',
                 id,
                 run: 1,
                 recipeId: 'rec_1',
                 stepIndex: 1,
-                stepDigest: id,
+                stepDigest,
                 ordinal: 1,
                 label: undefined,
                 origin: { kind: 'added' },
@@ -160,8 +161,8 @@ describe('useCookingAlarm over the real timer store', () => {
                 endedAt,
             }) as const;
 
-        const mountTwo = () => {
-            const store = createTimerStore({ timers: [ringing('a', 1), ringing('b', 2)], undo: undefined });
+        const mountTwo = (second = ringing('b', 2)) => {
+            const store = createTimerStore({ timers: [ringing('a', 1), second], undo: undefined });
             const twoWrapper = ({ children }: { readonly children: ReactNode }) => (
                 <LocaleProvider locale="en">
                     <AlarmSoundContext value={sound}>
@@ -206,6 +207,37 @@ describe('useCookingAlarm over the real timer store', () => {
             expect(view.result.current.alarm).toBeDefined();
             expect(sound.play).toHaveBeenCalledTimes(2);
             expect(order.at(-1)).toBe('play');
+        });
+
+        it('says nothing extra for the first ring, and the next ring in full, once per ring', () => {
+            const view = mountTwo();
+            const first = view.result.current.alarm;
+
+            expect(first?.announcement).toBe('');
+            expect(first?.occurrence).toBe(0);
+
+            act(() => {
+                first?.onStop();
+            });
+
+            const next = view.result.current.alarm;
+
+            expect(next?.occurrence).toBe(1);
+            // No body: the second timer's step is not in the recipe.
+            expect(next?.announcement).toBe(`${next?.headline}. ${next?.overline}`);
+        });
+
+        it("adds the body to the next ring's announcement when it has one", () => {
+            const view = mountTwo(ringing('b', 2, stepDigestsOf(RECIPE.steps)[1]));
+
+            act(() => {
+                view.result.current.alarm?.onStop();
+            });
+
+            const next = view.result.current.alarm;
+
+            expect(next?.body).toBeDefined();
+            expect(next?.announcement).toBe(`${next?.headline}. ${next?.overline}. ${next?.body}`);
         });
 
         it('asks for no focus while another timer still rings', () => {
@@ -279,7 +311,7 @@ describe('useCookingAlarm over the real timer store', () => {
             view.result.current.alarm?.onShown();
         });
 
-        expect(request).toHaveBeenCalledWith(ALARM_STOP_FOCUS_ID);
+        expect(request).toHaveBeenCalledWith(ALARM_FOCUS_ID);
     });
 
     describe('where focus goes when the alarm closes with the cook nowhere', () => {

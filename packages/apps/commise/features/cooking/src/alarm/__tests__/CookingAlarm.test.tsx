@@ -5,12 +5,12 @@
  */
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { Sheet } from '@commise/ui/sheet';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ALARM_STOP_FOCUS_ID } from '../../cookingFocusIds.js';
+import { ALARM_FOCUS_ID } from '../../cookingFocusIds.js';
 import { CookingAlarm } from '../CookingAlarm.js';
 import type { CookingAlarmProps } from '../cookingAlarmProps.js';
 
@@ -30,6 +30,9 @@ const props = (over: Partial<CookingAlarmProps> = {}): CookingAlarmProps => ({
     onAddTen: vi.fn(),
     onShown: vi.fn(),
     onFocusLost: vi.fn(),
+    announcement: '',
+    groupLabel: '25 min timer done. Pasta timer · rang just now. Step 2: Roast 25 minutes',
+    occurrence: 0,
     ...over,
 });
 
@@ -54,10 +57,29 @@ describe('CookingAlarm (web)', () => {
         expect(screen.getByRole('alertdialog').hasAttribute('aria-describedby')).toBe(false);
     });
 
-    it('writes nothing to a live region of its own', () => {
+    it('writes nothing to a live region on the first ring', () => {
         render(<CookingAlarm {...props()} />);
 
-        expect(document.querySelector('[aria-live], [role="status"], [role="alert"]')).toBeNull();
+        // The house region mounts two alert spans (it hands a repeated message to the other one); both are empty.
+        const regions = within(screen.getByRole('alertdialog')).getAllByRole('alert');
+
+        expect(regions).toHaveLength(2);
+        expect(regions.map((region) => region.textContent)).toEqual(['', '']);
+        expect(document.querySelectorAll('[aria-live], [role="status"]')).toHaveLength(0);
+    });
+
+    it.each([
+        { name: 'with a body', announcement: '25 min timer done. Pasta timer · rang just now. Step 2: Roast.' },
+        { name: 'without a body', announcement: '25 min timer done. Pasta timer · rang just now' },
+    ])('says the next ring through a live region INSIDE the dialog, $name', ({ announcement }) => {
+        const view = render(<CookingAlarm {...props()} />);
+
+        view.rerender(<CookingAlarm {...props({ announcement, occurrence: 1 })} />);
+
+        const inside = within(screen.getByRole('alertdialog')).getAllByRole('alert');
+
+        expect(inside.map((region) => region.textContent).sort()).toEqual(['', announcement].sort());
+        expect(document.body.querySelectorAll('[role="alert"]')).toHaveLength(inside.length);
     });
 
     it('shows the range note only when it has one', () => {
@@ -83,7 +105,7 @@ describe('CookingAlarm (web)', () => {
 
         render(
             <FocusRequestProvider store={store}>
-                <CookingAlarm {...props({ onShown: () => store.request(ALARM_STOP_FOCUS_ID) })} />
+                <CookingAlarm {...props({ onShown: () => store.request(ALARM_FOCUS_ID) })} />
             </FocusRequestProvider>,
         );
 

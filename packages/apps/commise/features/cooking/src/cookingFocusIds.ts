@@ -33,8 +33,8 @@ export function timerCancelFocusId(timerId: string): string {
 /** Done's title: the heading that takes the focus a Cancel or Stop lost when it took the last row off Done. */
 export const COOKING_DONE_TITLE_FOCUS_ID = 'cooking-done-title';
 
-/** The alarm dialog's Stop control: the first thing a cook reaches when an alarm opens. */
-export const ALARM_STOP_FOCUS_ID = 'cooking-alarm-stop';
+/** What the alarm gives the cook first: the Stop control on the web, the alarm's words on the phone (designer D113). */
+export const ALARM_FOCUS_ID = 'cooking-alarm';
 
 /** The open sheet's title (Ingredients): where the cursor goes when an alarm closes over the sheet on the phone. */
 export const COOKING_SHEET_TITLE_FOCUS_ID = 'cooking-sheet-title';

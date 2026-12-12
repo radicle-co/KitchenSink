@@ -27,7 +27,9 @@ appId: ${APP_ID}
 # it. Maestro's `above` compares a target's TOP edge, so no `above` anchor can say "its bottom is inside the bar" (QA
 # Private at the cap: "Edit recipe" at [16,752][232,808], bar at [0,774][402,874], 752 < 774), and `centerElement` never
 # runs for a target that is already on screen (the rule above). So when the tab bar (`appTabBar`) is on screen, a downward
-# step ends with ONE fixed swipe up. Downward only: the bar is at the bottom. No tab bar (the editor, a keyboard) means
+# step ends with ONE fixed swipe up, 18% of the screen height (157 pt, which moves the content about 137 pt). The first
+# lift was 10%, and it left accountErasure's "Erase my data" row 46 pt under the bar (iOS lane device, 402 x 874, bar top
+# 776, run of 2026-12-11): the row needed 122 pt of move to clear the bar, plus a margin. Downward only: the bar is at the bottom. No tab bar (the editor, a keyboard) means
 # no swipe, so the rule above still holds there.
 # The `assertVisible` after that swipe proves ONLY that the target still exists. On iOS it cannot see the tab bar over
 # the target, so it can never fail for a covered one: the tab-bar side has no failure by name, and the proof that a tap
@@ -92,7 +94,7 @@ appId: ${APP_ID}
       commands:
           - swipe:
                 start: 50%, 70%
-                end: 50%, 60%
+                end: 50%, 52%
                 duration: 500
           - assertVisible:
                 text: ${TARGET}

@@ -132,9 +132,15 @@ describe('CookingAlarm (web)', () => {
     it('hands the focus to the host when it opens, and takes none itself', () => {
         const onShown = vi.fn();
 
+        render(<button type="button">Elsewhere</button>);
+        const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+
+        elsewhere.focus();
         render(<CookingAlarm {...props({ onShown })} />);
 
         expect(onShown).toHaveBeenCalledTimes(1);
+        // Radix would move focus to the first tabbable thing inside (the words region): the dialog must not.
+        expect(document.activeElement).toBe(elsewhere);
     });
 
     it('puts focus on Stop alarm when the host asks for it by its id', async () => {

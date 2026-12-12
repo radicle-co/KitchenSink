@@ -44,7 +44,14 @@ export default clerkMiddleware((_auth, req) => {
         const url = req.nextUrl.clone();
         url.pathname = redirectPath;
 
-        return NextResponse.redirect(url, 307);
+        const response = NextResponse.redirect(url, 307);
+
+        // The target depends on Accept-Language, so no shared cache may hand one browser another's region (R2-KTD6).
+        // `Vercel-CDN-Cache-Control` is the CDN's own header, which `Cache-Control` alone does not stop there.
+        response.headers.set('Cache-Control', 'private, no-store');
+        response.headers.set('Vercel-CDN-Cache-Control', 'no-store');
+
+        return response;
     }
 
     // Already locale-prefixed → pass through, unless it is a recipe route whose id is not a recipe id. That one is
@@ -75,7 +82,7 @@ export const config = {
     // (`/images/…`), never under `/public/`, so a prefix cannot name them and a locale redirect broke every image.
     matcher: [
         '/',
-        '/((?!_next/static|_next/image|_vercel/|sitemap.xml|robots.txt|sentry-tunnel|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)',
+        '/((?!_next/static|_next/image|_vercel/|sitemap.xml|robots.txt|sentry-tunnel|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest|wav)).*)',
         '/(api|trpc)(.*)',
     ],
 };

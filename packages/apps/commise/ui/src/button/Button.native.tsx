@@ -27,7 +27,8 @@
  *
  * @pattern Discriminated union (`ButtonProps`) rendered with a `StyleSheet`, composing `PressScale` — which owns the
  *     `Pressable`, so the accessible button is ONE element rather than a nested pair.
- * @pattern Adapter over the screen-reader focus API — a level-triggered focus request moves the cursor to the
+ * @pattern Adapter over the screen-reader focus API — a level-triggered focus request (a host's
+ *     `focusRequested`, or the screen's store by `focusId`) moves the cursor to the
  *     `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form).
  */
 import { useRef, type FC, type ReactNode } from 'react';
@@ -35,6 +36,7 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { useSurfaceTone } from '../surfaceTone/surfaceToneContext.js';
 import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
+import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
 import { Icon } from '../icon/Icon.native.js';
 import { Spinner } from '../spinner/Spinner.native.js';
 import { touchFloor } from '../layout/touchFloor.native.js';
@@ -101,6 +103,7 @@ export const Button: FC<ButtonProps> = (props) => {
         width = 'auto',
         iconPlacement = 'start',
         focusRequested = false,
+        focusId,
         onFocusRequestHandled,
     } = props;
     const { variant, tone: destructiveTone } = surfaceOf(props);
@@ -116,6 +119,11 @@ export const Button: FC<ButtonProps> = (props) => {
     const theme = useTheme();
     const node = useRef<View>(null);
     useFocusRequest(focusRequested, () => moveScreenReaderFocus(node.current), onFocusRequestHandled);
+    const focusHandlers = useFocusTarget(focusId, () => {
+        moveScreenReaderFocus(node.current);
+
+        return false;
+    });
 
     // A busy or refused control is also disabled so an in-flight action cannot be double-fired; a disabled `Pressable`
     // keeps screen-reader focus on device, so native needs no web-style focus guard.
@@ -162,6 +170,7 @@ export const Button: FC<ButtonProps> = (props) => {
         <PressScale
             ref={node}
             onPress={onPress}
+            {...focusHandlers}
             disabled={inactive}
             busy={busy}
             accessibilityRole="button"

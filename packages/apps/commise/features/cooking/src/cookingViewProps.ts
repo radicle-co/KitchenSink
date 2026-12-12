@@ -5,7 +5,7 @@
  * render component never formats copy.
  */
 import type { CookLinkInput } from '@kitchensink/cooking-core';
-import type { RecipeIngredientView } from '@kitchensink/recipe-core';
+import type { RecipeIngredientView, RecipeStepView } from '@kitchensink/recipe-core';
 import type { ReactNode } from 'react';
 
 import type { LoadingPhase } from './loadingPhase.js';
@@ -16,7 +16,7 @@ export interface CookingRecipe {
     readonly id: string;
     readonly title: string;
     readonly status: CookLinkInput['status'];
-    readonly steps: UseCookingSessionInput['steps'];
+    readonly steps: readonly (UseCookingSessionInput['steps'][number] & Pick<RecipeStepView, 'timerSeconds'>)[];
     /** The recipe's ingredient lines in stored order. Empty, never absent: "no ingredients" is a held fact. */
     readonly ingredients: readonly RecipeIngredientView[];
     /** The servings the recipe was authored with, the base of the cook's scaling. */
@@ -144,6 +144,8 @@ export interface CookingStepProps {
     readonly then: readonly CookingLineView[];
     /** Once every line is ticked, the next step; absent otherwise and on the last step. */
     readonly upNext?: CookingUpNextView;
+    /** Nested after the lines: the offer to time this step, when it has one. */
+    readonly children?: ReactNode;
 }
 
 /** Props for `CookingNextPreview`: the next step, previewed in the pinned foot. */
@@ -171,8 +173,11 @@ export interface CookingDoneProps {
     readonly title: string;
     /** "{recipe}. Enjoy it." */
     readonly enjoy: string;
-    /** "The screen can turn off again.", only where the screen was kept on. */
-    readonly screenOff?: string;
+    /**
+     * The line about the screen, only where it was kept on: "The screen can turn off again.", or "The screen stays on
+     * until your {label} timer ends." while a timer holds it on.
+     */
+    readonly screenNote?: string;
 }
 
 /** Props for `CookingDoneActions`: Done's two actions, pinned in the foot, each full width. */
@@ -202,11 +207,17 @@ export interface CookingFrameProps {
     readonly body: ReactNode;
     /**
      * Pinned at the foot of the column: the actions (Back and Next, or Done's two), with the Next preview above them while
-     * there is one. The frame owns the spacing between the two. Absent for a full-screen notice.
+     * there is one, and the frame's children (the timer dock) above both. The frame owns the spacing between them.
+     * Absent for a full-screen notice.
      */
-    readonly foot?: { readonly preview?: ReactNode; readonly actions: ReactNode };
+    readonly foot?: {
+        readonly preview?: ReactNode;
+        readonly actions: ReactNode;
+    };
     /** `aria-busy` on the surface while the recipe loads. */
     readonly busy: boolean;
+    /** Nested at the top of the foot, above the preview: the timer dock, when a timer runs. Shows only with a foot. */
+    readonly children?: ReactNode;
     /**
      * The ingredients column. The frame sets it beside the whole step stack (the notice, top bar, body and foot),
      * which keeps its own width cap. Web passes it at every width and CSS hides it below L2, native passes it only at

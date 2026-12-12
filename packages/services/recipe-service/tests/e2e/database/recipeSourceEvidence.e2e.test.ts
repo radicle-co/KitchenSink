@@ -410,11 +410,17 @@ describe('recipe_source_evidence (migration 0086)', () => {
             },
         ];
 
-        /** Whether the recipes table accepts the pair (`recipes_source_kind_pairs_source_type`). */
+        /**
+         * Whether the recipes table stores the pair: `recipes_source_kind_pairs_source_type`, and since 0103 also
+         * `recipes_imported_states_its_source`, which refuses a book or a paid-site label with no kind.
+         */
         function pairs(sourceType: RecipeSourceType, sourceKind: RecipeSourceKind | null): boolean {
             switch (sourceKind) {
                 case null:
-                    return true;
+                    return (
+                        sourceType !== RecipeSourceType.IMPORTED_PHYSICAL &&
+                        sourceType !== RecipeSourceType.IMPORTED_PAID
+                    );
                 case 'public_web':
                     return sourceType === RecipeSourceType.IMPORTED_PUBLIC;
                 case 'book':
@@ -442,6 +448,16 @@ describe('recipe_source_evidence (migration 0086)', () => {
                     return [{ capture: 'importFile', sourceKind: 'paid_site', citation: 'Paid Site' }];
             }
         }
+
+        // The cross product above no longer reaches these two shapes (0103, KTD3); their refusal is asserted here instead.
+        it.each([RecipeSourceType.IMPORTED_PHYSICAL, RecipeSourceType.IMPORTED_PAID])(
+            'refuses %s with no source kind',
+            async (sourceType) => {
+                await expect(
+                    insertRecipeWithEvidence({ id: `${PARITY_PREFIX}99999`, sourceType, sourceKind: null }, []),
+                ).rejects.toMatchObject({ code: '23514', constraint: 'recipes_imported_states_its_source' });
+            },
+        );
 
         it('agrees on every combination, and holds at least one and releases at least one', async () => {
             const seen = new Set<boolean>();

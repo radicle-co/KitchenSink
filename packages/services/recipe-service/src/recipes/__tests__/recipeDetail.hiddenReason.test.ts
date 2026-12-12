@@ -54,7 +54,7 @@ describe('RecipeDetailAssembler.toDetailResponse: hiddenReason', () => {
                 ownerId: OWNER,
                 visibility: 'public',
                 sourceCorrectionHold: false,
-                statementKind: 'fromPerson',
+                origin: 'person',
             }),
             OWNER,
         );
@@ -73,5 +73,77 @@ describe('RecipeDetailAssembler.toDetailResponse: hiddenReason', () => {
         expect(stranger.detail).not.toHaveProperty('hiddenReason');
         // A reader pays no extra read.
         expect(stranger.findOwnerHiddenFacts).not.toHaveBeenCalled();
+    });
+});
+
+describe('RecipeDetailAssembler.toDetailResponse: owner statement reads origin (0103)', () => {
+    it('states the kind the stored origin decodes to, whatever the deprecated triple says', async () => {
+        const { detail } = await read(
+            makeRecipeRow({
+                ownerId: OWNER,
+                origin: 'own',
+                // Stale on purpose: only a reader of `origin` reports "I wrote this".
+                sourceType: 'user_created',
+                statementKind: null,
+            }),
+            OWNER,
+        );
+
+        expect(detail).toMatchObject({ statementKind: 'authored' });
+    });
+
+    it('judges what the public version needs from the label the stored origin decodes to, whatever the triple says', async () => {
+        const stale = { sourceType: 'user_created', sourceKind: null, statementKind: null } as const;
+        const pasted = new Date('2026-01-01T00:00:00.000Z');
+        const { detail: publicDomain } = await read(
+            makeRecipeRow({ ownerId: OWNER, origin: 'publicDomain', contentPastedAt: pasted, ...stale }),
+            OWNER,
+        );
+        const { detail: unstated } = await read(
+            makeRecipeRow({ ownerId: OWNER, origin: 'unstated', contentPastedAt: pasted, ...stale }),
+            OWNER,
+        );
+
+        // Pasted text with no label is the cook's own and needs a statement; under a public-domain label it does not. Only a
+        // reader of `origin` tells the two apart when the triples are equal.
+        expect(publicDomain.publicNeedsStatement).toBe(false);
+        expect(unstated.publicNeedsStatement).toBe(true);
+    });
+
+    it('judges the source check against the evidence with the label and kind the origin decodes to: a book with its own book evidence has no conflict', async () => {
+        const evidence = {
+            id: 'e-1',
+            recipeId: 'r-1',
+            capture: 'importFile',
+            sourceUrl: null,
+            sourceKey: null,
+            sourceDomain: null,
+            sourceKind: 'book',
+            citation: 'A cookbook',
+            pasteDigest: null,
+            creditAuthors: null,
+            creditPublisher: null,
+            creditCopyrightNotice: null,
+            creditCopyrightHolder: null,
+            creditLicense: null,
+            imageUrl: null,
+            recordedAt: new Date('2026-01-01T00:00:00.000Z'),
+        } as const;
+        const assembler = makeRecipeDetailAssembler({
+            dal: fakeRecipesDal({
+                findOwnerHiddenFacts: vi.fn(() =>
+                    Promise.resolve({ ownerHeldFromReaders: true, hasCookSourceEvidence: false }),
+                ),
+            }),
+            sourceEvidence: { list: () => Promise.resolve([evidence]) },
+        });
+        const recipe = makeRecipeRow({ ownerId: OWNER, origin: 'book', visibility: 'private' });
+        const detail = await assembler.toDetailResponse({ recipe, steps: [], ingredients: [] }, [], {
+            caller: CALLER,
+            budget: 'read',
+            viewerId: OWNER,
+        });
+
+        expect(detail.publicNeedsCheck).toBe(false);
     });
 });

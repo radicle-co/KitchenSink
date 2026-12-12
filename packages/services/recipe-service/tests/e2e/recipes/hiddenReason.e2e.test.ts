@@ -26,7 +26,7 @@ interface Row {
     readonly visibility: 'public' | 'private';
     readonly correctionHold: boolean;
     readonly evidence: boolean;
-    /** A private-only origin label (a book), with no evidence row. */
+    /** A private-only origin label (a book): its row carries only its import's evidence and no cook evidence. */
     readonly bookLabel?: boolean;
     /** The stored statement of a from-person recipe: the read rule's fourth term, with no hold and no evidence (AE4, PR 5). */
     readonly statementKind?: 'fromPerson';
@@ -119,8 +119,8 @@ describe('hiddenReason: the owner is told, nobody else is', () => {
             await client.query(
                 `INSERT INTO recipes (id, owner_id, title, description, prep_time_minutes, cook_time_minutes,
                                       total_time_minutes, servings, visibility, status, source_type, source_correction_hold,
-                                      statement_kind)
-                 VALUES ($1, $2, $3, '', 1, 1, 2, 4, $4, 'published', $6, $5, $7)`,
+                                      statement_kind, source_kind)
+                 VALUES ($1, $2, $3, '', 1, 1, 2, 4, $4, 'published', $6, $5, $7, $8)`,
                 [
                     rid(row.n),
                     OWNER,
@@ -128,9 +128,20 @@ describe('hiddenReason: the owner is told, nobody else is', () => {
                     row.visibility,
                     row.correctionHold,
                     row.bookLabel === true ? 'imported_physical' : 'user_created',
-                    row.statementKind ?? null,
+                    // Since 0103 a book label states its kind (`recipes_imported_states_its_source`).
+                    row.bookLabel === true ? 'source' : (row.statementKind ?? null),
+                    row.bookLabel === true ? 'book' : null,
                 ],
             );
+
+            if (row.bookLabel === true) {
+                // The stated kind's own evidence, from an import (not the cook's), so it adds no cook-evidence reason.
+                await client.query(
+                    `INSERT INTO recipe_source_evidence (recipe_id, capture, source_kind, citation)
+                     VALUES ($1, 'importFile', 'book', 'An imported cookbook')`,
+                    [rid(row.n)],
+                );
+            }
 
             if (row.attested === true) {
                 await client.query(

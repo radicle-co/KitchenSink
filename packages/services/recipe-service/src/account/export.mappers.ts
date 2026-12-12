@@ -6,6 +6,8 @@
  * document declares every field), and photo object keys resolved to CDN URLs. The impure assembly (the
  * DB reads) lives in `AccountExportService`; these are the composable, exhaustively-testable core.
  */
+import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
+
 import { resolveCdnUrl } from '../photos/photoView.js';
 import type { CollectionRow, RecipeCollectionRow } from '../database/schema/collections.js';
 import type { RecipeRatingRow } from '../database/schema/ratings.js';
@@ -34,6 +36,8 @@ export function toIsoStringOrNull(value: Date | string | null): string | null {
 
 /** Map a `recipes` row (minus internal search columns) to its export shape. Pure. */
 export function mapRecipe(row: RecipeExportRow): RecipeExport {
+    const { sourceType, sourceKind } = decodeOrigin(row.origin);
+
     return {
         id: row.id,
         ownerId: row.ownerId,
@@ -50,8 +54,8 @@ export function mapRecipe(row: RecipeExportRow): RecipeExport {
         visibility: row.visibility,
         status: row.status,
         firstPublishedAt: toIsoStringOrNull(row.firstPublishedAt),
-        sourceType: row.sourceType,
-        sourceKind: row.sourceKind,
+        sourceType,
+        sourceKind,
         sourceUrl: row.sourceUrl,
         sourceAttribution: row.sourceAttribution,
         clonedFromId: row.clonedFromId,

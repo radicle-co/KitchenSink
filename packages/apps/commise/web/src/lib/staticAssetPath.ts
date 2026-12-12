@@ -33,6 +33,7 @@ export const STATIC_ASSET_EXTENSIONS: readonly string[] = [
     'xlsx?',
     'zip',
     'webmanifest',
+    'wav',
 ];
 
 /** The matcher's clause, unanchored on purpose: it matches `.png/more` and `.pngx` as well, so this does too. */

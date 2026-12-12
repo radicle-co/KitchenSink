@@ -38,7 +38,6 @@ import {
     FoodResolutionStatus,
     lineNutritionSource,
     nutritionFreshness,
-    recipeSourceTypeSchema,
     toNutritionLine,
     type LineCatalogNutrition,
     type LineMeasure,
@@ -71,7 +70,7 @@ import { sourceConflictOfEvidence, statementRequiredOfEvidence } from './domain/
 import type { RecipeResponse } from './dto/recipeResponse.dto.js';
 import { hiddenReasonOfRow } from './mappers/hiddenReasonOfRow.js';
 import type { OwnerStatementView } from './mappers/recipeResponse.js';
-import type { HiddenReason } from '@kitchensink/recipe-core/recipe-state';
+import { decodeOrigin, type HiddenReason } from '@kitchensink/recipe-core/recipe-state';
 import { FoodLookupsDal } from '../ingredients/dal/foodLookups.dal.js';
 import {
     catalogStatusOf,
@@ -359,16 +358,16 @@ export class RecipeDetailAssembler {
      */
     private async ownerStatementOf(recipe: RecipeAggregate['recipe']): Promise<OwnerStatementView> {
         const evidence = await this.sourceEvidence.list(recipe.id);
-        const sourceType = recipeSourceTypeSchema.parse(recipe.sourceType);
+        const { sourceType, sourceKind, statementKind } = decodeOrigin(recipe.origin);
 
         return {
-            ...(recipe.statementKind === null ? {} : { statementKind: recipe.statementKind }),
-            publicNeedsCheck: sourceConflictOfEvidence(evidence, { sourceType, sourceKind: recipe.sourceKind }),
+            ...(statementKind === null ? {} : { statementKind }),
+            publicNeedsCheck: sourceConflictOfEvidence(evidence, { sourceType, sourceKind }),
             sourceConfirmed: recipe.sourceConfirmedAt !== null,
             sourceCorrected: recipe.sourceCorrectionHold,
             publicNeedsStatement: statementRequiredOfEvidence(evidence, {
                 sourceType,
-                statementKind: recipe.statementKind,
+                statementKind,
                 contentPastedAt: recipe.contentPastedAt,
             }),
         };

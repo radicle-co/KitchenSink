@@ -25,6 +25,7 @@ import {
     type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import { RECIPE_SOURCE_KINDS, RECIPE_STATEMENT_KINDS, type RecipeStatementKind } from '@kitchensink/recipe-core';
+import { Origin, type OriginValue } from '@kitchensink/recipe-core/recipe-state';
 import type {
     RecipeDifficulty,
     RecipeMealType,
@@ -144,13 +145,21 @@ export const recipes = pgTable(
         // from (0092). Never cleared (ratchet trigger), copied onto a clone by a BEFORE INSERT trigger, and a held recipe is never
         // public (CHECK below), whichever writer sets `visibility`.
         sourceCorrectionHold: boolean('source_correction_hold').notNull().default(false),
+        /**
+         * The recipe's origin in one column (0103, ADR-0104): the value recipe-service reads and writes. The triple below is kept
+         * in step with it by `recipes_origin_sync` until the contract change drops it; `commiseWritten` has no read mapping yet.
+         */
+        origin: text('origin').$type<OriginValue>().notNull().default('unstated'),
+        /** @deprecated Written by `recipes_origin_sync` only (ADR-0104); the contract change drops it. */
         sourceType: text('source_type').$type<RecipeSourceType>().notNull().default('user_created'),
         // What the cook said the source is (ADR-0089, 0071 migration): `public_web`, `book` or `paid_site`. NULL: no
         // statement, which includes the curator's public-domain text. The vocabulary is recipe-core's, as the import
         // tables' is; `public_web` is only ever stored with `imported_public` and an address (CHECK below).
+        /** @deprecated Written by `recipes_origin_sync` only (ADR-0104); the contract change drops it. */
         sourceKind: text('source_kind').$type<RecipeSourceKind>(),
         // What the cook STATED (0087): `authored` ("I wrote this") or `source` (a stated source, whichever `source_kind` says). NULL:
         // no statement. recipe-core's vocabulary, as `recipe_import_items.statement_kind` uses; CHECKs below.
+        /** @deprecated Written by `recipes_origin_sync` only (ADR-0104); the contract change drops it. */
         statementKind: text('statement_kind').$type<RecipeStatementKind>(),
         // When the cook's client first said content was pasted (0087). Written with COALESCE(content_pasted_at, now()): never cleared.
         contentPastedAt: timestamp('content_pasted_at', { withTimezone: true }),
@@ -236,8 +245,22 @@ export const recipes = pgTable(
         check('recipes_visibility_check', sql`${table.visibility} IN ('public', 'private')`),
         check(
             'recipes_source_type_check',
-            sql`${table.sourceType} IN ('user_created', 'imported_public', 'imported_physical', 'imported_paid')`,
+            sql`source_type IN ('user_created', 'imported_public', 'imported_physical', 'imported_paid', 'commise_written')`,
         ),
+        // The deprecated triple is named as raw columns in these CHECKs: they restate what the database enforces (0103), not read the
+        // deprecated model fields.
+        // A book or a paid site states its source kind: the legacy shape with none is never produced (0103, KTD3).
+        check(
+            'recipes_imported_states_its_source',
+            sql`source_type NOT IN ('imported_physical', 'imported_paid') OR source_kind IS NOT NULL`,
+        ),
+        // The one origin column (0103): its eight values, its agreement with the triple, and a web page's link.
+        check('recipes_origin_check', inArray(table.origin, [...ORIGIN_VALUES])),
+        check(
+            'recipes_origin_matches_triple',
+            sql`origin = recipe_origin_of(source_type, source_kind, statement_kind)`,
+        ),
+        check('recipes_origin_web_page_has_link', sql`${table.origin} <> 'webPage' OR ${table.sourceUrl} IS NOT NULL`),
         // The vocabulary is recipe-core's, spelled once, as `recipeImports.ts` does for its own kind column.
         check('recipes_source_kind_check', inArray(table.sourceKind, [...RECIPE_SOURCE_KINDS])),
         // Every kind is paired with its label; a web copy also needs its address (0071).
@@ -280,6 +303,9 @@ export const recipes = pgTable(
             .where(sql`${table.visibility} = 'public'`),
     ],
 );
+
+/** The eight values `recipes.origin` stores, from recipe-core's registry. */
+export const ORIGIN_VALUES: readonly OriginValue[] = Object.values(Origin);
 
 /** A `recipes` row as selected. */
 export type RecipeRow = InferSelectModel<typeof recipes>;

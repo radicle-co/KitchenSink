@@ -34,7 +34,7 @@ import {
     useProfileScreen,
 } from '@commise/features-account/profile';
 import { YourFoodsRow, foodPageMessages } from '@commise/features-recipes/food-page';
-import { useLocale, useMessages } from '@commise/i18n/react';
+import { useRouteLocale, useMessages } from '@commise/i18n/react';
 import { LargeTitleHeader } from '@commise/ui/large-title-header';
 import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
@@ -61,7 +61,7 @@ export const ProfileSurface: FC = () => {
     const t = useMessages(profileMessages);
     const foodsT = useMessages(foodPageMessages);
     const ownFoods = useOwnFoods();
-    const locale = useLocale();
+    const locale = useRouteLocale();
     const router = useRouter();
     const headingId = useId();
     const query = useUserProfile();

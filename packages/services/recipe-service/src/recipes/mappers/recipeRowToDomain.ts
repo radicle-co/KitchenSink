@@ -24,12 +24,12 @@
  *
  * Pure: no I/O, no mutation, no external calls — a straight structural translation.
  */
-import { recipeSourceKindSchema, usesPremiumCapability } from '@kitchensink/recipe-core';
+import { usesPremiumCapability } from '@kitchensink/recipe-core';
+import { decodeOrigin } from '@kitchensink/recipe-core/recipe-state';
 import type {
     Recipe,
     RecipeDifficulty,
     RecipeMealType,
-    RecipeSourceType,
     RecipeStatus,
     RecipeVisibility,
 } from '@kitchensink/recipe-core';
@@ -60,9 +60,8 @@ export interface RecipeRowInput {
     status: string;
     /** `recipes.first_published_at`, which the 0053 trigger sets on the first publish and never clears (ADR-0058). */
     firstPublishedAt: Date | string | null;
-    sourceType: string;
-    /** `recipes.source_kind` (0071): what the cook said the source is, or `null` (ADR-0089). */
-    sourceKind: string | null;
+    /** `recipes.origin` (0103, ADR-0104): decoded to the label and kind the domain and the wire already speak. */
+    origin: string;
     sourceUrl: string | null;
     sourceAttribution: string | null;
     clonedFromId: string | null;
@@ -112,7 +111,7 @@ function toIsoString(value: Date | string): string {
  */
 export function recipeRowToDomain(row: RecipeRowInput): Recipe {
     const visibility = row.visibility as RecipeVisibility;
-    const sourceType = row.sourceType as RecipeSourceType;
+    const { sourceType, sourceKind } = decodeOrigin(row.origin);
 
     const recipe: Recipe = {
         id: row.id,
@@ -150,7 +149,7 @@ export function recipeRowToDomain(row: RecipeRowInput): Recipe {
         ...(row.authorUsername !== null ? { authorUsername: row.authorUsername } : {}),
         // OMITTED when NULL (no statement), never `null`: a client locks and judges the source from it (ADR-0089).
         // `!= null`, like `firstPublishedAt`: a raw read whose hand-named column list lacks the column passes `undefined`.
-        ...(row.sourceKind != null ? { sourceKind: recipeSourceKindSchema.parse(row.sourceKind) } : {}),
+        ...(sourceKind !== null ? { sourceKind } : {}),
         ...(row.sourceUrl !== null ? { sourceUrl: row.sourceUrl } : {}),
         ...(row.sourceAttribution !== null ? { sourceAttribution: row.sourceAttribution } : {}),
         ...(row.clonedFromId !== null ? { clonedFromId: row.clonedFromId } : {}),

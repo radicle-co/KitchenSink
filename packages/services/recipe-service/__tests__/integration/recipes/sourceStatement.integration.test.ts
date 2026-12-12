@@ -24,6 +24,7 @@ import { recipeApiErrorSchema } from '../../../src/common/apiError.schema.js';
 import {
     makeIngredientLineRow,
     makeRecipeRow,
+    withOriginOfTriple,
     makeRecipeStepRow,
     PUBLIC_CONFIRMATION_AS_SHOWN,
 } from '../../../src/__fixtures__/index.js';
@@ -80,12 +81,12 @@ const create = vi.fn(async (input: Partial<RecipeRow>, _tx?: unknown) => {
     return aggregateOf(stored);
 });
 const update = vi.fn(async (_id: string, patch: UpdateRecipeInput, _tx?: unknown) => {
-    stored = {
+    stored = withOriginOfTriple({
         ...stored,
         ...(patch.provenance === undefined ? {} : patch.provenance),
         ...(patch.visibility === undefined ? {} : { visibility: patch.visibility }),
         currentVersion: stored.currentVersion + 1,
-    };
+    });
 
     return aggregateOf(stored);
 });

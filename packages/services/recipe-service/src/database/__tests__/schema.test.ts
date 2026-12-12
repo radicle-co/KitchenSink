@@ -125,6 +125,7 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             average_rating: { type: 'numeric(3,2)', notNull: false },
             rating_count: { type: 'integer', notNull: true },
             visibility: { type: 'text', notNull: true },
+            origin: { type: 'text', notNull: true },
             source_type: { type: 'text', notNull: true },
             source_kind: { type: 'text', notNull: false },
             // 0087 — what the cook stated, and when the client first said content was pasted. Both nullable, no default.

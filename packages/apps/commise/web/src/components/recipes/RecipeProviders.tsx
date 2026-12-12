@@ -26,7 +26,7 @@
  *     asks for neither, and the enforced provider order lives in one place rather than in every caller.
  */
 import { useAuth, useClerk } from '@clerk/nextjs';
-import { TimerProvider } from '@commise/features-cooking/web';
+import { createAlarmSound, TimerProvider } from '@commise/features-cooking/web';
 import { useDeviceSessionScope } from '@commise/features-recipes';
 import { RecipeServicesTree, useRecipeServiceClients } from '@commise/features-recipes/session';
 import { createAppQueryClient } from '@commise/query';
@@ -45,12 +45,16 @@ import { useCallback, useMemo, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
 
 import { webMessages } from '@/i18n/messages';
+import { withBasePath } from '@/lib/basePath';
 import { webDeviceStore } from '@/components/recipes/deviceSession';
 import { webKeptSessionStore } from '@/components/recipes/keptSessionStore';
 import { webRecentSearchStore } from '@/lib/recentSearchStore';
 import { FOOD_SERVICE_BASE_URL } from '@/lib/foodServiceConfig';
 import { reportErrorToSentry } from '@/lib/sentryErrorReporter';
 import { RECIPE_SERVICE_BASE_URL } from '@/lib/recipeServiceConfig';
+
+/** The session's one alarm sound. Built here, once, so the instance a tap primes is the one that rings. */
+const alarmSound = createAlarmSound(withBasePath('/sounds/cookingAlarm.wav'));
 
 /**
  * Provide the recipe query client + service client to the subtree.
@@ -150,7 +154,7 @@ export function RecipeProviders({ children }: { readonly children: ReactNode }):
                     >
                         {/* S3a.U3: the cook's timers outlive every route and end with the cook, so they are mounted
                             here, above every screen, and fed the same raw `userId` as the device session scope. */}
-                        <TimerProvider subject={userId} kept={webKeptSessionStore}>
+                        <TimerProvider subject={userId} kept={webKeptSessionStore} sound={alarmSound}>
                             {/* U7a: the app's ONE snackbar host, above every page, so a snackbar and its Undo outlive
                                 a page change. Fed the same raw `userId`, so a sign-out or a change of cook closes the
                                 snackbar showing (a recipe's name must never reach the next person at the screen). It

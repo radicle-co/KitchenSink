@@ -20,6 +20,10 @@ import { PRIVATE_ONLY_SOURCE_KEYS, RECIPE_SOURCE_KINDS, privateRuleOf } from '@k
 import { recipeDb } from '../../support/roleDb.js';
 
 const roleDb = recipeDb();
+/** SQLSTATE of a CHECK violation, and of `case_not_found` (the origin mapping refusing a triple, migration 0103). */
+const CHECK_VIOLATION = '23514';
+/** `where` names the refusing function: `recipe_origin_triple` also raises 20000, and must not pass for `recipe_origin_of`. */
+const CASE_NOT_FOUND = { code: '20000', where: expect.stringContaining('recipe_origin_of') as unknown };
 const OWNER_ID = '01JU7SRCKIND0000000000OWNER';
 const RECIPE_ID = '55555555-5555-4555-8555-000000000961';
 
@@ -116,15 +120,18 @@ describe('recipes.source_kind and its CHECKs (migration 0071)', () => {
     });
 
     it('refuses a kind outside the vocabulary', async () => {
-        await expect(insert('imported_public', 'https://example.com/recipe', 'blog')).rejects.toThrow(
-            /recipes_source_kind_check/u,
-        );
+        // 0103: the origin mapping refuses a triple outside its table before any CHECK runs (SQLSTATE 20000, case_not_found).
+        await expect(insert('imported_public', 'https://example.com/recipe', 'blog')).rejects.toMatchObject({
+            ...CASE_NOT_FOUND,
+        });
     });
 
     it('refuses a web copy with no address', async () => {
-        await expect(insert('imported_public', null, 'public_web')).rejects.toThrow(
-            /recipes_source_kind_pairs_source_type/u,
-        );
+        // 0103: the triple is a web page, so the mapping accepts it and `recipes_origin_web_page_has_link` refuses the missing link.
+        await expect(insert('imported_public', null, 'public_web')).rejects.toMatchObject({
+            code: CHECK_VIOLATION,
+            constraint: 'recipes_origin_web_page_has_link',
+        });
     });
 
     // Every kind is paired with its label: the full cross product, so a mutant that loosens one pairing fails one row.
@@ -140,9 +147,10 @@ describe('recipes.source_kind and its CHECKs (migration 0071)', () => {
             LABELS.filter((sourceType) => sourceType !== label).map((sourceType) => [kind, sourceType] as const),
         ),
     )('refuses the kind %s labelled %s', async (kind, sourceType) => {
-        await expect(insert(sourceType, 'https://example.com/recipe', kind)).rejects.toThrow(
-            /recipes_source_kind_pairs_source_type/u,
-        );
+        // 0103: a kind on the wrong label is a triple the origin mapping does not name (SQLSTATE 20000, case_not_found).
+        await expect(insert(sourceType, 'https://example.com/recipe', kind)).rejects.toMatchObject({
+            ...CASE_NOT_FOUND,
+        });
     });
 
     // The BOUND form account erasure uses (`PRIVATE_ONLY_SOURCE_KEYS`, the key built in SQL exactly as the worker builds it)

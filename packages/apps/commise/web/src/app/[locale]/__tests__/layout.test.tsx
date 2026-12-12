@@ -28,8 +28,6 @@ import { assert, describe, expect, it, vi } from 'vitest';
 import type { ReactElement, ReactNode } from 'react';
 import { isValidElement } from 'react';
 
-import { ROUTABLE_LOCALES } from '@/lib/i18n';
-
 vi.mock('@vercel/analytics/next', () => ({ Analytics: vi.fn((): null => null) }));
 // The layout reads ONE cookie, the sidebar's collapse preference (slice 3).
 const cookieJar = vi.hoisted(() => ({ sidebar: undefined as string | undefined }));
@@ -54,7 +52,11 @@ const { LocaleProvider } = await import('@commise/i18n/react');
 const { RedactedAnalytics } = await import('@/components/app/RedactedAnalytics');
 const { RecipeProviders } = await import('@/components/recipes/RecipeProviders');
 const { SidebarPreferenceProvider } = await import('@/components/home/chrome/sidebarPreferenceContext');
+const { CanonicalLink } = await import('@/components/app/CanonicalLink');
 const { default: LocaleLayout, generateStaticParams } = await import('../layout.js');
+
+/** The locales the layout is rendered for here: the default, a region, and a region whose format tag differs. */
+const SAMPLE_LOCALES = ['en-US', 'en-GB', 'en-BR', 'en-001'];
 
 /** A marker child, so "the layout still renders what it was handed" is assertable by identity. */
 const CHILD_TEXT = 'route-content-marker';
@@ -135,7 +137,7 @@ describe('the locale root layout mounts Vercel Web Analytics', () => {
         // The layout is per-locale, and `generateStaticParams` renders one tree per locale — a guard placed
         // behind a locale check would silently leave other locales untracked (or, worse, leave one locale on
         // the unredacted leaf).
-        for (const locale of ROUTABLE_LOCALES) {
+        for (const locale of SAMPLE_LOCALES) {
             const element = await renderLayout(locale);
 
             expect(
@@ -144,8 +146,10 @@ describe('the locale root layout mounts Vercel Web Analytics', () => {
             ).toHaveLength(1);
             expect(collectElementsByType(element, Analytics), `locale ${locale} mounts the RAW leaf`).toHaveLength(0);
         }
+    });
 
-        expect(generateStaticParams().map(({ locale }) => locale)).toEqual([...ROUTABLE_LOCALES]);
+    it('prerenders the default route locale only; every other region renders on demand (redteam003 N2)', () => {
+        expect(generateStaticParams()).toEqual([{ locale: 'en-US' }]);
     });
 });
 
@@ -199,5 +203,37 @@ describe('the locale root layout preserves its provider composition', () => {
 
     it('rejects an unsupported locale before rendering anything', async () => {
         await expect(renderLayout('zz')).rejects.toThrow('NEXT_NOT_FOUND');
+    });
+});
+
+describe('the locale root layout carries the address into the document (T006c)', () => {
+    /** The props of the one element of `type` in the rendered tree. */
+    async function propsOf(locale: string, type: unknown): Promise<Record<string, unknown>> {
+        const element = collectElementsByType(await renderLayout(locale), type).at(0);
+
+        assert(element !== undefined);
+
+        return element.props as Record<string, unknown>;
+    }
+
+    it.each(SAMPLE_LOCALES)('sets <html lang> to the address locale %s', async (locale) => {
+        expect(await propsOf(locale, 'html')).toMatchObject({ lang: locale });
+    });
+
+    it('builds the sign-in, sign-up, sign-out and fallback addresses from the route locale, never a literal en-US', async () => {
+        expect(await propsOf('en-GB', ClerkProvider)).toMatchObject({
+            signInUrl: '/en-GB/sign-in',
+            signUpUrl: '/en-GB/sign-up',
+            signInFallbackRedirectUrl: '/en-GB',
+            signUpFallbackRedirectUrl: '/en-GB',
+            afterSignOutUrl: '/en-GB',
+        });
+    });
+
+    it('mounts exactly one canonical link, inside the provider chain', async () => {
+        const element = await renderLayout('en-BR');
+
+        expect(collectElementsByType(element, CanonicalLink)).toHaveLength(1);
+        expect(pathToType(element, CanonicalLink)).toContain(LocaleProvider);
     });
 });

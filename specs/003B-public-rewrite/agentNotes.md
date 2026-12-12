@@ -2,7 +2,7 @@
 
 Rules that are easy to get wrong. Read before working on this feature.
 
-- **MVP scope (owner rulings 2026-11-21)**: US1 to US5, the reader-market resolver (C-31) and the classifier's open-source branch, which ships with US1. US6 is not in the MVP (owner cut 2026-11-21). Bulk import ("Make the rest public") belongs to spec 004, and a copy of a public version going public to `021-FR-005`. A cook's copy of a public version gets only the FR-062a guard: no public door takes a `user_created` recipe with `source_record_id`.
+- **MVP scope (owner rulings 2026-11-21)**: US1 to US5, the reader-market resolver (C-31) and the classifier's open-source branch, which ships with US1. US6 is not in the MVP (owner cut 2026-11-21). Bulk import ("Make the rest public") belongs to spec 004, and a copy of a public version going public to `021-FR-005`. A cook's copy of a public version gets only the FR-062a guard: no public door takes a recipe with `source_record_id` whose origin is not `commiseWritten`.
 - **Planned, not built. Clarifications are ruled where marked, the rest assumed** (see the spec Clarifications). It sits behind one per-market
   switch, on in every market at launch (FR-090, ADR-0093 §6a). No test door. The reader's market rule is C-31, built in T383.
 - **The engine is 027's.** Facts sheet, writer, fact check and shingle measure live in `recipe-core/src/stepWriting/`
@@ -20,7 +20,7 @@ Rules that are easy to get wrong. Read before working on this feature.
   only the Commise version. The paid list is 004-FR-014's list. Do not make a second one.
 - **One public version per source page**, whoever imports it (FR-034). A later cook is pointed to it.
 - **Two doors to public for a third-party recipe** (FR-015): Publish of the Commise-written version (default), or the cook's own "Adapted by you" rewrite through the similarity check and 020's review (never for a paid source). Not the visibility toggle, not a clone, not a 027 replace.
-- **The page key is released** on delete, 020 rejection and opt-out (FR-034a). Hold it while a version is hidden by a report.
+- **The page key is released** on delete only (FR-034a). It is held while a version is hidden, held in review or made private.
 - **The fingerprint key** is a Secrets Manager secret, rotation keeps old versions readable (FR-050a).
 - **The wording check runs before any write that leaves a recipe with `source_record_id` set (a public version) published and public**, inside the recipe write, against the hashed fingerprint
   in the append-only source record. The source text is never kept for it. The job holds the source step text in `source_steps` only until it ends, so a retry sends the same text (FR-033).

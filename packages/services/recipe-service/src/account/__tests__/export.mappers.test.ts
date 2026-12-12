@@ -56,6 +56,24 @@ describe('toIsoString / toIsoStringOrNull', () => {
     });
 });
 
+describe('mapRecipe reads the origin column (0103)', () => {
+    // The deprecated triple says "own"; only a mapper that reads `origin` gives the book.
+    it('exports the label and kind the stored origin decodes to', () => {
+        const result = mapRecipe(
+            makeRecipeRow({ origin: 'book', sourceType: 'user_created', sourceKind: null, statementKind: null }),
+        );
+
+        expect(result).toMatchObject({ sourceType: 'imported_physical', sourceKind: 'book' });
+    });
+
+    it('exports a null kind for an origin that states none', () => {
+        expect(mapRecipe(makeRecipeRow({ origin: 'publicDomain' }))).toMatchObject({
+            sourceType: 'imported_public',
+            sourceKind: null,
+        });
+    });
+});
+
 describe('mapRecipe', () => {
     it('maps every field and renders dates as ISO strings', () => {
         const result = mapRecipe(makeRecipeRow());

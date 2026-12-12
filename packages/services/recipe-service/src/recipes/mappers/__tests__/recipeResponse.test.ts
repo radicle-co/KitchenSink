@@ -204,3 +204,20 @@ describe('toRecipeSummaryResponse', () => {
         expect(summary).not.toHaveProperty('description');
     });
 });
+
+describe('toRecipeSummaryResponse reads the origin column (0103)', () => {
+    it('states the kind the stored origin decodes to, whatever the deprecated triple says', () => {
+        const summary = toRecipeSummaryResponse(
+            { recipe: makeRecipeRow({ origin: 'paidSite', sourceType: 'user_created', sourceKind: null }) },
+            {},
+        );
+
+        expect(summary).toMatchObject({ sourceType: 'imported_paid', sourceKind: 'paid_site' });
+    });
+
+    it('omits the kind for an origin that states none', () => {
+        expect(toRecipeSummaryResponse({ recipe: makeRecipeRow({ origin: 'own' }) }, {})).not.toHaveProperty(
+            'sourceKind',
+        );
+    });
+});

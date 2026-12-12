@@ -177,21 +177,21 @@ describe('rowToRecipe', () => {
     it('derives usesPremiumCapability from visibility + sourceType (never visibility alone)', () => {
         // REWRITTEN for ADR-0077 section 6: no private recipe is PRO; a private imported_public one is a slot too.
         expect(
-            rowToRecipe(makeRawRecipeSearchRow({ visibility: 'private', source_type: 'imported_public' }) as never)
+            rowToRecipe(makeRawRecipeSearchRow({ visibility: 'private', origin: 'publicDomain' }) as never)
                 .usesPremiumCapability,
         ).toBe(false);
         expect(
-            rowToRecipe(makeRawRecipeSearchRow({ visibility: 'private', source_type: 'user_created' }) as never)
+            rowToRecipe(makeRawRecipeSearchRow({ visibility: 'private', origin: 'unstated' }) as never)
                 .usesPremiumCapability,
         ).toBe(false);
         // Forced-private import → NOT PRO (the trap `visibility === 'private'` would get wrong).
         expect(
-            rowToRecipe(makeRawRecipeSearchRow({ visibility: 'private', source_type: 'imported_physical' }) as never)
+            rowToRecipe(makeRawRecipeSearchRow({ visibility: 'private', origin: 'book' }) as never)
                 .usesPremiumCapability,
         ).toBe(false);
         // Public → never PRO.
         expect(
-            rowToRecipe(makeRawRecipeSearchRow({ visibility: 'public', source_type: 'user_created' }) as never)
+            rowToRecipe(makeRawRecipeSearchRow({ visibility: 'public', origin: 'unstated' }) as never)
                 .usesPremiumCapability,
         ).toBe(false);
     });

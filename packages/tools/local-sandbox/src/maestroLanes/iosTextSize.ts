@@ -6,7 +6,8 @@
  * @sideEffect Runs `xcrun simctl` on the Mac.
  */
 import { remote } from './macSession.js';
-import type { GuardedTarget, GuardLane, TextSizeDriver } from './textSizeGuard.js';
+import type { GuardedTarget, GuardLane } from './deviceSettingGuard.js';
+import type { TextSizeDriver } from './textSizeGuard.js';
 import { textSizeValue, type TextSize } from './textSizeValues.js';
 
 export interface IosTextSizeOptions {

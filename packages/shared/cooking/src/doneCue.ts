@@ -1,8 +1,191 @@
 import type { OneReading, ReadingSpan } from './durationReading.js';
 
 /**
- * STUB for the red step (0016-U1): reads no cue. The reader replaces it after the labels are second-checked.
+ * Doneness cues the cook can see, feel, smell or measure, after "until". Precision first (D6): a sign that is not
+ * here ("thick", "firm", "puffed") gives today's alarm body, and a word joins only by a reviewed change with a row in
+ * `doneCue.test.ts` and a label in the corpus.
  */
-export function readDonenessCue(_line: string, _reading: OneReading): ReadingSpan | undefined {
-    return undefined;
+export const CUE_WORDS: readonly string[] = [
+    'golden',
+    'brown',
+    'browned',
+    'crisp',
+    'crispy',
+    'tender',
+    'set',
+    'opaque',
+    'translucent',
+    'soft',
+    'fragrant',
+];
+
+/** Words that may stand in front of a cue word and stay part of the cue ("lightly browned", "golden brown"). */
+export const CUE_MODIFIERS: readonly string[] = [
+    'lightly',
+    'deeply',
+    'evenly',
+    'nicely',
+    'well',
+    'just',
+    'fully',
+    'completely',
+    'dark',
+    'light',
+    'pale',
+    'golden',
+];
+
+/** Qualifiers that may follow a cue and are left out of it ("golden on top"). */
+export const CUE_TRAILERS: readonly string[] = [
+    'on top',
+    'on both sides',
+    'around the edges',
+    'all over',
+    'underneath',
+    'on the outside',
+    'in the thickest part',
+    'in the center',
+    'in the centre',
+];
+
+/** What a thermometer reading is said of ("it reaches 74 °C"). */
+export const TEMPERATURE_SUBJECTS: readonly string[] = ['it', 'they', 'the thermometer', 'the internal temperature'];
+
+/** The verbs of a thermometer reading. */
+export const TEMPERATURE_VERBS: readonly string[] = ['reaches', 'reads'];
+
+/**
+ * What ends the clause after "until". The cue must be in the first clause, so a cue after one of these belongs to a
+ * later action (RT2, RT9). There is no verb list: a missed case gives today's body, never a later action's cue.
+ */
+export const CLAUSE_ENDERS: readonly string[] = [
+    ',',
+    ';',
+    ':',
+    '(',
+    '—',
+    '–',
+    '.',
+    'then',
+    'and',
+    'or',
+    'while',
+    'before',
+    'after',
+    'meanwhile',
+];
+
+/** Words that make the whole line a negation or a condition ("n't" is matched apart, inside a word). */
+export const NEGATIONS: readonly string[] = ['not', 'never', 'if'];
+
+const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
+const anyOf = (words: readonly string[]): string => words.map(escapeRegex).join('|');
+
+const LETTER_OR_JOINER = String.raw`\p{L}'\-`;
+const MODIFIERS = String.raw`(?:(?:${anyOf(CUE_MODIFIERS)})[\s-]+)*`;
+const ADJECTIVE = String.raw`${MODIFIERS}(?:${anyOf(CUE_WORDS)})`;
+const ADJECTIVES = String.raw`${ADJECTIVE}(?:\s+and\s+${ADJECTIVE})*`;
+const TEMPERATURE_VALUE = String.raw`\d+(?:\.\d+)?\s*[°º]\s*[CF]\b`;
+const CUE_EVENTS = [
+    String.raw`(?:the\s+)?(?:juices\s+(?:run|are)|juice\s+(?:runs|is))\s+clear`,
+    String.raw`(?:a|the)\s+(?:skewer|toothpick|knife|cake\s+tester)(?:\s+inserted\s+(?:in|into)\s+the\s+(?:center|centre|middle))?\s+comes\s+out\s+clean`,
+    String.raw`(?:${anyOf(TEMPERATURE_SUBJECTS)})\s+(?:${anyOf(TEMPERATURE_VERBS)})\s+${TEMPERATURE_VALUE}`,
+];
+
+/** A cue at the END of its clause, with an optional trailer after it. Group 1 is the character before the cue. */
+const CUE = new RegExp(
+    String.raw`(^|[^${LETTER_OR_JOINER}])(${[ADJECTIVES, ...CUE_EVENTS].join('|')})(?=(?:\s+(?:${anyOf(CUE_TRAILERS)}))?\s*$)`,
+    'iu',
+);
+
+const ENDER = new RegExp(
+    CLAUSE_ENDERS.map((ender) => {
+        if (/^[a-z]+$/u.test(ender)) {
+            return String.raw`\b${ender}\b`;
+        }
+
+        return ender === '.' ? String.raw`\.(?!\d)` : escapeRegex(ender);
+    }).join('|'),
+    'giu',
+);
+
+const CUE_WORD_BEFORE_AND = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(CUE_WORDS)})\s*$`, 'iu');
+const CUE_WORD_AFTER_AND = new RegExp(String.raw`^\s+${ADJECTIVE}(?![${LETTER_OR_JOINER}])`, 'iu');
+
+const NEGATION = new RegExp(
+    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(NEGATIONS)})(?![${LETTER_OR_JOINER}])|[\p{L}]n['’]t(?!\p{L})`,
+    'iu',
+);
+
+const SETTING = String.raw`(?:at|in a)\s+\d+(?:\.\d+)?\s*(?:[°º]\s*[CF]\b|degrees(?:\s+[CF]\b)?)(?:\s+oven)?`;
+
+/** What may sit between the time and "until": a comma, a setting, "and" or "or" ("or until"), and nothing else. */
+const BEFORE_UNTIL = new RegExp(String.raw`^(,)?(?:\s+${SETTING})?(,)?(?:\s+(?:and|or))?\s+(?:until|till)\s+`, 'iu');
+
+/** A second cue clause: the clause that ended at "or" (or ", or") goes on with "until". */
+const OR_UNTIL = /^,?\s*or\s+(?:until|till)\s+/iu;
+
+/** The end of the clause that starts at `from`: the first ender, except an "and" that joins two cue words. */
+function clauseEnd(line: string, from: number): number {
+    for (const ender of line.slice(from).matchAll(ENDER)) {
+        const at = from + ender.index;
+        const joinsCues =
+            ender[0].toLowerCase() === 'and' &&
+            CUE_WORD_BEFORE_AND.test(line.slice(from, at)) &&
+            CUE_WORD_AFTER_AND.test(line.slice(at + ender[0].length));
+
+        if (!joinsCues) {
+            return at;
+        }
+    }
+
+    return line.length;
+}
+
+/**
+ * Reads the doneness cue of the clause that follows a step line's one time: "until golden", "until the juices run
+ * clear", "until it reaches 74 °C". Everything else gives `undefined`, and today's alarm body shows (D6).
+ *
+ * The rule is an allow-list on both sides of "until" (R2-1). Between the time and "until" only a comma, a setting
+ * ("at 180 °C"), "and" or "or" may sit. After "until" the cue must END the first clause, before any `, ; : then and or`
+ * (an "and" joining two cue words, and a second "or until" clause, are the only exceptions). A cue before the time, a
+ * per-repeat time, and any line holding a negation or a condition give none.
+ *
+ * DESIGN PATTERN: Specification over allow-lists of cue patterns; the 'en' Strategy of `CUE_RULES`.
+ *
+ * @param line - The step line, as given (never trimmed here).
+ * @param reading - The line's one reading, whose span the reader starts after.
+ * @returns The offsets of the cue in `line` (the cue words, without a trailer), or `undefined`. Pure.
+ */
+export function readDonenessCue(line: string, reading: OneReading): ReadingSpan | undefined {
+    if (reading.perRepeat === true || NEGATION.test(line)) {
+        return undefined;
+    }
+
+    const before = BEFORE_UNTIL.exec(line.slice(reading.span.end));
+
+    if (before === null || (before[1] !== undefined && before[2] !== undefined)) {
+        return undefined;
+    }
+
+    let from = reading.span.end + before[0].length;
+
+    for (;;) {
+        const end = clauseEnd(line, from);
+        const found = CUE.exec(line.slice(from, end));
+
+        if (found !== null) {
+            const start = from + found.index + (found[1] ?? '').length;
+
+            return { start, end: start + (found[2] ?? '').length };
+        }
+
+        const next = OR_UNTIL.exec(line.slice(end));
+
+        if (next === null) {
+            return undefined;
+        }
+
+        from = end + next[0].length;
+    }
 }

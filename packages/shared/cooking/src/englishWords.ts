@@ -46,7 +46,7 @@ packet packets pack packs knob knobs strip strips cube cubes sheet sheets stalk 
 
 /** Verbs of the kitchen and the words that go with them, every form the recipes use. */
 const VERBS = `
-add adds added adding adjust adjusts adjusted adjusting allow allows allowed allowing arrange arranges arranged
+add adds added adding come comes came coming adjust adjusts adjusted adjusting allow allows allowed allowing arrange arranges arranged
 arranging bake bakes baked baking baste bastes basted basting beat beats beaten beating blanch blanches blanched
 blanching blend blends blended blending blitz blitzes blitzed blitzing boil boils boiled boiling bone bones boned
 boning braise braises braised braising bread breads breaded breading break breaks broke broken breaking bring brings

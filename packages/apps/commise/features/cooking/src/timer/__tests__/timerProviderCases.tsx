@@ -5,6 +5,7 @@ import { StrictMode, type ReactElement } from 'react';
 import { expect, it, vi } from 'vitest';
 
 import { makeKeptStore } from '../../__fixtures__/makeKeptStore.js';
+import { NULL_ALARM_SOUND, useAlarmSound, type AlarmSound } from '../alarmSound.js';
 import { TimerProvider } from '../TimerProvider.js';
 import { useCookingTimers } from '../useCookingTimers.js';
 
@@ -20,6 +21,8 @@ const MINUTE = 60_000;
 /** What the probe last read: the hook's value in the newest render. */
 interface Mounted {
     readonly timers: () => ReturnType<typeof useCookingTimers>;
+    /** The sound a descendant reads through `useAlarmSound`. */
+    readonly sound: () => AlarmSound;
     readonly rerender: (subject: string | null | undefined) => void;
     readonly unmount: () => void;
 }
@@ -29,18 +32,21 @@ function mount(
     subject: string | null | undefined,
     strict = false,
     kept: KeptSessionStore = makeKeptStore().kept,
+    given: AlarmSound = NULL_ALARM_SOUND,
 ): Mounted {
     let read: ReturnType<typeof useCookingTimers> | undefined;
+    let heard: AlarmSound | undefined;
 
     const Probe = (): null => {
         read = useCookingTimers();
+        heard = useAlarmSound();
 
         return null;
     };
 
     const tree = (cook: string | null | undefined): ReactElement => {
         const inner = (
-            <TimerProvider subject={cook} kept={kept}>
+            <TimerProvider subject={cook} kept={kept} sound={given}>
                 <Probe />
             </TimerProvider>
         );
@@ -57,6 +63,13 @@ function mount(
             }
 
             return read;
+        },
+        sound: () => {
+            if (heard === undefined) {
+                throw new Error('The probe has not rendered.');
+            }
+
+            return heard;
         },
         rerender: (cook) => {
             view.rerender(tree(cook));
@@ -158,6 +171,38 @@ export function timerProviderCases(): void {
             view.unmount();
 
             expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+            focusManager.setFocused();
+        }
+    });
+
+    it('gives descendants the sound it was given', () => {
+        const given: AlarmSound = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() };
+
+        expect(mount('A', false, makeKeptStore().kept, given).sound()).toBe(given);
+    });
+
+    it('never plays or stops the sound by itself when a timer ends: the alarm dialog does that, and it is not here yet', () => {
+        const given: AlarmSound = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() };
+
+        vi.useFakeTimers({ now: Date.parse('2026-11-20T10:00:00.000Z') });
+        focusManager.setFocused(false);
+
+        try {
+            const view = mount('A', false, makeKeptStore().kept, given);
+
+            act(() => {
+                view.timers().start({ ...STEP, durationMs: 5_000 });
+            });
+            vi.setSystemTime(Date.now() + MINUTE);
+            act(() => {
+                focusManager.setFocused(true);
+            });
+
+            expect(view.timers().alarmQueue).toHaveLength(1);
+            expect(given.play).not.toHaveBeenCalled();
+            expect(given.stop).not.toHaveBeenCalled();
         } finally {
             vi.useRealTimers();
             focusManager.setFocused();

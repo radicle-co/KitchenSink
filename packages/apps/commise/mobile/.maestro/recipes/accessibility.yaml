@@ -84,8 +84,7 @@ appId: ${APP_ID}
           text: 'Save a copy of ${E2E_RECIPE_RISOTTO}'
       direction: DOWN
       timeout: 30000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 - runFlow:
       when:
           visible: '${E2E_RECIPE_RISOTTO}'

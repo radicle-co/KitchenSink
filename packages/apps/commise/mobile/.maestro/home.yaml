@@ -32,8 +32,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
       element: 'This week’s meals(, Soon)?'
       direction: DOWN
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: recipes/common/settleAfterScroll.yaml
 - assertVisible: 'Today’s nutrition(, Soon)?'
 - assertVisible: 'Resume cooking(, Soon)?'
 - assertVisible: '(.*, )?Soon'

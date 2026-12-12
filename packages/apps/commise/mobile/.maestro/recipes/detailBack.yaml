@@ -30,5 +30,4 @@ appId: ${APP_ID}
       element: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
       direction: DOWN
       timeout: 20000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml

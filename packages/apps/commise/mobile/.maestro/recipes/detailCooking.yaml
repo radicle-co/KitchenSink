@@ -57,8 +57,7 @@ appId: ${APP_ID}
       element: '3 tbsp Olive oil.*'
       direction: DOWN
       timeout: 20000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 # iOS cannot read `checked` from a checkbox either (`visibility.yaml` says why; its phrase is `checkbox, checked`), so
 # iOS asserts the phrase on the row between its neighbours, the olive oil.
 - runFlow:
@@ -117,8 +116,7 @@ appId: ${APP_ID}
       direction: DOWN
       timeout: 20000
       centerElement: true
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 # At the largest text the two steps do not fit on one screen, so each numeral is brought into tap view before its tap
 # and its assert. At the default size both numerals are already on screen.
 - runFlow:
@@ -137,8 +135,7 @@ appId: ${APP_ID}
       direction: DOWN
       timeout: 20000
       centerElement: true
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 - tapOn: 'Mark step 2 as current'
 - assertVisible:
       text: 'Mark step 2 as current'

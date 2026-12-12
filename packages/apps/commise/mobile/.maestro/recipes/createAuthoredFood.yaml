@@ -78,8 +78,7 @@ appId: ${APP_ID}
       element: 'Create and add'
       direction: DOWN
       timeout: 20000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 
 # The form. The typed text is carried into the name field, so the cook never retypes it.
 - assertVisible: 'Nutrition per 100 g'
@@ -133,8 +132,7 @@ appId: ${APP_ID}
       element: 'Edit ${E2E_NO_MATCH_FOOD}'
       direction: UP
       timeout: 40000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 - assertNotVisible: 'Nutrition per 100 g'
 - assertNotVisible: 'Could not create the food. Check your connection and try again.'
 

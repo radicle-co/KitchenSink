@@ -51,8 +51,7 @@ appId: ${APP_ID}
                 element: '.*Choose a match.*'
                 direction: DOWN
                 timeout: 20000
-          - waitForAnimationToEnd:
-                timeout: 2000
+          - runFlow: common/settleAfterScroll.yaml
 # The entry sits at the BOTTOM of the detail, below the rating, so the scroll is DOWN. Its sentence is part of the
 # button's NAME (WCAG 1.3.1/2.5.3): Android exposes the Pressable's label, iOS merges the children, so the pattern is the
 # sentence then anything then the badge text, and matches both.
@@ -63,8 +62,7 @@ appId: ${APP_ID}
       element: '2 ingredients could match more than one food\. Review them to sharpen the nutrition\..*'
       direction: DOWN
       timeout: 20000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 - tapOn: '.*Review ingredient matches'
 
 # One row per ambiguous line, named by its amount and its words ("1 cup <word>"); its shortlist is the food
@@ -87,8 +85,7 @@ appId: ${APP_ID}
       timeout: 40000
       centerElement: true
       label: 'USDA answered the progressive search for "${E2E_AMBIGUITY_WORD}" on this stage'
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 # One pick, of a remote food: the review adopts it and re-points THAT line to the root (ADR-0055 point 10). The surface
 # says it saved.
 - runFlow:
@@ -110,8 +107,7 @@ appId: ${APP_ID}
       element: '1 ingredient could match more than one food\. Review it to sharpen the nutrition\..*'
       direction: UP
       timeout: 30000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 
 # LEG 2, row 7 on a saved line, in the editor. The attention line names the one line still ambiguous.
 - runFlow:

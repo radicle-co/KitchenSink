@@ -34,8 +34,7 @@ appId: ${APP_ID}
       element: 'Choose a cuisine, or type your own.'
       direction: DOWN
       timeout: 20000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'Close editor'
 
 # The cook's own words. The list shows all 90 on focus; typing filters it, and with no match it says so and offers

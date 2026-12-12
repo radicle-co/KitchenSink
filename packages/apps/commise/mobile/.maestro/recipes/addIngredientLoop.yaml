@@ -47,8 +47,7 @@ appId: ${APP_ID}
           text: 'No ingredients yet. Add your first ingredient.'
       direction: DOWN
       timeout: 20000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 
 # ⛔ (1) No row, and nothing refused: no row means no UNRESOLVED row means no refusal.
 - assertNotVisible: 'Edit .*'
@@ -134,8 +133,7 @@ appId: ${APP_ID}
       # The line lands above the add field the cook is at: one page, so it is UP.
       direction: UP
       timeout: 30000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 - assertNotVisible:
       text: 'No food chosen.*'
 

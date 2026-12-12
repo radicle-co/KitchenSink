@@ -267,6 +267,7 @@ describe('createAlarmSound (web)', () => {
 
     it('reports a refused ring once per ring, and again on the next ring', async () => {
         const sound = createAlarmSound('/a.wav', onFailure);
+
         const flush = async (): Promise<void> => {
             await Promise.resolve();
             await Promise.resolve();

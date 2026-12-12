@@ -66,10 +66,12 @@ describe('CookingAlarm (native)', () => {
     });
 
     it('leaves out the body and the range note when there are none', () => {
-        render(<CookingAlarm {...props({ body: undefined })} />);
+        render(<CookingAlarm {...props({ body: undefined, rangeNote: undefined, groupLabel: 'group' })} />);
 
         expect(screen.queryByText(/Step/u)).toBeNull();
         expect(screen.queryByText(/Check it now/u)).toBeNull();
+        // The overline and the headline only: a missing body or range note leaves no empty Text behind.
+        expect(screen.getByLabelText('group').children).toHaveLength(2);
     });
 
     it('tells its host when it is shown', () => {
@@ -169,6 +171,8 @@ describe('CookingAlarm (native)', () => {
 
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(screen.getByLabelText(GROUP), 'focus');
+        // Native reports no keyboard focus, so the host's store records none.
+        expect(store.focusedId()).toBeNull();
     });
 
     describe('the layout is a state of the window (D114)', () => {
@@ -188,6 +192,13 @@ describe('CookingAlarm (native)', () => {
             expect(before(stop(), screen.getByRole('button', { name: '+ 5 min' }))).toBe(true);
             // Stop alarm is the first control after the group.
             expect(screen.getAllByRole('button')[0]).toBe(stop());
+        });
+
+        it('a square window is one column, not two: only a window wider than tall splits', () => {
+            Object.assign(windowSize, { width: 600, height: 600 });
+            render(<CookingAlarm {...props({ groupLabel: 'group' })} />);
+
+            expect(screen.queryByTestId('alarm-more')).toBeNull();
         });
 
         it('landscape: the words scroll on the start side; Stop alarm comes first on the end side, outside any scroll', () => {

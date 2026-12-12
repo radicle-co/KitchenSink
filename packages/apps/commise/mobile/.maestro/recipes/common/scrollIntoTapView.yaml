@@ -31,8 +31,8 @@ appId: ${APP_ID}
 # nothing. No tab bar (the editor, a keyboard) means no swipe, so the rule above still holds there. Downward only: the bar
 # is at the bottom.
 #
-# ⛔ WHY EVERY BLOCK ENDS ON A CALL TO `settleAfterScroll.yaml`. iOS keeps decelerating after a scroll and Maestro's own wait
-# does not cover it, so a tap straight after the scroll is spent stopping it (#640 step 4). The settle step waits until the
+# ⛔ WHY EVERY SCROLL GESTURE, THE SWIPE INCLUDED, IS FOLLOWED BY A CALL TO `settleAfterScroll.yaml`. iOS keeps
+# decelerating after a scroll and Maestro's own wait does not cover it, so a tap straight after the scroll is spent stopping it (#640 step 4). The settle step waits until the
 # screen stops changing (it holds the one wait and its cap) and returns at once when nothing moves.
 #
 # `maestroScrollThenTap.test.ts` refuses a bare `scrollUntilVisible` followed by a tap on the same element anywhere else,
@@ -85,5 +85,6 @@ appId: ${APP_ID}
                 start: 50%, 70%
                 end: 50%, 60%
                 duration: 500
+          - runFlow: settleAfterScroll.yaml
           - assertVisible:
                 text: ${TARGET}

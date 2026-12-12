@@ -216,10 +216,11 @@ export function unsettledScrolls(file: string, source: string): readonly string[
 const AT = `${FLOW_ROOT}/recipes/a.yaml`;
 
 /**
- * Every call to the settle step that does not directly follow a `scrollUntilVisible`. Pure.
+ * Every call to the settle step that does not directly follow a scroll gesture. Pure.
  *
- * The owner approved one wait, after a scroll (decision 2026-12-12), so the step is not a general pause: a call at the
- * start of a flow, after a tap, or after a swipe is refused. A call counts by the step's file name, so a conditional or
+ * The owner approved one wait, after a scroll gesture (decision 2026-12-12, amended: a `scrollUntilVisible` or a swipe), so
+ * the step is not a general pause: a call at the start of a flow, after a tap or any other command, or twice in a row is
+ * refused. A call counts by the step's file name, so a conditional or
  * mis-pathed call is still judged.
  *
  * @param file - The flow's path, for the report.
@@ -234,13 +235,14 @@ export function strayCalls(file: string, source: string): readonly string[] {
         return typeof target === 'string' && namesFlow(target, SETTLE_STEP_NAME);
     };
 
-    const scrolls = (command: unknown): boolean => isRecord(command) && isRecord(command['scrollUntilVisible']);
+    const gesture = (command: unknown): boolean =>
+        isRecord(command) && (isRecord(command['scrollUntilVisible']) || isRecord(command['swipe']));
 
     return parseFlow(file, source).flatMap((document) =>
         [...commandLists(document)].flatMap((commands) =>
             commands.flatMap((command, index): string[] =>
-                names(command) && !scrolls(commands[index - 1])
-                    ? [`${file}: runFlow ${SETTLE_STEP_NAME} does not directly follow a scrollUntilVisible`]
+                names(command) && !gesture(commands[index - 1])
+                    ? [`${file}: runFlow ${SETTLE_STEP_NAME} does not directly follow a scrollUntilVisible or a swipe`]
                     : [],
             ),
         ),
@@ -374,12 +376,21 @@ describe('the rules themselves', () => {
         expect(unsettledScrolls(AT, flow(guarded))).toHaveLength(1);
     });
 
-    it('refuses a settle call at the start of a flow, after a tap, and after a swipe', () => {
+    it('refuses a settle call at the start of a flow, after a tap, and twice in a row', () => {
         const call = `- runFlow: common/${SETTLE_STEP_NAME}\n`;
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
 
         expect(strayCalls(AT, flow(call))).toHaveLength(1);
         expect(strayCalls(AT, flow(`- tapOn: 'Save'\n${call}`))).toHaveLength(1);
-        expect(strayCalls(AT, flow(`- swipe:\n    direction: UP\n${call}`))).toHaveLength(1);
+        expect(strayCalls(AT, flow(`${scroll}${call}${call}`))).toHaveLength(1);
+    });
+
+    it('accepts a settle call straight after a swipe, which is a scroll, and leaves a swipe without one alone', () => {
+        const swipe = '- swipe:\n    direction: UP\n';
+
+        expect(strayCalls(AT, flow(`${swipe}- runFlow: common/${SETTLE_STEP_NAME}\n`))).toEqual([]);
+        expect(strayCalls(AT, flow(swipe))).toEqual([]);
+        expect(unsettledScrolls(AT, flow(swipe))).toEqual([]);
     });
 
     it('refuses a conditional settle call that does not follow a scroll, and accepts one that does', () => {
@@ -461,7 +472,7 @@ describe('every scroll-then-tap in the Maestro suite is centred', () => {
 });
 
 describe('every scroll in the Maestro suite settles before the next command', () => {
-    it('calls the settle step only straight after a scrollUntilVisible', () => {
+    it('calls the settle step only straight after a scrollUntilVisible or a swipe', () => {
         const refused = committedFlowFiles().flatMap((file) =>
             strayCalls(file, readFileSync(join(REPO_ROOT, file), 'utf8')),
         );
@@ -544,6 +555,15 @@ describe('the shared step lifts the target clear of the tab bar', () => {
         expect(commands.match(/"swipe"/gu)).toHaveLength(1);
         expect(commands).toContain('assertVisible');
         expect(commands).toContain('${TARGET}');
+    });
+
+    it('settles straight after the swipe, so the tap that follows is not spent stopping it', () => {
+        const commands = clearance[0]?.['commands'];
+        const swipeAt = Array.isArray(commands) ? commands.findIndex((c) => isRecord(c) && 'swipe' in c) : -1;
+        const next: unknown = Array.isArray(commands) ? commands[swipeAt + 1] : undefined;
+
+        expect(swipeAt).toBeGreaterThanOrEqual(0);
+        expect(callsSettleStep(SHARED_STEP_FILE, next)).toBe(true);
     });
 
     it('anchors nothing to a position, which a top-edge comparison cannot read', () => {

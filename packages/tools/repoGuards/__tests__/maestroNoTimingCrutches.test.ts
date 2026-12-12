@@ -36,7 +36,7 @@
  * {@link FOCUS_RETURN_KEY}.
  *
  * ONE SCROLL SETTLE ({@link SETTLE_STEP}): the single `waitForAnimationToEnd` a flow file may hold, capped at
- * {@link SETTLE_STEP_MAX_MS}, which every `scrollUntilVisible` calls as a step.
+ * {@link SETTLE_STEP_MAX_MS}, which every `scrollUntilVisible` and every scrolling swipe call as a step.
  *
  * ONE TIMED WAIT, by owner ruling 2026-10-23 ("This seems an appropriate place to add an additional second or two of
  * explicit wait"): {@link TIMED_WAIT_EXCEPTIONS}. Clearing the app's data starts a fixed one-second Android timer that

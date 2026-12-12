@@ -35,3 +35,6 @@ export const COOKING_DONE_TITLE_FOCUS_ID = 'cooking-done-title';
 
 /** The alarm dialog's Stop control: the first thing a cook reaches when an alarm opens. */
 export const ALARM_STOP_FOCUS_ID = 'cooking-alarm-stop';
+
+/** The open sheet's title (Ingredients): where the cursor goes when an alarm closes over the sheet on the phone. */
+export const COOKING_SHEET_TITLE_FOCUS_ID = 'cooking-sheet-title';

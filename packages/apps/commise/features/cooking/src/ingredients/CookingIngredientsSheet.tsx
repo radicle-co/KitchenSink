@@ -12,6 +12,7 @@ import { Sheet } from '@commise/ui/sheet';
 import type { FC } from 'react';
 
 import { CookingIngredientsList } from './CookingIngredientsList.js';
+import { COOKING_SHEET_TITLE_FOCUS_ID } from '../cookingFocusIds.js';
 import type { CookingIngredientsSheetProps } from './cookingIngredientsFrameProps.js';
 
 /**
@@ -34,6 +35,7 @@ export const CookingIngredientsSheet: FC<CookingIngredientsSheetProps> = ({
             }
         }}
         title={view.title}
+        titleFocusId={COOKING_SHEET_TITLE_FOCUS_ID}
         closeLabel={copy.close}
         size="full"
     >

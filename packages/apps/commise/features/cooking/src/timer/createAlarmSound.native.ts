@@ -8,6 +8,8 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioSource } from 'expo-audio';
 import { Platform, Vibration } from 'react-native';
 
+import type { ErrorReporter } from '@commise/features-core';
+
 import type { AlarmSound } from './alarmSound.js';
 
 /**
@@ -22,13 +24,23 @@ function vibrationPattern(): number[] {
  * Build the native alarm sound.
  *
  * @param source - The bundled alarm file, as `require` returns it.
+ * @param onFailure - Told about every failure the adapter swallows, with `{ alarmSound: '<operation>' }`. Required.
  * @returns The sound: `prime` readies the audio mode, `play` loops and vibrates, `stop` ends both.
  * @sideEffect Sets the app's audio mode once, drives one audio player, and starts and cancels the vibration.
+ *
+ * `stop` pauses and rewinds the player and nothing more. It must not call `setIsAudioActiveAsync(false)`: expo-audio
+ * 57 then sets `audioEnabled = false` on Android and every later `play` returns early (`AudioModule.kt:238-241`,
+ * `:468`), so the next alarm would be silent. `pause` already hands the audio back: Android releases audio focus once
+ * no player plays (`:136`, `:365-367`), and iOS deactivates the session with `.notifyOthersOnDeactivation`
+ * (`AudioModule.swift:244-247`, `:828-840`).
  */
-export function createAlarmSound(source: AudioSource): AlarmSound {
+export function createAlarmSound(source: AudioSource, onFailure: ErrorReporter): AlarmSound {
     let ready: Promise<void> | undefined;
+    let starting: Promise<void> | undefined;
     let player: AudioPlayer | undefined;
     let ringing = false;
+    // True from the moment a ring begins until its first start, so only a new ring rewinds the loop.
+    let rewind = false;
 
     // The playback category sounds through the iOS silent switch; ducking keeps the cook's own audio going; no
     // background playback keeps this foreground-only. A failure leaves the alarm to the vibration.
@@ -37,9 +49,10 @@ export function createAlarmSound(source: AudioSource): AlarmSound {
             playsInSilentMode: true,
             interruptionMode: 'duckOthers',
             shouldPlayInBackground: false,
-        }).catch(() => {
+        }).catch((error: unknown) => {
             // Forget the failure, so the next prime or play asks again.
             ready = undefined;
+            onFailure(error, { alarmSound: 'mode' });
         });
 
         return ready;
@@ -53,11 +66,20 @@ export function createAlarmSound(source: AudioSource): AlarmSound {
         try {
             player ??= createAudioPlayer(source);
             player.loop = true;
-            player.seekTo(0).catch(() => undefined);
+
+            if (rewind) {
+                rewind = false;
+                player.seekTo(0).catch((error: unknown) => {
+                    onFailure(error, { alarmSound: 'seek' });
+                });
+            }
+
             player.play();
-        } catch {
+        } catch (error) {
             // No error state: the cook is already looking at the alarm, and the vibration is running. The next play
             // makes a fresh player, and the broken one is let go.
+            onFailure(error, { alarmSound: 'play' });
+
             try {
                 player?.remove();
             } catch {
@@ -79,10 +101,16 @@ export function createAlarmSound(source: AudioSource): AlarmSound {
 
             if (!ringing) {
                 ringing = true;
+                rewind = true;
                 Vibration.vibrate(vibrationPattern(), true);
             }
 
-            void prepare().then(start);
+            // One start in flight: a second play while the mode or the player is still coming up must not queue another.
+            starting ??= prepare()
+                .then(start)
+                .finally(() => {
+                    starting = undefined;
+                });
         },
         stop: () => {
             ringing = false;
@@ -90,9 +118,12 @@ export function createAlarmSound(source: AudioSource): AlarmSound {
 
             try {
                 player?.pause();
-                player?.seekTo(0).catch(() => undefined);
-            } catch {
+                player?.seekTo(0).catch((error: unknown) => {
+                    onFailure(error, { alarmSound: 'stop' });
+                });
+            } catch (error) {
                 // A player the OS already released has nothing left to stop.
+                onFailure(error, { alarmSound: 'stop' });
             }
         },
     };

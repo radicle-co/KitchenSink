@@ -132,7 +132,7 @@ describe('useCookingSessionDock over the real timer store and focus store', () =
  * screen that built its own sound would hand the second visit a different object.
  */
 describe('the alarm sound across leaving and re-entering cooking mode', () => {
-    it('hands every visit the one injected object, and a tap on each visit primes it', () => {
+    it('hands every visit the one injected object, and a priming tap on each visit reaches it', () => {
         const sound: AlarmSound = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() };
         const seen: AlarmSound[] = [];
 
@@ -152,6 +152,12 @@ describe('the alarm sound across leaving and re-entering cooking mode', () => {
                         onClick={row !== undefined && row.kind === 'running' ? row.pause.onPress : undefined}
                     >
                         pause
+                    </button>
+                    <button
+                        type="button"
+                        onClick={row !== undefined && row.kind === 'paused' ? row.resume.onPress : undefined}
+                    >
+                        resume
                     </button>
                 </>
             );
@@ -173,7 +179,9 @@ describe('the alarm sound across leaving and re-entering cooking mode', () => {
         view.rerender(<Root inCooking={false} />);
         view.rerender(<Root inCooking />);
         fireEvent.click(screen.getByRole('button', { name: 'pause' }));
+        fireEvent.click(screen.getByRole('button', { name: 'resume' }));
 
+        expect(sound.prime).toHaveBeenCalledTimes(2);
         expect(seen.length).toBeGreaterThan(1);
         expect(seen.every((heard) => heard === sound)).toBe(true);
         expect(sound.play).not.toHaveBeenCalled();

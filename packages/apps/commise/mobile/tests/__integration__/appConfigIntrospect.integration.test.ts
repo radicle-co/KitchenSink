@@ -121,7 +121,7 @@ describe.each([
 });
 
 /**
- * The cooking alarm's native half (decisions/0210): what `expo-audio`'s plugin and `permissions` WRITE. The unit tests
+ * The cooking alarm's native half: what `expo-audio`'s plugin and `permissions` WRITE. The unit tests
  * see only the config's input; prebuild is where a plugin's default (a microphone permission, a background audio mode)
  * would appear unasked.
  */
@@ -141,7 +141,7 @@ describe('the cooking alarm, as prebuild would write it', () => {
     });
 
     it('adds no background audio mode on iOS', () => {
-        expect(config?.ios?.infoPlist?.['UIBackgroundModes']).toBeUndefined();
+        expect(config?.ios?.infoPlist?.UIBackgroundModes ?? []).not.toContain('audio');
     });
 });
 

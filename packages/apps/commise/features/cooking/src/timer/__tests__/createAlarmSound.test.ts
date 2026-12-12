@@ -128,6 +128,7 @@ describe('createAlarmSound (web)', () => {
         const sound = createAlarmSound('/a.wav');
 
         sound.play();
+        only().currentTime = 7;
         sound.stop();
         sound.stop();
 
@@ -184,6 +185,22 @@ describe('createAlarmSound (web)', () => {
         sound.prime();
 
         expect(only().calls).toEqual(['play muted=false loop=true at=0']);
+    });
+
+    it('after a rejected play, the next prime unlocks again and nothing pauses it afterwards', async () => {
+        const sound = createAlarmSound('/a.wav');
+
+        sound.play();
+        only().paused = true;
+        only().settle(new Error('NotAllowedError'));
+        await Promise.resolve();
+        await Promise.resolve();
+        sound.prime();
+
+        const element = only();
+
+        expect(element.calls.filter((call) => call.startsWith('play'))).toHaveLength(2);
+        expect(element.calls.at(-1)).toBe('play muted=false loop=true at=0');
     });
 
     it('after stop, the next prime works again', () => {

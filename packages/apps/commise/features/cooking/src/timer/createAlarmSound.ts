@@ -41,7 +41,8 @@ export function createAlarmSound(src: string): AlarmSound {
             const audio = ensure();
 
             // A prime during a ring must not rewind it, and its late pause must not silence it (Undo primes, then restores).
-            if (audio.loop) {
+            // A ring whose play was refused is paused with the loop still set, and the next tap must unlock it.
+            if (audio.loop && !audio.paused) {
                 return;
             }
 

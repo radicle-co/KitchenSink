@@ -16,14 +16,16 @@ export interface StubPlayer {
     play(): void;
     pause(): void;
     seekTo(seconds: number): Promise<void>;
+    remove(): void;
 }
 
 /** Every player made since the last reset. */
 export const stubPlayers: StubPlayer[] = [];
 
-/** What the mode promise does: settle by hand with `modeGate.release()`, or at once when `held` is false. */
-export const modeGate: { held: boolean; release: () => void; pending: (() => void)[] } = {
+/** What the mode promise does: settle by hand with `release()`, reject once with `failNext`, else resolve at once. */
+export const modeGate: { held: boolean; failNext: boolean; release: () => void; pending: (() => void)[] } = {
     held: false,
+    failNext: false,
     pending: [],
     release() {
         this.held = false;
@@ -38,11 +40,18 @@ export function resetExpoAudio(): void {
     expoAudioCalls.length = 0;
     stubPlayers.length = 0;
     modeGate.held = false;
+    modeGate.failNext = false;
     modeGate.pending.length = 0;
 }
 
 export function setAudioModeAsync(mode: Record<string, unknown>): Promise<void> {
     expoAudioCalls.push(`setAudioMode:${JSON.stringify(mode)}`);
+
+    if (modeGate.failNext) {
+        modeGate.failNext = false;
+
+        return Promise.reject(new Error('the audio mode was refused'));
+    }
 
     if (!modeGate.held) {
         return Promise.resolve();
@@ -72,6 +81,9 @@ export function createAudioPlayer(source: unknown): StubPlayer {
         pause() {
             expoAudioCalls.push('pause');
             player.playing = false;
+        },
+        remove() {
+            expoAudioCalls.push('remove');
         },
         seekTo(seconds) {
             expoAudioCalls.push(`seekTo:${String(seconds)}`);

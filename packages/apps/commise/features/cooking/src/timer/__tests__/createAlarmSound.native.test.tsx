@@ -192,4 +192,41 @@ describe('createAlarmSound (native)', () => {
         expect(expoAudioCalls.filter((call) => call.startsWith('play'))).toHaveLength(2);
         expect(stubPlayers).toHaveLength(1);
     });
+
+    it('retries the audio mode after it was refused once', async () => {
+        modeGate.failNext = true;
+        const sound = createAlarmSound(7);
+
+        sound.prime();
+        await settle();
+        sound.prime();
+        await settle();
+
+        expect(expoAudioCalls.filter((call) => call.startsWith('setAudioMode'))).toEqual([MODE, MODE]);
+    });
+
+    it('makes a fresh player after the first one failed to start, and drops the broken one', async () => {
+        const sound = createAlarmSound(7);
+
+        sound.play();
+        await settle();
+        sound.stop();
+
+        const broken = stubPlayers[0];
+
+        if (broken === undefined) {
+            throw new Error('no player');
+        }
+
+        broken.failPlay = true;
+        sound.play();
+        await settle();
+        sound.stop();
+        sound.play();
+        await settle();
+
+        expect(stubPlayers).toHaveLength(2);
+        expect(expoAudioCalls).toContain('remove');
+        expect(stubPlayers[1]?.playing).toBe(true);
+    });
 });

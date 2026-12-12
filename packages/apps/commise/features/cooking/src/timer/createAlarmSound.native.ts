@@ -31,13 +31,16 @@ export function createAlarmSound(source: AudioSource): AlarmSound {
     let ringing = false;
 
     // The playback category sounds through the iOS silent switch; ducking keeps the cook's own audio going; no
-    // background playback keeps this foreground-only (decisions/0210). A failure leaves the alarm to the vibration.
+    // background playback keeps this foreground-only. A failure leaves the alarm to the vibration.
     const prepare = (): Promise<void> => {
         ready ??= setAudioModeAsync({
             playsInSilentMode: true,
             interruptionMode: 'duckOthers',
             shouldPlayInBackground: false,
-        }).catch(() => undefined);
+        }).catch(() => {
+            // Forget the failure, so the next prime or play asks again.
+            ready = undefined;
+        });
 
         return ready;
     };
@@ -53,7 +56,15 @@ export function createAlarmSound(source: AudioSource): AlarmSound {
             player.seekTo(0).catch(() => undefined);
             player.play();
         } catch {
-            // No error state: the cook is already looking at the alarm, and the vibration is running.
+            // No error state: the cook is already looking at the alarm, and the vibration is running. The next play
+            // makes a fresh player, and the broken one is let go.
+            try {
+                player?.remove();
+            } catch {
+                // Already gone.
+            }
+
+            player = undefined;
         }
     };
 

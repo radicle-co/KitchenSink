@@ -120,7 +120,7 @@ describe('app config plugins', () => {
 });
 
 /**
- * The cooking alarm plays through `expo-audio` and vibrates (decisions/0210, KTD10a, KTD11). It is foreground-only, so
+ * The cooking alarm plays through `expo-audio` and vibrates. It is foreground-only, so
  * the plugin must not add a background audio mode, and the app records nothing, so it must not ask for the microphone.
  * Android needs `VIBRATE` declared for `Vibration` to do anything. A native build is needed for any of it.
  */

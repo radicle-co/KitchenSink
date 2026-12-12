@@ -53,6 +53,11 @@ export interface TimerDock {
     readonly rows: readonly TimerDockRow[];
     /** The "Time ..." offer, or `undefined` when a timer is live or the step has no length. */
     readonly offer: TimerRowAction | undefined;
+    /**
+     * Asks for the focus a timer's last control held once that timer is gone (Cancel, Stop): the offer if it will show,
+     * else the forward control, and Done's title on Done. The one rule, also used by the alarm after Stop.
+     */
+    readonly focusAfterGone: (timerId: string) => void;
 }
 
 /** What the dock needs. */
@@ -125,14 +130,14 @@ export function useCookingTimerDock({
      * Where focus goes once a row's last control is gone (Cancel, or Stop on a step): the offer if it will show, else
      * the forward control, and only what the same change shows. Done has neither, so its title takes it.
      */
-    const afterRowGone = (row: DockRow): void => {
+    const focusAfterGone = (timerId: string): void => {
         if (finished) {
             focus.request(COOKING_DONE_TITLE_FOCUS_ID);
 
             return;
         }
 
-        focus.request(offerLength(row.id) === undefined ? COOKING_FORWARD_FOCUS_ID : TIMER_OFFER_FOCUS_ID);
+        focus.request(offerLength(timerId) === undefined ? COOKING_FORWARD_FOCUS_ID : TIMER_OFFER_FOCUS_ID);
     };
 
     const cancel = (row: DockRow): void => {
@@ -164,7 +169,7 @@ export function useCookingTimerDock({
 
         setHeld({ handle, id: undo.id });
 
-        afterRowGone(row);
+        focusAfterGone(row.id);
     };
 
     const action = (label: string, focusId: string, onPress: () => void): TimerRowAction => ({
@@ -213,7 +218,7 @@ export function useCookingTimerDock({
                     summary,
                     stop: action(row.stopLabel, primaryId, () => {
                         command({ kind: 'stop', id, run: row.run });
-                        afterRowGone(row);
+                        focusAfterGone(row.id);
                     }),
                 };
         }
@@ -245,7 +250,7 @@ export function useCookingTimerDock({
               )
             : undefined;
 
-    return { rows, offer };
+    return { rows, offer, focusAfterGone };
 }
 
 /** What the hand-off rule remembers of the render before: each row's state, where focus was, and who to hand off. */

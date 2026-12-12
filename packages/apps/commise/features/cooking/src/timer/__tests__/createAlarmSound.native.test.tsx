@@ -303,6 +303,31 @@ describe('createAlarmSound (native)', () => {
         expect(stubPlayers.at(-1)?.playing).toBe(true);
     });
 
+    it('reports a failing play once per ring, not once per attempt, and again for the next ring', async () => {
+        const sound = createAlarmSound(7, onFailure);
+        const playFailures = () =>
+            onFailure.mock.calls.filter(([, context]) => (context as { alarmSound: string }).alarmSound === 'play');
+
+        playFailsEverywhere.on = true;
+        sound.play();
+        await settle();
+
+        // The first attempt and its one retry fail: one report for the ring.
+        expect(playFailures()).toHaveLength(1);
+
+        // A later return to the app tries again in the same ring and fails again: still the one report.
+        sound.play();
+        await settle();
+
+        expect(playFailures()).toHaveLength(1);
+
+        sound.stop();
+        sound.play();
+        await settle();
+
+        expect(playFailures()).toHaveLength(2);
+    });
+
     it('plays even when the audio mode was refused, and says so', async () => {
         modeGate.failNext = true;
         createAlarmSound(7, onFailure).play();

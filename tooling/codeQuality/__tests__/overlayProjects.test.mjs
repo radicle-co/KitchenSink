@@ -23,6 +23,13 @@ describe('typecheckProjects: the projects a typecheck script compiles', () => {
         ['eslint . && tsc -p tsconfig.fit.json', ['tsconfig.fit.json']],
         ['tsc --noEmit -p=tsconfig.scripts.json', ['tsconfig.scripts.json']],
         ['tsc --project=scripts/tsconfig.json', ['scripts/tsconfig.json']],
+        // `-p` inside a file name is not the flag: the value is the file after the real `-p`.
+        ['tsc -p tsconfig.web-b.json', ['tsconfig.web-b.json']],
+        // `tsc-alias` is another tool that merely starts with the letters tsc.
+        ['tsc --noEmit && tsc-alias -p tsconfig.paths.json', ['tsconfig.json']],
+        ['tsc-alias -p tsconfig.paths.json', []],
+        // package.json can hold no other value, but a null must read as "no script", never throw a TypeError.
+        [null, []],
     ];
     for (const [script, expected] of table) {
         it(`${JSON.stringify(script)} gives ${JSON.stringify(expected)}`, () => {

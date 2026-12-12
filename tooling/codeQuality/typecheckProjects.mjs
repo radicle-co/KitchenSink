@@ -8,20 +8,21 @@
  * and tsconfig.fit.json), and the repoGuards coverage test reads the same list.
  *
  * @param {string | undefined} script - the package.json `typecheck` script.
- * @returns {string[]} package-relative project paths; a bare `tsc` counts as tsconfig.json; no script gives [].
+ * @returns {string[]} package-relative project paths; a bare `tsc` counts as tsconfig.json; no script, or a value
+ * that is not a string, gives [].
  */
 export const typecheckProjects = (script) =>
-    script === undefined
+    typeof script !== 'string'
         ? []
         : script
               .split(/&&|;/)
               .map((segment) => segment.trim())
-              .filter((segment) => /^(?:npx\s+)?tsc\b/.test(segment))
+              .filter((segment) => /^(?:npx\s+)?tsc(?=\s|$)/.test(segment))
               .map((segment) => {
                   if (/\s(?:-b|--build)\b/.test(segment)) {
                       throw new Error(`typecheck uses tsc build mode, which names no single project: ${segment}`);
                   }
-                  return /(?:-p|--project)(?:\s+|=)(\S+)/.exec(segment)?.[1] ?? 'tsconfig.json';
+                  return /(?:^|\s)(?:-p|--project)(?:\s+|=)(\S+)/.exec(segment)?.[1] ?? 'tsconfig.json';
               });
 
 /**

@@ -113,7 +113,7 @@ describe('CookingAlarm (web)', () => {
 
         const inside = within(screen.getByRole('alertdialog')).getAllByRole('alert');
 
-        expect(inside.map((region) => region.textContent ?? '').sort((a, b) => a.localeCompare(b))).toEqual(
+        expect(inside.map((region) => region.textContent).sort((a, b) => a.localeCompare(b))).toEqual(
             ['', announcement].sort((a, b) => a.localeCompare(b)),
         );
         expect(document.body.querySelectorAll('[role="alert"]')).toHaveLength(inside.length);

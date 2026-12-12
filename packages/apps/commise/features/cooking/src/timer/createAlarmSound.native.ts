@@ -41,6 +41,9 @@ export function createAlarmSound(source: AudioSource, onFailure: ErrorReporter):
     let ringing = false;
     // True from the moment a ring begins until its first start, so only a new ring rewinds the loop.
     let rewind = false;
+    // True once this ring has reported a failed play, so a ring that cannot start is reported once, not on every retry
+    // and every return to the app.
+    let playReported = false;
 
     // The playback category sounds through the iOS silent switch; ducking keeps the cook's own audio going; no
     // background playback keeps this foreground-only. A refused mode is reported and the ring still plays, in whatever
@@ -57,6 +60,13 @@ export function createAlarmSound(source: AudioSource, onFailure: ErrorReporter):
         });
 
         return ready;
+    };
+
+    const reportPlay = (error: unknown): void => {
+        if (!playReported) {
+            playReported = true;
+            onFailure(error, { alarmSound: 'play' });
+        }
     };
 
     const release = (): void => {
@@ -93,13 +103,13 @@ export function createAlarmSound(source: AudioSource, onFailure: ErrorReporter):
         } catch (error) {
             // The cook is looking at the alarm, and no focus event comes while they do, so a dead player is replaced
             // and tried once more now. If that fails too, the vibration carries on and the next play tries again.
-            onFailure(error, { alarmSound: 'play' });
+            reportPlay(error);
             release();
 
             try {
                 ring();
             } catch (retryError) {
-                onFailure(retryError, { alarmSound: 'play' });
+                reportPlay(retryError);
                 release();
             }
         }
@@ -117,6 +127,7 @@ export function createAlarmSound(source: AudioSource, onFailure: ErrorReporter):
             if (!ringing) {
                 ringing = true;
                 rewind = true;
+                playReported = false;
                 Vibration.vibrate(vibrationPattern(), true);
             }
 

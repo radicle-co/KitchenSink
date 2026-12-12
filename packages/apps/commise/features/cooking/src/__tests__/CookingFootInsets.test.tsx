@@ -141,11 +141,13 @@ function mountColumn({
     viewportWidth = 1280,
     remPx = 16,
     withSlot = true,
+    withFoot = true,
 }: {
     readonly slotWidth?: number;
     readonly viewportWidth?: number;
     readonly remPx?: number;
     readonly withSlot?: boolean;
+    readonly withFoot?: boolean;
 }) {
     const live: PopupInsetsEntry[] = [];
     const registrations = vi.fn();
@@ -170,7 +172,7 @@ function mountColumn({
     const tree = (generation: number, slot: boolean) => (
         <PopupInsetsRegistryContext value={registry}>
             <CookingFootInsets>
-                <Foot generation={1} />
+                {withFoot ? <Foot generation={1} /> : null}
                 {slot ? <Slot generation={generation} /> : null}
             </CookingFootInsets>
         </PopupInsetsRegistryContext>
@@ -215,6 +217,21 @@ describe('CookingFootInsets column', () => {
     it('states the whole viewport when the slot is hidden by the band, whatever the viewport width', () => {
         const { live } = mountColumn({ slotWidth: 0, viewportWidth: 1024 });
 
+        expect(live.at(-1)?.column?.()).toEqual({ left: 0, right: 0 });
+    });
+
+    it('watches nothing, and states the whole viewport, when there is no foot, even with a slot that has width', () => {
+        // jsdom has no ResizeObserver, which alone would make the watch undefined.
+        vi.stubGlobal(
+            'ResizeObserver',
+            class {
+                observe = vi.fn();
+                disconnect = vi.fn();
+            },
+        );
+        const { live } = mountColumn({ withFoot: false, slotWidth: 300 });
+
+        expect(live.at(-1)?.watch).toBeUndefined();
         expect(live.at(-1)?.column?.()).toEqual({ left: 0, right: 0 });
     });
 

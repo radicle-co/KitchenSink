@@ -23,6 +23,7 @@ describe('CookingFootInsets on the server', () => {
             </PopupInsetsRegistryContext>,
         );
 
-        expect(html).toContain(COOKING_FOOT_ID);
+        // The literal, so a rename of the id fails here and not only in the code that draws it.
+        expect(html).toContain('cooking-foot');
     });
 });

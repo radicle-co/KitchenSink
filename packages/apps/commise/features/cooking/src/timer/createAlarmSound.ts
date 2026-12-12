@@ -29,10 +29,12 @@ function setSessionType(type: 'ambient' | 'playback'): void {
     }
 }
 
-/** A refusal that is expected, not a fault: no tap yet (`NotAllowedError`), or a later pause cut the play short. */
-const EXPECTED_REJECTIONS: ReadonlySet<string> = new Set(['NotAllowedError', 'AbortError']);
+/** A play that a later `pause` (a stop) cut short. */
+const isInterrupted = (error: unknown): boolean => error instanceof Error && error.name === 'AbortError';
 
-const isExpected = (error: unknown): boolean => error instanceof Error && EXPECTED_REJECTIONS.has(error.name);
+/** A refusal that is expected, not a fault: no tap yet (`NotAllowedError`), or a stop cut the play short. */
+const isExpected = (error: unknown): boolean =>
+    isInterrupted(error) || (error instanceof Error && error.name === 'NotAllowedError');
 
 /**
  * Build the web alarm sound.
@@ -65,7 +67,8 @@ export function createAlarmSound(src: string, onFailure: ErrorReporter): AlarmSo
                 return;
             }
 
-            setSessionType('ambient');
+            // A prime in a ring whose play was refused must not drop the ring out of the session that sounds on silent.
+            setSessionType(audio.loop ? 'playback' : 'ambient');
             audio.muted = false;
             audio.currentTime = 0;
             // The file starts with silence, so this unlock is inaudible. A rejection (no gesture) changes nothing.
@@ -97,7 +100,7 @@ export function createAlarmSound(src: string, onFailure: ErrorReporter): AlarmSo
             audio.currentTime = 0;
             // A ring the browser refuses (no gesture) is reported once, however often a focus event retries it.
             audio.play().catch((error: unknown) => {
-                if (!reportedThisRing && !(error instanceof Error && error.name === 'AbortError')) {
+                if (!reportedThisRing && !isInterrupted(error)) {
                     reportedThisRing = true;
                     onFailure(error, { alarmSound: 'play' });
                 }

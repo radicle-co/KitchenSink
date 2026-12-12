@@ -411,9 +411,7 @@ describe('createAlarmSound (native)', () => {
 
         expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'stop' });
 
-        player.failPause = false;
-        player.failSeek = false;
-        player.failPlay = true;
+        playFailsEverywhere.on = true;
         sound.play();
         await settle();
 

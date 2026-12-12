@@ -43,7 +43,8 @@ export function createAlarmSound(source: AudioSource, onFailure: ErrorReporter):
     let rewind = false;
 
     // The playback category sounds through the iOS silent switch; ducking keeps the cook's own audio going; no
-    // background playback keeps this foreground-only. A failure leaves the alarm to the vibration.
+    // background playback keeps this foreground-only. A refused mode is reported and the ring still plays, in whatever
+    // mode the app is in (on iOS the silent switch may then mute it); the vibration runs either way.
     const prepare = (): Promise<void> => {
         ready ??= setAudioModeAsync({
             playsInSilentMode: true,
@@ -58,35 +59,49 @@ export function createAlarmSound(source: AudioSource, onFailure: ErrorReporter):
         return ready;
     };
 
+    const release = (): void => {
+        try {
+            player?.remove();
+        } catch {
+            // Already gone.
+        }
+
+        player = undefined;
+    };
+
+    const ring = (): void => {
+        player ??= createAudioPlayer(source);
+        player.loop = true;
+
+        if (rewind) {
+            rewind = false;
+            player.seekTo(0).catch((error: unknown) => {
+                onFailure(error, { alarmSound: 'seek' });
+            });
+        }
+
+        player.play();
+    };
+
     const start = (): void => {
         if (!ringing) {
             return;
         }
 
         try {
-            player ??= createAudioPlayer(source);
-            player.loop = true;
-
-            if (rewind) {
-                rewind = false;
-                player.seekTo(0).catch((error: unknown) => {
-                    onFailure(error, { alarmSound: 'seek' });
-                });
-            }
-
-            player.play();
+            ring();
         } catch (error) {
-            // No error state: the cook is already looking at the alarm, and the vibration is running. The next play
-            // makes a fresh player, and the broken one is let go.
+            // The cook is looking at the alarm, and no focus event comes while they do, so a dead player is replaced
+            // and tried once more now. If that fails too, the vibration carries on and the next play tries again.
             onFailure(error, { alarmSound: 'play' });
+            release();
 
             try {
-                player?.remove();
-            } catch {
-                // Already gone.
+                ring();
+            } catch (retryError) {
+                onFailure(retryError, { alarmSound: 'play' });
+                release();
             }
-
-            player = undefined;
         }
     };
 
@@ -122,8 +137,9 @@ export function createAlarmSound(source: AudioSource, onFailure: ErrorReporter):
                     onFailure(error, { alarmSound: 'stop' });
                 });
             } catch (error) {
-                // A player the OS already released has nothing left to stop.
+                // A player the OS released cannot be trusted again: let it go, and the next ring builds a new one.
                 onFailure(error, { alarmSound: 'stop' });
+                release();
             }
         },
     };

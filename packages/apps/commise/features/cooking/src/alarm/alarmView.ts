@@ -5,12 +5,13 @@
  * @pattern Presentation Model — the dialog's leaves are props to JSX; every decision about what they say is made here.
  */
 import { fillTemplate } from '@commise/i18n';
-import { hasStepText, stepWaitsOf } from '@kitchensink/cooking-core';
+import { stepWaitsOf } from '@kitchensink/cooking-core';
 import type { RingingTimer } from '@kitchensink/cooking-core';
 
 import type { CookingRecipe } from '../cookingViewProps.js';
 import type { CookingMessages } from '../messages.js';
 import { alarmBodyFallback, alarmHeadlineFallback, rangLine, shownDuration, timerLabel } from '../timer/timerCopy.js';
+import type { TimerStep } from '../timer/timerCopy.js';
 import { timerStepOf } from '../timer/timerStep.js';
 
 /** What the alarm dialog draws. */
@@ -42,15 +43,15 @@ export interface AlarmViewInput {
  * The range a timer's step states, when it states exactly one wait and that wait is a range. Two waits are ambiguous
  * (the range may be the other one), so they state nothing.
  */
-function rangeNoteOf(input: AlarmViewInput, lines: readonly string[], stepNumber: number): string | undefined {
-    const { timer, recipe, copy } = input;
+function rangeNoteOf(input: AlarmViewInput, step: TimerStep): string | undefined {
+    const { timer, copy } = input;
+    const { lines, timerSeconds } = step;
 
     if (timer.origin.kind !== 'offer' || lines.length === 0) {
         return undefined;
     }
 
-    const stored = recipe?.steps.filter(({ instruction }) => hasStepText(instruction))[stepNumber - 1]?.timerSeconds;
-    const waits = stepWaitsOf({ storedSeconds: stored, lines });
+    const waits = stepWaitsOf({ storedSeconds: timerSeconds, lines });
     const only = waits.kind === 'lines' && !waits.unread && waits.waits.length === 1 ? waits.waits[0] : undefined;
 
     return only?.highSeconds === undefined
@@ -76,7 +77,7 @@ export function alarmView(input: AlarmViewInput): AlarmView {
         overline: rangLine(timerLabel(timer, step, copy.timer), nowMs - timer.endedAt, copy),
         headline: alarmHeadlineFallback(timer.durationMs, copy),
         body: first === undefined ? undefined : alarmBodyFallback(step.number, first, copy),
-        rangeNote: rangeNoteOf(input, step.lines, step.number),
+        rangeNote: rangeNoteOf(input, step),
         notYet: copy.alarm.notYet,
         stopLabel: copy.alarm.stop,
         add5Label: copy.alarm.add5,

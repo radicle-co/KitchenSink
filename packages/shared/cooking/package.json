@@ -11,7 +11,8 @@
     },
     "dependencies": {
         "@kitchensink/recipe-core": "*",
-        "sentence-splitter": "5.0.3"
+        "sentence-splitter": "5.0.3",
+        "unicode-segmenter": "0.17.3"
     },
     "scripts": {
         "build": "tsc -p tsconfig.build.json",

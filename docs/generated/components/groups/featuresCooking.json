@@ -265,7 +265,7 @@
             "dir": "packages/apps/commise/features/cooking/src",
             "patterns": [
                 "Adapter — the foot's rectangle, as `PopupInsetsProvider` reads page chrome",
-                "Observer — a `ResizeObserver` over the foot, restarted when the foot is a new node"
+                "Observer — one `ResizeObserver` over the foot, the slot and the root element, restarted when a node is new"
             ],
             "platforms": [
                 "web"
@@ -279,7 +279,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingFootInsets.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell and no column, so the host keeps centring on the viewport; only the bottom changes.\nThe foot's node reaches the provider through a callback ref held as state, so a foot the frame remounts is followed.\n\nIt holds the foot's node and wraps the provider.",
+                    "moduleDoc": "CookingFootInsets — tells the app's one snackbar host where the cooking foot starts, so a snackbar (the\ntimer's Undo) draws above the dock and Back / Next instead of over them.\n\nThe cooking route has no AppShell, and it draws its own column, so it states that column: where two panes draw, the\nband the bar fills over the step column (`stepColumnBandOf`); where one pane draws (Done, a step with no ingredients,\nor the band under which the ingredients slot is hidden) it states the whole viewport, so the bar sits as it does on a\nroute that states none. Two panes are read from the layout actually drawn: the ingredients slot has width.\nThe foot's and the slot's nodes reach the provider through callback refs held as state, so a node the frame remounts\nis followed.\n\nIt holds the foot's and the slot's nodes and wraps the provider.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -287,7 +287,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Observer — a `ResizeObserver` over the foot, restarted when the foot is a new node"
+                            "text": "Observer — one `ResizeObserver` over the foot, the slot and the root element, restarted when a node is new"
                         },
                         {
                             "name": "pattern",
@@ -331,7 +331,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/CookingFrame.tsx",
                     "dir": "packages/apps/commise/features/cooking/src",
-                    "moduleDoc": "CookingFrame — the web cooking surface: full screen, outside AppShell, because cooking is a\nfocused task.\n\nOne centred column at every band: the top bar pinned at the top, the foot pinned at the bottom (the\nNext preview above the actions), and only the body between them scrolls, so a focus line taller than the screen at\nthe largest text never pushes the place or Back / Next away. The foot keeps a gap above it, so a line cut off at the\nbottom of the body reads as more to scroll. The surface is a size container, for the under-360 width rules and the\nshort-screen height rule, and is busy while the recipe loads.\n\nGiven a `column`, the frame sets it beside the whole stack (notice, top bar, body and foot) in\n`CookingTwoColumnLayout`,\nand the stack keeps its own 680 cap there. Without one it is the one centred column above.\n\nThe route's offline notice (`CookingNoticeSlot`) is the first thing in the centred column, above the top bar and\nstarting where it starts.\n\nProps → JSX, plus the notice slot it reads from context.",
+                    "moduleDoc": "CookingFrame — the web cooking surface: full screen, outside AppShell, because cooking is a\nfocused task.\n\nOne centred column at every band: the top bar pinned at the top, the foot pinned at the bottom (the\nNext preview above the actions), and only the body between them scrolls, so a focus line taller than the screen at\nthe largest text never pushes the place or Back / Next away. The foot keeps a gap above it, so a line cut off at the\nbottom of the body reads as more to scroll. The surface is a size container, for the under-360 width rules and the\nshort-screen height rule, and is busy while the recipe loads.\n\nGiven a `column`, the frame wraps it in a probe the snackbar host reads the layout from, and sets it beside the whole stack (notice, top bar, body and foot) in\n`CookingTwoColumnLayout`,\nand the stack keeps its own 680 cap there. Without one it is the one centred column above.\n\nThe route's offline notice (`CookingNoticeSlot`) is the first thing in the centred column, above the top bar and\nstarting where it starts.\n\nProps → JSX, plus the notice slot it reads from context.",
                     "moduleTags": [
                         {
                             "name": "module",

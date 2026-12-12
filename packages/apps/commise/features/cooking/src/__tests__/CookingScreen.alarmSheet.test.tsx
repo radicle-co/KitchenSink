@@ -2,7 +2,7 @@
  * The web alarm with two timers ringing. Real store, real provider. Mutation lens:
  * a close rule that runs, and moves focus, while another timer still rings fails a row here.
  */
-import { stepDigestsOf, type RingingTimer } from '@kitchensink/cooking-core';
+import { stepDigestsOf, type RingingTimer, type TimerLabel } from '@kitchensink/cooking-core';
 import { RecipeStatus } from '@kitchensink/recipe-core';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -19,7 +19,7 @@ const STEPS = [
 ];
 const DIGESTS = stepDigestsOf(STEPS);
 
-const ringing = (id: string, endedAt: number): RingingTimer => ({
+const ringing = (id: string, endedAt: number, label?: TimerLabel): RingingTimer => ({
     kind: 'ringing',
     id,
     run: 1,
@@ -27,7 +27,7 @@ const ringing = (id: string, endedAt: number): RingingTimer => ({
     stepIndex: 1,
     stepDigest: DIGESTS[1] ?? '',
     ordinal: 1,
-    label: undefined,
+    label,
     origin: { kind: 'added' },
     durationMs: 60_000,
     endedAt,
@@ -61,7 +61,8 @@ afterEach(() => {
 
 describe('CookingScreen: two timers ringing', () => {
     it('keeps focus on Stop alarm when the first is stopped, and the dialog stays up', async () => {
-        mount(ringing('a', 1), ringing('b', 2));
+        // A different label for the second ring, so a dialog keyed on its words would remount.
+        mount(ringing('a', 1), ringing('b', 2, { kind: 'typed', text: 'Rice' }));
 
         const stop = await screen.findByRole('button', { name: /^Stop alarm/u });
         const dialog = screen.getByRole('alertdialog');

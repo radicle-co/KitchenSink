@@ -7,7 +7,8 @@ import { act, cleanup, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createFocusRequestStore, FocusRequestProvider } from '../../focusRequest/index.js';
+import { FocusRequestProvider } from '../../focusRequest/FocusRequestProvider.js';
+import { createFocusRequestStore } from '../../focusRequest/focusRequestStore.js';
 import { render } from '../../testing/tamaguiTesting.native.js';
 import { Sheet } from '../Sheet.native.js';
 
@@ -28,13 +29,13 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-const setup = (titleFocusId: string | undefined) => {
+const setup = (titleFocusId: string | undefined, open = true) => {
     const store = createFocusRequestStore();
 
     render(
         <FocusRequestProvider store={store}>
             <Sheet
-                open
+                open={open}
                 onOpenChange={vi.fn()}
                 title="Ingredients"
                 closeLabel="Close ingredients"
@@ -82,5 +83,13 @@ describe('Sheet (native): the title as a focus target', () => {
         act(() => store.request('sheet-title'));
 
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(opened);
+    });
+
+    it('does nothing for a request made while the sheet is closed', () => {
+        const store = setup('sheet-title', false);
+
+        act(() => store.request('sheet-title'));
+
+        expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalled();
     });
 });

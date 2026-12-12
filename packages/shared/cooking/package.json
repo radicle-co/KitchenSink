@@ -22,7 +22,8 @@
         "typecheck": "tsc --noEmit",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "test:mutation": "stryker run"
+        "test:mutation": "stryker run",
+        "check:hermes": "node scripts/hermesCheck.mjs"
     },
     "devDependencies": {
         "@kitchensink/eslint": "*",

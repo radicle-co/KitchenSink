@@ -30,6 +30,18 @@ export const ENGLISH_LINE_ROWS: readonly EnglishLineRow[] = [
     { why: 'a space between the degree sign and the letter', line: 'Bake at 180 ° C until golden.', english: true },
     { why: 'a quoted word', line: "Bake until 'golden' brown.", english: true },
     { why: 'a quoted unknown word', line: "Bake until 'zorblax' brown.", english: false },
+    {
+        why: 'an emoji with a variation selector is not a word',
+        line: 'Bake for 20 minutes \u{2764}\uFE0F until golden.',
+        english: true,
+    },
+    {
+        why: 'a keycap emoji sequence is not a word',
+        line: 'Bake for 20 minutes 1\uFE0F\u20E3 until golden.',
+        english: true,
+    },
+    { why: 'degrees with an F', line: 'Bake at 350 degrees F until golden.', english: true },
+    { why: 'a decimal temperature', line: 'Reach 74.5 °C.', english: true },
     { why: 'degrees glued', line: 'Bake at 180°C until golden.', english: true },
     { why: 'Fahrenheit', line: 'Bake at 350 °F until golden.', english: true },
     { why: 'a glued temperature letter', line: 'Bake at 180C until golden.', english: true },

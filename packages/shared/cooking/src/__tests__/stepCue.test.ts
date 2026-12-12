@@ -10,7 +10,7 @@ import { lineOfGraphemes } from '../__fixtures__/graphemeLines.js';
 import { CUE_RULES } from '../cueRules.js';
 import { readDuration } from '../duration.js';
 import { isEnglishLine } from '../englishLine.js';
-import { CUE_LINE_MAX_GRAPHEMES, stepCueLine } from '../stepCue.js';
+import { CUE_LINE_MAX_GRAPHEMES, stepCueLine, type StepCueInput } from '../stepCue.js';
 
 const JUICES = 'Roast for 40 minutes, until the juices run clear.';
 
@@ -59,6 +59,12 @@ describe('stepCueLine', () => {
         expect(stepCueLine(input(["Cuire 40 minutes, jusqu'à ce que le jus soit clair."], 2_400))).toBeUndefined();
     });
 
+    it('gives none, and does not throw, for a language the table lacks', () => {
+        const lacking = { language: 'xx' } as unknown as Pick<StepCueInput, 'language'>;
+
+        expect(stepCueLine({ ...input([JUICES], 2_400), ...lacking })).toBeUndefined();
+    });
+
     it('gives none for a catalog language whose table entry is the fallback', () => {
         expect(stepCueLine(input([JUICES], 2_400), { en: 'fallback' })).toBeUndefined();
     });
@@ -104,17 +110,23 @@ describe('stepCueLine', () => {
 
     it('never throws, and returns only a line of the step that passes the gate and the cap', () => {
         const rows = DONE_CUE_ROWS.map((row) => row.line);
-        const lineArbitrary = fc.oneof(fc.string(), fc.constantFrom(...rows));
+        const lineArbitrary = fc.oneof(fc.string(), fc.constantFrom(...rows), fc.constantFrom(...rows));
+        let defined = 0;
 
         fc.assert(
             fc.property(
-                fc.array(lineArbitrary, { maxLength: 6 }),
-                fc.option(fc.integer({ min: 0, max: 20_000 }), { nil: undefined }),
+                fc.array(lineArbitrary, { minLength: 1, maxLength: 6 }),
+                fc.nat(5),
+                fc.boolean(),
                 fc.option(fc.integer({ min: -2, max: 8 }), { nil: null }),
-                (lines, timerSeconds, lineIndex) => {
+                (lines, pick, own, lineIndex) => {
+                    const reading = readDuration(lines[pick % lines.length] ?? '');
+                    // Half the draws take the stored length from a line itself, so the reader is reached.
+                    const timerSeconds = own && reading.kind === 'one' ? reading.seconds : undefined;
                     const found = stepCueLine({ lines, timerSeconds, lineIndex, language: 'en' });
 
                     if (found !== undefined) {
+                        defined += 1;
                         expect(lines.some((line) => line === found)).toBe(true);
                         expect(isEnglishLine(found)).toBe(true);
                         expect(countGraphemes(found)).toBeLessThanOrEqual(160);
@@ -122,6 +134,8 @@ describe('stepCueLine', () => {
                 },
             ),
         );
+
+        expect(defined).toBeGreaterThan(0);
     });
 
     it('agrees with every corpus label, with the timer read from the line itself', () => {

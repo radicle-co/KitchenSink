@@ -10,6 +10,7 @@
  * foreign, so the line still fails. A deny-list of other languages' words cannot be closed, which is why this is an
  * allow-list: one unknown word gives today's alarm body.
  */
+import { UNIT_SECONDS } from './durationWords.js';
 import {
     FRACTION_WORD_DENOMINATORS,
     MULTIPLIER_WORDS,
@@ -34,7 +35,7 @@ which while who whom whose why yet again twice thrice
 
 /** Units of time, weight, volume, length and temperature, in English spellings only. */
 const UNITS = `
-hour hours hr hrs h minute minutes min mins second seconds sec secs s day days week weeks overnight
+h s day days week weeks overnight
 gram grams g kg kilo kilos kilogram kilograms ounce ounces oz pound pounds lb lbs milligram milligrams mg
 millilitre millilitres milliliter milliliters ml litre litres liter liters l cl dl cup cups tablespoon tablespoons
 tbsp tbsps teaspoon teaspoons tsp tsps pint pints quart quarts gallon gallons fluid fl pinch pinches dash dashes
@@ -227,6 +228,7 @@ sauté sautéed sautéing sautés purée puréed flambé flambéed crème fraîc
 `;
 
 const NUMBER_WORDS: readonly string[] = [
+    ...UNIT_SECONDS.keys(),
     ...WHOLE_NUMBER_WORDS.keys(),
     ...MULTIPLIER_WORDS.keys(),
     ...FRACTION_WORD_DENOMINATORS.keys(),

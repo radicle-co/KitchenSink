@@ -1,3 +1,6 @@
+import { escapeRegExp } from '@kitchensink/recipe-core/parsing/escape-regexp';
+
+import { TEMPERATURE_SOURCE } from './temperature.js';
 import type { OneReading, ReadingSpan } from './durationReading.js';
 
 /**
@@ -73,28 +76,40 @@ export const CLAUSE_ENDERS: readonly string[] = [
     'before',
     'after',
     'meanwhile',
+    'until',
+    'till',
 ];
 
 /** Words that make the whole line a negation or a condition ("n't" is matched apart, inside a word). */
-export const NEGATIONS: readonly string[] = ['not', 'never', 'if'];
+export const NEGATIONS: readonly string[] = ['not', 'never', 'if', 'cannot', 'unless', 'no longer'];
 
-const escapeRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-const anyOf = (words: readonly string[]): string => words.map(escapeRegex).join('|');
+/** What the subject of a cue may be said to do ("the crust turns golden"). */
+export const SUBJECT_VERBS: readonly string[] = ['is', 'are', 'turns', 'turn', 'looks', 'look', 'becomes', 'become'];
+
+/** A word right before the time that makes it a repeat ("every 5 minutes"), so the time is no length of this step. */
+export const REPEAT_WORDS: readonly string[] = ['every', 'once', 'twice', 'each'];
+
+const anyOf = (words: readonly string[]): string => words.map(escapeRegExp).join('|');
 
 const LETTER_OR_JOINER = String.raw`\p{L}'\-`;
 const MODIFIERS = String.raw`(?:(?:${anyOf(CUE_MODIFIERS)})[\s-]+)*`;
 const ADJECTIVE = String.raw`${MODIFIERS}(?:${anyOf(CUE_WORDS)})`;
 const ADJECTIVES = String.raw`${ADJECTIVE}(?:\s+and\s+${ADJECTIVE})*`;
-const TEMPERATURE_VALUE = String.raw`\d+(?:\.\d+)?\s*[°º]\s*[CF]\b`;
 const CUE_EVENTS = [
     String.raw`(?:the\s+)?(?:juices\s+(?:run|are)|juice\s+(?:runs|is))\s+clear`,
     String.raw`(?:a|the)\s+(?:skewer|toothpick|knife|cake\s+tester)(?:\s+inserted\s+(?:in|into)\s+the\s+(?:center|centre|middle))?\s+comes\s+out\s+clean`,
-    String.raw`(?:${anyOf(TEMPERATURE_SUBJECTS)})\s+(?:${anyOf(TEMPERATURE_VERBS)})\s+${TEMPERATURE_VALUE}`,
+    String.raw`(?:${anyOf(TEMPERATURE_SUBJECTS)})\s+(?:${anyOf(TEMPERATURE_VERBS)})\s+${TEMPERATURE_SOURCE}`,
 ];
 
-/** A cue at the END of its clause, with an optional trailer after it. Group 1 is the character before the cue. */
+/**
+ * What may stand between "until" and an adjective cue: nothing, or ONE subject phrase ("it is", "the crust turns"). A
+ * cue that does not start the clause belongs to a later action (R4-1), and there is no verb list to say which.
+ */
+const SUBJECT = String.raw`(?:(?:it|they)|(?:the|its|their)\s+\p{L}+)\s+(?:${anyOf(SUBJECT_VERBS)})\s+`;
+
+/** A cue that STARTS its clause and ENDS it, with an optional trailer after it. Group 1 is the subject, group 2 the cue. */
 const CUE = new RegExp(
-    String.raw`(^|[^${LETTER_OR_JOINER}])(${[ADJECTIVES, ...CUE_EVENTS].join('|')})(?=(?:\s+(?:${anyOf(CUE_TRAILERS)}))?\s*$)`,
+    String.raw`^(${SUBJECT})?(${ADJECTIVES})(?=(?:\s+(?:${anyOf(CUE_TRAILERS)}))?\s*$)|^()(${CUE_EVENTS.join('|')})(?=(?:\s+(?:${anyOf(CUE_TRAILERS)}))?\s*$)`,
     'iu',
 );
 
@@ -104,20 +119,22 @@ const ENDER = new RegExp(
             return String.raw`\b${ender}\b`;
         }
 
-        return ender === '.' ? String.raw`\.(?!\d)` : escapeRegex(ender);
+        return ender === '.' ? String.raw`\.(?!\d)` : escapeRegExp(ender);
     }).join('|'),
     'giu',
 );
+
+const REPEAT = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(REPEAT_WORDS)})\s+$`, 'iu');
 
 const CUE_WORD_BEFORE_AND = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(CUE_WORDS)})\s*$`, 'iu');
 const CUE_WORD_AFTER_AND = new RegExp(String.raw`^\s+${ADJECTIVE}(?![${LETTER_OR_JOINER}])`, 'iu');
 
 const NEGATION = new RegExp(
-    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(NEGATIONS)})(?![${LETTER_OR_JOINER}])|[\p{L}]n['’]t(?!\p{L})`,
+    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(NEGATIONS).replaceAll(' ', String.raw`\s+`)})(?![${LETTER_OR_JOINER}])|[\p{L}]n['’]t(?!\p{L})`,
     'iu',
 );
 
-const SETTING = String.raw`(?:at|in a)\s+\d+(?:\.\d+)?\s*(?:[°º]\s*[CF]\b|degrees(?:\s+[CF]\b)?)(?:\s+oven)?`;
+const SETTING = String.raw`(?:at|in a)\s+${TEMPERATURE_SOURCE}(?:\s+oven)?`;
 
 /** What may sit between the time and "until": a comma, a setting, "and" or "or" ("or until"), and nothing else. */
 const BEFORE_UNTIL = new RegExp(String.raw`^(,)?(?:\s+${SETTING})?(,)?(?:\s+(?:and|or))?\s+(?:until|till)\s+`, 'iu');
@@ -158,7 +175,7 @@ function clauseEnd(line: string, from: number): number {
  * @returns The offsets of the cue in `line` (the cue words, without a trailer), or `undefined`. Pure.
  */
 export function readDonenessCue(line: string, reading: OneReading): ReadingSpan | undefined {
-    if (reading.perRepeat === true || NEGATION.test(line)) {
+    if (reading.perRepeat === true || REPEAT.test(line.slice(0, reading.span.start)) || NEGATION.test(line)) {
         return undefined;
     }
 
@@ -175,9 +192,11 @@ export function readDonenessCue(line: string, reading: OneReading): ReadingSpan 
         const found = CUE.exec(line.slice(from, end));
 
         if (found !== null) {
-            const start = from + found.index + found[1].length;
+            const subject = found[1] ?? '';
+            const cue = found[2] ?? found[4] ?? '';
+            const start = from + subject.length;
 
-            return { start, end: start + found[2].length };
+            return { start, end: start + cue.length };
         }
 
         const next = OR_UNTIL.exec(line.slice(end));

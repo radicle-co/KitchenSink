@@ -1,10 +1,14 @@
 import { ENGLISH_LINE_WORDS } from './englishWords.js';
+import { TEMPERATURE_SOURCE } from './temperature.js';
 
 /** A temperature written as a unit: "180 °C", "180°F" and the glued "180C". These are not words. */
-const TEMPERATURE = /\d\s*[°º]\s*[cf]\b|\d[cf]\b/giu;
+const TEMPERATURE = new RegExp(TEMPERATURE_SOURCE, 'giu');
 
 /** Everything that is not a letter, a combining mark, an apostrophe or a hyphen separates words. */
 const NOT_WORD = /[^\p{L}\p{M}'-]+/u;
+
+/** Variation selectors (U+FE0F) and the keycap mark (U+20E3) are marks of an emoji, not of a letter, so they never make a word. */
+const VARIATION_SELECTORS = /[\uFE00-\uFE0F\u20E3]/gu;
 
 /** The words of a line, as the allow-list reads them. */
 function wordsOf(line: string): readonly string[] {
@@ -12,6 +16,7 @@ function wordsOf(line: string): readonly string[] {
         .normalize('NFC')
         .toLowerCase()
         .replace(/[‘’ʼ]/gu, "'")
+        .replace(VARIATION_SELECTORS, ' ')
         .replace(TEMPERATURE, ' ')
         .split(NOT_WORD)
         .flatMap((token) => token.split('-'))

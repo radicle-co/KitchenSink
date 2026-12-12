@@ -25,15 +25,19 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const vm = process.env['HERMES_VM'];
-const hermesc = fileURLToPath(
-    new URL('../../../../node_modules/hermes-compiler/hermesc/linux64-bin/hermesc', import.meta.url),
+const hermesc = join(
+    dirname(createRequire(import.meta.url).resolve('hermes-compiler/package.json')),
+    'hermesc',
+    'linux64-bin',
+    'hermesc',
 );
 
 if (vm === undefined || !existsSync(vm)) {

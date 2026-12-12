@@ -11,6 +11,8 @@ import {
     CUE_TRAILERS,
     CUE_WORDS,
     NEGATIONS,
+    REPEAT_WORDS,
+    SUBJECT_VERBS,
     TEMPERATURE_SUBJECTS,
     TEMPERATURE_VERBS,
     readDonenessCue,
@@ -218,6 +220,8 @@ describe('clause enders after "until"', () => {
         ['before', 'Bake for 20 minutes until risen before the top turns golden.'],
         ['after', 'Bake for 20 minutes until risen after the top turns golden.'],
         ['meanwhile', 'Bake for 20 minutes until risen meanwhile the top turns golden.'],
+        ['until', 'Bake for 20 minutes until risen until golden.'],
+        ['till', 'Bake for 20 minutes until risen till golden.'],
     ];
 
     it('has a row for every ender of the list', () => {
@@ -255,6 +259,9 @@ describe('negations and conditions anywhere in the line', () => {
         ['not', 'Bake for 20 minutes until golden, but do not stir.'],
         ['never', 'Bake for 20 minutes until golden, but never stir.'],
         ['if', 'Bake for 20 minutes until golden, if you like.'],
+        ['cannot', 'Bake for 20 minutes until golden, but you cannot stir.'],
+        ['unless', 'Bake for 20 minutes until golden unless it browns.'],
+        ['no longer', 'Bake for 20 minutes until golden, when it is no longer pink.'],
         ["n't", "Bake for 20 minutes until golden, but don't stir."],
         ['n’t', 'Bake for 20 minutes until golden, but don’t stir.'],
     ];
@@ -331,5 +338,80 @@ describe('rows that pin the shape of each rule (mutation survivors, plan R1-10)'
 
         expect(readDonenessCue(line, { ...reading, perRepeat: true })).toBeUndefined();
         expect(readDonenessCue(line, reading)).toEqual({ start: line.indexOf('golden'), end: line.indexOf('.') });
+    });
+});
+
+describe('the stretch between "until" and the cue (R4-1)', () => {
+    it.each([
+        'Cook for 2 minutes until the oil is hot enough to fry the onions until golden.',
+        'Cook for 5 minutes until the pan is hot to fry the eggs until set.',
+        'Bake for 10 minutes until the pastry is dry so the custard can set.',
+        'Cook the onions for 5 minutes until soft enough to keep the garlic from turning brown.',
+        'Bake for 15 minutes until puffed to keep the pastry crisp.',
+        'Chill for 2 hours until firm enough to slice so the jelly is set.',
+    ])("gives none for a later action's cue: %s", (line) => {
+        expect(cueIn(line)).toBeUndefined();
+    });
+
+    const verbs = ['is', 'are', 'turns', 'turn', 'looks', 'look', 'becomes', 'become'];
+
+    it('has a row for every subject verb of the list', () => {
+        expect(sorted(verbs)).toEqual(sorted(SUBJECT_VERBS));
+    });
+
+    it.each(verbs)('allows "it %s" and "the crust %s" before the cue', (verb) => {
+        expect(cueIn(`Bake for 20 minutes until it ${verb} golden.`)).toBe('golden');
+        expect(cueIn(`Bake for 20 minutes until they ${verb} golden.`)).toBe('golden');
+        expect(cueIn(`Bake for 20 minutes until the crust ${verb} golden.`)).toBe('golden');
+        expect(cueIn(`Bake for 20 minutes until its crust ${verb} golden.`)).toBe('golden');
+        expect(cueIn(`Bake for 20 minutes until their skins ${verb} golden.`)).toBe('golden');
+    });
+
+    it('allows only one word between the article and the verb', () => {
+        expect(cueIn('Bake for 20 minutes until the top of the pie is golden.')).toBeUndefined();
+    });
+
+    it('allows no other subject', () => {
+        expect(cueIn('Bake for 20 minutes until you are golden.')).toBeUndefined();
+        expect(cueIn('Bake for 20 minutes until a crust is golden.')).toBeUndefined();
+    });
+
+    it('ends the clause at a second until or till', () => {
+        expect(cueIn('Bake for 20 minutes until golden until set.')).toBe('golden');
+        expect(cueIn('Bake for 20 minutes until golden till set.')).toBe('golden');
+    });
+});
+
+describe('a repeat word before the time (R4-2)', () => {
+    const repeats = ['every', 'once', 'twice', 'each'];
+
+    it('has a row for every repeat word of the list', () => {
+        expect(sorted(repeats)).toEqual(sorted(REPEAT_WORDS));
+    });
+
+    it.each(repeats)('gives none after "%s"', (word) => {
+        expect(cueIn(`Stir ${word} 5 minutes until golden.`)).toBeUndefined();
+    });
+
+    it('is not fooled by a word that only ends like one', () => {
+        expect(cueIn('Stir for 5 minutes until golden.')).toBe('golden');
+        expect(cueIn('Stir a flavourless every 5 minutes until golden.')).toBeUndefined();
+    });
+});
+
+describe('more negations (R4-3)', () => {
+    it('does not read "no" alone as "no longer"', () => {
+        expect(cueIn('Bake for 20 minutes until golden, no peeking.')).toBe('golden');
+    });
+});
+
+describe('the one temperature pattern', () => {
+    it.each(['74 °C', '74°F', '74C', '165 degrees', '165 degrees F', '74.5 °C'])('reads the reading "%s"', (value) => {
+        expect(cueIn(`Roast for 1 hour until it reaches ${value}.`)).toBe(`it reaches ${value}`);
+    });
+
+    it('reads a setting written as "350 degrees F" and "180C" between the time and until', () => {
+        expect(cueIn('Bake for 25 minutes at 350 degrees F until golden.')).toBe('golden');
+        expect(cueIn('Bake for 25 minutes at 180C until golden.')).toBe('golden');
     });
 });

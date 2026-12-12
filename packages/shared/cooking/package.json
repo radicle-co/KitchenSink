@@ -31,8 +31,10 @@
         "@kitchensink/vitest": "*",
         "@stryker-mutator/core": "^10.0.0",
         "@stryker-mutator/vitest-runner": "^10.0.0",
+        "esbuild": "^0.28.1",
         "eslint": "^10.0.3",
         "fast-check": "^4.10.2",
+        "hermes-compiler": "250829098.0.14",
         "prettier": "^3.10.1",
         "typescript": "^6.0.3",
         "vitest": "^4.1.12"

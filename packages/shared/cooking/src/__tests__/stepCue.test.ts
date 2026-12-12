@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { countGraphemes } from 'unicode-segmenter/grapheme';
 
 import { DONE_CUE_ROWS } from '../__fixtures__/doneCues.js';
+import { lineOfGraphemes } from '../__fixtures__/graphemeLines.js';
 import { CUE_RULES } from '../cueRules.js';
 import { readDuration } from '../duration.js';
 import { isEnglishLine } from '../englishLine.js';
@@ -19,18 +20,6 @@ const input = (lines: readonly string[], timerSeconds: number | undefined, lineI
     lineIndex,
     language: 'en' as const,
 });
-
-/** A line holding a ZWJ emoji, a real cue, and exactly `graphemes` user-perceived characters. */
-function lineOfGraphemes(graphemes: number): string {
-    const base = '👩‍🍳 Roast chicken for 40 minutes, until golden.';
-    const missing = graphemes - countGraphemes(base);
-    const padding = 'a '.repeat(Math.floor((missing - (missing % 2) * 3) / 2)) + (missing % 2 === 1 ? 'so ' : '');
-    const line = base.replace('Roast ', `Roast ${padding}`);
-
-    expect(countGraphemes(line)).toBe(graphemes);
-
-    return line;
-}
 
 describe('stepCueLine', () => {
     it('quotes the source line itself, not a copy (AE1)', () => {
@@ -93,6 +82,8 @@ describe('stepCueLine', () => {
 
         it('shows a real cue at exactly 160 graphemes', () => {
             const line = lineOfGraphemes(160);
+
+            expect(countGraphemes(line)).toBe(160);
 
             expect(line.length).not.toBe(countGraphemes(line));
             expect(stepCueLine(input([line], 2_400))).toBe(line);

@@ -62,6 +62,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
       element: 'Today’s nutrition'
       direction: DOWN
+- runFlow: ../recipes/common/settleAfterScroll.yaml
 # `cropOn` MUST match the assertion's crop exactly — see the lockstep warning above.
 - takeScreenshot:
       path: baselines/home-roadmap-placeholder.png

@@ -30,4 +30,5 @@ appId: ${APP_ID}
       element: 'My recipes'
       direction: UP
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'My recipes'

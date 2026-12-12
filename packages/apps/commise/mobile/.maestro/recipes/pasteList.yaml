@@ -81,6 +81,7 @@ appId: ${APP_ID}
           text: '.*[Ss]alt.*'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 - assertNotVisible:
       text: '.*your choice.*'
 

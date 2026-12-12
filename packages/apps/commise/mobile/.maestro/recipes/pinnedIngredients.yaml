@@ -28,6 +28,7 @@ appId: ${APP_ID}
       element: '3 tbsp Tomato paste.*'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 - assertNotVisible: 'Ingredients for .*Show list.*'
 
 # ── IN THE STEPS ── the bar is pinned.
@@ -35,6 +36,7 @@ appId: ${APP_ID}
       element: 'Mark step 8 as current'
       direction: DOWN
       timeout: 30000
+- runFlow: common/settleAfterScroll.yaml
 - extendedWaitUntil:
       visible: 'Ingredients for .*Show list.*'
       timeout: 10000
@@ -88,6 +90,7 @@ appId: ${APP_ID}
       direction: UP
       timeout: 30000
       centerElement: true
+- runFlow: common/settleAfterScroll.yaml
 - runFlow:
       when:
           platform: Android

@@ -290,3 +290,4 @@ appId: ${APP_ID}
       element: 'See all recipes'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml

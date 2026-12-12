@@ -125,6 +125,7 @@ appId: ${APP_ID}
           text: '2–3 cups .*Tomato.*'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 
 # Re-open the editor: the seed must carry BOTH bounds. Dropping the upper one here is the narrowing defect.
 - runFlow:
@@ -195,5 +196,6 @@ appId: ${APP_ID}
       # Save changes goes BACK to the detail, which keeps the scroll it had: the line is above.
       direction: UP
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 - assertNotVisible:
       text: '[0-9]+ the size of an egg.*'

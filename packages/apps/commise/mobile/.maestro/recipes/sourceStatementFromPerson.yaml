@@ -100,6 +100,7 @@ appId: ${APP_ID}
       direction: DOWN
       centerElement: true
       timeout: 30000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'From another person'
 - assertVisible: 'The source of this recipe can’t be changed.'
 - assertNotVisible: 'Remove source'

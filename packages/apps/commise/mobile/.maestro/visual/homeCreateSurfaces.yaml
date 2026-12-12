@@ -31,6 +31,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
       element: 'Today’s nutrition'
       direction: DOWN
+- runFlow: ../recipes/common/settleAfterScroll.yaml
 
 # ⚠️ `cropOn` IS MANDATORY ON HOME, and the reason is not cosmetic: `HomeGreeting` renders a time-of-day
 # greeting from one of THREE buckets (`Good morning/afternoon/evening`, with the cook's name when there is one) over the viewer's LIVE local

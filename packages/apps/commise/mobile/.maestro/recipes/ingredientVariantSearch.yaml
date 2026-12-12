@@ -46,6 +46,7 @@ appId: ${APP_ID}
       # first line: scrolling up, a row's top comes into view last, and run 38447859313 had only part of it on screen.
       direction: UP
       timeout: 30000
+- runFlow: common/settleAfterScroll.yaml
 
 # The pick bound the variant: the row names its part after the food, and the dotted line shows it under the name.
 - extendedWaitUntil:

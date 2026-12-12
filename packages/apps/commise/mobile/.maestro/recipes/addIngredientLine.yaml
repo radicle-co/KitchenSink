@@ -77,6 +77,7 @@ appId: ${APP_ID}
       direction: DOWN
       centerElement: true
       timeout: 10000
+- runFlow: common/settleAfterScroll.yaml
 - assertNotVisible: 'Edit 1 tablespoon Flour'
 
 - runFlow: common/discardDraft.yaml

@@ -88,6 +88,7 @@ appId: ${APP_ID}
       # `edit.yaml` carries the same selector and direction.
       direction: UP
       timeout: 30000
+- runFlow: common/settleAfterScroll.yaml
 # DOWN: Steps sits below Ingredients on the one page, and `Add step` below the seeded steps.
 # Close the keyboard first: after the pick iOS can call `Add step` visible while the keyboard covers it, so the shared step
 # skips its scroll and the tap lands on the keyboard (CI run 39313803199, iOS shards 3 and 4, create and preparationGroups).
@@ -233,6 +234,7 @@ appId: ${APP_ID}
       element: 'Initial version'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'Initial version'
 
 # PREVIEW — a past version's own content, plus its changed-from-current summary. v2 and v3 share the SAME
@@ -285,6 +287,7 @@ appId: ${APP_ID}
       element: 'Initial version'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 - scroll
 - tapOn: 'Back to recipe'
 # The detail has its own "Version history" row now, so the heading no longer tells the two screens apart. `Back to recipe`

@@ -3,6 +3,7 @@
  * ORDER: the audio mode is set, with exactly the three SDK 57 fields, before the first `play`. The stub writes both to
  * one list, so a mutant that plays first fails here.
  */
+import type { ErrorReporter } from '@commise/features-core';
 import { Vibration } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,7 +38,7 @@ const settle = async (): Promise<void> => {
     await Promise.resolve();
 };
 
-const onFailure = vi.fn();
+const onFailure = vi.fn<ErrorReporter>();
 const vibrate = vi.spyOn(Vibration, 'vibrate');
 const cancel = vi.spyOn(Vibration, 'cancel');
 
@@ -297,10 +298,9 @@ describe('createAlarmSound (native)', () => {
 
         expect(stubPlayers).toHaveLength(2);
         expect(stubPlayers.some((player) => player.playing)).toBe(false);
-        // The ring reports its play failure once (the retry is not a new event), and each broken player is let go.
-        expect(
-            onFailure.mock.calls.filter(([, context]) => (context as { alarmSound: string }).alarmSound === 'play'),
-        ).toHaveLength(1);
+        // Changed on purpose in U5b PR 2 (staff decision 24, qse addendum 3): PR 1 reported the attempt and its retry
+        // (2); a ring now reports a play failure once. Each broken player is still let go.
+        expect(onFailure.mock.calls.filter(([, context]) => context?.['alarmSound'] === 'play')).toHaveLength(1);
         expect(expoAudioCalls.filter((call) => call === 'remove')).toHaveLength(2);
 
         playFailsEverywhere.on = false;
@@ -313,8 +313,7 @@ describe('createAlarmSound (native)', () => {
 
     it('reports a failing play once per ring, not once per attempt, and again for the next ring', async () => {
         const sound = createAlarmSound(7, onFailure);
-        const playFailures = () =>
-            onFailure.mock.calls.filter(([, context]) => (context as { alarmSound: string }).alarmSound === 'play');
+        const playFailures = () => onFailure.mock.calls.filter(([, context]) => context?.['alarmSound'] === 'play');
 
         playFailsEverywhere.on = true;
         sound.play();

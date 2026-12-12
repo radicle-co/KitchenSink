@@ -120,6 +120,32 @@ describe('app config plugins', () => {
 });
 
 /**
+ * The cooking alarm plays through `expo-audio` and vibrates (decisions/0210, KTD10a, KTD11). It is foreground-only, so
+ * the plugin must not add a background audio mode, and the app records nothing, so it must not ask for the microphone.
+ * Android needs `VIBRATE` declared for `Vibration` to do anything. A native build is needed for any of it.
+ */
+describe('app config cooking alarm', () => {
+    const entry = findPlugin('expo-audio');
+    const props = Array.isArray(entry) ? (entry[1] as Record<string, unknown>) : {};
+
+    it('registers expo-audio with props, so the plugin defaults do not apply', () => {
+        expect(Array.isArray(entry)).toBe(true);
+    });
+
+    it('keeps the alarm foreground-only and asks for no microphone', () => {
+        expect(props).toEqual({
+            enableBackgroundPlayback: false,
+            microphonePermission: false,
+            recordAudioAndroid: false,
+        });
+    });
+
+    it('declares the Android VIBRATE permission', () => {
+        expect(configFor(SANDBOX_KEY).android?.permissions).toContain('android.permission.VIBRATE');
+    });
+});
+
+/**
  * The recipe photo uploader's "Take photo" (A-010, UI walk 2026-10-13) needs the camera and the photo library, and
  * nothing else. `expo-image-picker`'s plugin writes a microphone usage string on iOS and keeps `RECORD_AUDIO` on Android
  * unless `microphonePermission` is `false`; the app records no video, so asking for the microphone is a permission the

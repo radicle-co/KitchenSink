@@ -98,7 +98,7 @@ describe('createAlarmSound (native)', () => {
         sound.play();
         await settle();
         sound.stop();
-        const player = stubPlayers[0];
+        const player = stubPlayers.at(0);
 
         if (player === undefined) {
             throw new Error('no player');
@@ -108,7 +108,7 @@ describe('createAlarmSound (native)', () => {
         vibrate.mockClear();
         sound.play();
 
-        await expect(settle()).resolves.toBeUndefined();
+        await settle();
         expect(vibrate).toHaveBeenCalledTimes(1);
     });
 
@@ -141,7 +141,7 @@ describe('createAlarmSound (native)', () => {
 
         sound.play();
         await settle();
-        const player = stubPlayers[0];
+        const player = stubPlayers.at(0);
 
         if (player === undefined) {
             throw new Error('no player');
@@ -223,7 +223,7 @@ describe('createAlarmSound (native)', () => {
         await settle();
         sound.stop();
 
-        const broken = stubPlayers[0];
+        const broken = stubPlayers.at(0);
 
         if (broken === undefined) {
             throw new Error('no player');
@@ -255,7 +255,7 @@ describe('createAlarmSound (native)', () => {
         await settle();
 
         expect(stubPlayers).toHaveLength(1);
-        expect(stubPlayers[0]?.playing).toBe(true);
+        expect(stubPlayers.at(0)?.playing).toBe(true);
     });
 
     it('still plays again after a stop whose pause threw', async () => {
@@ -264,7 +264,7 @@ describe('createAlarmSound (native)', () => {
         sound.play();
         await settle();
 
-        const player = stubPlayers[0];
+        const player = stubPlayers.at(0);
 
         if (player === undefined) {
             throw new Error('no player');
@@ -277,7 +277,6 @@ describe('createAlarmSound (native)', () => {
         }).not.toThrow();
 
         player.failPause = false;
-        player.playing = false;
         sound.play();
         await settle();
 

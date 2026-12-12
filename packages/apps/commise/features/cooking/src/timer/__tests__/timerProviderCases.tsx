@@ -184,7 +184,9 @@ export function timerProviderCases(): void {
     });
 
     it('never plays or stops the sound by itself when a timer ends: the alarm dialog does that, and it is not here yet', () => {
-        const given: AlarmSound = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() };
+        const play = vi.fn();
+        const stop = vi.fn();
+        const given: AlarmSound = { prime: vi.fn(), play, stop };
 
         vi.useFakeTimers({ now: Date.parse('2026-11-20T10:00:00.000Z') });
         focusManager.setFocused(false);
@@ -201,8 +203,8 @@ export function timerProviderCases(): void {
             });
 
             expect(view.timers().alarmQueue).toHaveLength(1);
-            expect(given.play).not.toHaveBeenCalled();
-            expect(given.stop).not.toHaveBeenCalled();
+            expect(play).not.toHaveBeenCalled();
+            expect(stop).not.toHaveBeenCalled();
         } finally {
             vi.useRealTimers();
             focusManager.setFocused();

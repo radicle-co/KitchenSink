@@ -43,8 +43,8 @@ const hertzOf = (from: number, to: number): number => {
 
 describe('alarmSamples', () => {
     it('is exactly one loop long', () => {
-        expect(samples.length).toBe(at(ALARM_LOOP_SECONDS));
-        expect(ALARM_LOOP_SECONDS).toBe(1.2);
+        expect(samples).toHaveLength(at(ALARM_LOOP_SECONDS));
+        expect(ALARM_LOOP_SECONDS).toBeCloseTo(1.2, 6);
     });
 
     it('peaks at -1 dBFS, within a tenth of a dB, and never above', () => {

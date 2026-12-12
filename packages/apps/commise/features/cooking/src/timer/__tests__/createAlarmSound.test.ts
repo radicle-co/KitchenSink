@@ -10,7 +10,7 @@ import { createAlarmSound } from '../createAlarmSound';
 
 /** A stand-in for `HTMLAudioElement` that records calls, with a `play` the test settles by hand. */
 class FakeAudio {
-    static instances: FakeAudio[] = [];
+    static readonly instances: FakeAudio[] = [];
     readonly calls: string[] = [];
     muted = true;
     loop = false;
@@ -50,9 +50,9 @@ class FakeAudio {
 }
 
 const only = (): FakeAudio => {
-    const [first, ...others] = FakeAudio.instances;
+    const first = FakeAudio.instances.at(0);
 
-    expect(others).toHaveLength(0);
+    expect(FakeAudio.instances.length).toBeLessThanOrEqual(1);
 
     if (first === undefined) {
         throw new Error('no element was created');
@@ -62,7 +62,7 @@ const only = (): FakeAudio => {
 };
 
 beforeEach(() => {
-    FakeAudio.instances = [];
+    FakeAudio.instances.length = 0;
     vi.stubGlobal('Audio', FakeAudio);
 });
 

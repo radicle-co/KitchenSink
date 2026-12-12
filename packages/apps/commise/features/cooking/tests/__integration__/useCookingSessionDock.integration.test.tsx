@@ -133,7 +133,9 @@ describe('useCookingSessionDock over the real timer store and focus store', () =
  */
 describe('the alarm sound across leaving and re-entering cooking mode', () => {
     it('hands every visit the one injected object, and a priming tap on each visit reaches it', () => {
-        const sound: AlarmSound = { prime: vi.fn(), play: vi.fn(), stop: vi.fn() };
+        const prime = vi.fn();
+        const play = vi.fn();
+        const sound: AlarmSound = { prime, play, stop: vi.fn() };
         const seen: AlarmSound[] = [];
 
         const Visit = (): ReactNode => {
@@ -174,16 +176,16 @@ describe('the alarm sound across leaving and re-entering cooking mode', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'start' }));
 
-        expect(sound.prime).toHaveBeenCalledTimes(1);
+        expect(prime).toHaveBeenCalledTimes(1);
 
         view.rerender(<Root inCooking={false} />);
         view.rerender(<Root inCooking />);
         fireEvent.click(screen.getByRole('button', { name: 'pause' }));
         fireEvent.click(screen.getByRole('button', { name: 'resume' }));
 
-        expect(sound.prime).toHaveBeenCalledTimes(2);
+        expect(prime).toHaveBeenCalledTimes(2);
         expect(seen.length).toBeGreaterThan(1);
         expect(seen.every((heard) => heard === sound)).toBe(true);
-        expect(sound.play).not.toHaveBeenCalled();
+        expect(play).not.toHaveBeenCalled();
     });
 });

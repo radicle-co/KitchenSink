@@ -41,7 +41,7 @@ describe('the committed alarm file', () => {
             ALARM_SAMPLE_RATE,
             '16',
         ]);
-        expect(samples.length).toBe(at(ALARM_LOOP_SECONDS));
+        expect(samples).toHaveLength(at(ALARM_LOOP_SECONDS));
         expect(dbfs).toBeLessThanOrEqual(-1);
         expect(dbfs).toBeGreaterThan(-1.1);
     });

@@ -60,14 +60,16 @@ export function createAlarmSound(src: string): AlarmSound {
             audio.muted = false;
             audio.currentTime = 0;
             // The file starts with silence, so this unlock is inaudible. A rejection (no gesture) changes nothing.
-            audio.play().then(
-                () => {
+            audio
+                .play()
+                .then(() => {
                     if (!audio.loop) {
                         audio.pause();
                     }
-                },
-                () => undefined,
-            );
+
+                    return undefined;
+                })
+                .catch(() => undefined);
         },
         play: () => {
             const audio = ensure();

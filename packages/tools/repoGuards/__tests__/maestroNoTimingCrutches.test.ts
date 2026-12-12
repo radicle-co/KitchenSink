@@ -88,7 +88,8 @@ const TIMED_WAIT_EXCEPTIONS: readonly string[] = ['packages/apps/commise/mobile/
 /**
  * The longest the settle step (`SETTLE_STEP`, declared in maestroFlowYaml.ts) may wait, in ms. iOS keeps decelerating
  * after a scroll and Maestro's own wait does not cover it, so the step waits for the screen to stop (owner decision
- * 2026-12-12, "Maestro scroll settle"). The wait and this cap live in that one file, so no flow holds a wait of its own.
+ * 2026-12-12, "Maestro scroll settle"). The wait lives in that one file, and this test holds it to this cap, so no flow
+ * holds a wait of its own.
  */
 const SETTLE_STEP_MAX_MS = 2000;
 

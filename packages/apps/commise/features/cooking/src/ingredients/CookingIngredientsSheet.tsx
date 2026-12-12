@@ -22,6 +22,7 @@ import type { CookingIngredientsSheetProps } from './cookingIngredientsFrameProp
  */
 export const CookingIngredientsSheet: FC<CookingIngredientsSheetProps> = ({
     open,
+    held,
     onClose,
     copy,
     view,
@@ -29,6 +30,7 @@ export const CookingIngredientsSheet: FC<CookingIngredientsSheetProps> = ({
 }) => (
     <Sheet
         open={open}
+        held={held}
         onOpenChange={(next) => {
             if (!next) {
                 onClose();

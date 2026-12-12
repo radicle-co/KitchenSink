@@ -88,4 +88,17 @@ describe('CookingScreen (native): the alarm closes over an open sheet', () => {
         );
         disconnect();
     });
+
+    it('sets the Ingredients sheet aside while the alarm is up, so iOS can present the alarm, and brings it back', () => {
+        const disconnect = ringOverOpenSheet();
+
+        // React Native shows one window at a time on iOS: the sheet's window is down while the alarm rings.
+        expect(screen.queryByRole('heading', { name: /ingredient/iu, hidden: true })).toBeNull();
+        expect(screen.getByRole('button', { name: /^Stop alarm/u })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('button', { name: /^Stop alarm/u }));
+
+        expect(screen.getByRole('heading', { name: /ingredient/iu, hidden: true })).toBeTruthy();
+        disconnect();
+    });
 });

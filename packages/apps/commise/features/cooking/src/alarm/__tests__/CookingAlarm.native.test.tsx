@@ -85,4 +85,20 @@ describe('CookingAlarm (native)', () => {
         expect(onAddFive).toHaveBeenCalledTimes(1);
         expect(onAddTen).toHaveBeenCalledTimes(1);
     });
+
+    it('tells its host once, with its latest callback, when it has gone; not while it stays up', () => {
+        const first = vi.fn();
+        const latest = vi.fn();
+        const view = render(<CookingAlarm {...props({ onFocusLost: first })} />);
+
+        view.rerender(<CookingAlarm {...props({ onFocusLost: latest, headline: 'The next timer is done' })} />);
+
+        expect(first).not.toHaveBeenCalled();
+        expect(latest).not.toHaveBeenCalled();
+
+        view.unmount();
+
+        expect(first).not.toHaveBeenCalled();
+        expect(latest).toHaveBeenCalledTimes(1);
+    });
 });

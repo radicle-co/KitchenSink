@@ -4,14 +4,15 @@
  * something the cook may dismiss without choosing what happens to the timer.
  *
  * It is named by its headline, then its overline (D109), and tells its host when it is on screen so the reading cursor
- * can move to Stop. When it closes, the host decides where the cursor goes (there is no snapshot to return to).
+ * can move to Stop. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is
+ * no snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.
  *
  * @pattern Decorator over `FullScreenSheet`, which owns the modal window and its safe-area padding
  */
 import { Button } from '@commise/ui/button';
 import { FullScreenSheet } from '@commise/ui/full-screen-sheet';
 import { Text } from '@commise/ui/text';
-import type { FC } from 'react';
+import { useEffect, useEffectEvent, type FC } from 'react';
 import { YStack } from 'tamagui';
 
 import { ALARM_STOP_FOCUS_ID } from '../cookingFocusIds.js';
@@ -43,25 +44,52 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     onAddFive,
     onAddTen,
     onShown,
-}) => (
-    <FullScreenSheet tone="inverse" label={`${headline}. ${overline}`} onRequestClose={IGNORE_DISMISS} onShow={onShown}>
-        <YStack gap="$4" flex={1} justifyContent="center">
-            <Text typeRole="meta">{overline}</Text>
-            <Text typeRole="sectionTitle">{headline}</Text>
-            {body === undefined ? null : <Text typeRole="body">{body}</Text>}
-            {rangeNote === undefined ? null : <Text typeRole="body">{rangeNote}</Text>}
-            <Button variant="primary" size="lg" width="fill" icon="x" focusId={ALARM_STOP_FOCUS_ID} onPress={onStop}>
-                {stopLabel}
-            </Button>
-            <Text typeRole="meta">{notYet}</Text>
-            <YStack gap="$3">
-                <Button variant="secondary" icon="plus" width="fill" onPress={onAddFive}>
-                    {add5Label}
+    onFocusLost,
+}) => {
+    // @sideEffect The cleanup runs after the commit that removed the window, not in the press that asked for it, so the
+    // cursor is not moved while the window is still leaving. The event reads the host's latest callback, and it is not
+    // called while the dialog stays up for the next ringing timer (the same element then takes its words).
+    const lost = useEffectEvent(onFocusLost);
+
+    useEffect(
+        () => () => {
+            lost();
+        },
+        [],
+    );
+
+    return (
+        <FullScreenSheet
+            tone="inverse"
+            label={`${headline}. ${overline}`}
+            onRequestClose={IGNORE_DISMISS}
+            onShow={onShown}
+        >
+            <YStack gap="$4" flex={1} justifyContent="center">
+                <Text typeRole="meta">{overline}</Text>
+                <Text typeRole="sectionTitle">{headline}</Text>
+                {body === undefined ? null : <Text typeRole="body">{body}</Text>}
+                {rangeNote === undefined ? null : <Text typeRole="body">{rangeNote}</Text>}
+                <Button
+                    variant="primary"
+                    size="lg"
+                    width="fill"
+                    icon="x"
+                    focusId={ALARM_STOP_FOCUS_ID}
+                    onPress={onStop}
+                >
+                    {stopLabel}
                 </Button>
-                <Button variant="secondary" icon="plus" width="fill" onPress={onAddTen}>
-                    {add10Label}
-                </Button>
+                <Text typeRole="meta">{notYet}</Text>
+                <YStack gap="$3">
+                    <Button variant="secondary" icon="plus" width="fill" onPress={onAddFive}>
+                        {add5Label}
+                    </Button>
+                    <Button variant="secondary" icon="plus" width="fill" onPress={onAddTen}>
+                        {add10Label}
+                    </Button>
+                </YStack>
             </YStack>
-        </YStack>
-    </FullScreenSheet>
-);
+        </FullScreenSheet>
+    );
+};

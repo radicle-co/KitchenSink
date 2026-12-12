@@ -18,9 +18,10 @@ describe('cooking ingredients frame props', () => {
             Pick<CookingMessages['ingredients'], 'clear' | 'close'>
         >();
         expectTypeOf<CookingIngredientsSheetProps['open']>().toEqualTypeOf<boolean>();
+        expectTypeOf<CookingIngredientsSheetProps['held']>().toEqualTypeOf<boolean | undefined>();
         expectTypeOf<CookingIngredientsSheetProps['onClose']>().toEqualTypeOf<() => void>();
         expectTypeOf<keyof CookingIngredientsSheetProps>().toEqualTypeOf<
-            'view' | 'copy' | 'onToggle' | 'onSetServings' | 'onClear' | 'open' | 'onClose'
+            'view' | 'copy' | 'onToggle' | 'onSetServings' | 'onClear' | 'open' | 'held' | 'onClose'
         >();
     });
 });

@@ -17,6 +17,11 @@ export interface CookingIngredientsSheetProps extends Omit<CookingIngredientsLis
     readonly copy: Pick<CookingMessages['ingredients'], 'clear' | 'close'>;
     /** Whether the sheet is on screen. The screen owns it, and every close route reports through `onClose`. */
     readonly open: boolean;
+    /**
+     * The host has set the sheet aside while another window (the alarm) is up; `open` stays true. Native only: React Native
+     * shows one window at a time on iOS, so a second Modal never appears over the sheet's (`Sheet`'s `held`).
+     */
+    readonly held?: boolean;
     /** Every close route calls this: ×, swipe down, the scrim, Escape on web, Back on Android. */
     readonly onClose: () => void;
 }

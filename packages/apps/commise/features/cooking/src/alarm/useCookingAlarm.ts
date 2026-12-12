@@ -12,14 +12,14 @@
 import { useMessages } from '@commise/i18n/react';
 import type { FocusRequestStore } from '@commise/ui/focus-request';
 
-import { ALARM_STOP_FOCUS_ID, timerPrimaryFocusId } from '../cookingFocusIds.js';
+import { ALARM_STOP_FOCUS_ID, COOKING_SHEET_TITLE_FOCUS_ID, timerPrimaryFocusId } from '../cookingFocusIds.js';
 import type { CookingRecipe } from '../cookingViewProps.js';
 import { cookingMessages } from '../messages.js';
 import { useAlarmSound } from '../timer/alarmSound.js';
 import { useCookingTimers } from '../timer/useCookingTimers.js';
 import { useSecondTick } from '../timer/useSecondTick.js';
 import { useTimerStore } from '../timer/useTimerStore.js';
-import { requestFocusAfterAlarm } from './alarmCloseFocus.js';
+import { alarmCloseFocusTarget } from './alarmCloseFocus.js';
 import { alarmView } from './alarmView.js';
 import type { CookingAlarmProps } from './cookingAlarmProps.js';
 import { useAlarmSoundDriver } from './useAlarmSoundDriver.js';
@@ -71,14 +71,12 @@ export function useCookingAlarm({
         sound.stop();
         sound.prime();
         command({ kind: 'addTime', id, run, addMs });
-        requestFocusAfterAlarm({ outcome: 'extended', timerId: id, sheetOpen, focus, focusAfterGone });
     };
 
     return {
         ...alarmView({ timer: head, recipe, nowMs, copy }),
         onStop: () => {
             command({ kind: 'stop', id, run });
-            requestFocusAfterAlarm({ outcome: 'stopped', timerId: id, sheetOpen, focus, focusAfterGone });
         },
         onAddFive: addTime(5 * MINUTE_MS),
         onAddTen: addTime(10 * MINUTE_MS),
@@ -86,13 +84,15 @@ export function useCookingAlarm({
             focus.request(ALARM_STOP_FOCUS_ID);
         },
         onFocusLost: () => {
-            if (sheetOpen) {
-                return;
-            }
+            // Read live: the closure above is from the render before the press.
+            const target = alarmCloseFocusTarget({
+                timerPresent: store.getSnapshot().timers.some((timer) => timer.id === id),
+                sheetOpen,
+            });
 
-            // Read live: the closure above is from the render before the press. A timer still in the list was given
-            // more time, so its row's Pause takes focus; a gone one follows the dock's rule.
-            if (store.getSnapshot().timers.some((timer) => timer.id === id)) {
+            if (target === 'sheetTitle') {
+                focus.request(COOKING_SHEET_TITLE_FOCUS_ID);
+            } else if (target === 'timerPause') {
                 focus.request(timerPrimaryFocusId(id));
             } else {
                 focusAfterGone(id);

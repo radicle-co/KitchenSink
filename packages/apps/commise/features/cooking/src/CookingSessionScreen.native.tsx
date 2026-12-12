@@ -178,7 +178,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
             >
                 {dock}
             </CookingFrame>
-            {panel.sheet === undefined ? null : <CookingIngredientsSheet {...panel.sheet} />}
+            {panel.sheet === undefined ? null : <CookingIngredientsSheet {...panel.sheet} held={alarm !== undefined} />}
             {alarmDialog}
         </FocusRequestProvider>
     );

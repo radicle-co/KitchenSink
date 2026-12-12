@@ -4,6 +4,7 @@
  * on Stop, a second announcement from the dialog, and a close that leaves focus on the page body each fail a row here.
  */
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
+import { Sheet } from '@commise/ui/sheet';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState, type FC } from 'react';
@@ -45,6 +46,12 @@ describe('CookingAlarm (web)', () => {
         expect(document.getElementById(dialog.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
             'Step\u00a02: Roast 25 minutes.',
         );
+    });
+
+    it('has no aria-describedby when there is no body, so nothing points at a missing description', () => {
+        render(<CookingAlarm {...props({ body: undefined })} />);
+
+        expect(screen.getByRole('alertdialog').hasAttribute('aria-describedby')).toBe(false);
     });
 
     it('writes nothing to a live region of its own', () => {
@@ -97,6 +104,25 @@ describe('CookingAlarm (web)', () => {
 
         expect(onStop).toHaveBeenCalledTimes(2);
         expect(onAddFive).not.toHaveBeenCalled();
+    });
+
+    it('Escape over an open sheet stops the alarm and leaves the sheet open', async () => {
+        const user = userEvent.setup();
+        const onStop = vi.fn();
+        const onSheetOpenChange = vi.fn();
+
+        render(
+            <>
+                <Sheet open onOpenChange={onSheetOpenChange} title="Ingredients" closeLabel="Close" size="full">
+                    <span>Flour</span>
+                </Sheet>
+                <CookingAlarm {...props({ onStop })} />
+            </>,
+        );
+        await user.keyboard('{Escape}');
+
+        expect(onStop).toHaveBeenCalledTimes(1);
+        expect(onSheetOpenChange).not.toHaveBeenCalled();
     });
 
     it('does not close on a press outside it', async () => {

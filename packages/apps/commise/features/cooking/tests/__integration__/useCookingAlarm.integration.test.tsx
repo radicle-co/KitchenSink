@@ -354,6 +354,7 @@ describe('useCookingAlarm over the real timer store', () => {
         // The provider stays: the timer outlives the screen. Only the cooking screen comes and goes.
         let latest:
             { dock: ReturnType<typeof useCookingSessionDock>; alarm: CookingAlarmProps | undefined } | undefined;
+
         const Screen: FC = () => {
             const dock = useCookingSessionDock({ recipe: RECIPE, position: 2, finished: false });
             const alarm = useCookingAlarm({
@@ -368,6 +369,7 @@ describe('useCookingAlarm over the real timer store', () => {
 
             return null;
         };
+
         const Root: FC<{ readonly inCooking: boolean }> = ({ inCooking }) => (inCooking ? <Screen /> : null);
         const view = render(<Root inCooking />, { wrapper });
 

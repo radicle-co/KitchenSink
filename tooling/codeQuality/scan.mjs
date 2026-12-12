@@ -43,6 +43,7 @@ import {
     jscpdSees,
     touchesModuleSurface,
 } from './scanScope.mjs';
+import { overlayPlan } from './typecheckProjects.mjs';
 import {
     depcruiseEdgeSpecifier,
     envReads,
@@ -451,7 +452,7 @@ await tool('eslint-overlay', () => {
     let targets = 0;
     const modes = [];
     const failures = [];
-    const lint = (cwd, list, typeAware, isNext, reactVersion = '19.0') => {
+    const lint = (cwd, list, typeAware, isNext, reactVersion = '19.0', projects = []) => {
         const r = sh(
             BIN('eslint'),
             [
@@ -468,6 +469,7 @@ await tool('eslint-overlay', () => {
                 env: {
                     SCQ_TYPE_AWARE: typeAware ? '1' : '0',
                     SCQ_TSCONFIG_ROOT: cwd,
+                    ...(projects.length > 0 ? { SCQ_TSCONFIG_PROJECTS: JSON.stringify(projects) } : {}),
                     SCQ_NEXT: isNext ? '1' : '0',
                     SCQ_REACT_VERSION: reactVersion,
                 },
@@ -490,7 +492,19 @@ await tool('eslint-overlay', () => {
         };
         const isNext = Boolean(deps.next);
         const reactVersion = (/\d+(\.\d+)?/.exec(deps.react ?? '') ?? ['19.0'])[0];
-        const typeAware = existsSync(join(cwd, 'tsconfig.json'));
+        let plan;
+        try {
+            plan = overlayPlan(pkg.scripts?.typecheck, (p) => existsSync(join(cwd, p)));
+        } catch (err) {
+            failures.push(`${root || '.'}: ${err instanceof Error ? err.message : String(err)}`);
+            continue;
+        }
+        const { projects, missing, typeAware, mode } = plan;
+        if (missing.length > 0) {
+            // A named project that is not there is this package's failure, never a quiet loss of type information.
+            failures.push(`${root || '.'}: typecheck names ${missing.join(', ')}, which does not exist`);
+            continue;
+        }
         const rel = group.map((f) => relative(root, f));
         // ⛔ ONE PACKAGE'S CRASH MUST NOT DISCARD THE OTHER FORTY-FOUR. This used to let `lint`'s throw
         // escape the loop, so a single rule crash in one package made the whole tool FAILED with 0 targets —
@@ -500,7 +514,7 @@ await tool('eslint-overlay', () => {
         // itself — but every package that DID lint keeps its findings.
         let results;
         try {
-            results = lint(cwd, rel, typeAware, isNext, reactVersion);
+            results = lint(cwd, rel, typeAware, isNext, reactVersion, projects);
         } catch (err) {
             failures.push(`${root || '.'}: ${err instanceof Error ? err.message : String(err)}`);
             continue;
@@ -518,9 +532,7 @@ await tool('eslint-overlay', () => {
                 );
             }
         }
-        modes.push(
-            `${root || '.'}: ${typeAware ? 'type-aware' : 'syntactic (no tsconfig.json)'}${isNext ? ' +next' : ''}`,
-        );
+        modes.push(`${root || '.'}: ${mode}${isNext ? ' +next' : ''}`);
         for (const res of results) {
             targets++;
             for (const m of res.messages) {

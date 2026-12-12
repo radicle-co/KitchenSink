@@ -61,6 +61,8 @@ appId: ${APP_ID}
       direction: DOWN
       centerElement: true
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 - tapOn: 'Add to For the marinade'
 - inputText: '2 cups Tomato, finely chopped'
 - runFlow:
@@ -78,6 +80,8 @@ appId: ${APP_ID}
       element: 'Edit 2 cups Tomato, finely chopped'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 - assertVisible: 'Edit 2 cups Tomato, finely chopped'
 
 # Steps, below Ingredients — a fresh create has no steps, so this is `Step 1`.
@@ -135,6 +139,8 @@ appId: ${APP_ID}
           text: '2 cups Tomato, finely chopped'
       direction: DOWN
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 # ⛔ And it is its OWN text, never welded into the food's name.
 - assertNotVisible:
       text: 'Tomato finely chopped'
@@ -160,6 +166,8 @@ appId: ${APP_ID}
           text: 'For the marinade'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 # And its editor holds the preparation in its own field. A TextInput's own value is matchable text in this suite. The row
 # is reached through the section index first: the scroll up to the group heading leaves the heading at the top edge and
 # the row beside the sticky Sections bar, which took the tap on iOS (full local iOS run, 2026-10-19).

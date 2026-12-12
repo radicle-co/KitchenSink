@@ -89,9 +89,13 @@ onFlowComplete:
       element: '${E2E_RECIPE_RISOTTO}'
       direction: DOWN
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 - assertNotVisible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 - scrollUntilVisible:
       element: 'My recipes'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 - assertNotVisible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'

@@ -126,6 +126,8 @@ appId: ${APP_ID}
       centerElement: true
       timeout: 8000
       optional: true
+- waitForAnimationToEnd:
+      timeout: 2000
 - tapOn:
       text: 'Remove source'
       waitToSettleTimeoutMs: 1000

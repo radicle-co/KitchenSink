@@ -24,6 +24,8 @@ appId: ${APP_ID}
       element: 'See all recipes'
       direction: DOWN
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 - tapOn: 'Recipes'
 - extendedWaitUntil:
       visible: 'My recipes'
@@ -77,6 +79,8 @@ appId: ${APP_ID}
       element: 'See all recipes'
       direction: DOWN
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 
 # No title row carries the avatar: Home's header has no Profile button.
 - assertNotVisible: 'Profile.*'
@@ -110,3 +114,5 @@ appId: ${APP_ID}
       element: 'See all recipes'
       direction: DOWN
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000

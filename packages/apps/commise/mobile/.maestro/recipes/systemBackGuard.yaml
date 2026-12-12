@@ -290,3 +290,5 @@ appId: ${APP_ID}
       element: 'See all recipes'
       direction: DOWN
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000

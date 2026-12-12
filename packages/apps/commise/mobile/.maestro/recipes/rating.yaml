@@ -72,6 +72,8 @@ appId: ${APP_ID}
       element: 'Rate 4 stars'
       direction: DOWN
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 - assertVisible: 'Rate this recipe'
 - assertVisible: 'Rate 4 stars'
 
@@ -86,6 +88,8 @@ appId: ${APP_ID}
       element: 'Rate 4 stars'
       direction: DOWN
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 # iOS cannot read `checked` from a radio (`visibility.yaml` says why), so iOS asserts the phrase on the star between
 # 3 and 5.
 - runFlow:

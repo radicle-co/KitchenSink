@@ -118,6 +118,8 @@ appId: ${APP_ID}
       direction: DOWN
       centerElement: true
       timeout: 30000
+- waitForAnimationToEnd:
+      timeout: 2000
 - assertVisible: 'From a paid website'
 - assertVisible: 'Sams Subscription Kitchen'
 - assertVisible: 'The source of this recipe can’t be changed.'

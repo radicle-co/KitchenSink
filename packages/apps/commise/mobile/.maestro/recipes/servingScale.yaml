@@ -45,6 +45,8 @@ appId: ${APP_ID}
       element: '${E2E_RECIPE_ASPARAGUS}${E2E_ROW_SUFFIX}'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 
 # Gap A, negative case: this seed recipe was user-created and has no source, so the provenance line must
 # render NOTHING — not an empty "Adapted from" row (the label read "Source" before slice 1). (The positive case needs an imported recipe, which the seed
@@ -65,6 +67,8 @@ appId: ${APP_ID}
       direction: DOWN
       timeout: 20000
       centerElement: true
+- waitForAnimationToEnd:
+      timeout: 2000
 - assertVisible: 'for 2'
 # ⛔ `.*` IS REQUIRED, not decoration. Maestro matches a text selector as a regex against the node's WHOLE
 # text, and the note reads "Amounts scaled from 2 servings." (`recipeMessages.detail.scaledFrom`).
@@ -89,6 +93,8 @@ appId: ${APP_ID}
       element: '30 min'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 # REWRITTEN IN SLICE 1: the page has no Cook tile, so "cook time is still 10 minutes" is no longer on screen to assert.
 # The doubled prep and its total are asserted above (the scroll to '30 min'), the caveat sentence that cook times do not
 # scale is asserted before them, and that the cook time itself does not scale is proved where it is decided,
@@ -103,6 +109,8 @@ appId: ${APP_ID}
       direction: DOWN
       timeout: 20000
       centerElement: true
+- waitForAnimationToEnd:
+      timeout: 2000
 - tapOn: 'Reset'
 - extendedWaitUntil:
       visible: 'for 2'
@@ -116,6 +124,8 @@ appId: ${APP_ID}
       element: '${E2E_RECIPE_ASPARAGUS}${E2E_ROW_SUFFIX}'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 # ⛔ The title in view is NOT the top of the page: the Back disc rides on the hero photo ABOVE the title and scrolls away
 # with it, so with the title at the top of the screen the disc is still off it (run 38996739152, `Back to My recipes` not
 # found with the hero scrolled past). Scroll until the disc itself is on screen.

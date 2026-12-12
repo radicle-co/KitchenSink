@@ -62,6 +62,8 @@ appId: ${APP_ID}
 - scrollUntilVisible:
       element: 'Today’s nutrition'
       direction: DOWN
+- waitForAnimationToEnd:
+      timeout: 2000
 # `cropOn` MUST match the assertion's crop exactly — see the lockstep warning above.
 - takeScreenshot:
       path: baselines/home-roadmap-placeholder.png

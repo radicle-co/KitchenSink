@@ -18,6 +18,9 @@
  * `read` names the cue a cook would read in a line the rule leaves out on purpose, so the report can say how much
  * recall each precision rule costs. Those rows have no `cue`.
  *
+ * Second labeller (designer, 2026-12-12): read 9 process rows and "Bake for 25 minutes, at 200 °C, until golden." as cues. Under
+ * D6 a disagreement is not a cue, so those rows stay `undefined` and carry `read`, so the report shows what precision costs.
+ *
  * Changing a label or a group after the reader's first commit is a TEST-CHANGE and needs qse's record.
  */
 
@@ -139,12 +142,12 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     none('process', 'Mix for 5 minutes until just combined.'),
     none('process', 'Soak the beans for 30 minutes until needed.'),
     none('process', 'Chill for 2 hours until ready to serve.'),
-    none('process', 'Knead for 10 minutes until the dough is elastic.'),
-    none('process', 'Beat for 4 minutes until stiff peaks form.'),
-    none('process', 'Simmer for 20 minutes until thickened.'),
-    none('process', 'Freeze for 3 hours until firm.'),
+    lost('process', 'Knead for 10 minutes until the dough is elastic.', 'the dough is elastic'),
+    lost('process', 'Beat for 4 minutes until stiff peaks form.', 'stiff peaks form'),
+    lost('process', 'Simmer for 20 minutes until thickened.', 'thickened'),
+    lost('process', 'Freeze for 3 hours until firm.', 'firm'),
     none('process', 'Rest the dough for 20 minutes until you are ready to bake.'),
-    none('process', 'Cook for 5 minutes until soft peaks form.'),
+    lost('process', 'Cook for 5 minutes until soft peaks form.', 'soft peaks form'),
 
     // ── The border list (plan R1-4) ──────────────────────────────────────────────────────────────────────────
     lost('border', 'Simmer for 15 minutes until reduced by half.', 'reduced by half'),
@@ -166,12 +169,12 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     lost('beforeSpan', 'Simmer until the beans are tender, roughly 90 minutes.', 'tender'),
 
     // ── A cue in a later part of the same line, with no "until" ──────────────────────────────────────────────
-    none('otherClause', 'Roast for 40 minutes; the juices run clear when it is done.'),
-    none('otherClause', 'Bake for 25 minutes; it should be golden.'),
-    none('otherClause', 'Cook for 10 minutes (the onions should be golden).'),
-    none('otherClause', 'Bake for 20 minutes, the top should be set.'),
-    none('otherClause', 'Boil for 8 minutes: the pasta should be tender.'),
-    none('otherClause', 'Roast for 1 hour; look for the juices running clear.'),
+    lost('otherClause', 'Roast for 40 minutes; the juices run clear when it is done.', 'the juices run clear'),
+    lost('otherClause', 'Bake for 25 minutes; it should be golden.', 'golden'),
+    lost('otherClause', 'Cook for 10 minutes (the onions should be golden).', 'golden'),
+    lost('otherClause', 'Bake for 20 minutes, the top should be set.', 'set'),
+    lost('otherClause', 'Boil for 8 minutes: the pasta should be tender.', 'tender'),
+    lost('otherClause', 'Roast for 1 hour; look for the juices running clear.', 'the juices running clear'),
     none('otherClause', 'Bake for 25 minutes at 200 °C.'),
     none('otherClause', 'Bake for 40 minutes in a 180 °C oven.'),
 
@@ -179,7 +182,7 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     none('conditional', 'Bake for 25 minutes; if not golden, bake a little more.'),
     none('conditional', 'Cook for 2 minutes, not until browned.'),
     none('conditional', 'Bake for 15 minutes; it will not look set yet.'),
-    none('conditional', "Don't stir for 5 minutes until the sides are golden."),
+    lost('conditional', "Don't stir for 5 minutes until the sides are golden.", 'golden'),
     lost('conditional', 'Bake for 25 minutes until golden, but do not let it brown further.', 'golden'),
     lost(
         'conditional',
@@ -197,9 +200,9 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     none('timeOrStorage', 'Store for 2 hours until the guests arrive.'),
 
     // ── A repeat: the first ring comes after side one ────────────────────────────────────────────────────────
-    none('perRepeat', 'Fry for 3 minutes per side, until golden.'),
-    none('perRepeat', 'Grill for 4 minutes each side until browned.'),
-    none('perRepeat', 'Bake for 12 minutes per batch until golden.'),
+    lost('perRepeat', 'Fry for 3 minutes per side, until golden.', 'golden'),
+    lost('perRepeat', 'Grill for 4 minutes each side until browned.', 'browned'),
+    lost('perRepeat', 'Bake for 12 minutes per batch until golden.', 'golden'),
 
     // ── A second action sits between the time and the "until" (RT2, RT9) ─────────────────────────────────────
     none('preUntil', 'Bake for 25 minutes, then grill until golden.'),
@@ -211,18 +214,22 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     none('preUntil', 'Bake for 25 minutes before grilling until golden.'),
     none('preUntil', 'Bake for 25 minutes after browning until golden.'),
     none('preUntil', 'Bake for 25 minutes and grill until golden.'),
-    none('preUntil', 'Bake for 25 minutes, at 200 °C, until golden.'),
+    lost('preUntil', 'Bake for 25 minutes, at 200 °C, until golden.', 'golden'),
 
     // ── The stretch after "until" ends before a cue (RT9) ────────────────────────────────────────────────────
-    none('afterUntil', 'Bake the case for 15 minutes until dry, pour in the custard and bake until set.'),
-    none('afterUntil', 'Roast for 1 hour until the skin blisters, baste and roast until it reads 74 °C.'),
-    none('afterUntil', 'Simmer for 20 minutes until thick, tip into a dish and chill until firm.'),
-    none('afterUntil', 'Cook for 15 minutes until bubbling, golden and crisp on top.'),
+    lost('afterUntil', 'Bake the case for 15 minutes until dry, pour in the custard and bake until set.', 'dry'),
+    lost(
+        'afterUntil',
+        'Roast for 1 hour until the skin blisters, baste and roast until it reads 74 °C.',
+        'the skin blisters',
+    ),
+    lost('afterUntil', 'Simmer for 20 minutes until thick, tip into a dish and chill until firm.', 'thick'),
+    lost('afterUntil', 'Cook for 15 minutes until bubbling, golden and crisp on top.', 'bubbling, golden and crisp'),
     none('afterUntil', 'Bake for 20 minutes until risen; golden is the goal.'),
     none('afterUntil', 'Bake for 20 minutes until risen: it should be golden.'),
     none('afterUntil', 'Bake for 20 minutes until risen then the top turns golden.'),
-    none('afterUntil', 'Bake for 20 minutes until risen and golden.'),
-    none('afterUntil', 'Bake for 20 minutes until risen or golden.'),
+    lost('afterUntil', 'Bake for 20 minutes until risen and golden.', 'risen and golden'),
+    lost('afterUntil', 'Bake for 20 minutes until risen or golden.', 'risen or golden'),
     none('afterUntil', 'Bake for 20 minutes until risen while the top turns golden.'),
     none('afterUntil', 'Bake for 20 minutes until risen before the top turns golden.'),
     none('afterUntil', 'Bake for 20 minutes until risen after the edges turn golden.'),
@@ -231,11 +238,11 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     none('afterUntil', 'Bake for 20 minutes until risen – the top turns golden.'),
 
     // ── A cue word that names no sign, or sits in a longer phrase ────────────────────────────────────────────
-    none('unlistedCue', 'Simmer for 10 minutes until the brown sugar dissolves.'),
-    none('unlistedCue', 'Cook for 8 minutes until the tender greens wilt.'),
-    none('unlistedCue', 'Cook the pasta for 9 minutes until al dente.'),
+    lost('unlistedCue', 'Simmer for 10 minutes until the brown sugar dissolves.', 'the brown sugar dissolves'),
+    lost('unlistedCue', 'Cook for 8 minutes until the tender greens wilt.', 'the tender greens wilt'),
+    lost('unlistedCue', 'Cook the pasta for 9 minutes until al dente.', 'al dente'),
     none('unlistedCue', 'Fry for 5 minutes until the oil is hot.'),
-    none('unlistedCue', 'Bake for 15 minutes until puffed and golden.'),
+    lost('unlistedCue', 'Bake for 15 minutes until puffed and golden.', 'puffed and golden'),
 
     // ── English cue words inside a line that is not English (RT4, RT7) ───────────────────────────────────────
     none('codeSwitch', 'Faire dorer 10 minutes until golden.'),

@@ -7,7 +7,7 @@ import { countGraphemes } from 'unicode-segmenter/grapheme';
 
 import { DONE_CUE_ROWS } from '../__fixtures__/doneCues.js';
 import { lineOfGraphemes } from '../__fixtures__/graphemeLines.js';
-import { CUE_RULES, type CueRules } from '../cueRules.js';
+import { CUE_RULES, type CueRuleSet, type CueRules } from '../cueRules.js';
 import { readDuration } from '../duration.js';
 import { isEnglishLine } from '../englishLine.js';
 import { CUE_LINE_MAX_GRAPHEMES, stepCueLine } from '../stepCue.js';
@@ -65,7 +65,7 @@ describe('stepCueLine', () => {
 
     it("reads only the table's own entries, never an inherited one", () => {
         class InheritingTable {
-            declare readonly en?: undefined;
+            declare readonly en?: CueRuleSet;
         }
         Object.setPrototypeOf(InheritingTable.prototype, CUE_RULES);
         const inheriting: CueRules = new InheritingTable();

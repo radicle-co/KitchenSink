@@ -40,7 +40,11 @@ const hermesc = join(
     'hermesc',
 );
 
-/** Why the check cannot run, or `undefined` when it can. */
+/**
+ * Why the check cannot run, or `undefined` when it can.
+ *
+ * @sideEffect Reads the file system (`existsSync`).
+ */
 function whyNotReady() {
     if (vm === undefined || !existsSync(vm)) {
         return 'HERMES_VM must name a built Hermes VM binary (see the header of this script). Nothing is skipped.';

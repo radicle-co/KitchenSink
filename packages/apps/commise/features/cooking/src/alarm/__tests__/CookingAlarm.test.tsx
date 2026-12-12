@@ -139,7 +139,7 @@ describe('CookingAlarm (web)', () => {
         render(<CookingAlarm {...props({ onShown })} />);
 
         expect(onShown).toHaveBeenCalledTimes(1);
-        // Radix would move focus to the first tabbable thing inside (the words region): the dialog must not.
+        // The dialog takes no focus when it opens; the host moves it through onShown (D109).
         expect(document.activeElement).toBe(elsewhere);
     });
 

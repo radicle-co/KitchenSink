@@ -93,6 +93,8 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                     // With no body there is no Description, and Radix would point `aria-describedby` at nothing.
                     {...(body === undefined ? { 'aria-describedby': undefined } : {})}
                     onOpenAutoFocus={(event) => {
+                        // AlertDialog already prevents its own auto focus when it has no Cancel. This call states our
+                        // contract, so a swap to Dialog or a Cancel button cannot start taking focus.
                         event.preventDefault();
                         onShown();
                     }}

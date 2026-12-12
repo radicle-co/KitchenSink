@@ -30,6 +30,8 @@ async function openCooking(page: Page): Promise<void> {
         const made: HTMLAudioElement[] = [];
         const Original = window.Audio;
         (window as unknown as { __alarmAudio: HTMLAudioElement[] }).__alarmAudio = made;
+        // A constructor function the page calls with `new`: TypeScript types `Audio` as a class, so the wrapper is cast once
+        // here, inside the page only, to stand in for it. It builds the real element and records it.
         window.Audio = function WrappedAudio(this: unknown, src?: string) {
             const element = new Original(src);
             made.push(element);
@@ -101,7 +103,13 @@ test.describe('the cooking alarm', () => {
         const stop = page.getByRole('alertdialog').getByRole('button', { name: /^Stop alarm/u });
         const box = await stop.boundingBox();
 
-        await page.mouse.click((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2);
+        expect(box).not.toBeNull();
+
+        if (box === null) {
+            return;
+        }
+
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 
         await expect(page.getByRole('alertdialog')).toBeHidden();
         await expect(sheetClose).toBeVisible();

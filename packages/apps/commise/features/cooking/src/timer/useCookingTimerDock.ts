@@ -14,7 +14,7 @@ import { stepDigestsOf } from '@kitchensink/cooking-core';
 import type { TimerRowAction } from '@commise/ui/cooking-timer-row';
 import type { FocusRequestStore } from '@commise/ui/focus-request';
 import { useSnackbar, type SnackbarHandle } from '@commise/ui/snackbar';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
     COOKING_DONE_TITLE_FOCUS_ID,
@@ -46,7 +46,7 @@ export type TimerDockRow =
     | (RowBase & { readonly kind: 'done'; readonly stop: TimerRowAction });
 
 /** The part of the screen's focus store the dock needs: it asks for focus, and reads where focus is. */
-type DockFocus = Pick<FocusRequestStore, 'request' | 'subscribe' | 'focusedId'>;
+type DockFocus = Pick<FocusRequestStore, 'request'>;
 
 /** What the dock draws and does. */
 export interface TimerDock {
@@ -224,8 +224,6 @@ export function useCookingTimerDock({
         }
     });
 
-    useHandOffToStop(rows, focus);
-
     const shownOfferMs = offerLength();
     const offer =
         shownOfferMs !== undefined
@@ -251,50 +249,4 @@ export function useCookingTimerDock({
             : undefined;
 
     return { rows, offer, focusAfterGone };
-}
-
-/** What the hand-off rule remembers of the render before: each row's state, where focus was, and who to hand off. */
-interface Seen {
-    readonly signature: string;
-    readonly kinds: Readonly<Record<string, TimerDockRow['kind']>>;
-    readonly focused: string | null;
-    /** The timers that ended in the render that made this record, with focus on their Pause or Cancel. */
-    readonly handOff: readonly string[];
-}
-
-/**
- * When a running timer ends while its own Pause or Cancel holds focus, asks for focus on its Stop (decisions/0138
- * section 10), because the row swap unmounts the control and a browser would drop focus to the page.
- *
- * The decision is made in the render that shows the Done row, from where focus was in the render BEFORE (the documented
- * "store information from previous renders" pattern), so a blur that fires as the old control unmounts cannot change
- * it. The request itself is made in the commit's effect. Where focus is comes from the store; on native only a keyboard
- * or D-pad focus is reported, so a screen-reader cursor is a named gap (U5).
- *
- * @sideEffect Subscribes to the focus store; after the commit that shows a Done row, asks for focus on it.
- */
-function useHandOffToStop(rows: readonly TimerDockRow[], focus: DockFocus): void {
-    const focused = useSyncExternalStore(focus.subscribe, focus.focusedId, focus.focusedId);
-    const kinds = Object.fromEntries(rows.map((row) => [row.id, row.kind]));
-    const signature = JSON.stringify([kinds, focused]);
-    const [seen, setSeen] = useState<Seen>({ signature, kinds, focused, handOff: [] });
-
-    if (seen.signature !== signature) {
-        const handOff = rows
-            .filter(
-                (row) =>
-                    row.kind === 'done' &&
-                    seen.kinds[row.id] === 'running' &&
-                    (seen.focused === timerPrimaryFocusId(row.id) || seen.focused === timerCancelFocusId(row.id)),
-            )
-            .map((row) => row.id);
-
-        setSeen({ signature, kinds, focused, handOff });
-    }
-
-    useEffect(() => {
-        seen.handOff.forEach((id) => {
-            focus.request(timerPrimaryFocusId(id));
-        });
-    }, [seen.handOff, focus]);
 }

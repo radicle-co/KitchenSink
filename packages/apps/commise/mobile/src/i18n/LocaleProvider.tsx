@@ -26,7 +26,7 @@ I18nManager.allowRTL(true);
  */
 export function LocaleProvider({ children }: { readonly children: ReactNode }) {
     const deviceLocales = useLocales();
-    const regionCode = deviceLocales[0]?.regionCode;
+    const regionCode = deviceLocales.at(0)?.regionCode;
     const locale = resolveDeviceLocale(regionCode);
 
     return <SharedLocaleProvider locale={locale}>{children}</SharedLocaleProvider>;

@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const original = Intl.NumberFormat.prototype.formatToParts;
+const original = Object.getOwnPropertyDescriptor(Intl.NumberFormat.prototype, 'formatToParts');
 
 beforeEach(() => {
     vi.resetModules();
@@ -14,7 +14,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', { value: original, configurable: true });
+    if (original !== undefined) {
+        Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', original);
+    }
 });
 
 describe('localeNumber with no formatToParts (Hermes on iOS)', () => {

@@ -25,9 +25,12 @@ import tseslint from 'typescript-eslint';
 
 const typeAware = process.env['SCQ_TYPE_AWARE'] === '1';
 const tsconfigRootDir = process.env['SCQ_TSCONFIG_ROOT'] ?? process.cwd();
-const projects = JSON.parse(process.env['SCQ_TSCONFIG_PROJECTS'] ?? 'null');
+const rawProjects = process.env['SCQ_TSCONFIG_PROJECTS'];
+// Unset means "no typecheck project: use the project service". A value that is set must be a real list, so a
+// null or a malformed one is refused rather than quietly dropping the type information.
+const projects = rawProjects === undefined ? null : JSON.parse(rawProjects);
 if (
-    projects !== null &&
+    rawProjects !== undefined &&
     !(Array.isArray(projects) && projects.length > 0 && projects.every((p) => typeof p === 'string' && p !== ''))
 ) {
     throw new Error('SCQ_TSCONFIG_PROJECTS must be a JSON array of non-empty project paths');

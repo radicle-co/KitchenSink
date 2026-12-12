@@ -149,7 +149,7 @@ const PROJECTS = JSON.stringify(['tsconfig.json', 'tsconfig.scripts.json']);
 describe('the overlay reads the typecheck projects', () => {
     it('refuses a project list that is not an array of non-empty strings, rather than lint without types', () => {
         const root = makePackage('badList');
-        for (const bad of ['"tsconfig.json"', '[]', '[""]', '[1]']) {
+        for (const bad of ['null', '"tsconfig.json"', '[]', '[""]', '[1]']) {
             const run = spawnSync(
                 join(HOME, 'node_modules', '.bin', 'eslint'),
                 ['--config', join(HOME, 'overlayConfig.mjs'), '--no-config-lookup', 'src/a.ts'],

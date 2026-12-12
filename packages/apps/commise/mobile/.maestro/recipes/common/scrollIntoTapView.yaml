@@ -87,4 +87,3 @@ appId: ${APP_ID}
                 duration: 500
           - assertVisible:
                 text: ${TARGET}
-          - runFlow: settleAfterScroll.yaml

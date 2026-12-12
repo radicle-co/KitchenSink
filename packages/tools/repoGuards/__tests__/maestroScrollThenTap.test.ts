@@ -200,6 +200,7 @@ const SETTLE_STEP_NAME = 'settleAfterScroll.yaml';
  */
 export function unsettledScrolls(file: string, source: string): readonly string[] {
     const scrolls = (command: unknown): boolean => isRecord(command) && isRecord(command['scrollUntilVisible']);
+
     return parseFlow(file, source).flatMap((document) =>
         [...commandLists(document)].flatMap((commands) =>
             commands.flatMap((command, index): string[] =>
@@ -213,6 +214,38 @@ export function unsettledScrolls(file: string, source: string): readonly string[
 
 /** A flow file two levels under the flow root, so `../` and `common/` calls resolve against a real tree. */
 const AT = `${FLOW_ROOT}/recipes/a.yaml`;
+
+/**
+ * Every call to the settle step that does not directly follow a `scrollUntilVisible`. Pure.
+ *
+ * The owner approved one wait, after a scroll (decision 2026-12-12), so the step is not a general pause: a call at the
+ * start of a flow, after a tap, or after a swipe is refused. A call counts by the step's file name, so a conditional or
+ * mis-pathed call is still judged.
+ *
+ * @param file - The flow's path, for the report.
+ * @param source - The flow's YAML.
+ * @returns One message per stray call.
+ */
+export function strayCalls(file: string, source: string): readonly string[] {
+    const names = (command: unknown): boolean => {
+        const call = isRecord(command) ? command['runFlow'] : undefined;
+        const target = isRecord(call) ? call['file'] : call;
+
+        return typeof target === 'string' && namesFlow(target, SETTLE_STEP_NAME);
+    };
+
+    const scrolls = (command: unknown): boolean => isRecord(command) && isRecord(command['scrollUntilVisible']);
+
+    return parseFlow(file, source).flatMap((document) =>
+        [...commandLists(document)].flatMap((commands) =>
+            commands.flatMap((command, index): string[] =>
+                names(command) && !scrolls(commands[index - 1])
+                    ? [`${file}: runFlow ${SETTLE_STEP_NAME} does not directly follow a scrollUntilVisible`]
+                    : [],
+            ),
+        ),
+    );
+}
 
 const flow = (body: string): string => `appId: x\n---\n${body}`;
 const PAIR = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n- tapOn: 'Save'\n";
@@ -341,6 +374,28 @@ describe('the rules themselves', () => {
         expect(unsettledScrolls(AT, flow(guarded))).toHaveLength(1);
     });
 
+    it('refuses a settle call at the start of a flow, after a tap, and after a swipe', () => {
+        const call = `- runFlow: common/${SETTLE_STEP_NAME}\n`;
+
+        expect(strayCalls(AT, flow(call))).toHaveLength(1);
+        expect(strayCalls(AT, flow(`- tapOn: 'Save'\n${call}`))).toHaveLength(1);
+        expect(strayCalls(AT, flow(`- swipe:\n    direction: UP\n${call}`))).toHaveLength(1);
+    });
+
+    it('refuses a conditional settle call that does not follow a scroll, and accepts one that does', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+
+        expect(
+            strayCalls(
+                AT,
+                flow(
+                    `- tapOn: 'Save'\n- runFlow:\n    file: common/${SETTLE_STEP_NAME}\n    when:\n      platform: iOS\n`,
+                ),
+            ),
+        ).toHaveLength(1);
+        expect(strayCalls(AT, flow(`${scroll}- runFlow: common/${SETTLE_STEP_NAME}\n`))).toEqual([]);
+    });
+
     it('finds an unsettled scroll inside onFlowStart', () => {
         const hook = "appId: x\nonFlowStart:\n  - scrollUntilVisible:\n      element: 'Save'\n---\n- tapOn: 'Save'\n";
 
@@ -406,6 +461,14 @@ describe('every scroll-then-tap in the Maestro suite is centred', () => {
 });
 
 describe('every scroll in the Maestro suite settles before the next command', () => {
+    it('calls the settle step only straight after a scrollUntilVisible', () => {
+        const refused = committedFlowFiles().flatMap((file) =>
+            strayCalls(file, readFileSync(join(REPO_ROOT, file), 'utf8')),
+        );
+
+        expect(refused).toEqual([]);
+    });
+
     it('leaves no scrollUntilVisible without a call to the settle step straight after it', () => {
         const refused = committedFlowFiles().flatMap((file) =>
             unsettledScrolls(file, readFileSync(join(REPO_ROOT, file), 'utf8')),
@@ -481,13 +544,6 @@ describe('the shared step lifts the target clear of the tab bar', () => {
         expect(commands.match(/"swipe"/gu)).toHaveLength(1);
         expect(commands).toContain('assertVisible');
         expect(commands).toContain('${TARGET}');
-    });
-
-    it('ends on the settle step, so the tap that follows is not spent stopping the swipe', () => {
-        const commands = clearance[0]?.['commands'];
-        const last: unknown = Array.isArray(commands) ? commands.at(-1) : undefined;
-
-        expect(callsSettleStep(SHARED_STEP_FILE, last)).toBe(true);
     });
 
     it('anchors nothing to a position, which a top-edge comparison cannot read', () => {

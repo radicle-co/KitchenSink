@@ -1,0 +1,88 @@
+/**
+ * @module createAlarmSound.native — the alarm sound on a phone: one `expo-audio` player behind the `AlarmSound` port,
+ * and a repeating vibration that runs whether or not the sound does.
+ *
+ * @pattern Ports and Adapters — the native adapter of `AlarmSound`; the app root builds one and injects it
+ * @pattern Lazy Initialization — the audio mode and the player are made on the first prime or play
+ */
+import { createAudioPlayer, setAudioModeAsync, type AudioPlayer, type AudioSource } from 'expo-audio';
+import { Platform, Vibration } from 'react-native';
+
+import type { AlarmSound } from './alarmSound.js';
+
+/**
+ * One buzz per 1.2 s loop. Android reads the array as off, on, off; iOS reads every entry after the first as a gap
+ * before a fixed-length buzz.
+ */
+function vibrationPattern(): number[] {
+    return Platform.select({ android: [0, 400, 800], ios: [0, 1200], default: [0, 400, 800] });
+}
+
+/**
+ * Build the native alarm sound.
+ *
+ * @param source - The bundled alarm file, as `require` returns it.
+ * @returns The sound: `prime` readies the audio mode, `play` loops and vibrates, `stop` ends both.
+ * @sideEffect Sets the app's audio mode once, drives one audio player, and starts and cancels the vibration.
+ */
+export function createAlarmSound(source: AudioSource): AlarmSound {
+    let ready: Promise<void> | undefined;
+    let player: AudioPlayer | undefined;
+    let ringing = false;
+
+    // The playback category sounds through the iOS silent switch; ducking keeps the cook's own audio going; no
+    // background playback keeps this foreground-only (decisions/0210). A failure leaves the alarm to the vibration.
+    const prepare = (): Promise<void> => {
+        ready ??= setAudioModeAsync({
+            playsInSilentMode: true,
+            interruptionMode: 'duckOthers',
+            shouldPlayInBackground: false,
+        }).catch(() => undefined);
+
+        return ready;
+    };
+
+    const start = (): void => {
+        if (!ringing) {
+            return;
+        }
+
+        try {
+            player ??= createAudioPlayer(source);
+            player.loop = true;
+            player.seekTo(0).catch(() => undefined);
+            player.play();
+        } catch {
+            // No error state: the cook is already looking at the alarm, and the vibration is running.
+        }
+    };
+
+    return {
+        prime: () => {
+            void prepare();
+        },
+        play: () => {
+            if (ringing && player?.playing === true) {
+                return;
+            }
+
+            if (!ringing) {
+                ringing = true;
+                Vibration.vibrate(vibrationPattern(), true);
+            }
+
+            void prepare().then(start);
+        },
+        stop: () => {
+            ringing = false;
+            Vibration.cancel();
+
+            try {
+                player?.pause();
+                player?.seekTo(0).catch(() => undefined);
+            } catch {
+                // A player the OS already released has nothing left to stop.
+            }
+        },
+    };
+}

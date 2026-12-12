@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# Android AE8 (S3a U5b): with the ringer on SILENT, the cooking alarm still plays, on the media stream.
+# Android AE8 (S3a U5b): the cooking alarm plays on the media stream, which the ringer mode cannot mute.
 #
-# Run it beside the `cooking/cookingAlarm` flow on ONE emulator: it sets the ringer to silent, waits for an audio player
+# Run it beside the `cooking/cookingAlarm` flow on ONE emulator: it tries to set the ringer to silent, waits for an audio player
 # of the app in the `started` state, and checks that player's attributes say USAGE_MEDIA (a notification or ringer
 # stream would be muted by the ringer). A trap puts the ringer mode back, whatever happens.
 #
@@ -21,22 +21,39 @@ fi
 
 adb_do() { adb -s "$serial" "$@"; }
 
-# `cmd audio get-ringer-mode` prints "Ringer mode: NORMAL" (or VIBRATE, SILENT).
-original="$(adb_do shell cmd audio get-ringer-mode | tr -d '\r' | sed 's/.*: *//')"
+# The ringer mode as `dumpsys audio` prints it ("mode (internal) = NORMAL"); the `cmd audio get-ringer-mode` verb prints
+# nothing on the emulator image the lanes use.
+ringer_mode() { adb_do shell dumpsys audio | tr -d '\r' | sed -n 's/.*mode (internal) = //p' | head -1; }
+original="$(ringer_mode)"
 restore() { adb_do shell cmd audio set-ringer-mode "${original:-NORMAL}" >/dev/null 2>&1 || true; }
 trap restore EXIT
 
 adb_do shell cmd audio set-ringer-mode SILENT >/dev/null
-echo "ringer was $original, now SILENT; waiting up to ${timeout_s}s for the alarm player"
+# Android 14 images answer `cmd audio set-ringer-mode` with nothing and keep the mode, so silence is best effort. The
+# proof does not rest on it: the ringer only mutes the ring and notification streams, so a started player whose
+# attributes say USAGE_MEDIA is one the ringer cannot mute. A run that could not silence the ringer says so.
+silenced=yes
+if [[ "$(ringer_mode)" != "SILENT" ]]; then
+    silenced=no
+    echo "NOTE: the ringer did not go silent (it reads '$(ringer_mode)'); the check rests on the stream alone"
+fi
+echo "ringer was $original, silenced=$silenced; waiting up to ${timeout_s}s for the alarm player"
+
+# A playback record names its owner by uid and pid ("u/pid:10169/811"), never by package, so resolve the app's uid.
+uid="$(adb_do shell pm list packages -U "$app_id" | tr -d '\r' | sed -n "s/^package:$app_id uid://p" | head -1)"
+if [[ -z "$uid" ]]; then
+    echo "FAIL: $app_id is not installed on $serial" >&2
+    exit 1
+fi
 
 deadline=$((SECONDS + timeout_s))
 while ((SECONDS < deadline)); do
     # One player line per started player, with its attributes on the same record.
-    started="$(adb_do shell dumpsys audio | tr -d '\r' | grep -E "AudioPlaybackConfiguration" | grep -E "state:started" | grep -F "$app_id" || true)"
+    started="$(adb_do shell dumpsys audio | tr -d '\r' | grep -E "AudioPlaybackConfiguration" | grep -E "state:started" | grep -F "u/pid:$uid/" || true)"
     if [[ -n "$started" ]]; then
         echo "$started"
         if grep -q "USAGE_MEDIA" <<<"$started"; then
-            echo "PASS: the alarm plays on the media stream with the ringer silent"
+            echo "PASS: the alarm plays on the media stream (ringer silenced: $silenced)"
             exit 0
         fi
         echo "FAIL: a player of $app_id is started, but not on the media stream" >&2

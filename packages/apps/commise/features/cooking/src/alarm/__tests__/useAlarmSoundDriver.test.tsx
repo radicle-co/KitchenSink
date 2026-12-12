@@ -1,5 +1,5 @@
 /**
- * The driver is the ONE place the alarm sound starts and stops (D101). Mutation lens: no replay on a return to the
+ * The driver sounds the alarm while `ringing` holds and stops it when that ends. Mutation lens: no replay on a return to the
  * app, a replay after stop, a missing stop on unmount, and a play when nothing rings each fail a row here.
  */
 import { focusManager } from '@tanstack/react-query';

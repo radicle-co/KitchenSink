@@ -144,7 +144,7 @@ describe('FullScreenSheet (native) — safe-area insets', () => {
     });
 });
 
-// The alarm dialog is an inverse surface. A `ToneScope` composed AROUND the sheet cannot make it one: the sheet states
+// An inverse sheet is a surface of its own. A `ToneScope` composed AROUND the sheet cannot make it one: the sheet states
 // its own scope and paints its own fill inside the Modal, so the tone is a token-only appearance prop.
 describe('FullScreenSheet (native) — tone', () => {
     const fillOf = (tone?: 'paper' | 'inverse'): string | undefined => {

@@ -58,7 +58,7 @@ export interface FullScreenSheetProps {
      */
     readonly onShow?: () => void;
     /**
-     * The surface the sheet paints: `paper` (the default) or `inverse`, for the alarm. A token-only appearance prop. A
+     * The surface the sheet paints: `paper` (the default) or `inverse`. A token-only appearance prop. A
      * `ToneScope` around the sheet cannot do it, because the sheet states its own scope and fill inside the Modal.
      */
     readonly tone?: Extract<SurfaceTone, 'paper' | 'inverse'>;

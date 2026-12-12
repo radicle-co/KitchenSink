@@ -1,8 +1,8 @@
 /**
- * @module alarmView — what the alarm dialog says, worked out from the ringing timer, the open recipe and the clock.
+ * @module alarmView — what the alarm says, worked out from the ringing timer, the open recipe and the clock.
  * Pure, so the web and the phone say the same words.
  *
- * @pattern Presentation Model — the dialog's leaves are props to JSX; every decision about what they say is made here.
+ * @pattern Presentation Model — the leaves are props to JSX; every decision about what they say is made here.
  */
 import { fillTemplate } from '@commise/i18n';
 import { stepWaitsOf } from '@kitchensink/cooking-core';
@@ -14,7 +14,7 @@ import { alarmBodyFallback, alarmHeadlineFallback, rangLine, shownDuration, time
 import type { TimerStep } from '../timer/timerCopy.js';
 import { timerStepOf } from '../timer/timerStep.js';
 
-/** What the alarm dialog draws. */
+/** What the alarm draws. */
 export interface AlarmView {
     /** "{label} timer · rang {elapsed} ago". */
     readonly overline: string;
@@ -66,12 +66,12 @@ function rangeNoteOf(input: AlarmViewInput, step: TimerStep): string | undefined
  * The alarm for a ringing timer.
  *
  * @param input - The ringing timer, the open recipe, the clock and the copy.
- * @returns The words of the dialog. Pure.
+ * @returns The words of the alarm. Pure.
  */
 export function alarmView(input: AlarmViewInput): AlarmView {
     const { timer, recipe, nowMs, copy } = input;
     const step = timerStepOf(timer, recipe);
-    const first = step.lines[0];
+    const first = step.lines.at(0);
 
     return {
         overline: rangLine(timerLabel(timer, step, copy.timer), nowMs - timer.endedAt, copy),

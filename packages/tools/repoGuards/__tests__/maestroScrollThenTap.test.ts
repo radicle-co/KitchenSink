@@ -442,6 +442,12 @@ describe('the shared step lifts the target clear of the tab bar', () => {
         expect(commands).toContain('${TARGET}');
     });
 
+    it('ends on a settle, so the tap that follows is not spent stopping the swipe', () => {
+        const commands = clearance[0]?.['commands'];
+
+        expect(Array.isArray(commands) ? commands.at(-1) : undefined).toHaveProperty('waitForAnimationToEnd');
+    });
+
     it('anchors nothing to a position, which a top-edge comparison cannot read', () => {
         expect(JSON.stringify(clearance[0])).not.toContain('above');
     });

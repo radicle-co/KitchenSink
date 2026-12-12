@@ -102,8 +102,7 @@ appId: ${APP_ID}
       element: 'Search recipes'
       direction: UP
       timeout: 20000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: common/settleAfterScroll.yaml
 
 # A query the server cannot match must yield discovery's empty state. This is the strongest assertion
 # available here that the query REACHES the service: if `query` were dropped from the request the endpoint

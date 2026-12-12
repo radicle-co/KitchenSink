@@ -1,0 +1,123 @@
+'use client';
+
+/**
+ * @module CookingAlarm — the web alarm dialog: a Radix `AlertDialog` on the inverse surface, open for as long as it is
+ * rendered. Its host renders it only while a timer rings, so the dialog is the whole of "the alarm is showing".
+ *
+ * - Escape is Stop: `onOpenChange(false)` maps to `onStop`, with no mode prop (designer D104). A press outside does
+ *   nothing, and the browser's Back is untouched (D103).
+ * - It is named by its headline, then its overline, and described by its body (D109).
+ * - It takes no focus itself: the host moves it to Stop through the screen's focus store when it opens. When it closes,
+ *   focus goes back to the control the cook was on; if that control is gone, the host is told (D109).
+ * - It writes to no live region: the alert dialog role is announced once when it opens.
+ *
+ * @pattern Adapter over `@radix-ui/react-alert-dialog`, with the design-system `Button`
+ */
+import { Button } from '@commise/ui/button';
+import { useReturnFocusOnClose } from '@commise/ui/dialog-focus';
+import { surfaceToneClass } from '@commise/ui/surface-tone';
+import * as AlertDialog from '@radix-ui/react-alert-dialog';
+import { useId, type FC } from 'react';
+
+import { ALARM_STOP_FOCUS_ID } from '../cookingFocusIds.js';
+import type { CookingAlarmProps } from './cookingAlarmProps.js';
+
+/**
+ * The dialog's box, in pieces so no line runs past 120 characters. `z-[60]`, not the house `z-50`: the alarm draws above
+ * an open sheet and the snackbar host (AE14).
+ */
+const CONTENT_CLASS = [
+    'fixed left-1/2 top-1/2 z-[60] flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4',
+    'rounded-xl px-6 py-6 text-inverse-ink shadow-lg',
+    surfaceToneClass('inverse'),
+].join(' ');
+
+/**
+ * The web alarm dialog.
+ *
+ * @param props - The alarm's words and its events.
+ * @returns The dialog, always open.
+ * @componentKind render
+ */
+export const CookingAlarm: FC<CookingAlarmProps> = ({
+    overline,
+    headline,
+    body,
+    rangeNote,
+    notYet,
+    stopLabel,
+    add5Label,
+    add10Label,
+    onStop,
+    onAddFive,
+    onAddTen,
+    onShown,
+    onFocusLost,
+}) => {
+    const headlineId = useId();
+    const overlineId = useId();
+    const returnFocus = useReturnFocusOnClose(true);
+
+    return (
+        <AlertDialog.Root
+            open
+            onOpenChange={(next) => {
+                if (!next) {
+                    onStop();
+                }
+            }}
+        >
+            <AlertDialog.Portal>
+                <AlertDialog.Overlay className="fixed inset-0 z-[60] bg-scrim" />
+                <AlertDialog.Content
+                    aria-modal="true"
+                    aria-labelledby={`${headlineId} ${overlineId}`}
+                    // With no body there is no Description, and Radix would point `aria-describedby` at nothing.
+                    {...(body === undefined ? { 'aria-describedby': undefined } : {})}
+                    onOpenAutoFocus={(event) => {
+                        event.preventDefault();
+                        onShown();
+                    }}
+                    onCloseAutoFocus={(event) => {
+                        returnFocus(event);
+
+                        if (document.activeElement === document.body) {
+                            onFocusLost();
+                        }
+                    }}
+                    className={CONTENT_CLASS}
+                >
+                    <p id={overlineId} className="text-meta text-inverse-ink">
+                        {overline}
+                    </p>
+                    <AlertDialog.Title id={headlineId} className="text-section-title text-inverse-ink">
+                        {headline}
+                    </AlertDialog.Title>
+                    {body === undefined ? null : (
+                        <AlertDialog.Description className="text-body text-inverse-ink">{body}</AlertDialog.Description>
+                    )}
+                    {rangeNote === undefined ? null : <p className="text-body text-inverse-ink">{rangeNote}</p>}
+                    <Button
+                        variant="primary"
+                        size="lg"
+                        width="fill"
+                        icon="x"
+                        focusId={ALARM_STOP_FOCUS_ID}
+                        onPress={onStop}
+                    >
+                        {stopLabel}
+                    </Button>
+                    <p className="text-meta text-inverse-ink">{notYet}</p>
+                    <div className="flex gap-3">
+                        <Button variant="secondary" icon="plus" width="fill" onPress={onAddFive}>
+                            {add5Label}
+                        </Button>
+                        <Button variant="secondary" icon="plus" width="fill" onPress={onAddTen}>
+                            {add10Label}
+                        </Button>
+                    </div>
+                </AlertDialog.Content>
+            </AlertDialog.Portal>
+        </AlertDialog.Root>
+    );
+};

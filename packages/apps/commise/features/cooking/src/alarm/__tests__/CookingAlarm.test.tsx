@@ -64,6 +64,15 @@ describe('CookingAlarm (web)', () => {
         expect(more).not.toBeNull();
         expect(words).not.toBe(more);
 
+        // The words region is a named, focusable region, so a keyboard can scroll it where the browser would not
+        // focus it (desktop Safari). The add-time region holds focusable buttons and stays plain.
+        expect(words?.getAttribute('role')).toBe('region');
+        expect(words?.getAttribute('tabindex')).toBe('0');
+        expect(document.getElementById(words?.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(
+            '25 min timer done',
+        );
+        expect(more?.hasAttribute('tabindex')).toBe(false);
+
         for (const region of [words, more]) {
             expect(region?.className).toContain('overflow-y-auto');
             expect(region?.className).toContain('min-h-0');

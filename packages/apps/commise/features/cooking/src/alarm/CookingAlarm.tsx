@@ -18,6 +18,7 @@
 import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
 import { useReturnFocusOnClose } from '@commise/ui/dialog-focus';
+import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { LiveRegion } from '@commise/ui/live-region';
 import { surfaceToneClass } from '@commise/ui/surface-tone';
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
@@ -39,10 +40,13 @@ const CONTENT_CLASS = [
 
 /**
  * A scroll region: it takes the height the dialog has left, so Stop stays in view on a short window or at large text
- * (D114). The words use one, and "Not yet?" with the add buttons another. A keyboard scrolls it where the browser
- * focuses scrollers (Chrome, Edge, Firefox); the add buttons inside the second region are focusable anyway.
+ * (D114). The words use one, and "Not yet?" with the add buttons another. The add buttons inside the second
+ * region are focusable, so it needs no tab stop of its own.
  */
 const SCROLL_CLASS = 'flex min-h-0 flex-col gap-4 overflow-y-auto';
+
+/** The words region is also a tab stop, so a keyboard can scroll it where a browser would not focus it (Safari). */
+const WORDS_CLASS = `${SCROLL_CLASS} ${FOCUS_RING_CLASS.inset}`;
 
 /**
  * The web alarm dialog.
@@ -104,7 +108,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                     <LiveRegion politeness="assertive" visuallyHidden occurrence={occurrence}>
                         {announcement}
                     </LiveRegion>
-                    <div className={SCROLL_CLASS}>
+                    <div role="region" aria-labelledby={headlineId} tabIndex={0} className={WORDS_CLASS}>
                         <p id={overlineId} className="text-meta text-inverse-ink">
                             {overline}
                         </p>

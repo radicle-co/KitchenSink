@@ -150,6 +150,25 @@ test.describe('the cooking alarm', () => {
         await expect(dialog).toBeHidden();
     });
 
+    test('lets a keyboard reach and scroll the words region on a 320 by 568 window at 200% text', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await openCooking(page);
+        await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+        const words = dialog.getByRole('region', { name: /timer done/u });
+
+        await expect(dialog.getByRole('button', { name: /^Stop alarm/u })).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(words).toBeFocused();
+
+        // Scrolling by keyboard only means something when the words overflow at this size.
+        expect(await words.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+        await page.keyboard.press('ArrowDown');
+        await expect.poll(() => words.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    });
+
     test('takes a click at its centre over the open Ingredients sheet, and the sheet stays', async ({ page }) => {
         await openCooking(page);
         await page.getByRole('button', { name: 'Ingredients' }).click();

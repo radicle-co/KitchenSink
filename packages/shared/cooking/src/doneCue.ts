@@ -175,9 +175,9 @@ export function readDonenessCue(line: string, reading: OneReading): ReadingSpan 
         const found = CUE.exec(line.slice(from, end));
 
         if (found !== null) {
-            const start = from + found.index + (found[1] ?? '').length;
+            const start = from + found.index + found[1].length;
 
-            return { start, end: start + (found[2] ?? '').length };
+            return { start, end: start + found[2].length };
         }
 
         const next = OR_UNTIL.exec(line.slice(end));

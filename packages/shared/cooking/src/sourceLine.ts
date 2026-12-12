@@ -29,18 +29,15 @@ export interface SourceLine {
  * @returns The source line, or `undefined`. Pure.
  */
 export function sourceLineOf(input: SourceLineInput): SourceLine | undefined {
-    if (input.timerSeconds === undefined) {
-        return undefined;
-    }
-
     const matches = input.lines.flatMap((line, index) => {
         const reading = readDuration(line);
 
         return reading.kind === 'one' && reading.seconds === input.timerSeconds ? [{ index, line, reading }] : [];
     });
-    const [only] = matches;
+    const [only, ...others] = matches;
 
-    if (matches.length !== 1 || only === undefined || (input.lineIndex !== null && input.lineIndex !== only.index)) {
+    // An undefined stored length equals no reading's seconds, so it matches no line and ends here.
+    if (only === undefined || others.length > 0 || (input.lineIndex !== null && input.lineIndex !== only.index)) {
         return undefined;
     }
 

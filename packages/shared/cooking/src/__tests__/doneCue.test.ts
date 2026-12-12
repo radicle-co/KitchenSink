@@ -298,3 +298,38 @@ describe('the reading it is handed', () => {
         expect(cueIn('Bake for 20 to 25 minutes until golden.')).toBe('golden');
     });
 });
+
+describe('rows that pin the shape of each rule (mutation survivors, plan R1-10)', () => {
+    it('does not let a comma join two cue words', () => {
+        expect(cueIn('Bake for 20 minutes until golden, crisp.')).toBe('golden');
+    });
+
+    it('matches an ender as a whole word, never inside another word', () => {
+        expect(cueIn('Bake for 20 minutes until golden orange.')).toBeUndefined();
+        expect(cueIn('Bake for 20 minutes until golden android.')).toBeUndefined();
+    });
+
+    it('joins cue words in capital letters too', () => {
+        expect(cueIn('Bake for 20 minutes until GOLDEN and CRISP.')).toBe('GOLDEN and CRISP');
+    });
+
+    it('reads the second clause only when it directly follows the first', () => {
+        expect(cueIn('Bake for 35 minutes until risen and then tray or until golden.')).toBeUndefined();
+    });
+
+    it('allows more than one space inside "or until"', () => {
+        expect(cueIn('Bake for 35 minutes until risen or  until  golden.')).toBe('golden');
+    });
+
+    it('refuses a per-repeat reading even when the words after it would pass', () => {
+        const line = 'Fry for 3 minutes until golden.';
+        const reading = readDuration(line);
+
+        if (reading.kind !== 'one') {
+            throw new Error('not one reading');
+        }
+
+        expect(readDonenessCue(line, { ...reading, perRepeat: true })).toBeUndefined();
+        expect(readDonenessCue(line, reading)).toEqual({ start: line.indexOf('golden'), end: line.indexOf('.') });
+    });
+});

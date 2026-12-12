@@ -15,6 +15,14 @@ const SYNC_CALL = "import { readFileSync } from 'node:fs';\nexport const x = rea
 const TYPECHECK = 'tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json && tsc --noEmit -p tsconfig.fit.json';
 let root;
 
+// A git hook or a shell with GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE set would make these commands act on the real
+// repository, and a global commit.gpgsign or core.hooksPath would fail the commit for the wrong reason.
+const ISOLATED_ENV = {
+    ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))),
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    GIT_CONFIG_NOSYSTEM: '1',
+};
+
 const write = (repo, rel, text) => {
     mkdirSync(dirname(join(repo, rel)), { recursive: true });
     writeFileSync(join(repo, rel), text);
@@ -23,7 +31,7 @@ const write = (repo, rel, text) => {
 /** A one-package repository whose second commit changes the package's files, so `--base HEAD~1` lints them. */
 const makeRepo = (name, { fit }) => {
     const repo = join(root, name);
-    const git = (...args) => execFileSync('git', args, { cwd: repo, stdio: 'ignore' });
+    const git = (...args) => execFileSync('git', args, { cwd: repo, stdio: 'ignore', env: ISOLATED_ENV });
     mkdirSync(repo, { recursive: true });
     git('init', '-q', '-b', 'main');
     write(repo, 'README.md', 'x\n');
@@ -55,6 +63,7 @@ const scan = (repo) => {
     try {
         execFileSync('node', [SCAN, '--repo', repo, '--base', 'HEAD~1', '--out', out, '--tools', 'eslint-overlay'], {
             stdio: 'ignore',
+            env: ISOLATED_ENV,
         });
     } catch {
         // see above
@@ -79,6 +88,7 @@ describe('scan.mjs eslint-overlay reads each package typecheck projects', () => 
         const { status, findings } = scan(makeRepo('typed', { fit: true }));
 
         assert.equal(status.status, 'ran', JSON.stringify(status));
+        // n/no-sync itself reads no types: the proof is that scripts/x.ts parses at all only when its project is handed over.
         assert.ok(
             findings.some((f) => f.rule === 'n/no-sync' && f.file === 'pkg/scripts/x.ts'),
             JSON.stringify(findings),

@@ -65,6 +65,8 @@ describe('Sheet (native): the title as a focus target', () => {
             screen.getByRole('heading', { name: 'Ingredients' }),
             'focus',
         );
+        // Native reports no keyboard focus, so the callback says no and the host's store records none.
+        expect(store.focusedId()).toBeNull();
     });
 
     it('ignores a request for another id', () => {

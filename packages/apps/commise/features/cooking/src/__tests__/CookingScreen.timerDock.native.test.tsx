@@ -75,8 +75,9 @@ function layOutFoot(height: number): void {
     });
 }
 
-/** The alarm's one reading group: the element named by the headline, overline and the step's words. */
-const alarmWords = () => screen.getByLabelText(/Step.2: Roast/u);
+/** The alarm's one reading group, found by its FULL label: the headline, the overline and the step's words. */
+const alarmWords = () =>
+    screen.getByLabelText(/^1 min timer done\. Step.2 timer · rang 1 min ago\. Step.2: Roast for 20 min\.$/u);
 
 const cursor = () => vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.at(-1)?.[0];
 

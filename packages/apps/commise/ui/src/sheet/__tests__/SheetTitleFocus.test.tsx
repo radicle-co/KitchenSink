@@ -45,6 +45,8 @@ describe('Sheet (web): the title as a focus target', () => {
         });
 
         expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Ingredients' }));
+        // The callback says it took the focus, so the host's store records it (a callback that says no leaves it null).
+        expect(store.focusedId()).toBe('sheet-title');
     });
 
     it('ignores a request for another id', () => {

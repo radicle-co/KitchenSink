@@ -184,4 +184,18 @@ describe('the overlay reads the typecheck projects', () => {
             false,
         );
     });
+
+    it('keeps n/no-sync on a plain JS file in the syntactic fallback', () => {
+        const root = makePackage('plainJs');
+        write(
+            root,
+            'loose/z.mjs',
+            "import { readFileSync } from 'node:fs';\nexport const z = readFileSync('f', 'utf8');\n",
+        );
+        const [res] = overlay(root, ['loose/z.mjs'], { SCQ_TYPE_AWARE: '0' });
+        assert.ok(
+            res.messages.some((m) => m.ruleId === 'n/no-sync'),
+            JSON.stringify(res.messages),
+        );
+    });
 });

@@ -25,9 +25,9 @@ export const isRecord = (value: unknown): value is Record<string, unknown> =>
 export const namesFlow = (path: string, name: string): boolean => path === name || path.endsWith(`/${name}`);
 
 /**
- * Whether a command in `file` is a call to the settle step: its `runFlow` path resolves, from the calling flow, to exactly
- * {@link SETTLE_STEP} (a same-named file elsewhere is not it), and the call carries no `when:`, which could skip the settle.
- * Pure.
+ * Whether a command in `file` is a call to the settle step: its `runFlow` path resolves, from the calling flow, to
+ * exactly {@link SETTLE_STEP} (a same-named file elsewhere is not it), and the call carries no `when:`, which could skip
+ * the settle. Pure.
  */
 export function callsSettleStep(file: string, command: unknown): boolean {
     const call = isRecord(command) ? command['runFlow'] : undefined;

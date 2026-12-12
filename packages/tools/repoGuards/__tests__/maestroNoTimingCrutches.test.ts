@@ -422,7 +422,7 @@ describe('the committed flows carry no timing crutch', () => {
         expect(held).toEqual(TIMED_WAIT_EXCEPTIONS);
     });
 
-    it('holds its one scroll settle in the settle step: one wait, capped, and no other file waits (a stale exception fails)', () => {
+    it('holds its one scroll settle in the settle step: one wait, capped, no other file waits', () => {
         const waiters = judged.flatMap(({ file, crutches }) =>
             crutches.filter((crutch) => crutch.rule === 'a').map(() => file),
         );

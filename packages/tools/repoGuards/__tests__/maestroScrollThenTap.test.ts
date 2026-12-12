@@ -13,8 +13,8 @@
  * `common/scrollIntoTapView.yaml`: a required scroll, then an OPTIONAL short centring pass.
  *
  * A second rule, `unsettledScrolls`: every `scrollUntilVisible` is followed straight away by a call to the shared
- * settle step (`recipes/common/settleAfterScroll.yaml`), so a tap at the end of a scroll is not spent stopping it (iOS keeps
- * decelerating, and Maestro's own wait does not cover it).
+ * settle step (`recipes/common/settleAfterScroll.yaml`), so a tap at the end of a scroll is not spent stopping it (iOS
+ * keeps decelerating, and Maestro's own wait does not cover it).
  *
  * The rule, over every committed flow, parsed as YAML (not grepped, so comments and quoting cannot hide a pair): a
  * `scrollUntilVisible` immediately followed, in the same command list, by a `tapOn` of the same text is refused unless
@@ -395,14 +395,9 @@ describe('the rules themselves', () => {
     it('refuses a conditional settle call that does not follow a scroll, and accepts one that does', () => {
         const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
 
-        expect(
-            strayCalls(
-                AT,
-                flow(
-                    `- tapOn: 'Save'\n- runFlow:\n    file: common/${SETTLE_STEP_NAME}\n    when:\n      platform: iOS\n`,
-                ),
-            ),
-        ).toHaveLength(1);
+        const conditional = `- runFlow:\n    file: common/${SETTLE_STEP_NAME}\n    when:\n      platform: iOS\n`;
+
+        expect(strayCalls(AT, flow(`- tapOn: 'Save'\n${conditional}`))).toHaveLength(1);
         expect(strayCalls(AT, flow(`${scroll}- runFlow: common/${SETTLE_STEP_NAME}\n`))).toEqual([]);
     });
 
@@ -414,7 +409,8 @@ describe('the rules themselves', () => {
 
     it('finds an unsettled scroll nested inside runFlow commands', () => {
         const nested = flow(
-            "- runFlow:\n    commands:\n      - scrollUntilVisible:\n          element: 'Save'\n      - tapOn: 'Save'\n",
+            "- runFlow:\n    commands:\n      - scrollUntilVisible:\n          element: 'Save'\n" +
+                "      - tapOn: 'Save'\n",
         );
 
         expect(unsettledScrolls(AT, nested)).toHaveLength(1);

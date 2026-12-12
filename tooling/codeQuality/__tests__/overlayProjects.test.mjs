@@ -23,8 +23,9 @@ describe('typecheckProjects: the projects a typecheck script compiles', () => {
         ['eslint . && tsc -p tsconfig.fit.json', ['tsconfig.fit.json']],
         ['tsc --noEmit -p=tsconfig.scripts.json', ['tsconfig.scripts.json']],
         ['tsc --project=scripts/tsconfig.json', ['scripts/tsconfig.json']],
-        // `-p` inside a file name is not the flag: the value is the file after the real `-p`.
         ['tsc -p tsconfig.web-b.json', ['tsconfig.web-b.json']],
+        // A `-p=` inside another token ahead of the real flag is not the flag: the project is the one after the real `-p`.
+        ['tsc --outDir out-p=x -p tsconfig.a.json', ['tsconfig.a.json']],
         // `tsc-alias` is another tool that merely starts with the letters tsc.
         ['tsc --noEmit && tsc-alias -p tsconfig.paths.json', ['tsconfig.json']],
         ['tsc-alias -p tsconfig.paths.json', []],

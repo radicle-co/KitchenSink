@@ -112,7 +112,7 @@ test.describe('the cooking alarm', () => {
         await expect.poll(() => alarmPaused(page)).toBe(true);
     });
 
-    test('negative control: a play that no tap unlocked is refused', async ({ page }) => {
+    test('harness check: the strict-autoplay stub refuses a play that no tap unlocked', async ({ page }) => {
         await strictAutoplay(page);
         await page.goto(route('/'));
 

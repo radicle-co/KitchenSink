@@ -56,9 +56,10 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     occurrence,
     groupLabel,
 }) => {
-    // @sideEffect The cleanup runs after the commit that removed the window, not in the press that asked for it, so the
-    // cursor is not moved while the window is still leaving. The event reads the host's latest callback, and it is not
-    // called while the dialog stays up for the next ringing timer (the same element then takes its words).
+    // @sideEffect The cleanup runs after the commit that removed the window, not in the press that asked for it. The
+    // window's own dismiss animation may still be playing; how the cursor behaves then is for a device to show. The
+    // event reads the host's latest callback, and it is not called while the dialog stays up for the next ringing
+    // timer (the same element then takes its words).
     const lost = useEffectEvent(onFocusLost);
     const shown = useEffectEvent(onShown);
     // The group takes the reading cursor, not Stop: the cook hears what rang, then Stop is the next element (D113). The

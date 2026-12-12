@@ -68,7 +68,7 @@
     "chromium › controlLabels.spec.ts › control labels at 320 px in en-XA › the empty recipe list does not scroll sideways": 3161,
     "chromium › controlLabels.spec.ts › control labels at 320 px in en-XA › the empty recipe list’s create label stays on one line": 2187,
     "chromium › controlLabels.spec.ts › control labels at 320 px in en-XA › the measure sees a wrap: a control squeezed narrower than its label reports more than one line": 3151,
-    "chromium › cookingAlarm.spec.ts › the cooking alarm › negative control: a play that no tap unlocked is refused": 330,
+    "chromium › cookingAlarm.spec.ts › the cooking alarm › harness check: the strict-autoplay stub refuses a play that no tap unlocked": 330,
     "chromium › cookingAlarm.spec.ts › the cooking alarm › rings with the dialog up, after the Start tap primed the sound, and Stop alarm ends it": 2400,
     "chromium › cookingAlarm.spec.ts › the cooking alarm › takes a click at its centre over the open Ingredients sheet, and the sheet stays": 2300,
     "chromium › cookingMode.spec.ts › cooking mode at 320 › does not scroll sideways on a step, on the next-coming step, or on Done": 2953,

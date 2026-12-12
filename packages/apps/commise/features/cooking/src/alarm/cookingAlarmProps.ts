@@ -12,16 +12,27 @@ export interface CookingAlarmProps extends AlarmView {
     readonly onAddFive: () => void;
     /** + 10 min. */
     readonly onAddTen: () => void;
-    /** The phone's one reading group: "{headline}. {overline}. {body}. {rangeNote}", each part only when there is one. */
+    /**
+     * Phone only: the one reading group's label, "{headline}. {overline}. {body}. {rangeNote}", each part only when there
+     * is one. The web leaf names its dialog from its own headline and overline and does not read it.
+     */
     readonly groupLabel: string;
     /**
      * What a screen reader says when the dialog stays up for the NEXT ringing timer: "{headline}. {overline}. {body}",
      * without ". {body}" when there is none. Empty for the first ring, which the dialog's own name and description say.
+     * Web only: the dialog's live region speaks it. The phone leaf does not read it; it moves the cursor to its group.
      */
     readonly announcement: string;
-    /** How many rings the dialog has moved on to since it opened: 0 for the first. Each change says the announcement. */
+    /**
+     * How many rings the dialog has moved on to since it opened: 0 for the first. Web: each change speaks the
+     * announcement. Phone: each change asks for `onShown` again, so the cursor returns to the group.
+     */
     readonly occurrence: number;
-    /** A ring is on screen, the first or the next: the host moves the reading cursor to the alarm's first stop. */
+    /**
+     * A ring is on screen: the host moves the reading cursor to the alarm's first stop. The web leaf calls it once, when
+     * the dialog opens (focus then stays on Stop for a next ring). The phone leaf calls it when the window is shown and
+     * again for each next ring.
+     */
     readonly onShown: () => void;
     /** The dialog closed and the place the cook came from is gone, so focus sits on nothing. */
     readonly onFocusLost: () => void;

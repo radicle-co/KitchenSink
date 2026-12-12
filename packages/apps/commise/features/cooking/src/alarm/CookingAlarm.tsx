@@ -28,8 +28,8 @@ import { ALARM_FOCUS_ID } from '../cookingFocusIds.js';
 import type { CookingAlarmProps } from './cookingAlarmProps.js';
 
 /**
- * The dialog's box, in pieces so no line runs past 120 characters. `z-[60]`, not the house `z-50`: the alarm draws above
- * an open sheet and the snackbar host (AE14).
+ * The dialog's box, in pieces so no line runs past 120 characters. `z-[60]`, not the house `z-50`: the alarm draws
+ * above an open sheet and the snackbar host (AE14).
  */
 const CONTENT_CLASS = [
     'fixed left-1/2 top-1/2 z-[60] flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4',
@@ -39,8 +39,8 @@ const CONTENT_CLASS = [
 
 /**
  * A scroll region: it takes the height the dialog has left, so Stop stays in view on a short window or at large text
- * (D114). The words use one, and "Not yet?" with the add buttons another. It is focusable so a keyboard can scroll it, and its ring is the house inset ring, drawn
- * inside the box where the scroll would clip an outer one.
+ * (D114). The words use one, and "Not yet?" with the add buttons another. It is focusable so a keyboard can scroll it,
+ * and its ring is the house inset ring, drawn inside the box where the scroll would clip an outer one.
  */
 const SCROLL_CLASS = `flex min-h-0 flex-col gap-4 overflow-y-auto ${FOCUS_RING_CLASS.inset}`;
 

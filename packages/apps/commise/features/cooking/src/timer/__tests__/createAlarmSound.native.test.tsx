@@ -3,6 +3,7 @@
  * ORDER: the audio mode is set, with exactly the three SDK 57 fields, before the first `play`. The stub writes both to
  * one list, so a mutant that plays first fails here.
  */
+import type { ErrorReporter } from '@commise/features-core';
 import { Vibration } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -37,7 +38,7 @@ const settle = async (): Promise<void> => {
     await Promise.resolve();
 };
 
-const onFailure = vi.fn();
+const onFailure = vi.fn<ErrorReporter>();
 const vibrate = vi.spyOn(Vibration, 'vibrate');
 const cancel = vi.spyOn(Vibration, 'cancel');
 
@@ -298,9 +299,7 @@ describe('createAlarmSound (native)', () => {
         expect(stubPlayers).toHaveLength(2);
         expect(stubPlayers.some((player) => player.playing)).toBe(false);
         // Each failed attempt is reported with its operation, and each broken player is let go.
-        expect(
-            onFailure.mock.calls.filter(([, context]) => (context as { alarmSound: string }).alarmSound === 'play'),
-        ).toHaveLength(2);
+        expect(onFailure.mock.calls.filter(([, context]) => context?.['alarmSound'] === 'play')).toHaveLength(2);
         expect(expoAudioCalls.filter((call) => call === 'remove')).toHaveLength(2);
 
         playFailsEverywhere.on = false;

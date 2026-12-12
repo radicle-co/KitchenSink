@@ -48,6 +48,8 @@ appId: ${APP_ID}
       element: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
       direction: DOWN
       timeout: 30000
+- waitForAnimationToEnd:
+      timeout: 2000
 - runFlow:
       when:
           visible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
@@ -83,6 +85,8 @@ appId: ${APP_ID}
                 element: 'Steps'
                 direction: DOWN
                 timeout: 20000
+          - waitForAnimationToEnd:
+                timeout: 2000
 
           # We really left Home: the time-of-day greeting is gone.
           # We really left Home: its recent-recipes widget is gone.
@@ -104,4 +108,6 @@ appId: ${APP_ID}
                 element: 'Recent recipes'
                 direction: UP
                 timeout: 20000
+          - waitForAnimationToEnd:
+                timeout: 2000
           - assertVisible: 'New recipe'

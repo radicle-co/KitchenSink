@@ -163,6 +163,8 @@ appId: ${APP_ID}
       element: 'Back to Collections'
       direction: UP
       timeout: 20000
+- waitForAnimationToEnd:
+      timeout: 2000
 - tapOn: 'More actions for Maestro pull clone.*'
 - tapOn: 'Delete collection'
 - tapOn: 'Delete collection'

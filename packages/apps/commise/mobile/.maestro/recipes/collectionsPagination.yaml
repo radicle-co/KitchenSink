@@ -101,6 +101,8 @@ appId: ${APP_ID}
       element: 'Maestro pagination target(, .*)?'
       direction: DOWN
       timeout: 40000
+- waitForAnimationToEnd:
+      timeout: 2000
 
 # Row 21 was the last; the control disappears once there is no further page.
 - assertNotVisible: 'Load more'
@@ -138,6 +140,8 @@ appId: ${APP_ID}
                 direction: UP
                 timeout: 20000
                 visibilityPercentage: 50
+          - waitForAnimationToEnd:
+                timeout: 2000
           - tapOn:
                 text: 'Maestro pagination filler(, .*)?'
                 below: '\d+ collections?'

@@ -10,8 +10,9 @@ import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipe
  *
  * Playwright's headless Chromium plays audio with no tap whatever the autoplay flag says (measured: with
  * `--autoplay-policy=user-gesture-required` and with `--mute-audio` dropped, `play()` still resolved). So this spec makes
- * the policy itself: `HTMLMediaElement.play` rejects with `NotAllowedError` until the page has had a real user
- * activation (`navigator.userActivation.hasBeenActive`, the browser's own record of a tap). It proves the app asks for
+ * the policy itself: `HTMLMediaElement.play` rejects with `NotAllowedError` until the page has had a trusted
+ * pointer or key event (a real tap, as the spec's clicks are; `navigator.userActivation` reports activation here with
+ * no tap, measured). It proves the app asks for
  * sound only after the Start tap; it cannot prove iOS Safari's per-element unlock, which E2E-WRAP checks on a phone.
  * `window.Audio` is wrapped to record each element the app builds. The recipe API is
  * mocked (`mockRecipeApi`), and the fake clock steps past the timer.
@@ -32,9 +33,22 @@ test.use({ viewport: { width: 390, height: 844 } });
 async function strictAutoplay(page: Page): Promise<void> {
     await page.addInitScript(() => {
         const play = HTMLMediaElement.prototype.play;
+        let tapped = false;
+
+        // Playwright's pages report a user activation without any tap (measured), so the record is the spec's own:
+        // a trusted pointer or key event, which only a real input (the spec's click) produces.
+        for (const type of ['pointerdown', 'keydown']) {
+            window.addEventListener(
+                type,
+                (event) => {
+                    tapped ||= event.isTrusted;
+                },
+                true,
+            );
+        }
 
         HTMLMediaElement.prototype.play = function strictPlay(this: HTMLMediaElement) {
-            if (!navigator.userActivation.hasBeenActive) {
+            if (!tapped) {
                 return Promise.reject(new DOMException('play() needs a user gesture first', 'NotAllowedError'));
             }
 

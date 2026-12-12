@@ -437,3 +437,24 @@ describe('thermometer subjects (R4-5) and repeat phrases (R4-6)', () => {
         },
     );
 });
+
+describe('traps the second labeller named', () => {
+    it.each([
+        'Simmer for 10 minutes until the sauce reaches the rim.',
+        'Simmer for 10 minutes until the water reaches a boil.',
+        'Whisk the yolks for 3 minutes until pale.',
+        'Beat for 4 minutes until light and fluffy.',
+        'Mix for 2 minutes until dark.',
+        'Stir for 2 minutes until just combined.',
+    ])('gives none for %s', (line) => {
+        expect(cueIn(line)).toBeUndefined();
+    });
+
+    it.each([
+        ['Bake for 20 minutes until pale golden.', 'pale golden'],
+        ['Bake for 20 minutes until dark brown.', 'dark brown'],
+        ['Bake for 20 minutes until just set.', 'just set'],
+    ])('keeps a modifier that stands before a cue word: %s', (line, cue) => {
+        expect(cueIn(line)).toBe(cue);
+    });
+});

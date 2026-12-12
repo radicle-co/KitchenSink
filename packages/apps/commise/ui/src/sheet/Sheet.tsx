@@ -26,6 +26,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useId, type CSSProperties, type FC } from 'react';
 
+import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
 import { useReturnFocusOnClose } from '../dialogFocus/useReturnFocusOnClose.js';
 import type { SheetProps } from './props.js';
 import { SheetPanel } from './SheetPanel.js';
@@ -106,6 +107,7 @@ export const Sheet: FC<SheetProps> = ({
     onDismissed,
     onShown,
     title,
+    titleFocusId,
     labelledBy = [],
     describedBy = [],
     closeLabel,
@@ -120,6 +122,14 @@ export const Sheet: FC<SheetProps> = ({
     const titleId = useId();
     const shapeFromSm = presentation === 'dialog' ? DIALOG_FROM_SM : FROM_SM[size];
     const returnFocus = useReturnFocusOnClose(open);
+    // A host's request for the title's id moves focus onto the title. Only while open: a closed sheet has no title to take it.
+    useFocusTarget(open ? titleFocusId : undefined, () => {
+        const title = document.getElementById(titleId);
+
+        title?.focus();
+
+        return title !== null && document.activeElement === title;
+    });
     const visible = useVisualViewportKeyboard();
     const style =
         visible === null

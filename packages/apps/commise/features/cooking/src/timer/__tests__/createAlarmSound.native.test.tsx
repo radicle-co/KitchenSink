@@ -3,10 +3,19 @@
  * ORDER: the audio mode is set, with exactly the three SDK 57 fields, before the first `play`. The stub writes both to
  * one list, so a mutant that plays first fails here.
  */
+import type { ErrorReporter } from '@commise/features-core';
 import { Vibration } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { expoAudioCalls, modeGate, resetExpoAudio, stubPlayers } from '../../../test-utils/expoAudioStub';
+import {
+    expoAudioCalls,
+    modeGate,
+    playFailsEverywhere,
+    playingLag,
+    resetExpoAudio,
+    settlePlaying,
+    stubPlayers,
+} from '../../../test-utils/expoAudioStub';
 import { createAlarmSound } from '../createAlarmSound.native';
 
 const MODE = 'setAudioMode:{"playsInSilentMode":true,"interruptionMode":"duckOthers","shouldPlayInBackground":false}';
@@ -29,11 +38,13 @@ const settle = async (): Promise<void> => {
     await Promise.resolve();
 };
 
+const onFailure = vi.fn<ErrorReporter>();
 const vibrate = vi.spyOn(Vibration, 'vibrate');
 const cancel = vi.spyOn(Vibration, 'cancel');
 
 beforeEach(() => {
     resetExpoAudio();
+    onFailure.mockClear();
     vibrate.mockClear();
     cancel.mockClear();
     os = 'android';
@@ -41,16 +52,18 @@ beforeEach(() => {
 
 describe('createAlarmSound (native)', () => {
     it('does nothing until the first prime or play, and stop before then is safe', () => {
-        const sound = createAlarmSound(7);
+        const sound = createAlarmSound(7, onFailure);
 
         sound.stop();
 
         expect(expoAudioCalls).toEqual([]);
         expect(cancel).toHaveBeenCalled();
+        // A stop with no player is not a failure.
+        expect(onFailure).not.toHaveBeenCalled();
     });
 
     it('prime sets the audio mode and nothing else, and only once across primes and plays', async () => {
-        const sound = createAlarmSound(7);
+        const sound = createAlarmSound(7, onFailure);
 
         sound.prime();
         sound.prime();
@@ -65,7 +78,7 @@ describe('createAlarmSound (native)', () => {
     });
 
     it('sets exactly the three fields, and never the deprecated Android one', async () => {
-        createAlarmSound(7).prime();
+        createAlarmSound(7, onFailure).prime();
         await settle();
 
         expect(expoAudioCalls[0]).not.toContain('interruptionModeAndroid');
@@ -77,21 +90,21 @@ describe('createAlarmSound (native)', () => {
     });
 
     it('sets the mode BEFORE the first play, then loads the source, rewinds and plays on loop', async () => {
-        createAlarmSound(7).play();
+        createAlarmSound(7, onFailure).play();
         await settle();
 
         expect(expoAudioCalls).toEqual([MODE, 'createPlayer:7', 'seekTo:0', 'play:loop=true']);
     });
 
     it('starts vibrating at once, before the audio mode has resolved', () => {
-        createAlarmSound(7).play();
+        createAlarmSound(7, onFailure).play();
 
         expect(vibrate).toHaveBeenCalledTimes(1);
         expect(expoAudioCalls).toEqual([MODE]);
     });
 
     it('vibrates even when play throws', async () => {
-        const sound = createAlarmSound(7);
+        const sound = createAlarmSound(7, onFailure);
 
         sound.prime();
         await settle();
@@ -114,9 +127,9 @@ describe('createAlarmSound (native)', () => {
 
     it('uses the Android pattern on Android and the iOS pattern on iOS, repeating', () => {
         os = 'android';
-        createAlarmSound(7).play();
+        createAlarmSound(7, onFailure).play();
         os = 'ios';
-        createAlarmSound(7).play();
+        createAlarmSound(7, onFailure).play();
 
         expect(vibrate.mock.calls).toEqual([
             [[0, 400, 800], true],
@@ -125,7 +138,7 @@ describe('createAlarmSound (native)', () => {
     });
 
     it('a second play while playing does nothing', async () => {
-        const sound = createAlarmSound(7);
+        const sound = createAlarmSound(7, onFailure);
 
         sound.play();
         await settle();
@@ -136,8 +149,8 @@ describe('createAlarmSound (native)', () => {
         expect(vibrate).toHaveBeenCalledTimes(1);
     });
 
-    it('replays a ringing player the OS stopped, without vibrating again', async () => {
-        const sound = createAlarmSound(7);
+    it('resumes a ringing player the OS stopped, without a rewind and without vibrating again', async () => {
+        const sound = createAlarmSound(7, onFailure);
 
         sound.play();
         await settle();
@@ -148,15 +161,35 @@ describe('createAlarmSound (native)', () => {
         }
 
         player.playing = false;
+        expoAudioCalls.length = 0;
         sound.play();
         await settle();
 
-        expect(expoAudioCalls.filter((call) => call.startsWith('play'))).toHaveLength(2);
+        // TEST-CHANGE: this row used to expect a second rewind; a replay must resume where the loop was.
+        expect(expoAudioCalls).toEqual(['play:loop=true']);
         expect(vibrate).toHaveBeenCalledTimes(1);
     });
 
+    it('a replay while the device still reports not playing makes no second player and no rewind', async () => {
+        playingLag.on = true;
+        const sound = createAlarmSound(7, onFailure);
+
+        sound.play();
+        await settle();
+        sound.play();
+        await settle();
+
+        // `playing` lags (as on a device): the replay may call play again, but it never rewinds or rebuilds.
+        expect(stubPlayers).toHaveLength(1);
+        expect(expoAudioCalls.filter((call) => call.startsWith('seekTo'))).toEqual(['seekTo:0']);
+
+        settlePlaying();
+
+        expect(stubPlayers.at(0)?.playing).toBe(true);
+    });
+
     it('stop cancels the vibration, pauses and rewinds the player', async () => {
-        const sound = createAlarmSound(7);
+        const sound = createAlarmSound(7, onFailure);
 
         sound.play();
         await settle();
@@ -170,9 +203,14 @@ describe('createAlarmSound (native)', () => {
 
     it('a stop before the mode resolves causes no late play', async () => {
         modeGate.held = true;
-        const sound = createAlarmSound(7);
+        const sound = createAlarmSound(7, onFailure);
 
         sound.play();
+        await settle();
+
+        // The mode is still held: nothing may have started before it resolves.
+        expect(expoAudioCalls.filter((call) => call.startsWith('play'))).toEqual([]);
+
         sound.stop();
         modeGate.release();
         await settle();
@@ -187,7 +225,7 @@ describe('createAlarmSound (native)', () => {
     });
 
     it('plays again after a stop', async () => {
-        const sound = createAlarmSound(7);
+        const sound = createAlarmSound(7, onFailure);
 
         sound.play();
         await settle();
@@ -201,7 +239,7 @@ describe('createAlarmSound (native)', () => {
 
     it('retries the audio mode after it was refused once', async () => {
         modeGate.failNext = true;
-        const sound = createAlarmSound(7);
+        const sound = createAlarmSound(7, onFailure);
 
         sound.prime();
         await settle();
@@ -209,6 +247,8 @@ describe('createAlarmSound (native)', () => {
         await settle();
 
         expect(expoAudioCalls.filter((call) => call.startsWith('setAudioMode'))).toEqual([MODE, MODE]);
+        expect(onFailure).toHaveBeenCalledTimes(1);
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'mode' });
 
         sound.play();
         await settle();
@@ -216,8 +256,8 @@ describe('createAlarmSound (native)', () => {
         expect(expoAudioCalls).toContain('play:loop=true');
     });
 
-    it('makes a fresh player after the first one failed to start, and drops the broken one', async () => {
-        const sound = createAlarmSound(7);
+    it('rings from a fresh player after ONE play when the first player fails to start, and drops the broken one', async () => {
+        const sound = createAlarmSound(7, onFailure);
 
         sound.play();
         await settle();
@@ -232,18 +272,79 @@ describe('createAlarmSound (native)', () => {
         broken.failPlay = true;
         sound.play();
         await settle();
-        sound.stop();
-        sound.play();
-        await settle();
 
         expect(stubPlayers).toHaveLength(2);
         expect(expoAudioCalls).toContain('remove');
         expect(stubPlayers[1]?.playing).toBe(true);
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'play' });
+    });
+
+    it('tries a fresh player only once per start: a second failure leaves the vibration and the next play tries again', async () => {
+        const sound = createAlarmSound(7, onFailure);
+
+        sound.play();
+        await settle();
+        sound.stop();
+        const first = stubPlayers.at(0);
+
+        if (first === undefined) {
+            throw new Error('no player');
+        }
+
+        first.failPlay = true;
+        playFailsEverywhere.on = true;
+        sound.play();
+        await settle();
+
+        expect(stubPlayers).toHaveLength(2);
+        expect(stubPlayers.some((player) => player.playing)).toBe(false);
+        // Each failed attempt is reported with its operation, and each broken player is let go.
+        expect(onFailure.mock.calls.filter(([, context]) => context?.['alarmSound'] === 'play')).toHaveLength(2);
+        expect(expoAudioCalls.filter((call) => call === 'remove')).toHaveLength(2);
+
+        playFailsEverywhere.on = false;
+        sound.play();
+        await settle();
+
+        expect(stubPlayers).toHaveLength(3);
+        expect(stubPlayers.at(-1)?.playing).toBe(true);
+    });
+
+    it('reports a seek refused on stop, with the stop operation, and does not throw', async () => {
+        const sound = createAlarmSound(7, onFailure);
+
+        sound.play();
+        await settle();
+        sound.stop();
+        sound.play();
+        await settle();
+
+        const player = stubPlayers.at(0);
+
+        if (player === undefined) {
+            throw new Error('no player');
+        }
+
+        player.failSeek = true;
+        sound.stop();
+        await settle();
+
+        expect(onFailure).toHaveBeenCalledTimes(1);
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'stop' });
+    });
+
+    it('plays even when the audio mode was refused, and says so', async () => {
+        modeGate.failNext = true;
+        createAlarmSound(7, onFailure).play();
+        await settle();
+
+        expect(expoAudioCalls).toContain('play:loop=true');
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'mode' });
     });
 
     it('a second play while the audio mode is still pending does not throw, and vibrates once', async () => {
         modeGate.held = true;
-        const sound = createAlarmSound(7);
+        const sound = createAlarmSound(7, onFailure);
 
         expect(() => {
             sound.play();
@@ -251,15 +352,23 @@ describe('createAlarmSound (native)', () => {
         }).not.toThrow();
         expect(vibrate).toHaveBeenCalledTimes(1);
 
+        await settle();
+
+        // The mode is still held: no player exists and nothing played.
+        expect(expoAudioCalls.filter((call) => call.startsWith('play'))).toEqual([]);
+
         modeGate.release();
         await settle();
 
+        // One start, not two: a second prepare().then(start) would play twice.
+        expect(expoAudioCalls.filter((call) => call.startsWith('play'))).toEqual(['play:loop=true']);
+        expect(expoAudioCalls.filter((call) => call.startsWith('seekTo'))).toEqual(['seekTo:0']);
         expect(stubPlayers).toHaveLength(1);
         expect(stubPlayers.at(0)?.playing).toBe(true);
     });
 
-    it('still plays again after a stop whose pause threw', async () => {
-        const sound = createAlarmSound(7);
+    it('rings from a fresh player after a stop whose pause threw, and lets the broken one go', async () => {
+        const sound = createAlarmSound(7, onFailure);
 
         sound.play();
         await settle();
@@ -277,11 +386,75 @@ describe('createAlarmSound (native)', () => {
         }).not.toThrow();
         // The pause really threw: the stub left the player playing.
         expect(player.playing).toBe(true);
+        expect(expoAudioCalls).toContain('remove');
 
-        player.failPause = false;
         sound.play();
         await settle();
 
-        expect(expoAudioCalls.filter((call) => call.startsWith('play'))).toHaveLength(2);
+        expect(stubPlayers).toHaveLength(2);
+        expect(stubPlayers[1]?.playing).toBe(true);
+    });
+
+    it('starts a new ring even when the device still reports the stopped player as playing (the ringing guard)', async () => {
+        const sound = createAlarmSound(7, onFailure);
+
+        sound.play();
+        await settle();
+        sound.stop();
+
+        const player = stubPlayers.at(0);
+
+        if (player === undefined) {
+            throw new Error('no player');
+        }
+
+        // The device reports `playing` a moment late after a pause, so the new ring finds it still true.
+        player.playing = true;
+        expoAudioCalls.length = 0;
+        sound.play();
+        await settle();
+
+        expect(expoAudioCalls).toContain('play:loop=true');
+    });
+
+    it('reports a refused play, a refused rewind and a refused pause, each with its operation', async () => {
+        const sound = createAlarmSound(7, onFailure);
+
+        sound.play();
+        await settle();
+        sound.stop();
+
+        const player = stubPlayers.at(0);
+
+        if (player === undefined) {
+            throw new Error('no player');
+        }
+
+        player.failSeek = true;
+        sound.play();
+        await settle();
+
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'seek' });
+
+        player.failPause = true;
+        sound.stop();
+
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'stop' });
+
+        playFailsEverywhere.on = true;
+        sound.play();
+        await settle();
+
+        expect(onFailure).toHaveBeenCalledWith(expect.any(Error), { alarmSound: 'play' });
+    });
+
+    it('reports nothing on a clean ring', async () => {
+        const sound = createAlarmSound(7, onFailure);
+
+        sound.play();
+        await settle();
+        sound.stop();
+
+        expect(onFailure).not.toHaveBeenCalled();
     });
 });

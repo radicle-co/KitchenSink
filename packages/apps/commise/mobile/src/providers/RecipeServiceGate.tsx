@@ -42,7 +42,7 @@ import { nativeDeviceStore } from '../storage/deviceSession.js';
 import { nativeKeptSessionStore } from '../storage/keptSessionStore.js';
 
 /** The session's one alarm sound. Built here, once, so the instance a tap primes is the one that rings. */
-const alarmSound = createAlarmSound(alarmFile);
+const alarmSound = createAlarmSound(alarmFile, reportErrorToSentry);
 
 /**
  * Mount the recipe-service client provider for the subtree.

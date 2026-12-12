@@ -110,19 +110,22 @@ describe('stepCueLine', () => {
 
     it('never throws, and returns only a line of the step that passes the gate and the cap', () => {
         const rows = DONE_CUE_ROWS.map((row) => row.line);
-        const lineArbitrary = fc.oneof(fc.string(), fc.constantFrom(...rows), fc.constantFrom(...rows));
+        const cueRows = DONE_CUE_ROWS.filter((row) => row.cue !== undefined).map((row) => row.line);
         let defined = 0;
 
         fc.assert(
             fc.property(
-                fc.array(lineArbitrary, { minLength: 1, maxLength: 6 }),
-                fc.nat(5),
+                fc.array(fc.oneof(fc.string(), fc.constantFrom(...rows)), { maxLength: 5 }),
+                fc.constantFrom(...cueRows),
                 fc.boolean(),
                 fc.option(fc.integer({ min: -2, max: 8 }), { nil: null }),
-                (lines, pick, own, lineIndex) => {
-                    const reading = readDuration(lines[pick % lines.length] ?? '');
-                    // Half the draws take the stored length from a line itself, so the reader is reached.
+                (others, cueLine, own, drawnIndex) => {
+                    // Half the draws put a labelled cue line first and take the stored length from it, so the
+                    // reader is reached on purpose; the stored index is then that line's own or a stranger.
+                    const lines = own ? [cueLine, ...others] : others;
+                    const reading = readDuration(lines[0] ?? '');
                     const timerSeconds = own && reading.kind === 'one' ? reading.seconds : undefined;
+                    const lineIndex = own && drawnIndex !== null && drawnIndex % 2 === 0 ? 0 : drawnIndex;
                     const found = stepCueLine({ lines, timerSeconds, lineIndex, language: 'en' });
 
                     if (found !== undefined) {

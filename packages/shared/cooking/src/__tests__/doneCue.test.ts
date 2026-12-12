@@ -13,6 +13,8 @@ import {
     NEGATIONS,
     REPEAT_WORDS,
     SUBJECT_VERBS,
+    TIMING_ADVERBS,
+    TIMING_PREPOSITIONS,
     TEMPERATURE_SUBJECTS,
     TEMPERATURE_VERBS,
     readDonenessCue,
@@ -490,5 +492,36 @@ describe('the cues added after the numbers gate (P71)', () => {
         'Bake for 10 minutes until puffed to keep the pastry crisp.',
     ])('gives none for %s', (line) => {
         expect(cueIn(line)).toBeUndefined();
+    });
+});
+
+describe('a time that only says when a later step happens (R4-7)', () => {
+    const prepositions = ['after', 'at'];
+    const adverbs = ['about', 'around', 'roughly', 'approximately', 'another'];
+
+    it('has a row for every entry of the lists', () => {
+        expect(sorted(prepositions)).toEqual(sorted(TIMING_PREPOSITIONS));
+        expect(sorted(adverbs)).toEqual(sorted(TIMING_ADVERBS));
+    });
+
+    it.each(prepositions)('gives none directly after "%s"', (word) => {
+        expect(cueIn(`Cook, turning once ${word} 4 minutes, until golden on both sides.`)).toBeUndefined();
+        expect(cueIn(`Stir ${word} 5 minutes until thickened.`)).toBeUndefined();
+    });
+
+    it.each(prepositions.flatMap((word) => adverbs.map((adverb) => [word, adverb] as const)))(
+        'gives none after "%s %s"',
+        (word, adverb) => {
+            expect(cueIn(`Stir ${word} ${adverb} 5 minutes until thickened.`)).toBeUndefined();
+        },
+    );
+
+    it('gives none for the review lines', () => {
+        expect(cueIn('Cook, flipping after about 3 minutes, until golden on both sides.')).toBeUndefined();
+    });
+
+    it('still reads "at least" and a time that only follows a preposition elsewhere', () => {
+        expect(cueIn('Cook for at least 20 minutes until golden.')).toBe('golden');
+        expect(cueIn('Bake at 180 °C for 20 minutes until golden.')).toBe('golden');
     });
 });

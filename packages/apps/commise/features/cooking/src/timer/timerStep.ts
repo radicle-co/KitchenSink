@@ -5,7 +5,7 @@
  * @pattern Specification — a pure rule that answers "which step is this timer's?" for every caller (the exit message,
  * the timer dock) from one place.
  */
-import { cookingStepsOf, hasStepText, matchStepStrict, stepDigestsOf } from '@kitchensink/cooking-core';
+import { cookingStepsOf, matchStepStrict, stepDigestsOf } from '@kitchensink/cooking-core';
 import type { ActiveTimer } from '@kitchensink/cooking-core';
 
 import type { CookingRecipe } from '../cookingViewProps.js';
@@ -38,8 +38,7 @@ export function timerStepOf(
         return stored;
     }
 
-    // The same walk as `cookingStepsOf`: the steps with text, so index `at` is this step in both.
-    const timerSeconds = recipe.steps.filter(({ instruction }) => hasStepText(instruction))[at]?.timerSeconds;
+    const timerSeconds = recipe.steps.find(({ stepNumber }) => stepNumber === step.stepNumber)?.timerSeconds;
 
     return { number: at + 1, lines: step.lines, timerSeconds };
 }

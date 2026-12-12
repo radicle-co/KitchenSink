@@ -63,7 +63,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -216,14 +216,14 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 },
                 {
                     "name": "CookingAlarm",
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/alarm",
-                    "moduleDoc": "CookingAlarm.native — the phone alarm dialog: a full-screen inverse sheet that only the Stop and + time\nbuttons close. Android Back, the VoiceOver escape and every swipe do nothing (designer D104): a ring is not\nsomething the cook may dismiss without choosing what happens to the timer.\n\nIt is named by its headline, then its overline (D109), and tells its host when it is on screen so the reading cursor\ncan move to Stop. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is\nno snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.",
+                    "moduleDoc": "CookingAlarm.native — the phone alarm dialog: a full-screen inverse sheet that only the Stop and + time\nbuttons close. Android Back, the VoiceOver escape and every swipe do nothing (designer D104): a ring is not\nsomething the cook may dismiss without choosing what happens to the timer.\n\nIts words are ONE reading group the cursor lands on (D113), and Stop alarm is the next element. In portrait the words\nscroll above Stop and the add buttons; wider than tall they take the start side and the actions the end side (D114).\nThe layout is a state of the window, read here. It tells its host when a ring is on screen so the cursor can move to\nthe group. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is\nno snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -246,7 +246,7 @@
                         },
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -399,7 +399,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },

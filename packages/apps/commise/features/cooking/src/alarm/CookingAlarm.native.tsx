@@ -3,8 +3,10 @@
  * buttons close. Android Back, the VoiceOver escape and every swipe do nothing (designer D104): a ring is not
  * something the cook may dismiss without choosing what happens to the timer.
  *
- * It is named by its headline, then its overline (D109), and tells its host when it is on screen so the reading cursor
- * can move to Stop. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is
+ * Its words are ONE reading group the cursor lands on (D113), and Stop alarm is the next element. In portrait the words
+ * scroll above Stop and the add buttons; wider than tall they take the start side and the actions the end side (D114).
+ * The layout is a state of the window, read here. It tells its host when a ring is on screen so the cursor can move to
+ * the group. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is
  * no snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.
  *
  * @pattern Decorator over `FullScreenSheet`, which owns the modal window and its safe-area padding
@@ -34,7 +36,7 @@ const IGNORE_DISMISS = (): void => undefined;
  *
  * @param props - The alarm's words and its events.
  * @returns The sheet, always open.
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CookingAlarm: FC<CookingAlarmProps> = ({
     overline,

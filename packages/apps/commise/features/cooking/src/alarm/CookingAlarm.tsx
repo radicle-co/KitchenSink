@@ -40,7 +40,7 @@ const CONTENT_CLASS = [
  *
  * @param props - The alarm's words and its events.
  * @returns The dialog, always open.
- * @componentKind render
+ * @componentKind orchestration
  */
 export const CookingAlarm: FC<CookingAlarmProps> = ({
     overline,

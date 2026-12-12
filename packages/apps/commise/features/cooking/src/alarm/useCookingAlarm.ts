@@ -57,7 +57,7 @@ export function useCookingAlarm({
     const head = alarmQueue.at(0);
     const nowMs = useSecondTick(head !== undefined);
 
-    useAlarmSoundDriver(head !== undefined);
+    useAlarmSoundDriver(head === undefined ? undefined : `${head.id}:${head.run}`);
 
     if (head === undefined) {
         return undefined;

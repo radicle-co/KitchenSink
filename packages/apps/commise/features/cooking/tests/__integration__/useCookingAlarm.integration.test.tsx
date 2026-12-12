@@ -14,9 +14,16 @@ import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import type { CookingAlarmProps } from '../../src/alarm/cookingAlarmProps.js';
 import { useCookingAlarm } from '../../src/alarm/useCookingAlarm.js';
-import { ALARM_STOP_FOCUS_ID, TIMER_OFFER_FOCUS_ID, timerPrimaryFocusId } from '../../src/cookingFocusIds.js';
-import type { AlarmSound } from '../../src/timer/alarmSound.js';
+import {
+    ALARM_STOP_FOCUS_ID,
+    COOKING_SHEET_TITLE_FOCUS_ID,
+    TIMER_OFFER_FOCUS_ID,
+    timerPrimaryFocusId,
+} from '../../src/cookingFocusIds.js';
+import { AlarmSoundContext, type AlarmSound } from '../../src/timer/alarmSound.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
+import { TimerStoreContext } from '../../src/timer/timerContext.js';
+import { createTimerStore } from '../../src/timer/timerStore.js';
 import { useCookingSessionDock } from '../../src/useCookingSessionDock.js';
 
 const RECIPE = makeCookingRecipe({
@@ -122,7 +129,7 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(playedWithNoAlarm).toEqual([]);
     });
 
-    it('Stop ends the ring and the sound, and asks for the focus the row used to hold', () => {
+    it('Stop ends the ring and the sound, and itself asks for no focus (the dialog closing does)', () => {
         const view = mount();
 
         ring(view);
@@ -134,9 +141,99 @@ describe('useCookingAlarm over the real timer store', () => {
 
         expect(view.result.current.alarm).toBeUndefined();
         expect(sound.stop).toHaveBeenCalledTimes(1);
+        expect(request).not.toHaveBeenCalled();
+    });
+
+    describe('two timers ringing (the limit is 1 until S6, so the state is handed to the store)', () => {
+        const ringing = (id: string, endedAt: number) =>
+            ({
+                kind: 'ringing',
+                id,
+                run: 1,
+                recipeId: 'rec_1',
+                stepIndex: 1,
+                stepDigest: id,
+                ordinal: 1,
+                label: undefined,
+                origin: { kind: 'added' },
+                durationMs: MINUTE,
+                endedAt,
+            }) as const;
+
+        const mountTwo = () => {
+            const store = createTimerStore({ timers: [ringing('a', 1), ringing('b', 2)], undo: undefined });
+            const twoWrapper = ({ children }: { readonly children: ReactNode }) => (
+                <LocaleProvider locale="en">
+                    <AlarmSoundContext value={sound}>
+                        <TimerStoreContext value={store}>
+                            <SnackbarHost>{children}</SnackbarHost>
+                        </TimerStoreContext>
+                    </AlarmSoundContext>
+                </LocaleProvider>
+            );
+
+            return renderHook(
+                () => {
+                    const dock = useCookingSessionDock({ recipe: RECIPE, position: 2, finished: false });
+                    const alarm = useCookingAlarm({
+                        recipe: RECIPE,
+                        sheetOpen: false,
+                        focus: dock.focusStore,
+                        focusAfterGone: dock.timerDock.focusAfterGone,
+                    });
+
+                    alarmShown = alarm !== undefined;
+
+                    return { dock, alarm };
+                },
+                { wrapper: twoWrapper },
+            );
+        };
+
+        it.each([
+            { name: '+ 5 min', call: 'onAddFive' },
+            { name: '+ 10 min', call: 'onAddTen' },
+            { name: 'Stop alarm', call: 'onStop' },
+        ] as const)('$name on the first keeps the second ringing aloud', ({ call }) => {
+            const view = mountTwo();
+
+            expect(sound.play).toHaveBeenCalledTimes(1);
+
+            act(() => {
+                view.result.current.alarm?.[call]();
+            });
+
+            expect(view.result.current.alarm).toBeDefined();
+            expect(sound.play).toHaveBeenCalledTimes(2);
+            expect(order.at(-1)).toBe('play');
+        });
+
+        it('asks for no focus while another timer still rings', () => {
+            const view = mountTwo();
+            const request = vi.spyOn(view.result.current.dock.focusStore, 'request');
+
+            act(() => {
+                view.result.current.alarm?.onStop();
+            });
+
+            expect(request).not.toHaveBeenCalled();
+        });
+    });
+
+    it("after Stop, the focus the dialog's closing asks for is what follows the gone row", () => {
+        const view = mount();
+
+        ring(view);
+        const lost = view.result.current.alarm?.onFocusLost;
 
         act(() => {
-            view.result.current.dock.timerDock.focusAfterGone('x');
+            view.result.current.alarm?.onStop();
+        });
+
+        const request = vi.spyOn(view.result.current.dock.focusStore, 'request');
+
+        act(() => {
+            lost?.();
         });
 
         expect(request).toHaveBeenCalledWith(TIMER_OFFER_FOCUS_ID);
@@ -222,7 +319,7 @@ describe('useCookingAlarm over the real timer store', () => {
             expect(request).toHaveBeenCalledWith(timerPrimaryFocusId(id));
         });
 
-        it('with a sheet open: nowhere, so the dock behind it never takes it', () => {
+        it('with a sheet open: to the sheet title, never the dock behind it', () => {
             const view = mount(true);
 
             ring(view);
@@ -236,7 +333,8 @@ describe('useCookingAlarm over the real timer store', () => {
                 lost?.();
             });
 
-            expect(request).not.toHaveBeenCalled();
+            expect(request).toHaveBeenCalledTimes(1);
+            expect(request).toHaveBeenCalledWith(COOKING_SHEET_TITLE_FOCUS_ID);
         });
     });
 

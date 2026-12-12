@@ -12,6 +12,7 @@
  * @pattern Decorator over `FullScreenSheet`, which owns the modal window and its safe-area padding
  */
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { useFocusTarget } from '@commise/ui/focus-request';
 import { FullScreenSheet } from '@commise/ui/full-screen-sheet';
 import { moveScreenReaderFocus } from '@commise/ui/screen-reader-focus';
@@ -105,14 +106,14 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     const more = (
         <YStack gap="$4">
             <Text typeRole="meta">{notYet}</Text>
-            <YStack gap="$3">
+            <DialogActions sideBySideFrom={400} shares="equal">
                 <Button variant="secondary" icon="plus" width="fill" onPress={onAddFive}>
                     {add5Label}
                 </Button>
                 <Button variant="secondary" icon="plus" width="fill" onPress={onAddTen}>
                     {add10Label}
                 </Button>
-            </YStack>
+            </DialogActions>
         </YStack>
     );
 
@@ -125,19 +126,19 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
         >
             {landscape ? (
                 <XStack flex={1} gap="$5">
-                    <ScrollView testID="alarm-words" flex={1}>
+                    <ScrollView testID="alarm-words" keyboardShouldPersistTaps="handled" flex={1}>
                         {group}
                     </ScrollView>
                     <YStack flex={1} gap="$4">
                         {stop}
-                        <ScrollView testID="alarm-more" flexShrink={1}>
+                        <ScrollView testID="alarm-more" keyboardShouldPersistTaps="handled" flexShrink={1}>
                             {more}
                         </ScrollView>
                     </YStack>
                 </XStack>
             ) : (
                 <YStack flex={1} gap="$4">
-                    <ScrollView testID="alarm-words" flexShrink={1}>
+                    <ScrollView testID="alarm-words" keyboardShouldPersistTaps="handled" flexShrink={1}>
                         {group}
                     </ScrollView>
                     {stop}

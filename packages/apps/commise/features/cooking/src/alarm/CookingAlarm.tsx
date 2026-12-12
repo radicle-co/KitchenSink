@@ -16,6 +16,7 @@
  * @pattern Adapter over `@radix-ui/react-alert-dialog`, with the design-system `Button`
  */
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { useReturnFocusOnClose } from '@commise/ui/dialog-focus';
 import { LiveRegion } from '@commise/ui/live-region';
 import { surfaceToneClass } from '@commise/ui/surface-tone';
@@ -109,14 +110,14 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                         {stopLabel}
                     </Button>
                     <p className="text-meta text-inverse-ink">{notYet}</p>
-                    <div className="flex gap-3">
+                    <DialogActions sideBySideFrom={400} shares="equal">
                         <Button variant="secondary" icon="plus" width="fill" onPress={onAddFive}>
                             {add5Label}
                         </Button>
                         <Button variant="secondary" icon="plus" width="fill" onPress={onAddTen}>
                             {add10Label}
                         </Button>
-                    </div>
+                    </DialogActions>
                 </AlertDialog.Content>
             </AlertDialog.Portal>
         </AlertDialog.Root>

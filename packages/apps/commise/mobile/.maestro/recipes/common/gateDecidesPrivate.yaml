@@ -31,8 +31,7 @@ appId: ${APP_ID}
       element: 'Private, Only you can see it.*'
       direction: DOWN
       timeout: 30000
-- waitForAnimationToEnd:
-      timeout: 2000
+- runFlow: settleAfterScroll.yaml
 # A draft holds no slot: the Private card says so, with no count.
 - assertVisible: '.*A private draft uses no slot\. Publishing it uses one\..*'
 - assertNotVisible: '.*\d+ of \d+ private slots left.*'

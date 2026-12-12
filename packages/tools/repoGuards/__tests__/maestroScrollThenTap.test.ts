@@ -12,6 +12,10 @@
  * maestro-orchestra's bytecode), so a blanket `centerElement` fails at a page's end. The fix is ONE shared step,
  * `common/scrollIntoTapView.yaml`: a required scroll, then an OPTIONAL short centring pass.
  *
+ * A second rule, `unsettledScrolls`: every `scrollUntilVisible` is followed straight away by a call to the shared settle
+ * step (`recipes/common/settleAfterScroll.yaml`), so a tap at the end of a scroll is not spent stopping it (iOS keeps
+ * decelerating, and Maestro's own wait does not cover it).
+ *
  * The rule, over every committed flow, parsed as YAML (not grepped, so comments and quoting cannot hide a pair): a
  * `scrollUntilVisible` immediately followed, in the same command list, by a `tapOn` of the same text is refused unless
  * the scroll has `centerElement: true`.
@@ -31,6 +35,7 @@ import { parseAllDocuments } from 'yaml';
 
 import {
     FLOW_ROOT,
+    callsSettleStep,
     REPO_ROOT,
     commandLists,
     committedFlowFiles,
@@ -41,6 +46,7 @@ import {
 } from './maestroFlowYaml.js';
 
 const SHARED_STEP = 'common/scrollIntoTapView.yaml';
+const SHARED_STEP_FILE = `${FLOW_ROOT}/recipes/${SHARED_STEP}`;
 const SHARED_STEP_NAME = 'scrollIntoTapView.yaml';
 
 /** Whether a path names the shared step, by file name (`namesFlow`). Pure. */
@@ -177,14 +183,16 @@ export function malformedCalls(calls: readonly StepCall[]): readonly string[] {
         .map(({ file, env }) => `${file}: ${SHARED_STEP} called with ${JSON.stringify(env)}`);
 }
 
-/** The longest a settle may wait, in ms: 2 s per scroll is what a flow can afford. */
-const SETTLE_TIMEOUT_MS = 2000;
+/** The shared step every scroll is followed by; it holds the one `waitForAnimationToEnd` and its 2 s cap. */
+const SETTLE_STEP_NAME = 'settleAfterScroll.yaml';
 
 /**
- * Every `scrollUntilVisible` whose run of scrolls is not followed straight away by `waitForAnimationToEnd`. Pure.
+ * Every `scrollUntilVisible` whose run of scrolls is not followed straight away by a call to the settle step. Pure.
  *
  * iOS keeps decelerating after a scroll, and Maestro's own wait does not cover it, so a tap at the end of the scroll is
  * spent stopping the scroll (the #640 step-4 finding). A run of consecutive scrolls needs ONE settle, after its last.
+ * The wait itself lives only in the step (`maestroNoTimingCrutches.test.ts` allows it nowhere else), so the flows hold
+ * one piece of knowledge about it: the call.
  *
  * @param file - The flow's path, for the report.
  * @param source - The flow's YAML.
@@ -192,26 +200,19 @@ const SETTLE_TIMEOUT_MS = 2000;
  */
 export function unsettledScrolls(file: string, source: string): readonly string[] {
     const scrolls = (command: unknown): boolean => isRecord(command) && isRecord(command['scrollUntilVisible']);
-    // A bare `waitForAnimationToEnd` takes Maestro's default timeout, which on a screen that never stops animating costs far
-    // more than the cap per scroll, so the settle must name a timeout, and a short one.
-    const settles = (command: unknown): boolean =>
-        isRecord(command) &&
-        isRecord(command['waitForAnimationToEnd']) &&
-        typeof command['waitForAnimationToEnd']['timeout'] === 'number' &&
-        command['waitForAnimationToEnd']['timeout'] <= SETTLE_TIMEOUT_MS;
-
     return parseFlow(file, source).flatMap((document) =>
         [...commandLists(document)].flatMap((commands) =>
             commands.flatMap((command, index): string[] =>
-                scrolls(command) && !scrolls(commands[index + 1]) && !settles(commands[index + 1])
-                    ? [
-                          `${file}: a scrollUntilVisible is not followed by waitForAnimationToEnd (timeout: ${SETTLE_TIMEOUT_MS} at most)`,
-                      ]
+                scrolls(command) && !scrolls(commands[index + 1]) && !callsSettleStep(file, commands[index + 1])
+                    ? [`${file}: a scrollUntilVisible is not followed by runFlow ${SETTLE_STEP_NAME}`]
                     : [],
             ),
         ),
     );
 }
+
+/** A flow file two levels under the flow root, so `../` and `common/` calls resolve against a real tree. */
+const AT = `${FLOW_ROOT}/recipes/a.yaml`;
 
 const flow = (body: string): string => `appId: x\n---\n${body}`;
 const PAIR = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n- tapOn: 'Save'\n";
@@ -304,32 +305,46 @@ describe('the rules themselves', () => {
     it('refuses a scroll with no settle after it, and one whose settle comes after another command', () => {
         const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
 
-        expect(unsettledScrolls('a.yaml', flow(scroll))).toHaveLength(1);
-        expect(unsettledScrolls('a.yaml', flow(`${scroll}- tapOn: 'Save'\n- waitForAnimationToEnd\n`))).toHaveLength(1);
+        expect(unsettledScrolls(AT, flow(scroll))).toHaveLength(1);
+        expect(
+            unsettledScrolls(AT, flow(`${scroll}- tapOn: 'Save'\n- runFlow: common/${SETTLE_STEP_NAME}\n`)),
+        ).toHaveLength(1);
     });
 
-    it('accepts a run of scrolls settled once after the last, with a timeout of 2000 or less', () => {
+    it('accepts a run of scrolls settled once after the last, by either call form and any path', () => {
         const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
 
         expect(
-            unsettledScrolls('a.yaml', flow(`${scroll}${scroll}- waitForAnimationToEnd:\n    timeout: 2000\n`)),
+            unsettledScrolls(AT, flow(`${scroll}${scroll}- runFlow: ../recipes/common/${SETTLE_STEP_NAME}\n`)),
         ).toEqual([]);
-        expect(unsettledScrolls('a.yaml', flow(`${scroll}- waitForAnimationToEnd:\n    timeout: 500\n`))).toEqual([]);
+        expect(unsettledScrolls(AT, flow(`${scroll}- runFlow:\n    file: common/${SETTLE_STEP_NAME}\n`))).toEqual([]);
     });
 
-    it('refuses a bare settle and a settle with a timeout over 2000', () => {
+    it('refuses an inline waitForAnimationToEnd and a call to another step in place of the settle', () => {
         const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
 
-        expect(unsettledScrolls('a.yaml', flow(`${scroll}- waitForAnimationToEnd\n`))).toHaveLength(1);
-        expect(unsettledScrolls('a.yaml', flow(`${scroll}- waitForAnimationToEnd:\n    timeout: 5000\n`))).toHaveLength(
-            1,
-        );
+        expect(unsettledScrolls(AT, flow(`${scroll}- waitForAnimationToEnd:\n    timeout: 2000\n`))).toHaveLength(1);
+        expect(unsettledScrolls(AT, flow(`${scroll}- runFlow: common/notSettleAfterScroll.yaml\n`))).toHaveLength(1);
+    });
+
+    it('refuses a call that resolves to a different file with the settle step’s name', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+
+        expect(unsettledScrolls(AT, flow(`${scroll}- runFlow: other/${SETTLE_STEP_NAME}\n`))).toHaveLength(1);
+        expect(unsettledScrolls(AT, flow(`${scroll}- runFlow: ${SETTLE_STEP_NAME}\n`))).toHaveLength(1);
+    });
+
+    it('refuses a call to the settle step that carries a condition, which could skip the settle', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+        const guarded = `${scroll}- runFlow:\n    file: common/${SETTLE_STEP_NAME}\n    when:\n      platform: iOS\n`;
+
+        expect(unsettledScrolls(AT, flow(guarded))).toHaveLength(1);
     });
 
     it('finds an unsettled scroll inside onFlowStart', () => {
         const hook = "appId: x\nonFlowStart:\n  - scrollUntilVisible:\n      element: 'Save'\n---\n- tapOn: 'Save'\n";
 
-        expect(unsettledScrolls('a.yaml', hook)).toHaveLength(1);
+        expect(unsettledScrolls(AT, hook)).toHaveLength(1);
     });
 
     it('finds an unsettled scroll nested inside runFlow commands', () => {
@@ -337,7 +352,7 @@ describe('the rules themselves', () => {
             "- runFlow:\n    commands:\n      - scrollUntilVisible:\n          element: 'Save'\n      - tapOn: 'Save'\n",
         );
 
-        expect(unsettledScrolls('a.yaml', nested)).toHaveLength(1);
+        expect(unsettledScrolls(AT, nested)).toHaveLength(1);
     });
 
     it('fails, rather than skips, a flow that does not parse', () => {
@@ -391,7 +406,7 @@ describe('every scroll-then-tap in the Maestro suite is centred', () => {
 });
 
 describe('every scroll in the Maestro suite settles before the next command', () => {
-    it('leaves no scrollUntilVisible without a waitForAnimationToEnd straight after it', () => {
+    it('leaves no scrollUntilVisible without a call to the settle step straight after it', () => {
         const refused = committedFlowFiles().flatMap((file) =>
             unsettledScrolls(file, readFileSync(join(REPO_ROOT, file), 'utf8')),
         );
@@ -409,7 +424,7 @@ describe('every scroll in the Maestro suite settles before the next command', ()
  * on-screen target where it is is what the bare `scrollUntilVisible` did, which passed there.
  */
 describe('the shared step leaves an on-screen target where it is', () => {
-    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', SHARED_STEP), 'utf8');
+    const source = readFileSync(join(REPO_ROOT, SHARED_STEP_FILE), 'utf8');
     const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
     const blocks = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
         const run = isRecord(step) ? step['runFlow'] : undefined;
@@ -445,7 +460,7 @@ describe('the shared step leaves an on-screen target where it is', () => {
  * visible after it. At a page end the swipe moves nothing. No tab bar (the editor, a keyboard) means no swipe.
  */
 describe('the shared step lifts the target clear of the tab bar', () => {
-    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', SHARED_STEP), 'utf8');
+    const source = readFileSync(join(REPO_ROOT, SHARED_STEP_FILE), 'utf8');
     const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
     const clearance = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
         const run = isRecord(step) ? step['runFlow'] : undefined;
@@ -468,10 +483,11 @@ describe('the shared step lifts the target clear of the tab bar', () => {
         expect(commands).toContain('${TARGET}');
     });
 
-    it('ends on a settle, so the tap that follows is not spent stopping the swipe', () => {
+    it('ends on the settle step, so the tap that follows is not spent stopping the swipe', () => {
         const commands = clearance[0]?.['commands'];
+        const last: unknown = Array.isArray(commands) ? commands.at(-1) : undefined;
 
-        expect(Array.isArray(commands) ? commands.at(-1) : undefined).toHaveProperty('waitForAnimationToEnd');
+        expect(callsSettleStep(SHARED_STEP_FILE, last)).toBe(true);
     });
 
     it('anchors nothing to a position, which a top-edge comparison cannot read', () => {

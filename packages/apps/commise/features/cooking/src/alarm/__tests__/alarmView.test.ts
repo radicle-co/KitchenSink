@@ -130,4 +130,8 @@ describe('spokenLine', () => {
             'Headline. Step 2: Roast 25 minutes. Range',
         );
     });
+
+    it('strips only the full stop that ends a part, never one inside it', () => {
+        expect(spokenLine(['Bake 2.5 h.', 'Next'])).toBe('Bake 2.5 h. Next');
+    });
 });

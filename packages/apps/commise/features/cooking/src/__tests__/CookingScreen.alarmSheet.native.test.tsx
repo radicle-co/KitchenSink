@@ -77,17 +77,20 @@ function ringOverOpenSheet(): () => void {
 }
 
 describe('CookingScreen (native): the alarm closes over an open sheet', () => {
-    it.each([/^Stop alarm/, /^\+ 5 min/])('moves the cursor to the sheet title when %s closes it', (control) => {
-        const disconnect = ringOverOpenSheet();
+    it.each([/^Stop alarm/, /^\+ 5 min/, /^\+ 10 min/])(
+        'moves the cursor to the sheet title when %s closes it',
+        (control) => {
+            const disconnect = ringOverOpenSheet();
 
-        fireEvent.click(screen.getByRole('button', { name: control }));
+            fireEvent.click(screen.getByRole('button', { name: control }));
 
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(
-            screen.getByRole('heading', { name: /ingredient/iu, hidden: true }),
-            'focus',
-        );
-        disconnect();
-    });
+            expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(
+                screen.getByRole('heading', { name: /ingredient/iu, hidden: true }),
+                'focus',
+            );
+            disconnect();
+        },
+    );
 
     it('sends no focus to the dock behind the sheet when + time closes the alarm over it', () => {
         const disconnect = ringOverOpenSheet();

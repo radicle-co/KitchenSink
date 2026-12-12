@@ -106,6 +106,7 @@ describe('CookingScreen: two timers ringing', () => {
                 { wrapper: Wrapper },
             );
             fireEvent.click(screen.getByRole('button', { name: 'Ingredients' }));
+
             // The cook's focus is on the page itself, so the alarm's close finds it lost and the rule must choose.
             if (document.activeElement instanceof HTMLElement) {
                 document.activeElement.blur();

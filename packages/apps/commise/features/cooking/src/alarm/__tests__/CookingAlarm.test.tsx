@@ -116,7 +116,7 @@ describe('CookingAlarm (web)', () => {
         expect(screen.getByRole('alertdialog').hasAttribute('aria-describedby')).toBe(false);
     });
 
-    it('writes nothing to a live region on the first ring', () => {
+    it('keeps one live region in the dialog, empty on the first ring', () => {
         render(<CookingAlarm {...props()} />);
 
         // The house region mounts two alert spans (it hands a repeated message to the other one); both are empty.

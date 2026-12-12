@@ -53,6 +53,12 @@ interface SheetBaseProps {
     readonly screenReaderLanding?: 'title' | 'content';
     /** The heading: the dialog's title (`h2` on web, header role on native). */
     readonly title: string;
+    /**
+     * The focus-request id the title answers to (`@commise/ui/focus-request`): a host that requests it moves the reading
+     * focus (web) or the reading cursor (phone) onto the title, for example once an alarm that closed over the sheet
+     * leaves. A request made while the sheet is closed does nothing.
+     */
+    readonly titleFocusId?: string;
     /** More elements that name the dialog, by id. Web `aria-labelledby` is the title's own id, then these; no native form. */
     readonly labelledBy?: readonly string[];
     /** Elements that describe the dialog, by id. Web `aria-describedby`; no native form. */

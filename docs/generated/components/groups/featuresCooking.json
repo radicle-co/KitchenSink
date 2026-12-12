@@ -4,18 +4,405 @@
     "packageName": "@commise/features-cooking",
     "layer": "feature",
     "coverage": {
-        "components": 22,
-        "implementations": 40,
-        "props": 143,
-        "documentedComponents": 22,
-        "implementationsWithModuleDoc": 40,
-        "implementationsWithComponentDoc": 40,
-        "documentedProps": 130,
-        "implementationsWithKind": 40,
-        "componentsWithPatternTag": 10,
-        "crossPlatformComponents": 19
+        "components": 23,
+        "implementations": 42,
+        "props": 176,
+        "documentedComponents": 23,
+        "implementationsWithModuleDoc": 42,
+        "implementationsWithComponentDoc": 42,
+        "documentedProps": 155,
+        "implementationsWithKind": 42,
+        "componentsWithPatternTag": 11,
+        "crossPlatformComponents": 20
     },
     "components": [
+        {
+            "id": "featuresCooking/alarm/CookingAlarm",
+            "name": "CookingAlarm",
+            "group": "featuresCooking",
+            "packageName": "@commise/features-cooking",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/cooking/src/alarm",
+            "patterns": [
+                "Adapter over `@radix-ui/react-alert-dialog`, with the design-system `Button`",
+                "Decorator over `FullScreenSheet`, which owns the modal window and its safe-area padding"
+            ],
+            "platforms": [
+                "web",
+                "native"
+            ],
+            "crossPlatform": true,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "CookingAlarm",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/alarm",
+                    "moduleDoc": "CookingAlarm — the web alarm dialog: a Radix `AlertDialog` on the inverse surface, open for as long as it is\nrendered. Its host renders it only while a timer rings, so the dialog is the whole of \"the alarm is showing\".\n\n- Escape is Stop: `onOpenChange(false)` maps to `onStop`, with no mode prop (designer D104). A press outside does\n  nothing, and the browser's Back is untouched (D103).\n- It is named by its headline, then its overline, and described by its body (D109).\n- It takes no focus itself: the host moves it to Stop through the screen's focus store when it opens. When it closes,\n  focus goes back to the control the cook was on; if that control is gone, the host is told (D109).\n- The alert dialog role says the first ring once, when it opens. When the dialog stays up for the NEXT ringing timer,\n  focus stays on Stop and the house `LiveRegion` says that timer's words. It sits inside the dialog, because\n  `aria-modal` hides regions outside it from some screen readers, and it is empty for the first ring (D113).",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingAlarm — the web alarm dialog: a Radix `AlertDialog` on the inverse surface, open for as long as it is"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Adapter over `@radix-ui/react-alert-dialog`, with the design-system `Button`"
+                        }
+                    ],
+                    "description": "The web alarm dialog.",
+                    "tags": [
+                        {
+                            "name": "param",
+                            "text": "props - The alarm's words and its events."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The dialog, always open."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "add10Label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "add5Label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "announcement",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What a screen reader says when the dialog stays up for the NEXT ringing timer: \"{headline}. {overline}. {body}\",\nwithout \". {body}\" when there is none. Empty for the first ring, which the dialog's own name and description say.\nWeb only: the dialog's live region speaks it. The phone leaf does not read it; it moves the cursor to its group.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "body",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"Step {n}: {first line}\", or `undefined` when the step is not the open recipe's (the S18 case is out).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "groupLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Phone only: the one reading group's label, \"{headline}. {overline}. {body}. {rangeNote}\", each part only when there\nis one. The web leaf names its dialog from its own headline and overline and does not read it.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "headline",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{duration} timer done\": the fallback, because no check text is read yet.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "notYet",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "occurrence",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "How many rings the dialog has moved on to since it opened: 0 for the first. Web: each change speaks the\nannouncement. Phone: each change asks for `onShown` again, so the cursor returns to the group.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onAddFive",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "+ 5 min.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onAddTen",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "+ 10 min.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onFocusLost",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The dialog closed and the place the cook came from is gone, so focus sits on nothing.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onShown",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "A ring is on screen: the host moves the reading cursor to the alarm's first stop. The web leaf calls it once, when\nthe dialog opens (focus then stays on Stop for a next ring). The phone leaf calls it when the window is shown and\nagain for each next ring.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onStop",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Stop alarm (also Escape on the web).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "overline",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{label} timer · rang {elapsed} ago\".",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "rangeNote",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"The recipe says {low} to {high}. Check it now.\", only when the step states exactly one range.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "stopLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                },
+                {
+                    "name": "CookingAlarm",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.native.tsx",
+                    "dir": "packages/apps/commise/features/cooking/src/alarm",
+                    "moduleDoc": "CookingAlarm.native — the phone alarm dialog: a full-screen inverse sheet that only the Stop and + time\nbuttons close. Android Back, the VoiceOver escape and every swipe do nothing (designer D104): a ring is not\nsomething the cook may dismiss without choosing what happens to the timer.\n\nIts words are ONE reading group the cursor lands on (D113), and Stop alarm is the next element. In portrait the words\nscroll above Stop and the add buttons; wider than tall they take the start side and the actions the end side (D114).\nThe layout is a state of the window, read here. It tells its host when a ring is on screen so the cursor can move to\nthe group. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is\nno snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "CookingAlarm.native — the phone alarm dialog: a full-screen inverse sheet that only the Stop and + time"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Decorator over `FullScreenSheet`, which owns the modal window and its safe-area padding"
+                        }
+                    ],
+                    "description": "The phone alarm dialog.",
+                    "tags": [
+                        {
+                            "name": "param",
+                            "text": "props - The alarm's words and its events."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The sheet, always open."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "orchestration"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "add10Label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "add5Label",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "announcement",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "What a screen reader says when the dialog stays up for the NEXT ringing timer: \"{headline}. {overline}. {body}\",\nwithout \". {body}\" when there is none. Empty for the first ring, which the dialog's own name and description say.\nWeb only: the dialog's live region speaks it. The phone leaf does not read it; it moves the cursor to its group.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "body",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"Step {n}: {first line}\", or `undefined` when the step is not the open recipe's (the S18 case is out).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "groupLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Phone only: the one reading group's label, \"{headline}. {overline}. {body}. {rangeNote}\", each part only when there\nis one. The web leaf names its dialog from its own headline and overline and does not read it.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "headline",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{duration} timer done\": the fallback, because no check text is read yet.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "notYet",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "occurrence",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "How many rings the dialog has moved on to since it opened: 0 for the first. Web: each change speaks the\nannouncement. Phone: each change asks for `onShown` again, so the cursor returns to the group.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onAddFive",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "+ 5 min.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onAddTen",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "+ 10 min.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onFocusLost",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The dialog closed and the place the cook came from is gone, so focus sits on nothing.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onShown",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "A ring is on screen: the host moves the reading cursor to the alarm's first stop. The web leaf calls it once, when\nthe dialog opens (focus then stays on Stop for a next ring). The phone leaf calls it when the window is shown and\nagain for each next ring.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "onStop",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Stop alarm (also Escape on the web).",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
+                        },
+                        {
+                            "name": "overline",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{label} timer · rang {elapsed} ago\".",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "rangeNote",
+                            "type": "string | undefined",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"The recipe says {low} to {high}. Check it now.\", only when the step states exactly one range.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "stopLabel",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "orchestration"
+                }
+            ]
+        },
         {
             "id": "featuresCooking/CookingDone",
             "name": "CookingDone",
@@ -2615,6 +3002,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The Clear ticks label, and the accessible name of the sheet's × close.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingIngredientsFrameProps.ts"
+                        },
+                        {
+                            "name": "hidden",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The host has hidden the sheet while another window (the alarm) is up; `open` stays true. Native only: React Native\nshows one window at a time on iOS, so a second Modal never appears over the sheet's.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/ingredients/cookingIngredientsFrameProps.ts"
                         },
                         {

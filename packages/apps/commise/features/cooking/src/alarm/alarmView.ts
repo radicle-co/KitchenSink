@@ -84,3 +84,17 @@ export function alarmView(input: AlarmViewInput): AlarmView {
         add10Label: copy.alarm.add10,
     };
 }
+
+/**
+ * Words said one after another as one spoken line: each part but the last loses a closing full stop, so a part that ends
+ * in one is not followed by two.
+ *
+ * @param parts - The parts in the order they are said; `undefined` ones are left out.
+ * @returns The parts joined with ". ". Pure.
+ */
+export function spokenLine(parts: readonly (string | undefined)[]): string {
+    return parts
+        .filter((part): part is string => part !== undefined)
+        .map((part, index, said) => (index === said.length - 1 ? part : part.replace(/\.$/u, '')))
+        .join('. ');
+}

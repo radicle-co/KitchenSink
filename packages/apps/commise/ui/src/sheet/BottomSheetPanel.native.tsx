@@ -36,6 +36,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { visuallyHidden } from '../accessibility/visuallyHidden.native.js';
 import { DialogActionsWidthContext, useDialogActionsWidthMemento } from '../dialogActions/dialogActionsWidth.js';
 import { IconButton } from '../iconButton/IconButton.native.js';
+import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
+import { moveScreenReaderFocus } from '../screenReaderFocus/moveScreenReaderFocus.native.js';
 import { useScreenReaderFocusOnSignal } from '../screenReaderFocus/useScreenReaderFocusOnSignal.native.js';
 import { Text } from '../text/Text.native.js';
 import { surfaceFill } from '../surfaceTone/surfaceFill.js';
@@ -59,7 +61,7 @@ import { useSwipeToDismiss } from './useSwipeToDismiss.native.js';
 
 export interface BottomSheetPanelProps extends Pick<
     SheetProps,
-    'title' | 'closeLabel' | 'size' | 'presentation' | 'busy' | 'toolbar' | 'footer'
+    'title' | 'titleFocusId' | 'closeLabel' | 'size' | 'presentation' | 'busy' | 'toolbar' | 'footer'
 > {
     readonly children: ReactNode;
     /**
@@ -98,6 +100,7 @@ const GrabHandle: FC<{ readonly centred: boolean; readonly fill: string }> = ({ 
  */
 export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     title,
+    titleFocusId,
     closeLabel,
     size,
     presentation = 'sheet',
@@ -125,6 +128,12 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     // cursor. `content` gives the hook a signal that never advances, so the title takes nothing.
     const [landing] = useState(screenReaderLanding);
     const titleRef = useScreenReaderFocusOnSignal<TamaguiTextElement>(landing === 'title' ? focusSignal : 0);
+    // A host's request for the title's id moves the cursor too (native reports no keyboard focus, so `take` says false).
+    useFocusTarget(titleFocusId, () => {
+        moveScreenReaderFocus(titleRef.current);
+
+        return false;
+    });
     const { panHandlers, translateY } = useSwipeToDismiss(onSwipeDismiss, reduceMotion);
     const pinning = usePinnedFooter();
     // The width a `DialogActions` footer last measured, held ABOVE the footer's remount (the I7 move), so it comes back as

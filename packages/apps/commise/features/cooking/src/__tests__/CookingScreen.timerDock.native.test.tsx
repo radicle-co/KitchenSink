@@ -75,6 +75,9 @@ function layOutFoot(height: number): void {
     });
 }
 
+/** The alarm's one reading group: the element named by the headline, overline and the step's words. */
+const alarmWords = () => screen.getByLabelText(/Step.2: Roast/u);
+
 const cursor = () => vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mock.calls.at(-1)?.[0];
 
 beforeEach(() => {
@@ -159,7 +162,7 @@ describe('CookingScreen (native): the timer dock', () => {
         expect(report.mock.calls).toEqual([[150], [96]]);
     });
 
-    it('a ring shows Done with Stop, and Stop takes the row away', () => {
+    it('a ring opens the alarm, and Stop alarm takes the timer away', () => {
         vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
         const { store } = setup();
         const disconnect = store.connect();
@@ -178,9 +181,11 @@ describe('CookingScreen (native): the timer dock', () => {
             vi.advanceTimersByTime(2 * MINUTE);
         });
 
+        expect(button(/^Stop alarm/)).toBeTruthy();
+        // The dock keeps the ended timer's Done row behind the alarm.
         expect(screen.getByText('Done')).toBeTruthy();
 
-        fireEvent.click(button(/^Stop /));
+        fireEvent.click(button(/^Stop alarm/));
 
         expect(store.getSnapshot().timers).toEqual([]);
         disconnect();
@@ -223,17 +228,20 @@ describe('CookingScreen (native): a timer that ends on its own (decisions/0138 s
         vi.useRealTimers();
     });
 
-    it.each([/^Pause /, /^Cancel /])('moves the cursor to Stop when the timer ends under a focused %s', (control) => {
-        const disconnect = startAndRing(control);
+    it.each([/^Pause /, /^Cancel /])(
+        'moves the cursor to the alarm words when the timer ends under a focused %s',
+        (control) => {
+            const disconnect = startAndRing(control);
 
-        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(button(/^Stop /), 'focus');
-        disconnect();
-    });
+            expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(alarmWords(), 'focus');
+            disconnect();
+        },
+    );
 
-    it('moves nothing when no Pause or Cancel was focused', () => {
+    it('moves the cursor to the alarm words even when no Pause or Cancel was focused', () => {
         const disconnect = startAndRing(undefined);
 
-        expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalled();
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(alarmWords(), 'focus');
         disconnect();
     });
 });
@@ -282,7 +290,7 @@ describe('CookingScreen (native): the cursor on Done', () => {
         });
         const opened = moves();
 
-        click(/^Stop /);
+        click(/^Stop alarm/);
 
         expect(moves()).toBe(opened + 1);
         titleIsLast();

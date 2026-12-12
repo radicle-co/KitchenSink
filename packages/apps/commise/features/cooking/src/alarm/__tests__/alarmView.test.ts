@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { makeCookingRecipe } from '../../__fixtures__/makeCookingRecipe.js';
 import { cookingMessages } from '../../messages.js';
-import { alarmView } from '../alarmView.js';
+import { alarmView, spokenLine } from '../alarmView.js';
 
 const copy = cookingMessages.en;
 const ENDED = 1_000_000;
@@ -115,5 +115,19 @@ describe('alarmView', () => {
                 ).rangeNote,
             ).toBeUndefined();
         });
+    });
+});
+
+describe('spokenLine', () => {
+    it('joins the parts with a full stop, leaves the last part as it is, and skips an undefined one', () => {
+        expect(spokenLine(['25 min timer done', 'Pasta timer · rang just now', undefined, 'Check it now.'])).toBe(
+            '25 min timer done. Pasta timer · rang just now. Check it now.',
+        );
+    });
+
+    it('does not double a full stop that a part already ends with', () => {
+        expect(spokenLine(['Headline', 'Step 2: Roast 25 minutes.', 'Range'])).toBe(
+            'Headline. Step 2: Roast 25 minutes. Range',
+        );
     });
 });

@@ -16,6 +16,8 @@ import { LiveRegion } from '@commise/ui/live-region';
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { useEffect, type FC } from 'react';
 
+import { CookingAlarm } from './alarm/CookingAlarm.js';
+import { useCookingAlarm } from './alarm/useCookingAlarm.js';
 import { COOKING_DONE_TITLE_ID, CookingDone } from './CookingDone.js';
 import { CookingDoneActions } from './CookingDoneActions.js';
 import { CookingFootInsets } from './CookingFootInsets.js';
@@ -67,6 +69,13 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
         position: model.session.place.position,
         finished: model.done !== null,
     });
+    const alarm = useCookingAlarm({
+        recipe,
+        sheetOpen: panel.sheet?.open === true,
+        focus: focusStore,
+        focusAfterGone: timerDock.focusAfterGone,
+    });
+    const alarmDialog = alarm === undefined ? null : <CookingAlarm {...alarm} />;
     const dock =
         timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
@@ -122,6 +131,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                         {dock}
                     </CookingFrame>
                 </CookingFootInsets>
+                {alarmDialog}
             </FocusRequestProvider>
         );
     }
@@ -185,6 +195,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({ recipe, on
                 </CookingFrame>
                 {panel.sheet === undefined ? null : <CookingIngredientsSheet {...panel.sheet} />}
             </CookingFootInsets>
+            {alarmDialog}
         </FocusRequestProvider>
     );
 };

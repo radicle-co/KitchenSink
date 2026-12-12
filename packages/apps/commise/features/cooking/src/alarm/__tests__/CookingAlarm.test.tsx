@@ -1,0 +1,284 @@
+// @vitest-environment jsdom
+/**
+ * The web alarm dialog. Mutation lens: Escape unmapped, a name that leaves out the headline or the overline, no focus
+ * on Stop, a second announcement from the dialog, and a close that leaves focus on the page body each fail a row here.
+ */
+import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
+import { Sheet } from '@commise/ui/sheet';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState, type FC } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { ALARM_FOCUS_ID } from '../../cookingFocusIds.js';
+import { CookingAlarm } from '../CookingAlarm.js';
+import type { CookingAlarmProps } from '../cookingAlarmProps.js';
+
+afterEach(cleanup);
+
+const props = (over: Partial<CookingAlarmProps> = {}): CookingAlarmProps => ({
+    overline: 'Pasta timer · rang just now',
+    headline: '25 min timer done',
+    body: 'Step 2: Roast 25 minutes.',
+    rangeNote: undefined,
+    notYet: 'Not yet? Add time. The oven sets the pace.',
+    stopLabel: 'Stop alarm',
+    add5Label: '+ 5 min',
+    add10Label: '+ 10 min',
+    onStop: vi.fn(),
+    onAddFive: vi.fn(),
+    onAddTen: vi.fn(),
+    onShown: vi.fn(),
+    onFocusLost: vi.fn(),
+    announcement: '',
+    groupLabel: '25 min timer done. Pasta timer · rang just now. Step 2: Roast 25 minutes',
+    occurrence: 0,
+    ...over,
+});
+
+describe('CookingAlarm (web)', () => {
+    it('is one alert dialog named by its headline then its overline, and described by its body', () => {
+        render(<CookingAlarm {...props()} />);
+
+        const dialog = screen.getByRole('alertdialog', {
+            name: '25 min timer done Pasta timer · rang just now',
+        });
+
+        expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+        expect(dialog.getAttribute('aria-modal')).toBe('true');
+        expect(document.getElementById(dialog.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
+            'Step\u00a02: Roast 25 minutes.',
+        );
+    });
+
+    it('caps its height and scrolls the words and the add-time block, so Stop stays in view on a short window', () => {
+        render(<CookingAlarm {...props({ rangeNote: 'It rang for 3 minutes.' })} />);
+
+        const dialog = screen.getByRole('alertdialog');
+        const words = screen.getByText('25 min timer done').closest('.overflow-y-auto');
+        const more = screen.getByText('Not yet? Add time. The oven sets the pace.').closest('.overflow-y-auto');
+        const stop = screen.getByRole('button', { name: /Stop alarm/u });
+
+        expect(dialog.className).toContain('max-h-[calc(100dvh-2rem)]');
+        expect(words).not.toBeNull();
+        expect(more).not.toBeNull();
+        expect(words).not.toBe(more);
+
+        // The words region is a named, focusable region, so a keyboard can scroll it where the browser would not
+        // focus it (desktop Safari). The add-time region holds focusable buttons and stays plain.
+        expect(words?.getAttribute('role')).toBe('region');
+        expect(words?.getAttribute('tabindex')).toBe('0');
+        expect(document.getElementById(words?.getAttribute('aria-labelledby') ?? '')?.textContent).toBe(
+            '25 min timer done',
+        );
+        expect(more?.hasAttribute('tabindex')).toBe(false);
+
+        for (const region of [words, more]) {
+            expect(region?.className).toContain('overflow-y-auto');
+            expect(region?.className).toContain('min-h-0');
+            expect(region?.contains(stop)).toBe(false);
+        }
+
+        expect(words?.contains(screen.getByText('Pasta timer · rang just now'))).toBe(true);
+        expect(words?.contains(screen.getByText(/Roast 25 minutes/u))).toBe(true);
+        expect(words?.contains(screen.getByText('It rang for 3 minutes.'))).toBe(true);
+        expect(more?.contains(screen.getByRole('button', { name: /\+ 5 min/u }))).toBe(true);
+        expect(more?.contains(screen.getByRole('button', { name: /\+ 10 min/u }))).toBe(true);
+    });
+
+    it('has no aria-describedby when there is no body, so nothing points at a missing description', () => {
+        render(<CookingAlarm {...props({ body: undefined })} />);
+
+        expect(screen.getByRole('alertdialog').hasAttribute('aria-describedby')).toBe(false);
+    });
+
+    it('writes nothing to a live region on the first ring', () => {
+        render(<CookingAlarm {...props()} />);
+
+        // The house region mounts two alert spans (it hands a repeated message to the other one); both are empty.
+        const regions = within(screen.getByRole('alertdialog')).getAllByRole('alert');
+
+        expect(regions).toHaveLength(2);
+        expect(regions.map((region) => region.textContent)).toEqual(['', '']);
+        expect(document.querySelectorAll('[aria-live], [role="status"]')).toHaveLength(0);
+    });
+
+    it.each([
+        { name: 'with a body', announcement: '25 min timer done. Pasta timer · rang just now. Step 2: Roast.' },
+        { name: 'without a body', announcement: '25 min timer done. Pasta timer · rang just now' },
+    ])('says the next ring through a live region INSIDE the dialog, $name', ({ announcement }) => {
+        const view = render(<CookingAlarm {...props()} />);
+
+        view.rerender(<CookingAlarm {...props({ announcement, occurrence: 1 })} />);
+
+        const inside = within(screen.getByRole('alertdialog')).getAllByRole('alert');
+
+        expect(inside.map((region) => region.textContent).sort((a, b) => a.localeCompare(b))).toEqual(
+            ['', announcement].sort((a, b) => a.localeCompare(b)),
+        );
+        expect(document.body.querySelectorAll('[role="alert"]')).toHaveLength(inside.length);
+    });
+
+    it('shows the range note only when it has one', () => {
+        const view = render(<CookingAlarm {...props()} />);
+
+        expect(screen.queryByText(/Check it now/u)).toBeNull();
+
+        view.rerender(<CookingAlarm {...props({ rangeNote: 'The recipe says 20 min to 25 min. Check it now.' })} />);
+
+        expect(screen.getByText('The recipe says 20 min to 25 min. Check it now.')).toBeTruthy();
+    });
+
+    it('hands the focus to the host when it opens, and takes none itself', () => {
+        const onShown = vi.fn();
+
+        render(<button type="button">Elsewhere</button>);
+        const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+
+        elsewhere.focus();
+        render(<CookingAlarm {...props({ onShown })} />);
+
+        expect(onShown).toHaveBeenCalledTimes(1);
+        // The dialog takes no focus when it opens; the host moves it through onShown (D109).
+        expect(document.activeElement).toBe(elsewhere);
+    });
+
+    it('puts focus on Stop alarm when the host asks for it by its id', async () => {
+        const store = createFocusRequestStore();
+
+        render(
+            <FocusRequestProvider store={store}>
+                <CookingAlarm
+                    {...props({
+                        onShown: () => {
+                            store.request(ALARM_FOCUS_ID);
+                        },
+                    })}
+                />
+            </FocusRequestProvider>,
+        );
+
+        await waitFor(() => {
+            expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Stop alarm' }));
+        });
+    });
+
+    it('sends stop for the Stop button and for Escape, and nothing else', async () => {
+        const user = userEvent.setup();
+        const onStop = vi.fn();
+        const onAddFive = vi.fn();
+
+        render(<CookingAlarm {...props({ onStop, onAddFive })} />);
+
+        await user.click(screen.getByRole('button', { name: 'Stop alarm' }));
+        await user.keyboard('{Escape}');
+
+        expect(onStop).toHaveBeenCalledTimes(2);
+        expect(onAddFive).not.toHaveBeenCalled();
+    });
+
+    it('Escape over an open sheet stops the alarm and leaves the sheet open', async () => {
+        const user = userEvent.setup();
+        const onStop = vi.fn();
+        const onSheetOpenChange = vi.fn();
+
+        render(
+            <>
+                <Sheet open onOpenChange={onSheetOpenChange} title="Ingredients" closeLabel="Close" size="full">
+                    <span>Flour</span>
+                </Sheet>
+                <CookingAlarm {...props({ onStop })} />
+            </>,
+        );
+        await user.keyboard('{Escape}');
+
+        expect(onStop).toHaveBeenCalledTimes(1);
+        expect(onSheetOpenChange).not.toHaveBeenCalled();
+    });
+
+    it('does not close on a press outside it', () => {
+        const onStop = vi.fn();
+
+        render(<CookingAlarm {...props({ onStop })} />);
+        fireEvent.pointerDown(document.body);
+        fireEvent.click(document.body);
+
+        expect(onStop).not.toHaveBeenCalled();
+    });
+
+    it('sends +5 and +10 from their own buttons', async () => {
+        const user = userEvent.setup();
+        const onAddFive = vi.fn();
+        const onAddTen = vi.fn();
+
+        render(<CookingAlarm {...props({ onAddFive, onAddTen })} />);
+        await user.click(screen.getByRole('button', { name: '+ 5 min' }));
+        await user.click(screen.getByRole('button', { name: '+ 10 min' }));
+
+        expect(onAddFive).toHaveBeenCalledTimes(1);
+        expect(onAddTen).toHaveBeenCalledTimes(1);
+    });
+
+    describe('when it closes', () => {
+        // `hideRing`: the control that opened the alarm leaves the page as the alarm opens, as a timer row does.
+        const Host: FC<{ readonly onFocusLost: () => void; readonly hideRing: boolean }> = ({
+            onFocusLost,
+            hideRing,
+        }) => {
+            const [open, setOpen] = useState(false);
+
+            return (
+                <>
+                    {open && hideRing ? null : (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setOpen(true);
+                            }}
+                        >
+                            Ring
+                        </button>
+                    )}
+                    {open ? (
+                        <CookingAlarm
+                            {...props({
+                                onFocusLost,
+                                onStop: () => {
+                                    setOpen(false);
+                                },
+                            })}
+                        />
+                    ) : null}
+                </>
+            );
+        };
+
+        it('returns focus to the control the cook was on, and does not report it lost', async () => {
+            const user = userEvent.setup();
+            const onFocusLost = vi.fn();
+
+            render(<Host onFocusLost={onFocusLost} hideRing={false} />);
+            await user.click(screen.getByRole('button', { name: 'Ring' }));
+            await user.click(screen.getByRole('button', { name: 'Stop alarm' }));
+
+            await waitFor(() => {
+                expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Ring' }));
+            });
+            expect(onFocusLost).not.toHaveBeenCalled();
+        });
+
+        it('reports focus lost when the control the cook was on is gone', async () => {
+            const user = userEvent.setup();
+            const onFocusLost = vi.fn();
+
+            render(<Host onFocusLost={onFocusLost} hideRing />);
+
+            await user.click(screen.getByRole('button', { name: 'Ring' }));
+            await user.click(screen.getByRole('button', { name: 'Stop alarm' }));
+
+            await waitFor(() => {
+                expect(onFocusLost).toHaveBeenCalledTimes(1);
+            });
+        });
+    });
+});

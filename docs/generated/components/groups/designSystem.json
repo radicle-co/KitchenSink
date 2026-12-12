@@ -6,11 +6,11 @@
     "coverage": {
         "components": 112,
         "implementations": 176,
-        "props": 1647,
+        "props": 1650,
         "documentedComponents": 112,
         "implementationsWithModuleDoc": 176,
         "implementationsWithComponentDoc": 162,
-        "documentedProps": 1303,
+        "documentedProps": 1306,
         "implementationsWithKind": 144,
         "componentsWithPatternTag": 111,
         "crossPlatformComponents": 64
@@ -21277,6 +21277,15 @@
                             "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
                         },
                         {
+                            "name": "titleFocusId",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The focus-request id the title answers to (`@commise/ui/focus-request`): a host that requests it moves the reading\nfocus (web) or the reading cursor (phone) onto the title, for example once an alarm that closed over the sheet\nleaves. A request made while the sheet is closed does nothing.",
+                            "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
+                        },
+                        {
                             "name": "toolbar",
                             "type": "SheetToolbar",
                             "typeDetail": null,
@@ -21578,6 +21587,15 @@
                             "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
                         },
                         {
+                            "name": "titleFocusId",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The focus-request id the title answers to (`@commise/ui/focus-request`): a host that requests it moves the reading\nfocus (web) or the reading cursor (phone) onto the title, for example once an alarm that closed over the sheet\nleaves. A request made while the sheet is closed does nothing.",
+                            "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
+                        },
+                        {
                             "name": "toolbar",
                             "type": "SheetToolbar",
                             "typeDetail": null,
@@ -21760,6 +21778,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The heading: the dialog's title (`h2` on web, header role on native).",
+                            "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
+                        },
+                        {
+                            "name": "titleFocusId",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The focus-request id the title answers to (`@commise/ui/focus-request`): a host that requests it moves the reading\nfocus (web) or the reading cursor (phone) onto the title, for example once an alarm that closed over the sheet\nleaves. A request made while the sheet is closed does nothing.",
                             "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
                         },
                         {

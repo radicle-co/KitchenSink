@@ -28,6 +28,7 @@
         "@commise/features-recipes": "*",
         "@commise/i18n": "*",
         "@commise/ui": "*",
+        "@radix-ui/react-alert-dialog": "^1.1.15",
         "@kitchensink/cooking-core": "*",
         "@kitchensink/recipe-core": "*",
         "dequal": "^2.0.3",

@@ -15,6 +15,8 @@ import { LiveRegion } from '@commise/ui/live-region';
 import { type FC } from 'react';
 import { YStack } from 'tamagui';
 
+import { CookingAlarm } from './alarm/CookingAlarm.native.js';
+import { useCookingAlarm } from './alarm/useCookingAlarm.js';
 import { CookingDone } from './CookingDone.native.js';
 import { CookingDoneActions } from './CookingDoneActions.native.js';
 import { CookingFrame } from './CookingFrame.native.js';
@@ -80,6 +82,13 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
         position: model.session.place.position,
         finished: model.done !== null,
     });
+    const alarm = useCookingAlarm({
+        recipe,
+        sheetOpen: panel.sheet?.open === true,
+        focus: focusStore,
+        focusAfterGone: timerDock.focusAfterGone,
+    });
+    const alarmDialog = alarm === undefined ? null : <CookingAlarm {...alarm} />;
     const dock =
         timerDock.rows.length === 0 ? null : <CookingTimerDock>{timerDockRows(timerDock.rows)}</CookingTimerDock>;
     const { done, hasPrevious, hasNext, goForward, goBack } = model;
@@ -104,6 +113,7 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
                 >
                     {dock}
                 </CookingFrame>
+                {alarmDialog}
             </FocusRequestProvider>
         );
     }
@@ -168,7 +178,10 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
             >
                 {dock}
             </CookingFrame>
-            {panel.sheet === undefined ? null : <CookingIngredientsSheet {...panel.sheet} />}
+            {panel.sheet === undefined ? null : (
+                <CookingIngredientsSheet {...panel.sheet} hidden={alarm !== undefined} />
+            )}
+            {alarmDialog}
         </FocusRequestProvider>
     );
 };

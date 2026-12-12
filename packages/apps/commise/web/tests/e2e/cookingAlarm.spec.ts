@@ -1,0 +1,194 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { signInWithTicket } from './utils/auth';
+import { route } from './utils/basePath';
+import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
+
+/**
+ * The cooking alarm in a real browser (S3a U5b): a ring opens the Stop dialog and the sound plays only once the cook has
+ * tapped Start (the prime), Stop ends it, and the dialog takes a click at its centre over an open Ingredients sheet.
+ *
+ * Playwright's headless Chromium plays audio with no tap whatever the autoplay flag says (measured: with
+ * `--autoplay-policy=user-gesture-required` and with `--mute-audio` dropped, `play()` still resolved). So this spec makes
+ * the policy itself: `HTMLMediaElement.play` rejects with `NotAllowedError` until the page has had a trusted
+ * pointer or key event (a real tap, as the spec's clicks are; `navigator.userActivation` reports activation here with
+ * no tap, measured). It proves the app asks for
+ * sound only after the Start tap; it cannot prove iOS Safari's per-element unlock, which E2E-WRAP checks on a phone.
+ * `window.Audio` is wrapped to record each element the app builds. The recipe API is
+ * mocked (`mockRecipeApi`), and the fake clock steps past the timer.
+ */
+
+const RECIPE_ID = 'c0000000-0000-4000-8000-0000000000b1';
+// The offer reads the step's stored length, so step 2 carries 20 minutes.
+const STEPS = ['Chop the onion.', 'Roast it for 20 min.', 'Serve.'].map((instruction, index) => ({
+    stepNumber: index + 1,
+    instruction,
+    ...(index === 1 ? { timerSeconds: 1200 } : {}),
+}));
+const MINUTE_MS = 60_000;
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+/** Make `play()` refuse until the page has had a user activation, as a strict autoplay policy does. */
+async function strictAutoplay(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        // The original is called back with `.call(this)` below, so it is never used detached from its element.
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        const play = HTMLMediaElement.prototype.play;
+        let tapped = false;
+
+        // Playwright's pages report a user activation without any tap (measured), so the record is the spec's own:
+        // a trusted pointer or key event, which only a real input (the spec's click) produces.
+        for (const type of ['pointerdown', 'keydown']) {
+            window.addEventListener(
+                type,
+                (event) => {
+                    tapped ||= event.isTrusted;
+                },
+                true,
+            );
+        }
+
+        HTMLMediaElement.prototype.play = function strictPlay(this: HTMLMediaElement) {
+            if (!tapped) {
+                return Promise.reject(new DOMException('play() needs a user gesture first', 'NotAllowedError'));
+            }
+
+            return play.call(this);
+        };
+    });
+}
+
+async function openCooking(page: Page): Promise<void> {
+    await strictAutoplay(page);
+    await page.addInitScript(() => {
+        const made: HTMLAudioElement[] = [];
+        const Original = window.Audio;
+        (window as unknown as { __alarmAudio: HTMLAudioElement[] }).__alarmAudio = made;
+        // A constructor function the page calls with `new`: TypeScript types `Audio` as a class, so the wrapper is cast once
+        // here, inside the page only, to stand in for it. It builds the real element and records it.
+        window.Audio = function WrappedAudio(this: unknown, src?: string) {
+            const element = new Original(src);
+            made.push(element);
+
+            return element;
+        } as unknown as typeof Audio;
+    });
+    await page.route('**/_vercel/insights/**', (request) =>
+        request.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
+    );
+    await page.route('**/health', (request) =>
+        request.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok"}' }),
+    );
+    await signInWithTicket(page);
+    const viewerId = await readViewerAppId(page);
+    await mockRecipeApi(page, {
+        viewerId,
+        recipes: [makeRecipeDetail({ id: RECIPE_ID, ownerId: viewerId, title: 'Roast', steps: STEPS })],
+    });
+    await page.clock.install();
+    await page.goto(route(`/recipes/${RECIPE_ID}/cook`));
+    await page.getByRole('button', { name: 'Next step, step 2' }).click();
+    await page.getByRole('button', { name: 'Time 20 min' }).click();
+}
+
+/** The state of the alarm element the app built: undefined while none exists. */
+const alarmPaused = (page: Page): Promise<boolean | undefined> =>
+    page.evaluate(() => (window as unknown as { __alarmAudio: HTMLAudioElement[] }).__alarmAudio.at(0)?.paused);
+
+test.describe('the cooking alarm', () => {
+    test('rings with the dialog up, after the Start tap primed the sound, and Stop alarm ends it', async ({ page }) => {
+        await openCooking(page);
+
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByRole('button', { name: /^Stop alarm/u })).toBeFocused();
+        await expect.poll(() => alarmPaused(page)).toBe(false);
+
+        await dialog.getByRole('button', { name: /^Stop alarm/u }).click();
+
+        await expect(dialog).toBeHidden();
+        await expect.poll(() => alarmPaused(page)).toBe(true);
+    });
+
+    test('harness check: the strict-autoplay stub refuses a play that no tap unlocked', async ({ page }) => {
+        await strictAutoplay(page);
+        await page.goto(route('/'));
+
+        const refusal = await page.evaluate(() =>
+            new Audio('/sounds/cookingAlarm.wav').play().then(
+                () => 'played',
+                (error: unknown) => (error instanceof Error ? error.name : 'other'),
+            ),
+        );
+
+        expect(refusal).toBe('NotAllowedError');
+    });
+
+    test('keeps the dialog and Stop in view, and the add buttons reachable, on a 320 by 568 window at 200% text', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await openCooking(page);
+        // 200% text: the browser's font size doubles from 16 px to 32 px, which every rem length follows.
+        await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+
+        await expect(dialog).toBeVisible();
+
+        await expect(dialog).toBeInViewport({ ratio: 1 });
+        await expect(dialog.getByRole('button', { name: /^Stop alarm/u })).toBeInViewport({ ratio: 1 });
+
+        // The add buttons sit in a scroll region of their own. A click scrolls to a button and fails if anything covers
+        // it, so a click that lands proves it is reachable; adding time ends the ring and closes the dialog.
+        await dialog.getByRole('button', { name: /^\+ 5 min/u }).click();
+        await expect(dialog).toBeHidden();
+    });
+
+    test('lets a keyboard reach and scroll the words region on a 320 by 568 window at 200% text', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await openCooking(page);
+        await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+        const words = dialog.getByRole('region', { name: /timer done/u });
+
+        await expect(dialog.getByRole('button', { name: /^Stop alarm/u })).toBeFocused();
+        await page.keyboard.press('Shift+Tab');
+        await expect(words).toBeFocused();
+
+        // Scrolling by keyboard only means something when the words overflow at this size.
+        expect(await words.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
+        await page.keyboard.press('ArrowDown');
+        await expect.poll(() => words.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    });
+
+    test('takes a click at its centre over the open Ingredients sheet, and the sheet stays', async ({ page }) => {
+        await openCooking(page);
+        await page.getByRole('button', { name: 'Ingredients' }).click();
+        const sheetClose = page.getByRole('button', { name: /^Close ingredients/iu });
+
+        await expect(sheetClose).toBeVisible();
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const stop = page.getByRole('alertdialog').getByRole('button', { name: /^Stop alarm/u });
+        const box = await stop.boundingBox();
+
+        expect(box).not.toBeNull();
+
+        if (box === null) {
+            return;
+        }
+
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+        await expect(page.getByRole('alertdialog')).toBeHidden();
+        await expect(sheetClose).toBeVisible();
+    });
+});

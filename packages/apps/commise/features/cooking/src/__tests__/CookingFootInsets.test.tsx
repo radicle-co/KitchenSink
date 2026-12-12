@@ -9,7 +9,8 @@ import { cleanup, render } from '@testing-library/react';
 import type { FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { COOKING_FOOT_ID, CookingFootInsets, footInsetsOf, useFootRef, useSlotRef } from '../CookingFootInsets.js';
+import { COOKING_FOOT_ID, CookingFootInsets, footInsetsOf, useFootRef } from '../CookingFootInsets.js';
+import { useSlotRef } from '../useSlotRef.js';
 
 afterEach(() => {
     cleanup();
@@ -158,7 +159,7 @@ function mountColumn({
     };
 
     vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(viewportWidth);
-    document.documentElement.style.fontSize = `${remPx}px`;
+    document.documentElement.style.fontSize = `${String(remPx)}px`;
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
         if (this.id === COOKING_FOOT_ID) {
             return FOOT_RECT;
@@ -179,7 +180,9 @@ function mountColumn({
     return {
         live,
         registrations,
-        rerender: (generation: number, slot = true) => view.rerender(tree(generation, slot)),
+        rerender: (generation: number, slot = true) => {
+            view.rerender(tree(generation, slot));
+        },
         unmount: view.unmount,
     };
 }
@@ -221,7 +224,7 @@ describe('CookingFootInsets column', () => {
 
         rerender(1);
 
-        expect(registrations.mock.calls.length).toBe(before);
+        expect(registrations.mock.calls).toHaveLength(before);
     });
 
     it('watches the foot, the slot and the root element, and follows a slot that is a new node', () => {

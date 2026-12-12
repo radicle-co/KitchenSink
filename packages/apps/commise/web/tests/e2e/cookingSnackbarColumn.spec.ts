@@ -12,7 +12,7 @@ import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipe
  * column: centred on the viewport. The component tests stub every rectangle, so only a browser can see that the foot is
  * the drawn column, that the CSS hides the slot under the band, and that the 1rem gutter matches the host's padding.
  *
- * A cook's large text on the web is the browser's own default font size, which moves `rem` and the `em` in a media
+ * Every project here runs Chromium, so the DevTools protocol is there. A cook's large text on the web is the browser's own default font size, which moves `rem` and the `em` in a media
  * query; the cases that need it set it through Chromium's DevTools protocol and run on Chromium only. The first of
  * them proves the mechanism moves the two-pane query. Selectors are role and label only; no `waitForTimeout`.
  */
@@ -27,8 +27,6 @@ const ROAST_STEPS = ['Heat the oil in a roasting tin.', 'Roast the chicken in th
 /** The ingredients slot's width at the default text size (`INGREDIENTS_COLUMN`). */
 const SLOT_PX = 300;
 
-test.skip(({ browserName }) => browserName !== 'chromium', 'The browser font size is set through Chromium’s CDP.');
-
 /** Sets the browser's default (standard) font size, before any navigation. */
 async function setBrowserFontSize(page: Page, px: number): Promise<void> {
     const session = await page.context().newCDPSession(page);
@@ -37,12 +35,6 @@ async function setBrowserFontSize(page: Page, px: number): Promise<void> {
 }
 
 async function seed(page: Page): Promise<void> {
-    await page.route('**/_vercel/insights/**', (request) =>
-        request.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
-    );
-    await page.route('**/health', (request) =>
-        request.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok"}' }),
-    );
     await signInWithTicket(page);
     const viewerId = await readViewerAppId(page);
 

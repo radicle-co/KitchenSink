@@ -22,8 +22,9 @@
 import type { FC } from 'react';
 
 import type { CookingFrameProps } from './cookingViewProps.js';
-import { COOKING_FOOT_ID, useFootRef, useSlotRef } from './CookingFootInsets.js';
+import { COOKING_FOOT_ID, useFootRef } from './CookingFootInsets.js';
 import { COOKING_COLUMN } from './cookingLayout.js';
+import { useSlotRef } from './useSlotRef.js';
 import { useCookingNotice } from './CookingNoticeSlot.js';
 import { CookingTwoColumnLayout } from './CookingTwoColumnLayout.js';
 

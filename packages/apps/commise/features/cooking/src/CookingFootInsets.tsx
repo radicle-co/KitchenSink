@@ -21,6 +21,7 @@
 import { PopupInsetsProvider, useResizeWatchAll, type PageColumn, type PopupInsets } from '@commise/ui/popup-insets';
 import { createContext, useCallback, useContext, useMemo, useState, type FC, type ReactNode } from 'react';
 
+import { SlotRefContext } from './useSlotRef.js';
 import { stepColumnBandOf } from './stepColumnBand.js';
 
 /** The id of the foot the frame draws: the Back / forward row, with the timer dock above it while a timer runs. */
@@ -53,18 +54,6 @@ const FootRefContext = createContext<(node: HTMLElement | null) => void>(() => u
  */
 export function useFootRef(): (node: HTMLElement | null) => void {
     return useContext(FootRefContext);
-}
-
-const SlotRefContext = createContext<(node: HTMLElement | null) => void>(() => undefined);
-
-/**
- * The callback ref for the ingredients slot's probe. The frame sets it on a wrapper around the ingredients column, so
- * the host reads two panes from the slot's drawn width; outside a `CookingFootInsets` it does nothing.
- *
- * @returns A stable callback ref.
- */
-export function useSlotRef(): (node: HTMLElement | null) => void {
-    return useContext(SlotRefContext);
 }
 
 /**

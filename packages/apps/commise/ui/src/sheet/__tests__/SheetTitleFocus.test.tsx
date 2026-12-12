@@ -1,7 +1,7 @@
 /**
  * The web sheet's title as a focus-request target (`titleFocusId`), the twin of the phone's. A host that asks for that id
  * moves focus onto the title, and nothing else does. Mutation lens: a title that ignores the id, one that answers every
- * request, and a request made while the sheet is closed that still moves focus each fail a row here.
+ * request, and one that claims the focus a refusing title never took each fail a row here.
  */
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +10,10 @@ import { createFocusRequestStore } from '../../focusRequest/focusRequestStore.js
 import { FocusRequestProvider } from '../../focusRequest/FocusRequestProvider.js';
 import { Sheet } from '../Sheet.js';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+});
 
 const setup = (titleFocusId: string | undefined, open = true) => {
     const store = createFocusRequestStore();
@@ -47,6 +50,18 @@ describe('Sheet (web): the title as a focus target', () => {
         expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Ingredients' }));
         // The callback says it took the focus, so the host's store records it (a callback that says no leaves it null).
         expect(store.focusedId()).toBe('sheet-title');
+    });
+
+    it('says no, and records no focus, when the title refuses focus', () => {
+        const { store } = setup('sheet-title');
+
+        screen.getByRole('button', { name: 'Close ingredients' }).focus();
+        vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(() => undefined);
+        act(() => {
+            store.request('sheet-title');
+        });
+
+        expect(store.focusedId()).toBeNull();
     });
 
     it('ignores a request for another id', () => {

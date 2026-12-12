@@ -64,13 +64,24 @@ describe('CookingScreen: two timers ringing', () => {
         mount(ringing('a', 1), ringing('b', 2));
 
         const stop = await screen.findByRole('button', { name: /^Stop alarm/u });
+        const dialog = screen.getByRole('alertdialog');
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
 
         fireEvent.click(stop);
 
         const next = screen.getByRole('button', { name: /^Stop alarm/u });
 
-        expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+        expect(screen.getByRole('alertdialog')).toBe(dialog);
         expect(document.activeElement).toBe(next);
+        // Nothing outside the dialog took focus on the way: a close rule that ran for the first stop would have.
+        expect(
+            focus.mock.contexts.filter(
+                (context) =>
+                    context instanceof HTMLElement &&
+                    context !== document.body &&
+                    context.closest('[role="alertdialog"]') === null,
+            ),
+        ).toEqual([]);
     });
 
     it.each([/^Stop alarm/u, /^\+ 5 min/u])(

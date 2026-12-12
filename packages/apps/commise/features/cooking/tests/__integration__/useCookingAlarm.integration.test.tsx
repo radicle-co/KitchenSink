@@ -120,6 +120,12 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(play).not.toHaveBeenCalled();
     });
 
+    it('keeps no clock running while nothing rings and no timer is started', () => {
+        mount();
+
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
     it('rings once, with the alarm on screen when the sound starts (D101)', () => {
         const view = mount();
 

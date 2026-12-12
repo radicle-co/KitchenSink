@@ -183,7 +183,7 @@ export function timerProviderCases(): void {
         expect(mount('A', false, makeKeptStore().kept, given).sound()).toBe(given);
     });
 
-    it('never plays or stops the sound by itself when a timer ends: the alarm dialog does that, and it is not here yet', () => {
+    it('never plays or stops the sound by itself when a timer ends; ringing is the alarm surface’s job', () => {
         const play = vi.fn();
         const stop = vi.fn();
         const given: AlarmSound = { prime: vi.fn(), play, stop };

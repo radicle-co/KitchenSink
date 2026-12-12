@@ -275,6 +275,8 @@ describe('createAlarmSound (native)', () => {
         expect(() => {
             sound.stop();
         }).not.toThrow();
+        // The pause really threw: the stub left the player playing.
+        expect(player.playing).toBe(true);
 
         player.failPause = false;
         sound.play();

@@ -27,11 +27,14 @@ appId: ${APP_ID}
 
 # The field is brought to the middle of the page before it is tapped. A bare scroll stopped with the label and its hint
 # under the pinned action bar, which iOS still counts as visible, and the tap missed the field (local iOS run,
-# 2026-10-20; run 38447859313 had the hint at the screen's foot).
+# 2026-10-20; run 38447859313 had the hint at the screen's foot). The step brings the HINT clear of the pinned header, not
+# the label above it: the field sits just below the hint, so the tap lands on the field, and the label's own top can sit
+# at the scroller's top without covering anything the flow taps (Android addIngredientLine failed on main with the
+# field's label under the header).
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
-          TARGET: 'Add an ingredient'
+          TARGET: 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.'
           DIRECTION: DOWN
 # A-007 / E13: the field's label and its hint are drawn above it, and not only spoken.
 - assertVisible: 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.'

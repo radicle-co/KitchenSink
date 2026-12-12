@@ -29,7 +29,8 @@ import type { CookingAlarmProps } from './cookingAlarmProps.js';
 
 /**
  * The dialog's box, in pieces so no line runs past 120 characters. `z-[60]`, not the house `z-50`: the alarm draws
- * above an open sheet and the snackbar host (AE14).
+ * above an open sheet and the snackbar host (AE14). The `32px` is a fixed 16 px gutter each side, in px on purpose: a
+ * screen-edge gutter must not grow with text size, or at 200% it starves the dialog (designer, D108 is about widths).
  */
 const CONTENT_CLASS = [
     'fixed left-1/2 top-1/2 z-[60] flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4',

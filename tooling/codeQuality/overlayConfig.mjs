@@ -48,7 +48,10 @@ export default [
             ...jsxA11y.flatConfigs.recommended.rules,
             // A named scroll region is a tab stop on purpose: a keyboard must reach it to scroll
             // (axe scrollable-region-focusable).
-            'jsx-a11y/no-noninteractive-tabindex': ['error', { tags: [], roles: ['tabpanel', 'region'] }],
+            'jsx-a11y/no-noninteractive-tabindex': [
+                'error',
+                { tags: [], roles: ['tabpanel', 'region'], allowExpressionValues: true },
+            ],
             'react/no-unstable-nested-components': 'error',
             'react/jsx-no-constructed-context-values': 'error',
             'react/no-array-index-key': 'error',

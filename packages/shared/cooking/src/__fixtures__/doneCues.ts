@@ -248,7 +248,7 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     lost('beforeSpan', 'And then bake 25 minutes until golden.', 'golden'),
     lost('beforeSpan', 'Bake for the next 10 minutes until golden.', 'golden'),
     lost('preUntil', 'Bake for 25 minutes at 180 until golden.', 'golden'),
-    lost('afterUntil', 'Bake for 20 minutes until the top of the pie is golden.', 'golden'),
+    lost('afterUntil', 'Bake for 20 minutes until the top of the pie is golden.', 'the top of the pie is golden'),
     lost(
         'afterUntil',
         'Heat the oil for 5 minutes, until the oil in the pan reaches 180 °C.',

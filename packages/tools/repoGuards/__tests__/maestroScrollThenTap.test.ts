@@ -384,6 +384,13 @@ describe('the rules themselves', () => {
         expect(strayCalls(AT, flow(`${scroll}${call}${call}`))).toHaveLength(1);
     });
 
+    it.each(["- assertVisible: 'Save'\n", "- inputText: 'milk'\n", '- back\n'])(
+        'refuses a settle call straight after a command that is neither a tap nor a scroll gesture: %s',
+        (command) => {
+            expect(strayCalls(AT, flow(`${command}- runFlow: common/${SETTLE_STEP_NAME}\n`))).toHaveLength(1);
+        },
+    );
+
     it('accepts a settle call straight after a swipe, which is a scroll, and leaves a swipe without one alone', () => {
         const swipe = '- swipe:\n    direction: UP\n';
 

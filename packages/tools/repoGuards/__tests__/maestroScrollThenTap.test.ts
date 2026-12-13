@@ -47,8 +47,8 @@ const SHARED_STEP_NAME = 'scrollIntoTapView.yaml';
 /** The default tab-bar lift, in percent of the screen height: main's value, which every caller was proven with. */
 const MAIN_LIFT_PERCENT = 10;
 
-/** The flows (paths under the flow root) that may pass `LIFT_END`. Closed: a new caller is a reviewed change. */
-const LIFT_END_CALLERS = ['accountErasure.yaml'] as const;
+/** The flows (paths under the flow root) that may pass `TALL_LIFT`. Closed: a new caller is a reviewed change. */
+const TALL_LIFT_CALLERS = ['accountErasure.yaml'] as const;
 
 /** Whether a path names the shared step, by file name (`namesFlow`). Pure. */
 const isSharedStep = (path: string): boolean => namesFlow(path, SHARED_STEP_NAME);
@@ -378,77 +378,107 @@ describe('the shared step lifts the target clear of the tab bar', () => {
         return isRecord(run) && isRecord(visible) && visible['id'] === 'appTabBar' ? [run] : [];
     });
 
-    it('has one swipe block, for a downward step with the tab bar on screen', () => {
-        expect(clearance).toHaveLength(1);
-        expect(clearance[0]?.['when']).toMatchObject({ visible: { id: 'appTabBar' } });
-        expect(JSON.stringify(clearance[0]?.['when'])).toContain("DIRECTION != 'UP'");
+    /** The tab-bar block for a mode: the default (no `TALL_LIFT` passed) or the tall one (a caller passed it). */
+    const blockFor = (mode: 'default' | 'tall') =>
+        clearance.filter((block) =>
+            JSON.stringify(block['when']).includes(
+                mode === 'default' ? "typeof TALL_LIFT === 'undefined'" : "typeof TALL_LIFT !== 'undefined'",
+            ),
+        );
+
+    it('has one swipe block per mode, each for a downward step with the tab bar on screen', () => {
+        expect(clearance).toHaveLength(2);
+        expect(blockFor('default')).toHaveLength(1);
+        expect(blockFor('tall')).toHaveLength(1);
+
+        for (const block of clearance) {
+            expect(block['when']).toMatchObject({ visible: { id: 'appTabBar' } });
+            expect(JSON.stringify(block['when'])).toContain("DIRECTION != 'UP'");
+        }
     });
 
-    it('swipes once, never in a loop, and asserts the target is still visible afterwards', () => {
-        const commands = JSON.stringify(clearance[0]?.['commands']);
+    /**
+     * Which blocks open for a call, as a truth table over the two gates. `passed` is whether the caller passed
+     * `TALL_LIFT` at all: Maestro's `typeof` sees a variable that is defined even when its value is false.
+     */
+    const opened = (direction: 'UP' | 'DOWN', passed: boolean): string[] =>
+        (['default', 'tall'] as const).filter((mode) => {
+            const when = blockFor(mode)[0]?.['when'];
+            const gate = isRecord(when) && typeof when['true'] === 'string' ? when['true'] : '';
+            const parsed = /^\$\{DIRECTION != 'UP' && typeof TALL_LIFT (===|!==) 'undefined'\}$/u.exec(gate);
 
-        expect(commands).not.toContain('repeat');
-        expect(commands.match(/"swipe"/gu)).toHaveLength(1);
-        expect(commands).toContain('assertVisible');
-        expect(commands).toContain('${TARGET}');
+            return parsed !== null && direction !== 'UP' && (parsed[1] === '===' ? !passed : passed);
+        });
+
+    it('opens exactly one block for a downward call and none for an upward one, by whether TALL_LIFT is passed', () => {
+        expect(opened('DOWN', false)).toEqual(['default']);
+        expect(opened('DOWN', true)).toEqual(['tall']);
+        expect(opened('UP', false)).toEqual([]);
+        expect(opened('UP', true)).toEqual([]);
+    });
+
+    it('swipes once in each block, never in a loop, and asserts the target is still visible afterwards', () => {
+        for (const block of clearance) {
+            const commands = JSON.stringify(block['commands']);
+
+            expect(commands).not.toContain('repeat');
+            expect(commands.match(/"swipe"/gu)).toHaveLength(1);
+            expect(commands).toContain('assertVisible');
+            expect(commands).toContain('${TARGET}');
+        }
     });
 
     it('anchors nothing to a position, which a top-edge comparison cannot read', () => {
-        expect(JSON.stringify(clearance[0])).not.toContain('above');
+        for (const block of clearance) {
+            expect(JSON.stringify(block)).not.toContain('above');
+        }
     });
 
     /**
      * The size of the lift, in two modes. The step cannot see where its target sits, so a lift that is too large pushes a
      * target that is already high on the page into the status bar (Home's "See all recipes", iOS default text, run of
      * 2026-12-13: the 18% lift put it at [329,30][386,78] and the tap missed). So the DEFAULT is main's 10% lift, which the
-     * 85 callers were proven with, and a caller that knows its own geometry asks for more with `LIFT_END`. On the iOS lane
-     * device (402 x 874 pt) the 10% lift (87 pt, which moved the row 76 pt) left accountErasure's "Erase my data" row 46 pt
-     * under the bar (run of 2026-12-11), so that caller needs at least 122 pt of move plus a margin: a swipe of at least
-     * 18% of the screen height. Both lifts go up (the start lies below the end), and both ends lie below the pinned header
-     * band (above 20%) and above the bottom edge (under 95%).
+     * 85 callers were proven with, and a caller that knows its own geometry asks for more by passing `TALL_LIFT`. The two
+     * modes are two literal blocks, because Maestro reads a swipe's points before it evaluates any `${}` (a templated end
+     * fails to parse: Android accountErasure, run of 2026-12-13). On the iOS lane device (402 x 874 pt) the 10% lift (87 pt,
+     * which moved the row 76 pt) left accountErasure's "Erase my data" row 46 pt under the bar (run of 2026-12-11), so that
+     * caller needs at least 122 pt of move plus a margin: a swipe of at least 18% of the screen height. Both lifts go up
+     * (the start lies below the end), and both ends lie below the pinned header band (above 20%) and above the bottom
+     * edge (under 95%).
      */
-    const swipeCommand = (() => {
-        const commands = clearance[0]?.['commands'];
+    const liftOf = (mode: 'default' | 'tall') => {
+        const commands = blockFor(mode)[0]?.['commands'];
         const swipe = Array.isArray(commands)
             ? commands.find((command) => isRecord(command) && 'swipe' in command)
             : undefined;
 
-        return isRecord(swipe) ? swipe['swipe'] : undefined;
-    })();
-    const defaultLift = swipeYs(swipeCommand, undefined);
-    /** Each flow that mentions `LIFT_END` (not the step itself), with the value it passes (end = 70 minus the lift). */
-    const liftEndCallers = readdirSync(join(REPO_ROOT, FLOW_ROOT), { recursive: true, encoding: 'utf8' })
-        .filter((file) => file.endsWith('.yaml') && !file.endsWith(SHARED_STEP))
-        .flatMap((file) => {
-            const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, file), 'utf8');
-
-            return source.includes('LIFT_END')
-                ? [{ file, value: Number(/^\s*LIFT_END:\s*(\d+)\s*$/mu.exec(source)?.[1]) }]
-                : [];
-        });
+        return swipeYs(isRecord(swipe) ? swipe['swipe'] : undefined);
+    };
 
     it('lifts by exactly 10% of the screen height by default, upward, inside the screen', () => {
-        expect(defaultLift).toBeDefined();
-        expect((defaultLift?.start ?? 0) - (defaultLift?.end ?? 0)).toBe(MAIN_LIFT_PERCENT);
-        expect(defaultLift?.end ?? 0).toBeGreaterThan(20);
-        expect(defaultLift?.start ?? 100).toBeLessThan(95);
+        const lift = liftOf('default');
+
+        expect(lift).toBeDefined();
+        expect((lift?.start ?? 0) - (lift?.end ?? 0)).toBe(MAIN_LIFT_PERCENT);
+        expect(lift?.end ?? 0).toBeGreaterThan(20);
+        expect(lift?.start ?? 100).toBeLessThan(95);
     });
 
-    it('lifts by at least 18% of the screen height with the LIFT_END each caller passes, inside the screen', () => {
-        expect(liftEndCallers.length).toBeGreaterThan(0);
+    it('lifts by at least 18% of the screen height in the tall block, upward, inside the screen', () => {
+        const lift = liftOf('tall');
 
-        for (const { value } of liftEndCallers) {
-            const lift = swipeYs(swipeCommand, value);
-
-            expect(lift).toBeDefined();
-            expect((lift?.start ?? 0) - (lift?.end ?? 0)).toBeGreaterThanOrEqual(18);
-            expect(lift?.end ?? 0).toBeGreaterThan(20);
-            expect(lift?.start ?? 100).toBeLessThan(95);
-        }
+        expect(lift).toBeDefined();
+        expect((lift?.start ?? 0) - (lift?.end ?? 0)).toBeGreaterThanOrEqual(18);
+        expect(lift?.end ?? 0).toBeGreaterThan(20);
+        expect(lift?.start ?? 100).toBeLessThan(95);
     });
 
-    it('is asked for the larger lift only by the flows on the allow list', () => {
-        expect(liftEndCallers.map(({ file }) => file)).toEqual([...LIFT_END_CALLERS]);
+    it('is asked for the tall lift only by the flows on the allow list', () => {
+        const callers = readdirSync(join(REPO_ROOT, FLOW_ROOT), { recursive: true, encoding: 'utf8' })
+            .filter((file) => file.endsWith('.yaml') && !file.endsWith(SHARED_STEP))
+            .filter((file) => readFileSync(join(REPO_ROOT, FLOW_ROOT, file), 'utf8').includes('TALL_LIFT'));
+
+        expect(callers).toEqual([...TALL_LIFT_CALLERS]);
     });
 });
 
@@ -496,21 +526,10 @@ function gateOpens(when: Record<string, unknown>, direction: Direction): boolean
     return (parsed[1] === '==') === (parsed[2] === direction);
 }
 
-/**
- * The `y` percentages of a swipe's start and end, or undefined when it is not written as percentages. The end may be the
- * template `${typeof LIFT_END === 'undefined' ? <default> : LIFT_END}`, which resolves to `<default>` when `liftEnd` is
- * undefined and to `liftEnd` otherwise. Pure.
- */
-function swipeYs(swipe: unknown, liftEnd?: number): { readonly start: number; readonly end: number } | undefined {
+/** The `y` percentages of a swipe's start and end, or undefined when it is not written as percentages. Pure. */
+function swipeYs(swipe: unknown): { readonly start: number; readonly end: number } | undefined {
     const read = (point: unknown): number | undefined => {
-        const resolved =
-            typeof point === 'string'
-                ? point.replace(
-                      /\$\{typeof LIFT_END === 'undefined' \? (\d+) : LIFT_END\}/u,
-                      (_whole, fallback: string) => String(liftEnd ?? fallback),
-                  )
-                : undefined;
-        const parsed = resolved === undefined ? null : /^\s*\d+%\s*,\s*(\d+)%\s*$/u.exec(resolved);
+        const parsed = typeof point === 'string' ? /^\s*\d+%\s*,\s*(\d+)%\s*$/u.exec(point) : null;
 
         return parsed?.[1] === undefined ? undefined : Number(parsed[1]);
     };

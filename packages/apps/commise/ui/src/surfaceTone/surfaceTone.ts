@@ -18,8 +18,7 @@
  *
  * `floating` (a control over a photo or over scrolling content) is NOT a row: it has no single surface and nothing is
  * read from context, so its two-tone ring is a recipe of its own (`focusRing/focusRingClass.ts`). `inverse` IS a row since
- * the design session's §10b ruling (the Undo snackbar puts an action on it); it rings flush in `inverseAction`
- * (`FOCUS_RING_CLASS.inverse`) because it has no gap to colour.
+ * the design session's §10b ruling (the Undo snackbar puts an action on it); its ring is `inverseAction` (`ring` in its row).
  *
  * @pattern Policy — one pure table of which role a surface paints, presses and rests a chip on
  */
@@ -33,6 +32,8 @@ export type SurfaceTone = 'canvas' | 'paper' | 'paperRaised' | 'paperOverlay' | 
 export interface SurfaceToneRow {
     /** The surface's own fill; also the focus ring's gap. */
     readonly fill: Role;
+    /** The role a keyboard focus ring takes there: `focusRing`, except on a surface it would not hold 3:1 against. */
+    readonly ring: Role;
     /** The ink laid over the fill to make its press: the page's `ink`, or the surface's own on an inverse one. */
     readonly ink: Role;
     /** What a chip rests on there, in each theme. Read through {@link chipFillRoleOf}. */
@@ -47,14 +48,24 @@ const REST_ON_MUTED: Readonly<Record<PressScheme, Role>> = { light: 'surfaceMute
 
 /** Every tone's row. Typed over the union, so a tone added without a row does not compile. */
 export const SURFACE_TONES: Readonly<Record<SurfaceTone, SurfaceToneRow>> = {
-    canvas: { fill: 'canvas', ink: 'ink', chipFill: REST_ON_MUTED },
-    paper: { fill: 'paper', ink: 'ink', chipFill: REST_ON_MUTED },
-    paperRaised: { fill: 'paperRaised', ink: 'ink', chipFill: { light: 'surfaceMuted', dark: 'paper' } },
-    paperOverlay: { fill: 'paperOverlay', ink: 'ink', chipFill: { light: 'surfaceMuted', dark: 'paper' } },
-    muted: { fill: 'surfaceMuted', ink: 'ink', chipFill: { light: 'paper', dark: 'paper' } },
+    canvas: { fill: 'canvas', ring: 'focusRing', ink: 'ink', chipFill: REST_ON_MUTED },
+    paper: { fill: 'paper', ring: 'focusRing', ink: 'ink', chipFill: REST_ON_MUTED },
+    paperRaised: {
+        fill: 'paperRaised',
+        ring: 'focusRing',
+        ink: 'ink',
+        chipFill: { light: 'surfaceMuted', dark: 'paper' },
+    },
+    paperOverlay: {
+        fill: 'paperOverlay',
+        ring: 'focusRing',
+        ink: 'ink',
+        chipFill: { light: 'surfaceMuted', dark: 'paper' },
+    },
+    muted: { fill: 'surfaceMuted', ring: 'focusRing', ink: 'ink', chipFill: { light: 'paper', dark: 'paper' } },
     // `inverse` presses with `inverseInk`: the page ink is the same colour as the fill there and would show nothing
     // (`componentFixes.md` §10b). Nothing rests a chip on it; the entry keeps the table total.
-    inverse: { fill: 'inverse', ink: 'inverseInk', chipFill: REST_ON_MUTED },
+    inverse: { fill: 'inverse', ring: 'inverseAction', ink: 'inverseInk', chipFill: REST_ON_MUTED },
 };
 
 /** The tones, in table order. */
@@ -69,6 +80,9 @@ export const SURFACE_TONE_NAMES: readonly SurfaceTone[] = [
 
 /** The inheriting custom property a web surface sets to its own fill; the focus-ring gap reads it. */
 export const SURFACE_VAR = '--cm-surface';
+
+/** The inheriting custom property a web surface sets to its focus-ring colour; every ring reads it. */
+export const RING_VAR = '--cm-ring';
 
 /** The inheriting custom property a web surface sets to its press fill. */
 export const PRESS_VAR = '--cm-press';

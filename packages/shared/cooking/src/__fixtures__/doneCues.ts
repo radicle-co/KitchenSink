@@ -150,10 +150,10 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     cue('Simmer for 20 minutes until thickened.', 'thickened'),
     cue('Freeze for 3 hours until firm.', 'firm'),
     none('process', 'Rest the dough for 20 minutes until you are ready to bake.'),
-    none('process', 'Beat for 4 minutes until stiff.'),
-    none('process', 'Knead for 10 minutes until elastic.'),
-    none('process', 'Whip for 3 minutes until peaks form.'),
-    none('process', 'Cook the rice for 12 minutes until the water is absorbed.'),
+    lost('process', 'Beat for 4 minutes until stiff.', 'stiff'),
+    lost('process', 'Knead for 10 minutes until elastic.', 'elastic'),
+    lost('process', 'Whip for 3 minutes until peaks form.', 'peaks form'),
+    lost('process', 'Cook the rice for 12 minutes until the water is absorbed.', 'the water is absorbed'),
     cue('Cook for 5 minutes until soft peaks form.', 'soft peaks form'),
 
     // ── The border list (plan R1-4) ──────────────────────────────────────────────────────────────────────────

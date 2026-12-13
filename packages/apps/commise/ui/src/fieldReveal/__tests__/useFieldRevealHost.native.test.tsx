@@ -17,13 +17,16 @@ const seam = vi.hoisted(() => ({
     order: [] as string[],
     scrolls: [] as { readonly y: number; readonly animated: boolean }[],
     reduceMotion: false as boolean | undefined,
+    /** While set, every measurement answers only after this promise settles (a measurement still in flight). */
+    gate: null as Promise<void> | null,
 }));
 
 vi.mock('../measureField.native.js', () => ({
     measureField: (): Promise<FieldMeasure | null> => {
         seam.measured += 1;
+        const answer = seam.measures.shift() ?? null;
 
-        return Promise.resolve(seam.measures.shift() ?? null);
+        return seam.gate === null ? Promise.resolve(answer) : seam.gate.then(() => answer);
     },
     scrollContentTo: (_scroller: RevealScroller, y: number, animated: boolean): void => {
         seam.scrolls.push({ y, animated });
@@ -82,6 +85,7 @@ beforeEach(() => {
     seam.scrolls = [];
     seam.order = [];
     seam.reduceMotion = false;
+    seam.gate = null;
 });
 
 afterEach(() => {
@@ -519,6 +523,267 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         await focusWithEnd(rendered);
 
         expect(seam.scrolls).toEqual([{ y: 28, animated: true }]);
+    });
+
+    // The sheet's footer is the end only while it is unpinned, so a focus can name an end that cannot be read yet: the footer unpins after the last shrink, and the area then GROWS.
+    it('an end that could not be read is checked once more when the area next grows, and both then show', async () => {
+        const rendered = host(300);
+        // Focus while the footer is pinned: the end cannot be read, the field alone scrolls (355 - 300 = 55).
+        seam.measures = [{ top: 300, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        // The keyboard rises: 231. Still no end; the field alone, 69 further.
+        seam.measures = [{ top: 245, height: 47, offset: 55 }, null];
+        await resize(rendered, 231);
+        expect(seam.scrolls).toEqual([
+            { y: 55, animated: true },
+            { y: 124, animated: true },
+        ]);
+
+        // The footer unpins and the area grows to 416: the end reads now, and the span 176 to 410 lands one gap above the foot.
+        seam.measures = [
+            { top: 176, height: 47, offset: 124 },
+            { top: 226, height: 184, offset: 124 },
+        ];
+        await resize(rendered, 416);
+
+        expect(seam.scrolls.at(-1)).toEqual({ y: 126, animated: true });
+    });
+
+    it('an end that never reads is checked once on growth and never again: a second growth measures nothing', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await resize(rendered, 416);
+        const measured = seam.measured;
+
+        await resize(rendered, 500);
+        await resize(rendered, 600);
+
+        expect(seam.measured).toBe(measured);
+    });
+
+    it('the check a growth starts scrolls only when the end reads now: the cook’s own scroll is not undone', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        const before = seam.scrolls.length;
+        // The cook scrolled the field out of view, and the end still cannot be read when the area grows.
+        seam.measures = [{ top: 450, height: 47, offset: 0 }, null];
+        await resize(rendered, 416);
+
+        expect(seam.scrolls).toHaveLength(before);
+    });
+
+    it('a growth that lands while the first measurement is still in flight is not lost', async () => {
+        const rendered = host(300);
+        let open: () => void = () => undefined;
+        seam.gate = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        // The first check: the end cannot be read, and its answer is held.
+        seam.measures = [{ top: 300, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        // The footer unpins and the area grows while the answer is held; this check will read the end.
+        seam.measures = [
+            { top: 245, height: 47, offset: 55 },
+            { top: 295, height: 184, offset: 55 },
+        ];
+        await resize(rendered, 416);
+        seam.gate = null;
+        await act(async () => {
+            open();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls.at(-1)).toEqual({ y: 126, animated: true });
+    });
+
+    it('a measurement that answers after the area changed reads the area as it is now', async () => {
+        const rendered = host(300);
+        let open: () => void = () => undefined;
+        seam.gate = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        // At 300 dp the field (bottom 355 with its gap) would need a scroll; at 416 dp it fits.
+        seam.measures = [{ top: 300, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        await resize(rendered, 416);
+        seam.gate = null;
+        await act(async () => {
+            open();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('a check replaced by a new focus while its measurement is in flight never scrolls', async () => {
+        const rendered = host(300);
+        let open: () => void = () => undefined;
+        seam.gate = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        seam.measures = [{ top: 400, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        seam.gate = null;
+        await act(async () => {
+            open();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('a re-check cancelled in flight leaves nothing behind: a new focus with an unreadable end still scrolls', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        let open: () => void = () => undefined;
+        seam.gate = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        // The growth starts the re-check, and its answer is held.
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await resize(rendered, 416);
+        // A second field takes focus meanwhile; its end cannot be read either.
+        seam.measures = [{ top: 400, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        seam.gate = null;
+        await act(async () => {
+            open();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        // 447 + the 8 dp gap, less the 416 visible.
+        expect(seam.scrolls.at(-1)).toEqual({ y: 39, animated: true });
+    });
+
+    it('a re-check whose end reads is cancelled by a new focus: nothing scrolls for the field the cook left', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        let open: () => void = () => undefined;
+        seam.gate = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        // The growth starts the re-check; the first field is now below the fold and its end reads, and its answer is held.
+        seam.measures = [
+            { top: 400, height: 47, offset: 0 },
+            { top: 440, height: 40, offset: 0 },
+        ];
+        await resize(rendered, 416);
+        // A second field takes focus meanwhile and is already in view.
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        const before = seam.scrolls.length;
+        seam.gate = null;
+        await act(async () => {
+            open();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toHaveLength(before);
+    });
+
+    it('a re-check whose end reads is cancelled by a blur: nothing scrolls for the field the cook left', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        let release: () => void = () => undefined;
+        await act(async () => {
+            release = rendered.result.current.revealer({
+                kind: 'focus',
+                field,
+                end: { measureLayout: () => undefined },
+            });
+            await Promise.resolve();
+        });
+        let open: () => void = () => undefined;
+        seam.gate = new Promise<void>((resolve) => {
+            open = resolve;
+        });
+        seam.measures = [
+            { top: 400, height: 47, offset: 0 },
+            { top: 440, height: 40, offset: 0 },
+        ];
+        await resize(rendered, 416);
+        act(() => {
+            release();
+        });
+        seam.gate = null;
+        await act(async () => {
+            open();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('a re-check belongs to its own focus: a later focus is checked once, not again as a re-check', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        // The growth asks for the first field's re-check, which runs and finds the field in view.
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await resize(rendered, 416);
+        // A second field takes focus below the fold with a readable end; the answers are there for a second check too,
+        // so a check that should not run would scroll again.
+        const second = [
+            { top: 400, height: 47, offset: 0 },
+            { top: 440, height: 40, offset: 0 },
+        ];
+        seam.measures = [...second, ...second];
+        await focusWithEnd(rendered);
+
+        expect(seam.scrolls).toEqual([{ y: 72, animated: true }]);
+    });
+
+    it('a re-check that cannot measure the field leaves nothing behind: the next shrink still scrolls', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 100, height: 47, offset: 0 }, null];
+        await focusWithEnd(rendered);
+        // The growth's re-check finds no field to measure and ends there.
+        seam.measures = [null, null];
+        await resize(rendered, 416);
+        const before = seam.scrolls.length;
+        // The keyboard rises: the field is below the fold and the end still cannot be read.
+        seam.measures = [{ top: 300, height: 47, offset: 0 }, null];
+        await resize(rendered, 231);
+
+        expect(seam.scrolls).toHaveLength(before + 1);
+    });
+
+    it('a focus with no end at all checks nothing when the area grows', async () => {
+        const rendered = host(300);
+        seam.measures = [{ top: 300, height: 47, offset: 0 }];
+        await focusOn(rendered);
+        const measured = seam.measured;
+
+        await resize(rendered, 416);
+
+        expect(seam.measured).toBe(measured);
+    });
+
+    it('a focus whose end was read checks nothing when the area grows, so the cook’s scrolling stands', async () => {
+        const rendered = host(300);
+        seam.measures = [
+            { top: 100, height: 47, offset: 0 },
+            { top: 150, height: 40, offset: 0 },
+        ];
+        await focusWithEnd(rendered);
+        const measured = seam.measured;
+
+        await resize(rendered, 416);
+
+        expect(seam.measured).toBe(measured);
     });
 
     it('is dropped while an arrival is pending', async () => {

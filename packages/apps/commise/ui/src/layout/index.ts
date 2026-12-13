@@ -13,7 +13,7 @@ export { MEDIA_MAX_WINDOW_FRACTION, carouselBox, mediaBoxHeight, type MediaBox }
 export { isFooterUnpinned, type PinnedFooterMeasure } from './pinnedFooter.js';
 export { PinnedFooterScrollRegion } from './PinnedFooterScrollRegion.native.js';
 export { isAlarmShort, isAlarmTwoColumn } from './alarmTwoColumn.js';
-export { mediumButtonHeight } from '../button/mediumButtonHeight.native.js';
+export { mediumSecondaryButtonHeight } from '../button/mediumSecondaryButtonHeight.native.js';
 export { touchFloor } from './touchFloor.native.js';
 export { useCompactHeight } from './useCompactHeight.native.js';
 export { useContainerClass } from './useContainerClass.native.js';

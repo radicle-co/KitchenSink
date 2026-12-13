@@ -10,6 +10,7 @@
  * features alone (E1, plan 2026-10-14-009 D14); the app's close and "My recipes" hand-offs are the ones the view calls.
  * Real hooks over the type-checked fake client, as `useRecipeEditorSession.test.tsx` has them.
  */
+import type { SlotStanding } from '../../actions/recipePrivateGate.js';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import { LocaleProvider } from '@commise/i18n/react';
 import { makeQuietFoodClient } from '@commise/test-utils';
@@ -75,6 +76,10 @@ interface HarnessProps {
     readonly photosOver?: (photos: EditorPhotos) => EditorPhotos;
     /** Where the app asks before a leave that would lose photos: in the page (web), or by the navigator (native). */
     readonly leaveAsk?: 'inPage' | 'byNavigator';
+    /** The cook's slot standing, as the container would read it from the server. */
+    readonly slotStandingOver?: SlotStanding;
+    /** The support page the app's env names for "Ask us to change it". */
+    readonly supportAddress?: string;
 }
 
 /** The surface over a real session, as an app's container mounts it. */
@@ -123,11 +128,12 @@ function Harness(props: HarnessProps): ReactElement {
             keep="disk"
             paidFeatures={paidFeatures}
             knownPaidFeatures={knownPaidFeatures}
-            slotStanding={recipePrivate.standing}
+            slotStanding={props.slotStandingOver ?? recipePrivate.standing}
             renderPhotos={renderPhotos}
             onClose={onClose}
             onOpenMyRecipes={onOpenMyRecipes}
             leaveAsk={props.leaveAsk ?? 'inPage'}
+            {...(props.supportAddress === undefined ? {} : { supportAddress: props.supportAddress })}
             {...(props.onOpenFood === undefined ? {} : { onOpenFood: props.onOpenFood })}
         />
     );
@@ -940,7 +946,7 @@ describe('RecipeEditorSurface — the Source (ADR-0089)', () => {
         });
 
         expect(within(section()).getByRole('textbox', { name: 'Source' })).toBeTruthy();
-        expect(within(section()).queryByText('The source of this recipe can’t be changed.')).toBeNull();
+        expect(within(section()).queryByText('Only Commise can change this source.')).toBeNull();
     });
 
     it('a published clone that inherited a web copy: the Source is read only, with the site as a link', () => {
@@ -964,7 +970,7 @@ describe('RecipeEditorSurface — the Source (ADR-0089)', () => {
         expect(
             within(section()).getByRole('link', { name: 'allrecipes.com (opens in a new tab)' }).getAttribute('href'),
         ).toBe(LINK);
-        expect(within(section()).getByText('The source of this recipe can’t be changed.')).toBeTruthy();
+        expect(within(section()).getByText('Only Commise can change this source.')).toBeTruthy();
     });
     const stepsSection = () =>
         screen.getByRole('heading', { level: 2, name: 'Steps' }).closest('section') as HTMLElement;
@@ -1021,6 +1027,30 @@ describe('RecipeEditorSurface — the Source (ADR-0089)', () => {
         expect(within(stepsSection()).queryByRole('button', { name: 'Remove' })).toBeNull();
     });
 
+    it('a link pasted into a confirmed "I wrote this" recipe is left out, and the cook is told why (qse #488 round 2)', async () => {
+        mount({
+            seed: {
+                recipe: makeRecipeDetail({
+                    id: 'rec_1',
+                    status: RecipeStatus.PUBLISHED,
+                    firstPublishedAt: '2026-11-01T00:00:00.000Z',
+                    visibility: RecipeVisibility.PUBLIC,
+                    statementKind: 'authored',
+                    sourceConfirmed: true,
+                    cuisine: 'Italian',
+                }),
+            },
+        });
+
+        await pasteSteps(`Boil the water.\n${LINK}`);
+
+        expect(
+            within(stepsSection()).getByText(
+                'Left out the link, because this recipe says you wrote it. If it came from that page, use the link under Source to ask us.',
+            ),
+        ).toBeTruthy();
+    });
+
     it('a half-typed address is no error while the cook types, and is one when they leave the field', async () => {
         mount({ seed: { recipe: neverPublished() } });
         const user = userEvent.setup();
@@ -1067,6 +1097,371 @@ describe('RecipeEditorSurface — the source question (ADR-0095)', () => {
             expect.stringContaining('From another person'),
             expect.stringContaining('Publish privately'),
         ]);
+    });
+
+    it("the Source row's button opens its own sheet, and Confirm hands the editor the answer for that sheet", async () => {
+        const user = userEvent.setup();
+        const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
+        mount({ editorOver: { answerRowStatement } });
+
+        await user.click(screen.getByRole('button', { name: 'Not from a web page? Say where it’s from' }));
+        const sheet = await screen.findByRole('dialog');
+        await user.click(within(sheet).getByRole('radio', { name: /From another person/u }));
+        await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+        expect(answerRowStatement).toHaveBeenCalledOnce();
+        const [write, forSheet] = answerRowStatement.mock.calls[0];
+        expect(write.statement?.kind).toBe('fromPerson');
+        expect(forSheet).toBe('firstAnswer');
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('Cancel on the row sheet answers nothing', async () => {
+        const user = userEvent.setup();
+        const answerRowStatement = vi.fn();
+        mount({ editorOver: { answerRowStatement } });
+
+        await user.click(screen.getByRole('button', { name: 'Not from a web page? Say where it’s from' }));
+        await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+
+        expect(answerRowStatement).not.toHaveBeenCalled();
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    describe('the downgrade of a confirmed "I wrote this"', () => {
+        const OWN = makeRecipeDetail({
+            id: 'rec_1',
+            status: RecipeStatus.PUBLISHED,
+            firstPublishedAt: '2026-11-01T00:00:00.000Z',
+            visibility: RecipeVisibility.PUBLIC,
+            statementKind: 'authored',
+            sourceConfirmed: true,
+            cuisine: 'Italian',
+        });
+
+        const downgradeToBook = async (user: ReturnType<typeof userEvent.setup>) => {
+            await user.click(screen.getByRole('button', { name: 'Change where it’s from' }));
+            const sheet = await screen.findByRole('dialog');
+            await user.click(within(sheet).getByRole('radio', { name: /From a cookbook or magazine/u }));
+            await user.type(within(sheet).getByLabelText('Book or magazine title'), 'Joy of Cooking');
+
+            return sheet;
+        };
+
+        it('⛔ with every private slot used it sends nothing, and says so in the sheet (AE19)', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn();
+            mount({
+                seed: { recipe: OWN },
+                editorOver: { answerRowStatement, storedRecipe: OWN },
+                slotStandingOver: { kind: 'full', used: 5, limit: 5 },
+            });
+
+            const sheet = await downgradeToBook(user);
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(answerRowStatement).not.toHaveBeenCalled();
+            expect(within(sheet).getByText('Not available. All 5 of your private slots are in use.')).toBeTruthy();
+            expect(screen.queryByText(/Only Commise can change/u)).toBeNull();
+        });
+
+        it('with a slot free it sends the answer for the downgrade sheet and says so politely', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn();
+            mount({
+                seed: { recipe: OWN },
+                editorOver: { answerRowStatement, storedRecipe: OWN },
+                slotStandingOver: { kind: 'open', used: 1, limit: 5, left: 4 },
+            });
+
+            const sheet = await downgradeToBook(user);
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(answerRowStatement).toHaveBeenCalledExactlyOnceWith(
+                expect.objectContaining({ visibility: RecipeVisibility.PRIVATE }),
+                'downgrade',
+            );
+            expect(screen.getByText(/Source set to Joy of Cooking\. This recipe is private now\./u)).toBeTruthy();
+        });
+
+        it('⛔ the same downgrade said again is spoken again: the notice moves to the other live region', async () => {
+            const user = userEvent.setup();
+            const { container } = mount({
+                seed: { recipe: OWN },
+                editorOver: { answerRowStatement: vi.fn(), storedRecipe: OWN },
+                slotStandingOver: { kind: 'open', used: 1, limit: 5, left: 4 },
+            });
+            const spokenIn = () =>
+                [...container.querySelectorAll('[role="status"]')]
+                    .map((region, index) => ({ index, text: region.textContent }))
+                    .filter(({ text }) => /Source set to Joy of Cooking/u.test(text))
+                    .map(({ index }) => index);
+
+            const where: (number | undefined)[] = [];
+
+            for (let turn = 0; turn < 2; turn += 1) {
+                const sheet = await downgradeToBook(user);
+                await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+                await waitFor(() => {
+                    expect(spokenIn()).toHaveLength(1);
+                });
+                where.push(spokenIn()[0]);
+            }
+
+            // Each occurrence lands on the region the last one left empty, so a screen reader hears a change.
+            expect(where[0]).not.toBeUndefined();
+            expect(where[1]).not.toBeUndefined();
+            expect(where[1]).not.toBe(where[0]);
+        });
+    });
+
+    describe('the Source row sheet follows what the recipe has confirmed (qse #488 round 1, findings 1 and 2)', () => {
+        const LOCK_NOTE = 'Once you confirm, this answer is locked.';
+        const OWN_CONFIRMED = makeRecipeDetail({
+            id: 'rec_1',
+            status: RecipeStatus.PUBLISHED,
+            firstPublishedAt: '2026-11-01T00:00:00.000Z',
+            visibility: RecipeVisibility.PUBLIC,
+            statementKind: 'authored',
+            sourceConfirmed: true,
+            cuisine: 'Italian',
+        });
+        const OWN_PRIVATE = makeRecipeDetail({
+            ...OWN_CONFIRMED,
+            visibility: RecipeVisibility.PRIVATE,
+        });
+
+        const openBookSheet = async (user: ReturnType<typeof userEvent.setup>, opener: string) => {
+            await user.click(screen.getByRole('button', { name: opener }));
+            const sheet = await screen.findByRole('dialog');
+            const radio = within(sheet).getByRole('radio', { name: /From a cookbook or magazine/u });
+            await user.click(radio);
+            await user.type(within(sheet).getByLabelText('Book or magazine title'), 'Joy of Cooking');
+
+            return { sheet, radio };
+        };
+
+        const FIRST_ANSWER = 'Not from a web page? Say where it’s from';
+        const open = { kind: 'open', used: 1, limit: 5, left: 4 } as const;
+        const full = { kind: 'full', used: 5, limit: 5 } as const;
+
+        it('a first answer on a draft records the wording without the lock note, and draws no lock note', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
+            mount({ editorOver: { answerRowStatement }, slotStandingOver: open });
+
+            const { sheet, radio } = await openBookSheet(user, FIRST_ANSWER);
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(radio.textContent).not.toContain(LOCK_NOTE);
+            expect(answerRowStatement.mock.calls[0][0].statement?.wording?.version).toBe('statementBook.v1');
+        });
+
+        it('a first answer on a confirmed recipe with no answer yet records the lock-note wording, and draws it (qse #488 round 2)', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
+            const confirmedNoAnswer = makeRecipeDetail({
+                ...OWN_CONFIRMED,
+                statementKind: undefined,
+                sourceConfirmed: true,
+            });
+            mount({
+                seed: { recipe: confirmedNoAnswer },
+                editorOver: { answerRowStatement, storedRecipe: confirmedNoAnswer },
+                slotStandingOver: open,
+            });
+
+            const { sheet, radio } = await openBookSheet(user, FIRST_ANSWER);
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(radio.textContent).toContain(LOCK_NOTE);
+            expect(answerRowStatement.mock.calls[0][0].statement?.wording?.version).toBe('statementBook.v2');
+        });
+
+        it('a downgrade of a confirmed recipe records the wording with the lock note, and draws it', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
+            mount({
+                seed: { recipe: OWN_CONFIRMED },
+                editorOver: { answerRowStatement, storedRecipe: OWN_CONFIRMED },
+                slotStandingOver: open,
+            });
+
+            const { sheet, radio } = await openBookSheet(user, 'Change where it’s from');
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(radio.textContent).toContain(LOCK_NOTE);
+            expect(answerRowStatement.mock.calls[0][0].statement?.wording?.version).toBe('statementBook.v2');
+        });
+
+        it('a recipe that is already private is downgraded even with every slot used', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
+            mount({
+                seed: { recipe: OWN_PRIVATE },
+                editorOver: { answerRowStatement, storedRecipe: OWN_PRIVATE },
+                slotStandingOver: full,
+            });
+
+            const { sheet } = await openBookSheet(user, 'Change where it’s from');
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(answerRowStatement).toHaveBeenCalledOnce();
+        });
+
+        it('a draft holds no slot: a published recipe sent back to draft is downgraded even with every slot used (GATE 488)', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
+            const draftAgain = makeRecipeDetail({ ...OWN_CONFIRMED, status: RecipeStatus.DRAFT });
+            mount({
+                seed: { recipe: draftAgain },
+                editorOver: { answerRowStatement, storedRecipe: draftAgain },
+                slotStandingOver: full,
+            });
+
+            const { sheet } = await openBookSheet(user, 'Change where it’s from');
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(answerRowStatement).toHaveBeenCalledOnce();
+        });
+
+        it('a first answer with every slot used is still sent, and says nothing of a downgrade', async () => {
+            const user = userEvent.setup();
+            const answerRowStatement = vi.fn<UseRecipeEditorResult['answerRowStatement']>();
+            mount({ editorOver: { answerRowStatement }, slotStandingOver: full });
+
+            const { sheet } = await openBookSheet(user, FIRST_ANSWER);
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            expect(answerRowStatement).toHaveBeenCalledOnce();
+            expect(screen.queryByText(/private now/u)).toBeNull();
+        });
+    });
+
+    describe('the row sheet, its focus and its spoken notices (qse #488 round 1, finding 4)', () => {
+        const OWN = makeRecipeDetail({
+            id: 'rec_1',
+            status: RecipeStatus.PUBLISHED,
+            firstPublishedAt: '2026-11-01T00:00:00.000Z',
+            visibility: RecipeVisibility.PUBLIC,
+            statementKind: 'authored',
+            sourceConfirmed: true,
+            cuisine: 'Italian',
+        });
+
+        it('a reopened sheet starts clean: no answer is still checked from the last time', async () => {
+            const user = userEvent.setup();
+            mount({ editorOver: { answerRowStatement: vi.fn() } });
+
+            await user.click(screen.getByRole('button', { name: 'Not from a web page? Say where it’s from' }));
+            let sheet = await screen.findByRole('dialog');
+            await user.click(within(sheet).getByRole('radio', { name: /From another person/u }));
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+            await waitFor(() => {
+                expect(screen.queryByRole('dialog')).toBeNull();
+            });
+
+            await user.click(screen.getByRole('button', { name: 'Not from a web page? Say where it’s from' }));
+            sheet = await screen.findByRole('dialog');
+
+            expect(
+                within(sheet)
+                    .getAllByRole('radio')
+                    .map((radio) => radio.getAttribute('aria-checked')),
+            ).not.toContain('true');
+        });
+
+        it('after a downgrade, focus moves to the row’s new answer', async () => {
+            const user = userEvent.setup();
+            mount({ seed: { recipe: OWN }, slotStandingOver: { kind: 'open', used: 1, limit: 5, left: 4 } });
+
+            await user.click(screen.getByRole('button', { name: 'Change where it’s from' }));
+            const sheet = await screen.findByRole('dialog');
+            await user.click(within(sheet).getByRole('radio', { name: /From a cookbook or magazine/u }));
+            await user.type(within(sheet).getByLabelText('Book or magazine title'), 'Joy of Cooking');
+            await user.click(within(sheet).getByRole('button', { name: 'Confirm' }));
+
+            await waitFor(() => {
+                expect(document.activeElement?.textContent).toBe('From a cookbook or magazine');
+            });
+        });
+
+        it('says nothing at first: every status region is empty until something happens', () => {
+            const { container } = mount();
+
+            const regions = [...container.querySelectorAll('[role="status"]')];
+
+            expect(regions.length).toBeGreaterThan(0);
+            expect(regions.map((region) => region.textContent)).toEqual(regions.map(() => ''));
+            // The notice under the row is drawn only when there is something to say (its own focusable block holds a line).
+            expect(container.querySelectorAll('div[tabindex="-1"] > p')).toHaveLength(0);
+        });
+    });
+
+    describe('"Ask us to change it" (ADR-0100, qse #488 round 1, finding 3)', () => {
+        const LOCKED = makeRecipeDetail({
+            id: 'rec_1',
+            sourceType: 'imported_physical',
+            sourceKind: 'book',
+            sourceAttribution: 'Joy of Cooking',
+            statementKind: 'source',
+            sourceConfirmed: true,
+        });
+
+        it('links to the support page for THIS recipe, from the address the app passes', () => {
+            mount({
+                seed: { recipe: LOCKED },
+                editorOver: { storedRecipe: LOCKED },
+                supportAddress: 'https://help.example/contact',
+            });
+
+            const link = screen.getByRole('link', { name: /Ask us to change it/u });
+
+            expect(new URL(link.getAttribute('href') ?? '').searchParams.get('recipe')).toBe('rec_1');
+            expect(link.getAttribute('href')).toContain('https://help.example/contact');
+        });
+
+        it('draws no link while the recipe has no id yet', () => {
+            mount({
+                seed: { recipe: LOCKED },
+                editorOver: { storedRecipe: LOCKED, recipeId: undefined },
+                supportAddress: 'https://help.example/contact',
+            });
+
+            expect(screen.queryByRole('link', { name: /Ask us to change it/u })).toBeNull();
+        });
+
+        it('draws no link when the app passes no address', () => {
+            mount({ seed: { recipe: LOCKED }, editorOver: { storedRecipe: LOCKED } });
+
+            expect(screen.queryByRole('link', { name: /Ask us to change it/u })).toBeNull();
+        });
+    });
+
+    it('a refused lock change is told under the row', () => {
+        mount({ editorOver: { sourceLockRefused: true } });
+
+        // The notice under the row, and the polite live region that speaks it once.
+        expect(
+            screen.getAllByText('That source change wasn’t saved. Only Commise can change this source.'),
+        ).toHaveLength(2);
+    });
+
+    it('⛔ after a refusal the Source row is the stored answer, locked, with no Change control (the row re-read)', () => {
+        const locked = makeRecipeDetail({
+            id: 'rec_1',
+            sourceType: 'imported_physical',
+            sourceKind: 'book',
+            sourceAttribution: 'Joy of Cooking',
+            statementKind: 'source',
+            sourceConfirmed: true,
+        });
+        mount({ seed: { recipe: locked }, editorOver: { storedRecipe: locked, sourceLockRefused: true } });
+
+        expect(screen.getByText('From a cookbook or magazine')).toBeTruthy();
+        expect(screen.getByText('Joy of Cooking')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Change where it’s from' })).toBeNull();
+        expect(screen.queryByText('Once you publish, this source can’t be changed.')).toBeNull();
     });
 
     it('Confirm hands the editor the answer, and Close dismisses without answering', async () => {

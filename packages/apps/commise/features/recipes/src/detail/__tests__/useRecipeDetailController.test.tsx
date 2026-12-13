@@ -12,13 +12,14 @@ import {
     InvalidVisibilityError,
     PrivateFoodsOnPublicRecipeError,
     PrivateSlotsFullError,
+    SourceLockedError,
 } from '@kitchensink/recipe-service-client';
-import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
+import { RecipeServiceProvider, recipeServiceKeys } from '@kitchensink/recipe-service-client/hooks';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { recipeActionMessages } from '../../actions/messages.js';
 import { makeIngredientView, makeRecipeDetail } from '../../__fixtures__/index.js';
@@ -737,7 +738,19 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
 
         act(() => makePublicItem(mounted)?.onSelect());
 
-        expect(mounted.result.current.dialogs.statement).toMatchObject({ open: true, surface: 'recipePage' });
+        expect(mounted.result.current.dialogs.statement.open).toBe(true);
+        expect(mounted.result.current.dialogs.statement.view.options.map((option) => option.id)).toEqual([
+            'authored',
+            'publicWeb',
+            'paidSite',
+            'book',
+            'fromPerson',
+        ]);
+        expect(mounted.result.current.dialogs.statement.view.confirmLabel).toBe('Make public');
+        expect(mounted.result.current.dialogs.statement.view.dismissLabel).toBe('Cancel');
+        expect(mounted.result.current.dialogs.statement.view.body).toBe(
+            'Part of this recipe was pasted in. Before it goes public, tell us where it’s from.',
+        );
         expect(mounted.result.current.dialogs.makePublic.open).toBe(false);
     });
 
@@ -777,7 +790,7 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
         await act(async () => mounted.result.current.dialogs.statement.onConfirm());
 
         expect(setVisibility).toHaveBeenCalledWith('rec_1', RecipeVisibility.PRIVATE, {
-            statement: { kind: 'fromPerson', wording: { version: 'statementFromPerson.v1', locale: 'en' } },
+            statement: { kind: 'fromPerson', wording: { version: 'statementFromPerson.v2', locale: 'en' } },
         });
     });
 
@@ -830,6 +843,15 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
         expect(setVisibility).not.toHaveBeenCalled();
     });
 
+    it('opens idle: with no write failed or refused, the sheet is not drawn as failed (qse #488 f5)', () => {
+        const mounted = mount({ ...owner, recipe: { ...PRIVATE, publicNeedsStatement: true } });
+
+        act(() => makePublicItem(mounted)?.onSelect());
+
+        expect(mounted.result.current.dialogs.statement.open).toBe(true);
+        expect(mounted.result.current.dialogs.statement.view).toMatchObject({ busy: false, errorText: undefined });
+    });
+
     it('a failed answer says so inside the sheet, and Confirm retries', async () => {
         const mounted = mount({ ...owner, recipe: { ...PRIVATE, publicNeedsStatement: true } });
         vi.spyOn(mounted.client, 'setRecipeVisibility').mockRejectedValue(new Error('offline'));
@@ -838,7 +860,9 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
         act(() => mounted.result.current.dialogs.statement.dispatch({ type: 'choose', answer: 'authored' }));
         await act(async () => mounted.result.current.dialogs.statement.onConfirm());
 
-        await waitFor(() => expect(mounted.result.current.dialogs.statement.state.status).toBe('failed'));
+        await waitFor(() => {
+            expect(mounted.result.current.dialogs.statement.view.errorText).toEqual(expect.any(String));
+        });
     });
 
     it('offers NO Make public on a recipe the server holds out of Public, and says why', () => {
@@ -857,6 +881,69 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
 
         expect(makePublicItem(mounted)?.unavailable).toBe('You’re offline. Try again when you’re back online.');
         expect(mounted.result.current.dialogs.makePublic.open).toBe(false);
+    });
+
+    describe('the source lock (ADR-0100)', () => {
+        const CONFIRMED_OWN = { sourceConfirmed: true, statementKind: 'authored' as const };
+
+        it('draws the own-answers sheet for a confirmed "I wrote this", and the ordinary one for an unconfirmed recipe', () => {
+            const confirmed = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN } });
+            const unconfirmed = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN, sourceConfirmed: false } });
+
+            const idsOf = (mounted: typeof confirmed) =>
+                mounted.result.current.dialogs.statement.view.options.map((option) => option.id);
+            const bookHintOf = (mounted: typeof confirmed) =>
+                mounted.result.current.dialogs.statement.view.options.find((option) => option.id === 'book')?.hint ??
+                '';
+
+            expect(idsOf(confirmed)).toEqual(['authored', 'book', 'paidSite']);
+            expect(bookHintOf(confirmed)).toContain('Once you confirm, this answer is locked.');
+            expect(idsOf(unconfirmed)).toEqual(['authored', 'publicWeb', 'paidSite', 'book', 'fromPerson']);
+        });
+
+        it('says a refused change inside the sheet as the locked copy, never as the generic failure, and reads the recipe again', async () => {
+            const mounted = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN } });
+            vi.spyOn(mounted.client, 'setRecipeVisibility').mockRejectedValue(new SourceLockedError('locked'));
+            const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+            onTestFinished(() => {
+                invalidate.mockRestore();
+            });
+
+            act(() => {
+                makePublicItem(mounted)?.onSelect();
+            });
+            act(() => {
+                mounted.result.current.dialogs.makePublic.onConfirm();
+            });
+
+            await waitFor(() => {
+                expect(mounted.result.current.dialogs.statement.view.errorText).toBe(
+                    'That source change wasn’t saved. Only Commise can change this source.',
+                );
+            });
+            expect(mounted.result.current.dialogs.makePublic.error).toBe(false);
+            expect(invalidate).toHaveBeenCalledWith({ queryKey: recipeServiceKeys.recipe('rec_1') });
+        });
+
+        it('a plain refusal that is not a source lock stays the generic failure, with no locked copy', async () => {
+            const mounted = mount({ ...owner, recipe: { ...PRIVATE, ...CONFIRMED_OWN } });
+            vi.spyOn(mounted.client, 'setRecipeVisibility').mockRejectedValue(new Error('offline'));
+
+            act(() => {
+                makePublicItem(mounted)?.onSelect();
+            });
+            act(() => {
+                mounted.result.current.dialogs.makePublic.onConfirm();
+            });
+
+            await waitFor(() => {
+                expect(mounted.result.current.dialogs.makePublic.error).toBe(true);
+            });
+            expect(mounted.result.current.dialogs.statement.view.errorText).toEqual(expect.any(String));
+            expect(mounted.result.current.dialogs.statement.view.errorText).not.toBe(
+                'That source change wasn’t saved. Only Commise can change this source.',
+            );
+        });
     });
 
     describe('the four reasons a 400 INVALID_VISIBILITY names', () => {
@@ -913,7 +1000,7 @@ describe('useRecipeDetailController — where the recipe is from (ADR-0095)', ()
 
             await waitFor(() => expect(write).toHaveBeenCalledTimes(2));
             expect(mounted.result.current.dialogs.statement.open).toBe(true);
-            expect(mounted.result.current.dialogs.statement.state.status).toBe('busy');
+            expect(mounted.result.current.dialogs.statement.view.busy).toBe(true);
             expect(mounted.result.current.dialogs.makePublic.open).toBe(false);
         });
 

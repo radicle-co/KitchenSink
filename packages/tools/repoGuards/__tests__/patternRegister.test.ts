@@ -346,7 +346,7 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
  * `undeclared-kind` finding (`docs/generated/components/findings.json`), and the test below holds the two equal
  * as SETS. The NOPROPS guard replaces this count with the K1 keys of its baseline.
  */
-const LAYER_UNSTATED_CENSUS = 177;
+const LAYER_UNSTATED_CENSUS = 175;
 
 /**
  * Trigger 4 of the kinds rule: render-tagged leaves that put element children inside one of our own components. Under
@@ -367,7 +367,6 @@ const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/features/cooking/src/ingredients/CookingIngredientsSheet.tsx#CookingIngredientsSheet',
     'packages/apps/commise/features/recipes/src/actions/RecipeUpsellSheet.native.tsx#RecipeUpsellSheet',
     'packages/apps/commise/features/recipes/src/actions/RecipeUpsellSheet.tsx#RecipeUpsellSheet',
-    'packages/apps/commise/features/recipes/src/actions/SourceStatementSheet.tsx#SourceStatementSheet',
     'packages/apps/commise/features/recipes/src/collections/CollectionListResults.native.tsx#CollectionListResults',
     'packages/apps/commise/features/recipes/src/collections/CollectionRecipePicker.native.tsx#CollectionRecipePicker',
     'packages/apps/commise/features/recipes/src/collections/CollectionRecipePicker.tsx#CollectionRecipePicker',
@@ -461,6 +460,7 @@ const MIXED_KIND_IDS: readonly string[] = [
     'designSystem/sheet/Sheet',
     'featuresRecipes/collections/CollectionListFrame',
     'featuresRecipes/form/IngredientRow',
+    'featuresRecipes/form/SourceOutsideLink',
     'featuresRecipes/import/ImportModeChoice',
     'featuresRecipes/import/ImportWizardStep',
     'featuresRecipes/list/RecipeListFrame',

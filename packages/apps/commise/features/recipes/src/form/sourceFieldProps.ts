@@ -1,22 +1,15 @@
 /**
- * @module @commise/features-recipes/form — the contract the Source row's web and native leaves share (ADR-0089).
+ * @module @commise/features-recipes/form — the contract the Source row's web and native leaves share (ADR-0089): the
+ * three sheets it opens, and the one prop of the native leaf.
+ * The row's data is the context's (`./sourceRowContext.ts`), not props.
  */
-import type { SourceRowModel } from './sourceLink.js';
+import type { StatementSurface } from '../actions/sourceStatement.js';
 
-/** Props for `RecipeSourceField`. A pure render of {@link SourceRowModel}: the editor's session owns every state. */
-export interface RecipeSourceFieldProps {
-    /** What the row draws. */
-    readonly row: SourceRowModel;
-    /** The cook typed in the field. */
-    readonly onChange: (text: string) => void;
-    /** The cook left the field, or pressed its Done key: an unusable address is an error from now on. */
-    readonly onTouched: () => void;
-    /** "Remove source". */
-    readonly onRemove: () => void;
-}
+/** The three sheets the Source row opens: the first answer, a change of an answer not yet confirmed, and the downgrade of "I wrote this". */
+export type SourceRowSheet = Extract<StatementSurface, 'firstAnswer' | 'change' | 'downgrade'>;
 
-/** The native row's extra: React Native has no declarative link, so opening the locked site is injected. */
-export interface RecipeSourceFieldNativeProps extends RecipeSourceFieldProps {
+/** The native row's only prop: React Native has no declarative link, so opening the locked site is injected. */
+export interface RecipeSourceFieldNativeProps {
     /** Open the locked site's address in the browser. Defaults to the platform's URL opener. */
     readonly onOpen?: (url: string) => void;
 }

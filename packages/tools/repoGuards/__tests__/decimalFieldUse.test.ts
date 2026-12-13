@@ -44,8 +44,8 @@ const AUDITED_EXCEPTIONS: Readonly<Record<string, string>> = {
     'packages/apps/commise/ui/src/input/Input.tsx':
         'the design-system Input forwards its caller’s hint; each numeric caller is a regional field above',
     'packages/apps/commise/ui/src/input/Input.native.tsx': 'the same forwarding, native',
-    'packages/apps/commise/features/recipes/src/actions/SourceStatementSheet.tsx': 'the hints are url and text',
-    'packages/apps/commise/features/recipes/src/actions/SourceStatementSheet.native.tsx': 'the hints are url and text',
+    'packages/apps/commise/features/recipes/src/actions/StatementAnswerField.tsx': 'the hints are url and text',
+    'packages/apps/commise/features/recipes/src/actions/StatementAnswerField.native.tsx': 'the hints are url and text',
 };
 
 /** The modules that read the text, and the locale parser export each must import. */

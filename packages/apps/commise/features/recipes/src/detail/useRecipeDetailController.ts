@@ -23,7 +23,11 @@ import { useLocale, useMessages } from '@commise/i18n/react';
 import type { ActionMenuItem, ActionMenuProps } from '@commise/ui/action-menu';
 import { countCookableSteps, isCookable } from '@kitchensink/cooking-core';
 import { RecipeVisibility, canClone, isOwner, makeViewer, type RecipeDetail } from '@kitchensink/recipe-core';
-import { isPrivateFoodsOnPublicRecipeError, recipeServiceKeys } from '@kitchensink/recipe-service-client';
+import {
+    isPrivateFoodsOnPublicRecipeError,
+    isSourceLockedError,
+    recipeServiceKeys,
+} from '@kitchensink/recipe-service-client';
 import {
     useCloneRecipe,
     useDeleteRecipe,
@@ -44,9 +48,12 @@ import { useRecipePrivate } from '../actions/useRecipePrivate.js';
 import { publicWordingOf, type StatementSheetState } from '../actions/sourceStatement.js';
 import { useServerRefusedPrivate } from '../actions/useServerRefusedPrivate.js';
 import { useStatementSheet } from '../actions/useStatementSheet.js';
+import { useStatementSheetView } from '../actions/useStatementSheetView.js';
 import { visibilityNoticeOf, type VisibilityNotice } from '../actions/visibilityNotice.js';
+import { editorMessages } from '../editor/messages.js';
 import { chipOf } from '../recipeState/chipOf.js';
 import { refusedLinesOf } from '../editor/refusedLinesOf.js';
+import { sourceLockOfStored } from '../form/sourceLink.js';
 import { useLeaveWhenClosed } from '../hooks/useLeaveWhenClosed.js';
 import { ratingModeFor } from '../rating/model.js';
 import { detailMenuOf, type DetailMenuItem } from './detailMenu.js';
@@ -191,6 +198,7 @@ export function useRecipeDetailController(input: RecipeDetailControllerInput): R
         visibility: visibilityCopy,
         publicRefusal: refusalLines,
     } = useMessages(recipeActionMessages);
+    const { source: sourceCopy } = useMessages(editorMessages);
     const locale = useLocale();
     const deleteRecipe = useDeleteRecipe();
     const setVisibility = useSetRecipeVisibility();
@@ -246,9 +254,12 @@ export function useRecipeDetailController(input: RecipeDetailControllerInput): R
     // ADR-0095: WHY the server refused a visibility. Each reason is answered once, below.
     const refusalReason = invalidVisibilityReasonOf(setVisibility.error);
     // A failure with its own answer (the sheet opens, the recipe is held) is not the generic failure.
+    // A change to a confirmed source (another device confirmed first) is said inside the sheet, with the answers redrawn.
+    const lockRefused = isSourceLockedError(setVisibility.error);
     const genericFailure =
         setVisibility.error !== null &&
         refusedFoods === undefined &&
+        !lockRefused &&
         refusalReason !== 'STATEMENT_REQUIRED' &&
         refusalReason !== 'SOURCE_CONFLICT';
 
@@ -272,13 +283,22 @@ export function useRecipeDetailController(input: RecipeDetailControllerInput): R
             makePublic.dialog.onKeep();
             // The recipe is held: read it again, so its own `publicNeedsCheck` says so and the menu stops offering Public.
             void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.recipe(id) });
+        } else if (isSourceLockedError(error)) {
+            // Read the recipe again: its confirmed fact now says which answers the sheet may still offer.
+            void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.recipe(id) });
         } else if (reason === 'PUBLIC_CONFIRMATION_REQUIRED' || reason === 'FROM_PERSON_PRIVATE_ONLY') {
             reportError(error, { operation: 'recipeVisibility', reason });
         }
     };
 
+    // A confirmed "I wrote this" can take no web page and no person (ADR-0100): the sheet offers only what the server accepts.
+    const recipeConfirmed = recipe.sourceConfirmed === true;
+    const ownConfirmed = sourceLockOfStored(recipe) === 'downgradeOnly';
+    const sheetSurface = ownConfirmed ? 'recipePageOwn' : 'recipePage';
     const sheet = useStatementSheet({
         locale,
+        surface: sheetSurface,
+        recipeConfirmed,
         onAnswer: (write) =>
             setVisibility.mutate(
                 {
@@ -288,6 +308,14 @@ export function useRecipeDetailController(input: RecipeDetailControllerInput): R
                 },
                 { onSuccess: () => setStatementOpen(false), onError: afterRefusal },
             ),
+    });
+    // Busy and failed are the write's own status, never stored beside it. A refusal that is not this sheet's to say (a client
+    // bug) is said inside it, as the generic failure.
+    const statementView = useStatementSheetView({
+        surface: sheetSurface,
+        recipeConfirmed,
+        ...(lockRefused ? { failureText: sourceCopy.lockedRefused } : {}),
+        state: { ...sheet.state, status: sheetStatusOf(setVisibility.isPending, genericFailure || lockRefused) },
     });
 
     // Making a recipe public ALWAYS asks (ADR-0095): the passive line the confirmation records is on screen when the cook
@@ -452,13 +480,7 @@ export function useRecipeDetailController(input: RecipeDetailControllerInput): R
             },
             statement: {
                 open: statementOpen,
-                surface: 'recipePage',
-                // Busy and failed are the write's own status, never stored beside it. A refusal that is not this sheet's to
-                // say (a client bug) is said inside it, as the generic failure.
-                state: {
-                    ...sheet.state,
-                    status: sheetStatusOf(setVisibility.isPending, genericFailure),
-                },
+                view: statementView,
                 dispatch: sheet.dispatch,
                 onConfirm: sheet.confirm,
                 onDismiss: () => {

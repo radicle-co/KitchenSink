@@ -4,7 +4,7 @@
  * busy, error, and every dismiss route.
  *
  * The rows a mutant must not survive: the confirm is refused until an answer is chosen; the editor offers six answers and
- * the recipe page four; the field and its error are the answer's own; busy disables the list and ignores the platform back
+ * the recipe page five; the field and its error are the answer's own; busy disables the list and ignores the platform back
  * route; the effect line is always drawn in the footer.
  */
 import { reportResize, resizeObserver as observer } from '@commise/ui/testing/resize-observer';
@@ -15,9 +15,31 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { initialSheet, type StatementSheetState, type StatementSurface } from '../sourceStatement.js';
 import { SourceStatementSheet } from '../SourceStatementSheet.native.js';
+import type { SourceStatementSheetProps } from '../sourceStatementSheetProps.js';
+import { useStatementSheetView, type UseStatementSheetViewOptions } from '../useStatementSheetView.js';
 import { pressFrameOf, render, renderWithTamagui, resolvedStyle } from '@commise/ui/testing/tamagui';
 
 afterEach(cleanup);
+
+/** The host: it owns why the sheet is asked, so it builds the view; the leaf draws plain data. */
+function Asked({
+    surface,
+    state,
+    recipeConfirmed = false,
+    failureText,
+    ...rest
+}: Omit<UseStatementSheetViewOptions, 'recipeConfirmed'> & {
+    readonly recipeConfirmed?: boolean;
+} & Omit<SourceStatementSheetProps, 'view'>) {
+    const view = useStatementSheetView({
+        surface,
+        state,
+        recipeConfirmed,
+        ...(failureText === undefined ? {} : { failureText }),
+    });
+
+    return <SourceStatementSheet view={view} {...rest} />;
+}
 
 function renderSheet(
     over: { readonly surface?: StatementSurface; readonly state?: Partial<StatementSheetState> } = {},
@@ -25,18 +47,23 @@ function renderSheet(
     const handlers = { dispatch: vi.fn(), onConfirm: vi.fn(), onDismiss: vi.fn() };
 
     render(
-        <SourceStatementSheet
-            open
-            surface={over.surface ?? 'editor'}
-            state={{ ...initialSheet(), ...over.state }}
-            {...handlers}
-        />,
+        <Asked open surface={over.surface ?? 'editor'} state={{ ...initialSheet(), ...over.state }} {...handlers} />,
     );
 
     return handlers;
 }
 
 describe('SourceStatementSheet (native) — choosing', () => {
+    it('a row sheet draws no empty text line where a body would be', () => {
+        renderSheet({ surface: 'firstAnswer' });
+
+        const sheet = screen.getByRole('heading', { name: 'Where is this recipe from?' }).closest('[role="dialog"]');
+        const texts = [...(sheet?.querySelectorAll('[name="CommiseText"]') ?? [])];
+
+        expect(texts.length).toBeGreaterThan(0);
+        expect(texts.filter((text) => text.textContent === '')).toEqual([]);
+    });
+
     it('is a dialog titled "Where is this recipe from?" with the body and the effect line drawn', () => {
         renderSheet();
 
@@ -53,7 +80,7 @@ describe('SourceStatementSheet (native) — choosing', () => {
 
     it('renders nothing while closed', () => {
         render(
-            <SourceStatementSheet
+            <Asked
                 open={false}
                 surface="editor"
                 state={initialSheet()}
@@ -302,7 +329,8 @@ describe('SourceStatementSheet — paid website', () => {
         expect(screen.queryByLabelText('Book or magazine title')).toBeNull();
         fireEvent.change(screen.getByLabelText('Website name or address'), { target: { value: 'S' } });
         expect(dispatch).toHaveBeenCalledWith({ type: 'paidSite', text: 'S' });
-        expect(screen.getByText(/Once you confirm, this answer is locked\./u)).toBeTruthy();
+        // Every third-party answer says it locks at Publish or Make public (ADR-0100).
+        expect(screen.getAllByText(/Once you confirm, this answer is locked\./u)).toHaveLength(4);
     });
 
     it('caps the citation field at the length the server takes', () => {
@@ -325,7 +353,8 @@ describe('SourceStatementSheet — paid website', () => {
     it('says the lock on the recipe page too', () => {
         renderSheet({ surface: 'recipePage' });
 
-        expect(screen.getByText(/Once you confirm, this answer is locked\./u)).toBeTruthy();
+        // Every third-party answer says it locks at Publish or Make public (ADR-0100).
+        expect(screen.getAllByText(/Once you confirm, this answer is locked\./u)).toHaveLength(4);
     });
 });
 
@@ -335,7 +364,7 @@ describe('SourceStatementSheet — paid website', () => {
  */
 describe('SourceStatementSheet (native) — the footer actions', () => {
     const element = (surface: StatementSurface) => (
-        <SourceStatementSheet
+        <Asked
             open
             surface={surface}
             state={initialSheet()}
@@ -403,5 +432,28 @@ describe('SourceStatementSheet (native) — the footer actions', () => {
         layOut(rowOf('Keep as draft'), 416);
 
         expect(resolvedStyle(rowOf('Keep as draft'), 'flexDirection')).toBe('column-reverse');
+    });
+});
+
+describe('SourceStatementSheet (native) — onDismissed (qse #488 round 2, finding 2)', () => {
+    it('hands the host onDismissed: called once when the sheet has closed, never while it is open', () => {
+        const onDismissed = vi.fn();
+        const props = {
+            surface: 'editor',
+            state: initialSheet(),
+            dispatch: vi.fn(),
+            onConfirm: vi.fn(),
+            onDismiss: vi.fn(),
+            onDismissed,
+        } as const;
+        const { rerender } = render(<Asked open {...props} />);
+
+        expect(onDismissed).not.toHaveBeenCalled();
+
+        act(() => {
+            rerender(<Asked open={false} {...props} />);
+        });
+
+        expect(onDismissed).toHaveBeenCalledTimes(1);
     });
 });

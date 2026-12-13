@@ -5,6 +5,7 @@
  * literal (104 px) while its comments said 88; `<main>`'s foot, the document's `scroll-padding-bottom` and "Back to top"
  * now read the property, and the button's own resting margin is `--fab-bottom-margin`.
  */
+import { SHORT_WIDE_BELOW_REM } from '../../layout/shortWide.js';
 import { describe, expect, it } from 'vitest';
 
 import { FAB_BOTTOM_MARGIN_PX, FAB_FLOATS_FROM_HEIGHT_PX, FAB_HEIGHT_PX } from '../../createFab/createFabPolicy.js';
@@ -53,9 +54,19 @@ describe('the short-viewport rule', () => {
     });
 
     it('spells the threshold only from the constant: every height query in the theme is that number', () => {
-        const heights = [...css.matchAll(/\(height [<>]=? ([\d.]+\w+)\)/gu)].map((match) => match[1]);
+        const heights = [...css.matchAll(/@media \(height [<>]=? ([\d.]+\w+)\)/gu)].map((match) => match[1]);
 
         expect(heights.length).toBeGreaterThan(0);
         expect(new Set(heights)).toEqual(new Set([floatsFrom]));
+    });
+});
+
+describe('the short-wide variant', () => {
+    it('is generated from the one rem threshold, for a window held sideways and shorter than it', () => {
+        const css = themeCss().replace(/\s+/gu, ' ');
+
+        expect(css).toContain(
+            `@custom-variant short-wide (@media (orientation: landscape) and (height < ${String(SHORT_WIDE_BELOW_REM)}rem));`,
+        );
     });
 });

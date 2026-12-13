@@ -6,7 +6,7 @@
  * and the viewport's own scrollbar all show up as `<main>`'s box. Below the width the sidebar shows, `<main>` spans the
  * viewport, so the column is the whole viewport and the snackbar sits as it did.
  *
- * A route outside the shell registers no column (the page-column rule in `@commise/ui/popup-insets`).
+ * A route outside the shell follows the page-column rule in `@commise/ui/popup-insets`.
  */
 import type { PageColumn } from '@commise/ui/popup-insets';
 

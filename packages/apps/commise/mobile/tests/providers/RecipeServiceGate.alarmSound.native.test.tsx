@@ -15,7 +15,7 @@ import alarmFile from '../../assets/sounds/cookingAlarm.wav';
 
 const { seen, created } = vi.hoisted(() => ({
     seen: [] as { readonly sound: unknown }[],
-    created: [] as { readonly source: unknown; readonly sound: unknown }[],
+    created: [] as { readonly source: unknown; readonly sound: unknown; readonly onFailure: unknown }[],
 }));
 
 vi.mock('@clerk/expo', () => ({
@@ -23,6 +23,7 @@ vi.mock('@clerk/expo', () => ({
     useClerk: () => ({ session: null }),
 }));
 vi.mock('../../src/observability/sentryErrorReporter.js', () => ({ reportErrorToSentry: vi.fn() }));
+import { reportErrorToSentry } from '../../src/observability/sentryErrorReporter.js';
 vi.mock('../../src/config/env.js', () => ({
     env: {
         EXPO_PUBLIC_RECIPE_API_URL: 'https://recipe.test.invalid',
@@ -38,10 +39,13 @@ vi.mock('@commise/features-cooking/mobile', async (importOriginal) => {
 
     return {
         ...original,
-        createAlarmSound: (source: Parameters<typeof original.createAlarmSound>[0]) => {
-            const sound = original.createAlarmSound(source);
+        createAlarmSound: (
+            source: Parameters<typeof original.createAlarmSound>[0],
+            onFailure: Parameters<typeof original.createAlarmSound>[1],
+        ) => {
+            const sound = original.createAlarmSound(source, onFailure);
 
-            created.push({ source, sound });
+            created.push({ source, sound, onFailure });
 
             return sound;
         },
@@ -72,6 +76,7 @@ describe('RecipeServiceGate alarm sound', () => {
 
         expect(created).toHaveLength(1);
         expect(created[0]?.source).toBe(alarmFile);
+        expect(created[0]?.onFailure).toBe(reportErrorToSentry);
         expect(seen.length).toBeGreaterThan(1);
         expect(seen.every((props) => props.sound === created[0]?.sound)).toBe(true);
     });

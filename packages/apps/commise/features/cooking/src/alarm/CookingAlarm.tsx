@@ -30,9 +30,9 @@ import type { CookingAlarmProps } from './cookingAlarmProps.js';
 
 /**
  * The dialog's box, in pieces so no line runs past 120 characters. `z-[60]`, not the house `z-50`: the alarm draws
- * above an open sheet and the snackbar host (AE14). Below 448 px it is full width with a 16 px side padding in px on
- * purpose: rem padding doubles at 200% text and starves the buttons (a label never wraps, designer 0153), and an outer
- * margin would cost 32 px more. From 448 px it keeps a 16 px gutter and the rem padding.
+ * above an open sheet and the snackbar host (AE14). Below 448 px it is full width with 16 px padding and gap in px on
+ * purpose: rem lengths double at 200% text and starve the buttons (a label never wraps, designer 0153) and the words, and
+ * an outer margin would cost 32 px more. From 448 px it keeps a 16 px gutter and the rem padding.
  *
  * The `alarm-two-column` variant (`@commise/ui/layout`, one threshold shared with native) is a window wider than tall and
  * shorter than `ALARM_TWO_COLUMN_BELOW_REM`: there the dialog is two columns, the words on the start side and the actions on the end
@@ -41,9 +41,9 @@ import type { CookingAlarmProps } from './cookingAlarmProps.js';
  */
 const CONTENT_CLASS = [
     'fixed left-1/2 top-1/2 z-[60] flex w-full min-[448px]:w-[calc(100%-32px)] max-w-md alarm-two-column:max-w-2xl',
-    '-translate-x-1/2 -translate-y-1/2 flex-col alarm-two-column:flex-row gap-4 alarm-two-column:gap-[16px]',
+    '-translate-x-1/2 -translate-y-1/2 flex-col alarm-two-column:flex-row gap-[16px]',
     'max-h-[calc(100dvh-32px)] overflow-y-auto rounded-xl px-[16px] min-[448px]:px-6 alarm-two-column:px-[16px]',
-    'py-6 alarm-two-column:py-[16px] text-inverse-ink shadow-lg',
+    'py-[16px] min-[448px]:py-6 alarm-two-column:py-[16px] text-inverse-ink shadow-lg',
     surfaceToneClass('inverse'),
 ].join(' ');
 

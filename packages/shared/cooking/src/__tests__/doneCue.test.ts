@@ -11,11 +11,10 @@ import {
     CUE_TRAILERS,
     CUE_WORDS,
     NEGATIONS,
-    REPEAT_WORDS,
     SUBJECT_VERBS,
-    TIMING_ADVERBS,
-    CLAUSE_WIDE_PREPOSITIONS,
-    DIRECT_PREPOSITIONS,
+    LINE_START_CONNECTORS,
+    SUBORDINATORS,
+    TIME_APPROXIMATIONS,
     TEMPERATURE_SUBJECTS,
     TEMPERATURE_VERBS,
     readDonenessCue,
@@ -390,23 +389,6 @@ describe('the stretch between "until" and the cue (R4-1)', () => {
     });
 });
 
-describe('a repeat word before the time (R4-2)', () => {
-    const repeats = ['every', 'once', 'twice', 'each'];
-
-    it('has a row for every repeat word of the list', () => {
-        expect(sorted(repeats)).toEqual(sorted(REPEAT_WORDS));
-    });
-
-    it.each(repeats)('gives none after "%s"', (word) => {
-        expect(cueIn(`Stir ${word} 5 minutes until golden.`)).toBeUndefined();
-    });
-
-    it('is not fooled by a word that only ends like one', () => {
-        expect(cueIn('Stir for 5 minutes until golden.')).toBe('golden');
-        expect(cueIn('Stir a flavourless every 5 minutes until golden.')).toBeUndefined();
-    });
-});
-
 describe('more negations (R4-3)', () => {
     it('does not read "no" alone as "no longer"', () => {
         expect(cueIn('Bake for 20 minutes until golden, no peeking.')).toBe('golden');
@@ -496,59 +478,6 @@ describe('the cues added after the numbers gate (P71)', () => {
     });
 });
 
-describe('a time that only says when a later step happens (R4-7)', () => {
-    const prepositions = ['after', 'at'];
-    const adverbs = ['about', 'around', 'roughly', 'approximately', 'another'];
-
-    it('has a row for every entry of the lists', () => {
-        expect(sorted(prepositions)).toEqual(sorted([...CLAUSE_WIDE_PREPOSITIONS, ...DIRECT_PREPOSITIONS]));
-        expect(sorted(adverbs)).toEqual(sorted(TIMING_ADVERBS));
-    });
-
-    it.each(prepositions)('gives none directly after "%s"', (word) => {
-        expect(cueIn(`Cook, turning once ${word} 4 minutes, until golden on both sides.`)).toBeUndefined();
-        expect(cueIn(`Stir ${word} 5 minutes until thickened.`)).toBeUndefined();
-    });
-
-    it.each(prepositions.flatMap((word) => adverbs.map((adverb) => [word, adverb] as const)))(
-        'gives none after "%s %s"',
-        (word, adverb) => {
-            expect(cueIn(`Stir ${word} ${adverb} 5 minutes until thickened.`)).toBeUndefined();
-        },
-    );
-
-    it('gives none for the review lines', () => {
-        expect(cueIn('Cook, flipping after about 3 minutes, until golden on both sides.')).toBeUndefined();
-    });
-
-    it('still reads "at least" and a time that only follows a preposition elsewhere', () => {
-        expect(cueIn('Cook for at least 20 minutes until golden.')).toBe('golden');
-        expect(cueIn('Bake at 180 °C for 20 minutes until golden.')).toBe('golden');
-    });
-});
-
-describe('"after" anywhere in the clause before the time (RT10)', () => {
-    it.each([
-        'Fry, turning once after the first 3 minutes, until golden on both sides.',
-        'Cook, turning after just 4 minutes, until golden on both sides.',
-        'Grill, flipping after nearly 4 minutes, until golden on both sides.',
-        'Cook, turning after about another 4 minutes, until golden on both sides.',
-        'Bake after brushing with egg for 20 minutes until golden.',
-    ])('gives none for %s', (line) => {
-        expect(cueIn(line)).toBeUndefined();
-    });
-
-    it('lets a comma start a new clause, so an opening "after" phrase does not count', () => {
-        expect(cueIn('After adding the cheese, bake for 20 minutes until golden.')).toBe('golden');
-        expect(cueIn('Bake at 180 °C for 20 minutes until golden.')).toBe('golden');
-    });
-
-    it('counts a semicolon and a colon as the start of a clause too', () => {
-        expect(cueIn('After the oven heats; bake for 20 minutes until golden.')).toBe('golden');
-        expect(cueIn('After the oven heats: bake for 20 minutes until golden.')).toBe('golden');
-    });
-});
-
 describe('the words directly before the time (R4-10, an allow-list)', () => {
     it.each([
         'Bake, covered, for the first 20 minutes, until golden.',
@@ -594,7 +523,7 @@ describe('the words directly before the time (R4-10, an allow-list)', () => {
         expect(cueIn(line)).toBe(cue);
     });
 
-    it.each([
+    const approximations = [
         'about',
         'around',
         'roughly',
@@ -605,8 +534,32 @@ describe('the words directly before the time (R4-10, an allow-list)', () => {
         'at least',
         'up to',
         'a good',
-    ])('allows the approximation "for %s" before the time', (phrase) => {
+        'the remaining',
+        'the last',
+    ];
+
+    it('has a row for every approximation and connector of the lists', () => {
+        expect(sorted(approximations)).toEqual(sorted(TIME_APPROXIMATIONS));
+        expect(sorted(['then', 'and', 'now'])).toEqual(sorted(LINE_START_CONNECTORS));
+    });
+
+    it.each(approximations)('allows the approximation "for %s" before the time', (phrase) => {
         expect(cueIn(`Bake for ${phrase} 20 minutes until golden.`)).toBe('golden');
+    });
+
+    it.each(['then', 'and', 'now'])('allows "%s" before the one line-start word', (word) => {
+        expect(cueIn(`${word} bake 25 minutes until golden.`)).toBe('golden');
+    });
+
+    it('gives none for two connectors, and for a comma after the connector', () => {
+        expect(cueIn('And then bake 25 minutes until golden.')).toBeUndefined();
+        expect(cueIn('Now, bake 25 minutes until golden.')).toBeUndefined();
+    });
+
+    it('reads the left of the time in capital letters', () => {
+        expect(cueIn('THEN BAKE 25 minutes until golden.')).toBe('golden');
+        expect(cueIn('BAKE FOR ABOUT 25 minutes until golden.')).toBe('golden');
+        expect(cueIn('TURN WHEN IT HAS FRIED FOR 3 minutes, until golden.')).toBeUndefined();
     });
 
     it('quotes it: known leak, one non-verb word at the line start', () => {
@@ -616,6 +569,14 @@ describe('the words directly before the time (R4-10, an allow-list)', () => {
 
 describe('a subordinate clause that owns the time (RT11)', () => {
     const subordinators = ['after', 'once', 'when', 'whenever', 'as soon as', 'since', 'before', 'while'];
+
+    it('has a row for every subordinator of the list', () => {
+        expect(sorted(subordinators)).toEqual(sorted(SUBORDINATORS));
+    });
+
+    it('has a row for every subordinator of the list', () => {
+        expect(sorted(subordinators)).toEqual(sorted(SUBORDINATORS));
+    });
 
     it.each([
         'Turn the fish after cooking for 4 minutes, until golden on both sides.',

@@ -40,6 +40,7 @@ function cueOf(line: string): string | undefined {
 const MINIMUM_ROWS: Readonly<Partial<Record<CueGroup, number>>> = {
     process: 10,
     beforeSpan: 10,
+    leftOfTime: 10,
     otherClause: 6,
     conditional: 6,
     timeOrStorage: 4,
@@ -119,6 +120,7 @@ describe('the numbers the PR reports (plan R1-6)', () => {
             readable,
             found: DONE_CUE_POSITIVES.filter((row) => cueOf(row.line) === row.cue).length,
             lostBeforeSpan: lostTo('beforeSpan'),
+            lostLeftOfTime: lostTo('leftOfTime'),
             lostNegationOrCondition: lostTo('conditional'),
             lostUnknownWord: lostTo('unknownWord'),
             lostUnknownIngredientWord: DONE_CUE_ROWS.filter((row) => row.ingredientWord).length,
@@ -126,7 +128,8 @@ describe('the numbers the PR reports (plan R1-6)', () => {
         }).toEqual({
             readable: 127,
             found: 57,
-            lostBeforeSpan: 31,
+            lostBeforeSpan: 12,
+            lostLeftOfTime: 19,
             lostNegationOrCondition: 6,
             lostUnknownWord: 7,
             lostUnknownIngredientWord: 5,

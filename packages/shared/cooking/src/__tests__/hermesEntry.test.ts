@@ -53,6 +53,18 @@ describe('the Hermes parity entry', () => {
         expect(results[`english: ${ENGLISH_LINE_ROWS[0]?.why}`]).toBe(ENGLISH_LINE_ROWS[0]?.english);
     });
 
+    it('prints through console.log when the host has no print', async () => {
+        const printed: string[] = [];
+
+        // eslint-disable-next-line sonarjs/code-eval -- runs our own bundled entry as the Hermes VM would; no outside input
+        runInNewContext(await bundleEntry(), { console: { log: (text: string) => printed.push(text) } });
+
+        expect(printed).toHaveLength(1);
+        expect(Object.keys(JSON.parse(printed[0] ?? '{}') as Record<string, unknown>)).toHaveLength(
+            ENGLISH_LINE_ROWS.length + HERMES_GRAPHEME_ROWS.length + DONE_CUE_ROWS.length,
+        );
+    });
+
     it('throws when the host has no way to print, instead of passing in silence', async () => {
         const code = await bundleEntry();
 

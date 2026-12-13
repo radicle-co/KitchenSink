@@ -54,7 +54,7 @@ describe('the short-viewport rule', () => {
     });
 
     it('spells the threshold only from the constant: every height query in the theme is that number', () => {
-        const heights = [...css.matchAll(/@media \(height [<>]=? ([\d.]+\w+)\)/gu)].map((match) => match[1]);
+        const heights = [...css.matchAll(/@media \(height [<>]=? (\d+(?:\.\d+)?[a-z]+)\)/gu)].map((match) => match[1]);
 
         expect(heights.length).toBeGreaterThan(0);
         expect(new Set(heights)).toEqual(new Set([floatsFrom]));

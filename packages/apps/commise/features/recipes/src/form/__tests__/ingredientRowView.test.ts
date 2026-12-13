@@ -925,6 +925,25 @@ describe('ingredientRowViewOf — the Amount field in the format tag form (R2-KT
         expect(lineEditor.clearAmountText).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'high');
     });
 
+    it('reads a valid upper bound in the region form and shows it back: "2,5" under en-DE is 2.5 and stays "2,5"', () => {
+        const { row, dispatch, lineEditor, values } = onlyRow({
+            lines: [bound({ quantity: 1, quantityHigh: 2.5 })],
+            typed: { high: '2,5' },
+            locale: 'en-DE',
+        });
+
+        expect(row.lineEditor).toMatchObject({ amountHigh: '2,5', amountInvalid: false });
+
+        row.lineEditor.onAmountHigh('2,5');
+        row.lineEditor.onAmountHighBlur();
+
+        expect(dispatch).toHaveBeenCalledWith({ kind: 'setIngredientQuantityHigh', index: 0, value: 2.5 });
+        expect(lineEditor.clearAmountText).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'high');
+        expect(
+            onlyRow({ lines: [bound({ quantity: 1, quantityHigh: 2.5 })], locale: 'en-DE' }).row.lineEditor.amountHigh,
+        ).toBe('2,5');
+    });
+
     it('on blur of an Amount field that was never typed in, does nothing and does not throw', () => {
         const { row, lineEditor } = onlyRow({ lines: [bound({ quantity: 2 })], locale: 'en-DE' });
 

@@ -53,6 +53,12 @@ const MIN_SHARED_STEP_CALLS = 24;
  * keyboard by less than this share of the row's height, so the window grows with it.
  */
 const MAX_TOP_TAP_PERCENT = 10;
+/** The bottom tap's band: inside the option, clear of the row below it. */
+const MIN_BOTTOM_TAP_PERCENT = 50;
+const MAX_BOTTOM_TAP_PERCENT = 95;
+/** The most swipes one loop may make, and the fewest that reach the farthest option seen (15 at the largest text). */
+const MAX_SWIPES = 30;
+const MIN_SWIPES = 15;
 
 /**
  * Pairs that stay a bare scroll-then-tap on purpose, because the shared step cannot carry the tap. Closed: keyed by
@@ -284,6 +290,7 @@ describe('the rules themselves', () => {
     it('reads the y percentage of a percent point, and nothing from any other form', () => {
         expect(yPercentOf('50%,5%')).toBe(5);
         expect(yPercentOf('50%, 10%')).toBe(10);
+        expect(yPercentOf('50%,90%')).toBe(90);
         expect(yPercentOf('100,4')).toBeUndefined();
         expect(yPercentOf(undefined)).toBeUndefined();
     });
@@ -352,19 +359,91 @@ describe('the shared step taps near the top, and the helper never moves a found 
         expect(taps.filter((tap) => tap['text'] !== '${TARGET}' || tap['index'] !== 0)).toEqual([]);
     });
 
-    it('taps near the option’s top going down, never at its centre', () => {
+    /** The shared step's DOWN `runFlow` blocks, each as its `when` and its commands. */
+    const downBlocks = (): readonly { when: Record<string, unknown>; commands: unknown }[] => {
         const steps = stepCommands();
-        const down = (Array.isArray(steps) ? (steps as unknown[]) : []).find((step) => {
+
+        return (Array.isArray(steps) ? (steps as unknown[]) : []).flatMap((step) => {
             const run = isRecord(step) ? step['runFlow'] : undefined;
 
-            return isRecord(run) && isRecord(run['when']) && run['when']['true'] === "${DIRECTION != 'UP'}";
+            return isRecord(run) && isRecord(run['when']) && run['when']['true'] === "${DIRECTION != 'UP'}"
+                ? [{ when: run['when'], commands: run['commands'] }]
+                : [];
         });
-        const downTaps = tapsIn(down);
-        const y = yPercentOf(downTaps[0]?.['point']);
+    };
+    const isKeyboardUp = (when: Record<string, unknown>): boolean =>
+        when['platform'] === 'iOS' && isRecord(when['visible']) && when['visible']['id'] === 'inputView';
 
-        expect(downTaps).toHaveLength(1);
-        expect(y).toBeGreaterThan(0);
-        expect(y).toBeLessThanOrEqual(MAX_TOP_TAP_PERCENT);
+    /**
+     * Going down, the tap point depends on what the helper proved. With the iOS keyboard up the helper stops only when
+     * the WHOLE option is above the keyboard (the test below), and a stop is as soon as that holds, so the option's
+     * bottom is the edge that is known to be on screen: the tap is near the BOTTOM, which is inside the option and the
+     * list even for an option taller than the list (437 pt in a 416 pt list, `readings/ku20`). Everywhere else the
+     * helper promises the option's top only (Android drops what the keyboard covers; no keyboard means no cover), so
+     * the tap stays near the TOP, and no other branch can run when the keyboard is up.
+     */
+    it('taps near the option’s bottom when the iOS keyboard is up, and near its top on every other path', () => {
+        const blocks = downBlocks();
+        const keyboard = blocks.filter((block) => isKeyboardUp(block.when));
+        const others = blocks.filter((block) => !isKeyboardUp(block.when));
+        const keyboardY = keyboard.map((block) => yPercentOf(tapsIn(block.commands)[0]?.['point']));
+        const otherY = others.flatMap((block) => tapsIn(block.commands).map((tap) => yPercentOf(tap['point'])));
+
+        expect(keyboard).toHaveLength(1);
+        expect(keyboardY[0]).toBeGreaterThanOrEqual(MIN_BOTTOM_TAP_PERCENT);
+        expect(keyboardY[0]).toBeLessThanOrEqual(MAX_BOTTOM_TAP_PERCENT);
+        expect(others.length).toBeGreaterThanOrEqual(2);
+        expect(otherY).toHaveLength(others.length);
+
+        for (const y of otherY) {
+            expect(y).toBeGreaterThan(0);
+            expect(y).toBeLessThanOrEqual(MAX_TOP_TAP_PERCENT);
+        }
+
+        for (const block of others) {
+            const { platform } = block.when;
+            const noKeyboard = isRecord(block.when['notVisible']) && block.when['notVisible']['id'] === 'inputView';
+
+            expect(
+                platform === 'Android' || (platform === 'iOS' && noKeyboard),
+                'a top tap must exclude the keyboard',
+            ).toBe(true);
+        }
+    });
+
+    /** The tap's oracle: the list is closed afterwards. TARGET is not it, because a caller may keep the chosen value on screen. */
+    it('asserts the suggestion list closed after the bottom tap, never that TARGET is gone', () => {
+        const keyboard = downBlocks().find((block) => isKeyboardUp(block.when));
+        const waits = [...commandLists(keyboard?.commands)].flatMap((commands) =>
+            commands.flatMap((command) =>
+                isRecord(command) && isRecord(command['extendedWaitUntil']) ? [command['extendedWaitUntil']] : [],
+            ),
+        );
+        const closed = waits.map((wait) => (isRecord(wait['notVisible']) ? wait['notVisible']['text'] : undefined));
+
+        expect(closed).toEqual(['Food suggestions for ingredient \\d+']);
+    });
+
+    /**
+     * The row is first in place after 11 to 15 swipes at the largest text (`readings/ku20`), so 10 gave up early. The
+     * cap is a number in the file, never an expression and never absent: a target that is not in the list then fails
+     * after at most MAX_SWIPES swipes.
+     */
+    it('swipes at most a fixed number of times in every loop of the helper, and enough for the longest list seen', () => {
+        const helper = parseFlow(HELPER, readFileSync(join(COMMON, HELPER), 'utf8')).at(-1);
+        const loops = [...commandLists(helper)].flatMap((commands) =>
+            commands.flatMap((command) =>
+                isRecord(command) && isRecord(command['repeat']) ? [command['repeat']] : [],
+            ),
+        );
+
+        expect(loops).toHaveLength(3);
+
+        for (const loop of loops) {
+            expect(typeof loop['times'], 'times is a number in the file').toBe('number');
+            expect(loop['times']).toBeGreaterThanOrEqual(MIN_SWIPES);
+            expect(loop['times']).toBeLessThanOrEqual(MAX_SWIPES);
+        }
     });
 
     /**

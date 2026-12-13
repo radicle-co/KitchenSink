@@ -15,7 +15,12 @@ const tokens = (classes: string): readonly string[] => classes.split(/\s+/u);
 
 describe('FOCUS_RING_CLASS', () => {
     it('has the four recipes and no more', () => {
-        expect(Object.keys(FOCUS_RING_CLASS).sort()).toEqual(['floating', 'inset', 'offset', 'within']);
+        expect(Object.keys(FOCUS_RING_CLASS).sort((a, b) => a.localeCompare(b))).toEqual([
+            'floating',
+            'inset',
+            'offset',
+            'within',
+        ]);
     });
 
     it('offset: a 2 px ring, 2 px off, the gap read from --cm-surface and falling back to the canvas', () => {

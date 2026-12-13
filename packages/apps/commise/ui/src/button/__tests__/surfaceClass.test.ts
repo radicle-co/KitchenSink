@@ -84,7 +84,7 @@ function ringColour(className: string, tone?: SurfaceTone): string {
     const stated =
         tone === undefined ? undefined : /\[--cm-ring:var\(--color-([a-z-]+)\)\]/u.exec(surfaceToneClass(tone))?.[1];
 
-    return COLOURS[stated ?? reads] as string;
+    return COLOURS[stated ?? reads];
 }
 
 /** The fill a label sits on: the surface's own fill, or `paper` for a tier that paints none. */

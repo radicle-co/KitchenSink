@@ -334,6 +334,40 @@ describe('AccountEraseDialog (web) — recipes that hold a private food (private
     });
 });
 
+/**
+ * The actions stay on screen (owner ruling 2026-12-13): at 200% text on a 320 px window the body outgrows the card, and
+ * Cancel and "Erase my data" sat inside the scrolling box, below its edge. The box scrolls the body; the actions and the
+ * status lines that answer a press sit under it, in a footer that never scrolls.
+ */
+describe('AccountEraseDialog (web) — the pinned footer', () => {
+    const scroller = (element: HTMLElement): Element | null => element.closest('.overflow-y-auto');
+
+    it('scrolls the phrase field with the body', () => {
+        renderDialog();
+
+        expect(scroller(screen.getByLabelText('Confirmation phrase'))).not.toBeNull();
+    });
+
+    it('keeps Cancel and Erase outside the scrolling box', () => {
+        renderDialog({ phrase: 'ERASE MY DATA' });
+
+        expect(scroller(screen.getByRole('button', { name: 'Cancel' }))).toBeNull();
+        expect(scroller(screen.getByRole('button', { name: 'Erase my data' }))).toBeNull();
+    });
+
+    it('keeps the busy line outside the scrolling box', () => {
+        renderDialog({ phrase: 'ERASE MY DATA', submitting: true });
+
+        expect(scroller(screen.getByText('Erasing…'))).toBeNull();
+    });
+
+    it('keeps the error outside the scrolling box', () => {
+        renderDialog({ phrase: 'ERASE MY DATA', submitError: true });
+
+        expect(scroller(screen.getByRole('alert'))).toBeNull();
+    });
+});
+
 describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
     function WithHost({ open }: { readonly open: boolean }) {
         return (

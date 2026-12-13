@@ -112,7 +112,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                     {/* The dialog does not scroll itself, so the snackbar's outlet, which is absolute in it, stays
                         put while this box scrolls. */}
                     <WindowScope>
-                        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-6">
+                        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-3 pt-6">
                             <Dialog.Title className="text-section-title text-ink">{erase.title}</Dialog.Title>
                             <div className="flex items-start gap-2">
                                 <span aria-hidden="true" className="mt-0.5 shrink-0 text-danger-text">
@@ -161,7 +161,14 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                     autoComplete="off"
                                 />
                             </div>
-
+                        </div>
+                        <div className="flex shrink-0 flex-col gap-2 px-6 pb-6 pt-2">
+                            {submitting ? <p className="text-meta text-ink-muted">{erase.busyLabel}</p> : null}
+                            {submitError && !submitting ? (
+                                <p role="alert" className="text-meta text-danger-text">
+                                    {erase.error}
+                                </p>
+                            ) : null}
                             <DialogActions sideBySideFrom={400}>
                                 <Button
                                     variant="secondary"
@@ -184,13 +191,6 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                     {erase.confirm}
                                 </Button>
                             </DialogActions>
-
-                            {submitting ? <p className="text-meta text-ink-muted">{erase.busyLabel}</p> : null}
-                            {submitError && !submitting ? (
-                                <p role="alert" className="text-meta text-danger-text">
-                                    {erase.error}
-                                </p>
-                            ) : null}
                         </div>
                     </WindowScope>
                 </Dialog.Content>

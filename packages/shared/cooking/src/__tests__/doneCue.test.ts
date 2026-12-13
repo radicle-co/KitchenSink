@@ -14,7 +14,8 @@ import {
     REPEAT_WORDS,
     SUBJECT_VERBS,
     TIMING_ADVERBS,
-    TIMING_PREPOSITIONS,
+    CLAUSE_WIDE_PREPOSITIONS,
+    DIRECT_PREPOSITIONS,
     TEMPERATURE_SUBJECTS,
     TEMPERATURE_VERBS,
     readDonenessCue,
@@ -500,7 +501,7 @@ describe('a time that only says when a later step happens (R4-7)', () => {
     const adverbs = ['about', 'around', 'roughly', 'approximately', 'another'];
 
     it('has a row for every entry of the lists', () => {
-        expect(sorted(prepositions)).toEqual(sorted(TIMING_PREPOSITIONS));
+        expect(sorted(prepositions)).toEqual(sorted([...CLAUSE_WIDE_PREPOSITIONS, ...DIRECT_PREPOSITIONS]));
         expect(sorted(adverbs)).toEqual(sorted(TIMING_ADVERBS));
     });
 
@@ -523,5 +524,27 @@ describe('a time that only says when a later step happens (R4-7)', () => {
     it('still reads "at least" and a time that only follows a preposition elsewhere', () => {
         expect(cueIn('Cook for at least 20 minutes until golden.')).toBe('golden');
         expect(cueIn('Bake at 180 °C for 20 minutes until golden.')).toBe('golden');
+    });
+});
+
+describe('"after" anywhere in the clause before the time (RT10)', () => {
+    it.each([
+        'Fry, turning once after the first 3 minutes, until golden on both sides.',
+        'Cook, turning after just 4 minutes, until golden on both sides.',
+        'Grill, flipping after nearly 4 minutes, until golden on both sides.',
+        'Cook, turning after about another 4 minutes, until golden on both sides.',
+        'Bake after brushing with egg for 20 minutes until golden.',
+    ])('gives none for %s', (line) => {
+        expect(cueIn(line)).toBeUndefined();
+    });
+
+    it('lets a comma start a new clause, so an opening "after" phrase does not count', () => {
+        expect(cueIn('After adding the cheese, bake for 20 minutes until golden.')).toBe('golden');
+        expect(cueIn('Bake at 180 °C for 20 minutes until golden.')).toBe('golden');
+    });
+
+    it('counts a semicolon and a colon as the start of a clause too', () => {
+        expect(cueIn('After the oven heats; bake for 20 minutes until golden.')).toBe('golden');
+        expect(cueIn('After the oven heats: bake for 20 minutes until golden.')).toBe('golden');
     });
 });

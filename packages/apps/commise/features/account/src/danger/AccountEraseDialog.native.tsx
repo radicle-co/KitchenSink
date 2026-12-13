@@ -20,14 +20,14 @@ import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import { DialogActions } from '@commise/ui/dialog-actions';
-import { DialogFrame } from '@commise/ui/dialog-frame';
+import { DialogBody, DialogFooter, DialogFrame } from '@commise/ui/dialog-frame';
 import { Icon } from '@commise/ui/icon';
 import { nativeTokens } from '@commise/ui/native';
 import { Text as DesignText } from '@commise/ui/text';
 import { TextInput } from '@commise/ui/text-input';
 import { useTheme } from '@commise/ui/theme';
 import type { FC } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE, confirmsErasurePhrase } from '../erasure.js';
 import { ErasePrivateFoodsNotice } from './ErasePrivateFoodsNotice.native.js';
@@ -60,9 +60,6 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const selected = new Set(selectedRecipeIds);
     // Colour from the theme at render (D15), as the web twin's role utilities.
     const { colors } = useTheme();
-    const body = [styles.body, { color: colors.inkMuted }];
-    const ink = { color: colors.ink };
-    const danger = { color: colors.dangerText };
 
     return (
         // ⛔ No dismissal while `submitting`, as on web: the caller's erasure is still in flight, and dismissing
@@ -73,87 +70,106 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
             title={erase.title}
             role="dialog"
         >
-            {/* As the Close dialog's body: `inkMuted`, with the danger colour on a glyph and not on the whole sentence, so
+            <DialogBody>
+                {/* As the Close dialog's body: `inkMuted`, with the danger colour on a glyph and not on the whole sentence, so
                 colour is not the only cue (W-24; `buildSpec.md` §10). */}
-            <View style={styles.warningRow}>
-                <Icon name="triangleAlert" size={20} tone="dangerText" />
-                <Text style={[styles.warning, { color: colors.inkMuted }]}>{erase.warning}</Text>
-            </View>
-            <Text style={body}>{erase.distinction}</Text>
+                <View style={styles.warningRow}>
+                    <Icon name="triangleAlert" size={20} tone="dangerText" />
+                    <DesignText typeRole="body" color="$inkMuted" flex={1}>
+                        {erase.warning}
+                    </DesignText>
+                </View>
+                <DesignText typeRole="meta" color="$inkMuted">
+                    {erase.distinction}
+                </DesignText>
 
-            <Text accessibilityRole="header" style={[styles.sectionHeading, ink]}>
-                {erase.donateHeading}
-            </Text>
-            <Text style={body}>{erase.donateHelp}</Text>
-            {recipesLoading ? (
-                <Text accessibilityRole="text" style={body}>
-                    {erase.recipesLoadingLabel}
-                </Text>
-            ) : recipesError ? (
-                <Text style={body}>{erase.recipesError}</Text>
-            ) : donatableRecipes.length === 0 ? (
-                <Text style={body}>{erase.donateEmpty}</Text>
-            ) : (
-                donatableRecipes.map((recipe) => {
-                    const checked = selected.has(recipe.id);
+                <DesignText role="heading" typeRole="cardTitle" marginTop="$1">
+                    {erase.donateHeading}
+                </DesignText>
+                <DesignText typeRole="meta" color="$inkMuted">
+                    {erase.donateHelp}
+                </DesignText>
+                {recipesLoading ? (
+                    <DesignText typeRole="meta" color="$inkMuted">
+                        {erase.recipesLoadingLabel}
+                    </DesignText>
+                ) : recipesError ? (
+                    <DesignText typeRole="meta" color="$inkMuted">
+                        {erase.recipesError}
+                    </DesignText>
+                ) : donatableRecipes.length === 0 ? (
+                    <DesignText typeRole="meta" color="$inkMuted">
+                        {erase.donateEmpty}
+                    </DesignText>
+                ) : (
+                    donatableRecipes.map((recipe) => {
+                        const checked = selected.has(recipe.id);
 
-                    return (
-                        <Pressable
-                            key={recipe.id}
-                            accessibilityRole="checkbox"
-                            accessibilityLabel={recipe.title}
-                            accessibilityState={{ checked }}
-                            aria-checked={checked}
-                            onPress={() => onToggleRecipe(recipe.id)}
-                            style={styles.recipeRow}
-                        >
-                            <CheckBoxGlyph checked={checked} textRole="meta" />
-                            <DesignText typeRole="meta">{recipe.title}</DesignText>
-                        </Pressable>
-                    );
-                })
-            )}
+                        return (
+                            <Pressable
+                                key={recipe.id}
+                                accessibilityRole="checkbox"
+                                accessibilityLabel={recipe.title}
+                                accessibilityState={{ checked }}
+                                aria-checked={checked}
+                                onPress={() => onToggleRecipe(recipe.id)}
+                                style={styles.recipeRow}
+                            >
+                                <CheckBoxGlyph checked={checked} textRole="meta" />
+                                <DesignText typeRole="meta">{recipe.title}</DesignText>
+                            </Pressable>
+                        );
+                    })
+                )}
 
-            <ErasePrivateFoodsNotice recipes={blockedRecipes} />
+                <ErasePrivateFoodsNotice recipes={blockedRecipes} />
 
-            <Text style={body}>{erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}</Text>
-            <TextInput
-                accessibilityLabel={erase.phraseLabel}
-                value={phrase}
-                onChangeText={onPhraseChange}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                style={[styles.input, { color: colors.ink, borderColor: colors.lineControl }]}
-            />
-
-            <DialogActions sideBySideFrom={400}>
-                <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
-                    {erase.cancel}
-                </Button>
-                <Button
-                    variant="destructive"
-                    tone="confirm"
-                    icon="trash"
-                    width="fill"
-                    busy={submitting}
-                    disabled={!canConfirm}
-                    onPress={onConfirm}
-                >
-                    {erase.confirm}
-                </Button>
-            </DialogActions>
-
-            {submitting && <Text style={body}>{erase.busyLabel}</Text>}
-            {submitError && !submitting && <Text style={[styles.error, danger]}>{erase.error}</Text>}
+                <DesignText typeRole="meta" color="$inkMuted">
+                    {erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}
+                </DesignText>
+                <TextInput
+                    accessibilityLabel={erase.phraseLabel}
+                    value={phrase}
+                    onChangeText={onPhraseChange}
+                    autoCapitalize="characters"
+                    autoCorrect={false}
+                    style={[styles.input, { color: colors.ink, borderColor: colors.lineControl }]}
+                />
+            </DialogBody>
+            <DialogFooter>
+                {submitting && (
+                    <DesignText typeRole="meta" color="$inkMuted">
+                        {erase.busyLabel}
+                    </DesignText>
+                )}
+                {submitError && !submitting && (
+                    <DesignText typeRole="meta" color="$dangerText">
+                        {erase.error}
+                    </DesignText>
+                )}
+                <DialogActions sideBySideFrom={400}>
+                    <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
+                        {erase.cancel}
+                    </Button>
+                    <Button
+                        variant="destructive"
+                        tone="confirm"
+                        icon="trash"
+                        width="fill"
+                        busy={submitting}
+                        disabled={!canConfirm}
+                        onPress={onConfirm}
+                    >
+                        {erase.confirm}
+                    </Button>
+                </DialogActions>
+            </DialogFooter>
         </DialogFrame>
     );
 };
 
 const styles = StyleSheet.create({
-    sectionHeading: { ...nativeTokens.type.cardTitle, marginTop: 4 },
     warningRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-    warning: { ...nativeTokens.type.body, flex: 1 },
-    body: { ...nativeTokens.type.meta },
     recipeRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 4 },
     input: {
         borderWidth: 1,
@@ -163,5 +179,4 @@ const styles = StyleSheet.create({
         // The field's old height (a 24 pt line, 16 pt of padding, two edges); its text is the TextInput primitive's.
         minHeight: 42,
     },
-    error: { ...nativeTokens.type.meta },
 });

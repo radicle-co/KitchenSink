@@ -91,17 +91,40 @@ export const NEGATIONS: readonly string[] = ['not', 'never', 'if', 'cannot', 'un
 /** What the subject of a cue may be said to do ("the crust turns golden"). */
 export const SUBJECT_VERBS: readonly string[] = ['is', 'are', 'turns', 'turn', 'looks', 'look', 'becomes', 'become'];
 
-/** A word right before the time that makes it a repeat ("every 5 minutes"), so the time is no length of this step. */
-export const REPEAT_WORDS: readonly string[] = ['every', 'once', 'twice', 'each'];
+/**
+ * A phrase that may stand between `for` and the time ("for about 25 minutes", "for the last 10 minutes"). The left of
+ * the time is an allow-list (R4-10): every list of words that make a time NOT this action's length leaked, because that
+ * set is open in English.
+ */
+export const TIME_APPROXIMATIONS: readonly string[] = [
+    'about',
+    'around',
+    'roughly',
+    'approximately',
+    'another',
+    'a further',
+    'an extra',
+    'at least',
+    'up to',
+    'a good',
+    'the remaining',
+    'the last',
+];
 
-/** A preposition ANYWHERE before the time in its clause that dates a LATER step ("turn after the first 3 minutes"). */
-export const CLAUSE_WIDE_PREPOSITIONS: readonly string[] = ['after'];
+/** A connector that may open the line before its one word ("Then bake 25 minutes"). */
+export const LINE_START_CONNECTORS: readonly string[] = ['then', 'and', 'now'];
 
-/** A preposition directly before the time (with an optional adverb between) that dates a later step ("at about 4"). */
-export const DIRECT_PREPOSITIONS: readonly string[] = ['at'];
-
-/** Words that may stand between a direct preposition and the time ("at about 3 minutes"). */
-export const TIMING_ADVERBS: readonly string[] = ['about', 'around', 'roughly', 'approximately', 'another'];
+/** A subordinating conjunction: a time in its clause belongs to that clause's own event (RT11), not to this action. */
+export const SUBORDINATORS: readonly string[] = [
+    'after',
+    'once',
+    'when',
+    'whenever',
+    'as soon as',
+    'since',
+    'before',
+    'while',
+];
 
 const anyOf = (words: readonly string[]): string => words.map(escapeRegExp).join('|');
 
@@ -142,15 +165,18 @@ const ENDER = new RegExp(
     'giu',
 );
 
-const REPEAT = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(REPEAT_WORDS)})\s+$`, 'iu');
-
-const LATER_STEP_DIRECT = new RegExp(
-    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(DIRECT_PREPOSITIONS)})\s+(?:(?:${anyOf(TIMING_ADVERBS)})\s+)?$`,
+/** `for` right before the time, with at most one approximation phrase between them. */
+const AFTER_FOR = new RegExp(
+    String.raw`(?:^|[^${LETTER_OR_JOINER}])for\s+(?:(?:${anyOf(TIME_APPROXIMATIONS)})\s+)?$`,
     'iu',
 );
 
-const LATER_STEP_CLAUSE = new RegExp(
-    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(CLAUSE_WIDE_PREPOSITIONS)})(?![${LETTER_OR_JOINER}])`,
+/** Exactly one word at the line start, after at most one connector: "Bake 25 minutes", "Then bake 25 minutes". */
+const LINE_START_WORD = new RegExp(String.raw`^\s*(?:(?:${anyOf(LINE_START_CONNECTORS)})\s+)?\p{L}+\s+$`, 'iu');
+
+const SUBORDINATOR_WORDS = anyOf(SUBORDINATORS).replace(/ /gu, String.raw`\s+`);
+const SUBORDINATOR = new RegExp(
+    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${SUBORDINATOR_WORDS})(?![${LETTER_OR_JOINER}])`,
     'iu',
 );
 
@@ -159,9 +185,11 @@ function lastClause(text: string): string {
     return text.slice(Math.max(text.lastIndexOf(','), text.lastIndexOf(';'), text.lastIndexOf(':')) + 1);
 }
 
-/** Whether the time only dates a later step: "turn after the first 3 minutes", "at about 4 minutes". */
-function datesLaterStep(beforeTime: string): boolean {
-    return LATER_STEP_DIRECT.test(beforeTime) || LATER_STEP_CLAUSE.test(lastClause(beforeTime));
+/** Whether the words before the time say it is this action's whole length (R4-10, RT11). */
+function isWholeLength(beforeTime: string): boolean {
+    return (
+        (AFTER_FOR.test(beforeTime) || LINE_START_WORD.test(beforeTime)) && !SUBORDINATOR.test(lastClause(beforeTime))
+    );
 }
 
 const CUE_WORD_BEFORE_AND = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(CUE_WORDS)})\s*$`, 'iu');
@@ -216,7 +244,7 @@ function clauseEnd(line: string, from: number): number {
 export function readDonenessCue(line: string, reading: OneReading): ReadingSpan | undefined {
     const beforeTime = line.slice(0, reading.span.start);
 
-    if (reading.perRepeat === true || REPEAT.test(beforeTime) || datesLaterStep(beforeTime) || NEGATION.test(line)) {
+    if (reading.perRepeat === true || !isWholeLength(beforeTime) || NEGATION.test(line)) {
         return undefined;
     }
 

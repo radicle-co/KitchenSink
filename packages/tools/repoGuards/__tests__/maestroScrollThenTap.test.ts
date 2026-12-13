@@ -47,9 +47,6 @@ const SHARED_STEP_NAME = 'scrollIntoTapView.yaml';
 /** The default tab-bar lift, in percent of the screen height: main's value, which every caller was proven with. */
 const MAIN_LIFT_PERCENT = 10;
 
-/** The `LIFT_END` value accountErasure passes: end = 70 minus the lift, so 52 is a lift of 18%. */
-const LIFT_END_OPT_IN = 52;
-
 /** The flows (paths under the flow root) that may pass `LIFT_END`. Closed: a new caller is a reviewed change. */
 const LIFT_END_CALLERS = ['accountErasure.yaml'] as const;
 
@@ -419,7 +416,16 @@ describe('the shared step lifts the target clear of the tab bar', () => {
         return isRecord(swipe) ? swipe['swipe'] : undefined;
     })();
     const defaultLift = swipeYs(swipeCommand, undefined);
-    const optInLift = swipeYs(swipeCommand, LIFT_END_OPT_IN);
+    /** Each flow that mentions `LIFT_END` (not the step itself), with the value it passes (end = 70 minus the lift). */
+    const liftEndCallers = readdirSync(join(REPO_ROOT, FLOW_ROOT), { recursive: true, encoding: 'utf8' })
+        .filter((file) => file.endsWith('.yaml') && !file.endsWith(SHARED_STEP))
+        .flatMap((file) => {
+            const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, file), 'utf8');
+
+            return source.includes('LIFT_END')
+                ? [{ file, value: Number(/^\s*LIFT_END:\s*(\d+)\s*$/mu.exec(source)?.[1]) }]
+                : [];
+        });
 
     it('lifts by exactly 10% of the screen height by default, upward, inside the screen', () => {
         expect(defaultLift).toBeDefined();
@@ -428,19 +434,21 @@ describe('the shared step lifts the target clear of the tab bar', () => {
         expect(defaultLift?.start ?? 100).toBeLessThan(95);
     });
 
-    it('lifts by at least 18% of the screen height when a caller passes LIFT_END, inside the screen', () => {
-        expect(optInLift).toBeDefined();
-        expect((optInLift?.start ?? 0) - (optInLift?.end ?? 0)).toBeGreaterThanOrEqual(18);
-        expect(optInLift?.end ?? 0).toBeGreaterThan(20);
-        expect(optInLift?.start ?? 100).toBeLessThan(95);
+    it('lifts by at least 18% of the screen height with the LIFT_END each caller passes, inside the screen', () => {
+        expect(liftEndCallers.length).toBeGreaterThan(0);
+
+        for (const { value } of liftEndCallers) {
+            const lift = swipeYs(swipeCommand, value);
+
+            expect(lift).toBeDefined();
+            expect((lift?.start ?? 0) - (lift?.end ?? 0)).toBeGreaterThanOrEqual(18);
+            expect(lift?.end ?? 0).toBeGreaterThan(20);
+            expect(lift?.start ?? 100).toBeLessThan(95);
+        }
     });
 
     it('is asked for the larger lift only by the flows on the allow list', () => {
-        const callers = readdirSync(join(REPO_ROOT, FLOW_ROOT), { recursive: true, encoding: 'utf8' })
-            .filter((file) => file.endsWith('.yaml') && !file.endsWith(SHARED_STEP))
-            .filter((file) => readFileSync(join(REPO_ROOT, FLOW_ROOT, file), 'utf8').includes('LIFT_END'));
-
-        expect(callers).toEqual([...LIFT_END_CALLERS]);
+        expect(liftEndCallers.map(({ file }) => file)).toEqual([...LIFT_END_CALLERS]);
     });
 });
 

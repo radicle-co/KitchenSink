@@ -581,8 +581,8 @@ describe('a marker before the time (RT11, RT12)', () => {
         'as',
         'until',
         'till',
-        "'til",
-        '\u2019til',
+        'til',
+        'upon',
         'by the time',
         'so',
         'so that',
@@ -640,6 +640,7 @@ describe('a marker before the time (RT11, RT12)', () => {
         ['Bake for 20 minutes, until golden.', 'golden'],
         ['Season the chicken, THEN roast for 1 hour, until the juices run clear.', 'the juices run clear'],
         ["'Til the oven is hot, bake for 20 minutes until golden.", 'golden'],
+        ['\u2018Til the oven is hot, bake for 20 minutes until golden.', 'golden'],
     ])('reads %s', (line, cue) => {
         expect(cueIn(line)).toBe(cue);
     });
@@ -650,6 +651,14 @@ describe('a marker before the time (RT11, RT12)', () => {
         'After adding the cheese, bake for 20 minutes, until golden.',
     ])('gives none when the line-start marker is not alone with one separator: %s', (line) => {
         expect(cueIn(line)).toBeUndefined();
+    });
+
+    it.each(["'til", '\u2018til', '\u2019til', '\u02BCtil', 'til'])('gives none after the spelling "%s"', (word) => {
+        expect(cueIn(`Flip ${word} it has cooked for 3 minutes until golden on both sides.`)).toBeUndefined();
+    });
+
+    it('gives none for "upon cooking"', () => {
+        expect(cueIn('Flip upon cooking for 3 minutes until golden on both sides.')).toBeUndefined();
     });
 
     it.each(['then', 'and', 'now'])('never takes "%s" as the one line-start word', (word) => {

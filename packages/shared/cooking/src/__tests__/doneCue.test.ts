@@ -548,3 +548,88 @@ describe('"after" anywhere in the clause before the time (RT10)', () => {
         expect(cueIn('After the oven heats: bake for 20 minutes until golden.')).toBe('golden');
     });
 });
+
+describe('the words directly before the time (R4-10, an allow-list)', () => {
+    it.each([
+        'Bake, covered, for the first 20 minutes, until golden.',
+        'Cook, turning at the end of the first 3 minutes, until golden on both sides.',
+        'Fry, flipping once following the first 3 minutes, until golden on both sides.',
+        'Grill, turning once by 3 minutes, until golden on both sides.',
+        'Stir every other 5 minutes until golden.',
+        'Fry, turning once after the first 3 minutes, until golden on both sides.',
+        'Cook, turning after just 4 minutes, until golden on both sides.',
+        'Grill, flipping after nearly 4 minutes, until golden on both sides.',
+        'Cook, turning after about another 4 minutes, until golden on both sides.',
+        'Stir every 5 minutes until golden.',
+        'Cook, turning after 4 minutes, until golden.',
+        'Cook, turning following 3 minutes, until golden on both sides.',
+        'Then turn after 3 minutes until golden.',
+        'And then bake 25 minutes until golden.',
+        'Bake for the first 10 minutes until golden.',
+        'Bake for the next 10 minutes until golden.',
+        'Bake after brushing with egg for 20 minutes until golden.',
+    ])('gives none for %s', (line) => {
+        expect(cueIn(line)).toBeUndefined();
+    });
+
+    it.each([
+        ['Roast the chicken for 1 hour until the juices run clear.', 'the juices run clear'],
+        ['Bake, covered, for 20 minutes until golden.', 'golden'],
+        ['Bake 25 minutes, until golden.', 'golden'],
+        ['Bake for about 25 minutes until golden.', 'golden'],
+        ['Rest for at least 10 minutes until set.', 'set'],
+        ['After adding the cheese, bake for 20 minutes until golden.', 'golden'],
+        ['Cook each side for 3 minutes until golden.', 'golden'],
+        ['Bake at 180 °C for 20 minutes until golden.', 'golden'],
+        ['Bake for an hour until golden.', 'golden'],
+        ['Simmer for half an hour until thickened.', 'thickened'],
+        ['Then bake 25 minutes until golden.', 'golden'],
+        ['Now bake 25 minutes until golden.', 'golden'],
+        ['Bake, uncovered, for the last 10 minutes, until golden.', 'golden'],
+        ['Simmer for the remaining 10 minutes until thickened.', 'thickened'],
+        ['Add the peas for the last 5 minutes until tender.', 'tender'],
+        ['Turning once, cook for 8 minutes until golden.', 'golden'],
+        ['Turn and cook for another 3 minutes until golden.', 'golden'],
+    ])('reads %s', (line, cue) => {
+        expect(cueIn(line)).toBe(cue);
+    });
+
+    it.each([
+        'about',
+        'around',
+        'roughly',
+        'approximately',
+        'another',
+        'a further',
+        'an extra',
+        'at least',
+        'up to',
+        'a good',
+    ])('allows the approximation "for %s" before the time', (phrase) => {
+        expect(cueIn(`Bake for ${phrase} 20 minutes until golden.`)).toBe('golden');
+    });
+
+    it('quotes it: known leak, one non-verb word at the line start', () => {
+        expect(cueIn('Every 5 minutes until golden.')).toBe('golden');
+    });
+});
+
+describe('a subordinate clause that owns the time (RT11)', () => {
+    const subordinators = ['after', 'once', 'when', 'whenever', 'as soon as', 'since', 'before', 'while'];
+
+    it.each([
+        'Turn the fish after cooking for 4 minutes, until golden on both sides.',
+        'Flip once it has cooked for 3 minutes, until golden on both sides.',
+        'Turn when it has fried for 3 minutes, until golden.',
+    ])('gives none for %s', (line) => {
+        expect(cueIn(line)).toBeUndefined();
+    });
+
+    it.each(subordinators)('gives none with "%s" in the clause before the time', (word) => {
+        expect(cueIn(`Flip ${word} you cook for 3 minutes, until golden on both sides.`)).toBeUndefined();
+    });
+
+    it.each(subordinators)('lets a comma start a new clause after "%s"', (word) => {
+        expect(cueIn(`${word} the oven is hot, bake for 20 minutes until golden.`)).toBe('golden');
+    });
+});

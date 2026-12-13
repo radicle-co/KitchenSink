@@ -215,16 +215,21 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                     {...(view.describedBy.unit === undefined ? {} : { describedBy: view.describedBy.unit })}
                 />
             </div>
-            <div className="flex min-w-40 flex-1 flex-col gap-1">
-                <FieldLabel forId={view.ids.prep} label={m.rowPrepLabel} />
-                <input
-                    id={view.ids.prep}
-                    type="text"
-                    value={view.prep}
-                    onChange={(event) => view.onPrep(event.target.value)}
-                    className={`block w-full text-ink ${FIELD_CLASS}`}
-                />
-            </div>
+        </div>
+        {view.amountNote !== undefined && (
+            <p id={view.amountNote.id} className={errorText}>
+                {view.amountNote.text}
+            </p>
+        )}
+        <div className="flex flex-col gap-1">
+            <FieldLabel forId={view.ids.prep} label={m.rowPrepLabel} />
+            <input
+                id={view.ids.prep}
+                type="text"
+                value={view.prep}
+                onChange={(event) => view.onPrep(event.target.value)}
+                className={`block w-full text-ink ${FIELD_CLASS}`}
+            />
         </div>
         <div className="flex flex-wrap items-center gap-2">
             {view.rangeShown ? (
@@ -237,11 +242,6 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                 </Button>
             )}
         </div>
-        {view.amountNote !== undefined && (
-            <p id={view.amountNote.id} className={errorText}>
-                {view.amountNote.text}
-            </p>
-        )}
         {view.unitNote !== undefined && (
             <p id={ingredientUnitNoteId(index)} className="text-caption text-ink-muted">
                 {view.unitNote}

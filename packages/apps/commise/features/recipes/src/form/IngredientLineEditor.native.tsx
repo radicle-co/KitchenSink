@@ -2,7 +2,7 @@
  * @module @commise/features-recipes/form — `IngredientLineEditor` (native): the row editor's fields (build spec §7.5.2),
  * drawn inside either frame, the phone sheet or the tablet's inline panel. The React Native leaf of
  * `./IngredientLineEditor.tsx`: "Counted as" and the food with Change, the cook's own words and the note, Amount (with "+ Add a range"), Unit and Preparation, then Food
- * details. The fields wrap by width: in the sheet Amount and Unit share line 1 and Preparation takes line 2.
+ * details. Amount and Unit share line 1, the amount note follows at full width, then Preparation takes its own line.
  *
  * `props → JSX` over the row editor's view (`RowLineEditorView`); every edit is the view's.
  *
@@ -227,11 +227,16 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                         countAnnouncement=""
                     />
                 </YStack>
-                <YStack gap="$1" minWidth={160} flexGrow={1} flexBasis={160}>
-                    <FieldLabel forId={view.ids.prep} label={m.rowPrepLabel} />
-                    <Input id={view.ids.prep} label={m.rowPrepLabel} value={view.prep} onChangeText={view.onPrep} />
-                </YStack>
             </XStack>
+            {view.amountNote !== undefined && (
+                <DesignText nativeID={view.amountNote.id} typeRole="caption" color="$dangerText">
+                    {view.amountNote.text}
+                </DesignText>
+            )}
+            <YStack gap="$1">
+                <FieldLabel forId={view.ids.prep} label={m.rowPrepLabel} />
+                <Input id={view.ids.prep} label={m.rowPrepLabel} value={view.prep} onChangeText={view.onPrep} />
+            </YStack>
             <XStack flexWrap="wrap">
                 {view.rangeShown ? (
                     <Button variant="ghost" onPress={view.onRemoveRange}>
@@ -243,11 +248,6 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                     </Button>
                 )}
             </XStack>
-            {view.amountNote !== undefined && (
-                <DesignText nativeID={view.amountNote.id} typeRole="caption" color="$dangerText">
-                    {view.amountNote.text}
-                </DesignText>
-            )}
             {view.unitNote !== undefined && (
                 <DesignText nativeID={ingredientUnitNoteId(index)} typeRole="caption" color="$inkMuted">
                     {view.unitNote}

@@ -26,16 +26,25 @@
  * It reads the device's insets, width and keyboard, holds no domain state, and moves the footer and the toolbar
  * heading with the keyboard.
  *
+ * It answers ONE request from a field in its scroll region: a field the screen named (a refused Done). It puts the keyboard
+ * away, centres the field and tells it it was shown, so the cook sees the field and the message under it with no keyboard
+ * over them. Every other request keeps the answer a sheet gave before (`revealNothing`: nothing moves, nothing is held),
+ * and the toolbar and the footer sit outside the region that answers.
+ *
  * @pattern Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)
+ * @pattern Decorator — `targetsOnly` wraps the scroll region's revealer and lets only a `target` request through
  */
 import { useEffect, useRef, useState, type FC, type ReactNode } from 'react';
-import { Animated, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Animated, Keyboard, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import type { TamaguiTextElement } from 'tamagui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { visuallyHidden } from '../accessibility/visuallyHidden.native.js';
 import { DialogActionsWidthContext, useDialogActionsWidthMemento } from '../dialogActions/dialogActionsWidth.js';
 import { IconButton } from '../iconButton/IconButton.native.js';
+import { FieldRevealContext, revealNothing, type FieldRevealer } from '../fieldReveal/fieldRevealContext.js';
+import { isRevealScroller } from '../fieldReveal/measureField.native.js';
+import { useFieldRevealHost } from '../fieldReveal/useFieldRevealHost.native.js';
 import { useScreenReaderFocusOnSignal } from '../screenReaderFocus/useScreenReaderFocusOnSignal.native.js';
 import { Text } from '../text/Text.native.js';
 import { surfaceFill } from '../surfaceTone/surfaceFill.js';
@@ -82,6 +91,25 @@ export interface BottomSheetPanelProps extends Pick<
     /** A swipe down on the handle and the title row went past its threshold. */
     readonly onSwipeDismiss: () => void;
 }
+
+/**
+ * A revealer that answers a `target` (after putting the keyboard away) and gives every other request the answer of a
+ * sheet before it, nothing. Pure: it only wraps the host's revealer.
+ *
+ * @param host - The scroll region's revealer.
+ * @returns The revealer for the fields in the region.
+ */
+const targetsOnly =
+    (host: FieldRevealer): FieldRevealer =>
+    (request) => {
+        if (request.kind !== 'target') {
+            return revealNothing(request);
+        }
+
+        Keyboard.dismiss();
+
+        return host(request);
+    };
 
 /** The grab handle. A centred dialog has no bottom edge to drag from, so it draws none. */
 const GrabHandle: FC<{ readonly centred: boolean; readonly fill: string }> = ({ centred, fill }) =>
@@ -132,6 +160,15 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     const actionsWidth = useDialogActionsWidthMemento();
     // The one node handle: putting a scroll position back has no declarative form.
     const scroller = useRef<ScrollView>(null);
+
+    // The scroll region's field reveal. Its scroller is read when a request arrives, never in render: the ref is set after it.
+    const [region] = useState<{ readonly current: ReturnType<typeof revealScrollerOf> }>(() => ({
+        get current() {
+            return revealScrollerOf(scroller.current);
+        },
+    }));
+    const reveal = useFieldRevealHost(region);
+    const [regionReveal] = useState(() => targetsOnly(reveal.revealer));
 
     // The position the panel opened with. Held in state so a later change of the prop (the cook's own scrolling is reported
     // back as it settles) is not read again: it must not be fought.
@@ -216,7 +253,10 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
                 <PinnedFooterScrollRegion>
                     <ScrollView
                         ref={scroller}
-                        onLayout={(event) => onMeasure?.({ viewportHeight: event.nativeEvent.layout.height })}
+                        onLayout={(event) => {
+                            reveal.onViewportLayout(event);
+                            onMeasure?.({ viewportHeight: event.nativeEvent.layout.height });
+                        }}
                         keyboardShouldPersistTaps="handled"
                         onScrollEndDrag={(event) => onScrollSettled(event.nativeEvent.contentOffset.y)}
                         onMomentumScrollEnd={(event) => onScrollSettled(event.nativeEvent.contentOffset.y)}
@@ -225,7 +265,7 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
                             style={[styles.scrollContent, footer === undefined ? endPadding : null]}
                             onLayout={(event) => onMeasure?.({ contentHeight: event.nativeEvent.layout.height })}
                         >
-                            {children}
+                            <FieldRevealContext.Provider value={regionReveal}>{children}</FieldRevealContext.Provider>
                         </View>
                         {pinning.unpinned ? footerView : null}
                     </ScrollView>
@@ -235,6 +275,9 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
         </ToneScope>
     );
 };
+
+/** The scroll region as the reveal host drives it, or `null` before it mounts. */
+const revealScrollerOf = (node: ScrollView | null) => (node !== null && isRevealScroller(node) ? node : null);
 
 const styles = StyleSheet.create({
     sheet: {

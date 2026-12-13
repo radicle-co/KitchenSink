@@ -115,10 +115,10 @@ export const TIME_APPROXIMATIONS: readonly string[] = [
 export const LINE_START_CONNECTORS: readonly string[] = ['then', 'and', 'now'];
 
 /**
- * Words that open a clause with its own event (subordinating conjunctions, and "upon"): a time after one belongs to that
- * event, not to this action (RT11, RT12). Several are homographs ("as", "so", "until"), so the list is precision first
- * (D6): a line holding one gives no quote. `til` is listed once, and the pattern also reads it with a leading apostrophe
- * (' \u2018 \u2019 \u02BC).
+ * Words that open a clause with its own event (subordinating conjunctions, and "upon"): a time after one belongs to
+ * that event, not to this action (RT11, RT12). Several are homographs ("as", "so", "until"), so the list is precision
+ * first (D6): a line holding one gives no quote. `til` is listed once, and the pattern also reads it with a leading
+ * apostrophe (' \u2018 \u2019 \u02BC).
  */
 export const SUBORDINATORS: readonly string[] = [
     'after',
@@ -289,7 +289,8 @@ function clauseEnd(line: string, from: number): number {
  * The rule is an allow-list on both sides of "until" (R2-1). Between the time and "until" only a comma, a setting
  * ("at 180 °C"), "and" or "or" may sit. After "until" the cue must END the first clause, before any `, ; : then and or`
  * (an "and" joining two cue words, and a second "or until" clause, are the only exceptions). A cue before the time, a
- * per-repeat time, a marker before the time, a reduced relative, and any line holding a negation or a condition give none.
+ * per-repeat time, a marker before the time, a reduced relative, and any line holding a negation or a condition give
+ * none.
  *
  * DESIGN PATTERN: Specification over allow-lists of cue patterns; the 'en' Strategy of `CUE_RULES`.
  *

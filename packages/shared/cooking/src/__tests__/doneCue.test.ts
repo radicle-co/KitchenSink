@@ -641,6 +641,8 @@ describe('a marker before the time (RT11, RT12)', () => {
         ['Season the chicken, THEN roast for 1 hour, until the juices run clear.', 'the juices run clear'],
         ["'Til the oven is hot, bake for 20 minutes until golden.", 'golden'],
         ['\u2018Til the oven is hot, bake for 20 minutes until golden.', 'golden'],
+        ['\u2019Til the oven is hot, bake for 20 minutes until golden.', 'golden'],
+        ['\u02BCTil the oven is hot, bake for 20 minutes until golden.', 'golden'],
     ])('reads %s', (line, cue) => {
         expect(cueIn(line)).toBe(cue);
     });

@@ -50,7 +50,7 @@ describe('FOCUS_RING_CLASS', () => {
         expect(tokens(FOCUS_RING_CLASS.floating)).toEqual(
             expect.arrayContaining([
                 'focus-visible:ring-2',
-                'focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
+                'focus-visible:ring-focus-ring',
                 'focus-visible:ring-offset-2',
                 `focus-visible:ring-offset-${kebab('paperOverlay')}`,
             ]),
@@ -58,8 +58,13 @@ describe('FOCUS_RING_CLASS', () => {
         expect(FOCUS_RING_CLASS.floating).not.toContain(SURFACE_VAR);
     });
 
-    it('every recipe reads the ring colour the surface states, and none names a colour of its own', () => {
-        for (const classes of Object.values(FOCUS_RING_CLASS)) {
+    it('floating reads nothing from the surface, so a ring over a photo is the same inside an inverse surface', () => {
+        expect(FOCUS_RING_CLASS.floating).toContain('focus-visible:ring-focus-ring');
+        expect(FOCUS_RING_CLASS.floating).not.toContain(RING_VAR);
+    });
+
+    it('every surface-reading recipe reads the ring colour the surface states, and none names a colour of its own', () => {
+        for (const classes of [FOCUS_RING_CLASS.offset, FOCUS_RING_CLASS.within, FOCUS_RING_CLASS.inset]) {
             expect(classes).toContain(`ring-(${RING_VAR},var(--color-focus-ring))`);
             expect(classes).not.toMatch(/ring-(?:focus-ring|inverse-action)/u);
         }

@@ -24,13 +24,17 @@
  */
 export const FOCUS_RING_CLASS = {
     offset:
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--cm-ring,var(--color-focus-ring)) focus-visible:ring-offset-2 ' +
+        'focus-visible:outline-none focus-visible:ring-2 ' +
+        'focus-visible:ring-(--cm-ring,var(--color-focus-ring)) focus-visible:ring-offset-2 ' +
         'focus-visible:ring-offset-(--cm-surface,var(--color-canvas))',
     within:
-        'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-(--cm-ring,var(--color-focus-ring)) has-[:focus-visible]:ring-offset-2 ' +
+        'has-[:focus-visible]:ring-2 ' +
+        'has-[:focus-visible]:ring-(--cm-ring,var(--color-focus-ring)) has-[:focus-visible]:ring-offset-2 ' +
         'has-[:focus-visible]:ring-offset-(--cm-surface,var(--color-canvas))',
-    inset: 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
+    inset:
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset ' +
+        'focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
     floating:
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--cm-ring,var(--color-focus-ring)) focus-visible:ring-offset-2 ' +
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 ' +
         'focus-visible:ring-offset-paper-overlay',
 } as const;

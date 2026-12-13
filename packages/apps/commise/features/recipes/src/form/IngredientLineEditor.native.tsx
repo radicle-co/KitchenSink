@@ -181,7 +181,7 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                 </YStack>
             </XStack>
             <XStack flexWrap="wrap" alignItems="flex-end" columnGap="$3" rowGap="$4">
-                <YStack gap="$1">
+                <YStack gap="$1" testID="ingredientAmountColumn">
                     <FieldLabel forId={view.ids.amount} label={m.rowAmountLabel} />
                     <XStack alignItems="center" gap="$2">
                         <AmountField
@@ -229,7 +229,12 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                 </YStack>
             </XStack>
             {view.amountNote !== undefined && (
-                <DesignText nativeID={view.amountNote.id} typeRole="caption" color="$dangerText">
+                <DesignText
+                    nativeID={view.amountNote.id}
+                    testID="ingredientAmountNote"
+                    typeRole="caption"
+                    color="$dangerText"
+                >
                     {view.amountNote.text}
                 </DesignText>
             )}

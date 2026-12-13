@@ -228,7 +228,7 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
                     out (WCAG 2.5.7). */}
                     <View {...panHandlers}>
                         <GrabHandle centred={centred} fill={colors.lineDivider} />
-                        <View style={styles.titleRow}>
+                        <View style={styles.titleRow} testID="sheetTitleRow">
                             <View style={styles.titleBox}>
                                 <Text
                                     ref={titleRef}

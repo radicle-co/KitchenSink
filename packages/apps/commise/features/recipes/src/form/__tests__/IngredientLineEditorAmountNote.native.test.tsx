@@ -56,6 +56,14 @@ describe('IngredientLineEditor (native) — the amount note', () => {
         );
     });
 
+    // The device proof finds the note and the Amount label by id, never by their text (the hint and the field share it).
+    it('gives the drawn note and the Amount column their ids for the device proof', () => {
+        render(<IngredientLineEditor view={refused} index={0} m={m} details={null} />);
+
+        expect(screen.getByTestId('ingredientAmountNote').textContent).toBe(m.rowAmountInvalid);
+        expect(screen.getByTestId('ingredientAmountColumn').contains(screen.getByText(m.rowAmountLabel))).toBe(true);
+    });
+
     it('keeps the note as the Amount field accessibility hint', () => {
         render(<IngredientLineEditor view={refused} index={0} m={m} details={null} />);
 

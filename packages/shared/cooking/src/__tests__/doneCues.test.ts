@@ -22,7 +22,7 @@ import { isEnglishLine } from '../englishLine.js';
  * of 127 = 0.449, the same 57 hits over a truer denominator. A ratchet: raising it is free, lowering it (or adding rows
  * that lower the share) is a TEST-CHANGE that needs qse's record.
  */
-export const RECALL_FLOOR = 0.44;
+const RECALL_FLOOR = 0.44;
 
 /** The text of the cue the whole path finds in a line, or `undefined`. */
 function cueOf(line: string): string | undefined {
@@ -56,7 +56,7 @@ describe('the corpus', () => {
         expect(DONE_CUE_POSITIVES.length * 2).toBeLessThanOrEqual(DONE_CUE_ROWS.length);
     });
 
-    it.each(Object.entries(MINIMUM_ROWS))('holds at least %s rows of the trap class', (group, minimum) => {
+    it.each(Object.entries(MINIMUM_ROWS))('the %s trap class holds at least %i rows', (group, minimum) => {
         expect(DONE_CUE_ROWS.filter((row) => row.group === group).length).toBeGreaterThanOrEqual(minimum);
     });
 
@@ -115,18 +115,22 @@ describe('the numbers the PR reports (plan R1-6)', () => {
         const lostTo = (group: CueGroup): number =>
             DONE_CUE_ROWS.filter((row) => row.group === group && row.read !== undefined).length;
 
-        console.info(
-            JSON.stringify({
-                readable,
-                found: DONE_CUE_POSITIVES.filter((row) => cueOf(row.line) === row.cue).length,
-                lostBeforeSpan: lostTo('beforeSpan'),
-                lostNegationOrCondition: lostTo('conditional'),
-                lostUnknownWord: lostTo('unknownWord'),
-                lostUnknownIngredientWord: DONE_CUE_ROWS.filter((row) => row.ingredientWord).length,
-                lostBorder: lostTo('border'),
-            }),
-        );
-
-        expect(readable).toBeGreaterThan(0);
+        expect({
+            readable,
+            found: DONE_CUE_POSITIVES.filter((row) => cueOf(row.line) === row.cue).length,
+            lostBeforeSpan: lostTo('beforeSpan'),
+            lostNegationOrCondition: lostTo('conditional'),
+            lostUnknownWord: lostTo('unknownWord'),
+            lostUnknownIngredientWord: DONE_CUE_ROWS.filter((row) => row.ingredientWord).length,
+            lostBorder: lostTo('border'),
+        }).toEqual({
+            readable: 127,
+            found: 57,
+            lostBeforeSpan: 31,
+            lostNegationOrCondition: 6,
+            lostUnknownWord: 7,
+            lostUnknownIngredientWord: 5,
+            lostBorder: 1,
+        });
     });
 });

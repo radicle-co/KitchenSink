@@ -759,7 +759,7 @@ describe('the surface tone, compiled', () => {
         expect(declared(css.slice(darkStart))).not.toBe(roleDark.paperRaised.toLowerCase());
     });
 
-    it('paints each tone and sets its four properties to the roles of the table', async () => {
+    it('paints each tone and sets its tone properties to the roles of the table', async () => {
         const css = squashed(await compileAppCss());
 
         for (const [fillRole, tone] of [
@@ -772,6 +772,9 @@ describe('the surface tone, compiled', () => {
         ] as const) {
             expect(css, `${tone} fill`).toContain(`--cm-surface:var(--color-${fillRole})`);
             expect(css, `${tone} press`).toContain(`--cm-press:var(--color-press-${tone})`);
+            // Tailwind emits each arbitrary property as its own rule, so a tone's value cannot be scoped to its rule here
+            // (the inverse row's `press-paper` is the paper row's too). This proves EMISSION only, not the inverse value:
+            // `surfaceToneClass.test` holds each tone's row.
             expect(css, `${tone} paper press`).toContain(
                 `--cm-paper-press:var(--color-press-${tone === 'inverse' ? 'paper' : tone})`,
             );
@@ -789,6 +792,7 @@ describe('the surface tone, compiled', () => {
         expect(at('width>=480px', '--cm-press:var(--color-press-paper)')).toBe(true);
         expect(at('width>=480px', '--cm-paper-press:var(--color-press-paper)')).toBe(true);
         expect(at('width>=64rem', '--cm-surface:var(--color-canvas)')).toBe(true);
+        expect(at('width>=64rem', '--cm-paper-press:var(--color-press-canvas)')).toBe(true);
     });
 
     it('registers none of the tone properties, so they inherit down the tree', async () => {

@@ -72,6 +72,10 @@ appId: ${APP_ID}
       element: 'Confirmation phrase'
       direction: DOWN
       timeout: 20000
+- assertVisible:
+      text: 'Confirmation phrase'
+      above:
+          text: 'Cancel'
 # Stop here — do NOT confirm the irreversible erasure. Dismiss the flow. Cancel is pinned under the body and always in view
 # (it used to sit below the fold until the body was scrolled, SF19); the helper keeps the tap safe at any size.
 - runFlow:

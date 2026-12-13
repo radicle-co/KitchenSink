@@ -146,11 +146,16 @@ appId: ${APP_ID}
       text: 'Erase my data'
       enabled: false
 
-- runFlow:
-      file: recipes/common/scrollIntoTapView.yaml
-      env:
-          TARGET: 'Confirmation phrase'
-          DIRECTION: DOWN
+# A plain scroll, not `scrollIntoTapView`: that step's lifts are for page chrome, and a tab bar behind the dialog would
+# make it swipe the dialog. The field must end above the pinned Cancel, which is what keeps it out from under the footer.
+- scrollUntilVisible:
+      element: 'Confirmation phrase'
+      direction: DOWN
+      timeout: 20000
+- assertVisible:
+      text: 'Confirmation phrase'
+      above:
+          text: 'Cancel'
 - tapOn: 'Confirmation phrase'
 - inputText: 'ERASE MY DATA'
 # The keyboard stays up: the dialog pins "Erase my data" under its scrolling body, in view above the keyboard. The footer

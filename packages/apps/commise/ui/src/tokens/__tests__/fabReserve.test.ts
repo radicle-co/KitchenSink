@@ -54,9 +54,7 @@ describe('the short-viewport rule', () => {
 
     it('spells the threshold only from the constant: every height query in the theme is that number, but the alarm variant', () => {
         const withoutAlarmVariant = css.replace(/@custom-variant alarm-two-column \([^;]*\);/u, '');
-        const heights = [...withoutAlarmVariant.matchAll(/\(height [<>]=? (\d+(?:\.\d+)?[a-z]+)\)/gu)].map(
-            (match) => match[1],
-        );
+        const heights = [...withoutAlarmVariant.matchAll(/\(height [<>]=? ([^)\s]+)\)/gu)].map((match) => match[1]);
 
         expect(heights.length).toBeGreaterThan(0);
         expect(new Set(heights)).toEqual(new Set([floatsFrom]));

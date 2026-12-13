@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const platform = vi.hoisted(() => ({ os: 'ios' as 'ios' | 'android' }));
+const platform = vi.hoisted((): { os: 'ios' | 'android' } => ({ os: 'ios' }));
 
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();

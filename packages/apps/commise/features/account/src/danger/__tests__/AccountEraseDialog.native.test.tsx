@@ -265,7 +265,7 @@ describe('AccountEraseDialog (native) — the keyboard', () => {
     // REWRITTEN (qse TEST-CHANGE, owner ruling 2026-12-13): the actions no longer sit in the scroll region, they are
     // pinned under it (the pinned-footer rows below prove that). This row keeps the phrase field in a region whose first
     // tap lands, and both actions in the keyboard avoider. That the first tap on Erase presses it with the keyboard up is
-    // now proved on the device (accountErasure, `retryIfNoChange: false`), not by this row.
+    // now proved on the device (accountErasure, `retryTapIfNoChange: false`), not by this row.
     it('keeps the phrase field in the keyboard avoider, in a region whose first tap lands, and both actions in the avoider', () => {
         renderDialog({ phrase: PHRASE });
 

@@ -52,6 +52,13 @@ if [[ -z "$uid" ]]; then
     exit 1
 fi
 
+# On a failure, the evidence a reader needs: the Android version (the audio dump's format moves between releases) and every
+# line of the audio dump that names the app's uid or package, in any state, so a player that ran and stopped shows too.
+diagnose() {
+    echo "DIAG: Android sdk $(adb_do shell getprop ro.build.version.sdk | tr -d '\r')"
+    adb_do shell dumpsys audio | tr -d '\r' | grep -E "u/pid:$uid/|$app_id" | head -60 | sed 's/^/DIAG: /' || true
+}
+
 deadline=$((SECONDS + timeout_s))
 while ((SECONDS < deadline)); do
     # One player line per started player, with its attributes on the same record.
@@ -63,10 +70,12 @@ while ((SECONDS < deadline)); do
             exit 0
         fi
         echo "FAIL: a player of $app_id is started, but not on the media stream" >&2
+        diagnose
         exit 1
     fi
     sleep 2
 done
 
 echo "FAIL: no started player for $app_id within ${timeout_s}s" >&2
+diagnose
 exit 1

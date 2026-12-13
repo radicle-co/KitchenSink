@@ -173,6 +173,39 @@ describe('androidAlarmAudioCheck.sh', () => {
         expect(run.status, `${run.stdout}${run.stderr}`).toBe(3);
         expect(run.stderr).toContain('FAIL: the emulator emulator-5556 is not reachable');
     });
+
+    it("on a failure prints the Android version and every playback line of the app's uid, in any state, and no other uid's", () => {
+        const f = fixture(null);
+        const mine = 'AudioPlaybackConfiguration piid:87 u/pid:10169/4669 state:paused attr:USAGE_MEDIA';
+        const other = 'AudioPlaybackConfiguration piid:88 u/pid:10222/5000 state:started attr:USAGE_MEDIA';
+
+        writeFileSync(
+            join(f.dir, 'adb'),
+            `#!/usr/bin/env bash
+case "$*" in
+    *get-state*) echo device ;;
+    *"pm list packages"*) echo "package:${APP_ID} uid:10169" ;;
+    *"getprop ro.build.version.sdk"*) echo 36 ;;
+    *"dumpsys audio"*) echo "  mode (internal) = NORMAL"; echo "${mine}"; echo "${other}" ;;
+esac
+exit 0
+`,
+        );
+        chmodSync(join(f.dir, 'adb'), 0o755);
+
+        // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
+        const run = spawnSync('bash', [CHECK, 'emulator-5556', APP_ID, '1'], {
+            encoding: 'utf8',
+            timeout: 20_000,
+            env: { ...process.env, PATH: `${f.dir}:${process.env['PATH'] ?? ''}` },
+        });
+        const output = `${run.stdout}${run.stderr}`;
+
+        expect(run.status, output).toBe(1);
+        expect(output).toContain('sdk 36');
+        expect(output).toContain(mine);
+        expect(output).not.toContain(other);
+    });
 });
 
 describe('run mode: the alarm flow on Android', () => {

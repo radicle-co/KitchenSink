@@ -1,13 +1,13 @@
 /**
  * The runner's ALARM STREAM CHECK (Android AE8, S3a U5b): while the `cooking/cookingAlarm` flow runs on Android, the
- * runner starts `androidAlarmAudioCheck.sh` on the lane's emulator, and a check that fails fails the flow. Mutation lens:
- * a runner that never starts it, starts it for another flow or platform, ignores its verdict, or lets a failed flow wait
- * out the check's whole timeout, each fails a row here.
+ * runner starts `androidAlarmAudioCheck.sh` on the lane's emulator, and a check that fails fails the flow. The helper
+ * rows source the runner and call the two functions; the run-mode rows execute the runner on the flow, so deleting a call
+ * or the `|| flow_rc=1` there, or ordering the screen record before the verdict, fails a row.
  *
  * Executed as real `bash` with `adb` and `maestro` replaced by stubs on `PATH`; the check script itself is the real one.
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +17,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const SCRIPT = join(REPO_ROOT, 'packages/apps/commise/mobile/tests/e2e/runMaestroFlows.sh');
 const APP_ID = 'io.commise.mobile';
+
+/** Variables a caller's shell may hold that would steer the runner. */
+const LEAKING = new Set(['MAESTRO_SCREEN_RECORD', 'MAESTRO_PLATFORM', 'ANDROID_SERIAL', 'MAESTRO_LOCAL']);
 
 const scratch: string[] = [];
 
@@ -60,18 +63,18 @@ case "$*" in
 esac
 exit 0`,
     );
-    stub('maestro', 'exit 0');
+    stub('maestro', 'exit "${STUB_MAESTRO_EXIT:-0}"');
+
+    for (const name of ['node', 'npx']) {
+        stub(name, 'exit 0');
+    }
 
     return { dir, calls };
 }
 
 /** Source the runner and run `body` in its shell. */
 function inRunner(f: Fixture, body: string, env: Readonly<Record<string, string>> = {}) {
-    const inherited: Record<string, string | undefined> = { ...process.env };
-
-    for (const name of ['MAESTRO_SCREEN_RECORD', 'MAESTRO_PLATFORM', 'ANDROID_SERIAL', 'MAESTRO_LOCAL']) {
-        delete inherited[name];
-    }
+    const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !LEAKING.has(name)));
 
     const started = Date.now();
     const run = spawnSync('bash', ['-c', `source "${SCRIPT}"; ${body}`], {
@@ -167,5 +170,56 @@ describe('androidAlarmAudioCheck.sh', () => {
 
         expect(run.status, `${run.stdout}${run.stderr}`).toBe(3);
         expect(run.stderr).toContain('FAIL: the emulator emulator-5556 is not reachable');
+    });
+});
+
+describe('run mode: the alarm flow on Android', () => {
+    const runMode = (usage: string) => {
+        const f = fixture(usage);
+        const record = join(f.dir, 'screenRecord.tsv');
+        const manifest = join(f.dir, 'fixture.env');
+
+        writeFileSync(manifest, 'E2E_SIGNIN_EMAIL=x@example.com\n');
+        const run = spawnSync('bash', [SCRIPT], {
+            cwd: REPO_ROOT,
+            encoding: 'utf8',
+            timeout: 60_000,
+            env: {
+                ...process.env,
+                PATH: `${f.dir}:${process.env['PATH'] ?? ''}`,
+                E2E_SEED_CLI_DIR: '',
+                MAESTRO_FIXTURE_ENV_FILE: manifest,
+                MAESTRO_FLOW_SELECTOR: 'flow:cooking/cookingAlarm=true',
+                MAESTRO_LOCAL: '1',
+                MAESTRO_LOCAL_RECIPE_HOST_PORT: '3110',
+                MAESTRO_LOCAL_IDENTITY_HOST_PORT: '3111',
+                MAESTRO_LOCAL_FOOD_HOST_PORT: '3112',
+                MAESTRO_SKIP_INSTALL: '1',
+                ANDROID_SERIAL: 'emulator-5558',
+                MAESTRO_SCREEN_RECORD: record,
+                STUB_MAESTRO_EXIT: '0',
+            },
+        });
+
+        return {
+            status: run.status ?? -1,
+            output: `${run.stdout}${run.stderr}`,
+            record: existsSync(record) ? readFileSync(record, 'utf8').split('\n').filter(Boolean) : [],
+        };
+    };
+
+    it('passes the flow, and records it passed, when the alarm plays on the media stream', () => {
+        const run = runMode('USAGE_MEDIA');
+
+        expect(run.status, run.output).toBe(0);
+        expect(run.record.at(-1)).toBe('result\tcooking/cookingAlarm\tpassed');
+    });
+
+    it('fails the flow, and records it failed, when the alarm plays on another stream', () => {
+        const run = runMode('USAGE_NOTIFICATION_RINGTONE');
+
+        expect(run.status, run.output).not.toBe(0);
+        expect(run.output).toContain('ALARM STREAM CHECK FAILED');
+        expect(run.record.at(-1)).toBe('result\tcooking/cookingAlarm\tfailed');
     });
 });

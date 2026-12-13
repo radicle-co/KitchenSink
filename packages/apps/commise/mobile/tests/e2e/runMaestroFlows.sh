@@ -2315,8 +2315,9 @@ maestro_run_flow_list() {
             maestro ${device_args[@]+"${device_args[@]}"} test ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml"
             flow_rc=$?
         fi
-        maestro_screen_record_stop "$f" "$flow_rc"
+        # The alarm check's verdict counts BEFORE the record is written, so the record never vouches for a failed flow.
         maestro_alarm_stream_check_finish "$flow_rc" || flow_rc=1
+        maestro_screen_record_stop "$f" "$flow_rc"
         if [ -n "$role_lock_fd" ]; then
             flock -u "$role_lock_fd"
         fi

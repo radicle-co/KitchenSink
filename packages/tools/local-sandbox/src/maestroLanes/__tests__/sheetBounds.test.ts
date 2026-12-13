@@ -59,3 +59,88 @@ describe('BOUNDS FAIL on a sheet with the keyboard up', () => {
         expect(line).toContain('a keyboard is up (present:com.google.android.inputmethod');
     });
 });
+
+describe('BOUNDS OK on a refused Done, keyboard down (real dumps, default text)', () => {
+    it.each([
+        ['ios', 'iosRefused'],
+        ['android', 'androidRefused'],
+    ] as const)('%s: the note sits between the header and the footer, with no keyboard', (platform, name) => {
+        const line = lineOf(fixture(name), platform);
+
+        expect(line).toMatch(new RegExp(`^BOUNDS OK platform=${platform} `));
+        expect(line).toContain('keyboard=absent');
+    });
+
+    it('names each element’s bounds in the line, so a reviewer can read the numbers', () => {
+        expect(lineOf(fixture('iosRefused'), 'ios')).toBe(
+            'BOUNDS OK platform=ios note=[16,471][386,491] footer=[16,724][386,824] header=[0,81][402,125] label=[16,386][80,459] keyboard=absent',
+        );
+    });
+});
+
+describe('each bound fails alone (a real clear dump with one edge moved)', () => {
+    const moved = (
+        name: string,
+        id: string,
+        edit: (box: [number, number, number, number]) => [number, number, number, number],
+    ): DumpNode => {
+        const dump = JSON.parse(JSON.stringify(fixture(name))) as DumpNode & { children?: unknown[] };
+
+        const visit = (node: DumpNode): void => {
+            const attributes = node.attributes as Record<string, string> | undefined;
+
+            if (attributes?.['resource-id'] === id) {
+                const [left = 0, top = 0, right = 0, bottom = 0] =
+                    (attributes['bounds'] ?? '').match(/-?\d+/g)?.map(Number) ?? [];
+                const [a, b, c, d] = edit([left, top, right, bottom]);
+
+                attributes['bounds'] = `[${a},${b}][${c},${d}]`;
+            }
+
+            node.children?.forEach(visit);
+        };
+
+        visit(dump);
+
+        return dump;
+    };
+
+    it('the footer rises over the note', () => {
+        const line = lineOf(
+            moved('iosRefused', 'ingredientSheetFooter', ([l, , r, b]) => [l, 480, r, b]),
+            'ios',
+        );
+
+        expect(line).toMatch(/^BOUNDS FAIL .* :: the footer covers the note \(note bottom 491 > footer top 480\)$/);
+    });
+
+    it('the header comes down over the note', () => {
+        const line = lineOf(
+            moved('iosRefused', 'sheetTitleRow', ([l, t, r]) => [l, t, r, 480]),
+            'ios',
+        );
+
+        expect(line).toContain('the header covers the note (note top 471 < header bottom 480)');
+        expect(line).toContain('the header covers the Amount label (label top 386 < header bottom 480)');
+    });
+
+    it('the header comes down over the label only', () => {
+        const line = lineOf(
+            moved('iosRefused', 'sheetTitleRow', ([l, t, r]) => [l, t, r, 400]),
+            'ios',
+        );
+
+        expect(line).toContain('the header covers the Amount label (label top 386 < header bottom 400)');
+        expect(line).not.toContain('covers the note');
+    });
+
+    it.each(['ingredientAmountNote', 'ingredientSheetFooter', 'sheetTitleRow', 'ingredientAmountColumn'])(
+        'a dump without %s fails instead of passing',
+        (id) => {
+            const text = JSON.stringify(fixture('iosRefused')).replace(`"${id}"`, '"renamed"');
+            const line = lineOf(JSON.parse(text) as DumpNode, 'ios');
+
+            expect(line).toMatch(/^BOUNDS FAIL .* is missing from the dump/);
+        },
+    );
+});

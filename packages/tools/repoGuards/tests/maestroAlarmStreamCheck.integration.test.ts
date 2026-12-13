@@ -54,9 +54,14 @@ interface Fixture {
 
 /**
  * An `adb` that answers like an emulator whose audio service holds `history`, whose clock reads `clock`, and on which the
- * app's uid is `uid`. `history` null answers nothing to `dumpsys audio`.
+ * app's uid is `uid`. `history` null answers nothing to `dumpsys audio`, and `clock` null makes `date` fail.
  */
-function fixture(history: string | null, clock = BEFORE_THE_FLOW, uid = APP_UID): Fixture {
+function fixture(
+    history: string | null,
+    clock: string | null = BEFORE_THE_FLOW,
+    uid = APP_UID,
+    serial = 'emulator-5556',
+): Fixture {
     const dir = mkdtempSync(join(tmpdir(), 'maestro-alarm-check-'));
     scratch.push(dir);
     const calls = join(dir, 'calls.log');
@@ -73,11 +78,11 @@ function fixture(history: string | null, clock = BEFORE_THE_FLOW, uid = APP_UID)
         'adb',
         `printf 'adb %s\\n' "$*" >> "${calls}"
 case "$*" in
-    *get-serialno*) echo emulator-5556 ;;
+    *get-serialno*) echo "${serial}" ;;
     *get-state*) echo device ;;
     *"pm list packages"*) echo "package:${APP_ID} uid:${uid}" ;;
     *"getprop ro.build.version.sdk"*) echo 36 ;;
-    *"shell date"*) echo "${clock}" ;;
+    *"shell date"*) ${clock === null ? 'exit 1' : `echo "${clock}"`} ;;
     *"dumpsys audio"*) cat "${dump}" ;;
 esac
 exit 0`,
@@ -224,6 +229,28 @@ describe('androidAlarmAudioCheck.sh', () => {
         expect(run.output).toContain('FAIL: the emulator emulator-5556 is not reachable');
     });
 
+    it('answers a failing audio dump with exit code 3 and a reason, not a silent exit', () => {
+        const f = fixture(REAL_HISTORY);
+
+        writeFileSync(
+            join(f.dir, 'adb'),
+            `#!/usr/bin/env bash
+case "$*" in
+    *get-state*) echo device ;;
+    *"pm list packages"*) echo "package:${APP_ID} uid:${APP_UID}" ;;
+    *"dumpsys audio"*) echo "error: closed" >&2; exit 1 ;;
+esac
+exit 0
+`,
+        );
+        chmodSync(join(f.dir, 'adb'), 0o755);
+
+        const run = runCheck(f, BEFORE_THE_FLOW);
+
+        expect(run.status, run.output).toBe(3);
+        expect(run.output).toContain('FAIL: could not read the audio dump from emulator-5556');
+    });
+
     it('refuses a missing cutoff with exit code 2', () => {
         const f = fixture(REAL_HISTORY);
 
@@ -246,6 +273,22 @@ describe('maestro_alarm_stream_check_* on Android', () => {
 
         expect(stale.status, stale.output).not.toBe(0);
         expect(readFileSync(early.calls, 'utf8').match(/shell date/g)).toHaveLength(1);
+    });
+
+    it('fails a passed flow when the emulator clock cannot be read, instead of skipping the check', () => {
+        const f = fixture(REAL_HISTORY, null);
+        const run = inRunner(f, `${START}; maestro_alarm_stream_check_finish 0`, { MAESTRO_PLATFORM: 'android' });
+
+        expect(run.status, run.output).not.toBe(0);
+        expect(run.output).toContain('FAIL: could not read the emulator clock');
+    });
+
+    it('fails a passed flow when no emulator serial is known', () => {
+        const f = fixture(REAL_HISTORY, BEFORE_THE_FLOW, APP_UID, '');
+        const run = inRunner(f, `${START}; maestro_alarm_stream_check_finish 0`, { MAESTRO_PLATFORM: 'android' });
+
+        expect(run.status, run.output).not.toBe(0);
+        expect(run.output).toContain('FAIL: could not read the emulator clock');
     });
 
     it("uses the lane's own emulator when ANDROID_SERIAL names one", () => {

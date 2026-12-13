@@ -50,6 +50,7 @@ export const Input: FC<InputProps> = ({
     focusRequested = false,
     onFocusRequestHandled,
     onFocus,
+    onBlur,
 }) => {
     const node = useRef<HTMLInputElement>(null);
     useFocusRequest(focusRequested, () => node.current?.focus(), onFocusRequestHandled);
@@ -57,6 +58,7 @@ export const Input: FC<InputProps> = ({
     return (
         <input
             onFocus={onFocus}
+            onBlur={onBlur}
             ref={node}
             id={id}
             type={secret ? 'password' : 'text'}

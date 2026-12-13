@@ -34,5 +34,11 @@ export function timerStepOf(
     const at = matchStepStrict({ index: timer.stepIndex, digest: timer.stepDigest }, stepDigestsOf(recipe.steps));
     const step = at === undefined ? undefined : steps[at];
 
-    return at === undefined || step === undefined ? stored : { number: at + 1, lines: step.lines };
+    if (at === undefined || step === undefined) {
+        return stored;
+    }
+
+    const timerSeconds = recipe.steps.find(({ stepNumber }) => stepNumber === step.stepNumber)?.timerSeconds;
+
+    return { number: at + 1, lines: step.lines, timerSeconds };
 }

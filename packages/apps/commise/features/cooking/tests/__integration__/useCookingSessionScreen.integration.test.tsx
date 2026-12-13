@@ -8,6 +8,7 @@ import { makeKeptStore } from '../../src/__fixtures__/makeKeptStore.js';
 import { makeCookingRecipe } from '../../src/__fixtures__/makeCookingRecipe.js';
 import type { CookingRecipe } from '../../src/cookingViewProps.js';
 import { DONE_SETTLE_MS } from '../../src/doneSettle.js';
+import { NULL_ALARM_SOUND } from '../../src/timer/alarmSound.js';
 import { TimerProvider } from '../../src/timer/TimerProvider.js';
 import { useCookingTimers } from '../../src/timer/useCookingTimers.js';
 import { useHoldingTimer } from '../../src/timer/useHoldingTimer.js';
@@ -45,7 +46,7 @@ const makeTimerWrapper = (kept: ReturnType<typeof makeKeptStore>['kept']) =>
     function TimerWrapper({ children }: { readonly children: ReactNode }) {
         return (
             <LocaleProvider locale="en">
-                <TimerProvider subject="user_1" kept={kept}>
+                <TimerProvider subject="user_1" kept={kept} sound={NULL_ALARM_SOUND}>
                     {children}
                 </TimerProvider>
             </LocaleProvider>

@@ -7,7 +7,13 @@
  */
 import { createContext, useContext } from 'react';
 
-/** The three things a timer asks of its sound. */
+/**
+ * The three things a timer asks of its sound. The contract every adapter keeps:
+ * - `play` while playing does nothing, and `stop` while stopped does nothing;
+ * - `prime` while ringing does nothing, so a tap that primes and then restarts a ringing timer cannot silence it;
+ * - a failure is swallowed inside the adapter, so a failed sound is never an error state (the cook is already
+ *   looking at the alarm).
+ */
 export interface AlarmSound {
     /** Get the sound ready. Called from a cook's tap, because a device may refuse to start sound without one. */
     prime(): void;

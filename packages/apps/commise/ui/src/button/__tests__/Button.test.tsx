@@ -4,7 +4,8 @@ import userEvent from '@testing-library/user-event';
 
 import { Button } from '../Button.js';
 import { FOCUS_RING_CLASS } from '../../focusRing/focusRingClass.js';
-import { PRESS_FILL_CLASS } from '../../surfaceTone/surfaceToneClass.js';
+import { PRESS_FILL_CLASS, surfaceToneClass } from '../../surfaceTone/surfaceToneClass.js';
+import { surfaceToneOf } from '../../testing/surfaceToneOf.js';
 import { buttonSurfaceClass } from '../surfaceClass.js';
 
 /**
@@ -361,10 +362,35 @@ describe('Button (web)', () => {
                 expect.arrayContaining([
                     'focus-visible:outline-none',
                     'focus-visible:ring-2',
-                    'focus-visible:ring-focus-ring',
+                    'focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
                     'focus-visible:ring-offset-2',
                 ]),
             );
+        });
+
+        it('rings in the tone of the surface it sits on: inverse-action on an inverse one, focus-ring on a paper one nested in it', () => {
+            render(
+                <div className={surfaceToneClass('inverse')}>
+                    <Button variant="quiet">On inverse</Button>
+                    <div className={surfaceToneClass('paper')}>
+                        <Button variant="quiet">On paper</Button>
+                    </div>
+                </div>,
+            );
+
+            const ringOf = (name: string): string | undefined => {
+                const button = screen.getByRole('button', { name });
+
+                expect(button.className).toContain('focus-visible:ring-(--cm-ring,var(--color-focus-ring))');
+                expect(button.className.split(/\s+/u)).toEqual(
+                    expect.arrayContaining(PRESS_FILL_CLASS.pointer.split(' ')),
+                );
+
+                return /\[--cm-ring:([^\]]+)\]/u.exec(surfaceToneClass(surfaceToneOf(button)))?.[1];
+            };
+
+            expect(ringOf('On inverse')).toBe('var(--color-inverse-action)');
+            expect(ringOf('On paper')).toBe('var(--color-focus-ring)');
         });
 
         it('may carry a decorative glyph, and the label alone stays the name', () => {

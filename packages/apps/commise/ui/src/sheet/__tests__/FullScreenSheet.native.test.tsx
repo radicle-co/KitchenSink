@@ -16,6 +16,7 @@ import { AccessibilityInfo, Text, type Modal as ModalType } from 'react-native';
 
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { render } from '../../testing/tamaguiTesting.native.js';
+import { useSurfaceTone } from '../../surfaceTone/surfaceToneContext.js';
 import { FullScreenSheet, SHEET_PADDING } from '../FullScreenSheet.native.js';
 
 // A DISTINCT value per edge, so an assertion cannot pass on a leaf that adds the wrong inset to the wrong
@@ -140,6 +141,59 @@ describe('FullScreenSheet (native) — safe-area insets', () => {
 
         expect(appliedStyle(element, 'padding-left')).toBe(`${SHEET_PADDING + INSETS.left}px`);
         expect(appliedStyle(element, 'padding-right')).toBe(`${SHEET_PADDING + INSETS.right}px`);
+    });
+});
+
+// An inverse sheet is a surface of its own. A `ToneScope` composed AROUND the sheet cannot make it one: the sheet states
+// its own scope and paints its own fill inside the Modal, so the tone is a token-only appearance prop.
+describe('FullScreenSheet (native) — tone', () => {
+    const fillOf = (tone?: 'paper' | 'inverse'): string | undefined => {
+        render(
+            <FullScreenSheet
+                label="Tone sheet"
+                onRequestClose={() => undefined}
+                {...(tone === undefined ? {} : { tone })}
+            >
+                <Text>{'SHEET BODY'}</Text>
+            </FullScreenSheet>,
+        );
+
+        const fill = appliedStyle(surface('Tone sheet'), 'background-color');
+
+        cleanup();
+
+        return fill;
+    };
+
+    it('paints the paper surface by default, and says so when asked', () => {
+        expect(fillOf()).toBeTruthy();
+        expect(fillOf('paper')).toBe(fillOf());
+    });
+
+    it('states the tone to the content, so it reads inverse ink on an inverse fill', () => {
+        const Probe = () => <Text>{`reads:${useSurfaceTone()}`}</Text>;
+
+        render(
+            <FullScreenSheet label="Tone sheet" onRequestClose={() => undefined} tone="inverse">
+                <Probe />
+            </FullScreenSheet>,
+        );
+
+        expect(screen.getByText('reads:inverse')).toBeTruthy();
+
+        cleanup();
+        render(
+            <FullScreenSheet label="Tone sheet" onRequestClose={() => undefined}>
+                <Probe />
+            </FullScreenSheet>,
+        );
+
+        expect(screen.getByText('reads:paper')).toBeTruthy();
+    });
+
+    it('paints the inverse surface when the tone is inverse', () => {
+        expect(fillOf('inverse')).toBeTruthy();
+        expect(fillOf('inverse')).not.toBe(fillOf('paper'));
     });
 });
 

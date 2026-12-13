@@ -65,6 +65,8 @@ describe('isStaticAssetPath answers as the middleware matcher does', () => {
         '/en-US/a.xlsx',
         '/en-US/a.zip',
         '/en-US/a.webmanifest',
+        '/en-US/a.wav',
+        '/sounds/cookingAlarm.wav',
         '/en-US/a.txt',
         '/en-US/a.xml',
         '/en-US/a.pdf',
@@ -86,6 +88,11 @@ describe('isStaticAssetPath answers as the middleware matcher does', () => {
             expect(isStaticAssetPath(`/en-US/x.${concrete}`), extension).toBe(true);
             expect(middlewareRuns(`/en-US/x.${concrete}`), extension).toBe(false);
         }
+    });
+
+    it('lets the cooking alarm sound through untouched: no Clerk, no locale redirect', () => {
+        expect(middlewareRuns('/sounds/cookingAlarm.wav')).toBe(false);
+        expect(isStaticAssetPath('/sounds/cookingAlarm.wav')).toBe(true);
     });
 
     it('reads the path only: a file name in the query string is not a file request', () => {

@@ -143,11 +143,15 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<void>
         pseudo ? `${BASE_PATH}/${PSEUDO_LOCALE}/recipes/${RECIPE_ID}/cook` : route(`/recipes/${RECIPE_ID}/cook`),
     );
     // A key press before hydration is lost, and `focus()` does not wait for it: press again until its effect shows.
+    // Next step is not idempotent, so a press is made only while the page is still on step 1.
+    const time = page.getByRole('button', { name: pseudo ? /Tímé/u : 'Time 20 min' });
+
     await expect(async () => {
-        await pressWithKey(page, pseudo ? /Ñéxt śtép/u : 'Next step, step 2');
-        await expect(page.getByRole('button', { name: pseudo ? /Tímé/u : 'Time 20 min' })).toBeVisible({
-            timeout: 1000,
-        });
+        if (!(await time.isVisible())) {
+            await pressWithKey(page, pseudo ? /Ñéxt śtép.*2/u : 'Next step, step 2');
+        }
+
+        await expect(time).toBeVisible({ timeout: 1000 });
     }).toPass();
     await pressWithKey(page, pseudo ? /Tímé/u : 'Time 20 min');
 }

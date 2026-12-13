@@ -34,7 +34,6 @@ test.use({ viewport: { width: 390, height: 844 } });
 async function strictAutoplay(page: Page): Promise<void> {
     await page.addInitScript(() => {
         // The original is called back with `.call(this)` below, so it is never used detached from its element.
-        // eslint-disable-next-line @typescript-eslint/unbound-method
         const play = HTMLMediaElement.prototype.play;
         let tapped = false;
 
@@ -451,7 +450,7 @@ test.describe('the cooking alarm', () => {
             // first view of the add region shows +5 min, not text with the button behind a scroll.
             await expect(dialog.getByRole('button', { name: /^\+ 5 min/u })).toBeInViewport({ ratio: 1 });
             await expect(notYet.locator('visible=true')).toHaveCount(1);
-            expect(await dialog.getByRole('region').getByText('Not yet?', { exact: false }).count()).toBe(1);
+            await expect(dialog.getByRole('region').getByText('Not yet?', { exact: false })).toHaveCount(1);
         });
     }
 

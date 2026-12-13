@@ -30,12 +30,15 @@ appId: ${APP_ID}
       timeout: 20000
 # The swipe runs only when the control is not clear of the footer (the largest text). At the default size it must not
 # run: on Android a scroll before the paste leaves the editor at the page end after "Add 2 ingredients" (run of
-# 2026-12-13; main, which never scrolls here, lands with the rows). `above` compares top edges, so a control only partly
-# behind the footer reads as clear and the swipe is skipped: the proof that the tap landed is the sheet opening below.
+# 2026-12-13; main, which never scrolls here, lands with the rows). The gate names the hint laid out directly below the
+# control, not the control: `above` compares top edges, so a control only partly behind the footer would read as clear,
+# but the hint's top is the control's bottom plus a gap, so "the hint is above Preview" means the whole control is.
+# Largest text, iOS dump of 2026-12-11: the hint's top is y 811 and "Preview" starts at y 679, so the swipe runs. The
+# proof that the tap landed is the sheet opening below.
 - runFlow:
       when:
           notVisible:
-              text: 'Paste a list'
+              text: 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.'
               above:
                   text: 'Preview'
       commands:

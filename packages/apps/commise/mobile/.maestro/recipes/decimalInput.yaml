@@ -51,11 +51,14 @@ appId: ${APP_ID}
       commands:
           - hideKeyboard
 - tapOn: 'Done'
+# Found by id, never by the text "Done": the iOS keyboard's return key can read "Done" too. The bounds script
+# (`sheetBounds`) reads the same ids from a hierarchy dump; this line is only the cheap floor, because `assertVisible`
+# also passes for a node under the keyboard or the footer, and the screenshot is what shows it is on screen.
 - assertVisible:
-      text: 'Check the amount'
+      id: 'ingredientAmountNote'
       above:
-          text: 'Done'
-      label: 'the refused Done draws its reason above the pinned Done'
+          id: 'ingredientSheetFooter'
+      label: 'the refused Done draws its reason above the pinned footer'
 - takeScreenshot: decimalInputRefusedAmount
 - eraseText: 10
 # The dot key, in every region (K1, K2): a mark with one or two digits after it is the decimal.

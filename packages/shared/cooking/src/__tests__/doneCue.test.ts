@@ -515,10 +515,9 @@ describe('the words directly before the time (R4-10, an allow-list)', () => {
         ['Simmer for half an hour until thickened.', 'thickened'],
         ['Then bake 25 minutes until golden.', 'golden'],
         ['Now bake 25 minutes until golden.', 'golden'],
-        ['Bake, uncovered, for the last 10 minutes, until golden.', 'golden'],
+        ['Bake, uncovered, for the last 10 minutes until golden.', 'golden'],
         ['Simmer for the remaining 10 minutes until thickened.', 'thickened'],
         ['Add the peas for the last 5 minutes until tender.', 'tender'],
-        ['Turning once, cook for 8 minutes until golden.', 'golden'],
         ['Turn and cook for another 3 minutes until golden.', 'golden'],
     ])('reads %s', (line, cue) => {
         expect(cueIn(line)).toBe(cue);
@@ -618,6 +617,9 @@ describe('a marker before the time (RT11, RT12)', () => {
         'When the oven is hot, then, fry for 2 minutes, until golden.',
         'Cover the pot as it simmers for 20 minutes until thickened.',
         'Grill, turning once, for 8 minutes until golden.',
+        'Turning once, cook for 8 minutes until golden.',
+        'Bake, uncovered, for the last 10 minutes, until golden.',
+        'Bake, covered, for 25 minutes at 200 °C, until golden.',
         'Bake, covered, for 20 minutes, until golden.',
         'Make sure that it bakes for 20 minutes until golden.',
         'Heat until it sizzles, then fry for 2 minutes until golden.',
@@ -636,6 +638,7 @@ describe('a marker before the time (RT11, RT12)', () => {
         ['Season the chicken, then roast for 1 hour, until the juices run clear.', 'the juices run clear'],
         ['Bake, covered, for 20 minutes until golden.', 'golden'],
         ['Bake for 20 minutes, until golden.', 'golden'],
+        ['Season the chicken, THEN roast for 1 hour, until the juices run clear.', 'the juices run clear'],
         ["'Til the oven is hot, bake for 20 minutes until golden.", 'golden'],
     ])('reads %s', (line, cue) => {
         expect(cueIn(line)).toBe(cue);

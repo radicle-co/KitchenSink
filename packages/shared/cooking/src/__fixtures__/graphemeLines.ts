@@ -8,7 +8,7 @@ import { countGraphemes } from 'unicode-segmenter/grapheme';
 export function lineOfGraphemes(graphemes: number): string {
     const base = '👩‍🍳 Roast chicken for 40 minutes, until golden.';
     const missing = graphemes - countGraphemes(base);
-    const padding = 'a '.repeat(Math.floor((missing - (missing % 2) * 3) / 2)) + (missing % 2 === 1 ? 'so ' : '');
+    const padding = 'a '.repeat(Math.floor((missing - (missing % 2) * 3) / 2)) + (missing % 2 === 1 ? 'in ' : '');
 
     return base.replace('Roast ', `Roast ${padding}`);
 }

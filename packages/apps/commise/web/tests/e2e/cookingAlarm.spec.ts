@@ -117,7 +117,8 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<void>
 
     if (options.pseudo === true) {
         await page.goto(`${BASE_PATH}/${PSEUDO_LOCALE}/recipes/${RECIPE_ID}/cook`);
-        // The key press that opens the step is lost before hydration; the other path's clicks wait for the page instead.
+        // A key press before hydration is lost, and this path presses keys at once; the default path waits in
+        // `pressWithKey` for its button to be focusable.
         await page.waitForLoadState('networkidle');
         await pressWithKey(page, /Ñéxt śtép/u);
         await pressWithKey(page, /Tímé/u);

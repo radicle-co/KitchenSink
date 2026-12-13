@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    ALARM_TWO_COLUMN_BELOW_REM,
+    ALARM_SHORT_BELOW_REM,
     ALARM_TWO_COLUMN_MIN_WIDTH_PX,
     isAlarmShort,
     isAlarmTwoColumn,
@@ -9,7 +9,7 @@ import {
 
 describe('isAlarmTwoColumn', () => {
     it('names the alarm threshold, in rem', () => {
-        expect(ALARM_TWO_COLUMN_BELOW_REM).toBe(26);
+        expect(ALARM_SHORT_BELOW_REM).toBe(26);
     });
 
     it('is true for a phone held sideways at the default text size', () => {

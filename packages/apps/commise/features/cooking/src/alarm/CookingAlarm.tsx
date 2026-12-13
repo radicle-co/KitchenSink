@@ -35,7 +35,7 @@ import type { CookingAlarmProps } from './cookingAlarmProps.js';
  * margin would cost 32 px more. From 448 px it keeps a 16 px gutter and the rem side padding.
  *
  * The `alarm-two-column` variant (`@commise/ui/layout`, one rule shared with native) is a window that is wider than
- * tall, at least `ALARM_TWO_COLUMN_MIN_WIDTH_PX` wide and shorter than `ALARM_TWO_COLUMN_BELOW_REM` of text. There
+ * tall, at least `ALARM_TWO_COLUMN_MIN_WIDTH_PX` wide and shorter than `ALARM_SHORT_BELOW_REM` of text. There
  * the dialog is two columns, the words on the start side and the actions on the end side (D114, D123), and its
  * padding and gaps are px too, because at 200% text on a 320 px tall window the rem ones leave no room for Stop and
  * one button.
@@ -65,8 +65,10 @@ const WORDS_CLASS = [
  * because a browser does not take a scroll box's floor into its parent's content size. In a column it shrinks before
  * the words (`shrink-10`), so the words keep at least two lines.
  */
-const ACTIONS_CLASS =
-    'flex min-h-[calc(3.25rem+16px+2.75rem+8px)] shrink-10 flex-col gap-[16px] alarm-two-column:w-max alarm-two-column:flex-none';
+const ACTIONS_CLASS = [
+    'flex min-h-[calc(3.25rem+16px+2.75rem+8px)] shrink-10 flex-col gap-[16px]',
+    'alarm-two-column:w-max alarm-two-column:flex-none',
+].join(' ');
 
 /**
  * "Not yet?" and the add buttons scroll here, and never below one button (a medium button is 2.75 rem and grows with
@@ -79,9 +81,10 @@ const MORE_CLASS = 'flex min-h-[calc(2.75rem+8px)] -m-[4px] flex-col gap-4 overf
 const ADD_ROW_CLASS = 'flex flex-col gap-3 @[25rem]:flex-row @[25rem]:*:min-w-0 @[25rem]:*:flex-1 @[25rem]:*:basis-0';
 
 /**
- * The "Not yet?" line, in the actions with the add buttons and, when the window is short (`alarm-short`), at the end of the
- * words instead (D123): drawn once, in the place the cook reads it, so the DOM order is the order on screen, and the
- * actions then hold only buttons, with the first one in view. `display: none` takes the other copy out of the tree.
+ * The "Not yet?" line sits in the actions with the add buttons and, when the window is short (`alarm-short`), at the
+ * end of the words instead (D123). Two copies are rendered and CSS draws one: `display: none` takes the other out of
+ * the tree, so a reader gets the line once, in the place it is drawn, and the DOM order is the order on screen. The
+ * actions then hold only buttons, with the first one in view.
  */
 const NOT_YET_CLASS = 'text-meta text-inverse-ink';
 

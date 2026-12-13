@@ -18,8 +18,7 @@ import { DialogActions } from '@commise/ui/dialog-actions';
 import { useFocusTarget } from '@commise/ui/focus-request';
 import { FullScreenSheet } from '@commise/ui/full-screen-sheet';
 import { isAlarmShort, isAlarmTwoColumn, mediumSecondaryButtonHeight } from '@commise/ui/layout';
-import { moveScreenReaderFocus } from '@commise/ui/screen-reader-focus';
-import { useScreenReaderFocusOnSignal } from '@commise/ui/screen-reader-focus';
+import { moveScreenReaderFocus, useScreenReaderFocusOnSignal } from '@commise/ui/screen-reader-focus';
 import { Text } from '@commise/ui/text';
 import { useEffect, useEffectEvent, type FC } from 'react';
 import type { TamaguiElement } from 'tamagui';
@@ -64,25 +63,17 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     // event reads the host's latest callback, and it is not called while the dialog stays up for the next ringing
     // timer (the same element then takes its words).
     const lost = useEffectEvent(onFocusLost);
-    const shown = useEffectEvent(onShown);
     // The group takes the reading cursor, not Stop: the cook hears what rang, then the next element (Stop, or the short
     // window's "Not yet?" line first, D123). The ref is the one the cursor move needs; React Native has no declarative
-    // form of it. A signal that never advances.
-    const groupRef = useScreenReaderFocusOnSignal<TamaguiElement>(0);
+    // form of it. The first ring's move is `onShow`'s, through the host's focus request; each next ring (the dialog
+    // stays up, the occurrence advances) moves the cursor here.
+    const groupRef = useScreenReaderFocusOnSignal<TamaguiElement>(occurrence);
 
     useFocusTarget(ALARM_FOCUS_ID, () => {
         moveScreenReaderFocus(groupRef.current);
 
         return false;
     });
-
-    // The dialog stays up for the next ringing timer: the host hears of it as it did of the first, so the cursor goes
-    // back onto the group and the new words are read. The first ring is `onShow`'s.
-    useEffect(() => {
-        if (occurrence > 0) {
-            shown();
-        }
-    }, [occurrence]);
 
     useEffect(
         () => () => {

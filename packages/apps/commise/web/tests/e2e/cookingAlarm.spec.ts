@@ -1,5 +1,5 @@
 import { PSEUDO_LOCALE } from '@commise/i18n';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { signInWithTicket } from './utils/auth';
 import { BASE_PATH, route } from './utils/basePath';
@@ -83,6 +83,27 @@ async function pressWithKey(page: Page, name: string | RegExp): Promise<void> {
     await page.keyboard.press('Enter');
 }
 
+/** The number of text lines a control's label occupies: a wrapped label has text boxes at more than one top. */
+const labelLines = (control: Locator): Promise<number> =>
+    control.evaluate((element) => {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        const tops = new Set<number>();
+
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+            const range = document.createRange();
+
+            range.selectNodeContents(node);
+
+            for (const rect of range.getClientRects()) {
+                if (rect.width > 0) {
+                    tops.add(Math.round(rect.top));
+                }
+            }
+        }
+
+        return tops.size;
+    });
+
 async function openCooking(page: Page, options: OpenOptions = {}): Promise<void> {
     if (options.largeText === true) {
         await setBrowserFontSize(page, 32);
@@ -121,9 +142,13 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<void>
     await page.goto(
         pseudo ? `${BASE_PATH}/${PSEUDO_LOCALE}/recipes/${RECIPE_ID}/cook` : route(`/recipes/${RECIPE_ID}/cook`),
     );
-    // A key press before hydration is lost, and `focus()` does not wait for it: wait for the page to settle first.
-    await page.waitForLoadState('networkidle');
-    await pressWithKey(page, pseudo ? /Ñéxt śtép/u : 'Next step, step 2');
+    // A key press before hydration is lost, and `focus()` does not wait for it: press again until its effect shows.
+    await expect(async () => {
+        await pressWithKey(page, pseudo ? /Ñéxt śtép/u : 'Next step, step 2');
+        await expect(page.getByRole('button', { name: pseudo ? /Tímé/u : 'Time 20 min' })).toBeVisible({
+            timeout: 1000,
+        });
+    }).toPass();
     await pressWithKey(page, pseudo ? /Tímé/u : 'Time 20 min');
 }
 
@@ -202,25 +227,7 @@ test.describe('the cooking alarm', () => {
             for (const name of [/^Stop alarm/u, /^\+ 5 min/u, /^\+ 10 min/u]) {
                 const button = dialog.getByRole('button', { name });
 
-                // Count the label's own text lines: a wrapped label has text boxes at more than one top.
-                const textLines = await button.evaluate((element) => {
-                    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-                    const tops = new Set<number>();
-
-                    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-                        const range = document.createRange();
-
-                        range.selectNodeContents(node);
-
-                        for (const rect of range.getClientRects()) {
-                            if (rect.width > 0) {
-                                tops.add(Math.round(rect.top));
-                            }
-                        }
-                    }
-
-                    return tops.size;
-                });
+                const textLines = await labelLines(button);
 
                 expect(textLines, `${String(name)} wraps`).toBe(1);
             }
@@ -333,24 +340,7 @@ test.describe('the cooking alarm', () => {
         await expect(buttons).toHaveCount(3);
 
         for (const index of [0, 1, 2]) {
-            const textLines = await buttons.nth(index).evaluate((element) => {
-                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-                const tops = new Set<number>();
-
-                for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-                    const range = document.createRange();
-
-                    range.selectNodeContents(node);
-
-                    for (const rect of range.getClientRects()) {
-                        if (rect.width > 0) {
-                            tops.add(Math.round(rect.top));
-                        }
-                    }
-                }
-
-                return tops.size;
-            });
+            const textLines = await labelLines(buttons.nth(index));
 
             expect(textLines, `button ${String(index)} wraps in en-XA`).toBe(1);
         }

@@ -153,7 +153,12 @@ describe('CookingAlarm (web)', () => {
         // DOM order is the order on screen: words, the line, Stop, +5, +10.
         expect(inWords?.className).toContain('hidden');
         expect(words.lastElementChild).toBe(inWords);
-        expect(words.contains(inActions as Element)).toBe(false);
+
+        if (inActions === undefined) {
+            throw new Error('the actions copy of "Not yet?" is missing');
+        }
+
+        expect(words.contains(inActions)).toBe(false);
         expect(
             inActions?.closest('.overflow-y-auto')?.contains(screen.getByRole('button', { name: /\+ 5 min/u })),
         ).toBe(true);

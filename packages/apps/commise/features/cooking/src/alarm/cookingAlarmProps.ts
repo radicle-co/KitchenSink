@@ -25,13 +25,12 @@ export interface CookingAlarmProps extends AlarmView {
     readonly announcement: string;
     /**
      * How many rings the dialog has moved on to since it opened: 0 for the first. Web: each change speaks the
-     * announcement. Phone: each change asks for `onShown` again, so the cursor returns to the group.
+     * announcement. Phone: each change moves the reading cursor back onto the group.
      */
     readonly occurrence: number;
     /**
      * A ring is on screen: the host moves the reading cursor to the alarm's first stop. The web leaf calls it once, when
-     * the dialog opens (focus then stays on Stop for a next ring). The phone leaf calls it when the window is shown and
-     * again for each next ring.
+     * the dialog opens (focus then stays on Stop for a next ring). The phone leaf calls it when the window is shown.
      */
     readonly onShown: () => void;
     /** The dialog closed and the place the cook came from is gone, so focus sits on nothing. */

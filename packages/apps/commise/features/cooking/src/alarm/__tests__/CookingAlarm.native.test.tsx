@@ -89,7 +89,13 @@ describe('CookingAlarm (native)', () => {
         render(<CookingAlarm {...props({ onStop })} />);
 
         // react-native-web wires Escape only after the entrance animation ends (as the sheet's own test does).
-        fireEvent.animationEnd(document.body.lastElementChild?.firstElementChild as Element);
+        const sheet = document.body.lastElementChild?.firstElementChild;
+
+        if (sheet === null || sheet === undefined) {
+            throw new Error('the sheet did not render');
+        }
+
+        fireEvent.animationEnd(sheet);
         await user.keyboard('{Escape}');
 
         expect(onStop).not.toHaveBeenCalled();
@@ -140,19 +146,23 @@ describe('CookingAlarm (native)', () => {
         expect(screen.getByRole('button', { name: 'Stop alarm' })).toBeTruthy();
     });
 
-    it('tells its host again when the dialog stays up for the next ring, and not for a re-render of the same one', () => {
+    it('moves the reading cursor onto the group once for each next ring, and not for a re-render of the same one', () => {
         const onShown = vi.fn();
-        const view = render(<CookingAlarm {...props({ onShown })} />);
+        const view = render(<CookingAlarm {...props({ onShown, groupLabel: GROUP })} />);
 
+        vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
+        view.rerender(<CookingAlarm {...props({ onShown, groupLabel: GROUP })} />);
+
+        expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalled();
+
+        view.rerender(
+            <CookingAlarm {...props({ onShown, groupLabel: GROUP, occurrence: 1, headline: 'Next timer done' })} />,
+        );
+
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
+        expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(screen.getByLabelText(GROUP), 'focus');
+        // The host hears of the shown dialog once, when the window shows; a next ring does not ask again.
         expect(onShown).toHaveBeenCalledTimes(1);
-
-        view.rerender(<CookingAlarm {...props({ onShown })} />);
-
-        expect(onShown).toHaveBeenCalledTimes(1);
-
-        view.rerender(<CookingAlarm {...props({ onShown, occurrence: 1, headline: 'Next timer done' })} />);
-
-        expect(onShown).toHaveBeenCalledTimes(2);
     });
 
     it('moves the reading cursor onto the group when the alarm is requested, not onto Stop', () => {
@@ -209,17 +219,17 @@ describe('CookingAlarm (native)', () => {
                 expect(before(five, ten)).toBe(true);
 
                 // Both sit in DialogActions' stack, which puts the last action on top, like every footer.
-                const stack = [five, ten].map((button) => {
-                    let node: HTMLElement | null = button;
+                let stack: HTMLElement | null = five;
 
-                    while (node !== null && !node.contains(five === button ? ten : five)) {
-                        node = node.parentElement;
-                    }
+                while (stack !== null && !stack.contains(ten)) {
+                    stack = stack.parentElement;
+                }
 
-                    return node;
-                })[0];
+                if (stack === null) {
+                    throw new Error('+ 5 min and + 10 min share no stack');
+                }
 
-                expect(getComputedStyle(stack as HTMLElement).flexDirection).toBe('column-reverse');
+                expect(getComputedStyle(stack).flexDirection).toBe('column-reverse');
             },
         );
 

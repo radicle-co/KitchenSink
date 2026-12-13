@@ -180,7 +180,7 @@ describe('Stepper (web)', () => {
             const frame = frameOf(button, screen.getByRole('button', { name: other }));
 
             expect(button.className.split(/\s+/u)).toEqual(
-                expect.arrayContaining(['focus-visible:ring-focus-ring', 'size-[44px]']),
+                expect.arrayContaining(['focus-visible:ring-(--cm-ring,var(--color-focus-ring))', 'size-[44px]']),
             );
             expect(button.querySelector(`svg.${glyph}`)).not.toBeNull();
             expect(frame.className.split(/\s+/u)).toEqual(

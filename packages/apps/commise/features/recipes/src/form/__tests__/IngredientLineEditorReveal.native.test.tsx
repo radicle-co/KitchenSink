@@ -8,54 +8,18 @@ import { render } from '@commise/ui/testing/tamagui';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { makeRowLineEditorView } from '../../__fixtures__/rowLineEditorView.js';
 import { IngredientLineEditor } from '../IngredientLineEditor.native.js';
 import { recipeFormMessages } from '../messages.js';
-import type { RowLineEditorView } from '../ingredientRowView.js';
 
 afterEach(cleanup);
 
 const m = recipeFormMessages.en;
 
-const view: RowLineEditorView = {
-    title: 'Flour',
-    closeLabel: 'Close',
-    food: 'Flour',
-    ids: {
-        amount: 'amount-1',
-        amountHigh: 'amountHigh-1',
-        unit: 'unit-1',
-        displayText: 'displayText-1',
-        note: 'note-1',
-        prep: 'prep-1',
-    },
-    amountLow: '2',
-    amountHigh: '3',
-    rangeShown: true,
-    amountInvalid: false,
-    amountNote: undefined,
-    unit: 'cup',
-    unitSuggestions: ['cup'],
-    unitNote: undefined,
-    displayText: '',
-    displayTextPlaceholder: 'Flour',
-    note: '',
-    prep: '',
-    describedBy: { quantity: undefined, quantityHigh: undefined, unit: undefined },
-    detailsOffered: false,
-    detailsOpen: false,
-    onAmountLow: vi.fn(),
-    onAmountHigh: vi.fn(),
-    onAddRange: vi.fn(),
-    onRemoveRange: vi.fn(),
-    onUnit: vi.fn(),
-    onPrep: vi.fn(),
-    onDisplayText: vi.fn(),
-    onNote: vi.fn(),
-    onChangeFood: undefined,
-    onToggleDetails: vi.fn(),
-    onDone: vi.fn(),
-    onCancel: vi.fn(),
-};
+const onAmountLowBlur = vi.fn();
+const onAmountHighBlur = vi.fn();
+
+const view = makeRowLineEditorView({ onAmountLowBlur, onAmountHighBlur });
 
 describe.each([[m.rowAmountLabel], [m.rowAmountHighLabel]])(
     'IngredientLineEditor (native) — the "%s" field and the reveal',
@@ -86,6 +50,22 @@ describe.each([[m.rowAmountLabel], [m.rowAmountHighLabel]])(
 
             expect(revealer.mock.calls[0]?.[0]).toMatchObject({ kind: 'focus' });
             expect(revealer.mock.calls[0]?.[0].field).toBe(field());
+        });
+
+        it('tells the view which bound lost focus', () => {
+            hosted();
+            onAmountLowBlur.mockClear();
+            onAmountHighBlur.mockClear();
+
+            act(() => {
+                fireEvent.blur(field());
+            });
+
+            const [mine, other] =
+                name === m.rowAmountLabel ? [onAmountLowBlur, onAmountHighBlur] : [onAmountHighBlur, onAmountLowBlur];
+
+            expect(mine).toHaveBeenCalledTimes(1);
+            expect(other).not.toHaveBeenCalled();
         });
 
         it('lets the request go when it loses focus', () => {

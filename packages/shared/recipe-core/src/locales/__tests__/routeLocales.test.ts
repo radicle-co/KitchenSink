@@ -6,10 +6,11 @@ import {
     formatTagFor,
     formatTagFromMap,
     isRouteLocale,
+    FORMAT_TAGS,
     negotiateRouteLocale,
     type RouteLocale,
 } from '../routeLocales.js';
-import { ENGLISH_FORMAT_REGIONS } from '../routeRegions.generated.js';
+import { ENGLISH_FORMAT_REGIONS, ROUTE_REGIONS } from '../routeRegions.generated.js';
 
 const INSTANT = new Date(Date.UTC(2026, 11, 8, 15, 4));
 const DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' };
@@ -70,9 +71,40 @@ describe('negotiateRouteLocale', () => {
         expect(negotiateRouteLocale([`es-${region}`, 'fr-FR'])).toBe('en-001');
     });
 
+    it('never throws on a malformed list, and answers en-US when nothing in it names a region', () => {
+        expect(negotiateRouteLocale(['not a tag!!'])).toBe('en-US');
+        expect(negotiateRouteLocale(['', '-', 'en-'])).toBe('en-US');
+    });
+
+    it('answers a locale of the supported set whatever is asked', () => {
+        for (const tags of [['zz'], ['en-ZZ'], ['fr-XX'], ['en-EU'], ['x-private'], ['en-QO'], ['en-AN']]) {
+            expect(isRouteLocale(negotiateRouteLocale(tags))).toBe(true);
+        }
+    });
+
     it('never maximizes: a bare language has no region, so en alone is en-US', () => {
         expect(negotiateRouteLocale(['en'])).toBe('en-US');
         expect(negotiateRouteLocale(['zh'])).toBe('en-US');
+    });
+});
+
+describe('FORMAT_TAGS', () => {
+    it('is every tag the map can give a format: en-001 and each English-format region but the US', () => {
+        expect(FORMAT_TAGS).toContain('en-001');
+        expect(FORMAT_TAGS).toContain('en-GB');
+        expect(FORMAT_TAGS).toContain('en-DE');
+        expect(FORMAT_TAGS).not.toContain('en-US');
+        expect(FORMAT_TAGS).not.toContain('en-XA');
+        expect(FORMAT_TAGS).not.toContain('en-BR');
+    });
+
+    it('is exactly the set formatTagFromMap answers over every route locale, with en-US left out', () => {
+        const answered = new Set(ROUTE_REGIONS.map((region) => formatTagFromMap(`en-${region}`)));
+        answered.delete('en-US');
+        answered.add('en-001');
+
+        expect(new Set(FORMAT_TAGS)).toEqual(answered);
+        expect(new Set(FORMAT_TAGS).size).toBe(FORMAT_TAGS.length);
     });
 });
 

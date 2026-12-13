@@ -33,7 +33,7 @@ const ACTION_CLASS = [
     'ml-auto inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md px-2',
     'text-label text-inverse-action',
     PRESS_FILL_CLASS.pointer,
-    FOCUS_RING_CLASS.inverse,
+    FOCUS_RING_CLASS.offset,
 ].join(' ');
 
 /**

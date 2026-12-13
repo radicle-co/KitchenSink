@@ -69,7 +69,11 @@ describe('Input + FieldLabel (web)', () => {
         render(<Input id="email" value="" onChangeText={vi.fn()} />);
 
         expect(tokensOf(screen.getByRole('textbox'))).toEqual(
-            expect.arrayContaining(['focus-visible:ring-2', 'focus-visible:ring-focus-ring', 'disabled:opacity-40']),
+            expect.arrayContaining([
+                'focus-visible:ring-2',
+                'focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
+                'disabled:opacity-40',
+            ]),
         );
     });
 
@@ -177,6 +181,22 @@ describe('Input (web) — a focus request', () => {
 
         expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Group name' }));
         expect(onHandled).toHaveBeenCalledTimes(1);
+    });
+
+    it('tells the host when the field loses focus, once', () => {
+        const onBlur = vi.fn();
+        render(
+            <>
+                <FieldLabel forId="amount" label="Amount" />
+                <Input id="amount" value="" onChangeText={vi.fn()} onBlur={onBlur} />
+            </>,
+        );
+
+        screen.getByRole('textbox', { name: 'Amount' }).focus();
+        expect(onBlur).not.toHaveBeenCalled();
+
+        screen.getByRole('textbox', { name: 'Amount' }).blur();
+        expect(onBlur).toHaveBeenCalledTimes(1);
     });
 
     it('does not take focus unasked', () => {

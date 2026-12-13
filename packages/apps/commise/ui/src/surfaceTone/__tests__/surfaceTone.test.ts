@@ -83,10 +83,7 @@ describe('SURFACE_TONES', () => {
             });
 
             it(`${scheme} ${name}: the focus ring holds 3:1 against the gap it sits in (SC 1.4.11)`, () => {
-                // An inverse surface rings in its own role (`FOCUS_RING_CLASS.inverse`), flush; every other in `focusRing`.
-                expect(
-                    ratio(name === 'inverse' ? colors.inverseAction : colors.focusRing, fill),
-                ).toBeGreaterThanOrEqual(3);
+                expect(ratio(colors[SURFACE_TONES[name].ring], fill)).toBeGreaterThanOrEqual(3);
             });
         }
     }

@@ -80,7 +80,6 @@ export const TONE_THEME_KEYS = [
     'borderColor',
     'inkMuted',
     'lineDivider',
-    'ringColor',
 ] as const;
 
 /** A key a surface tone sets. */
@@ -132,7 +131,6 @@ function toneThemeOf(colors: Readonly<Record<Role, string>>, scheme: PressScheme
         background: colors[row.fill],
         backgroundPress: pressFillsOf(colors, scheme)[tone],
         borderColor: colors.lineControl,
-        ringColor: colors[row.ring],
         ...quietInkOf(colors, tone),
     };
 }

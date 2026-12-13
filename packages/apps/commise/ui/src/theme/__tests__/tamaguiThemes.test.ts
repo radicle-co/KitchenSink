@@ -192,7 +192,6 @@ describe('the surface-tone sub-themes (audit H3)', () => {
             'ink',
             'inkMuted',
             'lineDivider',
-            'ringColor',
         ]);
     });
 

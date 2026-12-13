@@ -41,32 +41,6 @@ describe.each(['light', 'dark'] as const)('ToneScope (%s)', (scheme) => {
         expect(getByText(`tone:${tone}`)).toBeTruthy();
     });
 
-    it.each(SURFACE_TONE_NAMES)('%s: the ring colour a control reads is the tone’s ring role (D117)', (tone) => {
-        const { getByText } = renderWithTamagui(
-            <ToneScope tone={tone}>
-                <Text color="$ringColor">ring</Text>
-            </ToneScope>,
-            scheme,
-        );
-
-        expect(resolvedColour(getByText('ring'), 'color')).toBe(rgb(roles[SURFACE_TONES[tone].ring]));
-    });
-
-    it('rings in inverseAction on an inverse scope, and back in focusRing on a paper scope nested in it', () => {
-        const { getByText } = renderWithTamagui(
-            <ToneScope tone="inverse">
-                <Text color="$ringColor">on inverse</Text>
-                <ToneScope tone="paper">
-                    <Text color="$ringColor">on paper</Text>
-                </ToneScope>
-            </ToneScope>,
-            scheme,
-        );
-
-        expect(resolvedColour(getByText('on inverse'), 'color')).toBe(rgb(roles.inverseAction));
-        expect(resolvedColour(getByText('on paper'), 'color')).toBe(rgb(roles.focusRing));
-    });
-
     it('lets the innermost tone win, through a nested lookup', () => {
         const { getByText } = renderWithTamagui(
             <ToneScope tone="paperOverlay">

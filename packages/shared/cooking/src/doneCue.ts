@@ -126,6 +126,9 @@ export const SUBORDINATORS: readonly string[] = [
     'while',
 ];
 
+/** STUB for the red step. */
+export const RELATIVE_PRONOUNS: readonly string[] = [];
+
 const anyOf = (words: readonly string[]): string => words.map(escapeRegExp).join('|');
 
 const LETTER_OR_JOINER = String.raw`\p{L}'\-`;

@@ -1,8 +1,8 @@
 /**
- * @module @commise/ui/layout — when a window is short: its height, in text units, is below a threshold the CALLER names.
- * Keyed on the height in rem, not in px, so the same window can be tall enough at the default text size and run out of
- * height at 200%. Each decision names its own threshold constant (the alarm's is `ALARM_TWO_COLUMN_BELOW_REM`); this
- * module owns only the arithmetic, so two decisions about "short" cannot be mistaken for one.
+ * @module @commise/ui/layout — when a window is short: its height, in text units, is below a threshold the CALLER
+ * names. Keyed on the height in rem, not in px, so the same window can be tall enough at the default text size and run
+ * out of height at 200%. Each caller names its own threshold constant; this module owns only the arithmetic, so two
+ * decisions about "short" cannot be mistaken for one.
  *
  * @pattern Specification — one pure predicate over the window height and the text scale.
  */

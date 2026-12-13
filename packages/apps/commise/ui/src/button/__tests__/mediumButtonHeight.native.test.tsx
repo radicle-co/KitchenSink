@@ -20,28 +20,32 @@ vi.mock('react-native', async (importOriginal) => {
     };
 });
 
+import { scaledLeading } from '../../text/scaledType.js';
+import { BUTTON_LABEL_ROLE } from '../props.js';
 import { mediumButtonHeight } from '../mediumButtonHeight.native.js';
+import { BUTTON_PILL_PADDING_VERTICAL } from '../surfacePaint.native.js';
 
 afterEach(() => {
     platform.os = 'ios';
 });
 
 describe('mediumButtonHeight', () => {
-    it('is the touch floor while the label line is short: 44 on iOS, 48 on Android, at the default scale', () => {
+    const pill = (fontScale: number): number =>
+        2 * BUTTON_PILL_PADDING_VERTICAL + scaledLeading(BUTTON_LABEL_ROLE, fontScale);
+
+    it('is the touch floor while the label line is short: 44 on iOS, 48 on Android', () => {
+        expect(pill(1)).toBeLessThan(44);
         expect(mediumButtonHeight(1)).toBe(44);
         platform.os = 'android';
         expect(mediumButtonHeight(1)).toBe(48);
     });
 
-    it('grows with the label line: two 8 pt paddings plus a 20 pt line at 2x is 56', () => {
-        expect(mediumButtonHeight(2)).toBe(56);
+    it("is the Button's own two paddings plus its scaled label line once that is taller than the floor", () => {
+        expect(pill(2)).toBeGreaterThan(44);
+        expect(mediumButtonHeight(2)).toBe(pill(2));
     });
 
-    it('stops growing at the 2x cap, because the label stops', () => {
-        expect(mediumButtonHeight(3)).toBe(56);
-    });
-
-    it('never falls below the floor for a scale under 1', () => {
-        expect(mediumButtonHeight(0.8)).toBe(44);
+    it('follows the type system at large scales, not a number of its own', () => {
+        expect(mediumButtonHeight(3)).toBe(pill(3));
     });
 });

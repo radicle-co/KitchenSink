@@ -12,9 +12,8 @@ export { COMPACT_HEIGHT_BELOW_DP, isCompactHeight, isFrameCollapsed } from './co
 export { MEDIA_MAX_WINDOW_FRACTION, carouselBox, mediaBoxHeight, type MediaBox } from './mediaBox.js';
 export { isFooterUnpinned, type PinnedFooterMeasure } from './pinnedFooter.js';
 export { PinnedFooterScrollRegion } from './PinnedFooterScrollRegion.native.js';
-export { ALARM_TWO_COLUMN_BELOW_REM, isAlarmTwoColumn } from './alarmTwoColumn.js';
-export { isShortWindow } from './shortWindow.js';
-export { mediumButtonHeight } from './mediumButtonHeight.native.js';
+export { isAlarmShort, isAlarmTwoColumn } from './alarmTwoColumn.js';
+export { mediumButtonHeight } from '../button/mediumButtonHeight.native.js';
 export { touchFloor } from './touchFloor.native.js';
 export { useCompactHeight } from './useCompactHeight.native.js';
 export { useContainerClass } from './useContainerClass.native.js';

@@ -18,12 +18,15 @@ import { nativeTokens } from '../tokens/native.js';
  * (`surfaceClass.ts` `px-3`; at 24 dp a row of three actions overflowed a 320 dp phone and clipped the primary). A
  * control that wears a Button surface spreads this, so the two cannot drift.
  */
+/** The pill's vertical padding, in points: a number, so what lays out a Button and what measures one read one value. */
+export const BUTTON_PILL_PADDING_VERTICAL = nativeTokens.spacing[2];
+
 export const BUTTON_PILL_LAYOUT: ViewStyle = {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: nativeTokens.spacing[2],
-    paddingVertical: nativeTokens.spacing[2],
+    paddingVertical: BUTTON_PILL_PADDING_VERTICAL,
     paddingHorizontal: nativeTokens.spacing[3],
 };
 

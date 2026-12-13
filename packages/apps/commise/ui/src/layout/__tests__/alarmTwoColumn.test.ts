@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { ALARM_TWO_COLUMN_BELOW_REM, isAlarmTwoColumn } from '../alarmTwoColumn.js';
+import {
+    ALARM_TWO_COLUMN_BELOW_REM,
+    ALARM_TWO_COLUMN_MIN_WIDTH_PX,
+    isAlarmShort,
+    isAlarmTwoColumn,
+} from '../alarmTwoColumn.js';
 
 describe('isAlarmTwoColumn', () => {
     it('names the alarm threshold, in rem', () => {
@@ -29,5 +34,21 @@ describe('isAlarmTwoColumn', () => {
     it('compares strictly below the alarm threshold: 415 is short, 416 is not, at the default text size', () => {
         expect(isAlarmTwoColumn(900, 415, 1)).toBe(true);
         expect(isAlarmTwoColumn(900, 416, 1)).toBe(false);
+    });
+
+    it('needs a width of 560: 559 is one column, 560 is two, at a height that is short', () => {
+        expect(ALARM_TWO_COLUMN_MIN_WIDTH_PX).toBe(560);
+        expect(isAlarmTwoColumn(559, 380, 2)).toBe(false);
+        expect(isAlarmTwoColumn(560, 380, 2)).toBe(true);
+        expect(isAlarmTwoColumn(400, 380, 2)).toBe(false);
+    });
+});
+
+describe('isAlarmShort', () => {
+    it('is the alarm height rule in either orientation', () => {
+        expect(isAlarmShort(568, 2)).toBe(true);
+        expect(isAlarmShort(568, 1)).toBe(false);
+        expect(isAlarmShort(415, 1)).toBe(true);
+        expect(isAlarmShort(416, 1)).toBe(false);
     });
 });

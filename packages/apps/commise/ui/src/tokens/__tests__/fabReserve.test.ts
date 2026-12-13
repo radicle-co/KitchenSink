@@ -52,8 +52,8 @@ describe('the short-viewport rule', () => {
         expect(css).toContain(`@media (height < ${floatsFrom}) { :root { --fab-reserved-bottom: 0px; } }`);
     });
 
-    it('spells the threshold only from the constant: every height query in the theme is that number, but the alarm variant', () => {
-        const withoutAlarmVariant = css.replace(/@custom-variant alarm-two-column \([^;]*\);/u, '');
+    it('spells the threshold only from the constant: every height query is that number, but the alarm variants', () => {
+        const withoutAlarmVariant = css.replaceAll(/@custom-variant alarm-[a-z-]+ \([^;]*\);/gu, '');
         const heights = [...withoutAlarmVariant.matchAll(/\(height [<>]=? ([^)\s]+)\)/gu)].map((match) => match[1]);
 
         expect(heights.length).toBeGreaterThan(0);

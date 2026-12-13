@@ -6,12 +6,10 @@ import { countGraphemes } from 'unicode-segmenter/grapheme';
 
 import { DONE_CUE_ROWS } from '../src/__fixtures__/doneCues.js';
 import { ENGLISH_LINE_ROWS } from '../src/__fixtures__/englishLineRows.js';
-import { lineOfGraphemes } from '../src/__fixtures__/graphemeLines.js';
+import { HERMES_GRAPHEME_ROWS } from '../src/__fixtures__/graphemeLines.js';
 import { readDonenessCue } from '../src/doneCue.js';
 import { readDuration } from '../src/duration.js';
 import { isEnglishLine } from '../src/englishLine.js';
-
-const GRAPHEME_ROWS = [lineOfGraphemes(160), lineOfGraphemes(161), 'é', '🇬🇧', '👩🏽‍🍳', '한국어', 'ﬁnely'];
 
 const cueText = (line: string): string | null => {
     const reading = readDuration(line);
@@ -26,7 +24,7 @@ for (const row of ENGLISH_LINE_ROWS) {
     results[`english: ${row.why}`] = isEnglishLine(row.line);
 }
 
-for (const line of GRAPHEME_ROWS) {
+for (const line of HERMES_GRAPHEME_ROWS) {
     results[`graphemes: ${JSON.stringify(line)}`] = countGraphemes(line);
 }
 

@@ -12,9 +12,9 @@ import { describe, expect, it } from 'vitest';
 
 import { DONE_CUE_ROWS } from '../__fixtures__/doneCues.js';
 import { ENGLISH_LINE_ROWS } from '../__fixtures__/englishLineRows.js';
+import { HERMES_GRAPHEME_ROWS } from '../__fixtures__/graphemeLines.js';
 
 const ENTRY = join(fileURLToPath(new URL('../..', import.meta.url)), 'scripts/hermesEntry.ts');
-const GRAPHEME_ROWS = 7;
 
 /** The one JSON object the entry prints through the host's `print`, as the Hermes VM would run it. */
 async function runEntry(): Promise<Record<string, unknown>> {
@@ -30,6 +30,7 @@ async function runEntry(): Promise<Record<string, unknown>> {
     });
     const printed: string[] = [];
 
+    // eslint-disable-next-line sonarjs/code-eval -- runs our own bundled entry as the Hermes VM would; no outside input
     runInNewContext(bundled.outputFiles[0]?.text ?? '', { print: (text: string) => printed.push(text) });
 
     expect(printed).toHaveLength(1);
@@ -42,8 +43,7 @@ describe('the Hermes parity entry', () => {
         const results = await runEntry();
         const keys = Object.keys(results);
 
-        expect(keys).toHaveLength(ENGLISH_LINE_ROWS.length + GRAPHEME_ROWS + DONE_CUE_ROWS.length);
-        expect(new Set(keys).size).toBe(keys.length);
+        expect(keys).toHaveLength(ENGLISH_LINE_ROWS.length + HERMES_GRAPHEME_ROWS.length + DONE_CUE_ROWS.length);
         expect(results['cue: Bake for 25 minutes until golden.']).toBe('golden');
         expect(results['cue: Bake for 25 minutes at 200 °C.']).toBeNull();
         expect(results[`graphemes: ${JSON.stringify('\u{1F1EC}\u{1F1E7}')}`]).toBe(1);

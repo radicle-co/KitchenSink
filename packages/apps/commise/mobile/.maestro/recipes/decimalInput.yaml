@@ -80,6 +80,24 @@ appId: ${APP_ID}
 - assertVisible:
       text: "${typeof DEVICE_LOCALE !== 'undefined' && DEVICE_LOCALE == 'en-DE' ? '1234' : '1.234'}"
       label: 'the upper Amount field shows 1.234 as the device region reads it'
+
+# A refused Done (U12-C1): the lower Amount cannot be read, so Done keeps the editor open and the reason is drawn right
+# under the Amount and Unit row, above the pinned Done, where a sighted cook sees it (WCAG 1.4.1, 3.3.1). `assertVisible`
+# also passes for text under the keyboard, so the screenshot is what shows it is on screen.
+- tapOn: 'Amount'
+- inputText: '.2.3'
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - hideKeyboard
+- tapOn: 'Done'
+- assertVisible:
+      text: 'Check the amount'
+      above:
+          text: 'Done'
+      label: 'the refused Done draws its reason above the pinned Done'
+- takeScreenshot: decimalInputRefusedAmount
 - tapOn: 'Cancel'
 
 - runFlow: common/discardDraft.yaml

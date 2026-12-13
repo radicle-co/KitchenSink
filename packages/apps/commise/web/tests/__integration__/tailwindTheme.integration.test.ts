@@ -842,8 +842,11 @@ describe('the focus ring a surface states (compiled, D117)', () => {
         const css = await cssPromise;
         const ring = FOCUS_RING_CLASS[name].split(' ').find((token) => token.includes('ring-(--cm-ring'));
 
-        expect(ring).toBeDefined();
-        const at = css.indexOf(`.${escaped(ring as string)}`);
+        if (ring === undefined) {
+            throw new Error(`no --cm-ring utility in ${name}`);
+        }
+
+        const at = css.indexOf(`.${escaped(ring)}`);
 
         expect(at, 'the ring utility is compiled').toBeGreaterThan(-1);
         expect(css.slice(at, at + 300)).toContain('--tw-ring-color: var(--cm-ring,var(--color-focus-ring))');

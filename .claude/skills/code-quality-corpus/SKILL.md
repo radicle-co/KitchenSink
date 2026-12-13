@@ -7,7 +7,7 @@ description: Use when judging code for smells, anti-patterns, spaghetti code or 
 
 ## Overview
 
-A cited reference of 438 entries (11 references), each with an operational **signal**, the **tool** that detects it (or
+A cited reference of 444 entries (11 references), each with an operational **signal**, the **tool** that detects it (or
 "judgement"), the **cost**, a default **severity**, a **remediation** with its trap, **"Not a finding
 when"** (the legitimate-use allow-list — the field that prevents false positives), an **architecture**
 flag, and the **sources** it was taken from. Every rule ID and threshold was taken from an opened source

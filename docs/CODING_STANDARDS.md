@@ -820,6 +820,42 @@ This section is the one full statement of the end-to-end timing and deferral rul
   never deferred.**
 - **Unit, component and integration tests are never deferred.** A story PR without them is incomplete.
 
+#### Review rules for device (Maestro) flows
+
+These rules bind every PR. GATE and every reviewer judge them from the diff.
+
+- **A new or changed flow checks only what no cheaper test can see.** That is native layout, the keyboard, gestures of
+  the phone system, real moves between screens, and the real service behind the app. Every other check gets its cheaper
+  test first, in the same PR.
+- **The escape rule.** Every defect that a device run finds gets the cheapest test that catches it, in the same PR as
+  the fix. When no cheaper test can see it, the PR says why.
+- **Environment states.** The required test states are the data states (empty, loading, error and the rest) and the
+  environment states: the largest text size, landscape, the keyboard up and the safe area. Cover each one at the
+  cheapest level that can see it.
+- **Placement logic is a plain function.** Where a change touches the keyboard, the safe area, the tab bar, a sheet or a
+  snackbar, the placement decision is a pure function over rectangles, with unit tests on each rectangle edge.
+- **A Node layout test counts for a component only after a red on its own planted defect.** The test must fail (a failed
+  check, not a crash) when you plant a layout defect in that component. Even then a device run stays the final word,
+  because the layout engine in Node can differ from the one in the phone app. A browser screenshot never proves phone
+  layout.
+- **Removing a flow needs the owner's word.** The test-change record (below) has `kind: removal` and names the ruling.
+
+#### The test-change record
+
+A change that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change
+selects, or removes a flow, comes with one record file: `docs/quality/testChanges/<yyyyMmDd><Topic>.md`. One file per
+change, with a camelCase name and no hyphens. For each changed file the record holds one line
+`TEST-CHANGE: <repo path> blob=<40-hex blob sha | absent>` (the `git hash-object` of the file as reviewed, or `absent`
+for a deleted file), followed by:
+
+- `kind:` one of delete, skip, loosen, specialCase, assertionEdit, narrowing, removal;
+- `reason:` why the test changed;
+- `coverage:` where the proof lives now: test paths, story ids or mutation evidence;
+- `reviewer:` who reviewed the change.
+
+A reviewer rejects a record whose `reason:` does not match the diff, or whose `coverage:` names no test that fails when
+the behaviour is weakened.
+
 ### Test File Location
 
 Two regimes, matching the [§1 File Naming](#1-file-naming) split. Pick by the package the test lives in.

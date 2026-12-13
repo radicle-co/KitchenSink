@@ -138,7 +138,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "How many rings the dialog has moved on to since it opened: 0 for the first. Web: each change speaks the\nannouncement. Phone: each change asks for `onShown` again, so the cursor returns to the group.",
+                            "description": "How many rings the dialog has moved on to since it opened: 0 for the first. Web: each change speaks the\nannouncement. Phone: each change moves the reading cursor back onto the group.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
                         },
                         {
@@ -174,7 +174,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "A ring is on screen: the host moves the reading cursor to the alarm's first stop. The web leaf calls it once, when\nthe dialog opens (focus then stays on Stop for a next ring). The phone leaf calls it when the window is shown and\nagain for each next ring.",
+                            "description": "A ring is on screen: the host moves the reading cursor to the alarm's first stop. The web leaf calls it once, when\nthe dialog opens (focus then stays on Stop for a next ring). The phone leaf calls it when the window is shown.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
                         },
                         {
@@ -321,7 +321,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "How many rings the dialog has moved on to since it opened: 0 for the first. Web: each change speaks the\nannouncement. Phone: each change asks for `onShown` again, so the cursor returns to the group.",
+                            "description": "How many rings the dialog has moved on to since it opened: 0 for the first. Web: each change speaks the\nannouncement. Phone: each change moves the reading cursor back onto the group.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
                         },
                         {
@@ -357,7 +357,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "A ring is on screen: the host moves the reading cursor to the alarm's first stop. The web leaf calls it once, when\nthe dialog opens (focus then stays on Stop for a next ring). The phone leaf calls it when the window is shown and\nagain for each next ring.",
+                            "description": "A ring is on screen: the host moves the reading cursor to the alarm's first stop. The web leaf calls it once, when\nthe dialog opens (focus then stays on Stop for a next ring). The phone leaf calls it when the window is shown.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/cookingAlarmProps.ts"
                         },
                         {

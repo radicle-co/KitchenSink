@@ -159,9 +159,9 @@ describe('CookingAlarm (web)', () => {
         }
 
         expect(words.contains(inActions)).toBe(false);
-        expect(
-            inActions?.closest('.overflow-y-auto')?.contains(screen.getByRole('button', { name: /\+ 5 min/u })),
-        ).toBe(true);
+        expect(inActions.closest('.overflow-y-auto')?.contains(screen.getByRole('button', { name: /\+ 5 min/u }))).toBe(
+            true,
+        );
     });
 
     it('draws above an open sheet, on the inverse surface, as a fixed box', () => {

@@ -88,3 +88,10 @@ export { jobShapeOf } from './jobShape.js';
 export type { JobRow, JobShape, JobShapeInput, JobStepInput, JobTotal } from './jobShape.js';
 export type { DurationReading, ReadingSpan } from './durationReading.js';
 export { lineLabelOf } from './lineLabel.js';
+
+// ── The alarm's quote: the line a step's timer came from, and the line shown when it ends in a doneness cue ──
+export { sourceLineOf } from './sourceLine.js';
+export type { SourceLine, SourceLineInput } from './sourceLine.js';
+export { stepCueLine } from './stepCue.js';
+export type { StepCueInput } from './stepCue.js';
+export type { CatalogLanguage } from './cueRules.js';

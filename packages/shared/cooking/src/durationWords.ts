@@ -14,7 +14,7 @@ import { FRACTION_WORD_DENOMINATORS, readNumberWords } from '@kitchensink/recipe
 import { oneReading, type DurationReading } from './durationReading.js';
 
 /** Seconds per unit word. The singular `second` is here, but an article never counts it ("a second" is a moment). */
-const UNIT_SECONDS: ReadonlyMap<string, number> = new Map([
+export const UNIT_SECONDS: ReadonlyMap<string, number> = new Map([
     ['hour', 3_600],
     ['hours', 3_600],
     ['hr', 3_600],

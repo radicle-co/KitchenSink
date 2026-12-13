@@ -94,10 +94,13 @@ export const SUBJECT_VERBS: readonly string[] = ['is', 'are', 'turns', 'turn', '
 /** A word right before the time that makes it a repeat ("every 5 minutes"), so the time is no length of this step. */
 export const REPEAT_WORDS: readonly string[] = ['every', 'once', 'twice', 'each'];
 
-/** A preposition right before the time that dates a LATER step ("turn after 4 minutes"), so it is no length of this step. */
-export const TIMING_PREPOSITIONS: readonly string[] = ['after', 'at'];
+/** A preposition ANYWHERE before the time in its clause that dates a LATER step ("turn after the first 3 minutes"). */
+export const CLAUSE_WIDE_PREPOSITIONS: readonly string[] = ['after'];
 
-/** Words that may stand between such a preposition and the time ("after about 3 minutes"). */
+/** A preposition directly before the time (with an optional adverb between) that dates a later step ("at about 4"). */
+export const DIRECT_PREPOSITIONS: readonly string[] = ['at'];
+
+/** Words that may stand between a direct preposition and the time ("at about 3 minutes"). */
 export const TIMING_ADVERBS: readonly string[] = ['about', 'around', 'roughly', 'approximately', 'another'];
 
 const anyOf = (words: readonly string[]): string => words.map(escapeRegExp).join('|');
@@ -141,10 +144,25 @@ const ENDER = new RegExp(
 
 const REPEAT = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(REPEAT_WORDS)})\s+$`, 'iu');
 
-const LATER_STEP = new RegExp(
-    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(TIMING_PREPOSITIONS)})\s+(?:(?:${anyOf(TIMING_ADVERBS)})\s+)?$`,
+const LATER_STEP_DIRECT = new RegExp(
+    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(DIRECT_PREPOSITIONS)})\s+(?:(?:${anyOf(TIMING_ADVERBS)})\s+)?$`,
     'iu',
 );
+
+const LATER_STEP_CLAUSE = new RegExp(
+    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(CLAUSE_WIDE_PREPOSITIONS)})(?![${LETTER_OR_JOINER}])`,
+    'iu',
+);
+
+/** The part of `text` after its last comma, semicolon or colon: the clause the time stands in. */
+function lastClause(text: string): string {
+    return text.slice(Math.max(text.lastIndexOf(','), text.lastIndexOf(';'), text.lastIndexOf(':')) + 1);
+}
+
+/** Whether the time only dates a later step: "turn after the first 3 minutes", "at about 4 minutes". */
+function datesLaterStep(beforeTime: string): boolean {
+    return LATER_STEP_DIRECT.test(beforeTime) || LATER_STEP_CLAUSE.test(lastClause(beforeTime));
+}
 
 const CUE_WORD_BEFORE_AND = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(CUE_WORDS)})\s*$`, 'iu');
 const CUE_WORD_AFTER_AND = new RegExp(String.raw`^\s+${ADJECTIVE}(?![${LETTER_OR_JOINER}])`, 'iu');
@@ -198,7 +216,7 @@ function clauseEnd(line: string, from: number): number {
 export function readDonenessCue(line: string, reading: OneReading): ReadingSpan | undefined {
     const beforeTime = line.slice(0, reading.span.start);
 
-    if (reading.perRepeat === true || REPEAT.test(beforeTime) || LATER_STEP.test(beforeTime) || NEGATION.test(line)) {
+    if (reading.perRepeat === true || REPEAT.test(beforeTime) || datesLaterStep(beforeTime) || NEGATION.test(line)) {
         return undefined;
     }
 

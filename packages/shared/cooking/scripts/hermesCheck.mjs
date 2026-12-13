@@ -31,6 +31,8 @@ import { fileURLToPath } from 'node:url';
 
 import { build } from 'esbuild';
 
+import { HERMES_BUNDLE_OPTIONS } from './hermesBundle.ts';
+
 const root = fileURLToPath(new URL('..', import.meta.url));
 const vm = process.env['HERMES_VM'];
 const hermesc = join(
@@ -68,12 +70,7 @@ if (missing !== undefined) {
         await build({
             entryPoints: [join(root, 'scripts/hermesEntry.ts')],
             outfile: bundle,
-            bundle: true,
-            format: 'iife',
-            target: 'es2019',
-            platform: 'neutral',
-            mainFields: ['module', 'main'],
-            logLevel: 'error',
+            ...HERMES_BUNDLE_OPTIONS,
         });
 
         execFileSync(hermesc, ['-emit-binary', '-out', bytecode, bundle], { stdio: 'inherit' });

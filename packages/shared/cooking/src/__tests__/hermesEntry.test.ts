@@ -13,20 +13,16 @@ import { describe, expect, it } from 'vitest';
 import { DONE_CUE_ROWS } from '../__fixtures__/doneCues.js';
 import { ENGLISH_LINE_ROWS } from '../__fixtures__/englishLineRows.js';
 import { HERMES_GRAPHEME_ROWS } from '../__fixtures__/graphemeLines.js';
+import { HERMES_BUNDLE_OPTIONS } from '../../scripts/hermesBundle.js';
 
 const ENTRY = join(fileURLToPath(new URL('../..', import.meta.url)), 'scripts/hermesEntry.ts');
 
 /** The one JSON object the entry prints through the host's `print`, as the Hermes VM would run it. */
 async function runEntry(): Promise<Record<string, unknown>> {
     const bundled = await build({
+        ...HERMES_BUNDLE_OPTIONS,
         entryPoints: [ENTRY],
-        bundle: true,
         write: false,
-        format: 'iife',
-        target: 'es2019',
-        platform: 'neutral',
-        mainFields: ['module', 'main'],
-        logLevel: 'error',
     });
     const printed: string[] = [];
 

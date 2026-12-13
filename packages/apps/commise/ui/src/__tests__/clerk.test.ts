@@ -164,13 +164,20 @@ describe.each(SCHEMES)('clerkAppearanceFor(%s) — elements measured through the
     // it paints through its own classes. It is `paper` from 480 up to the wide layout (where it is the canvas again), and a
     // field's focus-ring gap and a social button's press read it. Written after the code it covers.
     it('states the surface the card paints, at every width, for the fields and buttons inside it', () => {
-        const stated = (variant: string, property: '--cm-surface' | '--cm-press'): string | undefined =>
-            card.filter((name) => name.startsWith(`${variant}[${property}:`)).at(-1);
+        const stated = (
+            variant: string,
+            property: '--cm-surface' | '--cm-press' | '--cm-paper-press',
+        ): string | undefined => card.filter((name) => name.startsWith(`${variant}[${property}:`)).at(-1);
 
         expect(stated('min-[480px]:', '--cm-surface')).toBe('min-[480px]:[--cm-surface:var(--color-paper)]');
         expect(stated('min-[480px]:', '--cm-press')).toBe('min-[480px]:[--cm-press:var(--color-press-paper)]');
         expect(stated('lg:', '--cm-surface')).toBe('lg:[--cm-surface:var(--color-canvas)]');
         expect(stated('lg:', '--cm-press')).toBe('lg:[--cm-press:var(--color-press-canvas)]');
+        // A secondary pill in the card presses to the paper wash the card states, like every surface (§10c).
+        expect(stated('min-[480px]:', '--cm-paper-press')).toBe(
+            'min-[480px]:[--cm-paper-press:var(--color-press-paper)]',
+        );
+        expect(stated('lg:', '--cm-paper-press')).toBe('lg:[--cm-paper-press:var(--color-press-paper)]');
         // …and it states exactly what it paints: paper where it fills, the canvas where it is transparent.
         expect(card).toEqual(expect.arrayContaining(['min-[480px]:bg-paper', 'lg:bg-transparent']));
     });

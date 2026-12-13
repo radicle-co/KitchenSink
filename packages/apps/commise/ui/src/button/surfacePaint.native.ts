@@ -1,6 +1,6 @@
 /**
  * @module @commise/ui/button — the native paint of the Button's surfaces, exported so a control that WEARS a Button
- * surface (the "Screen on" switch) takes it from here instead of copying it. The web twin is `surfaceClass.ts`
+ * surface (the toggle paint below) takes it from here instead of copying it. The web twin is `surfaceClass.ts`
  * (`buttonSurfaceClass`, `buttonToggleSurfaceClass`); the two change for different reasons and are not merged.
  *
  * Built from a theme at render: a colour in a static sheet would be baked into one theme at import (D15).
@@ -9,9 +9,11 @@
  */
 import type { ViewStyle } from 'react-native';
 
-import { pressToneOf, type SurfaceTone } from '../surfaceTone/surfaceTone.js';
+import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import type { Theme } from '../theme/themeFor.js';
 import { nativeTokens } from '../tokens/native.js';
+
+import { pillToneOf, type ButtonSurface } from './surfaceFill.js';
 
 /** The outline a secondary pill draws, in points: it is inside the box, so a measure of the pill counts it twice. */
 export const BUTTON_OUTLINE_WIDTH = 1;
@@ -33,38 +35,8 @@ export const BUTTON_PILL_LAYOUT: ViewStyle = {
     paddingHorizontal: nativeTokens.spacing[3],
 };
 
-/** The flat surfaces a native Button paints. */
-export type ButtonSurface = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'destructiveInline' | 'destructiveConfirm';
-
 /**
- * The tone of the fill each surface paints for itself, or `null` for a surface that paints none or a fill of its own
- * colour (`primary`, `destructiveConfirm`): the one place a surface says what it is painted on. {@link pillToneOf} reads it.
- */
-const SURFACE_FILL_TONE: Readonly<Record<ButtonSurface, SurfaceTone | null>> = {
-    primary: null,
-    secondary: 'paper',
-    ghost: null,
-    quiet: null,
-    destructiveInline: 'paper',
-    destructiveConfirm: null,
-};
-
-/**
- * The tone a pill's label and press are read in: the container's, except where the pill paints a fill of its own and the
- * container's ink is not that fill's (`pressToneOf`, `componentFixes.md` §10c: today only the inverse surface). Button
- * states it to everything inside the pill and `buttonSurfacePaint` presses with it, so the two cannot disagree. Pure.
- *
- * @param surface - The surface the Button paints.
- * @param container - The surface the Button sits on (`useSurfaceTone()`).
- */
-export function pillToneOf(surface: ButtonSurface, container: SurfaceTone): SurfaceTone {
-    const fill = SURFACE_FILL_TONE[surface];
-
-    return fill === null ? container : pressToneOf(container, fill);
-}
-
-/**
- * The press fill of a neutral surface: THE rule for a native press, read by Button and by the Screen on switch (the twin
+ * The press fill of a neutral surface: THE rule for a native press, read by Button and by the toggle paint (the twin
  * of the web `PRESS_FILL_CLASS`). It is the press of the surface the control sits on (`surfaceTone.ts`): that surface with
  * the theme's ink laid over it, so it shows on paper, on a sheet and on a muted card alike. It is painted whether or not
  * the OS asks for reduced motion: motion is non-essential, a response to the touch is not. Pure.
@@ -134,7 +106,7 @@ export function buttonToggleSurfacePaint(
     const secondary = buttonSurfacePaint(theme, 'secondary', tone);
 
     if (!selected) {
-        return pressed ? { ...secondary, backgroundColor: pressWash(theme, tone) } : secondary;
+        return buttonSurfacePaint(theme, 'secondary', tone, pressed);
     }
 
     const on: ViewStyle = {

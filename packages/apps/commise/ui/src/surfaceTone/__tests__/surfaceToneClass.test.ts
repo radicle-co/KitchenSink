@@ -87,9 +87,9 @@ describe('SURFACE_TONE_CLASS', () => {
         });
     }
 
-    it('sets all five properties on EVERY tone, so a nested surface never inherits its parent’s press', () => {
+    it('sets all six properties on EVERY tone, so a nested surface never inherits its parent’s press', () => {
         for (const name of SURFACE_TONE_NAMES) {
-            for (const property of [SURFACE_VAR, PRESS_VAR, CHIP_FILL_VAR, CHIP_PRESS_VAR, RING_VAR]) {
+            for (const property of [SURFACE_VAR, PRESS_VAR, PAPER_PRESS_VAR, CHIP_FILL_VAR, CHIP_PRESS_VAR, RING_VAR]) {
                 expect(() => propertyOf(surfaceToneClass(name), property), `${name} ${property}`).not.toThrow();
             }
         }

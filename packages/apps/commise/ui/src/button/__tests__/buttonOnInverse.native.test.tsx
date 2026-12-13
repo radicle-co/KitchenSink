@@ -118,15 +118,10 @@ describe.each(SCHEMES)('Button (native) on an inverse surface, %s theme', (schem
     });
 
     it.each(['quiet', 'ghost'] as const)('keeps a %s label and press on the surface it sits on', (variant) => {
-        render_(variant);
+        const seen = resolvedOnInverse(scheme, <Button variant={variant}>Skip</Button>, 'Skip');
 
-        const label = resolvedColour(screen.getByText('Skip'), 'color');
-
-        expect(label).toBe(rgb(variant === 'quiet' ? colours.inverseInk : colours.actionText));
+        expect(seen.label).toBe(rgb(variant === 'quiet' ? colours.inverseInk : colours.actionText));
+        // No fill of its own, so it presses to the surface's wash.
+        expect(seen.pressed).toBe(rgb(press_.inverse));
     });
-
-    function render_(variant: 'quiet' | 'ghost'): void {
-        systemScheme.current = scheme;
-        render(onInverse(<Button variant={variant}>Skip</Button>));
-    }
 });

@@ -27,6 +27,7 @@
  * component whenever the control CAN be a `<button>`; reach for this only when it cannot.
  */
 import { BUSY_CONTROL_CLASS } from './busyControlProps.js';
+import { SURFACE_FILL_TONE, type ButtonSurface } from './surfaceFill.js';
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
 import { PRESS_FILL_CLASS } from '../surfaceTone/surfaceToneClass.js';
 import type { ButtonGlyphTone, ButtonSize, ButtonVariant, DestructiveTone } from './props.js';
@@ -95,9 +96,9 @@ const SIZE: Readonly<Record<ButtonSize, string>> = {
  * Per-tier surface (§1.10). Hover is fine-pointer only by construction: Tailwind v4's `hover:` applies under
  * `(hover: hover)`. Pressed adds the motion-safe 0.98 scale `PressScale` owns.
  *
- * Every colour is a ROLE (D15), so each tier re-themes through the dark block. Hover and press fill with
- * `surfaceMuted`, the pressed fill over paper and sheets (`componentFixes` issue 3, 2026-10-26); the `ink` 6% wash is
- * dropped. Over a `surfaceMuted` fill (a chip) the pressed fill is `lineDivider` instead (`chipClass.ts`).
+ * Every colour is a ROLE (D15), so each tier re-themes through the dark block. A neutral tier's hover and
+ * press fill is READ from the surface it sits on (`--cm-press`, `componentFixes.md` §10, §10a), and a tier that paints a
+ * paper fill of its own reads `--cm-paper-press` instead (§10c); a chip rests on its own fill (`chipClass.ts`).
  *
  * - `primary`: ONE flat `action` fill (the owner removed the gradient, `modernizeB.md` §3) under an `onAction` label
  *   (4.67:1), `actionPressed` on hover and press.
@@ -111,32 +112,29 @@ const SIZE: Readonly<Record<ButtonSize, string>> = {
  *   label (4.66:1), which only a confirm dialog's action takes (§1.11). Its press paints `dangerPressed`:
  *   `dangerText` is a light red in the dark theme and cannot be a fill.
  */
-const SURFACE = {
+const SURFACE: Readonly<Record<ButtonSurface, string>> = {
     primary: 'bg-action text-on-action shadow-sm hover:bg-action-pressed active:bg-action-pressed',
     secondary: 'border border-line-control bg-paper text-ink',
     ghost: 'text-action-text',
     quiet: 'text-ink',
     destructiveInline: 'border border-line-control bg-paper text-danger-text',
     destructiveConfirm: 'bg-danger text-on-action shadow-sm hover:bg-danger-pressed active:bg-danger-pressed',
-} as const;
+};
 
 /**
  * The surfaces whose press is the neutral fill, which they READ from the surface they sit on
- * (`PRESS_FILL_CLASS.pointer`, `componentFixes.md` §10: ink laid over that surface's fill, so it shows on paper, on a
- * sheet and on a muted card alike). A filled tier presses by darkening instead and has no entry here.
+ * (`PRESS_FILL_CLASS.pointer`, or `.paperPointer` for a tier that paints paper, `componentFixes.md` §10, §10c: ink laid
+ * over that surface's fill, so it shows on paper, on a sheet and on a muted card alike). A filled tier presses by darkening instead and has no entry here.
  */
-const NEUTRAL_PRESS: ReadonlySet<keyof typeof SURFACE> = new Set(['secondary', 'ghost', 'quiet', 'destructiveInline']);
-
-/** The neutral surfaces that paint a `paper` fill of their own: they press to the paper wash (`componentFixes.md` §10c). */
-const PAINTS_PAPER: ReadonlySet<keyof typeof SURFACE> = new Set(['secondary', 'destructiveInline']);
+const NEUTRAL_PRESS: ReadonlySet<ButtonSurface> = new Set(['secondary', 'ghost', 'quiet', 'destructiveInline']);
 
 /** A tier's surface classes with its press fill. Pure. */
-function surfaceClassOf(key: keyof typeof SURFACE): string {
+function surfaceClassOf(key: ButtonSurface): string {
     if (!NEUTRAL_PRESS.has(key)) {
         return SURFACE[key];
     }
 
-    return `${SURFACE[key]} ${PAINTS_PAPER.has(key) ? PRESS_FILL_CLASS.paperPointer : PRESS_FILL_CLASS.pointer}`;
+    return `${SURFACE[key]} ${SURFACE_FILL_TONE[key] === 'paper' ? PRESS_FILL_CLASS.paperPointer : PRESS_FILL_CLASS.pointer}`;
 }
 
 /**
@@ -208,7 +206,7 @@ export function buttonSurfaceClass(
 }
 
 /**
- * The surface of a SWITCH that wears the secondary button (`componentFixes` issue 6): "Screen on". Unselected it IS the
+ * The surface of a SWITCH that wears the secondary button (`componentFixes` issue 6). Unselected it IS the
  * secondary surface, byte for byte. Selected it takes the `selectedFill` with a `selectedEdge` outline and holds the
  * same 1 px edge width, so turning it on moves nothing around it; the label stays `ink`. Pressing while on shows a 2 px
  * `selectedEdge` (`componentFixes` §5): a 1 px inset ring over the 1 px border, so the box does not move. Pure.

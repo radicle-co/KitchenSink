@@ -51,7 +51,8 @@ import { PressScale } from '../pressScale/index.js';
 import { moveScreenReaderFocus } from '../screenReaderFocus/moveScreenReaderFocus.native.js';
 import { dimmedOpacity } from '../tokens/scale.js';
 import { BUTTON_LABEL_ROLE, glyphToneOf, surfaceOf, type ButtonProps } from './props.js';
-import { BUTTON_PILL_LAYOUT, buttonSurfacePaint, pillToneOf, type ButtonSurface } from './surfacePaint.native.js';
+import { pillToneOf, type ButtonSurface } from './surfaceFill.js';
+import { BUTTON_PILL_LAYOUT, buttonSurfacePaint } from './surfacePaint.native.js';
 import { ButtonLabel } from './ButtonLabel.native.js';
 import { visualHeightOf } from './visualHeight.native.js';
 

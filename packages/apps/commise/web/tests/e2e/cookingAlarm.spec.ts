@@ -238,6 +238,35 @@ test.describe('the cooking alarm', () => {
         });
     }
 
+    // `componentFixes.md` §10c, the web proof jsdom cannot give: the secondary pills on the inverse alarm press to
+    // `press-paper` (light #E5E6E9, dark #303941), not the surface's charcoal wash, on hover and on press.
+    for (const [scheme, pressed] of [
+        ['light', 'rgb(229, 230, 233)'],
+        ['dark', 'rgb(48, 57, 65)'],
+    ] as const) {
+        test(`presses + 5 min to the paper wash on hover and on press, ${scheme} theme`, async ({ page }) => {
+            await page.emulateMedia({ colorScheme: scheme });
+            await page.setViewportSize({ width: 390, height: 844 });
+            await openCooking(page);
+            await page.clock.fastForward(21 * MINUTE_MS);
+
+            const five = page.getByRole('alertdialog').getByRole('button', { name: /^\+ 5 min/u });
+            const fill = (): Promise<string> => five.evaluate((node) => getComputedStyle(node).backgroundColor);
+
+            await five.hover();
+            await expect.poll(fill).toBe(pressed);
+
+            await page.mouse.move(0, 0);
+            await expect.poll(fill).not.toBe(pressed);
+
+            await five.hover();
+            await page.mouse.down();
+            await expect.poll(fill).toBe(pressed);
+            await page.mouse.move(0, 0);
+            await page.mouse.up();
+        });
+    }
+
     test('keeps + 5 min first in the focus order: + 10 min on top when stacked on a phone, + 5 min left when side by side on a tall tablet', async ({
         page,
     }) => {

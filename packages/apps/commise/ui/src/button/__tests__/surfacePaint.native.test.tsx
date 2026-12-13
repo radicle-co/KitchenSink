@@ -45,6 +45,10 @@ describe.each(['light', 'dark'] as const)('native button paint (%s)', (scheme) =
         expect(buttonToggleSurfacePaint(theme, false, 'muted', true).backgroundColor).toBe(theme.press.muted);
     });
 
+    it('an off switch on the inverse surface presses to the paper wash, as a secondary Button does (§10c)', () => {
+        expect(buttonToggleSurfacePaint(theme, false, 'inverse', true).backgroundColor).toBe(theme.press.paper);
+    });
+
     it('a switch that is on and pressed doubles the selectedEdge and gives the point back in padding', () => {
         const pressed = buttonToggleSurfacePaint(theme, true, 'canvas', true);
 

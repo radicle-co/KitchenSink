@@ -17,7 +17,6 @@ import {
     chipPressToneOf,
     chipPressVarOf,
     PRESS_INK_ALPHA,
-    PAPER_PRESS_VAR,
     PRESS_VAR,
     pressFillsOf,
     pressToneOf,
@@ -216,9 +215,5 @@ describe('pressToneOf: the press of a control that paints its own fill', () => {
     it('moves a paper control on the inverse surface to the paper wash, and no other tone', () => {
         expect(pressToneOf('inverse', 'paper')).toBe('paper');
         expect(SURFACE_TONE_NAMES.filter((tone) => pressToneOf(tone, 'paper') !== tone)).toEqual(['inverse']);
-    });
-
-    it('is emitted under --cm-paper-press', () => {
-        expect(PAPER_PRESS_VAR).toBe('--cm-paper-press');
     });
 });

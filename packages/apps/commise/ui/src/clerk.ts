@@ -141,9 +141,9 @@ export function clerkAppearanceFor(scheme: ColorSchemeName) {
             card:
                 'w-full gap-6 border-0 bg-transparent p-0 shadow-none ' +
                 'min-[480px]:rounded-xl min-[480px]:bg-paper min-[480px]:p-8 min-[480px]:shadow-sm ' +
-                'min-[480px]:[--cm-surface:var(--color-paper)] min-[480px]:[--cm-press:var(--color-press-paper)] ' +
+                'min-[480px]:[--cm-surface:var(--color-paper)] min-[480px]:[--cm-press:var(--color-press-paper)] min-[480px]:[--cm-paper-press:var(--color-press-paper)] ' +
                 'lg:bg-transparent lg:p-0 lg:shadow-none ' +
-                'lg:[--cm-surface:var(--color-canvas)] lg:[--cm-press:var(--color-press-canvas)]',
+                'lg:[--cm-surface:var(--color-canvas)] lg:[--cm-press:var(--color-press-canvas)] lg:[--cm-paper-press:var(--color-press-paper)]',
             headerTitle: 'font-display text-large-title text-ink',
             // The brand line, "Your recipes, in one place." (`localization.signIn.start.subtitle`).
             headerSubtitle: 'text-body text-ink-muted',

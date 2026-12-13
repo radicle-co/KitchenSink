@@ -1,7 +1,8 @@
+import { PSEUDO_LOCALE } from '@commise/i18n';
 import { expect, test, type Page } from '@playwright/test';
 
 import { signInWithTicket } from './utils/auth';
-import { route } from './utils/basePath';
+import { BASE_PATH, route } from './utils/basePath';
 import { makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
 
 /**
@@ -59,7 +60,34 @@ async function strictAutoplay(page: Page): Promise<void> {
     });
 }
 
-async function openCooking(page: Page): Promise<void> {
+interface OpenOptions {
+    /** The browser's own default font size doubles, as a cook's 200% text setting does (window rem queries follow it). */
+    readonly largeText?: boolean;
+    /** The `en-XA` pseudo-locale: every label is about 35% longer, accented. */
+    readonly pseudo?: boolean;
+}
+
+/** Sets the browser's default (standard) font size before navigation, which media-query rem and `html` rem both follow. */
+async function setBrowserFontSize(page: Page, px: number): Promise<void> {
+    const session = await page.context().newCDPSession(page);
+
+    await session.send('Page.setFontSizes', { fontSizes: { standard: px } });
+}
+
+/**
+ * Presses a button with the keyboard. At a short window and 200% text the page's own chrome can cover a control (that
+ * screen's business, not this spec's), so a click would wait for room; a key press is still a trusted event.
+ */
+async function pressWithKey(page: Page, name: string | RegExp): Promise<void> {
+    await page.getByRole('button', { name }).focus();
+    await page.keyboard.press('Enter');
+}
+
+async function openCooking(page: Page, options: OpenOptions = {}): Promise<void> {
+    if (options.largeText === true) {
+        await setBrowserFontSize(page, 32);
+    }
+
     await strictAutoplay(page);
     await page.addInitScript(() => {
         const made: HTMLAudioElement[] = [];
@@ -87,9 +115,20 @@ async function openCooking(page: Page): Promise<void> {
         recipes: [makeRecipeDetail({ id: RECIPE_ID, ownerId: viewerId, title: 'Roast', steps: STEPS })],
     });
     await page.clock.install();
+
+    if (options.pseudo === true) {
+        await page.goto(`${BASE_PATH}/${PSEUDO_LOCALE}/recipes/${RECIPE_ID}/cook`);
+        // A key press before hydration is lost; the clicks of the other path wait for the page to be actionable.
+        await page.waitForLoadState('networkidle');
+        await pressWithKey(page, /Ñéxt śtép/u);
+        await pressWithKey(page, /Tímé/u);
+
+        return;
+    }
+
     await page.goto(route(`/recipes/${RECIPE_ID}/cook`));
-    await page.getByRole('button', { name: 'Next step, step 2' }).click();
-    await page.getByRole('button', { name: 'Time 20 min' }).click();
+    await pressWithKey(page, 'Next step, step 2');
+    await pressWithKey(page, 'Time 20 min');
 }
 
 /** The state of the alarm element the app built: undefined while none exists. */
@@ -132,9 +171,7 @@ test.describe('the cooking alarm', () => {
         page,
     }) => {
         await page.setViewportSize({ width: 320, height: 568 });
-        await openCooking(page);
-        // 200% text: the browser's font size doubles from 16 px to 32 px, which every rem length follows.
-        await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+        await openCooking(page, { largeText: true });
         await page.clock.fastForward(21 * MINUTE_MS);
 
         const dialog = page.getByRole('alertdialog');
@@ -159,8 +196,7 @@ test.describe('the cooking alarm', () => {
             page,
         }) => {
             await page.setViewportSize(size);
-            await openCooking(page);
-            await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+            await openCooking(page, { largeText: true });
             await page.clock.fastForward(21 * MINUTE_MS);
 
             const dialog = page.getByRole('alertdialog');
@@ -225,8 +261,7 @@ test.describe('the cooking alarm', () => {
             page,
         }) => {
             await page.setViewportSize(size);
-            await openCooking(page);
-            await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+            await openCooking(page, { largeText: true });
             await page.clock.fastForward(21 * MINUTE_MS);
 
             const dialog = page.getByRole('alertdialog');
@@ -284,10 +319,109 @@ test.describe('the cooking alarm', () => {
         expect(box?.width).toBe(448);
     });
 
+    test('keeps every button label on one line in en-XA on a 568 by 320 window at 200% text', async ({ page }) => {
+        await page.setViewportSize({ width: 568, height: 320 });
+        await openCooking(page, { largeText: true, pseudo: true });
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+
+        await expect(dialog).toBeVisible();
+
+        // Stop, +5 and +10 in that order: the names are pseudo-text, so the buttons are found by position.
+        const buttons = dialog.getByRole('button');
+
+        await expect(buttons).toHaveCount(3);
+
+        for (const index of [0, 1, 2]) {
+            const textLines = await buttons.nth(index).evaluate((element) => {
+                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                const tops = new Set<number>();
+
+                for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+                    const range = document.createRange();
+
+                    range.selectNodeContents(node);
+
+                    for (const rect of range.getClientRects()) {
+                        if (rect.width > 0) {
+                            tops.add(Math.round(rect.top));
+                        }
+                    }
+                }
+
+                return tops.size;
+            });
+
+            expect(textLines, `button ${String(index)} wraps in en-XA`).toBe(1);
+        }
+    });
+
+    test('is two columns on a 1280 by 800 desktop window at 200% text, and keeps a 16 px gutter at 844 by 390', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await openCooking(page, { largeText: true });
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+        const words = await dialog.getByRole('region').boundingBox();
+        const stop = await dialog.getByRole('button', { name: /^Stop alarm/u }).boundingBox();
+
+        // D123: the height runs out at 200% text, so the same window that is one column at 100% is two.
+        expect(words?.x ?? Infinity).toBeLessThan(stop?.x ?? 0);
+
+        await page.setViewportSize({ width: 844, height: 390 });
+
+        const box = await dialog.boundingBox();
+
+        expect(box?.x).toBe(16);
+        expect(box?.width).toBe(844 - 32);
+    });
+
+    test('keeps +10 min reachable by keyboard on a 568 by 240 window at 200% text, below the supported height', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 568, height: 240 });
+        await openCooking(page, { largeText: true });
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+
+        await expect(dialog.getByRole('button', { name: /^Stop alarm/u })).toBeFocused();
+        await expect(dialog.getByRole('button', { name: /^Stop alarm/u })).toBeInViewport({ ratio: 1 });
+
+        const ten = dialog.getByRole('button', { name: /^\+ 10 min/u });
+
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+
+        // Below the floor the dialog scrolls as a whole, so nothing is out of reach.
+        await expect(ten).toBeFocused();
+        await expect(ten).toBeInViewport({ ratio: 1 });
+    });
+
+    test('keeps at least two lines of the headline in view on a 320 by 568 window at 200% text (D113)', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await openCooking(page, { largeText: true });
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+        const words = await dialog.getByRole('region').boundingBox();
+        const lineHeight = await dialog
+            .getByRole('heading')
+            .evaluate((element) => Number.parseFloat(getComputedStyle(element).lineHeight));
+
+        // The words give up height last: two lines of the headline stay in view while Stop and one add button fit.
+        expect(words?.height ?? 0).toBeGreaterThanOrEqual(2 * lineHeight);
+        await expect(dialog.getByRole('button', { name: /^Stop alarm/u })).toBeInViewport({ ratio: 1 });
+    });
+
     test('lets a keyboard reach and scroll the words region on a 320 by 568 window at 200% text', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 568 });
-        await openCooking(page);
-        await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+        await openCooking(page, { largeText: true });
         await page.clock.fastForward(21 * MINUTE_MS);
 
         const dialog = page.getByRole('alertdialog');

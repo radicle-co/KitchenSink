@@ -34,16 +34,16 @@ import type { CookingAlarmProps } from './cookingAlarmProps.js';
  * purpose: rem padding doubles at 200% text and starves the buttons (a label never wraps, designer 0153), and an outer
  * margin would cost 32 px more. From 448 px it keeps a 16 px gutter and the rem padding.
  *
- * The `short-wide` variant (`@commise/ui/layout`, one threshold shared with native) is a window wider than tall and
- * shorter than 26 rem of text: there the dialog is two columns, the words on the start side and the actions on the end
+ * The `alarm-two-column` variant (`@commise/ui/layout`, one threshold shared with native) is a window wider than tall and
+ * shorter than `ALARM_TWO_COLUMN_BELOW_REM`: there the dialog is two columns, the words on the start side and the actions on the end
  * side (D114, D123), and its padding and gaps are px too, because at 200% text on a 320 px tall window the rem ones
  * leave no room for Stop and one button.
  */
 const CONTENT_CLASS = [
-    'fixed left-1/2 top-1/2 z-[60] flex w-full min-[448px]:w-[calc(100%-32px)] max-w-md short-wide:w-full short-wide:max-w-2xl',
-    '-translate-x-1/2 -translate-y-1/2 flex-col short-wide:flex-row gap-4 short-wide:gap-[16px]',
-    'max-h-[calc(100dvh-32px)] rounded-xl px-[16px] min-[448px]:px-6 short-wide:px-[16px]',
-    'py-6 short-wide:py-[16px] text-inverse-ink shadow-lg',
+    'fixed left-1/2 top-1/2 z-[60] flex w-full min-[448px]:w-[calc(100%-32px)] max-w-md alarm-two-column:max-w-2xl',
+    '-translate-x-1/2 -translate-y-1/2 flex-col alarm-two-column:flex-row gap-4 alarm-two-column:gap-[16px]',
+    'max-h-[calc(100dvh-32px)] overflow-y-auto rounded-xl px-[16px] min-[448px]:px-6 alarm-two-column:px-[16px]',
+    'py-6 alarm-two-column:py-[16px] text-inverse-ink shadow-lg',
     surfaceToneClass('inverse'),
 ].join(' ');
 
@@ -53,15 +53,18 @@ const CONTENT_CLASS = [
  * that holds the add buttons needs none, because its buttons are focusable.
  */
 const WORDS_CLASS = [
-    'flex min-h-0 shrink-10 flex-col gap-4 overflow-y-auto short-wide:flex-1 short-wide:min-w-0',
+    'flex min-h-0 flex-col gap-4 overflow-y-auto alarm-two-column:flex-1 alarm-two-column:min-w-0',
     FOCUS_RING_CLASS.inset,
 ].join(' ');
 
 /**
  * The actions column: Stop first, then the add-time region. Its minimum height is Stop plus that region's, and its
- * minimum width is 9 rem so that "Stop alarm" and its icon stay on one line at 200% text.
+ * width is the widest of its buttons (`w-max`, with "Not yet?" taking none), so a longer label widens the column and
+ * never wraps. Its minimum height is Stop (3.25 rem), the gap and the add region's floor, spelled out because a browser
+ * does not take a scroll box's floor into its parent's content size. In a column it takes the room its floors leave last (`shrink-10`), so the words keep at least two lines.
  */
-const ACTIONS_CLASS = 'flex flex-col gap-[16px] short-wide:min-w-[9rem] short-wide:flex-1';
+const ACTIONS_CLASS =
+    'flex min-h-[calc(3.25rem+16px+2.75rem+8px)] shrink-10 flex-col gap-[16px] alarm-two-column:w-max alarm-two-column:flex-none';
 
 /**
  * "Not yet?" and the add buttons scroll here, and never below one button (a medium button is 2.75 rem and grows with
@@ -161,7 +164,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                             {stopLabel}
                         </Button>
                         <div className={MORE_CLASS}>
-                            <p className="text-meta text-inverse-ink">{notYet}</p>
+                            <p className="w-0 min-w-full text-meta text-inverse-ink">{notYet}</p>
                             <div className="@container">
                                 <div className={ADD_ROW_CLASS}>
                                     <Button variant="secondary" width="fill" onPress={onAddFive}>

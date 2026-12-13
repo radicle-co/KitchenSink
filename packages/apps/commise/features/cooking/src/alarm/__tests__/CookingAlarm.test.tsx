@@ -95,7 +95,7 @@ describe('CookingAlarm (web)', () => {
         expect(more?.contains(screen.getByRole('button', { name: /\+ 10 min/u }))).toBe(true);
     });
 
-    it('lays out two columns when the window is short and wide, Stop at the top of the actions column (D114)', () => {
+    it('lays out two columns when the window is short and wide (alarm-two-column), Stop at the top of the actions column (D114)', () => {
         render(<CookingAlarm {...props()} />);
 
         const dialog = screen.getByRole('alertdialog');
@@ -103,7 +103,7 @@ describe('CookingAlarm (web)', () => {
         const stop = screen.getByRole('button', { name: /Stop alarm/u });
         const actions = [...dialog.children].find((child) => child.contains(stop));
 
-        expect(dialog.className).toContain('short-wide:flex-row');
+        expect(dialog.className).toContain('alarm-two-column:flex-row');
         expect(actions?.contains(screen.getByRole('button', { name: /\+ 5 min/u }))).toBe(true);
         expect(actions?.contains(words)).toBe(false);
         // Stop is the first thing in the actions column, so it is the pinned one.
@@ -118,7 +118,7 @@ describe('CookingAlarm (web)', () => {
         expect(className).toContain('px-[16px]');
         expect(className).toContain('min-[448px]:px-6');
         expect(className).not.toMatch(/(^|\s)px-6(\s|$)/u);
-        expect(className).toContain('short-wide:py-[16px]');
+        expect(className).toContain('alarm-two-column:py-[16px]');
     });
 
     it('shows one plus on each add button (the label has it, no icon does) and keeps + 5 min first', () => {

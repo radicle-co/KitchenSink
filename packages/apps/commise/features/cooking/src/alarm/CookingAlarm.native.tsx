@@ -14,8 +14,7 @@
 import { Button } from '@commise/ui/button';
 import { useFocusTarget } from '@commise/ui/focus-request';
 import { FullScreenSheet } from '@commise/ui/full-screen-sheet';
-import { isShortWide, touchFloor } from '@commise/ui/layout';
-import { cappedFontScale } from '@commise/ui/font-scale-cap';
+import { isAlarmTwoColumn, mediumButtonHeight } from '@commise/ui/layout';
 import { moveScreenReaderFocus } from '@commise/ui/screen-reader-focus';
 import { useScreenReaderFocusOnSignal } from '@commise/ui/screen-reader-focus';
 import { Text } from '@commise/ui/text';
@@ -88,10 +87,10 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
         [],
     );
 
-    // Short and wide, the words take the start side and the actions the end side; otherwise one column. A state of the
+    // Two-column (D123): the words take the start side and the actions the end side; otherwise one column. A state of the
     // window, read here: no prop selects the layout (D114).
     const { width, height, fontScale } = useWindowDimensions();
-    const landscape = isShortWide(width, height, fontScale);
+    const twoColumn = isAlarmTwoColumn(width, height, fontScale);
     const group = (
         <YStack ref={groupRef} accessible aria-label={groupLabel} gap="$4">
             <Text typeRole="meta">{overline}</Text>
@@ -126,7 +125,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
             onRequestClose={IGNORE_DISMISS}
             onShow={onShown}
         >
-            {landscape ? (
+            {twoColumn ? (
                 <XStack flex={1} gap="$5">
                     <ScrollView testID="alarm-words" keyboardShouldPersistTaps="handled" flex={1}>
                         {group}
@@ -137,7 +136,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                             testID="alarm-more"
                             keyboardShouldPersistTaps="handled"
                             flexShrink={1}
-                            minHeight={touchFloor() * Math.max(1, cappedFontScale(fontScale))}
+                            minHeight={mediumButtonHeight(fontScale)}
                         >
                             {more}
                         </ScrollView>

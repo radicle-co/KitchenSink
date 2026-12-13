@@ -16,6 +16,7 @@
  */
 import { offlineNoticeMessages } from '@commise/features-core/offline';
 import { useLocale, useMessages } from '@commise/i18n/react';
+import { useOptionalScrollHost } from '@commise/ui/scroll-host';
 import type { RecipeNutrition } from '@kitchensink/recipe-core';
 import { useContext, useEffect, useState } from 'react';
 
@@ -245,6 +246,7 @@ export function useIngredientsFields(props: RecipeIngredientsFieldsProps): Ingre
         rowEditor.movedPast ? undefined : failureAt(settledView, target);
     const alertOf = (target: LineCommitTarget): string | undefined =>
         rowEditor.settled === unheard ? undefined : failureOf(target);
+    const scrollHost = useOptionalScrollHost();
     const ctx: IngredientRowContext = {
         ...props,
         errors,
@@ -260,6 +262,7 @@ export function useIngredientsFields(props: RecipeIngredientsFieldsProps): Ingre
         openFoodDetails: setFoodDetailsKey,
         openMoveToGroup: groups.openMoveToGroup,
         groupCount: groups.groupCount,
+        ...(scrollHost === null ? {} : { nameField: (id: string) => void scrollHost.scrollToField(id) }),
         ...(props.onOpenFood === undefined ? {} : { openFood: props.onOpenFood }),
     };
     const trailingPending = rowPendingSentence(

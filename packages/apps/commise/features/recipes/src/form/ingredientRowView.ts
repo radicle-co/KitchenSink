@@ -116,6 +116,11 @@ export interface IngredientRowContext {
     readonly openFood?: (foodId: string) => void;
     /** The cook's original line by key, from the server read; display only, never part of the draft. */
     readonly originalLines?: ReadonlyMap<IngredientLineKey, string>;
+    /**
+     * Name a field to the screen's scroll host, which shows it and moves the screen-reader cursor to it, as a refused
+     * Publish does. Absent when the screen has no host: a refused Done then asks the field for focus.
+     */
+    readonly nameField?: (id: string) => void;
 }
 
 /**
@@ -726,10 +731,15 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
         onChangeFood: input.onChangeFood,
         onToggleDetails: lineEditor.toggleDetails,
         // An amount that cannot be read keeps the editor open: Done would store the last readable prefix of what the cook
-        // typed (a 1000x-shrunk "1,234" on the way to "1,234.5"). Focus goes to the marked field, whose message is shown.
+        // typed (a 1000x-shrunk "1,234" on the way to "1,234.5"). The marked field is named to the screen's scroll host,
+        // which shows it with its message and leaves the keyboard down; a screen with no host asks the field for focus.
         onDone: () => {
             if (unreadable) {
-                focus.request(line.key, 'amount');
+                if (ctx.nameField === undefined) {
+                    focus.request(line.key, 'amount');
+                } else {
+                    ctx.nameField(ingredientEditorFieldId(line.key, lowTakesFocus ? 'amount' : 'amountHigh'));
+                }
 
                 return;
             }

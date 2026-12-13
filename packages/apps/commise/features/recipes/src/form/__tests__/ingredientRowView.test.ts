@@ -131,6 +131,8 @@ interface Setup {
     readonly visibility?: RecipeVisibility;
     /** Open a food's page (`⋯` Open food); absent means the host offers none. */
     readonly openFood?: (foodId: string) => void;
+    /** Name a field to the screen's scroll host (a refused Done); absent means the screen has no host. */
+    readonly nameField?: (id: string) => void;
 }
 
 /** Every row of a draft, with the spies a test reads. */
@@ -188,6 +190,7 @@ const rowsOf = (setup: Setup) => {
         groupCount: setup.groupCount ?? 0,
         ...(setup.originals === undefined ? {} : { originalLines: setup.originals }),
         ...(setup.openFood === undefined ? {} : { openFood: setup.openFood }),
+        ...(setup.nameField === undefined ? {} : { nameField: setup.nameField }),
     };
     const rows: readonly IngredientRowView[] = values.ingredients.map((line, index) =>
         ingredientRowViewOf(line, index, ctx),
@@ -850,6 +853,48 @@ describe('ingredientRowViewOf — Done while an amount is unreadable (designer d
 
         expect(lineEditor.close).not.toHaveBeenCalled();
         expect(focus.request).toHaveBeenCalledWith(keyOf(values.ingredients[0]), 'amount');
+    });
+
+    it('with a scroll host, names the Amount field instead of asking for focus', () => {
+        const nameField = vi.fn<(id: string) => void>();
+        const { row, lineEditor, focus, values } = onlyRow({
+            lines: [bound({ quantity: 1.234 })],
+            typed: { low: '1,234.5' },
+            locale: 'en-DE',
+            nameField,
+        });
+
+        row.lineEditor.onDone();
+
+        expect(lineEditor.close).not.toHaveBeenCalled();
+        expect(nameField).toHaveBeenCalledExactlyOnceWith(`recipe-ingredient-${keyOf(values.ingredients[0])}-amount`);
+        expect(focus.request).not.toHaveBeenCalled();
+    });
+
+    it('with a scroll host, names the upper bound when only it is unreadable', () => {
+        const nameField = vi.fn<(id: string) => void>();
+        const { row, focus, values } = onlyRow({
+            lines: [bound({ quantity: 2, quantityHigh: 3 })],
+            typed: { high: '3 ish' },
+            nameField,
+        });
+
+        row.lineEditor.onDone();
+
+        expect(nameField).toHaveBeenCalledExactlyOnceWith(
+            `recipe-ingredient-${keyOf(values.ingredients[0])}-amountHigh`,
+        );
+        expect(focus.request).not.toHaveBeenCalled();
+    });
+
+    it('with a scroll host, a readable amount closes and names nothing', () => {
+        const nameField = vi.fn<(id: string) => void>();
+        const { row, lineEditor } = onlyRow({ lines: [bound({ quantity: 1.5 })], nameField });
+
+        row.lineEditor.onDone();
+
+        expect(lineEditor.close).toHaveBeenCalledOnce();
+        expect(nameField).not.toHaveBeenCalled();
     });
 
     it.each([

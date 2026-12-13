@@ -953,6 +953,18 @@ describe('ingredientRowViewOf — the Amount field in the format tag form (R2-KT
         expect(lineEditor.clearAmountText).not.toHaveBeenCalled();
     });
 
+    it('on blur keeps a fraction as typed, so "1/2" is not rewritten as "0,5"', () => {
+        const { row, lineEditor } = onlyRow({
+            lines: [bound({ quantity: 0.5 })],
+            typed: { low: '1/2' },
+            locale: 'en-DE',
+        });
+
+        row.lineEditor.onAmountLowBlur();
+
+        expect(lineEditor.clearAmountText).not.toHaveBeenCalled();
+    });
+
     it('on blur keeps text it cannot read, so the cook sees what is wrong', () => {
         const { row, lineEditor } = onlyRow({
             lines: [bound({ quantity: 2 })],

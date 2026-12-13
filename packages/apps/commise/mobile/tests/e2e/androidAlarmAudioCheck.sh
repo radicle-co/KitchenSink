@@ -2,21 +2,35 @@
 #
 # Android AE8 (S3a U5b): the cooking alarm plays on the media stream, which the ringer mode cannot mute.
 #
-# Run it beside the `cooking/cookingAlarm` flow on ONE emulator: it tries to set the ringer to silent, waits for an audio player
-# of the app in the `started` state, and checks that player's attributes say USAGE_MEDIA (a notification or ringer
-# stream would be muted by the ringer). A trap puts the ringer mode back, whatever happens.
+# Run it ONCE, after the `cooking/cookingAlarm` flow has ended, on the flow's emulator. It reads the audio service's
+# event history (`dumpsys audio`, "Events log: playback activity as reported through PlayerBase") and passes when a
+# player of the app, created since the flow began, is on USAGE_MEDIA and has a `started` event. A notification or ringer
+# stream would be muted by the ringer. Android never lets the ringer mode mute USAGE_MEDIA, so that usage is the proof.
+# There is no ringer step: it could not set SILENT on the emulator image the lanes use, so it proved nothing.
 #
-# Usage: androidAlarmAudioCheck.sh <adb serial> <app id> [timeout seconds, default 420]
-# Exit: 0 playing on the media stream; 1 not playing, or not on the media stream; 2 bad arguments; 3 the emulator is not
-# reachable (an infrastructure fault, not an alarm fault).
+# Why the history and not the live player list: the alarm plays for a moment (1.7 s on the captured sdk 36 run) before
+# the flow taps Stop, and a poll can miss that window. The history keeps `started` after the player pauses.
+#
+# Three limits the history has, and the safe direction of each:
+#   - It lives from device boot and the app keeps its uid across reinstalls, so a start from an EARLIER run would pass
+#     this one. The `since` cutoff (the device clock read when the flow began) counts only events at or after it. The
+#     clock has no year, so a flow that straddles 31 December fails, which is the safe direction.
+#   - It is a capped ring buffer (about 100 events): a start that was pushed out fails, never passes.
+#   - A player can change its usage after it is created (a `player piid:N new AudioAttributes` line), so the last usage
+#     counts.
+#
+# Usage: androidAlarmAudioCheck.sh <adb serial> <app id> <since "MM-DD HH:MM:SS"> [file for the whole dump on a failure]
+# Exit: 0 a media player of the app started; 1 none did; 2 bad arguments; 3 the emulator is not reachable (an
+# infrastructure fault, not an alarm fault).
 set -euo pipefail
 
 serial="${1:-}"
 app_id="${2:-}"
-timeout_s="${3:-420}"
+since="${3:-}"
+keep_dump="${4:-}"
 
-if [[ -z "$serial" || -z "$app_id" ]]; then
-    echo "usage: $0 <adb serial> <app id> [timeout seconds]" >&2
+if [[ -z "$serial" || -z "$app_id" || -z "$since" ]]; then
+    echo "usage: $0 <adb serial> <app id> <since 'MM-DD HH:MM:SS'> [file for the whole dump on a failure]" >&2
     exit 2
 fi
 
@@ -27,62 +41,68 @@ if [[ "$(adb_do get-state 2>/dev/null | tr -d '\r')" != "device" ]]; then
     exit 3
 fi
 
-# The ringer mode as `dumpsys audio` prints it ("mode (internal) = NORMAL"); the `cmd audio get-ringer-mode` verb prints
-# nothing on the emulator image the lanes use.
-ringer_mode() { adb_do shell dumpsys audio | tr -d '\r' | sed -n 's/.*mode (internal) = //p' | head -1; }
-original="$(ringer_mode)"
-restore() { adb_do shell cmd audio set-ringer-mode "${original:-NORMAL}" >/dev/null 2>&1 || true; }
-trap restore EXIT
-
-adb_do shell cmd audio set-ringer-mode SILENT >/dev/null || true
-# Android 14 images answer `cmd audio set-ringer-mode` with nothing and keep the mode, so silence is best effort. The
-# proof does not rest on it: the ringer only mutes the ring and notification streams, so a started player whose
-# attributes say USAGE_MEDIA is one the ringer cannot mute. A run that could not silence the ringer says so.
-silenced=yes
-if [[ "$(ringer_mode)" != "SILENT" ]]; then
-    silenced=no
-    echo "NOTE: the ringer did not go silent (it reads '$(ringer_mode)'); the check rests on the stream alone"
-fi
-echo "ringer was $original, silenced=$silenced; waiting up to ${timeout_s}s for the alarm player"
-
-# A playback record names its owner by uid and pid ("u/pid:10169/811"), never by package, so resolve the app's uid.
+# A history line names its owner by uid and pid ("uid/pid:10192/4809"), never by package, so resolve the app's uid.
 uid="$(adb_do shell pm list packages -U "$app_id" | tr -d '\r' | sed -n "s/^package:$app_id uid://p" | head -1)"
 if [[ -z "$uid" ]]; then
     echo "FAIL: $app_id is not installed on $serial" >&2
     exit 1
 fi
 
-# On a failure, the evidence a reader needs: the Android version (the audio dump's format moves between releases) and every
-# line that names the app's uid or one of its player ids. A started or stopped event names the player id and not the uid, so the ids are read off the uid lines.
+dump="$(adb_do shell dumpsys audio | tr -d '\r')"
+
+# One verdict word. A history line reads "MM-DD HH:MM:SS:mmm new player piid:N uid/pid:U/P ... usage=X" when a
+# player is made, "... player piid:N new AudioAttributes ... usage=X" when its usage changes, and
+# "... player piid:N event:started" when it starts.
+verdict="$(awk -v uid="$uid" -v since="$since" '
+    $1 ~ /^[0-9][0-9]-[0-9][0-9]$/ && $2 ~ /^[0-9][0-9]:[0-9][0-9]:[0-9][0-9]:[0-9]+$/ &&
+        ($1 " " substr($2, 1, 8)) >= since {
+        if ($3 == "new" && $4 == "player" && index($6, "uid/pid:" uid "/") == 1) {
+            piid = $5
+            created[piid] = 1
+            for (i = 7; i <= NF; i++) if (index($i, "usage=") == 1) usage[piid] = substr($i, 7)
+        } else if ($3 == "player" && $5 == "new" && ($4 in created)) {
+            for (i = 6; i <= NF; i++) if (index($i, "usage=") == 1) usage[$4] = substr($i, 7)
+        } else if ($3 == "player" && $5 == "event:started") {
+            started[$4] = 1
+        }
+    }
+    END {
+        for (piid in created) {
+            made++
+            if (usage[piid] == "USAGE_MEDIA") {
+                media++
+                if (piid in started) passed++
+            }
+        }
+        print (passed ? "pass" : (media ? "never_started" : (made ? "not_media" : "none")))
+    }' <<<"$dump")"
+
 diagnose() {
-    local dump ids
-    dump="$(adb_do shell dumpsys audio | tr -d '\r')"
     echo "DIAG: Android sdk $(adb_do shell getprop ro.build.version.sdk | tr -d '\r')"
-    ids="$(grep -F "u/pid:$uid/" <<<"$dump" | grep -oE "piid:[0-9]+" | sort -u || true)"
-    if [[ -n "$ids" ]]; then
-        grep -E "u/pid:$uid/|$app_id|($(paste -sd'|' <<<"$ids"))([^0-9]|$)" <<<"$dump" | sed 's/^/DIAG: /' || true
-    else
-        grep -E "u/pid:$uid/|$app_id" <<<"$dump" | sed 's/^/DIAG: /' || true
+    if [[ -n "$keep_dump" ]]; then
+        mkdir -p "$(dirname "$keep_dump")"
+        printf '%s\n' "$dump" >"$keep_dump"
+        echo "DIAG: the whole audio dump is in $keep_dump"
     fi
 }
 
-deadline=$((SECONDS + timeout_s))
-while ((SECONDS < deadline)); do
-    # One player line per started player, with its attributes on the same record.
-    started="$(adb_do shell dumpsys audio | tr -d '\r' | grep -E "AudioPlaybackConfiguration" | grep -E "state:started" | grep -F "u/pid:$uid/" || true)"
-    if [[ -n "$started" ]]; then
-        echo "$started"
-        if grep -q "USAGE_MEDIA" <<<"$started"; then
-            echo "PASS: the alarm plays on the media stream (ringer silenced: $silenced)"
-            exit 0
-        fi
-        echo "FAIL: a player of $app_id is started, but not on the media stream" >&2
+case "$verdict" in
+    pass)
+        echo "PASS: the alarm player started on USAGE_MEDIA (the history, read once after the flow)"
+        ;;
+    never_started)
+        echo "FAIL: a media player of $app_id was created but never started" >&2
         diagnose
         exit 1
-    fi
-    sleep 2
-done
-
-echo "FAIL: no started player for $app_id within ${timeout_s}s" >&2
-diagnose
-exit 1
+        ;;
+    not_media)
+        echo "FAIL: a player of $app_id was created, but not on the media stream" >&2
+        diagnose
+        exit 1
+        ;;
+    *)
+        echo "FAIL: no player of $app_id was created since $since" >&2
+        diagnose
+        exit 1
+        ;;
+esac

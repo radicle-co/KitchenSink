@@ -1701,62 +1701,48 @@ maestro_screen_record_begin() {
     : >"$MAESTRO_SCREEN_RECORD"
 }
 
-# The flow whose alarm must play on the media stream, and how long the check watches for the player (the flow's own
-# timer is five minutes, so the check outlasts it).
+# The flow whose alarm must play on the media stream.
 MAESTRO_ALARM_CHECK_FLOW='cooking/cookingAlarm'
-MAESTRO_ALARM_CHECK_SECONDS=600
 MAESTRO_ALARM_CHECK_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/androidAlarmAudioCheck.sh"
 
 # maestro_alarm_stream_check_start <flow>
 #
-# Android AE8: for the alarm flow, starts `androidAlarmAudioCheck.sh` in the background on the lane's emulator (the one
-# ANDROID_SERIAL names, else the one adb finds), so a started alarm player is looked for while the flow runs. Any other
-# flow, and iOS, start nothing.
+# Android AE8: for the alarm flow, records the lane's emulator (the one ANDROID_SERIAL names, else the one adb finds) and
+# its clock, which is the cutoff before which `androidAlarmAudioCheck.sh` counts no audio event. Any other flow, and iOS,
+# record nothing.
 #
-# @sideEffect Starts a background process and makes a temp file for its output (MAESTRO_ALARM_CHECK_PID, _LOG, _SERIAL).
+# @sideEffect Sets MAESTRO_ALARM_CHECK_SERIAL and MAESTRO_ALARM_CHECK_SINCE; reads the emulator's clock.
 maestro_alarm_stream_check_start() {
-    MAESTRO_ALARM_CHECK_PID=''
+    MAESTRO_ALARM_CHECK_SERIAL=''
+    MAESTRO_ALARM_CHECK_SINCE=''
     [ "${1-}" = "$MAESTRO_ALARM_CHECK_FLOW" ] || return 0
     [ "$(maestro_platform 2>/dev/null)" = 'android' ] || return 0
-    local serial="${ANDROID_SERIAL:-}"
-    if [ -z "$serial" ]; then
-        serial="$(adb get-serialno 2>/dev/null | tr -d '\r')"
+    MAESTRO_ALARM_CHECK_SERIAL="${ANDROID_SERIAL:-}"
+    if [ -z "$MAESTRO_ALARM_CHECK_SERIAL" ]; then
+        MAESTRO_ALARM_CHECK_SERIAL="$(adb get-serialno 2>/dev/null | tr -d '\r')"
     fi
-    MAESTRO_ALARM_CHECK_LOG="$(mktemp)"
-    MAESTRO_ALARM_CHECK_SERIAL="$serial"
-    bash "$MAESTRO_ALARM_CHECK_SCRIPT" "$serial" "$MAESTRO_ANDROID_APP_ID" "$MAESTRO_ALARM_CHECK_SECONDS" >"$MAESTRO_ALARM_CHECK_LOG" 2>&1 &
-    MAESTRO_ALARM_CHECK_PID=$!
+    MAESTRO_ALARM_CHECK_SINCE="$(adb -s "$MAESTRO_ALARM_CHECK_SERIAL" shell date '+%m-%d %H:%M:%S' | tr -d '\r')"
 }
 
 # maestro_alarm_stream_check_finish <flow exit status>
 #
-# Ends the check `maestro_alarm_stream_check_start` began. A flow that passed waits for the check's verdict and prints
-# its output; its failure fails the flow (returns 1). A flow that failed already has its own result, so the check is
-# stopped, not waited for.
+# Ends the check `maestro_alarm_stream_check_start` began, once the flow is over: the audio history is read once. A flow
+# that passed gets the check's verdict, printed, and its failure fails the flow (returns 1). A flow that failed already
+# has its own result, so the history is not read. A failed check keeps the whole dump in the flow's evidence folder.
 #
-# @sideEffect Saves the audio dump into the evidence folder, waits for or stops the background check, and removes its temp
-# file.
+# @sideEffect Runs the check on the emulator and writes the dump into the evidence folder when it fails.
 maestro_alarm_stream_check_finish() {
-    local flow_rc="${1:-1}" check_rc=0 evidence
-    [ -n "${MAESTRO_ALARM_CHECK_PID:-}" ] || return 0
-    # One whole audio dump, taken now that the flow has ended (Stop tapped, the player paused): the audio service keeps its
-    # event history, so this file shows whether the player ever started, on a pass as on a failure.
-    evidence="$(maestro_evidence_dir "$MAESTRO_ALARM_CHECK_FLOW")"
-    if [ -n "$evidence" ]; then
-        adb -s "$MAESTRO_ALARM_CHECK_SERIAL" shell dumpsys audio >"${evidence}/audioDump.txt" 2>/dev/null || true
-    fi
-    if [ "$flow_rc" -ne 0 ]; then
-        kill "$MAESTRO_ALARM_CHECK_PID" 2>/dev/null || true
-        wait "$MAESTRO_ALARM_CHECK_PID" 2>/dev/null || true
-    else
-        wait "$MAESTRO_ALARM_CHECK_PID" || check_rc=$?
-        cat "$MAESTRO_ALARM_CHECK_LOG"
+    local flow_rc="${1:-1}" check_rc=0 kept=''
+    [ -n "${MAESTRO_ALARM_CHECK_SINCE:-}" ] || return 0
+    if [ "$flow_rc" -eq 0 ]; then
+        kept="$(maestro_evidence_path "$MAESTRO_ALARM_CHECK_FLOW")"
+        bash "$MAESTRO_ALARM_CHECK_SCRIPT" "$MAESTRO_ALARM_CHECK_SERIAL" "$MAESTRO_ANDROID_APP_ID" "$MAESTRO_ALARM_CHECK_SINCE" \
+            ${kept:+"${kept}/audioDump.txt"} || check_rc=$?
         if [ "$check_rc" -ne 0 ]; then
             echo "ALARM STREAM CHECK FAILED: ${MAESTRO_ALARM_CHECK_FLOW} (exit ${check_rc})"
         fi
     fi
-    rm -f "$MAESTRO_ALARM_CHECK_LOG"
-    MAESTRO_ALARM_CHECK_PID=''
+    MAESTRO_ALARM_CHECK_SINCE=''
 
     [ "$check_rc" -eq 0 ] || return 1
 }
@@ -1873,10 +1859,18 @@ maestro_dump_device_log() {
 #
 # @sideEffect Makes the folder.
 maestro_evidence_dir() {
-    local dest="${MAESTRO_EVIDENCE_DIR:-}/${1//\//__}"
+    local dest
+    dest="$(maestro_evidence_path "$1")"
 
-    [ -n "${MAESTRO_EVIDENCE_DIR:-}" ] || return 0
+    [ -n "$dest" ] || return 0
     mkdir -p "$dest" && printf '%s\n' "$dest"
+}
+
+# The folder `maestro_evidence_dir` would make for a flow, printed and NOT made; nothing when the run did not ask for
+# evidence.
+maestro_evidence_path() {
+    [ -n "${MAESTRO_EVIDENCE_DIR:-}" ] || return 0
+    printf '%s\n' "${MAESTRO_EVIDENCE_DIR}/${1//\//__}"
 }
 
 # Print the newest time folder under a Maestro `tests` folder that holds a folder named `$2`. The folders are named by

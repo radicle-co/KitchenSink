@@ -112,4 +112,14 @@ describe('scan.mjs eslint-overlay reads each package typecheck projects', () => 
         assert.equal(status.status, 'FAILED', JSON.stringify(status));
         assert.match(status.detail, /pkg: typecheck uses tsc build mode/);
     });
+
+    it('falls back to the project service when the package names no typecheck project', () => {
+        const { status } = scan(makeRepo('service', { fit: false, typecheck: 'echo ok' }));
+
+        assert.equal(status.status, 'ran', JSON.stringify(status));
+        assert.match(status.detail, /type-aware \(no typecheck project: project service, tsconfig\.json only\)/);
+        // src/a.ts is in tsconfig.json, so the project service types it; scripts/x.ts is in no project the service finds.
+        // Without the service no file has type information, and the line would say 2 files.
+        assert.match(status.detail, /: 1 file\(s\) outside the tsconfig project/);
+    });
 });

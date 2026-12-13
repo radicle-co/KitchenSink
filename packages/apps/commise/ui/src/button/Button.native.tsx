@@ -15,8 +15,10 @@
  * - **Type**: the label is the `cardTitle` role (16/20/600, owner ruling B1) — one registered Inter face per weight and never a `fontWeight` (§1.5),
  *   which on Android resolves to a synthesised or system bold instead of the face.
  * - **Press**: the pill scales to 0.98 (`PressScale`, skipped under reduce-motion) AND paints its press fill
- *   (`buttonSurfacePaint`: the press of the surface it sits on, `actionPressed` on primary). The paint is not
- *   gated by reduce-motion, so a quiet or ghost button always answers the touch.
+ *   (`buttonSurfacePaint`: the press of the surface it sits on, `actionPressed` on primary). A pill that paints a paper
+ *   fill of its own presses to the paper wash where the surface's ink is not the page's, and its label takes that fill's
+ *   ink (`pillToneOf`, `componentFixes.md` §10c); the glyph and spinner read the scheme theme and do not follow the tone.
+ *   The paint is not gated by reduce-motion, so a quiet or ghost button always answers the touch.
  * - **Busy** swaps the glyph slot for an `ActivityIndicator` in place and disables the control; **disabled** dims to
  *   40%.
  *
@@ -27,6 +29,8 @@
  *
  * @pattern Discriminated union (`ButtonProps`) rendered with a `StyleSheet`, composing `PressScale` — which owns the
  *     `Pressable`, so the accessible button is ONE element rather than a nested pair.
+ * @pattern Ambient Context — consumer of the surface tone, and for a pill with a fill of its own the provider of the
+ *     fill's tone to its label (`ToneScope`).
  * @pattern Adapter over the screen-reader focus API — a level-triggered focus request (a host's
  *     `focusRequested`, or the screen's store by `focusId`) moves the cursor to the
  *     `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form).
@@ -35,7 +39,6 @@ import { useRef, type FC, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { ToneScope } from '../surfaceTone/ToneScope.native.js';
-import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import { useSurfaceTone } from '../surfaceTone/surfaceToneContext.js';
 import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
 import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
@@ -48,7 +51,7 @@ import { PressScale } from '../pressScale/index.js';
 import { moveScreenReaderFocus } from '../screenReaderFocus/moveScreenReaderFocus.native.js';
 import { dimmedOpacity } from '../tokens/scale.js';
 import { BUTTON_LABEL_ROLE, glyphToneOf, surfaceOf, type ButtonProps } from './props.js';
-import { BUTTON_PILL_LAYOUT, buttonSurfacePaint, type ButtonSurface } from './surfacePaint.native.js';
+import { BUTTON_PILL_LAYOUT, buttonSurfacePaint, pillToneOf, type ButtonSurface } from './surfacePaint.native.js';
 import { ButtonLabel } from './ButtonLabel.native.js';
 import { visualHeightOf } from './visualHeight.native.js';
 
@@ -65,9 +68,6 @@ const GLYPH: Readonly<Record<ButtonSurface, Role>> = {
     destructiveInline: 'dangerText',
     destructiveConfirm: 'onAction',
 };
-
-/** The surfaces that paint a `paper` fill of their own. */
-const PAINTS_PAPER: ReadonlySet<ButtonSurface> = new Set<ButtonSurface>(['secondary', 'destructiveInline']);
 
 /**
  * The glyph and spinner role of a button: `actionText` under the `action` glyph tone, else its surface's. The native
@@ -111,11 +111,9 @@ export const Button: FC<ButtonProps> = (props) => {
                 ? 'destructiveConfirm'
                 : 'destructiveInline'
             : variant;
-    // A pill that paints a paper fill of its own is a paper surface for what is inside it. Only the inverse tone has an
-    // ink that is not the page's, so only there do the label, the glyph and the press wash move to the pill's tone; on the
-    // other tones the press wash stays the container's (`componentFixes.md` §10). The web leaf's `bg-paper text-ink`
-    // reads one scope for the fill and the ink.
-    const tone: SurfaceTone = PAINTS_PAPER.has(surface) && containerTone === 'inverse' ? 'paper' : containerTone;
+    // The tone the pill's label and press are read in (`pillToneOf`, `componentFixes.md` §10c): the container's, except
+    // a pill that paints its own paper fill on a surface whose ink is not the page's (the inverse alarm).
+    const pillTone = pillToneOf(surface, containerTone);
     const glyphRole = glyphRoleOf(surface, props);
     const theme = useTheme();
     const node = useRef<View>(null);
@@ -149,7 +147,7 @@ export const Button: FC<ButtonProps> = (props) => {
             {iconPlacement === 'end' ? glyph : null}
         </>
     );
-    const content: ReactNode = tone === containerTone ? inner : <ToneScope tone={tone}>{inner}</ToneScope>;
+    const content: ReactNode = pillTone === containerTone ? inner : <ToneScope tone={pillTone}>{inner}</ToneScope>;
 
     // ONE flat surface per tier (the owner removed the primary gradient, `modernizeB.md` §3).
     // Kept, so busy or disabled (`opacity`) never moves the glyph and label into it (`nativeFlattenFlips.test.ts`).
@@ -160,7 +158,7 @@ export const Button: FC<ButtonProps> = (props) => {
             style={[
                 styles.base,
                 geometry,
-                buttonSurfacePaint(theme, surface, tone, pressed && !inactive),
+                buttonSurfacePaint(theme, surface, containerTone, pressed && !inactive),
                 inactive ? styles.inactive : null,
             ]}
         >

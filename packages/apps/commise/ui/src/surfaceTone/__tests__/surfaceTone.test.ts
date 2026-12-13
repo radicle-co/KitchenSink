@@ -17,8 +17,10 @@ import {
     chipPressToneOf,
     chipPressVarOf,
     PRESS_INK_ALPHA,
+    PAPER_PRESS_VAR,
     PRESS_VAR,
     pressFillsOf,
+    pressToneOf,
     pressVarOf,
     SURFACE_TONES,
     SURFACE_TONE_NAMES,
@@ -195,5 +197,28 @@ describe('the custom properties', () => {
     it('are --cm-surface and --cm-press', () => {
         expect(SURFACE_VAR).toBe('--cm-surface');
         expect(PRESS_VAR).toBe('--cm-press');
+    });
+});
+
+describe('pressToneOf: the press of a control that paints its own fill', () => {
+    // A control that paints `fill` on a `container` presses with the fill's wash only where the container's ink is not the
+    // fill's: there the container's wash would be laid in an ink the control's own label cannot be read against.
+    for (const container of SURFACE_TONE_NAMES) {
+        for (const fill of SURFACE_TONE_NAMES) {
+            const parts = SURFACE_TONES[container].ink !== SURFACE_TONES[fill].ink;
+
+            it(`${fill} on ${container}: ${parts ? fill : container}`, () => {
+                expect(pressToneOf(container, fill)).toBe(parts ? fill : container);
+            });
+        }
+    }
+
+    it('moves a paper control on the inverse surface to the paper wash, and no other tone', () => {
+        expect(pressToneOf('inverse', 'paper')).toBe('paper');
+        expect(SURFACE_TONE_NAMES.filter((tone) => pressToneOf(tone, 'paper') !== tone)).toEqual(['inverse']);
+    });
+
+    it('is emitted under --cm-paper-press', () => {
+        expect(PAPER_PRESS_VAR).toBe('--cm-paper-press');
     });
 });

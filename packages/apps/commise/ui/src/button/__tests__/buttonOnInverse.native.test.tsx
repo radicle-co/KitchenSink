@@ -1,11 +1,12 @@
 /**
- * A native Button that paints its own fill is a surface of that tone for everything inside it (staff decision 12, designer
- * D123). `secondary` and `destructiveInline` paint `paper`, so on an inverse surface (the cooking alarm) their label,
- * glyph and press wash read the paper tone, as the web leaf's `bg-paper text-ink` does from one scope. `ghost` and `quiet`
- * paint no fill and keep the container's tone.
+ * `componentFixes.md` §10c: a native Button that paints its own fill (`secondary` and `destructiveInline` paint `paper`)
+ * takes its label and its press from that fill when the surface it sits on has another ink, which today is only the
+ * inverse surface (the cooking alarm). The web leaf reads the same rule from `--cm-paper-press`. `ghost` and `quiet`
+ * paint no fill and keep the surface's tone.
  *
- * `Pressable` is stood in for by one that renders its `pressed` branch (`ButtonPress.native.test`), and the rest is the
- * real Button.
+ * Every colour below is the one the rendered Button resolves (label, resting fill, pressed fill), in both themes, so a
+ * wrong paint fails here and not only a wrong token. `Pressable` is stood in for by one that renders its `pressed`
+ * branch (`ButtonPress.native.test`); the rest is the real Button.
  */
 import { cleanup, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
@@ -14,77 +15,118 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const press = vi.hoisted(() => ({ pressed: false }));
 
 vi.mock('react-native', async (importOriginal) => {
+    const { withSystemScheme } = await import('../../testing/systemColorScheme.js');
     const { pressedPressable } = await import('../../testing/pressedPressable.js');
-    const actual = await importOriginal<typeof import('react-native')>();
+    const actual = withSystemScheme(await importOriginal<typeof import('react-native')>());
 
     return { ...actual, Pressable: pressedPressable(actual, () => press.pressed) };
 });
 
 import { pillOf } from '../../testing/buttonPill.js';
+import { rgb, systemScheme } from '../../testing/systemColorScheme.js';
 import { render, resolvedColour } from '../../testing/tamaguiTesting.native.js';
 import { themeFor } from '../../theme/themeFor.js';
-import { role } from '../../tokens/colors.js';
-import { ratio as contrastRatio } from '../../tokens/__tests__/utils/contrast.js';
+import { role, roleDark } from '../../tokens/colors.js';
+import { ratio } from '../../tokens/__tests__/utils/contrast.js';
 import { ToneScope } from '../../surfaceTone/ToneScope.native.js';
 import { Button } from '../Button.native.js';
 
 afterEach(() => {
     cleanup();
     press.pressed = false;
+    systemScheme.current = null;
 });
 
-const light = themeFor('light');
-
-/** `#RRGGBB` to the `rgb(r, g, b)` spelling jsdom normalises colours to. */
-function rgb(hex: string): string {
-    const [r, g, b] = [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
-
-    return `rgb(${r}, ${g}, ${b})`;
-}
+const SCHEMES = [
+    ['light', role],
+    ['dark', roleDark],
+] as const;
 
 const onInverse = (button: ReactElement): ReactElement => <ToneScope tone="inverse">{button}</ToneScope>;
 
-describe('Button (native) on an inverse surface', () => {
-    it('reads a secondary pill as paper with page ink: the label is not the fill and holds 4.5:1', () => {
-        render(onInverse(<Button variant="secondary">Add five</Button>));
+/** The label colour, the resting fill and the pressed fill the Button resolves on the inverse surface. */
+function resolvedOnInverse(
+    scheme: 'light' | 'dark',
+    button: ReactElement,
+    name: string,
+): { label: string; resting: string; pressed: string } {
+    const read = (): { label: string; fill: string } => {
+        systemScheme.current = scheme;
+        render(onInverse(button));
 
-        const pill = getComputedStyle(pillOf(screen.getByRole('button', { name: 'Add five' })));
+        const out = {
+            label: resolvedColour(screen.getByText(name), 'color'),
+            fill: getComputedStyle(pillOf(screen.getByRole('button', { name }))).backgroundColor,
+        };
 
-        expect(pill.backgroundColor).toBe(rgb(role.paper));
-        expect(resolvedColour(screen.getByText('Add five'), 'color')).toBe(rgb(role.ink));
-        expect(contrastRatio(role.ink, role.paper)).toBeGreaterThanOrEqual(4.5);
+        cleanup();
+
+        return out;
+    };
+
+    const resting = read();
+
+    press.pressed = true;
+    const pressed = read();
+
+    return { label: resting.label, resting: resting.fill, pressed: pressed.fill };
+}
+
+describe.each(SCHEMES)('Button (native) on an inverse surface, %s theme', (scheme, colours) => {
+    const press_ = themeFor(scheme).press;
+
+    it('reads a secondary pill as paper with page ink, and presses to the paper wash', () => {
+        const seen = resolvedOnInverse(scheme, <Button variant="secondary">Add five</Button>, 'Add five');
+
+        expect(seen.label).toBe(rgb(colours.ink));
+        expect(seen.resting).toBe(rgb(colours.paper));
+        expect(seen.pressed).toBe(rgb(press_.paper));
+        expect(seen.pressed).not.toBe(rgb(press_.inverse));
     });
 
-    it('reads an inline destructive pill as paper with its danger ink', () => {
-        render(
-            onInverse(
-                <Button variant="destructive" icon="trash">
-                    Delete
-                </Button>,
-            ),
+    it.each([
+        [
+            'secondary',
+            <Button key="s" variant="secondary">
+                Act
+            </Button>,
+        ],
+        [
+            'destructive',
+            <Button key="d" variant="destructive" icon="trash">
+                Act
+            </Button>,
+        ],
+    ])('holds a %s label at 4.5:1 or more against its resting fill and its press (§10c)', (_variant, button) => {
+        const seen = resolvedOnInverse(scheme, button, 'Act');
+
+        expect(ratio(seen.label, seen.resting)).toBeGreaterThanOrEqual(4.5);
+        expect(ratio(seen.label, seen.pressed)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it('presses an inline destructive pill to the paper wash, with its danger ink', () => {
+        const seen = resolvedOnInverse(
+            scheme,
+            <Button variant="destructive" icon="trash">
+                Delete
+            </Button>,
+            'Delete',
         );
 
-        expect(resolvedColour(screen.getByText('Delete'), 'color')).toBe(rgb(role.dangerText));
+        expect(seen.label).toBe(rgb(colours.dangerText));
+        expect(seen.pressed).toBe(rgb(press_.paper));
     });
 
-    it('presses a secondary pill with the paper wash, not the inverse one', () => {
-        press.pressed = true;
-        render(onInverse(<Button variant="secondary">Add five</Button>));
-
-        const pill = getComputedStyle(pillOf(screen.getByRole('button', { name: 'Add five' })));
-
-        expect(pill.backgroundColor).toBe(rgb(light.press.paper));
-        expect(pill.backgroundColor).not.toBe(rgb(light.press.inverse));
-    });
-
-    it.each(['quiet', 'ghost'] as const)('keeps a %s label on the surface it sits on', (variant) => {
-        render(onInverse(<Button variant={variant}>Skip</Button>));
+    it.each(['quiet', 'ghost'] as const)('keeps a %s label and press on the surface it sits on', (variant) => {
+        render_(variant);
 
         const label = resolvedColour(screen.getByText('Skip'), 'color');
 
-        expect(label).not.toBe(rgb(role.ink));
-        if (variant === 'quiet') {
-            expect(label).toBe(rgb(role.inverseInk));
-        }
+        expect(label).toBe(rgb(variant === 'quiet' ? colours.inverseInk : colours.actionText));
     });
+
+    function render_(variant: 'quiet' | 'ghost'): void {
+        systemScheme.current = scheme;
+        render(onInverse(<Button variant={variant}>Skip</Button>));
+    }
 });

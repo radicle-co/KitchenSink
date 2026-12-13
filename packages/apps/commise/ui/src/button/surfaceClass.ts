@@ -127,9 +127,16 @@ const SURFACE = {
  */
 const NEUTRAL_PRESS: ReadonlySet<keyof typeof SURFACE> = new Set(['secondary', 'ghost', 'quiet', 'destructiveInline']);
 
+/** The neutral surfaces that paint a `paper` fill of their own: they press to the paper wash (`componentFixes.md` §10c). */
+const PAINTS_PAPER: ReadonlySet<keyof typeof SURFACE> = new Set(['secondary', 'destructiveInline']);
+
 /** A tier's surface classes with its press fill. Pure. */
 function surfaceClassOf(key: keyof typeof SURFACE): string {
-    return NEUTRAL_PRESS.has(key) ? `${SURFACE[key]} ${PRESS_FILL_CLASS.pointer}` : SURFACE[key];
+    if (!NEUTRAL_PRESS.has(key)) {
+        return SURFACE[key];
+    }
+
+    return `${SURFACE[key]} ${PAINTS_PAPER.has(key) ? PRESS_FILL_CLASS.paperPointer : PRESS_FILL_CLASS.pointer}`;
 }
 
 /**

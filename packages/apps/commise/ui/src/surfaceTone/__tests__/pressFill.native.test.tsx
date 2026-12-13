@@ -98,7 +98,7 @@ describe.each(['light', 'dark'] as const)('a pressed control in the %s theme', (
             );
 
             // A secondary pill paints paper, so on the inverse surface (the only tone whose ink is not the page's) it presses
-            // with the paper wash: the inverse wash is dark and would hide its dark label (staff decision 12).
+            // with the paper wash: the inverse wash is dark and would hide its dark label (`componentFixes.md` §10c).
             const pressed = variant === 'secondary' && tone === 'inverse' ? 'paper' : tone;
 
             expect(fill(screen.getByRole('button', { name: 'Press me' }))).toBe(rgb(theme.press[pressed]));

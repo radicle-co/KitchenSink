@@ -11,13 +11,13 @@
  *
  * ## How a control reads its surface
  *
- * A surface sets five INHERITING custom properties (`--cm-surface`, `--cm-press`, `--cm-chip-fill`,
+ * A surface sets six INHERITING custom properties (`--cm-surface`, `--cm-press`, `--cm-paper-press`, `--cm-chip-fill`,
  * `--cm-chip-press`, `--cm-ring`)
  * to colour properties (`var(--color-…)`), which the dark block re-themes. The chip pair names the tone's own
  * `--color-chip-fill-<tone>` and `--color-chip-press-<tone>`, because a chip's fill is chosen per theme (§10b) and the
  * stylesheet gives each its light and dark value from the table. A descendant reads them in its own utility, so a
  * container that states nothing hands its parent's tone down unchanged, and a control outside every surface reads the
- * fallback in its utility: the canvas row. All five are set on every tone, so a surface nested in another never
+ * fallback in its utility: the canvas row. All six are set on every tone, so a surface nested in another never
  * inherits a stale press or ring.
  *
  * @pattern Policy — the table projected onto literal Tailwind classes, held equal to it by test
@@ -30,27 +30,27 @@ import type { SurfaceTone } from './surfaceTone.js';
  */
 export const SURFACE_TONE_CLASS: Readonly<Record<SurfaceTone, string>> = {
     canvas:
-        'bg-canvas [--cm-surface:var(--color-canvas)] [--cm-press:var(--color-press-canvas)] ' +
+        'bg-canvas [--cm-surface:var(--color-canvas)] [--cm-press:var(--color-press-canvas)] [--cm-paper-press:var(--color-press-canvas)] ' +
         '[--cm-ring:var(--color-focus-ring)] ' +
         '[--cm-chip-fill:var(--color-chip-fill-canvas)] [--cm-chip-press:var(--color-chip-press-canvas)]',
     paper:
-        'bg-paper [--cm-surface:var(--color-paper)] [--cm-press:var(--color-press-paper)] ' +
+        'bg-paper [--cm-surface:var(--color-paper)] [--cm-press:var(--color-press-paper)] [--cm-paper-press:var(--color-press-paper)] ' +
         '[--cm-ring:var(--color-focus-ring)] ' +
         '[--cm-chip-fill:var(--color-chip-fill-paper)] [--cm-chip-press:var(--color-chip-press-paper)]',
     paperRaised:
-        'bg-paper-raised [--cm-surface:var(--color-paper-raised)] [--cm-press:var(--color-press-paper-raised)] ' +
+        'bg-paper-raised [--cm-surface:var(--color-paper-raised)] [--cm-press:var(--color-press-paper-raised)] [--cm-paper-press:var(--color-press-paper-raised)] ' +
         '[--cm-ring:var(--color-focus-ring)] ' +
         '[--cm-chip-fill:var(--color-chip-fill-paper-raised)] [--cm-chip-press:var(--color-chip-press-paper-raised)]',
     paperOverlay:
-        'bg-paper-overlay [--cm-surface:var(--color-paper-overlay)] [--cm-press:var(--color-press-paper-overlay)] ' +
+        'bg-paper-overlay [--cm-surface:var(--color-paper-overlay)] [--cm-press:var(--color-press-paper-overlay)] [--cm-paper-press:var(--color-press-paper-overlay)] ' +
         '[--cm-ring:var(--color-focus-ring)] ' +
         '[--cm-chip-fill:var(--color-chip-fill-paper-overlay)] [--cm-chip-press:var(--color-chip-press-paper-overlay)]',
     inverse:
-        'bg-inverse [--cm-surface:var(--color-inverse)] [--cm-press:var(--color-press-inverse)] ' +
+        'bg-inverse [--cm-surface:var(--color-inverse)] [--cm-press:var(--color-press-inverse)] [--cm-paper-press:var(--color-press-paper)] ' +
         '[--cm-ring:var(--color-inverse-action)] ' +
         '[--cm-chip-fill:var(--color-chip-fill-inverse)] [--cm-chip-press:var(--color-chip-press-inverse)]',
     muted:
-        'bg-surface-muted [--cm-surface:var(--color-surface-muted)] [--cm-press:var(--color-press-muted)] ' +
+        'bg-surface-muted [--cm-surface:var(--color-surface-muted)] [--cm-press:var(--color-press-muted)] [--cm-paper-press:var(--color-press-muted)] ' +
         '[--cm-ring:var(--color-focus-ring)] ' +
         '[--cm-chip-fill:var(--color-chip-fill-muted)] [--cm-chip-press:var(--color-chip-press-muted)]',
 };
@@ -71,6 +71,8 @@ export function surfaceToneClass(tone: SurfaceTone): string {
  * (`pressFillRecipe.test.ts`) refuses a hand-written one anywhere else. Literal for the same reason as the tones.
  *
  *  - `pointer`: a fine-pointer hover and a press (Tailwind's `hover:` already applies only under `(hover: hover)`);
+ *  - `paperPointer`: a control that paints its own paper fill (a secondary button): the press of the paper fill where
+ *    the surface's ink is not the paper's (`pressToneOf`, `componentFixes.md` §10c), else the surface's own;
  *  - `highlighted`: a Radix menu or listbox item under the keyboard or pointer (`data-[highlighted]`);
  *  - `focused`: a row that fills while it holds keyboard focus (`focus-visible`), beside `pointer`;
  *  - `chip`: a chip, which rests on its own fill (`--cm-chip-fill`) and so presses to that fill's row.
@@ -79,6 +81,8 @@ export const PRESS_FILL_CLASS = {
     pointer: 'hover:bg-(--cm-press,var(--color-press-canvas)) active:bg-(--cm-press,var(--color-press-canvas))',
     highlighted: 'data-[highlighted]:bg-(--cm-press,var(--color-press-canvas))',
     focused: 'focus-visible:bg-(--cm-press,var(--color-press-canvas))',
+    paperPointer:
+        'hover:bg-(--cm-paper-press,var(--color-press-canvas)) active:bg-(--cm-paper-press,var(--color-press-canvas))',
     chip: 'hover:bg-(--cm-chip-press,var(--color-chip-press-canvas)) active:bg-(--cm-chip-press,var(--color-chip-press-canvas))',
 } as const;
 

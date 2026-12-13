@@ -124,8 +124,9 @@ describe('stepCueLine', () => {
                 fc.boolean(),
                 fc.option(fc.integer({ min: -2, max: 8 }), { nil: null }),
                 (others, cueLine, own, drawnIndex) => {
-                    // Half the draws put a labelled cue line first and take the stored length from it, so the
-                    // reader is reached on purpose; the stored index is then that line's own or a stranger.
+                    // Draws with `own` put a labelled cue line first and take the stored length from it, so the
+                    // reader is reached on some of them (not all: a stranger index or a second line with the same time
+                    // gives none); the stored index is then that line's own or a stranger.
                     const lines = own ? [cueLine, ...others] : others;
                     const reading = readDuration(lines[0] ?? '');
                     const timerSeconds = own && reading.kind === 'one' ? reading.seconds : undefined;

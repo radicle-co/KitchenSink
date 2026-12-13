@@ -960,6 +960,8 @@ describe('ingredientRowViewOf — the Amount field in the format tag form (R2-KT
             locale: 'en-DE',
         });
 
+        expect(row.lineEditor.amountInvalid).toBe(false);
+
         row.lineEditor.onAmountLowBlur();
 
         expect(lineEditor.clearAmountText).not.toHaveBeenCalled();

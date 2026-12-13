@@ -33,6 +33,10 @@ for (const row of DONE_CUE_ROWS) {
 }
 
 const host = globalThis as { print?: (text: string) => void; console?: { log: (text: string) => void } };
-const emit = host.print ?? host.console?.log.bind(host.console) ?? ((): void => undefined);
+const emit = host.print ?? host.console?.log.bind(host.console);
+
+if (emit === undefined) {
+    throw new Error('hermesEntry: the host has neither print nor console.log, so the results cannot be printed');
+}
 
 emit(JSON.stringify(results));

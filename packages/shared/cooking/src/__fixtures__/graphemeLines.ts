@@ -1,5 +1,7 @@
 import { countGraphemes } from 'unicode-segmenter/grapheme';
 
+import { CUE_LINE_MAX_GRAPHEMES } from '../stepCue.js';
+
 /**
  * A line holding a ZWJ emoji (one grapheme, several code units), a real doneness cue, and exactly `graphemes`
  * user-perceived characters (AE6). Shared by the unit test and the Hermes check, so the phone engine counts the same
@@ -16,4 +18,12 @@ export function lineOfGraphemes(graphemes: number): string {
 /**
  * The lines the Hermes check counts graphemes of: the AE6 pair around the 160 limit, then one each of the hard cases.
  */
-export const HERMES_GRAPHEME_ROWS = [lineOfGraphemes(160), lineOfGraphemes(161), 'é', '🇬🇧', '👩🏽‍🍳', '한국어', 'ﬁnely'];
+export const HERMES_GRAPHEME_ROWS = [
+    lineOfGraphemes(CUE_LINE_MAX_GRAPHEMES),
+    lineOfGraphemes(CUE_LINE_MAX_GRAPHEMES + 1),
+    'é',
+    '🇬🇧',
+    '👩🏽‍🍳',
+    '한국어',
+    'ﬁnely',
+];

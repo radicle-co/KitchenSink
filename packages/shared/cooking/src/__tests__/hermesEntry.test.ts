@@ -17,17 +17,23 @@ import { HERMES_BUNDLE_OPTIONS } from '../../scripts/hermesBundle.js';
 
 const ENTRY = join(fileURLToPath(new URL('../..', import.meta.url)), 'scripts/hermesEntry.ts');
 
-/** The one JSON object the entry prints through the host's `print`, as the Hermes VM would run it. */
-async function runEntry(): Promise<Record<string, unknown>> {
+/** The bundle the Hermes check builds, in memory. */
+async function bundleEntry(): Promise<string> {
     const bundled = await build({
         ...HERMES_BUNDLE_OPTIONS,
         entryPoints: [ENTRY],
         write: false,
     });
+
+    return bundled.outputFiles[0]?.text ?? '';
+}
+
+/** The one JSON object the entry prints through the host's `print`, as the Hermes VM would run it. */
+async function runEntry(): Promise<Record<string, unknown>> {
     const printed: string[] = [];
 
     // eslint-disable-next-line sonarjs/code-eval -- runs our own bundled entry as the Hermes VM would; no outside input
-    runInNewContext(bundled.outputFiles[0]?.text ?? '', { print: (text: string) => printed.push(text) });
+    runInNewContext(await bundleEntry(), { print: (text: string) => printed.push(text) });
 
     expect(printed).toHaveLength(1);
 
@@ -45,5 +51,12 @@ describe('the Hermes parity entry', () => {
         expect(results[`graphemes: ${JSON.stringify('\u{1F1EC}\u{1F1E7}')}`]).toBe(1);
         expect(results[`graphemes: ${JSON.stringify('e\u0301')}`]).toBe(1);
         expect(results[`english: ${ENGLISH_LINE_ROWS[0]?.why}`]).toBe(ENGLISH_LINE_ROWS[0]?.english);
+    });
+
+    it('throws when the host has no way to print, instead of passing in silence', async () => {
+        const code = await bundleEntry();
+
+        // eslint-disable-next-line sonarjs/code-eval -- runs our own bundled entry as the Hermes VM would; no outside input
+        expect(() => runInNewContext(code, {})).toThrow('neither print nor console.log');
     });
 });

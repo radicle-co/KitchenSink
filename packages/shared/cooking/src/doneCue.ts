@@ -115,8 +115,10 @@ export const TIME_APPROXIMATIONS: readonly string[] = [
 export const LINE_START_CONNECTORS: readonly string[] = ['then', 'and', 'now'];
 
 /**
- * A subordinating conjunction, a closed word class. A time after one belongs to that clause's own event, not to this
- * action (RT11, RT12). `'til` is listed with both apostrophes by the pattern, not twice.
+ * Words that open a clause with its own event (subordinating conjunctions, and "upon"): a time after one belongs to that
+ * event, not to this action (RT11, RT12). Several are homographs ("as", "so", "until"), so the list is precision first
+ * (D6): a line holding one gives no quote. `til` is listed once, and the pattern also reads it with a leading apostrophe
+ * (' \u2018 \u2019 \u02BC).
  */
 export const SUBORDINATORS: readonly string[] = [
     'after',
@@ -131,8 +133,8 @@ export const SUBORDINATORS: readonly string[] = [
     'as',
     'until',
     'till',
-    "'til",
-    '\u2019til',
+    'til',
+    'upon',
     'by the time',
     'so',
     'so that',
@@ -188,44 +190,43 @@ const AFTER_FOR = new RegExp(
     'iu',
 );
 
+const CONNECTORS = anyOf(LINE_START_CONNECTORS);
+
 /**
  * Exactly one word at the line start, after at most one connector: "Bake 25 minutes", "Then bake 25 minutes". A
  * connector is never the one word itself (RT12 c).
  */
-const LINE_START_WORD = new RegExp(
-    String.raw`^\s*(?:(?:${anyOf(LINE_START_CONNECTORS)})\s+)?(?!(?:${anyOf(LINE_START_CONNECTORS)})\s)\p{L}+\s+$`,
-    'iu',
-);
+const LINE_START_WORD = new RegExp(String.raw`^\s*(?:(?:${CONNECTORS})\s+)?(?!(?:${CONNECTORS})\s)\p{L}+\s+$`, 'iu');
 
 const MARKER_WORDS = anyOf([...SUBORDINATORS, ...RELATIVE_PRONOUNS])
     .replace(/ /gu, String.raw`\s+`)
-    .replace(/[\u2019']til/gu, String.raw`['\u2019]til`);
+    .replace(/(?<![\p{L}])til(?![\p{L}])/gu, String.raw`['\u2018\u2019\u02BC]?til`);
 
 /** A marker at the start of a line, or as a word anywhere in it. */
 const MARKER = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${MARKER_WORDS})(?![${LETTER_OR_JOINER}])`, 'iu');
 const LINE_STARTS_WITH_MARKER = new RegExp(String.raw`^\s*(?:${MARKER_WORDS})(?![${LETTER_OR_JOINER}])`, 'iu');
 const SEPARATORS = /[,;:]/gu;
-const CONNECTOR_START = new RegExp(String.raw`^\s*(?:${anyOf(LINE_START_CONNECTORS)})(?![${LETTER_OR_JOINER}])`, 'iu');
+const CONNECTOR_START = new RegExp(String.raw`^\s*(?:${CONNECTORS})(?![${LETTER_OR_JOINER}])`, 'iu');
 
 /**
- * Whether a marker before the time keeps it from being this action's length (RT12 a): any marker gives none, except a
- * line that STARTS with one and has exactly one separator before the time, with no marker after that separator
- * ("After adding the cheese, bake for 20 minutes until golden.").
+ * Whether the line is a lead-in clause (RT12 a): it STARTS with a marker, has exactly one separator before the time,
+ * and no marker after that separator ("After adding the cheese, bake for 20 minutes until golden.").
  */
-function hasBlockingMarker(beforeTime: string): boolean {
-    if (!MARKER.test(beforeTime)) {
-        return false;
-    }
-
+function isLeadInClause(beforeTime: string): boolean {
     const separators = [...beforeTime.matchAll(SEPARATORS)];
     const [only] = separators;
 
-    return !(
+    return (
         LINE_STARTS_WITH_MARKER.test(beforeTime) &&
         separators.length === 1 &&
         only !== undefined &&
         !MARKER.test(beforeTime.slice(only.index + 1))
     );
+}
+
+/** Whether a marker before the time keeps it from being this action's length: any marker, but a lead-in clause. */
+function hasBlockingMarker(beforeTime: string): boolean {
+    return MARKER.test(beforeTime) && !isLeadInClause(beforeTime);
 }
 
 /**
@@ -288,7 +289,7 @@ function clauseEnd(line: string, from: number): number {
  * The rule is an allow-list on both sides of "until" (R2-1). Between the time and "until" only a comma, a setting
  * ("at 180 °C"), "and" or "or" may sit. After "until" the cue must END the first clause, before any `, ; : then and or`
  * (an "and" joining two cue words, and a second "or until" clause, are the only exceptions). A cue before the time, a
- * per-repeat time, and any line holding a negation or a condition give none.
+ * per-repeat time, a marker before the time, a reduced relative, and any line holding a negation or a condition give none.
  *
  * DESIGN PATTERN: Specification over allow-lists of cue patterns; the 'en' Strategy of `CUE_RULES`.
  *
@@ -309,7 +310,9 @@ export function readDonenessCue(line: string, reading: OneReading): ReadingSpan 
         return undefined;
     }
 
-    if (isReducedRelative(beforeTime, before.at(1) !== undefined || before.at(2) !== undefined)) {
+    const commaBeforeUntil = before.at(1) !== undefined || before.at(2) !== undefined;
+
+    if (isReducedRelative(beforeTime, commaBeforeUntil)) {
         return undefined;
     }
 

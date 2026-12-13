@@ -30,15 +30,15 @@ import type { CookingAlarmProps } from './cookingAlarmProps.js';
 
 /**
  * The dialog's box, in pieces so no line runs past 120 characters. `z-[60]`, not the house `z-50`: the alarm draws
- * above an open sheet and the snackbar host (AE14). Below 448 px it is full width, with its padding and gap in px: rem
- * lengths double at 200% text and starve the buttons (a label never wraps, designer 0153) and the words. An outer
- * margin would cost 32 px more. From 448 px it keeps a 16 px gutter and the rem side padding.
+ * above an open sheet and the snackbar host (AE14). The gap between the columns and the vertical padding are px, and
+ * so is the side padding below 448 px, where the dialog is also full width: rem lengths double at 200% text and starve
+ * the buttons (a label never wraps, designer 0153) and the words, and an outer margin would cost 32 px more. From
+ * 448 px it keeps a 16 px gutter and the rem side padding.
  *
- * The `alarm-two-column` variant (`@commise/ui/layout`, one rule shared with native) is a window that is wider than
- * tall, at least `ALARM_TWO_COLUMN_MIN_WIDTH_PX` wide and shorter than `ALARM_SHORT_BELOW_REM` of text. There
- * the dialog is two columns, the words on the start side and the actions on the end side (D114, D123), and its
- * padding and gaps are px too, because at 200% text on a 320 px tall window the rem ones leave no room for Stop and
- * one button.
+ * The `alarm-two-column` variant (D123; one rule with native, generated from the constants in `tokens/themeCss.ts`)
+ * is a window wider than tall, at least 560 px wide and short. There the dialog is two columns, the words on the start
+ * side and the actions on the end side (D114), with px padding, because at 200% text on a 320 px tall window the rem
+ * ones leave no room for Stop and one button.
  */
 const CONTENT_CLASS = [
     'fixed left-1/2 top-1/2 z-[60] flex w-full min-[448px]:w-[calc(100%-32px)] max-w-md alarm-two-column:max-w-2xl',

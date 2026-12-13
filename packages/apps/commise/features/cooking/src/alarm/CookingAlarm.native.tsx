@@ -3,8 +3,10 @@
  * buttons close. Android Back, the VoiceOver escape and every swipe do nothing (designer D104): a ring is not
  * something the cook may dismiss without choosing what happens to the timer.
  *
- * Its words are ONE reading group the cursor lands on (D113), and Stop alarm is the next element. In portrait the words
- * scroll above Stop and the add buttons; wider than tall they take the start side and the actions the end side (D114).
+ * Its words are ONE reading group the cursor lands on (D113), and Stop alarm is the next element, except in a short
+ * window, where the "Not yet?" line ends the words and comes between them (D123). In portrait the words scroll above
+ * Stop and the add buttons; wider than tall and at least 560 wide, they take the start side and the actions the end
+ * side (D114, D123).
  * The layout is a state of the window, read here. It tells its host when a ring is on screen so the cursor can move to
  * the group. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is
  * no snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.
@@ -62,8 +64,9 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     // timer (the same element then takes its words).
     const lost = useEffectEvent(onFocusLost);
     const shown = useEffectEvent(onShown);
-    // The group takes the reading cursor, not Stop: the cook hears what rang, then Stop is the next element (D113). The
-    // ref is the one the cursor move needs; React Native has no declarative form of it. A signal that never advances.
+    // The group takes the reading cursor, not Stop: the cook hears what rang, then the next element (Stop, or the short
+    // window's "Not yet?" line first, D123). The ref is the one the cursor move needs; React Native has no declarative
+    // form of it. A signal that never advances.
     const groupRef = useScreenReaderFocusOnSignal<TamaguiElement>(0);
 
     useFocusTarget(ALARM_FOCUS_ID, () => {
@@ -133,7 +136,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                     <ScrollView testID="alarm-words" keyboardShouldPersistTaps="handled" flex={1}>
                         <YStack gap="$4">
                             {group}
-                            {short ? notYetLine : null}
+                            {notYetLine}
                         </YStack>
                     </ScrollView>
                     <YStack flex={1} gap="$4">

@@ -13,6 +13,9 @@ import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import type { Theme } from '../theme/themeFor.js';
 import { nativeTokens } from '../tokens/native.js';
 
+/** The outline a secondary pill draws, in points: it is inside the box, so a measure of the pill counts it twice. */
+export const BUTTON_OUTLINE_WIDTH = 1;
+
 /** The pill's vertical padding, in points: a number, so what lays out a Button and what measures one read one value. */
 export const BUTTON_PILL_PADDING_VERTICAL = nativeTokens.spacing[2];
 
@@ -72,7 +75,7 @@ export function buttonSurfacePaint(
         case 'destructiveInline':
             return {
                 backgroundColor: pressed ? pressWash(theme, tone) : colors.paper,
-                borderWidth: 1,
+                borderWidth: BUTTON_OUTLINE_WIDTH,
                 borderColor: colors.lineControl,
             };
         case 'ghost':

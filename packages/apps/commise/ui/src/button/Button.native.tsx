@@ -45,19 +45,10 @@ import { useTheme } from '../theme/useTheme.native.js';
 import { PressScale } from '../pressScale/index.js';
 import { moveScreenReaderFocus } from '../screenReaderFocus/moveScreenReaderFocus.native.js';
 import { dimmedOpacity } from '../tokens/scale.js';
-import {
-    BUTTON_LABEL_ROLE,
-    BUTTON_VISUAL_HEIGHT,
-    glyphToneOf,
-    surfaceOf,
-    type ButtonProps,
-    type ButtonSize,
-} from './props.js';
+import { BUTTON_LABEL_ROLE, glyphToneOf, surfaceOf, type ButtonProps } from './props.js';
 import { BUTTON_PILL_LAYOUT, buttonSurfacePaint, type ButtonSurface } from './surfacePaint.native.js';
 import { ButtonLabel } from './ButtonLabel.native.js';
-
-/** A size's visual height on this platform: `md` IS the touch floor, so it grows with it on Android. Pure. */
-const visualHeightOf = (size: ButtonSize): number => (size === 'md' ? touchFloor() : BUTTON_VISUAL_HEIGHT[size]);
+import { visualHeightOf } from './visualHeight.native.js';
 
 /**
  * Each surface's GLYPH and spinner role: its label's colour, except `quiet`, an `ink` label with an `actionText` glyph

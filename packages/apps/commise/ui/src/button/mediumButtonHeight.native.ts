@@ -1,21 +1,22 @@
 /**
- * @module @commise/ui/button — the height a medium native `Button` has at a text scale, so a region that must hold one
- * button reads the Button's own geometry and not a number of its own: the label draws as `BUTTON_LABEL_ROLE` at the
- * scale the type system grows it to, between two `BUTTON_PILL_PADDING_VERTICAL` paddings, and never below the touch
- * floor. Exported from the native-only `@commise/ui/layout` barrel, not from `button/index.ts` (web imports that).
+ * @module @commise/ui/button — the height a medium native secondary `Button` has at a text scale, so a region that must
+ * hold one button reads the Button's own geometry and not a number of its own: the label's snapped line, two pill
+ * paddings and two outline widths, and never below the size's visual height.
  */
-import { scaledLeading } from '../text/scaledType.js';
-import { touchFloor } from '../layout/touchFloor.native.js';
+import { scaledTypeSize } from '../text/scaledType.js';
 import { BUTTON_LABEL_ROLE } from './props.js';
-import { BUTTON_PILL_PADDING_VERTICAL } from './surfacePaint.native.js';
+import { BUTTON_OUTLINE_WIDTH, BUTTON_PILL_PADDING_VERTICAL } from './surfacePaint.native.js';
+import { visualHeightOf } from './visualHeight.native.js';
 
 /**
- * The height of a medium Button's pill at a text scale.
+ * The height of a medium secondary Button at a text scale.
  *
  * @param fontScale - The system text scale.
- * @returns The touch floor, or two paddings plus one scaled label line when that is taller.
- * @sideEffect Reads the platform, through {@link touchFloor}.
+ * @returns The medium visual height, or the label line, paddings and outline when that is taller.
+ * @sideEffect Reads the platform, through {@link visualHeightOf}.
  */
 export function mediumButtonHeight(fontScale: number): number {
-    return Math.max(touchFloor(), 2 * BUTTON_PILL_PADDING_VERTICAL + scaledLeading(BUTTON_LABEL_ROLE, fontScale));
+    const label = scaledTypeSize(BUTTON_LABEL_ROLE, fontScale).lineHeight;
+
+    return Math.max(visualHeightOf('md'), 2 * BUTTON_PILL_PADDING_VERTICAL + label + 2 * BUTTON_OUTLINE_WIDTH);
 }

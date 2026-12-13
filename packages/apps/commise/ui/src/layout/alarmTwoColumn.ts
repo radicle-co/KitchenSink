@@ -2,8 +2,9 @@
  * @module @commise/ui/layout — when the cooking alarm dialog is "short", and when that makes two columns (designer
  * D114 and D123). Short is a window shorter than {@link ALARM_SHORT_BELOW_REM} of text, in either orientation: there
  * the "Not yet?" line moves to the end of the words. Two columns also need a window wider than tall and at least
- * {@link ALARM_TWO_COLUMN_MIN_WIDTH_PX} wide. The height runs out, not the width, so a desktop window at the default
- * text size keeps one column and the same window at 200% text goes to two.
+ * {@link ALARM_TWO_COLUMN_MIN_WIDTH_PX} wide. The height is what runs out, so a desktop window at the default text size
+ * keeps one column and the same window at 200% text goes to two; the width floor only keeps the words from being a
+ * sliver.
  *
  * The web reads the threshold as the `alarm-short` and `alarm-two-column` Tailwind variants, which
  * `tokens/themeCss.ts` generates from these constants; native calls {@link isAlarmShort} and {@link isAlarmTwoColumn}.

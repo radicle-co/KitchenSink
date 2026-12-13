@@ -34,6 +34,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 async function strictAutoplay(page: Page): Promise<void> {
     await page.addInitScript(() => {
         // The original is called back with `.call(this)` below, so it is never used detached from its element.
+        // eslint-disable-next-line @typescript-eslint/unbound-method
         const play = HTMLMediaElement.prototype.play;
         let tapped = false;
 
@@ -115,20 +116,15 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<void>
     });
     await page.clock.install();
 
-    if (options.pseudo === true) {
-        await page.goto(`${BASE_PATH}/${PSEUDO_LOCALE}/recipes/${RECIPE_ID}/cook`);
-        // A key press before hydration is lost, and this path presses keys at once; the default path waits in
-        // `pressWithKey` for its button to be focusable.
-        await page.waitForLoadState('networkidle');
-        await pressWithKey(page, /Ñéxt śtép/u);
-        await pressWithKey(page, /Tímé/u);
+    const pseudo = options.pseudo === true;
 
-        return;
-    }
-
-    await page.goto(route(`/recipes/${RECIPE_ID}/cook`));
-    await pressWithKey(page, 'Next step, step 2');
-    await pressWithKey(page, 'Time 20 min');
+    await page.goto(
+        pseudo ? `${BASE_PATH}/${PSEUDO_LOCALE}/recipes/${RECIPE_ID}/cook` : route(`/recipes/${RECIPE_ID}/cook`),
+    );
+    // A key press before hydration is lost, and `focus()` does not wait for it: wait for the page to settle first.
+    await page.waitForLoadState('networkidle');
+    await pressWithKey(page, pseudo ? /Ñéxt śtép/u : 'Next step, step 2');
+    await pressWithKey(page, pseudo ? /Tímé/u : 'Time 20 min');
 }
 
 /** The state of the alarm element the app built: undefined while none exists. */
@@ -451,7 +447,9 @@ test.describe('the cooking alarm', () => {
             // first view of the add region shows +5 min, not text with the button behind a scroll.
             await expect(dialog.getByRole('button', { name: /^\+ 5 min/u })).toBeInViewport({ ratio: 1 });
             await expect(notYet.locator('visible=true')).toHaveCount(1);
-            await expect(dialog.getByRole('region').getByText('Not yet?', { exact: false })).toHaveCount(1);
+            // The copy that is drawn is the one that ends the words; the actions' copy is display: none.
+            await expect(dialog.getByRole('region').getByText('Not yet?', { exact: false })).toBeVisible();
+            await expect(dialog.locator('p[class~="alarm-short:hidden"]')).toBeHidden();
         });
     }
 

@@ -447,9 +447,8 @@ test.describe('the cooking alarm', () => {
             // first view of the add region shows +5 min, not text with the button behind a scroll.
             await expect(dialog.getByRole('button', { name: /^\+ 5 min/u })).toBeInViewport({ ratio: 1 });
             await expect(notYet.locator('visible=true')).toHaveCount(1);
-            // The copy that is drawn is the one that ends the words; the actions' copy is display: none.
+            // The one visible copy (above) is the one that ends the words.
             await expect(dialog.getByRole('region').getByText('Not yet?', { exact: false })).toBeVisible();
-            await expect(dialog.locator('p[class~="alarm-short:hidden"]')).toBeHidden();
         });
     }
 

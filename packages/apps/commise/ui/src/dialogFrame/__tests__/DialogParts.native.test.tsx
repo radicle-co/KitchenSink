@@ -5,13 +5,13 @@
  * element (`docs/CODING_STANDARDS.md` §11.1). The account erase dialog's Cancel and "Erase my data" sat inside the scroller
  * and fell below the screen edge at the largest text (Android, run of 2026-12-13).
  *
- * ⚠️ `ScrollView` is the real one, wrapped to carry a test id, so the test can ask which content sits inside the scroller.
+ * ⚠️ Tamagui's `ScrollView` is the real one, wrapped to carry a test id, so the test can ask which content sits inside the scroller.
  * `sendAccessibilityEvent` is mocked because react-native-web does not implement it, and `useReduceMotion` because its
  * platform setting does not exist under jsdom. `Modal` is wrapped so the test can fire `onShow` itself.
  */
 import { act, cleanup, screen, within } from '@testing-library/react';
 import { createElement, type ComponentProps } from 'react';
-import { AccessibilityInfo, Text, type Modal as ModalType, type ScrollView as ScrollViewType } from 'react-native';
+import { AccessibilityInfo, Text, type Modal as ModalType } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { render } from '../../testing/tamaguiTesting.native.js';
@@ -34,8 +34,15 @@ vi.mock('react-native', async (importOriginal) => {
 
             return createElement(actual.Modal, { ...props, onShow: undefined });
         },
-        ScrollView: (props: ComponentProps<typeof ScrollViewType>) =>
-            createElement(actual.ScrollView, { ...props, testID: 'dialog-scroller' }),
+    };
+});
+vi.mock('tamagui', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('tamagui')>();
+
+    return {
+        ...actual,
+        ScrollView: (props: Record<string, unknown>) =>
+            createElement(actual.ScrollView, { ...props, 'data-testid': 'dialog-scroller' }),
     };
 });
 vi.mock('react-native-safe-area-context', () => ({

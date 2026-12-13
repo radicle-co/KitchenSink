@@ -25,6 +25,8 @@ import { YStack } from 'tamagui';
 
 import { Button } from '../button/Button.native.js';
 import { DialogActions } from '../dialogActions/DialogActions.native.js';
+import { DialogBody } from '../dialogFrame/DialogBody.native.js';
+import { DialogFooter } from '../dialogFrame/DialogFooter.native.js';
 import { DialogFrame } from '../dialogFrame/DialogFrame.native.js';
 import { LiveRegion } from '../liveRegion/LiveRegion.native.js';
 import { Text } from '../text/Text.native.js';
@@ -117,7 +119,12 @@ const Actions: FC<Pick<ConfirmDialogProps, 'confirm' | 'keep' | 'onConfirm' | 'o
 };
 
 export const ConfirmDialog: FC<ConfirmDialogProps> = ({ open, title, ...props }) => (
-    <DialogFrame open={open} onRequestClose={props.onKeep} title={title} role="alert" actions={<Actions {...props} />}>
-        <Copy {...props} />
+    <DialogFrame open={open} onRequestClose={props.onKeep} title={title} role="alert">
+        <DialogBody>
+            <Copy {...props} />
+        </DialogBody>
+        <DialogFooter>
+            <Actions {...props} />
+        </DialogFooter>
     </DialogFrame>
 );

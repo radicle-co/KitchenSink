@@ -30,10 +30,10 @@ import { OverlayView } from '../overlay/OverlayView.native.js';
 import { KeyboardAvoider } from '../keyboardAvoider/KeyboardAvoider.native.js';
 import { useReduceMotion } from '../motion/useReduceMotion.native.js';
 import { useScreenReaderFocusOnSignal } from '../screenReaderFocus/useScreenReaderFocusOnSignal.native.js';
-import { Text } from '../text/Text.native.js';
 import { ToneScope } from '../surfaceTone/ToneScope.native.js';
 import { useTheme } from '../theme/useTheme.native.js';
 import { DialogEngine } from './DialogEngine.native.js';
+import { DialogFrameProvider } from './dialogFrameContext.native.js';
 import { dialogAnimationType, dialogScrimPadding } from './dialogFrameLayout.js';
 import type { DialogFrameProps } from './props.js';
 
@@ -42,7 +42,7 @@ import type { DialogFrameProps } from './props.js';
  *
  * @componentKind render
  */
-export const DialogFrame: FC<DialogFrameProps> = ({ open, onRequestClose, title, role, children, actions }) => {
+export const DialogFrame: FC<DialogFrameProps> = ({ open, onRequestClose, title, role, children }) => {
     const insets = useSafeAreaInsets();
     const [shown, setShown] = useState(0);
     const titleRef = useScreenReaderFocusOnSignal<TamaguiTextElement>(shown);
@@ -77,18 +77,11 @@ export const DialogFrame: FC<DialogFrameProps> = ({ open, onRequestClose, title,
             >
                 <KeyboardAvoider style={styles.avoider}>
                     <ToneScope tone="paperOverlay">
-                        <DialogEngine
-                            role={role}
-                            onEngineClose={onRequestClose}
-                            {...(actions === undefined ? {} : { actions })}
-                            heading={
-                                <Text ref={titleRef} role="heading" typeRole="sectionTitle">
-                                    {title}
-                                </Text>
-                            }
-                        >
-                            {children}
-                        </DialogEngine>
+                        <DialogFrameProvider value={{ title, titleRef }}>
+                            <DialogEngine role={role} onEngineClose={onRequestClose}>
+                                {children}
+                            </DialogEngine>
+                        </DialogFrameProvider>
                     </ToneScope>
                 </KeyboardAvoider>
             </OverlayView>

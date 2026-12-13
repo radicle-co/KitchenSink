@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MODAL_CLOSE_EVENT } from '../../testing/modalCloseEvent.native.js';
 import { rgb, rolesFor } from '../../testing/systemColorScheme.js';
 import { renderWithTamagui, resolvedColour } from '../../testing/tamaguiTesting.native.js';
+import { DialogBody } from '../DialogBody.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
 import type { DialogFrameProps } from '../props.js';
 
@@ -83,7 +84,11 @@ const propsFor = (overrides: Partial<DialogFrameProps> = {}): DialogFrameProps =
     onRequestClose: vi.fn(),
     title: 'Delete this recipe?',
     role: 'alert',
-    children: <Text>Body</Text>,
+    children: (
+        <DialogBody>
+            <Text>Body</Text>
+        </DialogBody>
+    ),
     ...overrides,
 });
 

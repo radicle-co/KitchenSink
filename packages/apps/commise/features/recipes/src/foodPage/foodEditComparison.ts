@@ -5,6 +5,7 @@
  * Macros to macros: the public version's figures are the food's `authoredMacros`, which food-service reads from the live
  * row by nutrient identity, and the waiting edit's are its `PublicationSnapshot.macros`.
  */
+import { formatEditableNumber, formatLocaleNumber } from '@kitchensink/recipe-core/locales/locale-number';
 import type { AuthoredMacros, FoodResponse, PublicationSnapshot } from '@kitchensink/schema-food';
 
 /** A figure the comparison can list, in the order it lists them. */
@@ -27,9 +28,17 @@ const UNIT_OF: Readonly<Record<keyof AuthoredMacros, 'kcal' | 'g'>> = {
     fatG: 'g',
 };
 
-/** A figure as the cook reads it: its decimals only when it has some. Pure. */
-export function figureText(amount: number): string {
-    return String(Math.round(amount * 100) / 100);
+/** A figure at two decimals at most: the precision the page shows and the edit form opens on. Pure. */
+const roundFigure = (amount: number): number => Math.round(amount * 100) / 100;
+
+/** A figure as the cook reads it, in the format tag's own form: two decimals at most, and only when it has some. Pure. */
+export function figureText(amount: number, formatTag: string): string {
+    return formatLocaleNumber(roundFigure(amount), formatTag);
+}
+
+/** A figure for a field the cook edits: {@link figureText}'s rounding, with no group mark (see `formatEditableNumber`). Pure. */
+export function editableFigureText(amount: number, formatTag: string): string {
+    return formatEditableNumber(roundFigure(amount), formatTag);
 }
 
 /**
@@ -37,9 +46,14 @@ export function figureText(amount: number): string {
  *
  * @param food - The public version the page shows.
  * @param snapshot - What the waiting edit says.
+ * @param formatTag - The format tag the figures are written in.
  * @returns One row per changed field, in a fixed order; empty when nothing changed.
  */
-export function foodEditComparison(food: FoodResponse, snapshot: PublicationSnapshot): readonly ComparedRow[] {
+export function foodEditComparison(
+    food: FoodResponse,
+    snapshot: PublicationSnapshot,
+    formatTag: string,
+): readonly ComparedRow[] {
     const live: Partial<AuthoredMacros> = food.authoredMacros ?? {};
     const rows: ComparedRow[] = [];
 
@@ -58,8 +72,8 @@ export function foodEditComparison(food: FoodResponse, snapshot: PublicationSnap
         if (before !== after) {
             rows.push({
                 field,
-                from: before === undefined ? '' : figureText(before),
-                to: figureText(after),
+                from: before === undefined ? '' : figureText(before, formatTag),
+                to: figureText(after, formatTag),
                 unit: UNIT_OF[field],
             });
         }

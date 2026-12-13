@@ -17,7 +17,8 @@ import { wcagContrast } from 'culori';
 import { describe, expect, it } from 'vitest';
 
 import { FOCUS_RING_CLASS } from '../../focusRing/focusRingClass.js';
-import { PRESS_FILL_CLASS } from '../../surfaceTone/surfaceToneClass.js';
+import type { SurfaceTone } from '../../surfaceTone/surfaceTone.js';
+import { PRESS_FILL_CLASS, surfaceToneClass } from '../../surfaceTone/surfaceToneClass.js';
 import { palette, role, roleDark } from '../../tokens/colors.js';
 import { kebab } from '../../tokens/emit.js';
 import { webTypeRoles } from '../../tokens/typography.js';
@@ -67,15 +68,23 @@ function restingColour(className: string, kind: 'text' | 'bg' | 'border' | 'from
     return COLOURS[found[0] as string] as string;
 }
 
-/** The colour of the focus ring a surface paints. */
-function ringColour(className: string): string {
-    const name = /(?:^|\s)focus-visible:ring-([a-z][a-z-]*)(?=\s|$)/u.exec(className)?.[1];
+/**
+ * The colour of the focus ring a surface paints: the ring reads `--cm-ring` (what the surface it sits on states) and falls
+ * back to a role named in the class. With no `tone` only the fallback is read, which is a control outside every surface.
+ */
+function ringColour(className: string, tone?: SurfaceTone): string {
+    const reads = /(?:^|\s)focus-visible:ring-\(--cm-ring,var\(--color-([a-z][a-z-]*)\)\)(?=\s|$)/u.exec(
+        className,
+    )?.[1];
 
-    if (name === undefined || !(name in COLOURS)) {
-        throw new Error(`Expected a focus-visible:ring-* colour in "${className}".`);
+    if (reads === undefined) {
+        throw new Error(`Expected a focus-visible:ring-(--cm-ring,…) colour in "${className}".`);
     }
 
-    return COLOURS[name] as string;
+    const stated =
+        tone === undefined ? undefined : /\[--cm-ring:var\(--color-([a-z-]+)\)\]/u.exec(surfaceToneClass(tone))?.[1];
+
+    return COLOURS[stated ?? reads];
 }
 
 /** The fill a label sits on: the surface's own fill, or `paper` for a tier that paints none. */
@@ -352,6 +361,17 @@ describe('buttonSurfaceClass — the state matrix (§1.10)', () => {
             for (const backdrop of [role.paper, role.canvas, palette.pearl]) {
                 expect(wcagContrast(ringColour(className), backdrop), name).toBeGreaterThanOrEqual(AA_UI_COMPONENT);
             }
+        }
+    });
+
+    it('rings in the tone of the surface it sits on, and in focusRing with no surface at all', () => {
+        for (const { name, className } of SURFACES) {
+            expect(ringColour(className), `${name} outside every surface`).toBe(role.focusRing);
+            expect(ringColour(className, 'inverse'), `${name} on inverse`).toBe(role.inverseAction);
+            expect(ringColour(className, 'paper'), `${name} on paper`).toBe(role.focusRing);
+            expect(wcagContrast(ringColour(className, 'inverse'), role.inverse), name).toBeGreaterThanOrEqual(
+                AA_UI_COMPONENT,
+            );
         }
     });
 

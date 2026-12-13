@@ -4,7 +4,6 @@ import {
     PSEUDO_LOCALE,
     fillTemplate,
     localesFromAcceptLanguage,
-    matchLocale,
     pluralOf,
     resolveMessages,
     type LocalizedMessages,
@@ -37,7 +36,7 @@ const CATALOG: LocalizedMessages<CookingCopy> = {
 
 /** The message a screen shows: the locale a request picks, the copy it resolves, the plural form, the token fill. */
 function stepsLine(acceptLanguage: string, count: number, total: number): string {
-    const locale = matchLocale(localesFromAcceptLanguage(acceptLanguage));
+    const locale = recipeCoreLocales.negotiateRouteLocale(localesFromAcceptLanguage(acceptLanguage));
 
     return fillTemplate(pluralOf(resolveMessages(CATALOG, locale).steps, count, locale), { total });
 }

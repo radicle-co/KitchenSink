@@ -9,3 +9,6 @@ export interface ControlFocus {
     readonly requested: boolean;
     readonly onHandled: () => void;
 }
+
+/** A focus request nothing has raised: for a control that is not asked, and for a fixture. */
+export const NO_FOCUS: ControlFocus = { requested: false, onHandled: () => undefined };

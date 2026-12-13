@@ -119,13 +119,13 @@ describe('Popover (web)', () => {
         renderPopover();
 
         expect(trigger().className.split(/\s+/u)).toEqual(
-            expect.arrayContaining(['text-attention', 'focus-visible:ring-focus-ring']),
+            expect.arrayContaining(['text-attention', 'focus-visible:ring-(--cm-ring,var(--color-focus-ring))']),
         );
 
         await user.click(trigger());
 
         expect(screen.getByRole('button', { name: 'Close details for Kale' }).className.split(/\s+/u)).toContain(
-            'focus-visible:ring-focus-ring',
+            'focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
         );
     });
 

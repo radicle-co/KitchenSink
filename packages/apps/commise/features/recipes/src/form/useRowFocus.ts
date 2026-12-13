@@ -47,6 +47,8 @@ export interface RowFocus {
     readonly actions: (key: IngredientLineKey) => ControlFocus;
     /** The open editor's notice: where an arrival at a line under review lands. */
     readonly editor: (key: IngredientLineKey) => ControlFocus;
+    /** The open editor's Amount field: where a Done refused for an unreadable amount lands. */
+    readonly amount: (key: IngredientLineKey) => ControlFocus;
     readonly trailing: ControlFocus;
     /** Where a refused save points, by field (R7). */
     readonly refusal: {
@@ -126,6 +128,7 @@ export function useRowFocus(
         open: (key) => ({ requested: isFocusRequested(request, key, 'open'), onHandled: clear }),
         actions: (key) => ({ requested: isFocusRequested(request, key, 'actions'), onHandled: clear }),
         editor: (key) => ({ requested: isFocusRequested(request, key, 'editor'), onHandled: clear }),
+        amount: (key) => ({ requested: isFocusRequested(request, key, 'amount'), onHandled: clear }),
         trailing: {
             requested: trailingRequested,
             onHandled: () => setTrailingRequested(false),

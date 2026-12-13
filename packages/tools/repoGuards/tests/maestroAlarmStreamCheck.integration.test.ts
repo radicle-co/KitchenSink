@@ -77,6 +77,7 @@ function inRunner(f: Fixture, body: string, env: Readonly<Record<string, string>
     const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !LEAKING.has(name)));
 
     const started = Date.now();
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
     const run = spawnSync('bash', ['-c', `source "${SCRIPT}"; ${body}`], {
         cwd: REPO_ROOT,
         encoding: 'utf8',
@@ -162,6 +163,7 @@ describe('androidAlarmAudioCheck.sh', () => {
         writeFileSync(join(f.dir, 'adb'), '#!/usr/bin/env bash\necho "error: device offline" >&2\nexit 1\n');
         chmodSync(join(f.dir, 'adb'), 0o755);
 
+        // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
         const run = spawnSync('bash', [CHECK, 'emulator-5556', APP_ID, '5'], {
             encoding: 'utf8',
             timeout: 20_000,
@@ -180,6 +182,7 @@ describe('run mode: the alarm flow on Android', () => {
         const manifest = join(f.dir, 'fixture.env');
 
         writeFileSync(manifest, 'E2E_SIGNIN_EMAIL=x@example.com\n');
+        // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
         const run = spawnSync('bash', [SCRIPT], {
             cwd: REPO_ROOT,
             encoding: 'utf8',

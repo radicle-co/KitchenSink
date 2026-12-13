@@ -57,7 +57,10 @@ describe('CookingAlarm (web)', () => {
 
         const dialog = screen.getByRole('alertdialog');
         const words = screen.getByText('25 min timer done').closest('.overflow-y-auto');
-        const more = screen.getByText('Not yet? Add time. The oven sets the pace.').closest('.overflow-y-auto');
+        const more = screen
+            .getAllByText('Not yet? Add time. The oven sets the pace.')
+            .find((line) => line.className.includes('alarm-short:hidden'))
+            ?.closest('.overflow-y-auto');
         const stop = screen.getByRole('button', { name: /Stop alarm/u });
 
         expect(dialog.className).toContain('max-h-[calc(100dvh-32px)]');
@@ -95,7 +98,7 @@ describe('CookingAlarm (web)', () => {
         expect(more?.contains(screen.getByRole('button', { name: /\+ 10 min/u }))).toBe(true);
     });
 
-    it('lays out two columns when the window is short and wide (alarm-two-column), Stop at the top of the actions column (D114)', () => {
+    it('lays out two columns when short and wide (alarm-two-column), Stop first in the actions column (D114)', () => {
         render(<CookingAlarm {...props()} />);
 
         const dialog = screen.getByRole('alertdialog');
@@ -133,6 +136,25 @@ describe('CookingAlarm (web)', () => {
         expect(five.parentElement?.className).not.toContain('reverse');
     });
 
+    it('puts "Not yet?" at the end of the words when short, and with the add buttons when not', () => {
+        render(<CookingAlarm {...props({ rangeNote: 'It rang for 3 minutes.' })} />);
+
+        const lines = screen.getAllByText('Not yet? Add time. The oven sets the pace.');
+        const inWords = lines.find((line) => line.className.includes('alarm-short:block'));
+        const inActions = lines.find((line) => line.className.includes('alarm-short:hidden'));
+        const words = screen.getByRole('region');
+
+        expect(lines).toHaveLength(2);
+        // One of them is drawn at a time. The short one is the last child of the words, after the range note, so the
+        // DOM order is the order on screen: words, the line, Stop, +5, +10.
+        expect(inWords?.className).toContain('hidden');
+        expect(words.lastElementChild).toBe(inWords);
+        expect(words.contains(inActions as Element)).toBe(false);
+        expect(
+            inActions?.closest('.overflow-y-auto')?.contains(screen.getByRole('button', { name: /\+ 5 min/u })),
+        ).toBe(true);
+    });
+
     it('draws above an open sheet, on the inverse surface, as a fixed box', () => {
         render(<CookingAlarm {...props()} />);
 
@@ -152,8 +174,9 @@ describe('CookingAlarm (web)', () => {
 
         const words = screen.getByText('25 min timer done').closest('.overflow-y-auto');
 
-        // The overline and the headline only.
-        expect(words?.children).toHaveLength(2);
+        // The overline, the headline and the short-window "Not yet?" line (display: none until the window is short).
+        expect(words?.children).toHaveLength(3);
+        expect(words?.lastElementChild?.className).toContain('alarm-short:block');
     });
 
     it('has no aria-describedby when there is no body, so nothing points at a missing description', () => {

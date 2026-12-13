@@ -118,7 +118,7 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<void>
 
     if (options.pseudo === true) {
         await page.goto(`${BASE_PATH}/${PSEUDO_LOCALE}/recipes/${RECIPE_ID}/cook`);
-        // A key press before hydration is lost; the clicks of the other path wait for the page to be actionable.
+        // The key press that opens the step is lost before hydration; the other path's clicks wait for the page instead.
         await page.waitForLoadState('networkidle');
         await pressWithKey(page, /Ñéxt śtép/u);
         await pressWithKey(page, /Tímé/u);
@@ -355,6 +355,17 @@ test.describe('the cooking alarm', () => {
 
             expect(textLines, `button ${String(index)} wraps in en-XA`).toBe(1);
         }
+
+        // The dialog scrolls vertically, so a too-wide column would be clipped, not visible: none is, and Stop stays
+        // inside the dialog's padding.
+        const fit = await dialog.evaluate((element) => ({
+            overflowX: element.scrollWidth - element.clientWidth,
+            stopRight: element.querySelector('button')?.getBoundingClientRect().right ?? 0,
+            dialogRight: element.getBoundingClientRect().right,
+        }));
+
+        expect(fit.overflowX).toBeLessThanOrEqual(0);
+        expect(fit.stopRight).toBeLessThanOrEqual(fit.dialogRight - 16);
     });
 
     test('is two columns on a 1280 by 800 desktop window at 200% text, and keeps a 16 px gutter at 844 by 390', async ({
@@ -379,6 +390,27 @@ test.describe('the cooking alarm', () => {
         expect(box?.width).toBe(844 - 32);
     });
 
+    test('is one column on a 400 by 380 window at 200% text, with Stop focused and +10 min reachable by keyboard', async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width: 400, height: 380 });
+        await openCooking(page, { largeText: true });
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+        const stop = dialog.getByRole('button', { name: /^Stop alarm/u });
+        const words = await dialog.getByRole('region').boundingBox();
+        const stopBox = await stop.boundingBox();
+
+        // Below 560 wide the columns would leave the words a sliver: one column, Stop under the words.
+        expect((words?.y ?? 0) + (words?.height ?? 0)).toBeLessThanOrEqual(stopBox?.y ?? 0);
+        await expect(stop).toBeFocused();
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Tab');
+        await expect(dialog.getByRole('button', { name: /^\+ 10 min/u })).toBeFocused();
+        await expect(dialog.getByRole('button', { name: /^\+ 10 min/u })).toBeInViewport({ ratio: 1 });
+    });
+
     test('keeps +10 min reachable by keyboard on a 568 by 240 window at 200% text, below the supported height', async ({
         page,
     }) => {
@@ -401,6 +433,28 @@ test.describe('the cooking alarm', () => {
         await expect(ten).toBeInViewport({ ratio: 1 });
     });
 
+    for (const size of [
+        { width: 320, height: 568 },
+        { width: 568, height: 320 },
+    ]) {
+        test(`shows the first add button in the first view on a ${String(size.width)} by ${String(size.height)} window at 200% text (D123)`, async ({
+            page,
+        }) => {
+            await page.setViewportSize(size);
+            await openCooking(page, { largeText: true });
+            await page.clock.fastForward(21 * MINUTE_MS);
+
+            const dialog = page.getByRole('alertdialog');
+            const notYet = dialog.getByText('Not yet? Add time. The oven sets the pace.');
+
+            // When short, the "Not yet?" line moves to the end of the words, so the actions hold only buttons and the
+            // first view of the add region shows +5 min, not text with the button behind a scroll.
+            await expect(dialog.getByRole('button', { name: /^\+ 5 min/u })).toBeInViewport({ ratio: 1 });
+            await expect(notYet.locator('visible=true')).toHaveCount(1);
+            expect(await dialog.getByRole('region').getByText('Not yet?', { exact: false }).count()).toBe(1);
+        });
+    }
+
     test('keeps at least two lines of the headline in view on a 320 by 568 window at 200% text (D113)', async ({
         page,
     }) => {
@@ -409,13 +463,20 @@ test.describe('the cooking alarm', () => {
         await page.clock.fastForward(21 * MINUTE_MS);
 
         const dialog = page.getByRole('alertdialog');
-        const words = await dialog.getByRole('region').boundingBox();
-        const lineHeight = await dialog
-            .getByRole('heading')
-            .evaluate((element) => Number.parseFloat(getComputedStyle(element).lineHeight));
+        // The part of the headline itself that is inside the words region: the overline above it does not count.
+        const visibleHeadline = await dialog.getByRole('heading').evaluate((heading) => {
+            const region = heading.closest('[role="region"]');
+            const box = heading.getBoundingClientRect();
+            const clip = region?.getBoundingClientRect();
+            const lineHeight = Number.parseFloat(getComputedStyle(heading).lineHeight);
+
+            return {
+                lines: (Math.min(box.bottom, clip?.bottom ?? 0) - Math.max(box.top, clip?.top ?? 0)) / lineHeight,
+            };
+        });
 
         // The words give up height last: two lines of the headline stay in view while Stop and one add button fit.
-        expect(words?.height ?? 0).toBeGreaterThanOrEqual(2 * lineHeight);
+        expect(visibleHeadline.lines).toBeGreaterThanOrEqual(2);
         await expect(dialog.getByRole('button', { name: /^Stop alarm/u })).toBeInViewport({ ratio: 1 });
     });
 

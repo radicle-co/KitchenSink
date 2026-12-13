@@ -14,7 +14,7 @@
 import { Button } from '@commise/ui/button';
 import { useFocusTarget } from '@commise/ui/focus-request';
 import { FullScreenSheet } from '@commise/ui/full-screen-sheet';
-import { isAlarmTwoColumn, mediumButtonHeight } from '@commise/ui/layout';
+import { isAlarmShort, isAlarmTwoColumn, mediumButtonHeight } from '@commise/ui/layout';
 import { moveScreenReaderFocus } from '@commise/ui/screen-reader-focus';
 import { useScreenReaderFocusOnSignal } from '@commise/ui/screen-reader-focus';
 import { Text } from '@commise/ui/text';
@@ -87,10 +87,13 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
         [],
     );
 
-    // Two-column (D123): the words take the start side and the actions the end side; otherwise one column. A state of the
-    // window, read here: no prop selects the layout (D114).
+    // Two-column (D123): the words take the start side and the actions the end side; otherwise one column. A state of
+    // the window, read here: no prop selects the layout (D114).
     const { width, height, fontScale } = useWindowDimensions();
     const twoColumn = isAlarmTwoColumn(width, height, fontScale);
+    // Short, the "Not yet?" line ends the words and scrolls with them, so the add region opens on a button (D123).
+    const short = isAlarmShort(height, fontScale);
+    const notYetLine = <Text typeRole="meta">{notYet}</Text>;
     const group = (
         <YStack ref={groupRef} accessible aria-label={groupLabel} gap="$4">
             <Text typeRole="meta">{overline}</Text>
@@ -106,7 +109,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     );
     const more = (
         <YStack gap="$4">
-            <Text typeRole="meta">{notYet}</Text>
+            {short ? null : notYetLine}
             <YStack gap="$3">
                 <Button variant="secondary" width="fill" onPress={onAddFive}>
                     {add5Label}
@@ -128,7 +131,10 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
             {twoColumn ? (
                 <XStack flex={1} gap="$5">
                     <ScrollView testID="alarm-words" keyboardShouldPersistTaps="handled" flex={1}>
-                        {group}
+                        <YStack gap="$4">
+                            {group}
+                            {short ? notYetLine : null}
+                        </YStack>
                     </ScrollView>
                     <YStack flex={1} gap="$4">
                         {stop}
@@ -145,7 +151,10 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
             ) : (
                 <YStack flex={1} gap="$4">
                     <ScrollView testID="alarm-words" keyboardShouldPersistTaps="handled" flexShrink={1}>
-                        {group}
+                        <YStack gap="$4">
+                            {group}
+                            {short ? notYetLine : null}
+                        </YStack>
                     </ScrollView>
                     {stop}
                     {more}

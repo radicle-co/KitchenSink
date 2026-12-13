@@ -233,6 +233,23 @@ describe('CookingAlarm (native)', () => {
             expect(screen.getByTestId('alarm-more')).toBeTruthy();
         });
 
+        it.each([
+            ['portrait at the default text size', { width: 390, height: 844, fontScale: 1 }, false],
+            ['portrait at 200% text on a small phone', { width: 320, height: 568, fontScale: 2 }, true],
+            ['landscape', { width: 844, height: 390, fontScale: 1 }, true],
+        ])('%s: "Not yet?" is inside the words scroll only when short (D123)', (_name, size, short) => {
+            Object.assign(windowSize, size);
+            render(<CookingAlarm {...props({ groupLabel: 'group' })} />);
+
+            const line = screen.getByText('Not yet? Add time. The oven sets the pace.');
+
+            expect(words().contains(line)).toBe(short);
+            // Not part of the group the cursor reads (D113): the group stays the words alone.
+            expect(screen.getByLabelText('group').contains(line)).toBe(false);
+            // DOM order is screen order: the line, then Stop, then the add buttons.
+            expect(before(line, stop())).toBe(short);
+        });
+
         it('a square window is one column, not two: only a window wider than tall splits', () => {
             Object.assign(windowSize, { width: 600, height: 600 });
             render(<CookingAlarm {...props({ groupLabel: 'group' })} />);

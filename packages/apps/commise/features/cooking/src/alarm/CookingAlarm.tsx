@@ -30,14 +30,15 @@ import type { CookingAlarmProps } from './cookingAlarmProps.js';
 
 /**
  * The dialog's box, in pieces so no line runs past 120 characters. `z-[60]`, not the house `z-50`: the alarm draws
- * above an open sheet and the snackbar host (AE14). Below 448 px it is full width with 16 px padding and gap in px on
- * purpose: rem lengths double at 200% text and starve the buttons (a label never wraps, designer 0153) and the words, and
- * an outer margin would cost 32 px more. From 448 px it keeps a 16 px gutter and the rem padding.
+ * above an open sheet and the snackbar host (AE14). Below 448 px it is full width, with its padding and gap in px: rem
+ * lengths double at 200% text and starve the buttons (a label never wraps, designer 0153) and the words. An outer
+ * margin would cost 32 px more. From 448 px it keeps a 16 px gutter and the rem side padding.
  *
- * The `alarm-two-column` variant (`@commise/ui/layout`, one threshold shared with native) is a window wider than tall and
- * shorter than `ALARM_TWO_COLUMN_BELOW_REM`: there the dialog is two columns, the words on the start side and the actions on the end
- * side (D114, D123), and its padding and gaps are px too, because at 200% text on a 320 px tall window the rem ones
- * leave no room for Stop and one button.
+ * The `alarm-two-column` variant (`@commise/ui/layout`, one rule shared with native) is a window that is wider than
+ * tall, at least `ALARM_TWO_COLUMN_MIN_WIDTH_PX` wide and shorter than `ALARM_TWO_COLUMN_BELOW_REM` of text. There
+ * the dialog is two columns, the words on the start side and the actions on the end side (D114, D123), and its
+ * padding and gaps are px too, because at 200% text on a 320 px tall window the rem ones leave no room for Stop and
+ * one button.
  */
 const CONTENT_CLASS = [
     'fixed left-1/2 top-1/2 z-[60] flex w-full min-[448px]:w-[calc(100%-32px)] max-w-md alarm-two-column:max-w-2xl',
@@ -58,10 +59,11 @@ const WORDS_CLASS = [
 ].join(' ');
 
 /**
- * The actions column: Stop first, then the add-time region. Its minimum height is Stop plus that region's, and its
- * width is the widest of its buttons (`w-max`, with "Not yet?" taking none), so a longer label widens the column and
- * never wraps. Its minimum height is Stop (3.25 rem), the gap and the add region's floor, spelled out because a browser
- * does not take a scroll box's floor into its parent's content size. In a column it takes the room its floors leave last (`shrink-10`), so the words keep at least two lines.
+ * The actions column: Stop first, then the add-time region. Two columns, its width is its Stop button's (`w-max`:
+ * "Not yet?" and the add row, a container-query box, add none), so a longer Stop label widens it; the en-XA row guards
+ * that no button label wraps. Its minimum height is Stop (3.25 rem), the gap and the add region's floor, spelled out
+ * because a browser does not take a scroll box's floor into its parent's content size. In a column it shrinks before
+ * the words (`shrink-10`), so the words keep at least two lines.
  */
 const ACTIONS_CLASS =
     'flex min-h-[calc(3.25rem+16px+2.75rem+8px)] shrink-10 flex-col gap-[16px] alarm-two-column:w-max alarm-two-column:flex-none';
@@ -75,6 +77,13 @@ const MORE_CLASS = 'flex min-h-[calc(2.75rem+8px)] -m-[4px] flex-col gap-4 overf
 
 /** The two add buttons in source order, +5 first: stacked below 25 rem of their own box, a row from there. */
 const ADD_ROW_CLASS = 'flex flex-col gap-3 @[25rem]:flex-row @[25rem]:*:min-w-0 @[25rem]:*:flex-1 @[25rem]:*:basis-0';
+
+/**
+ * The "Not yet?" line, in the actions with the add buttons and, when the window is short (`alarm-short`), at the end of the
+ * words instead (D123): drawn once, in the place the cook reads it, so the DOM order is the order on screen, and the
+ * actions then hold only buttons, with the first one in view. `display: none` takes the other copy out of the tree.
+ */
+const NOT_YET_CLASS = 'text-meta text-inverse-ink';
 
 /**
  * The web alarm dialog.
@@ -151,6 +160,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                             </AlertDialog.Description>
                         )}
                         {rangeNote === undefined ? null : <p className="text-body text-inverse-ink">{rangeNote}</p>}
+                        <p className={`${NOT_YET_CLASS} hidden alarm-short:block`}>{notYet}</p>
                     </div>
                     <div className={ACTIONS_CLASS}>
                         <Button
@@ -164,7 +174,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                             {stopLabel}
                         </Button>
                         <div className={MORE_CLASS}>
-                            <p className="w-0 min-w-full text-meta text-inverse-ink">{notYet}</p>
+                            <p className={`${NOT_YET_CLASS} w-0 min-w-full alarm-short:hidden`}>{notYet}</p>
                             <div className="@container">
                                 <div className={ADD_ROW_CLASS}>
                                     <Button variant="secondary" width="fill" onPress={onAddFive}>

@@ -849,6 +849,7 @@ const FOOTER_RULES = [
     'scroll-before-swipe',
     'one-swipe-in-band',
     'swipe-moves-content-up',
+    'swipe-gated-on-footer',
     'final-assert-two-sided',
     'assert-directly-before-tap',
     'label-names-footer',
@@ -877,14 +878,21 @@ function footerProblems(source: string): readonly FooterRule[] {
     const before = steps.slice(0, tapAt);
     const last = before.at(-1);
     const assertion = commandOf(last, 'assertVisible');
-    const swipes = before.flatMap((step) => {
-        const swipe = commandOf(step, 'swipe');
+    const swipes = before.flatMap((step, index) => {
+        const bare = commandOf(step, 'swipe');
+        const run = commandOf(step, 'runFlow');
+        const inner = isRecord(run) && Array.isArray(run['commands']) ? run['commands'] : [];
+        const nested = inner.map((command) => commandOf(command, 'swipe')).filter((swipe) => swipe !== undefined);
 
-        return swipe === undefined ? [] : [swipe];
+        if (bare !== undefined) {
+            return [{ swipe: bare, index, gate: undefined as unknown }];
+        }
+
+        return nested.map((swipe) => ({ swipe, index, gate: isRecord(run) ? run['when'] : undefined }));
     });
-    const ys = swipes.length === 1 ? swipeYs(swipes[0]) : undefined;
+    const ys = swipes.length === 1 ? swipeYs(swipes[0]?.swipe) : undefined;
     const scrollAt = before.findIndex((step) => commandOf(step, 'scrollUntilVisible') !== undefined);
-    const swipeAt = before.findIndex((step) => commandOf(step, 'swipe') !== undefined);
+    const swipeAt = swipes[0]?.index ?? -1;
     const own = isRecord(assertion) ? assertion : {};
     const above = isRecord(own['above']) ? own['above']['text'] : undefined;
     const below = isRecord(own['below']) ? own['below']['id'] : undefined;
@@ -911,6 +919,14 @@ function footerProblems(source: string): readonly FooterRule[] {
         broken.push('final-assert-two-sided');
     }
 
+    const gate = swipes[0]?.gate;
+    const notVisible = isRecord(gate) ? gate['notVisible'] : undefined;
+    const gateAbove = isRecord(notVisible) && isRecord(notVisible['above']) ? notVisible['above']['text'] : undefined;
+
+    if (!isRecord(notVisible) || notVisible['text'] !== CONTROL || gateAbove !== FOOTER_LABEL) {
+        broken.push('swipe-gated-on-footer');
+    }
+
     if (assertion === undefined) {
         broken.push('assert-directly-before-tap');
     }
@@ -927,9 +943,16 @@ const GOOD_FLOW = `appId: x
 - scrollUntilVisible:
       element: 'Paste a list'
       direction: DOWN
-- swipe:
-      start: 50%,70%
-      end: 50%,58%
+- runFlow:
+      when:
+          notVisible:
+              text: 'Paste a list'
+              above:
+                  text: 'Preview'
+      commands:
+          - swipe:
+                start: 50%,70%
+                end: 50%,58%
 - assertVisible:
       text: 'Paste a list'
       above:
@@ -943,7 +966,16 @@ const GOOD_FLOW = `appId: x
 const FOOTER_MUTANTS: ReadonlyArray<readonly [FooterRule, string, string]> = [
     ['scroll-before-swipe', "- scrollUntilVisible:\n      element: 'Paste a list'\n      direction: DOWN\n", ''],
     ['one-swipe-in-band', 'start: 50%,70%', 'start: 50%,95%'],
-    ['swipe-moves-content-up', 'start: 50%,70%\n      end: 50%,58%', 'start: 50%,58%\n      end: 50%,70%'],
+    [
+        'swipe-moves-content-up',
+        'start: 50%,70%\n                end: 50%,58%',
+        'start: 50%,58%\n                end: 50%,70%',
+    ],
+    [
+        'swipe-gated-on-footer',
+        "      when:\n          notVisible:\n              text: 'Paste a list'\n              above:\n                  text: 'Preview'\n",
+        '',
+    ],
     ['final-assert-two-sided', "      above:\n          text: 'Preview'\n", ''],
     [
         'label-names-footer',

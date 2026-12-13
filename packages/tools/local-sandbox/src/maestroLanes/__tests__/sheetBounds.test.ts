@@ -144,3 +144,29 @@ describe('each bound fails alone (a real clear dump with one edge moved)', () =>
         },
     );
 });
+
+describe('the footer-lift signal, against a keyboard-down baseline', () => {
+    /** The same real dump with the keyboard's own nodes removed, so only the footer's position can say "keyboard". */
+    const isKeyboardNode = (node: DumpNode): boolean =>
+        /inputmethod|^UIKeyboard|^inputView$/.test(node.attributes?.['resource-id'] ?? '');
+    const withoutKeyboardNodes = (node: DumpNode): DumpNode => ({
+        ...node,
+        children: (node.children ?? []).filter((child) => !isKeyboardNode(child)).map(withoutKeyboardNodes),
+    });
+
+    it.each([
+        ['ios', 'iosKeyboardUp', 'iosBaseline'],
+        ['android', 'androidKeyboardUp', 'androidBaseline'],
+    ])('%s: a footer far above its baseline position reads as a keyboard', (platform, up, baseline) => {
+        const stripped = withoutKeyboardNodes(fixture(up));
+
+        expect(readSheet(stripped, platform, fixture(baseline)).keyboard).toBe('present:footer-lifted');
+    });
+
+    it.each([
+        ['ios', 'iosRefused', 'iosBaseline'],
+        ['android', 'androidRefused', 'androidBaseline'],
+    ])('%s: a footer at its baseline position reads as no keyboard', (platform, refused, baseline) => {
+        expect(readSheet(fixture(refused), platform, fixture(baseline)).keyboard).toBe('absent');
+    });
+});

@@ -574,10 +574,6 @@ describe('a subordinate clause that owns the time (RT11)', () => {
         expect(sorted(subordinators)).toEqual(sorted(SUBORDINATORS));
     });
 
-    it('has a row for every subordinator of the list', () => {
-        expect(sorted(subordinators)).toEqual(sorted(SUBORDINATORS));
-    });
-
     it.each([
         'Turn the fish after cooking for 4 minutes, until golden on both sides.',
         'Flip once it has cooked for 3 minutes, until golden on both sides.',
@@ -592,5 +588,15 @@ describe('a subordinate clause that owns the time (RT11)', () => {
 
     it.each(subordinators)('lets a comma start a new clause after "%s"', (word) => {
         expect(cueIn(`${word} the oven is hot, bake for 20 minutes until golden.`)).toBe('golden');
+    });
+
+    it.each([
+        ['a semicolon', 'Bake once it browns; cook for 20 minutes until golden.'],
+        ['a colon', 'Bake once it browns: cook for 20 minutes until golden.'],
+        ['the last of two commas', 'Bake, once it browns, for 20 minutes until golden.'],
+        ['a comma after a semicolon', 'Bake once it browns; then, for 20 minutes until golden.'],
+        ['a semicolon after a comma', 'Bake once it browns, then; cook for 20 minutes until golden.'],
+    ])('starts a new clause at %s', (_what, line) => {
+        expect(cueIn(line)).toBe('golden');
     });
 });

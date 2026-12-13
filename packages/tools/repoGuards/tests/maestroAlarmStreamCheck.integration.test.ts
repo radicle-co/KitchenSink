@@ -98,16 +98,13 @@ exit 0`,
 
 /** Run the check script on its own against `f`, with the cutoff `since`. */
 function runCheck(f: Fixture, since: string, dumpDestination?: string) {
+    const args = [CHECK, 'emulator-5556', APP_ID, since, ...(dumpDestination ? [dumpDestination] : [])];
     // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
-    const run = spawnSync(
-        'bash',
-        [CHECK, 'emulator-5556', APP_ID, since, ...(dumpDestination ? [dumpDestination] : [])],
-        {
-            encoding: 'utf8',
-            timeout: 20_000,
-            env: { ...process.env, PATH: `${f.dir}:${process.env['PATH'] ?? ''}` },
-        },
-    );
+    const run = spawnSync('bash', args, {
+        encoding: 'utf8',
+        timeout: 20_000,
+        env: { ...process.env, PATH: `${f.dir}:${process.env['PATH'] ?? ''}` },
+    });
 
     return { output: `${run.stdout}${run.stderr}`, status: run.status ?? -1 };
 }

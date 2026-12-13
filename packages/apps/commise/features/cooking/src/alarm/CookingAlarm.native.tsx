@@ -12,9 +12,9 @@
  * @pattern Decorator over `FullScreenSheet`, which owns the modal window and its safe-area padding
  */
 import { Button } from '@commise/ui/button';
-import { DialogActions } from '@commise/ui/dialog-actions';
 import { useFocusTarget } from '@commise/ui/focus-request';
 import { FullScreenSheet } from '@commise/ui/full-screen-sheet';
+import { touchFloor } from '@commise/ui/layout';
 import { moveScreenReaderFocus } from '@commise/ui/screen-reader-focus';
 import { useScreenReaderFocusOnSignal } from '@commise/ui/screen-reader-focus';
 import { Text } from '@commise/ui/text';
@@ -107,14 +107,14 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     const more = (
         <YStack gap="$4">
             <Text typeRole="meta">{notYet}</Text>
-            <DialogActions sideBySideFrom={400} shares="equal">
-                <Button variant="secondary" icon="plus" width="fill" onPress={onAddFive}>
+            <YStack gap="$3">
+                <Button variant="secondary" width="fill" onPress={onAddFive}>
                     {add5Label}
                 </Button>
-                <Button variant="secondary" icon="plus" width="fill" onPress={onAddTen}>
+                <Button variant="secondary" width="fill" onPress={onAddTen}>
                     {add10Label}
                 </Button>
-            </DialogActions>
+            </YStack>
         </YStack>
     );
 
@@ -132,7 +132,12 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                     </ScrollView>
                     <YStack flex={1} gap="$4">
                         {stop}
-                        <ScrollView testID="alarm-more" keyboardShouldPersistTaps="handled" flexShrink={1}>
+                        <ScrollView
+                            testID="alarm-more"
+                            keyboardShouldPersistTaps="handled"
+                            flexShrink={1}
+                            minHeight={touchFloor()}
+                        >
                             {more}
                         </ScrollView>
                     </YStack>

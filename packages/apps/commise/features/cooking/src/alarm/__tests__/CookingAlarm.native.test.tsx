@@ -194,6 +194,32 @@ describe('CookingAlarm (native)', () => {
             expect(screen.getAllByRole('button')[0]).toBe(stop());
         });
 
+        it.each([
+            ['portrait', { width: 390, height: 844 }],
+            ['landscape', { width: 844, height: 390 }],
+        ])('%s: + 5 min comes before + 10 min on screen, never a reversed stack', (_name, size) => {
+            Object.assign(windowSize, size);
+            render(<CookingAlarm {...props({ groupLabel: 'group' })} />);
+
+            const five = screen.getByRole('button', { name: '+ 5 min' });
+            const ten = screen.getByRole('button', { name: '+ 10 min' });
+
+            expect(before(five, ten)).toBe(true);
+
+            // Both sit in one stack that is not reversed, so the DOM order is also the order on screen.
+            const stack = [five, ten].map((button) => {
+                let node: HTMLElement | null = button;
+
+                while (node !== null && !node.contains(five === button ? ten : five)) {
+                    node = node.parentElement;
+                }
+
+                return node;
+            })[0];
+
+            expect(getComputedStyle(stack as HTMLElement).flexDirection).toBe('column');
+        });
+
         it('a square window is one column, not two: only a window wider than tall splits', () => {
             Object.assign(windowSize, { width: 600, height: 600 });
             render(<CookingAlarm {...props({ groupLabel: 'group' })} />);

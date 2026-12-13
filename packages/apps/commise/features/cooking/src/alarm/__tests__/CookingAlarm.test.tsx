@@ -60,7 +60,7 @@ describe('CookingAlarm (web)', () => {
         const more = screen.getByText('Not yet? Add time. The oven sets the pace.').closest('.overflow-y-auto');
         const stop = screen.getByRole('button', { name: /Stop alarm/u });
 
-        expect(dialog.className).toContain('max-h-[calc(100dvh-2rem)]');
+        expect(dialog.className).toContain('max-h-[calc(100dvh-32px)]');
         expect(words).not.toBeNull();
         expect(more).not.toBeNull();
         expect(words).not.toBe(more);
@@ -76,15 +76,58 @@ describe('CookingAlarm (web)', () => {
 
         for (const region of [words, more]) {
             expect(region?.className).toContain('overflow-y-auto');
-            expect(region?.className).toContain('min-h-0');
             expect(region?.contains(stop)).toBe(false);
         }
+
+        // The words may shrink to nothing; the add-time region never below one button and its ring (D114).
+        expect(words?.className).toContain('min-h-0');
+        expect(more?.className).not.toContain('min-h-0');
+        expect(more?.className).toMatch(/min-h-\[/u);
 
         expect(words?.contains(screen.getByText('Pasta timer · rang just now'))).toBe(true);
         expect(words?.contains(screen.getByText(/Roast 25 minutes/u))).toBe(true);
         expect(words?.contains(screen.getByText('It rang for 3 minutes.'))).toBe(true);
         expect(more?.contains(screen.getByRole('button', { name: /\+ 5 min/u }))).toBe(true);
         expect(more?.contains(screen.getByRole('button', { name: /\+ 10 min/u }))).toBe(true);
+    });
+
+    it('lays out two columns when the window is wider than tall, Stop at the top of the actions column (D114)', () => {
+        render(<CookingAlarm {...props()} />);
+
+        const dialog = screen.getByRole('alertdialog');
+        const words = screen.getByText('25 min timer done').closest('.overflow-y-auto');
+        const stop = screen.getByRole('button', { name: /Stop alarm/u });
+        const actions = [...dialog.children].find((child) => child.contains(stop));
+
+        expect(dialog.className).toContain('landscape:flex-row');
+        expect(actions?.contains(screen.getByRole('button', { name: /\+ 5 min/u }))).toBe(true);
+        expect(actions?.contains(words)).toBe(false);
+        // Stop is the first thing in the actions column, so it is the pinned one.
+        expect(actions?.firstElementChild?.contains(stop)).toBe(true);
+    });
+
+    it('pads the sides in px below 448 px so 200% text does not starve the buttons, and in rem from there', () => {
+        render(<CookingAlarm {...props()} />);
+
+        const { className } = screen.getByRole('alertdialog');
+
+        expect(className).toContain('px-[16px]');
+        expect(className).toContain('min-[448px]:px-6');
+        expect(className).not.toMatch(/(^|\s)px-6(\s|$)/u);
+        expect(className).toContain('landscape:py-[16px]');
+    });
+
+    it('shows one plus on each add button (the label has it, no icon does) and keeps + 5 min first', () => {
+        render(<CookingAlarm {...props()} />);
+
+        const five = screen.getByRole('button', { name: /\+ 5 min/u });
+        const ten = screen.getByRole('button', { name: /\+ 10 min/u });
+
+        expect(five.querySelector('svg')).toBeNull();
+        expect(ten.querySelector('svg')).toBeNull();
+        // eslint-disable-next-line no-bitwise -- DOM position flags are a bit mask by definition
+        expect(five.compareDocumentPosition(ten) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(five.parentElement?.className).not.toContain('reverse');
     });
 
     it('draws above an open sheet, on the inverse surface, as a fixed box', () => {

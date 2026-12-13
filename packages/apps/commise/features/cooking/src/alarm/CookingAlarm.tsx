@@ -16,7 +16,6 @@
  * @pattern Adapter over `@radix-ui/react-alert-dialog`, with the design-system `Button`
  */
 import { Button } from '@commise/ui/button';
-import { DialogActions } from '@commise/ui/dialog-actions';
 import { useReturnFocusOnClose } from '@commise/ui/dialog-focus';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { LiveRegion } from '@commise/ui/live-region';
@@ -29,24 +28,40 @@ import type { CookingAlarmProps } from './cookingAlarmProps.js';
 
 /**
  * The dialog's box, in pieces so no line runs past 120 characters. `z-[60]`, not the house `z-50`: the alarm draws
- * above an open sheet and the snackbar host (AE14). The `32px` is a fixed 16 px gutter each side, in px on purpose: a
- * screen-edge gutter must not grow with text size, or at 200% it starves the dialog (designer, D108 is about widths).
+ * above an open sheet and the snackbar host (AE14). Below 448 px it is full width with a 16 px side padding in px on
+ * purpose: rem padding doubles at 200% text and starves the buttons (a label never wraps, designer 0153), and an outer
+ * margin would cost 32 px more. From 448 px it keeps a 16 px gutter and the rem padding. Wider than tall it is two
+ * columns, the words on the start side and the actions on the end side (D114), and its height padding and the gap in the
+ * actions column are px too: at 200% text on a 320 px tall window the rem ones leave no room for Stop and one button.
  */
 const CONTENT_CLASS = [
-    'fixed left-1/2 top-1/2 z-[60] flex w-[calc(100%-32px)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col gap-4',
-    'max-h-[calc(100dvh-2rem)] rounded-xl px-6 py-6 text-inverse-ink shadow-lg',
+    'fixed left-1/2 top-1/2 z-[60] flex w-full min-[448px]:w-[calc(100%-32px)] max-w-md landscape:max-w-2xl',
+    '-translate-x-1/2 -translate-y-1/2 flex-col landscape:flex-row gap-4 landscape:gap-6',
+    'max-h-[calc(100dvh-32px)] rounded-xl px-[16px] min-[448px]:px-6 py-6 landscape:py-[16px] text-inverse-ink shadow-lg',
     surfaceToneClass('inverse'),
 ].join(' ');
 
 /**
- * A scroll region: it takes the height the dialog has left, so Stop stays in view on a short window or at large text
- * (D114). The words use one, and "Not yet?" with the add buttons another. The add buttons inside the second
- * region are focusable, so it needs no tab stop of its own.
+ * The words: a scroll region that gives up its height first, so Stop stays in view on a short window or at large text
+ * (D114). It is also a tab stop, so a keyboard can scroll it where a browser would not focus it (Safari); the region
+ * that holds the add buttons needs none, because its buttons are focusable.
  */
-const SCROLL_CLASS = 'flex min-h-0 flex-col gap-4 overflow-y-auto';
+const WORDS_CLASS = [
+    'flex min-h-0 shrink-10 flex-col gap-4 overflow-y-auto landscape:flex-1 landscape:min-w-0',
+    FOCUS_RING_CLASS.inset,
+].join(' ');
 
-/** The words region is also a tab stop, so a keyboard can scroll it where a browser would not focus it (Safari). */
-const WORDS_CLASS = `${SCROLL_CLASS} ${FOCUS_RING_CLASS.inset}`;
+/** The actions column: Stop first, then the add-time region. Its own minimum height is Stop plus that region's. */
+const ACTIONS_CLASS = 'flex flex-col gap-[16px] landscape:flex-1 landscape:min-w-0';
+
+/**
+ * "Not yet?" and the add buttons scroll here, and never below one button and its 4 px focus ring (the 8 px). The
+ * padding and the matching negative margin leave the ring room inside the scroll box without moving the layout.
+ */
+const MORE_CLASS = 'flex min-h-[calc(2.75rem+8px)] -m-1 flex-col gap-4 overflow-y-auto p-1';
+
+/** The two add buttons in source order, +5 first: stacked below 25 rem of their own box, a row from there. */
+const ADD_ROW_CLASS = 'flex flex-col gap-3 @[25rem]:flex-row @[25rem]:*:min-w-0 @[25rem]:*:flex-1 @[25rem]:*:basis-0';
 
 /**
  * The web alarm dialog.
@@ -124,19 +139,30 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                         )}
                         {rangeNote === undefined ? null : <p className="text-body text-inverse-ink">{rangeNote}</p>}
                     </div>
-                    <Button variant="primary" size="lg" width="fill" icon="x" focusId={ALARM_FOCUS_ID} onPress={onStop}>
-                        {stopLabel}
-                    </Button>
-                    <div className={SCROLL_CLASS}>
-                        <p className="text-meta text-inverse-ink">{notYet}</p>
-                        <DialogActions sideBySideFrom={400} shares="equal">
-                            <Button variant="secondary" icon="plus" width="fill" onPress={onAddFive}>
-                                {add5Label}
-                            </Button>
-                            <Button variant="secondary" icon="plus" width="fill" onPress={onAddTen}>
-                                {add10Label}
-                            </Button>
-                        </DialogActions>
+                    <div className={ACTIONS_CLASS}>
+                        <Button
+                            variant="primary"
+                            size="lg"
+                            width="fill"
+                            icon="x"
+                            focusId={ALARM_FOCUS_ID}
+                            onPress={onStop}
+                        >
+                            {stopLabel}
+                        </Button>
+                        <div className={MORE_CLASS}>
+                            <p className="text-meta text-inverse-ink">{notYet}</p>
+                            <div className="@container">
+                                <div className={ADD_ROW_CLASS}>
+                                    <Button variant="secondary" width="fill" onPress={onAddFive}>
+                                        {add5Label}
+                                    </Button>
+                                    <Button variant="secondary" width="fill" onPress={onAddTen}>
+                                        {add10Label}
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </AlertDialog.Content>
             </AlertDialog.Portal>

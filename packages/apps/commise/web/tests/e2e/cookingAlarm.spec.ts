@@ -150,6 +150,111 @@ test.describe('the cooking alarm', () => {
         await expect(dialog).toBeHidden();
     });
 
+    test('keeps every button label on one line on a 320 by 568 window at 200% text', async ({ page }) => {
+        await page.setViewportSize({ width: 320, height: 568 });
+        await openCooking(page);
+        await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+
+        await expect(dialog).toBeVisible();
+
+        for (const name of [/^Stop alarm/u, /^\+ 5 min/u, /^\+ 10 min/u]) {
+            const button = dialog.getByRole('button', { name });
+
+            // Count the label's own text lines: a wrapped label has text boxes at more than one top.
+            const textLines = await button.evaluate((element) => {
+                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                const tops = new Set<number>();
+
+                for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+                    const range = document.createRange();
+
+                    range.selectNodeContents(node);
+
+                    for (const rect of range.getClientRects()) {
+                        if (rect.width > 0) {
+                            tops.add(Math.round(rect.top));
+                        }
+                    }
+                }
+
+                return tops.size;
+            });
+
+            expect(textLines, `${String(name)} wraps`).toBe(1);
+        }
+    });
+
+    test('keeps + 5 min before + 10 min, stacked on a phone and side by side on a tall tablet', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openCooking(page);
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+        const five = await dialog.getByRole('button', { name: /^\+ 5 min/u }).boundingBox();
+        const ten = await dialog.getByRole('button', { name: /^\+ 10 min/u }).boundingBox();
+
+        expect(five).not.toBeNull();
+        expect(ten).not.toBeNull();
+        expect(five?.y).toBeLessThan(ten?.y ?? 0);
+
+        await page.setViewportSize({ width: 768, height: 1024 });
+
+        const wideFive = await dialog.getByRole('button', { name: /^\+ 5 min/u }).boundingBox();
+        const wideTen = await dialog.getByRole('button', { name: /^\+ 10 min/u }).boundingBox();
+
+        expect(wideFive?.x).toBeLessThan(wideTen?.x ?? 0);
+    });
+
+    for (const size of [
+        { width: 568, height: 320 },
+        { width: 844, height: 390 },
+    ]) {
+        test(`on a ${String(size.width)} by ${String(size.height)} window at 200% text, Stop stays in view at the top of the actions column and a focused add button is fully visible`, async ({
+            page,
+        }) => {
+            await page.setViewportSize(size);
+            await openCooking(page);
+            await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+            await page.clock.fastForward(21 * MINUTE_MS);
+
+            const dialog = page.getByRole('alertdialog');
+            const stop = dialog.getByRole('button', { name: /^Stop alarm/u });
+            const words = dialog.getByRole('region');
+
+            await expect(stop).toBeInViewport({ ratio: 1 });
+
+            // D114: wider than tall, the words are on the start side and the actions on the end side.
+            const wordsBox = await words.boundingBox();
+            const stopBox = await stop.boundingBox();
+
+            expect(wordsBox?.x ?? Infinity).toBeLessThan(stopBox?.x ?? 0);
+
+            for (const name of [/^\+ 5 min/u, /^\+ 10 min/u]) {
+                const add = dialog.getByRole('button', { name });
+
+                await add.focus();
+                await page.keyboard.press('Shift+Tab');
+                await page.keyboard.press('Tab');
+
+                // The ring is 4 px outside the box: the focused button and its ring sit inside the dialog and the window.
+                const box = await add.boundingBox();
+                const dialogBox = await dialog.boundingBox();
+
+                expect(box).not.toBeNull();
+                expect((box?.y ?? 0) - 4).toBeGreaterThanOrEqual(dialogBox?.y ?? 0);
+                expect((box?.y ?? 0) + (box?.height ?? 0) + 4).toBeLessThanOrEqual(
+                    (dialogBox?.y ?? 0) + (dialogBox?.height ?? 0),
+                );
+                await expect(add).toBeInViewport({ ratio: 1 });
+                // Stop is still in view while the cook works the add buttons.
+                await expect(stop).toBeInViewport({ ratio: 1 });
+            }
+        });
+    }
+
     test('lets a keyboard reach and scroll the words region on a 320 by 568 window at 200% text', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 568 });
         await openCooking(page);

@@ -29,7 +29,7 @@ const write = (repo, rel, text) => {
 };
 
 /** A one-package repository whose second commit changes the package's files, so `--base HEAD~1` lints them. */
-const makeRepo = (name, { fit }) => {
+const makeRepo = (name, { fit, typecheck = TYPECHECK }) => {
     const repo = join(root, name);
     const git = (...args) => execFileSync('git', args, { cwd: repo, stdio: 'ignore', env: ISOLATED_ENV });
     mkdirSync(repo, { recursive: true });
@@ -37,7 +37,7 @@ const makeRepo = (name, { fit }) => {
     write(repo, 'README.md', 'x\n');
     git('add', 'README.md');
     git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'one');
-    write(repo, 'pkg/package.json', JSON.stringify({ name: 'pkg', scripts: { typecheck: TYPECHECK } }));
+    write(repo, 'pkg/package.json', JSON.stringify({ name: 'pkg', scripts: { typecheck } }));
     write(
         repo,
         'pkg/tsconfig.json',
@@ -94,6 +94,9 @@ describe('scan.mjs eslint-overlay reads each package typecheck projects', () => 
             JSON.stringify(findings),
         );
         assert.match(status.detail, /type-aware \(tsconfig\.json, tsconfig\.scripts\.json, tsconfig\.fit\.json\)/);
+        // fit/y.ts falls to the syntactic rerun, and the mode line says so, when tsconfig.fit.json is not handed to eslint.
+        assert.doesNotMatch(status.detail, /outside the tsconfig project/);
+        assert.ok(!findings.some((f) => f.file === 'pkg/fit/y.ts' && f.rule === 'parse-error'), JSON.stringify(findings));
     });
 
     it('fails the package by name when a project its typecheck script names does not exist', () => {
@@ -101,5 +104,12 @@ describe('scan.mjs eslint-overlay reads each package typecheck projects', () => 
 
         assert.equal(status.status, 'FAILED', JSON.stringify(status));
         assert.match(status.detail, /pkg: typecheck names tsconfig\.fit\.json, which does not exist/);
+    });
+
+    it('fails the package by name when its typecheck script uses tsc build mode', () => {
+        const { status } = scan(makeRepo('build', { fit: false, typecheck: 'tsc -b' }));
+
+        assert.equal(status.status, 'FAILED', JSON.stringify(status));
+        assert.match(status.detail, /pkg: typecheck uses tsc build mode/);
     });
 });

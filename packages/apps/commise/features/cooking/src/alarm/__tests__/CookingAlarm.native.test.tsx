@@ -17,7 +17,7 @@ import { render } from '@commise/ui/testing/tamagui';
 import { CookingAlarm } from '../CookingAlarm.native.js';
 import type { CookingAlarmProps } from '../cookingAlarmProps.js';
 
-const windowSize = vi.hoisted(() => ({ width: 390, height: 844 }));
+const windowSize = vi.hoisted(() => ({ width: 390, height: 844, fontScale: 1 }));
 
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
@@ -31,7 +31,7 @@ vi.mock('react-native', async (importOriginal) => {
 
 afterEach(() => {
     cleanup();
-    Object.assign(windowSize, { width: 390, height: 844 });
+    Object.assign(windowSize, { width: 390, height: 844, fontScale: 1 });
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
 
@@ -218,6 +218,19 @@ describe('CookingAlarm (native)', () => {
             })[0];
 
             expect(getComputedStyle(stack as HTMLElement).flexDirection).toBe('column');
+        });
+
+        it('a wide window that is tall enough stays one column; the same window at 200% text splits (D123)', () => {
+            Object.assign(windowSize, { width: 1280, height: 800, fontScale: 1 });
+            const view = render(<CookingAlarm {...props({ groupLabel: 'group' })} />);
+
+            expect(screen.queryByTestId('alarm-more')).toBeNull();
+
+            view.unmount();
+            Object.assign(windowSize, { fontScale: 2 });
+            render(<CookingAlarm {...props({ groupLabel: 'group' })} />);
+
+            expect(screen.getByTestId('alarm-more')).toBeTruthy();
         });
 
         it('a square window is one column, not two: only a window wider than tall splits', () => {

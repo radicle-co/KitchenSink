@@ -150,42 +150,50 @@ test.describe('the cooking alarm', () => {
         await expect(dialog).toBeHidden();
     });
 
-    test('keeps every button label on one line on a 320 by 568 window at 200% text', async ({ page }) => {
-        await page.setViewportSize({ width: 320, height: 568 });
-        await openCooking(page);
-        await page.addStyleTag({ content: 'html { font-size: 32px; }' });
-        await page.clock.fastForward(21 * MINUTE_MS);
+    for (const size of [
+        { width: 320, height: 568 },
+        { width: 568, height: 320 },
+        { width: 844, height: 390 },
+    ]) {
+        test(`keeps every button label on one line on a ${String(size.width)} by ${String(size.height)} window at 200% text`, async ({
+            page,
+        }) => {
+            await page.setViewportSize(size);
+            await openCooking(page);
+            await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+            await page.clock.fastForward(21 * MINUTE_MS);
 
-        const dialog = page.getByRole('alertdialog');
+            const dialog = page.getByRole('alertdialog');
 
-        await expect(dialog).toBeVisible();
+            await expect(dialog).toBeVisible();
 
-        for (const name of [/^Stop alarm/u, /^\+ 5 min/u, /^\+ 10 min/u]) {
-            const button = dialog.getByRole('button', { name });
+            for (const name of [/^Stop alarm/u, /^\+ 5 min/u, /^\+ 10 min/u]) {
+                const button = dialog.getByRole('button', { name });
 
-            // Count the label's own text lines: a wrapped label has text boxes at more than one top.
-            const textLines = await button.evaluate((element) => {
-                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-                const tops = new Set<number>();
+                // Count the label's own text lines: a wrapped label has text boxes at more than one top.
+                const textLines = await button.evaluate((element) => {
+                    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+                    const tops = new Set<number>();
 
-                for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-                    const range = document.createRange();
+                    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+                        const range = document.createRange();
 
-                    range.selectNodeContents(node);
+                        range.selectNodeContents(node);
 
-                    for (const rect of range.getClientRects()) {
-                        if (rect.width > 0) {
-                            tops.add(Math.round(rect.top));
+                        for (const rect of range.getClientRects()) {
+                            if (rect.width > 0) {
+                                tops.add(Math.round(rect.top));
+                            }
                         }
                     }
-                }
 
-                return tops.size;
-            });
+                    return tops.size;
+                });
 
-            expect(textLines, `${String(name)} wraps`).toBe(1);
-        }
-    });
+                expect(textLines, `${String(name)} wraps`).toBe(1);
+            }
+        });
+    }
 
     test('keeps + 5 min before + 10 min, stacked on a phone and side by side on a tall tablet', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 });
@@ -209,6 +217,7 @@ test.describe('the cooking alarm', () => {
     });
 
     for (const size of [
+        { width: 568, height: 270 },
         { width: 568, height: 320 },
         { width: 844, height: 390 },
     ]) {
@@ -241,12 +250,17 @@ test.describe('the cooking alarm', () => {
 
                 // The ring is 4 px outside the box: the focused button and its ring sit inside the dialog and the window.
                 const box = await add.boundingBox();
-                const dialogBox = await dialog.boundingBox();
+                // The ring sits inside the scroll box that holds the button, so it is not clipped by it.
+                const regionBox = await add
+                    .locator('xpath=ancestor::div[contains(@class,"overflow-y-auto")][1]')
+                    .boundingBox();
 
+                // The floor: the region never shrinks below one medium button (2.75 rem, 88 px at 200%) and its ring.
+                expect(regionBox?.height ?? 0).toBeGreaterThanOrEqual(2.75 * 32 + 8);
                 expect(box).not.toBeNull();
-                expect((box?.y ?? 0) - 4).toBeGreaterThanOrEqual(dialogBox?.y ?? 0);
+                expect((box?.y ?? 0) - 4).toBeGreaterThanOrEqual(regionBox?.y ?? 0);
                 expect((box?.y ?? 0) + (box?.height ?? 0) + 4).toBeLessThanOrEqual(
-                    (dialogBox?.y ?? 0) + (dialogBox?.height ?? 0),
+                    (regionBox?.y ?? 0) + (regionBox?.height ?? 0),
                 );
                 await expect(add).toBeInViewport({ ratio: 1 });
                 // Stop is still in view while the cook works the add buttons.
@@ -254,6 +268,21 @@ test.describe('the cooking alarm', () => {
             }
         });
     }
+
+    test('stays one column on a 1280 by 800 desktop window at the default text size (D123)', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await openCooking(page);
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog');
+        const words = await dialog.getByRole('region').boundingBox();
+        const stop = await dialog.getByRole('button', { name: /^Stop alarm/u }).boundingBox();
+        const box = await dialog.boundingBox();
+
+        // One column: Stop is under the words, not beside them, and the dialog keeps its 448 px width.
+        expect((words?.y ?? 0) + (words?.height ?? 0)).toBeLessThanOrEqual(stop?.y ?? 0);
+        expect(box?.width).toBe(448);
+    });
 
     test('lets a keyboard reach and scroll the words region on a 320 by 568 window at 200% text', async ({ page }) => {
         await page.setViewportSize({ width: 320, height: 568 });

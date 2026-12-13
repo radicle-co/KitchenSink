@@ -6,6 +6,8 @@
  *
  * - Escape is Stop: `onOpenChange(false)` maps to `onStop`, with no mode prop (designer D104). A press outside does
  *   nothing, and the browser's Back is untouched (D103).
+ * - Short and wide, it is two columns: the words scroll on the start side; Stop is first in the actions column on the
+ *   end side, and the add-time region scrolls below it (D114).
  * - It is named by its headline, then its overline, and described by its body (D109).
  * - It takes no focus itself: the host moves it to Stop through the screen's focus store when it opens. When it closes,
  *   focus goes back to the control the cook was on; if that control is gone, the host is told (D109).
@@ -30,14 +32,18 @@ import type { CookingAlarmProps } from './cookingAlarmProps.js';
  * The dialog's box, in pieces so no line runs past 120 characters. `z-[60]`, not the house `z-50`: the alarm draws
  * above an open sheet and the snackbar host (AE14). Below 448 px it is full width with a 16 px side padding in px on
  * purpose: rem padding doubles at 200% text and starves the buttons (a label never wraps, designer 0153), and an outer
- * margin would cost 32 px more. From 448 px it keeps a 16 px gutter and the rem padding. Wider than tall it is two
- * columns, the words on the start side and the actions on the end side (D114), and its height padding and the gap in the
- * actions column are px too: at 200% text on a 320 px tall window the rem ones leave no room for Stop and one button.
+ * margin would cost 32 px more. From 448 px it keeps a 16 px gutter and the rem padding.
+ *
+ * The `short-wide` variant (`@commise/ui/layout`, one threshold shared with native) is a window wider than tall and
+ * shorter than 26 rem of text: there the dialog is two columns, the words on the start side and the actions on the end
+ * side (D114, D123), and its padding and gaps are px too, because at 200% text on a 320 px tall window the rem ones
+ * leave no room for Stop and one button.
  */
 const CONTENT_CLASS = [
-    'fixed left-1/2 top-1/2 z-[60] flex w-full min-[448px]:w-[calc(100%-32px)] max-w-md landscape:max-w-2xl',
-    '-translate-x-1/2 -translate-y-1/2 flex-col landscape:flex-row gap-4 landscape:gap-6',
-    'max-h-[calc(100dvh-32px)] rounded-xl px-[16px] min-[448px]:px-6 py-6 landscape:py-[16px] text-inverse-ink shadow-lg',
+    'fixed left-1/2 top-1/2 z-[60] flex w-full min-[448px]:w-[calc(100%-32px)] max-w-md short-wide:w-full short-wide:max-w-2xl',
+    '-translate-x-1/2 -translate-y-1/2 flex-col short-wide:flex-row gap-4 short-wide:gap-[16px]',
+    'max-h-[calc(100dvh-32px)] rounded-xl px-[16px] min-[448px]:px-6 short-wide:px-[16px]',
+    'py-6 short-wide:py-[16px] text-inverse-ink shadow-lg',
     surfaceToneClass('inverse'),
 ].join(' ');
 
@@ -47,18 +53,22 @@ const CONTENT_CLASS = [
  * that holds the add buttons needs none, because its buttons are focusable.
  */
 const WORDS_CLASS = [
-    'flex min-h-0 shrink-10 flex-col gap-4 overflow-y-auto landscape:flex-1 landscape:min-w-0',
+    'flex min-h-0 shrink-10 flex-col gap-4 overflow-y-auto short-wide:flex-1 short-wide:min-w-0',
     FOCUS_RING_CLASS.inset,
 ].join(' ');
 
-/** The actions column: Stop first, then the add-time region. Its own minimum height is Stop plus that region's. */
-const ACTIONS_CLASS = 'flex flex-col gap-[16px] landscape:flex-1 landscape:min-w-0';
+/**
+ * The actions column: Stop first, then the add-time region. Its minimum height is Stop plus that region's, and its
+ * minimum width is 9 rem so that "Stop alarm" and its icon stay on one line at 200% text.
+ */
+const ACTIONS_CLASS = 'flex flex-col gap-[16px] short-wide:min-w-[9rem] short-wide:flex-1';
 
 /**
- * "Not yet?" and the add buttons scroll here, and never below one button and its 4 px focus ring (the 8 px). The
- * padding and the matching negative margin leave the ring room inside the scroll box without moving the layout.
+ * "Not yet?" and the add buttons scroll here, and never below one button (a medium button is 2.75 rem and grows with
+ * text) and its 4 px focus ring on each side. The ring room is px padding with the matching negative margin, so it
+ * does not double with the text and does not move the layout.
  */
-const MORE_CLASS = 'flex min-h-[calc(2.75rem+8px)] -m-1 flex-col gap-4 overflow-y-auto p-1';
+const MORE_CLASS = 'flex min-h-[calc(2.75rem+8px)] -m-[4px] flex-col gap-4 overflow-y-auto scroll-p-[4px] p-[4px]';
 
 /** The two add buttons in source order, +5 first: stacked below 25 rem of their own box, a row from there. */
 const ADD_ROW_CLASS = 'flex flex-col gap-3 @[25rem]:flex-row @[25rem]:*:min-w-0 @[25rem]:*:flex-1 @[25rem]:*:basis-0';

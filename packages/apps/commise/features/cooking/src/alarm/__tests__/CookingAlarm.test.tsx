@@ -82,7 +82,11 @@ describe('CookingAlarm (web)', () => {
         // The words may shrink to nothing; the add-time region never below one button and its ring (D114).
         expect(words?.className).toContain('min-h-0');
         expect(more?.className).not.toContain('min-h-0');
-        expect(more?.className).toMatch(/min-h-\[/u);
+        // The floor is one medium button in rem plus the ring room in px, which does not double with the text.
+        expect(more?.className).toContain('min-h-[calc(2.75rem+8px)]');
+        expect(more?.className).toContain('p-[4px]');
+        expect(more?.className).toContain('-m-[4px]');
+        expect(more?.className).toContain('scroll-p-[4px]');
 
         expect(words?.contains(screen.getByText('Pasta timer · rang just now'))).toBe(true);
         expect(words?.contains(screen.getByText(/Roast 25 minutes/u))).toBe(true);
@@ -91,7 +95,7 @@ describe('CookingAlarm (web)', () => {
         expect(more?.contains(screen.getByRole('button', { name: /\+ 10 min/u }))).toBe(true);
     });
 
-    it('lays out two columns when the window is wider than tall, Stop at the top of the actions column (D114)', () => {
+    it('lays out two columns when the window is short and wide, Stop at the top of the actions column (D114)', () => {
         render(<CookingAlarm {...props()} />);
 
         const dialog = screen.getByRole('alertdialog');
@@ -99,7 +103,7 @@ describe('CookingAlarm (web)', () => {
         const stop = screen.getByRole('button', { name: /Stop alarm/u });
         const actions = [...dialog.children].find((child) => child.contains(stop));
 
-        expect(dialog.className).toContain('landscape:flex-row');
+        expect(dialog.className).toContain('short-wide:flex-row');
         expect(actions?.contains(screen.getByRole('button', { name: /\+ 5 min/u }))).toBe(true);
         expect(actions?.contains(words)).toBe(false);
         // Stop is the first thing in the actions column, so it is the pinned one.
@@ -114,7 +118,7 @@ describe('CookingAlarm (web)', () => {
         expect(className).toContain('px-[16px]');
         expect(className).toContain('min-[448px]:px-6');
         expect(className).not.toMatch(/(^|\s)px-6(\s|$)/u);
-        expect(className).toContain('landscape:py-[16px]');
+        expect(className).toContain('short-wide:py-[16px]');
     });
 
     it('shows one plus on each add button (the label has it, no icon does) and keeps + 5 min first', () => {

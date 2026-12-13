@@ -223,6 +223,34 @@ export const DONE_CUE_ROWS: readonly CueRow[] = [
     none('preUntil', 'Bake for 25 minutes and grill until golden.'),
     lost('preUntil', 'Bake for 25 minutes, at 200 °C, until golden.', 'golden'),
 
+    // ── A cook reads this timer's cue and a precision rule leaves it out: counted, not hidden (R4-9, R4-10, RT12) ──
+    lost('beforeSpan', 'Grill, turning once, for 8 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'Bake, uncovered, for the last 10 minutes, until golden.', 'golden'),
+    lost('beforeSpan', 'Bake, covered, for 20 minutes, until golden.', 'golden'),
+    lost('beforeSpan', 'Make sure that it bakes for 20 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'Cover the pot as it simmers for 20 minutes until thickened.', 'thickened'),
+    lost('beforeSpan', 'Turning once, cook for 8 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'Bake, covered, for 25 minutes at 200 °C, until golden.', 'golden'),
+    lost('beforeSpan', 'Heat until it sizzles, then fry for 2 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'Bake once it browns; cook for 20 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'Bake once it browns: cook for 20 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'Bake, once it browns, for 20 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'Bake once it browns, then; cook for 20 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'When the oven is hot, then, fry for 2 minutes, until golden.', 'golden'),
+    lost('beforeSpan', 'Turn the fish after it has cooked, covered, for 4 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'Turn the fish after it has cooked; covered for 4 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'Turn the fish after it has cooked: covered for 4 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'Bake after brushing with egg for 20 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'And then bake 25 minutes until golden.', 'golden'),
+    lost('beforeSpan', 'Bake for the next 10 minutes until golden.', 'golden'),
+    lost('preUntil', 'Bake for 25 minutes at 180 until golden.', 'golden'),
+    lost('afterUntil', 'Bake for 20 minutes until the top of the pie is golden.', 'golden'),
+    lost(
+        'afterUntil',
+        'Heat the oil for 5 minutes, until the oil in the pan reaches 180 °C.',
+        'the oil in the pan reaches 180 °C',
+    ),
+
     // ── The stretch after "until" ends before a cue (RT9) ────────────────────────────────────────────────────
     lost('afterUntil', 'Bake the case for 15 minutes until dry, pour in the custard and bake until set.', 'dry'),
     lost(

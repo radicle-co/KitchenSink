@@ -392,7 +392,13 @@ describe('the shared step taps near the top, and the helper never moves a found 
         expect(keyboard).toHaveLength(1);
         expect(keyboardY[0]).toBeGreaterThanOrEqual(MIN_BOTTOM_TAP_PERCENT);
         expect(keyboardY[0]).toBeLessThanOrEqual(MAX_BOTTOM_TAP_PERCENT);
+        expect(tapsIn(keyboard[0]?.commands), 'one tap in the keyboard block').toHaveLength(1);
         expect(others.length).toBeGreaterThanOrEqual(2);
+
+        for (const block of others) {
+            expect(tapsIn(block.commands), 'one tap in each other DOWN block').toHaveLength(1);
+        }
+
         expect(otherY).toHaveLength(others.length);
 
         for (const y of otherY) {

@@ -1,9 +1,11 @@
 /**
  * The Undo snackbar puts an action on the INVERSE surface, so it states that surface (`componentFixes.md` §10b): the
  * action presses to the inverse row of the press table (the inverse ink over the inverse fill) and rings in
- * `inverseAction`, which the surface states as `--cm-ring` and the shared `offset` recipe reads (D117). It used to press with a hand-written `hover:bg-inverse-ink/10`.
+ * `inverseAction`, which the surface states as `--cm-ring` and the shared `offset` recipe reads (D117). It used to
+ * press with a hand-written `hover:bg-inverse-ink/10`.
  *
- * Mutation lens: write the ink-alpha hover back, drop the tone, or give the ring its own class, and a test fails. Written before the change.
+ * Mutation lens: write the ink-alpha hover back, drop the tone, or give the ring its own class, and a test fails.
+ * Written before the change.
  */
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -33,7 +35,7 @@ describe('UndoSnackbar (web)', () => {
         expect(surfaceToneOf(screen.getByRole('button', { name: 'Undo' }))).toBe('inverse');
     });
 
-    it('presses to the inverse row, with no hand-written wash, and rings in the inverseAction the surface states', () => {
+    it('presses to the inverse row, with no hand-written wash, and rings as the surface states', () => {
         renderBar();
         const tokens = screen.getByRole('button', { name: 'Undo' }).className.split(/\s+/u);
 

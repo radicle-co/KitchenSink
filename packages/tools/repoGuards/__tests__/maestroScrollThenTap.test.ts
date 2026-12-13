@@ -24,7 +24,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -43,6 +43,15 @@ import {
 
 const SHARED_STEP = 'common/scrollIntoTapView.yaml';
 const SHARED_STEP_NAME = 'scrollIntoTapView.yaml';
+
+/** The default tab-bar lift, in percent of the screen height: main's value, which every caller was proven with. */
+const MAIN_LIFT_PERCENT = 10;
+
+/** The `LIFT_END` value accountErasure passes: end = 70 minus the lift, so 52 is a lift of 18%. */
+const LIFT_END_OPT_IN = 52;
+
+/** The flows (paths under the flow root) that may pass `LIFT_END`. Closed: a new caller is a reviewed change. */
+const LIFT_END_CALLERS = ['accountErasure.yaml'] as const;
 
 /** Whether a path names the shared step, by file name (`namesFlow`). Pure. */
 const isSharedStep = (path: string): boolean => namesFlow(path, SHARED_STEP_NAME);
@@ -392,23 +401,46 @@ describe('the shared step lifts the target clear of the tab bar', () => {
     });
 
     /**
-     * The size of the lift. On the iOS lane device (402 x 874 pt) the 10% lift (87 pt, which moved the row 76 pt) left
-     * accountErasure's "Erase my data" row 46 pt under the bar (run of 2026-12-11), so the row needs at least 122 pt of
-     * move plus a margin. At 0.87 content pt per gesture pt that is a swipe of at least 18% of the screen height (157 pt).
-     * The lift goes up (the start lies below the end) and both ends lie below the pinned header band (above 20%) and above
-     * the bottom edge (under 95%).
+     * The size of the lift, in two modes. The step cannot see where its target sits, so a lift that is too large pushes a
+     * target that is already high on the page into the status bar (Home's "See all recipes", iOS default text, run of
+     * 2026-12-13: the 18% lift put it at [329,30][386,78] and the tap missed). So the DEFAULT is main's 10% lift, which the
+     * 85 callers were proven with, and a caller that knows its own geometry asks for more with `LIFT_END`. On the iOS lane
+     * device (402 x 874 pt) the 10% lift (87 pt, which moved the row 76 pt) left accountErasure's "Erase my data" row 46 pt
+     * under the bar (run of 2026-12-11), so that caller needs at least 122 pt of move plus a margin: a swipe of at least
+     * 18% of the screen height. Both lifts go up (the start lies below the end), and both ends lie below the pinned header
+     * band (above 20%) and above the bottom edge (under 95%).
      */
-    it('lifts by at least 18% of the screen height, upward, inside the screen', () => {
+    const swipeCommand = (() => {
         const commands = clearance[0]?.['commands'];
         const swipe = Array.isArray(commands)
             ? commands.find((command) => isRecord(command) && 'swipe' in command)
             : undefined;
-        const ys = swipeYs(isRecord(swipe) ? swipe['swipe'] : undefined);
 
-        expect(ys).toBeDefined();
-        expect((ys?.start ?? 0) - (ys?.end ?? 0)).toBeGreaterThanOrEqual(18);
-        expect(ys?.end ?? 0).toBeGreaterThan(20);
-        expect(ys?.start ?? 100).toBeLessThan(95);
+        return isRecord(swipe) ? swipe['swipe'] : undefined;
+    })();
+    const defaultLift = swipeYs(swipeCommand, undefined);
+    const optInLift = swipeYs(swipeCommand, LIFT_END_OPT_IN);
+
+    it('lifts by exactly 10% of the screen height by default, upward, inside the screen', () => {
+        expect(defaultLift).toBeDefined();
+        expect((defaultLift?.start ?? 0) - (defaultLift?.end ?? 0)).toBe(MAIN_LIFT_PERCENT);
+        expect(defaultLift?.end ?? 0).toBeGreaterThan(20);
+        expect(defaultLift?.start ?? 100).toBeLessThan(95);
+    });
+
+    it('lifts by at least 18% of the screen height when a caller passes LIFT_END, inside the screen', () => {
+        expect(optInLift).toBeDefined();
+        expect((optInLift?.start ?? 0) - (optInLift?.end ?? 0)).toBeGreaterThanOrEqual(18);
+        expect(optInLift?.end ?? 0).toBeGreaterThan(20);
+        expect(optInLift?.start ?? 100).toBeLessThan(95);
+    });
+
+    it('is asked for the larger lift only by the flows on the allow list', () => {
+        const callers = readdirSync(join(REPO_ROOT, FLOW_ROOT), { recursive: true, encoding: 'utf8' })
+            .filter((file) => file.endsWith('.yaml') && !file.endsWith(SHARED_STEP))
+            .filter((file) => readFileSync(join(REPO_ROOT, FLOW_ROOT, file), 'utf8').includes('LIFT_END'));
+
+        expect(callers).toEqual([...LIFT_END_CALLERS]);
     });
 });
 
@@ -456,10 +488,21 @@ function gateOpens(when: Record<string, unknown>, direction: Direction): boolean
     return (parsed[1] === '==') === (parsed[2] === direction);
 }
 
-/** The `y` percentages of a swipe's start and end, or undefined when it is not written as percentages. Pure. */
-function swipeYs(swipe: unknown): { readonly start: number; readonly end: number } | undefined {
+/**
+ * The `y` percentages of a swipe's start and end, or undefined when it is not written as percentages. The end may be the
+ * template `${typeof LIFT_END === 'undefined' ? <default> : LIFT_END}`, which resolves to `<default>` when `liftEnd` is
+ * undefined and to `liftEnd` otherwise. Pure.
+ */
+function swipeYs(swipe: unknown, liftEnd?: number): { readonly start: number; readonly end: number } | undefined {
     const read = (point: unknown): number | undefined => {
-        const parsed = typeof point === 'string' ? /^\s*\d+%\s*,\s*(\d+)%\s*$/u.exec(point) : null;
+        const resolved =
+            typeof point === 'string'
+                ? point.replace(
+                      /\$\{typeof LIFT_END === 'undefined' \? (\d+) : LIFT_END\}/u,
+                      (_whole, fallback: string) => String(liftEnd ?? fallback),
+                  )
+                : undefined;
+        const parsed = resolved === undefined ? null : /^\s*\d+%\s*,\s*(\d+)%\s*$/u.exec(resolved);
 
         return parsed?.[1] === undefined ? undefined : Number(parsed[1]);
     };

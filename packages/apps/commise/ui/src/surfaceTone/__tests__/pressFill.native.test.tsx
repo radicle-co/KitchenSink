@@ -97,7 +97,11 @@ describe.each(['light', 'dark'] as const)('a pressed control in the %s theme', (
                 </Surface>,
             );
 
-            expect(fill(screen.getByRole('button', { name: 'Press me' }))).toBe(rgb(theme.press[tone]));
+            // A secondary pill paints paper, so on the inverse surface (the only tone whose ink is not the page's) it presses
+            // with the paper wash: the inverse wash is dark and would hide its dark label (staff decision 12).
+            const pressed = variant === 'secondary' && tone === 'inverse' ? 'paper' : tone;
+
+            expect(fill(screen.getByRole('button', { name: 'Press me' }))).toBe(rgb(theme.press[pressed]));
         });
 
         // REMOVED IN SLICE 1: "Screen on" is a quiet action with no wash of its own (designer, iosBatch1), so it has no press fill to

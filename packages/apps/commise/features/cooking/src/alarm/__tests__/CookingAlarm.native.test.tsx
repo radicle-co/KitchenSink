@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ALARM_FOCUS_ID } from '../../cookingFocusIds.js';
 
-import { render } from '@commise/ui/testing/tamagui';
+import { render, resolvedColour } from '@commise/ui/testing/tamagui';
 
 import { CookingAlarm } from '../CookingAlarm.native.js';
 import type { CookingAlarmProps } from '../cookingAlarmProps.js';
@@ -163,6 +163,14 @@ describe('CookingAlarm (native)', () => {
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenCalledWith(screen.getByLabelText(GROUP), 'focus');
         // The host hears of the shown dialog once, when the window shows; a next ring does not ask again.
         expect(onShown).toHaveBeenCalledTimes(1);
+    });
+
+    it('draws the add buttons with page ink on their paper pill, not the inverse sheet ink', () => {
+        render(<CookingAlarm {...props()} />);
+
+        // `role.ink` is #171B20 and the inverse ink is white: a white label on the white pill is unreadable.
+        expect(resolvedColour(screen.getByText('+ 5 min'), 'color')).toBe('rgb(23, 27, 32)');
+        expect(resolvedColour(screen.getByText('+ 10 min'), 'color')).toBe('rgb(23, 27, 32)');
     });
 
     it('moves the reading cursor onto the group when the alarm is requested, not onto Stop', () => {

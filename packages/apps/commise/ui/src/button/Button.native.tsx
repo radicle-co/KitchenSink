@@ -34,6 +34,8 @@
 import { useRef, type FC, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 
+import { ToneScope } from '../surfaceTone/ToneScope.native.js';
+import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import { useSurfaceTone } from '../surfaceTone/surfaceToneContext.js';
 import { useFocusRequest } from '../focusRequest/useFocusRequest.js';
 import { useFocusTarget } from '../focusRequest/useFocusTarget.js';
@@ -63,6 +65,9 @@ const GLYPH: Readonly<Record<ButtonSurface, Role>> = {
     destructiveInline: 'dangerText',
     destructiveConfirm: 'onAction',
 };
+
+/** The surfaces that paint a `paper` fill of their own. */
+const PAINTS_PAPER: ReadonlySet<ButtonSurface> = new Set<ButtonSurface>(['secondary', 'destructiveInline']);
 
 /**
  * The glyph and spinner role of a button: `actionText` under the `action` glyph tone, else its surface's. The native
@@ -99,13 +104,18 @@ export const Button: FC<ButtonProps> = (props) => {
     } = props;
     const { variant, tone: destructiveTone } = surfaceOf(props);
     // The surface the button sits on, stated once by its container (`componentFixes.md` §10): it decides the press fill.
-    const tone = useSurfaceTone();
+    const containerTone = useSurfaceTone();
     const surface: ButtonSurface =
         variant === 'destructive'
             ? destructiveTone === 'confirm'
                 ? 'destructiveConfirm'
                 : 'destructiveInline'
             : variant;
+    // A pill that paints a paper fill of its own is a paper surface for what is inside it. Only the inverse tone has an
+    // ink that is not the page's, so only there do the label, the glyph and the press wash move to the pill's tone; on the
+    // other tones the press wash stays the container's (`componentFixes.md` §10). The web leaf's `bg-paper text-ink`
+    // reads one scope for the fill and the ink.
+    const tone: SurfaceTone = PAINTS_PAPER.has(surface) && containerTone === 'inverse' ? 'paper' : containerTone;
     const glyphRole = glyphRoleOf(surface, props);
     const theme = useTheme();
     const node = useRef<View>(null);
@@ -132,13 +142,14 @@ export const Button: FC<ButtonProps> = (props) => {
                 )}
             </View>
         ) : null;
-    const content: ReactNode = (
+    const inner: ReactNode = (
         <>
             {iconPlacement === 'start' ? glyph : null}
             <ButtonLabel surface={surface}>{children}</ButtonLabel>
             {iconPlacement === 'end' ? glyph : null}
         </>
     );
+    const content: ReactNode = tone === containerTone ? inner : <ToneScope tone={tone}>{inner}</ToneScope>;
 
     // ONE flat surface per tier (the owner removed the primary gradient, `modernizeB.md` §3).
     // Kept, so busy or disabled (`opacity`) never moves the glyph and label into it (`nativeFlattenFlips.test.ts`).

@@ -349,7 +349,7 @@ describe('web tokens — generated theme.css artifact', () => {
               }
           }
 
-          @custom-variant short-wide (@media (orientation: landscape) and (height < 26rem));
+          @custom-variant alarm-two-column (@media (orientation: landscape) and (height < 26rem));
 
           @keyframes section-enter {
               from {

@@ -38,7 +38,7 @@ import {
     FAB_FLOATS_FROM_HEIGHT_PX,
     FAB_RESERVED_BOTTOM_PX,
 } from '../createFab/createFabPolicy.js';
-import { SHORT_WIDE_BELOW_REM } from '../layout/shortWide.js';
+import { ALARM_TWO_COLUMN_BELOW_REM } from '../layout/alarmTwoColumn.js';
 import {
     chipFillRoleOf,
     chipFillVarOf,
@@ -318,7 +318,7 @@ export function themeCss(): string {
         '',
         ...fabShortViewportRules(),
         '',
-        `@custom-variant short-wide (@media (orientation: landscape) and (height < ${String(SHORT_WIDE_BELOW_REM)}rem));`,
+        `@custom-variant alarm-two-column (@media (orientation: landscape) and (height < ${String(ALARM_TWO_COLUMN_BELOW_REM)}rem));`,
         '',
         ...motionKeyframes(),
         ...darkThemeLines(),

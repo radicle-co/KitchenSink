@@ -69,7 +69,11 @@ describe('Input + FieldLabel (web)', () => {
         render(<Input id="email" value="" onChangeText={vi.fn()} />);
 
         expect(tokensOf(screen.getByRole('textbox'))).toEqual(
-            expect.arrayContaining(['focus-visible:ring-2', 'focus-visible:ring-focus-ring', 'disabled:opacity-40']),
+            expect.arrayContaining([
+                'focus-visible:ring-2',
+                'focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
+                'disabled:opacity-40',
+            ]),
         );
     });
 

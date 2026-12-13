@@ -9,7 +9,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FOCUS_RING_CLASS } from '../../focusRing/focusRingClass.js';
-import { PRESS_FILL_CLASS } from '../../surfaceTone/surfaceToneClass.js';
+import { PRESS_FILL_CLASS, surfaceToneClass } from '../../surfaceTone/surfaceToneClass.js';
 import { surfaceToneOf } from '../../testing/surfaceToneOf.js';
 import { UndoSnackbar } from '../UndoSnackbar.js';
 
@@ -38,7 +38,8 @@ describe('UndoSnackbar (web)', () => {
         const tokens = screen.getByRole('button', { name: 'Undo' }).className.split(/\s+/u);
 
         expect(tokens).toEqual(expect.arrayContaining(PRESS_FILL_CLASS.pointer.split(' ')));
-        expect(tokens).toEqual(expect.arrayContaining(FOCUS_RING_CLASS.inverse.split(' ')));
+        expect(tokens).toEqual(expect.arrayContaining(FOCUS_RING_CLASS.offset.split(' ')));
+        expect(surfaceToneClass('inverse')).toContain('[--cm-ring:var(--color-inverse-action)]');
         expect(tokens.some((token) => token.includes('bg-inverse-ink/'))).toBe(false);
     });
 

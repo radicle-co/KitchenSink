@@ -8,14 +8,14 @@
 import { describe, expect, it } from 'vitest';
 
 import { kebab } from '../../tokens/emit.js';
-import { SURFACE_TONES, SURFACE_VAR } from '../../surfaceTone/surfaceTone.js';
+import { RING_VAR, SURFACE_TONES, SURFACE_VAR } from '../../surfaceTone/surfaceTone.js';
 import { FOCUS_RING_CLASS } from '../focusRingClass.js';
 
 const tokens = (classes: string): readonly string[] => classes.split(/\s+/u);
 
 describe('FOCUS_RING_CLASS', () => {
-    it('has the five recipes and no more', () => {
-        expect(Object.keys(FOCUS_RING_CLASS).sort()).toEqual(['floating', 'inset', 'inverse', 'offset', 'within']);
+    it('has the four recipes and no more', () => {
+        expect(Object.keys(FOCUS_RING_CLASS).sort()).toEqual(['floating', 'inset', 'offset', 'within']);
     });
 
     it('offset: a 2 px ring, 2 px off, the gap read from --cm-surface and falling back to the canvas', () => {
@@ -23,7 +23,7 @@ describe('FOCUS_RING_CLASS', () => {
             expect.arrayContaining([
                 'focus-visible:outline-none',
                 'focus-visible:ring-2',
-                'focus-visible:ring-focus-ring',
+                'focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
                 'focus-visible:ring-offset-2',
                 `focus-visible:ring-offset-(${SURFACE_VAR},var(--color-${kebab(SURFACE_TONES.canvas.fill)}))`,
             ]),
@@ -34,7 +34,7 @@ describe('FOCUS_RING_CLASS', () => {
         expect(tokens(FOCUS_RING_CLASS.within)).toEqual(
             expect.arrayContaining([
                 'has-[:focus-visible]:ring-2',
-                'has-[:focus-visible]:ring-focus-ring',
+                'has-[:focus-visible]:ring-(--cm-ring,var(--color-focus-ring))',
                 'has-[:focus-visible]:ring-offset-2',
                 `has-[:focus-visible]:ring-offset-(${SURFACE_VAR},var(--color-${kebab(SURFACE_TONES.canvas.fill)}))`,
             ]),
@@ -50,7 +50,7 @@ describe('FOCUS_RING_CLASS', () => {
         expect(tokens(FOCUS_RING_CLASS.floating)).toEqual(
             expect.arrayContaining([
                 'focus-visible:ring-2',
-                'focus-visible:ring-focus-ring',
+                'focus-visible:ring-(--cm-ring,var(--color-focus-ring))',
                 'focus-visible:ring-offset-2',
                 `focus-visible:ring-offset-${kebab('paperOverlay')}`,
             ]),
@@ -58,11 +58,11 @@ describe('FOCUS_RING_CLASS', () => {
         expect(FOCUS_RING_CLASS.floating).not.toContain(SURFACE_VAR);
     });
 
-    it('inverse: the inverse-action ring on an inverse surface (a snackbar), with no gap to colour', () => {
-        expect(tokens(FOCUS_RING_CLASS.inverse)).toEqual(
-            expect.arrayContaining(['focus-visible:ring-2', 'focus-visible:ring-inverse-action']),
-        );
-        expect(FOCUS_RING_CLASS.inverse).not.toContain('ring-offset');
+    it('every recipe reads the ring colour the surface states, and none names a colour of its own', () => {
+        for (const classes of Object.values(FOCUS_RING_CLASS)) {
+            expect(classes).toContain(`ring-(${RING_VAR},var(--color-focus-ring))`);
+            expect(classes).not.toMatch(/ring-(?:focus-ring|inverse-action)/u);
+        }
     });
 
     it('never names the canvas as a fixed offset colour', () => {

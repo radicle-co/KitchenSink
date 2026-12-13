@@ -22,16 +22,27 @@ appId: ${APP_ID}
 # Numbers (iOS, 402 x 874 pt, run of 2026-12-11 at the largest text): the footer's "Preview" top is y 679 (78%), the
 # header's section row ends at y 162 (18%), so the scroller's visible band is 18% to 78%. The one swipe runs from 70% to
 # 58%, 12% = 105 pt, inside that band: it lifts the control by 105 pt, which is its height plus a margin (its height at
-# this size is read at the final-head run). At the default size the control is already clear, so the swipe may push it
-# toward the header: the assert's `below` side fails that by name.
+# this size is read at the final-head run). At the default size the control is already clear and the swipe is skipped
+# (below).
 - scrollUntilVisible:
       element: 'Paste a list'
       direction: DOWN
       timeout: 20000
-- swipe:
-      start: 50%,70%
-      end: 50%,58%
-      duration: 500
+# The swipe runs only when the control is not clear of the footer (the largest text). At the default size it must not
+# run: on Android a scroll before the paste leaves the editor at the page end after "Add 2 ingredients" (run of
+# 2026-12-13; main, which never scrolls here, lands with the rows). `above` compares top edges, so a control only partly
+# behind the footer reads as clear and the swipe is skipped: the proof that the tap landed is the sheet opening below.
+- runFlow:
+      when:
+          notVisible:
+              text: 'Paste a list'
+              above:
+                  text: 'Preview'
+      commands:
+          - swipe:
+                start: 50%,70%
+                end: 50%,58%
+                duration: 500
 - assertVisible:
       text: 'Paste a list'
       above:

@@ -54,6 +54,24 @@ describe('Input and TextArea (native) — onFocus', () => {
     });
 });
 
+// A host that shows a value back in another form when the cook leaves the field needs to hear it leave.
+describe('Input (native) — onBlur', () => {
+    it('tells the host when it loses focus, once', () => {
+        const onBlur = vi.fn();
+        render(<Input id="f" value="" onChangeText={vi.fn()} label="Name" onBlur={onBlur} />);
+
+        act(() => {
+            screen.getByLabelText('Name').focus();
+        });
+        expect(onBlur).not.toHaveBeenCalled();
+
+        act(() => {
+            screen.getByLabelText('Name').blur();
+        });
+        expect(onBlur).toHaveBeenCalledTimes(1);
+    });
+});
+
 /** `#RRGGBB` → jsdom's `rgb(r, g, b)`. */
 function rgb(hex: string): string {
     const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));

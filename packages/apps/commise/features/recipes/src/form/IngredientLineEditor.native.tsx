@@ -41,8 +41,10 @@ const AmountField: FC<{
     readonly invalid: boolean;
     readonly note: string | undefined;
     readonly onChange: (text: string) => void;
+    readonly onBlur: () => void;
+    readonly focus: RowLineEditorView['amountFocus'];
     readonly accessibleName: string;
-}> = ({ id, value, invalid, note, onChange, accessibleName }) => (
+}> = ({ id, value, invalid, note, onChange, onBlur, focus, accessibleName }) => (
     <YStack width={64}>
         <Input
             id={id}
@@ -50,6 +52,9 @@ const AmountField: FC<{
             inputMode="decimal"
             value={value}
             onChangeText={onChange}
+            onBlur={onBlur}
+            focusRequested={focus.requested}
+            onFocusRequestHandled={focus.onHandled}
             invalid={invalid}
             {...(note === undefined ? {} : { error: note })}
         />
@@ -185,6 +190,8 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                             invalid={view.amountInvalid}
                             note={amountHint}
                             onChange={view.onAmountLow}
+                            onBlur={view.onAmountLowBlur}
+                            focus={view.amountFocus}
                             accessibleName={m.rowAmountLabel}
                         />
                         {view.rangeShown && (
@@ -198,6 +205,8 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                                     invalid={view.amountInvalid}
                                     note={amountHint}
                                     onChange={view.onAmountHigh}
+                                    onBlur={view.onAmountHighBlur}
+                                    focus={view.amountHighFocus}
                                     accessibleName={m.rowAmountHighLabel}
                                 />
                             </>

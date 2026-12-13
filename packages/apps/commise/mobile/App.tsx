@@ -39,6 +39,9 @@ import '@formatjs/intl-relativetimeformat/polyfill';
 import '@formatjs/intl-relativetimeformat/locale-data/en';
 import '@formatjs/intl-listformat/polyfill';
 import '@formatjs/intl-listformat/locale-data/en';
+// The same two polyfills' data for every other format tag the phone can resolve (en-GB, en-DE, en-001, ...), generated
+// from recipe-core's FORMAT_TAGS (R2-KTD9).
+import './src/i18n/intlLocaleData.generated';
 
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
 import { Manrope_600SemiBold, useFonts } from '@expo-google-fonts/manrope';

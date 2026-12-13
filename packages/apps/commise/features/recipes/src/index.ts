@@ -183,7 +183,6 @@ export {
     difficultyOptions,
     mealTypeOptions,
     parseCommaList,
-    parseNumericInput,
     removeChipAt,
     resolutionStatusLabel,
 } from './form/props.js';

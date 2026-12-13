@@ -82,4 +82,8 @@ describe('sourceLineOf', () => {
             expect(sourceLineOf({ lines, timerSeconds: 2_400, lineIndex: -1 })).toBeUndefined();
         });
     });
+
+    it('returns none when the line has no time at all, even with no stored length', () => {
+        expect(sourceLineOf({ lines: ['Stir well.'], timerSeconds: undefined, lineIndex: null })).toBeUndefined();
+    });
 });

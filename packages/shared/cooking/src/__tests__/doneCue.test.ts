@@ -349,6 +349,13 @@ describe('rows that pin the shape of each rule (mutation survivors, plan R1-10)'
     });
 });
 
+describe('an "and" joins cue words only after a cue word (qse round 1)', () => {
+    it('quotes the first cue when "and" follows a cue and a non-cue clause', () => {
+        expect(cueIn('Bake for 20 minutes until the juices run clear and golden.')).toBe('the juices run clear');
+        expect(cueIn('Whisk for 5 minutes until stiff peaks form and golden.')).toBe('stiff peaks form');
+    });
+});
+
 describe('the stretch between "until" and the cue (R4-1)', () => {
     it.each([
         'Cook for 2 minutes until the oil is hot enough to fry the onions until golden.',

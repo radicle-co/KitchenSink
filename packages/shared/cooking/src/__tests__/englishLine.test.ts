@@ -66,3 +66,17 @@ describe('the word list', () => {
         expect(wrong).toEqual([]);
     });
 });
+
+describe('the unit, loanword and strip rules (qse round 1)', () => {
+    it('reads a unit word as English', () => {
+        expect(isEnglishLine('Add 200 grams of flour.')).toBe(true);
+    });
+
+    it('reads a loanword as English', () => {
+        expect(isEnglishLine('Add the crème fraîche.')).toBe(true);
+    });
+
+    it.each(['a\uFE0Fnd', 'Stir a350 degreesnd stir'])('does not join letters across a stripped mark in %j', (line) => {
+        expect(isEnglishLine(line)).toBe(false);
+    });
+});

@@ -56,7 +56,11 @@ describe('the Hermes parity entry', () => {
     it('throws when the host has no way to print, instead of passing in silence', async () => {
         const code = await bundleEntry();
 
-        // eslint-disable-next-line sonarjs/code-eval -- runs our own bundled entry as the Hermes VM would; no outside input
-        expect(() => runInNewContext(code, {})).toThrow('neither print nor console.log');
+        const run = (): void => {
+            // eslint-disable-next-line sonarjs/code-eval -- runs our own bundled entry as the Hermes VM would; no outside input
+            runInNewContext(code, { print: undefined, console: undefined });
+        };
+
+        expect(run).toThrow('neither print nor console.log');
     });
 });

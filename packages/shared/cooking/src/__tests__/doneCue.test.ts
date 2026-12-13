@@ -602,6 +602,12 @@ describe('a marker before the time (RT11, RT12)', () => {
 
     it.each([
         'Turn the fish after cooking for 4 minutes, until golden on both sides.',
+        "Turn the fish that's cooked for 4 minutes, until golden on both sides.",
+        'Turn the fish that’s cooked for 4 minutes, until golden on both sides.',
+        "Turn the fish that'll cook for 4 minutes, until golden on both sides.",
+        "Turn the cook who's fried for 4 minutes, until golden on both sides.",
+        'Turn the cook who’s fried for 4 minutes, until golden on both sides.',
+        "That's cooked for 4 minutes until golden.",
         'Flip once it has cooked for 3 minutes, until golden on both sides.',
         'Turn when it has fried for 3 minutes, until golden.',
         'Turn the fish, which has cooked for 4 minutes, until golden on both sides.',

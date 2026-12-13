@@ -202,8 +202,8 @@ const MARKER_WORDS = anyOf([...SUBORDINATORS, ...RELATIVE_PRONOUNS])
     .replace(/ /gu, String.raw`\s+`)
     .replace(/(?<![\p{L}])til(?![\p{L}])/gu, String.raw`['\u2018\u2019\u02BC]?til`);
 
-/** A marker at the start of a line, or as a word anywhere in it. */
-const MARKER = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${MARKER_WORDS})(?![${LETTER_OR_JOINER}])`, 'iu');
+/** A marker at the start of a line, or as a word anywhere in it. An apostrophe ends it: "that's" is a marker (RT13). */
+const MARKER = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${MARKER_WORDS})(?![\p{L}\-])`, 'iu');
 const LINE_STARTS_WITH_MARKER = new RegExp(String.raw`^\s*(?:${MARKER_WORDS})(?![${LETTER_OR_JOINER}])`, 'iu');
 const SEPARATORS = /[,;:]/gu;
 const CONNECTOR_START = new RegExp(String.raw`^\s*(?:${CONNECTORS})(?![${LETTER_OR_JOINER}])`, 'iu');

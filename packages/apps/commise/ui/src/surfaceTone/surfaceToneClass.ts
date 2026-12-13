@@ -25,7 +25,7 @@
 import type { SurfaceTone } from './surfaceTone.js';
 
 /**
- * Each tone's classes: its fill, then the five properties its controls read. `paperOverlay` is the sheet, dialog, menu
+ * Each tone's classes: its fill, then the six properties its controls read. `paperOverlay` is the sheet, dialog, menu
  * and popover surface; a portal leaves the DOM tree, so each popup root states it itself.
  */
 export const SURFACE_TONE_CLASS: Readonly<Record<SurfaceTone, string>> = {

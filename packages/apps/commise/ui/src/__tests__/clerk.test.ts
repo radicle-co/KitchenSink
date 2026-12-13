@@ -177,7 +177,7 @@ describe.each(SCHEMES)('clerkAppearanceFor(%s) — elements measured through the
         expect(stated('min-[480px]:', '--cm-paper-press')).toBe(
             'min-[480px]:[--cm-paper-press:var(--color-press-paper)]',
         );
-        expect(stated('lg:', '--cm-paper-press')).toBe('lg:[--cm-paper-press:var(--color-press-paper)]');
+        expect(stated('lg:', '--cm-paper-press')).toBe('lg:[--cm-paper-press:var(--color-press-canvas)]');
         // …and it states exactly what it paints: paper where it fills, the canvas where it is transparent.
         expect(card).toEqual(expect.arrayContaining(['min-[480px]:bg-paper', 'lg:bg-transparent']));
     });

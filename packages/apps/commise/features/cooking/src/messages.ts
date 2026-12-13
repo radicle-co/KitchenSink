@@ -213,6 +213,16 @@ interface CookingAlarmMessages {
     readonly headlineFallback: string;
     /** The body when the line gives none (contains `{n}`, joined to "Step" with a no-break space, and `{line}`). */
     readonly bodyFallback: string;
+    /** The Stop button's name. */
+    readonly stop: string;
+    /** The "add five minutes" button. */
+    readonly add5: string;
+    /** The "add ten minutes" button. */
+    readonly add10: string;
+    /** The line over the two add buttons. */
+    readonly notYet: string;
+    /** The note for a step that states a range (contains `{low}`, `{high}`). */
+    readonly rangeNote: string;
 }
 
 /** The boxes of Add a timer: an accessible name and a unit for each. */
@@ -378,6 +388,11 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             rangAgo: '{label} timer \u00b7 rang {elapsed} ago',
             headlineFallback: '{duration} timer done',
             bodyFallback: 'Step\u00a0{n}: {line}',
+            stop: 'Stop alarm',
+            add5: '+ 5 min',
+            add10: '+ 10 min',
+            notYet: 'Not yet? Add time. The oven sets the pace.',
+            rangeNote: 'The recipe says {low} to {high}. Check it now.',
         },
         addTimer: {
             hoursLabel: 'Hours',

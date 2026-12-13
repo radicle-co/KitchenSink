@@ -3,16 +3,18 @@
  * The web composition root hands the cooking timers the REAL alarm sound, built once from the base-pathed file URL.
  * `TimerProvider` requires a `sound`, so a root that forgot it would not compile, but one that passed the silent
  * default would. Mutation lens: `NULL_ALARM_SOUND` as the prop, a second `createAlarmSound` per render, and an
- * unprefixed URL (a PR preview serves the app under a path prefix) each fail a row here.
+ * unprefixed URL (a PR preview serves the app under a path prefix) and a missing failure reporter each fail a row here.
  */
 import { cleanup, render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { reportErrorToSentry } from '@/lib/sentryErrorReporter';
+
 const { useAuthMock, seen, created } = vi.hoisted(() => ({
     useAuthMock: vi.fn(),
     seen: [] as { readonly sound: unknown }[],
-    created: [] as { readonly src: string; readonly sound: unknown }[],
+    created: [] as { readonly src: string; readonly sound: unknown; readonly onFailure: unknown }[],
 }));
 
 vi.mock('@clerk/nextjs', () => ({ useAuth: useAuthMock, useClerk: () => ({ session: null }) }));
@@ -22,10 +24,10 @@ vi.mock('@commise/features-cooking/web', async (importOriginal) => {
 
     return {
         ...original,
-        createAlarmSound: (src: string) => {
-            const sound = original.createAlarmSound(src);
+        createAlarmSound: (src: string, onFailure: Parameters<typeof original.createAlarmSound>[1]) => {
+            const sound = original.createAlarmSound(src, onFailure);
 
-            created.push({ src, sound });
+            created.push({ src, sound, onFailure });
 
             return sound;
         },
@@ -51,6 +53,7 @@ describe('RecipeProviders alarm sound', () => {
 
         expect(created).toHaveLength(1);
         expect(created[0]?.src).toBe('/pr-9/sounds/cookingAlarm.wav');
+        expect(created[0]?.onFailure).toBe(reportErrorToSentry);
         expect(seen.length).toBeGreaterThan(1);
         expect(seen.every((props) => props.sound === created[0]?.sound)).toBe(true);
     });

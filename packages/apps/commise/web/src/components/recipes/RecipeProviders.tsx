@@ -54,7 +54,7 @@ import { reportErrorToSentry } from '@/lib/sentryErrorReporter';
 import { RECIPE_SERVICE_BASE_URL } from '@/lib/recipeServiceConfig';
 
 /** The session's one alarm sound. Built here, once, so the instance a tap primes is the one that rings. */
-const alarmSound = createAlarmSound(withBasePath('/sounds/cookingAlarm.wav'));
+const alarmSound = createAlarmSound(withBasePath('/sounds/cookingAlarm.wav'), reportErrorToSentry);
 
 /**
  * Provide the recipe query client + service client to the subtree.

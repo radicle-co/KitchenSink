@@ -6,11 +6,11 @@
     "coverage": {
         "components": 112,
         "implementations": 176,
-        "props": 1646,
+        "props": 1647,
         "documentedComponents": 112,
         "implementationsWithModuleDoc": 176,
         "implementationsWithComponentDoc": 162,
-        "documentedProps": 1302,
+        "documentedProps": 1303,
         "implementationsWithKind": 144,
         "componentsWithPatternTag": 111,
         "crossPlatformComponents": 64
@@ -21331,7 +21331,7 @@
                     "tags": [
                         {
                             "name": "param",
-                            "text": "props - The accessible label, the dismissal callback, and the sheet body."
+                            "text": "props - The accessible label, the dismissal callback, the surface tone and the sheet body."
                         },
                         {
                             "name": "returns",
@@ -21366,6 +21366,18 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "Called once the Modal is presented (`Modal.onShow`). A mount effect runs before then, so a host that moves the\nreading cursor into the sheet does it here (design §S8.1, §S16).",
+                            "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
+                        },
+                        {
+                            "name": "tone",
+                            "type": "enum",
+                            "typeDetail": [
+                                "\"paper\"",
+                                "\"inverse\""
+                            ],
+                            "required": false,
+                            "defaultValue": "paper",
+                            "description": "The surface the sheet paints: `paper` (the default) or `inverse`. A token-only appearance prop. A\n`ToneScope` around the sheet cannot do it, because the sheet states its own scope and fill inside the Modal.",
                             "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
                         }
                     ],

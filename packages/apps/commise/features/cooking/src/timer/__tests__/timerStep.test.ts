@@ -60,4 +60,26 @@ describe('timerStepOf', () => {
         expect(timerStepOf(timerAt(4, 'Roast.'), undefined)).toEqual({ number: 5, lines: [] });
         expect(timerStepOf(timerAt(4, 'Roast.'), makeCookingRecipe({ steps: [] }))).toEqual({ number: 5, lines: [] });
     });
+
+    it('gives the stored timer length of the matched step, found by the same rule as its lines', () => {
+        const recipe = makeCookingRecipe({
+            steps: [
+                { stepNumber: 1, instruction: 'Chop.', timerSeconds: 60 },
+                { stepNumber: 2, instruction: '   ', timerSeconds: 90 },
+                { stepNumber: 3, instruction: 'Roast.', timerSeconds: 1_200 },
+            ],
+        });
+
+        expect(timerStepOf(timerAt(1, 'Roast.'), recipe)).toEqual({
+            number: 2,
+            lines: ['Roast.'],
+            timerSeconds: 1_200,
+        });
+    });
+
+    it('gives no stored length for a step that is not matched', () => {
+        const recipe = makeCookingRecipe({ steps: [{ stepNumber: 1, instruction: 'Chop.', timerSeconds: 60 }] });
+
+        expect(timerStepOf(timerAt(0, 'Other.'), recipe).timerSeconds).toBeUndefined();
+    });
 });

@@ -35,6 +35,8 @@ export function countdownFigure(remainingMs: number): string {
 export interface TimerStep {
     readonly number: number;
     readonly lines: readonly string[];
+    /** The matched step's own stored timer length in seconds, when it has one. */
+    readonly timerSeconds?: number;
 }
 
 /** A timer's name, and whether it is the fallback "Step {n}" (which already says the step). */

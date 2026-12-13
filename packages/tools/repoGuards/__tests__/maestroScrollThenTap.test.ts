@@ -13,7 +13,7 @@
  * `common/scrollIntoTapView.yaml`: a required scroll, then an OPTIONAL short centring pass.
  *
  * A second rule, `unsettledScrolls`: every `scrollUntilVisible` is followed straight away by a call to the shared
- * settle step (`recipes/common/settleAfterScroll.yaml`), so a tap at the end of a scroll is not spent stopping it (iOS
+ * settle step (`SETTLE_STEP`), so a tap at the end of a scroll is not spent stopping it (iOS
  * keeps decelerating, and Maestro's own wait does not cover it).
  *
  * The rule, over every committed flow, parsed as YAML (not grepped, so comments and quoting cannot hide a pair): a
@@ -28,7 +28,7 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 import { parseAllDocuments } from 'yaml';
@@ -37,6 +37,7 @@ import {
     FLOW_ROOT,
     callsSettleStep,
     REPO_ROOT,
+    SETTLE_STEP,
     commandLists,
     committedFlowFiles,
     isRecord,
@@ -183,8 +184,8 @@ export function malformedCalls(calls: readonly StepCall[]): readonly string[] {
         .map(({ file, env }) => `${file}: ${SHARED_STEP} called with ${JSON.stringify(env)}`);
 }
 
-/** The settle step's file name, as the flows and the messages name it. */
-const SETTLE_STEP_NAME = 'settleAfterScroll.yaml';
+/** The settle step's file name, derived from the one constant that names the step, so no second copy can drift. */
+const SETTLE_STEP_NAME = posix.basename(SETTLE_STEP);
 
 /**
  * Every `scrollUntilVisible` whose run of scrolls is not followed straight away by a call to the settle step. Pure.
@@ -390,6 +391,12 @@ describe('the rules themselves', () => {
             expect(strayCalls(AT, flow(`${command}- runFlow: common/${SETTLE_STEP_NAME}\n`))).toHaveLength(1);
         },
     );
+
+    it('judges a call built from SETTLE_STEP itself, so a renamed step cannot leave the rule matching nothing', () => {
+        const call = `- runFlow: ${posix.relative(posix.dirname(AT), SETTLE_STEP)}\n`;
+
+        expect(strayCalls(AT, flow(`- tapOn: 'Save'\n${call}`))).toHaveLength(1);
+    });
 
     it('accepts a settle call straight after a swipe, which is a scroll, and leaves a swipe without one alone', () => {
         const swipe = '- swipe:\n    direction: UP\n';

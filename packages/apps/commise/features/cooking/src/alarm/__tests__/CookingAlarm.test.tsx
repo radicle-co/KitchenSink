@@ -124,7 +124,7 @@ describe('CookingAlarm (web)', () => {
         expect(className).toContain('alarm-two-column:py-[16px]');
     });
 
-    it('shows one plus on each add button (the label has it, no icon does) and keeps + 5 min first', () => {
+    it('shows one plus on each add button (the label has it, no icon does) and keeps + 5 min first in the source order', () => {
         render(<CookingAlarm {...props()} />);
 
         const five = screen.getByRole('button', { name: /\+ 5 min/u });
@@ -133,7 +133,11 @@ describe('CookingAlarm (web)', () => {
         expect(five.querySelector('svg')).toBeNull();
         expect(ten.querySelector('svg')).toBeNull();
         expect(five.compareDocumentPosition(ten) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(five.parentElement?.className).not.toContain('reverse');
+        // DialogActions stacks the last action on top, so the pair is +10 over +5 stacked and +5 left of +10 in a row.
+        const row = five.closest('[data-dialog-actions]')?.firstElementChild;
+
+        expect(row?.className).toContain('flex-col-reverse');
+        expect(row?.contains(ten)).toBe(true);
     });
 
     it('puts "Not yet?" at the end of the words when short, and with the add buttons when not', () => {

@@ -197,28 +197,31 @@ describe('CookingAlarm (native)', () => {
         it.each([
             ['portrait', { width: 390, height: 844 }],
             ['landscape', { width: 844, height: 390 }],
-        ])('%s: + 5 min comes before + 10 min on screen, never a reversed stack', (_name, size) => {
-            Object.assign(windowSize, size);
-            render(<CookingAlarm {...props({ groupLabel: 'group' })} />);
+        ])(
+            '%s: + 5 min comes before + 10 min in the focus order, and the stacked pair has + 10 min on top',
+            (_name, size) => {
+                Object.assign(windowSize, size);
+                render(<CookingAlarm {...props({ groupLabel: 'group' })} />);
 
-            const five = screen.getByRole('button', { name: '+ 5 min' });
-            const ten = screen.getByRole('button', { name: '+ 10 min' });
+                const five = screen.getByRole('button', { name: '+ 5 min' });
+                const ten = screen.getByRole('button', { name: '+ 10 min' });
 
-            expect(before(five, ten)).toBe(true);
+                expect(before(five, ten)).toBe(true);
 
-            // Both sit in one stack that is not reversed, so the DOM order is also the order on screen.
-            const stack = [five, ten].map((button) => {
-                let node: HTMLElement | null = button;
+                // Both sit in DialogActions' stack, which puts the last action on top, like every footer.
+                const stack = [five, ten].map((button) => {
+                    let node: HTMLElement | null = button;
 
-                while (node !== null && !node.contains(five === button ? ten : five)) {
-                    node = node.parentElement;
-                }
+                    while (node !== null && !node.contains(five === button ? ten : five)) {
+                        node = node.parentElement;
+                    }
 
-                return node;
-            })[0];
+                    return node;
+                })[0];
 
-            expect(getComputedStyle(stack as HTMLElement).flexDirection).toBe('column');
-        });
+                expect(getComputedStyle(stack as HTMLElement).flexDirection).toBe('column-reverse');
+            },
+        );
 
         it('a wide window that is tall enough stays one column; the same window at 200% text splits (D123)', () => {
             Object.assign(windowSize, { width: 1280, height: 800, fontScale: 1 });

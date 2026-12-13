@@ -18,6 +18,7 @@
  * @pattern Adapter over `@radix-ui/react-alert-dialog`, with the design-system `Button`
  */
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { useReturnFocusOnClose } from '@commise/ui/dialog-focus';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { LiveRegion } from '@commise/ui/live-region';
@@ -76,9 +77,6 @@ const ACTIONS_CLASS = [
  * does not double with the text and does not move the layout.
  */
 const MORE_CLASS = 'flex min-h-[calc(2.75rem+8px)] -m-[4px] flex-col gap-4 overflow-y-auto scroll-p-[4px] p-[4px]';
-
-/** The two add buttons in source order, +5 first: stacked below 25 rem of their own box, a row from there. */
-const ADD_ROW_CLASS = 'flex flex-col gap-3 @[25rem]:flex-row @[25rem]:*:min-w-0 @[25rem]:*:flex-1 @[25rem]:*:basis-0';
 
 /**
  * The "Not yet?" line sits in the actions with the add buttons and, when the window is short (`alarm-short`), at the
@@ -178,16 +176,14 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                         </Button>
                         <div className={MORE_CLASS}>
                             <p className={`${NOT_YET_CLASS} w-0 min-w-full alarm-short:hidden`}>{notYet}</p>
-                            <div className="@container">
-                                <div className={ADD_ROW_CLASS}>
-                                    <Button variant="secondary" width="fill" onPress={onAddFive}>
-                                        {add5Label}
-                                    </Button>
-                                    <Button variant="secondary" width="fill" onPress={onAddTen}>
-                                        {add10Label}
-                                    </Button>
-                                </div>
-                            </div>
+                            <DialogActions sideBySideFrom={400} shares="equal">
+                                <Button variant="secondary" width="fill" onPress={onAddFive}>
+                                    {add5Label}
+                                </Button>
+                                <Button variant="secondary" width="fill" onPress={onAddTen}>
+                                    {add10Label}
+                                </Button>
+                            </DialogActions>
                         </div>
                     </div>
                 </AlertDialog.Content>

@@ -227,7 +227,9 @@ test.describe('the cooking alarm', () => {
         });
     }
 
-    test('keeps + 5 min before + 10 min, stacked on a phone and side by side on a tall tablet', async ({ page }) => {
+    test('keeps + 5 min first in the focus order: + 10 min on top when stacked on a phone, + 5 min left when side by side on a tall tablet', async ({
+        page,
+    }) => {
         await page.setViewportSize({ width: 390, height: 844 });
         await openCooking(page);
         await page.clock.fastForward(21 * MINUTE_MS);
@@ -238,7 +240,8 @@ test.describe('the cooking alarm', () => {
 
         expect(five).not.toBeNull();
         expect(ten).not.toBeNull();
-        expect(five?.y).toBeLessThan(ten?.y ?? 0);
+        expect(ten?.y).toBeLessThan(five?.y ?? 0);
+        await expect(dialog.getByRole('button', { name: /^\+ (5|10) min/u })).toHaveText([/^\+ 5 min/u, /^\+ 10 min/u]);
 
         await page.setViewportSize({ width: 768, height: 1024 });
 
@@ -433,7 +436,7 @@ test.describe('the cooking alarm', () => {
         { width: 320, height: 568 },
         { width: 568, height: 320 },
     ]) {
-        test(`shows the first add button in the first view on a ${String(size.width)} by ${String(size.height)} window at 200% text (D123)`, async ({
+        test(`shows the top add button in the first view on a ${String(size.width)} by ${String(size.height)} window at 200% text (D123)`, async ({
             page,
         }) => {
             await page.setViewportSize(size);
@@ -444,8 +447,9 @@ test.describe('the cooking alarm', () => {
             const notYet = dialog.getByText('Not yet? Add time. The oven sets the pace.');
 
             // When short, the "Not yet?" line moves to the end of the words, so the actions hold only buttons and the
-            // first view of the add region shows +5 min, not text with the button behind a scroll.
-            await expect(dialog.getByRole('button', { name: /^\+ 5 min/u })).toBeInViewport({ ratio: 1 });
+            // first view of the add region shows a button, not text with the button behind a scroll. The pair is stacked
+            // with + 10 min on top, like every footer's main action.
+            await expect(dialog.getByRole('button', { name: /^\+ 10 min/u })).toBeInViewport({ ratio: 1 });
             await expect(notYet.locator('visible=true')).toHaveCount(1);
             // The one visible copy (above) is the one that ends the words.
             await expect(dialog.getByRole('region').getByText('Not yet?', { exact: false })).toBeVisible();

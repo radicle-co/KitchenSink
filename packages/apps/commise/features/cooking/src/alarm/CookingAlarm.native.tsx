@@ -14,6 +14,7 @@
  * @pattern Decorator over `FullScreenSheet`, which owns the modal window and its safe-area padding
  */
 import { Button } from '@commise/ui/button';
+import { DialogActions } from '@commise/ui/dialog-actions';
 import { useFocusTarget } from '@commise/ui/focus-request';
 import { FullScreenSheet } from '@commise/ui/full-screen-sheet';
 import { isAlarmShort, isAlarmTwoColumn, mediumSecondaryButtonHeight } from '@commise/ui/layout';
@@ -113,14 +114,14 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     const more = (
         <YStack gap="$4">
             {short ? null : notYetLine}
-            <YStack gap="$3">
+            <DialogActions sideBySideFrom={400} shares="equal">
                 <Button variant="secondary" width="fill" onPress={onAddFive}>
                     {add5Label}
                 </Button>
                 <Button variant="secondary" width="fill" onPress={onAddTen}>
                     {add10Label}
                 </Button>
-            </YStack>
+            </DialogActions>
         </YStack>
     );
 

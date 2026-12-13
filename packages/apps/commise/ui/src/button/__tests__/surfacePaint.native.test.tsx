@@ -1,5 +1,5 @@
 /**
- * The native Button paint is exported so a control that wears the secondary pill (the "Screen on" switch) takes it from
+ * The native Button paint is exported so a control that wears the secondary pill (the the toggle switch) takes it from
  * the Button rather than copying it (`componentFixes` issue 6). The web twin is `buttonToggleSurfaceClass`.
  */
 import { describe, expect, it } from 'vitest';
@@ -71,7 +71,7 @@ describe.each(['light', 'dark'] as const)('native button paint (%s)', (scheme) =
     });
 });
 
-// Parity item 4: the press fill is ONE rule (`pressWash`) that Button and the Screen on switch both read.
+// Parity item 4: the press fill is ONE rule (`pressWash`) that Button and the toggle both read.
 describe.each(['light', 'dark'] as const)('the native press fill (%s)', (scheme) => {
     const theme = themeFor(scheme);
 
@@ -111,7 +111,7 @@ describe.each(['light', 'dark'] as const)('the native press fill (%s)', (scheme)
         expect(theme.colors.dangerPressed).not.toBe(theme.colors.danger);
     });
 
-    it('the Screen on switch presses with the same rule', () => {
+    it('the toggle presses with the same rule', () => {
         for (const tone of ['canvas', 'paper', 'paperOverlay', 'muted'] as const) {
             expect(buttonToggleSurfacePaint(theme, false, tone, true).backgroundColor).toBe(pressWash(theme, tone));
         }

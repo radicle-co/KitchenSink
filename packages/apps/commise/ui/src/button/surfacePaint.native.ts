@@ -13,7 +13,7 @@ import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import type { Theme } from '../theme/themeFor.js';
 import { nativeTokens } from '../tokens/native.js';
 
-import { pillToneOf, type ButtonSurface } from './surfaceFill.js';
+import { pillToneOf, type ButtonSurface } from './pillTone.js';
 
 /** The outline a secondary pill draws, in points: it is inside the box, so a measure of the pill counts it twice. */
 export const BUTTON_OUTLINE_WIDTH = 1;
@@ -49,7 +49,7 @@ export function pressWash(theme: Theme, tone: SurfaceTone): string {
 }
 
 /**
- * A surface's paint in the current theme. While pressed, a neutral surface fills with {@link pressWash} (the press of its surface) and `primary`
+ * A surface's paint in the current theme. While pressed, a neutral surface fills with {@link pressWash} (the press of the surface it sits on, or of its own paper fill where that surface's ink differs, §10c) and `primary`
  * darkens to `actionPressed` (the web `hover:bg-action-pressed` twin) and a confirm to `dangerPressed` (the web
  * `hover:bg-danger-pressed` twin). Pure.
  *
@@ -88,7 +88,7 @@ export function buttonSurfacePaint(
 /**
  * The paint of a SWITCH that wears the secondary button (`componentFixes` issue 6): unselected it IS the secondary paint;
  * selected it takes `selectedFill` and `selectedEdge` at the SAME edge width, so turning it on moves nothing around it.
- * While pressed, an unselected switch takes the press fill of its surface ({@link pressWash}, the twin of the web press)
+ * While pressed, an unselected switch presses as a secondary Button does ({@link buttonSurfacePaint}, the twin of the web press)
  * and a selected one shows a 2 pt `selectedEdge` (`componentFixes` §5), its padding one point less so the box and the
  * content stay put. Pure.
  *
@@ -103,11 +103,11 @@ export function buttonToggleSurfacePaint(
     tone: SurfaceTone,
     pressed = false,
 ): ViewStyle {
-    const secondary = buttonSurfacePaint(theme, 'secondary', tone);
-
     if (!selected) {
         return buttonSurfacePaint(theme, 'secondary', tone, pressed);
     }
+
+    const secondary = buttonSurfacePaint(theme, 'secondary', tone);
 
     const on: ViewStyle = {
         ...secondary,

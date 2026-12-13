@@ -244,7 +244,7 @@ test.describe('the cooking alarm', () => {
         ['light', 'rgb(229, 230, 233)'],
         ['dark', 'rgb(48, 57, 65)'],
     ] as const) {
-        test(`presses + 5 min to the paper wash on hover and on press, ${scheme} theme`, async ({ page }) => {
+        test(`presses + 5 min to the paper wash on hover and on a held press, ${scheme} theme`, async ({ page }) => {
             await page.emulateMedia({ colorScheme: scheme });
             await page.setViewportSize({ width: 390, height: 844 });
             await openCooking(page);
@@ -259,11 +259,11 @@ test.describe('the cooking alarm', () => {
             await page.mouse.move(0, 0);
             await expect.poll(fill).not.toBe(pressed);
 
-            await five.hover();
-            await page.mouse.down();
+            // :active without :hover: the pointer is away and a held Space presses the focused button.
+            await five.focus();
+            await page.keyboard.down('Space');
             await expect.poll(fill).toBe(pressed);
-            await page.mouse.move(0, 0);
-            await page.mouse.up();
+            await page.keyboard.up('Space');
         });
     }
 

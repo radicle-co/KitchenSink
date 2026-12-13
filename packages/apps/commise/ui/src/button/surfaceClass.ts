@@ -27,7 +27,7 @@
  * component whenever the control CAN be a `<button>`; reach for this only when it cannot.
  */
 import { BUSY_CONTROL_CLASS } from './busyControlProps.js';
-import { SURFACE_FILL_TONE, type ButtonSurface } from './surfaceFill.js';
+import { SURFACE_FILL_TONE, type ButtonSurface } from './pillTone.js';
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
 import { PRESS_FILL_CLASS } from '../surfaceTone/surfaceToneClass.js';
 import type { ButtonGlyphTone, ButtonSize, ButtonVariant, DestructiveTone } from './props.js';

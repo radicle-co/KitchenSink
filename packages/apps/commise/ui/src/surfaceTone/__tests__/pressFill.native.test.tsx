@@ -22,7 +22,6 @@ vi.mock('react-native', async (importOriginal) => {
 });
 
 import { Button } from '../../button/Button.native.js';
-import { pillToneOf } from '../../button/surfaceFill.js';
 import { Chip } from '../../chip/Chip.native.js';
 import { BottomSheetPanel } from '../../sheet/BottomSheetPanel.native.js';
 import { rgb, rolesFor, systemScheme } from '../../testing/systemColorScheme.js';
@@ -100,7 +99,7 @@ describe.each(['light', 'dark'] as const)('a pressed control in the %s theme', (
 
             // A secondary pill paints paper, so on the inverse surface (the only tone whose ink is not the page's) it presses
             // with the paper wash: the inverse wash is dark and would hide its dark label (`componentFixes.md` §10c).
-            const pressed = variant === 'secondary' ? pillToneOf('secondary', tone) : tone;
+            const pressed = variant === 'secondary' && tone === 'inverse' ? 'paper' : tone;
 
             expect(fill(screen.getByRole('button', { name: 'Press me' }))).toBe(rgb(theme.press[pressed]));
         });

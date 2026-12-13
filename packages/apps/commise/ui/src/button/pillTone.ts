@@ -12,9 +12,11 @@ export type ButtonSurface = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'destr
 
 /**
  * The tone of the fill each surface paints for itself, or `null` for a surface that paints none or a fill of its own
- * colour (`primary`, `destructiveConfirm`): the one place a surface says what it is painted on.
+ * colour (`primary`, `destructiveConfirm`): the one place a surface says what it is painted on. Only `paper` is a value
+ * because the web adapter (`surfaceClass.ts`, `PRESS_FILL_CLASS.paperPointer`) knows only the paper press: a wider fill is
+ * a deliberate edit that also adds its press there.
  */
-export const SURFACE_FILL_TONE: Readonly<Record<ButtonSurface, SurfaceTone | null>> = {
+export const SURFACE_FILL_TONE: Readonly<Record<ButtonSurface, 'paper' | null>> = {
     primary: null,
     secondary: 'paper',
     ghost: null,

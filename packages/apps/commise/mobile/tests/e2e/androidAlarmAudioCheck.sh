@@ -7,7 +7,8 @@
 # stream would be muted by the ringer). A trap puts the ringer mode back, whatever happens.
 #
 # Usage: androidAlarmAudioCheck.sh <adb serial> <app id> [timeout seconds, default 420]
-# Exit: 0 playing on the media stream; 1 not playing, or not on the media stream; 2 bad arguments.
+# Exit: 0 playing on the media stream; 1 not playing, or not on the media stream; 2 bad arguments; 3 the emulator is not
+# reachable (an infrastructure fault, not an alarm fault).
 set -euo pipefail
 
 serial="${1:-}"
@@ -21,6 +22,11 @@ fi
 
 adb_do() { adb -s "$serial" "$@"; }
 
+if [[ "$(adb_do get-state 2>/dev/null | tr -d '\r')" != "device" ]]; then
+    echo "FAIL: the emulator $serial is not reachable" >&2
+    exit 3
+fi
+
 # The ringer mode as `dumpsys audio` prints it ("mode (internal) = NORMAL"); the `cmd audio get-ringer-mode` verb prints
 # nothing on the emulator image the lanes use.
 ringer_mode() { adb_do shell dumpsys audio | tr -d '\r' | sed -n 's/.*mode (internal) = //p' | head -1; }
@@ -28,7 +34,7 @@ original="$(ringer_mode)"
 restore() { adb_do shell cmd audio set-ringer-mode "${original:-NORMAL}" >/dev/null 2>&1 || true; }
 trap restore EXIT
 
-adb_do shell cmd audio set-ringer-mode SILENT >/dev/null
+adb_do shell cmd audio set-ringer-mode SILENT >/dev/null || true
 # Android 14 images answer `cmd audio set-ringer-mode` with nothing and keep the mode, so silence is best effort. The
 # proof does not rest on it: the ringer only mutes the ring and notification streams, so a started player whose
 # attributes say USAGE_MEDIA is one the ringer cannot mute. A run that could not silence the ringer says so.

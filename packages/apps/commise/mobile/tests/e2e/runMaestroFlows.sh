@@ -1700,6 +1700,58 @@ maestro_screen_record_begin() {
     : >"$MAESTRO_SCREEN_RECORD"
 }
 
+# The flow whose alarm must play on the media stream, and how long the check watches for the player (the flow's own
+# timer is five minutes, so the check outlasts it).
+MAESTRO_ALARM_CHECK_FLOW='cooking/cookingAlarm'
+MAESTRO_ALARM_CHECK_SECONDS=600
+MAESTRO_ALARM_CHECK_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/androidAlarmAudioCheck.sh"
+
+# maestro_alarm_stream_check_start <flow>
+#
+# Android AE8: for the alarm flow, starts `androidAlarmAudioCheck.sh` in the background on the lane's emulator (the one
+# ANDROID_SERIAL names, else the one adb finds), so a started alarm player is looked for while the flow runs. Any other
+# flow, and iOS, start nothing.
+#
+# @sideEffect Starts a background process and makes a temp file for its output (MAESTRO_ALARM_CHECK_PID, _LOG).
+maestro_alarm_stream_check_start() {
+    MAESTRO_ALARM_CHECK_PID=''
+    [ "${1-}" = "$MAESTRO_ALARM_CHECK_FLOW" ] || return 0
+    [ "$(maestro_platform 2>/dev/null)" = 'android' ] || return 0
+    local serial="${ANDROID_SERIAL:-}"
+    if [ -z "$serial" ]; then
+        serial="$(adb get-serialno 2>/dev/null | tr -d '\r')"
+    fi
+    MAESTRO_ALARM_CHECK_LOG="$(mktemp)"
+    bash "$MAESTRO_ALARM_CHECK_SCRIPT" "$serial" "$MAESTRO_ANDROID_APP_ID" "$MAESTRO_ALARM_CHECK_SECONDS" >"$MAESTRO_ALARM_CHECK_LOG" 2>&1 &
+    MAESTRO_ALARM_CHECK_PID=$!
+}
+
+# maestro_alarm_stream_check_finish <flow exit status>
+#
+# Ends the check `maestro_alarm_stream_check_start` began. A flow that passed waits for the check's verdict and prints
+# its output; its failure fails the flow (returns 1). A flow that failed already has its own result, so the check is
+# stopped, not waited for.
+#
+# @sideEffect Waits for or stops the background check, and removes its temp file.
+maestro_alarm_stream_check_finish() {
+    local flow_rc="${1:-1}" check_rc=0
+    [ -n "${MAESTRO_ALARM_CHECK_PID:-}" ] || return 0
+    if [ "$flow_rc" -ne 0 ]; then
+        kill "$MAESTRO_ALARM_CHECK_PID" 2>/dev/null || true
+        wait "$MAESTRO_ALARM_CHECK_PID" 2>/dev/null || true
+    else
+        wait "$MAESTRO_ALARM_CHECK_PID" || check_rc=$?
+        cat "$MAESTRO_ALARM_CHECK_LOG"
+        if [ "$check_rc" -ne 0 ]; then
+            echo "ALARM STREAM CHECK FAILED: ${MAESTRO_ALARM_CHECK_FLOW} (exit ${check_rc})"
+        fi
+    fi
+    rm -f "$MAESTRO_ALARM_CHECK_LOG"
+    MAESTRO_ALARM_CHECK_PID=''
+
+    [ "$check_rc" -eq 0 ] || return 1
+}
+
 # maestro_screen_record_start
 #
 # @sideEffect Starts `adb logcat` in the background on Android and makes a temp file for it.
@@ -2250,6 +2302,7 @@ maestro_run_flow_list() {
                 ;;
         esac
         maestro_screen_record_start
+        maestro_alarm_stream_check_start "$f"
         maestro ${device_args[@]+"${device_args[@]}"} test ${driver_args[@]+"${driver_args[@]}"} ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
         flow_rc=${PIPESTATUS[0]}
         # ⛔ iOS ONLY, ONCE: a driver that never started ran no step, so the flow is retried on a freshly reset driver. The
@@ -2263,6 +2316,7 @@ maestro_run_flow_list() {
             flow_rc=$?
         fi
         maestro_screen_record_stop "$f" "$flow_rc"
+        maestro_alarm_stream_check_finish "$flow_rc" || flow_rc=1
         if [ -n "$role_lock_fd" ]; then
             flock -u "$role_lock_fd"
         fi

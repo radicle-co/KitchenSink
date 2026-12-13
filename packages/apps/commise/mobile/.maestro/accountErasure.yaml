@@ -122,6 +122,7 @@ appId: ${APP_ID}
       env:
           TARGET: 'Erase my data'
           DIRECTION: DOWN
+          LIFT_END: 52
 
 - assertVisible: 'Erase my data'
 - tapOn: 'Erase my data'

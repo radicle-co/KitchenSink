@@ -1,0 +1,64 @@
+/**
+ * U12-C1 (native): a refused Done keeps the editor open, and the reason is DRAWN beside the Amount field, not only
+ * given as the field's accessibility hint. The note is the next sibling after the Amount and Unit group, so on a phone
+ * it is never two controls below the field. The drawn text is found with `getByText`, which matches rendered text only,
+ * never a hint or a label.
+ */
+import { render } from '@commise/ui/testing/tamagui';
+import { recordedTextInputLabelled } from '@commise/ui/testing/record-text-inputs';
+import { cleanup, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { makeRowLineEditorView } from '../../__fixtures__/rowLineEditorView.js';
+import { IngredientLineEditor } from '../IngredientLineEditor.native.js';
+import { recipeFormMessages } from '../messages.js';
+
+// react-native-web drops `accessibilityHint`, so the fields are wrapped to record what a screen reader is given.
+vi.mock('@commise/ui/text-input', async (importOriginal) => {
+    const { recordingTextInputModule } = await import('@commise/ui/testing/record-text-inputs');
+
+    return recordingTextInputModule(await importOriginal<typeof import('@commise/ui/text-input')>());
+});
+
+afterEach(cleanup);
+
+const m = recipeFormMessages.en;
+const refused = makeRowLineEditorView({
+    amountInvalid: true,
+    amountNote: { id: 'amount-note', text: m.rowAmountInvalid },
+});
+
+const follows = (a: Node, b: Node): boolean => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('IngredientLineEditor (native) — the amount note', () => {
+    it('draws the note as visible text', () => {
+        render(<IngredientLineEditor view={refused} index={0} m={m} details={null} />);
+
+        expect(screen.getByText(m.rowAmountInvalid)).toBeTruthy();
+    });
+
+    it('draws no note while the amount is readable', () => {
+        render(<IngredientLineEditor view={makeRowLineEditorView()} index={0} m={m} details={null} />);
+
+        expect(screen.queryByText(m.rowAmountInvalid)).toBeNull();
+    });
+
+    // A drawn note sits after the Unit control and before Preparation, outside the Amount column (absence is the row above).
+    it('places a drawn note after the Unit control, before Preparation and outside the Amount column', () => {
+        render(<IngredientLineEditor view={refused} index={0} m={m} details={null} />);
+        const note = screen.queryByText(m.rowAmountInvalid);
+        const unit = screen.getByRole('combobox', { name: m.rowUnitLabel });
+        const prep = screen.getByText(m.rowPrepLabel);
+        const amountColumn = screen.getByText(m.rowAmountLabel).parentElement as HTMLElement;
+
+        expect(note === null || (follows(unit, note) && follows(note, prep) && !amountColumn.contains(note))).toBe(
+            true,
+        );
+    });
+
+    it('keeps the note as the Amount field accessibility hint', () => {
+        render(<IngredientLineEditor view={refused} index={0} m={m} details={null} />);
+
+        expect(recordedTextInputLabelled(m.rowAmountLabel).accessibilityHint).toBe(m.rowAmountInvalid);
+    });
+});

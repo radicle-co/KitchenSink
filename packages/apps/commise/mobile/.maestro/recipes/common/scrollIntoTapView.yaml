@@ -32,9 +32,9 @@ appId: ${APP_ID}
 # already high on the page into the status bar (Home's "See all recipes", iOS default text, run of 2026-12-13: it moved
 # to [329,30][386,78] and the tap missed). A caller that knows its own geometry passes `TALL_LIFT` (any value) to get a
 # second swipe block, because Maestro reads a swipe's points before it evaluates any `${}`, so the end cannot be a
-# variable: accountErasure passes it and gets an 18% swipe (70% to 52%) (157 pt, which moves the content about 137 pt), because its "Erase my
-# data" row was left 46 pt under the bar by the 10% lift (iOS lane device, 402 x 874, bar top 776, run of 2026-12-11)
-# and needs 122 pt of move plus a margin. `maestroScrollThenTap.test.ts` lists the flows allowed to pass it. Downward
+# variable: accountErasure passes it and gets an 18% swipe (70% to 52%: 157 pt, which moves the content about 137 pt),
+# because its "Erase my data" row was left 46 pt under the bar by the 10% lift (iOS lane device, 402 x 874, bar top 776,
+# run of 2026-12-11) and needs 122 pt of move plus a margin. `maestroScrollThenTap.test.ts` lists the flows allowed to pass it. Downward
 # only: the bar is at the bottom. `TALL_LIFT` opts in by being passed at all, even as `false` (the gate reads
 # `typeof`). No tab bar (the editor, a keyboard) means no swipe, so the rule above still holds there.
 # The `assertVisible` after that swipe proves ONLY that the target still exists. On iOS it cannot see the tab bar over

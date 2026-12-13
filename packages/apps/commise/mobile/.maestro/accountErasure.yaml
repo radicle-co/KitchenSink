@@ -143,8 +143,8 @@ appId: ${APP_ID}
 
 - tapOn: 'Confirmation phrase'
 - inputText: 'ERASE MY DATA'
-# The keyboard stays up: the dialog pins "Erase my data" under its scrolling body, in view above the keyboard, and the
-# frame lets the first tap through (`keyboardShouldPersistTaps="handled"`). The tap is not retried (`retryTapIfNoChange:
+# The keyboard stays up: the dialog pins "Erase my data" under its scrolling body, in view above the keyboard. The footer
+# is outside the scroller, so no scroll view can swallow the first tap. The tap is not retried (`retryTapIfNoChange:
 # false`), so a first tap that only closed the keyboard fails here, at the tap, instead of passing on a second try.
 
 # Confirm — the irreversible action. See the selector note above for why this is position-qualified.

@@ -1,10 +1,14 @@
 /**
- * The runner's ALARM STREAM CHECK (Android AE8, S3a U5b): while the `cooking/cookingAlarm` flow runs on Android, the
- * runner starts `androidAlarmAudioCheck.sh` on the lane's emulator, and a check that fails fails the flow. The helper
- * rows source the runner and call the two functions; the run-mode rows execute the runner on the flow, so deleting a call
- * or the `|| flow_rc=1` there, or ordering the screen record before the verdict, fails a row.
+ * The runner's ALARM STREAM CHECK (Android AE8, S3a U5b): the `cooking/cookingAlarm` flow rings the alarm, and once the
+ * flow has ended the runner reads the audio service's event history ONCE and `androidAlarmAudioCheck.sh` decides whether a
+ * player of the app started on the media stream since the flow began. The helper rows source the runner and call the two
+ * functions; the run-mode rows execute the runner on the flow, so deleting a call or the `|| flow_rc=1` there, or ordering
+ * the screen record before the verdict, fails a row.
  *
  * Executed as real `bash` with `adb` and `maestro` replaced by stubs on `PATH`; the check script itself is the real one.
+ * The history it reads in the parser rows is the REAL events section a lane captured on Android 16 (sdk 36), kept in
+ * `fixtures/audioPlayerEventsSdk36.txt`: the alarm player started on USAGE_MEDIA and paused 1.7 s later. The rows that bend
+ * that text (a deleted line, another uid, a usage change) say what they changed.
  */
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,10 +20,18 @@ import { afterAll, describe, expect, it } from 'vitest';
 
 const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const SCRIPT = join(REPO_ROOT, 'packages/apps/commise/mobile/tests/e2e/runMaestroFlows.sh');
+const CHECK = join(REPO_ROOT, 'packages/apps/commise/mobile/tests/e2e/androidAlarmAudioCheck.sh');
 const APP_ID = 'io.commise.mobile';
+/** The app's uid on the lane that made the capture. */
+const APP_UID = '10192';
 
 /** Variables a caller's shell may hold that would steer the runner. */
 const LEAKING = new Set(['MAESTRO_SCREEN_RECORD', 'MAESTRO_PLATFORM', 'ANDROID_SERIAL', 'MAESTRO_LOCAL']);
+
+/** The real capture: its player started at 09:59:17.509 and paused at 09:59:19.243. */
+const REAL_HISTORY = readFileSync(new URL('./fixtures/audioPlayerEventsSdk36.txt', import.meta.url), 'utf8');
+const BEFORE_THE_FLOW = '12-13 09:59:00';
+const AFTER_THE_START = '12-13 09:59:18';
 
 const scratch: string[] = [];
 
@@ -29,28 +41,33 @@ afterAll(() => {
     }
 });
 
-/** A started player of the app (uid 10169), with the usage the stub plays it on. */
-const player = (usage: string): string =>
-    `AudioPlaybackConfiguration piid:87 deviceId:2 type:android.media.AudioTrack u/pid:10169/4669 state:started attr:AudioAttributes: usage=${usage} content=CONTENT_TYPE_UNKNOWN`;
+/** The real history with every line that matches `pattern` taken out. */
+const without = (pattern: RegExp): string =>
+    REAL_HISTORY.split('\n')
+        .filter((line) => !pattern.test(line))
+        .join('\n');
 
 interface Fixture {
     readonly dir: string;
     readonly calls: string;
 }
 
-/** An `adb` that answers like an emulator whose alarm player runs on `usage` (or plays nothing when `usage` is null). */
-function fixture(usage: string | null): Fixture {
+/**
+ * An `adb` that answers like an emulator whose audio service holds `history`, whose clock reads `clock`, and on which the
+ * app's uid is `uid`. `history` null answers nothing to `dumpsys audio`.
+ */
+function fixture(history: string | null, clock = BEFORE_THE_FLOW, uid = APP_UID): Fixture {
     const dir = mkdtempSync(join(tmpdir(), 'maestro-alarm-check-'));
     scratch.push(dir);
     const calls = join(dir, 'calls.log');
+    const dump = join(dir, 'dumpsys.txt');
     writeFileSync(calls, '');
+    writeFileSync(dump, history ?? '');
 
     const stub = (name: string, body: string): void => {
         writeFileSync(join(dir, name), `#!/usr/bin/env bash\n${body}\n`);
         chmodSync(join(dir, name), 0o755);
     };
-
-    const playing = usage === null ? '' : `echo "${player(usage)}"`;
 
     stub(
         'adb',
@@ -58,8 +75,10 @@ function fixture(usage: string | null): Fixture {
 case "$*" in
     *get-serialno*) echo emulator-5556 ;;
     *get-state*) echo device ;;
-    *"pm list packages"*) echo "package:${APP_ID} uid:10169" ;;
-    *"dumpsys audio"*) echo "  mode (internal) = NORMAL"; ${playing} ;;
+    *"pm list packages"*) echo "package:${APP_ID} uid:${uid}" ;;
+    *"getprop ro.build.version.sdk"*) echo 36 ;;
+    *"shell date"*) echo "${clock}" ;;
+    *"dumpsys audio"*) cat "${dump}" ;;
 esac
 exit 0`,
     );
@@ -72,11 +91,26 @@ exit 0`,
     return { dir, calls };
 }
 
+/** Run the check script on its own against `f`, with the cutoff `since`. */
+function runCheck(f: Fixture, since: string, dumpDestination?: string) {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
+    const run = spawnSync(
+        'bash',
+        [CHECK, 'emulator-5556', APP_ID, since, ...(dumpDestination ? [dumpDestination] : [])],
+        {
+            encoding: 'utf8',
+            timeout: 20_000,
+            env: { ...process.env, PATH: `${f.dir}:${process.env['PATH'] ?? ''}` },
+        },
+    );
+
+    return { output: `${run.stdout}${run.stderr}`, status: run.status ?? -1 };
+}
+
 /** Source the runner and run `body` in its shell. */
 function inRunner(f: Fixture, body: string, env: Readonly<Record<string, string>> = {}) {
     const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => !LEAKING.has(name)));
 
-    const started = Date.now();
     // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
     const run = spawnSync('bash', ['-c', `source "${SCRIPT}"; ${body}`], {
         cwd: REPO_ROOT,
@@ -85,24 +119,137 @@ function inRunner(f: Fixture, body: string, env: Readonly<Record<string, string>
         env: { ...inherited, PATH: `${f.dir}:${process.env['PATH'] ?? ''}`, ...env },
     });
 
-    return { output: `${run.stdout}${run.stderr}`, status: run.status ?? -1, seconds: (Date.now() - started) / 1000 };
+    return { output: `${run.stdout}${run.stderr}`, status: run.status ?? -1 };
 }
 
-const START = 'maestro_alarm_stream_check_start cooking/cookingAlarm';
-const CHECK = join(REPO_ROOT, 'packages/apps/commise/mobile/tests/e2e/androidAlarmAudioCheck.sh');
-
-describe('maestro_alarm_stream_check_* on Android', () => {
-    it('passes the flow when the alarm plays on the media stream, and names the serial it checked', () => {
-        const f = fixture('USAGE_MEDIA');
-        const run = inRunner(f, `${START}; maestro_alarm_stream_check_finish 0`, { MAESTRO_PLATFORM: 'android' });
+describe('androidAlarmAudioCheck.sh', () => {
+    it('passes on the real history: a media player of the app started and then paused', () => {
+        const run = runCheck(fixture(REAL_HISTORY), BEFORE_THE_FLOW);
 
         expect(run.status, run.output).toBe(0);
-        expect(run.output).toContain('PASS');
-        expect(readFileSync(f.calls, 'utf8')).toContain('adb -s emulator-5556');
+        expect(run.output).toContain('PASS: the alarm player started on USAGE_MEDIA');
+    });
+
+    it('fails when the only start is older than the flow, so an earlier run on the emulator cannot pass this one', () => {
+        // After 09:59:17.509 the started player is out of range; the later piid:95 is in range and never started.
+        const run = runCheck(fixture(REAL_HISTORY), AFTER_THE_START);
+
+        expect(run.status, run.output).toBe(1);
+        expect(run.output).toContain('FAIL: a media player of io.commise.mobile was created but never started');
+    });
+
+    it('fails when no player of the app was made at or after the cutoff', () => {
+        const run = runCheck(fixture(REAL_HISTORY), '12-13 09:59:20');
+
+        expect(run.status, run.output).toBe(1);
+        expect(run.output).toContain('FAIL: no player of io.commise.mobile was created since 12-13 09:59:20');
+    });
+
+    it('fails when the player was created but never started (the real text without its started line)', () => {
+        const run = runCheck(fixture(without(/piid:87 event:started/)), BEFORE_THE_FLOW);
+
+        expect(run.status, run.output).toBe(1);
+        expect(run.output).toContain('FAIL: a media player of io.commise.mobile was created but never started');
+    });
+
+    it("fails when another app's player is the one that started (the real text with the uid changed)", () => {
+        const run = runCheck(
+            fixture(REAL_HISTORY.replaceAll(`uid/pid:${APP_UID}/`, 'uid/pid:10222/')),
+            BEFORE_THE_FLOW,
+        );
+
+        expect(run.status, run.output).toBe(1);
+        expect(run.output).toContain('FAIL: no player of io.commise.mobile was created since');
+    });
+
+    it('fails when the player moved off the media stream after it was created (a usage change line, as sdk 36 writes them)', () => {
+        const moved = without(/piid:95/).replace(
+            '12-13 09:59:17:509 player piid:87 event:started',
+            [
+                '12-13 09:59:17:509 player piid:87 new AudioAttributes:AudioAttributes: usage=USAGE_NOTIFICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null',
+                '12-13 09:59:17:509 player piid:87 event:started',
+            ].join('\n'),
+        );
+        const run = runCheck(fixture(moved), BEFORE_THE_FLOW);
+
+        expect(run.status, run.output).toBe(1);
+        expect(run.output).toContain('not on the media stream');
+    });
+
+    it('passes when the started line belongs to the later player piid:95: any media player of the app that started counts', () => {
+        const later = without(/piid:87 event:started/).replace(
+            '12-13 09:59:19:265 player piid:87 event:stopped',
+            '12-13 09:59:19:260 player piid:95 event:started\n12-13 09:59:19:265 player piid:87 event:stopped',
+        );
+        const run = runCheck(fixture(later), BEFORE_THE_FLOW);
+
+        expect(run.status, run.output).toBe(0);
+    });
+
+    it('does not take piid:8 for piid:87', () => {
+        const run = runCheck(
+            fixture(REAL_HISTORY.replace('piid:87 event:started', 'piid:8 event:started')),
+            BEFORE_THE_FLOW,
+        );
+
+        expect(run.status, run.output).toBe(1);
+    });
+
+    it('keeps the whole dump and prints where it is when it fails, and writes nothing when it passes', () => {
+        const failing = fixture(REAL_HISTORY);
+        const kept = join(failing.dir, 'evidence', 'audioDump.txt');
+        const failed = runCheck(failing, AFTER_THE_START, kept);
+
+        expect(failed.status, failed.output).toBe(1);
+        expect(failed.output).toContain(`DIAG: the whole audio dump is in ${kept}`);
+        expect(failed.output).toContain('DIAG: Android sdk 36');
+        expect(readFileSync(kept, 'utf8')).toBe(REAL_HISTORY);
+
+        const passing = fixture(REAL_HISTORY);
+        const notKept = join(passing.dir, 'evidence', 'audioDump.txt');
+
+        expect(runCheck(passing, BEFORE_THE_FLOW, notKept).status).toBe(0);
+        expect(existsSync(notKept)).toBe(false);
+    });
+
+    it('answers an unreachable emulator with its own exit code 3 and a message, not the "wrong stream" code 1', () => {
+        const f = fixture(REAL_HISTORY);
+
+        writeFileSync(join(f.dir, 'adb'), '#!/usr/bin/env bash\necho "error: device offline" >&2\nexit 1\n');
+        chmodSync(join(f.dir, 'adb'), 0o755);
+
+        const run = runCheck(f, BEFORE_THE_FLOW);
+
+        expect(run.status, run.output).toBe(3);
+        expect(run.output).toContain('FAIL: the emulator emulator-5556 is not reachable');
+    });
+
+    it('refuses a missing cutoff with exit code 2', () => {
+        const f = fixture(REAL_HISTORY);
+
+        expect(runCheck(f, '').status).toBe(2);
+    });
+});
+
+const START = 'maestro_alarm_stream_check_start cooking/cookingAlarm';
+
+describe('maestro_alarm_stream_check_* on Android', () => {
+    it('reads the device clock once at the start and judges the history against it', () => {
+        const early = fixture(REAL_HISTORY, BEFORE_THE_FLOW);
+        const late = fixture(REAL_HISTORY, AFTER_THE_START);
+
+        expect(
+            inRunner(early, `${START}; maestro_alarm_stream_check_finish 0`, { MAESTRO_PLATFORM: 'android' }).status,
+        ).toBe(0);
+
+        const stale = inRunner(late, `${START}; maestro_alarm_stream_check_finish 0`, { MAESTRO_PLATFORM: 'android' });
+
+        expect(stale.status, stale.output).not.toBe(0);
+        expect(readFileSync(early.calls, 'utf8').match(/shell date/g)).toHaveLength(1);
     });
 
     it("uses the lane's own emulator when ANDROID_SERIAL names one", () => {
-        const f = fixture('USAGE_MEDIA');
+        const f = fixture(REAL_HISTORY);
 
         inRunner(f, `${START}; maestro_alarm_stream_check_finish 0`, {
             MAESTRO_PLATFORM: 'android',
@@ -115,48 +262,42 @@ describe('maestro_alarm_stream_check_* on Android', () => {
         expect(calls).not.toContain('emulator-5556');
     });
 
-    it.each([
-        ['passed', 0],
-        ['failed', 1],
-    ])('saves one whole audio dump in the evidence folder after a %s flow', (_name, flowRc) => {
-        const f = fixture('USAGE_MEDIA');
-        const evidence = join(f.dir, 'evidence');
-        const run = inRunner(f, `${START}; maestro_alarm_stream_check_finish ${flowRc}`, {
+    it('keeps the whole dump in the failed flow evidence folder when the check fails, and no folder when it passes', () => {
+        const stale = fixture(REAL_HISTORY, AFTER_THE_START);
+        const evidence = join(stale.dir, 'evidence');
+        const failed = inRunner(stale, `${START}; maestro_alarm_stream_check_finish 0`, {
             MAESTRO_PLATFORM: 'android',
             MAESTRO_EVIDENCE_DIR: evidence,
         });
 
-        // The verdict is the check's, not the flow's: a failed flow is left to its own result.
-        expect(run.status, run.output).toBe(0);
-        expect(readFileSync(join(evidence, 'cooking__cookingAlarm', 'audioDump.txt'), 'utf8')).toContain(
-            'AudioPlaybackConfiguration',
-        );
+        expect(failed.status, failed.output).not.toBe(0);
+        expect(readFileSync(join(evidence, 'cooking__cookingAlarm', 'audioDump.txt'), 'utf8')).toBe(REAL_HISTORY);
+
+        const good = fixture(REAL_HISTORY);
+        const goodEvidence = join(good.dir, 'evidence');
+
+        inRunner(good, `${START}; maestro_alarm_stream_check_finish 0`, {
+            MAESTRO_PLATFORM: 'android',
+            MAESTRO_EVIDENCE_DIR: goodEvidence,
+        });
+
+        expect(existsSync(goodEvidence)).toBe(false);
     });
 
-    it('fails the flow when the alarm plays on another stream', () => {
-        const f = fixture('USAGE_NOTIFICATION_RINGTONE');
-        const run = inRunner(f, `${START}; maestro_alarm_stream_check_finish 0`, { MAESTRO_PLATFORM: 'android' });
-
-        expect(run.status, run.output).not.toBe(0);
-        expect(run.output).toContain('not on the media stream');
-    });
-
-    it('leaves a failed flow to its own result and does not wait out the check', () => {
+    it('leaves a failed flow to its own result and does not read the audio history at all', () => {
         const f = fixture(null);
         const run = inRunner(f, `${START}; maestro_alarm_stream_check_finish 1`, { MAESTRO_PLATFORM: 'android' });
 
         expect(run.status, run.output).toBe(0);
-        expect(run.seconds).toBeLessThan(10);
+        expect(readFileSync(f.calls, 'utf8')).not.toContain('dumpsys');
     });
 
     it('starts nothing for any other flow', () => {
-        const f = fixture('USAGE_MEDIA');
+        const f = fixture(REAL_HISTORY);
         const run = inRunner(
             f,
             'maestro_alarm_stream_check_start cooking/cookingModeFlow; maestro_alarm_stream_check_finish 0',
-            {
-                MAESTRO_PLATFORM: 'android',
-            },
+            { MAESTRO_PLATFORM: 'android' },
         );
 
         expect(run.status, run.output).toBe(0);
@@ -166,7 +307,7 @@ describe('maestro_alarm_stream_check_* on Android', () => {
 
 describe('maestro_alarm_stream_check_* on iOS', () => {
     it('starts nothing, because the check reads Android audio records', () => {
-        const f = fixture('USAGE_MEDIA');
+        const f = fixture(REAL_HISTORY);
         const run = inRunner(f, `${START}; maestro_alarm_stream_check_finish 0`, { MAESTRO_PLATFORM: 'ios' });
 
         expect(run.status, run.output).toBe(0);
@@ -174,97 +315,9 @@ describe('maestro_alarm_stream_check_* on iOS', () => {
     });
 });
 
-describe('androidAlarmAudioCheck.sh', () => {
-    it('answers an unreachable emulator with its own exit code 3 and a message, not the "wrong stream" code 1', () => {
-        const f = fixture('USAGE_MEDIA');
-
-        writeFileSync(join(f.dir, 'adb'), '#!/usr/bin/env bash\necho "error: device offline" >&2\nexit 1\n');
-        chmodSync(join(f.dir, 'adb'), 0o755);
-
-        // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
-        const run = spawnSync('bash', [CHECK, 'emulator-5556', APP_ID, '5'], {
-            encoding: 'utf8',
-            timeout: 20_000,
-            env: { ...process.env, PATH: `${f.dir}:${process.env['PATH'] ?? ''}` },
-        });
-
-        expect(run.status, `${run.stdout}${run.stderr}`).toBe(3);
-        expect(run.stderr).toContain('FAIL: the emulator emulator-5556 is not reachable');
-    });
-
-    it("on a failure prints the Android version and every playback line of the app's uid, in any state, and no other uid's", () => {
-        const f = fixture(null);
-        const mine = 'AudioPlaybackConfiguration piid:87 u/pid:10169/4669 state:paused attr:USAGE_MEDIA';
-        const other = 'AudioPlaybackConfiguration piid:88 u/pid:10222/5000 state:started attr:USAGE_MEDIA';
-
-        writeFileSync(
-            join(f.dir, 'adb'),
-            `#!/usr/bin/env bash
-case "$*" in
-    *get-state*) echo device ;;
-    *"pm list packages"*) echo "package:${APP_ID} uid:10169" ;;
-    *"getprop ro.build.version.sdk"*) echo 36 ;;
-    *"dumpsys audio"*) echo "  mode (internal) = NORMAL"; echo "${mine}"; echo "${other}" ;;
-esac
-exit 0
-`,
-        );
-        chmodSync(join(f.dir, 'adb'), 0o755);
-
-        // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
-        const run = spawnSync('bash', [CHECK, 'emulator-5556', APP_ID, '1'], {
-            encoding: 'utf8',
-            timeout: 20_000,
-            env: { ...process.env, PATH: `${f.dir}:${process.env['PATH'] ?? ''}` },
-        });
-        const output = `${run.stdout}${run.stderr}`;
-
-        expect(run.status, output).toBe(1);
-        expect(output).toContain('sdk 36');
-        expect(output).toContain(mine);
-        expect(output).not.toContain(other);
-    });
-
-    it("also prints the lines that name the app's player ids without its uid", () => {
-        const f = fixture(null);
-        const created = 'new player piid:87 u/pid:10169/4669 type:android.media.AudioTrack';
-        const started = 'piid:87 event:started';
-        const unrelated = 'piid:90 event:started';
-        const otherApp = 'new player piid:90 u/pid:10222/5000 type:android.media.AudioTrack';
-
-        writeFileSync(
-            join(f.dir, 'adb'),
-            `#!/usr/bin/env bash
-case "$*" in
-    *get-state*) echo device ;;
-    *"pm list packages"*) echo "package:${APP_ID} uid:10169" ;;
-    *"getprop ro.build.version.sdk"*) echo 36 ;;
-    *"dumpsys audio"*) printf '%s\\n' "  mode (internal) = NORMAL" "${created}" "${otherApp}" "${started}" "${unrelated}" ;;
-esac
-exit 0
-`,
-        );
-        chmodSync(join(f.dir, 'adb'), 0o755);
-
-        // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
-        const run = spawnSync('bash', [CHECK, 'emulator-5556', APP_ID, '1'], {
-            encoding: 'utf8',
-            timeout: 20_000,
-            env: { ...process.env, PATH: `${f.dir}:${process.env['PATH'] ?? ''}` },
-        });
-        const output = `${run.stdout}${run.stderr}`;
-
-        expect(run.status, output).toBe(1);
-        expect(output).toContain(created);
-        expect(output).toContain(started);
-        expect(output).not.toContain(unrelated);
-        expect(output).not.toContain(otherApp);
-    });
-});
-
 describe('run mode: the alarm flow on Android', () => {
-    const runMode = (usage: string) => {
-        const f = fixture(usage);
+    const runMode = (history: string) => {
+        const f = fixture(history);
         const record = join(f.dir, 'screenRecord.tsv');
         const manifest = join(f.dir, 'fixture.env');
 
@@ -298,15 +351,15 @@ describe('run mode: the alarm flow on Android', () => {
         };
     };
 
-    it('passes the flow, and records it passed, when the alarm plays on the media stream', () => {
-        const run = runMode('USAGE_MEDIA');
+    it('passes the flow, and records it passed, when a media player of the app started', () => {
+        const run = runMode(REAL_HISTORY);
 
         expect(run.status, run.output).toBe(0);
         expect(run.record.at(-1)).toBe('result\tcooking/cookingAlarm\tpassed');
     });
 
-    it('fails the flow, and records it failed, when the alarm plays on another stream', () => {
-        const run = runMode('USAGE_NOTIFICATION_RINGTONE');
+    it('fails the flow, and records it failed, when no player of the app started', () => {
+        const run = runMode(without(/piid:87 event:started/));
 
         expect(run.status, run.output).not.toBe(0);
         expect(run.output).toContain('ALARM STREAM CHECK FAILED');

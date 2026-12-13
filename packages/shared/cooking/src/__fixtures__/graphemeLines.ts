@@ -13,5 +13,7 @@ export function lineOfGraphemes(graphemes: number): string {
     return base.replace('Roast ', `Roast ${padding}`);
 }
 
-/** The lines the Hermes check counts graphemes of: the AE6 pair around the 160 limit, then one each of the hard cases. */
+/**
+ * The lines the Hermes check counts graphemes of: the AE6 pair around the 160 limit, then one each of the hard cases.
+ */
 export const HERMES_GRAPHEME_ROWS = [lineOfGraphemes(160), lineOfGraphemes(161), 'é', '🇬🇧', '👩🏽‍🍳', '한국어', 'ﬁnely'];

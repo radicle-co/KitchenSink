@@ -121,6 +121,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
 
                 const nav = visibleNav(page);
                 await expect(nav).toHaveCount(1);
+                // While the page streams in, the shell's fallback and its hidden real copy both hold a tab bar for a
+                // moment. `toHaveCount(1)` waits for the swap and still fails if two stay; `toBeHidden` then needs one.
+                await expect(page.locator('[data-tab-bar]')).toHaveCount(1);
                 await expect(page.locator('[data-tab-bar]')).toBeHidden();
 
                 const newRecipe = page.getByRole('button', { name: 'New recipe' }).filter({ visible: true });

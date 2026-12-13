@@ -665,6 +665,14 @@ describe('a marker before the time (RT11, RT12)', () => {
         expect(cueIn(`${word} 5 minutes until golden.`)).toBeUndefined();
     });
 
+    it('quotes it: known leak, a reduced relative after a plain noun, with no comma before the time', () => {
+        expect(cueIn('Turn the fish cooked for 4 minutes, until golden.')).toBe('golden');
+    });
+
+    it('quotes it: known leak, a reduced relative after a second noun phrase', () => {
+        expect(cueIn('Season the fish, and the chicken cooked for 4 minutes, until golden.')).toBe('golden');
+    });
+
     it('quotes it: known leak, a connector then one non-verb word at the line start', () => {
         expect(cueIn('Then every 5 minutes until golden.')).toBe('golden');
     });

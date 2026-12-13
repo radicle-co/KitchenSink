@@ -114,7 +114,10 @@ export const TIME_APPROXIMATIONS: readonly string[] = [
 /** A connector that may open the line before its one word ("Then bake 25 minutes"). */
 export const LINE_START_CONNECTORS: readonly string[] = ['then', 'and', 'now'];
 
-/** A subordinating conjunction: a time in its clause belongs to that clause's own event (RT11), not to this action. */
+/**
+ * A subordinating conjunction, a closed word class. A time after one belongs to that clause's own event, not to this
+ * action (RT11, RT12). `'til` is listed with both apostrophes by the pattern, not twice.
+ */
 export const SUBORDINATORS: readonly string[] = [
     'after',
     'once',
@@ -124,10 +127,21 @@ export const SUBORDINATORS: readonly string[] = [
     'since',
     'before',
     'while',
+    'whilst',
+    'as',
+    'until',
+    'till',
+    "'til",
+    '\u2019til',
+    'by the time',
+    'so',
+    'so that',
+    'as long as',
+    'now that',
 ];
 
-/** STUB for the red step. */
-export const RELATIVE_PRONOUNS: readonly string[] = [];
+/** A relative pronoun, a closed class: the time in its clause describes the food, not the action (RT12 d). */
+export const RELATIVE_PRONOUNS: readonly string[] = ['which', 'that', 'who', 'whose', 'where'];
 
 const anyOf = (words: readonly string[]): string => words.map(escapeRegExp).join('|');
 
@@ -174,25 +188,63 @@ const AFTER_FOR = new RegExp(
     'iu',
 );
 
-/** Exactly one word at the line start, after at most one connector: "Bake 25 minutes", "Then bake 25 minutes". */
-const LINE_START_WORD = new RegExp(String.raw`^\s*(?:(?:${anyOf(LINE_START_CONNECTORS)})\s+)?\p{L}+\s+$`, 'iu');
-
-const SUBORDINATOR_WORDS = anyOf(SUBORDINATORS).replace(/ /gu, String.raw`\s+`);
-const SUBORDINATOR = new RegExp(
-    String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${SUBORDINATOR_WORDS})(?![${LETTER_OR_JOINER}])`,
+/**
+ * Exactly one word at the line start, after at most one connector: "Bake 25 minutes", "Then bake 25 minutes". A
+ * connector is never the one word itself (RT12 c).
+ */
+const LINE_START_WORD = new RegExp(
+    String.raw`^\s*(?:(?:${anyOf(LINE_START_CONNECTORS)})\s+)?(?!(?:${anyOf(LINE_START_CONNECTORS)})\s)\p{L}+\s+$`,
     'iu',
 );
 
-/** The part of `text` after its last comma, semicolon or colon: the clause the time stands in. */
-function lastClause(text: string): string {
-    return text.slice(Math.max(text.lastIndexOf(','), text.lastIndexOf(';'), text.lastIndexOf(':')) + 1);
+const MARKER_WORDS = anyOf([...SUBORDINATORS, ...RELATIVE_PRONOUNS])
+    .replace(/ /gu, String.raw`\s+`)
+    .replace(/[\u2019']til/gu, String.raw`['\u2019]til`);
+
+/** A marker at the start of a line, or as a word anywhere in it. */
+const MARKER = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${MARKER_WORDS})(?![${LETTER_OR_JOINER}])`, 'iu');
+const LINE_STARTS_WITH_MARKER = new RegExp(String.raw`^\s*(?:${MARKER_WORDS})(?![${LETTER_OR_JOINER}])`, 'iu');
+const SEPARATORS = /[,;:]/gu;
+const CONNECTOR_START = new RegExp(String.raw`^\s*(?:${anyOf(LINE_START_CONNECTORS)})(?![${LETTER_OR_JOINER}])`, 'iu');
+
+/**
+ * Whether a marker before the time keeps it from being this action's length (RT12 a): any marker gives none, except a
+ * line that STARTS with one and has exactly one separator before the time, with no marker after that separator
+ * ("After adding the cheese, bake for 20 minutes until golden.").
+ */
+function hasBlockingMarker(beforeTime: string): boolean {
+    if (!MARKER.test(beforeTime)) {
+        return false;
+    }
+
+    const separators = [...beforeTime.matchAll(SEPARATORS)];
+    const [only] = separators;
+
+    return !(
+        LINE_STARTS_WITH_MARKER.test(beforeTime) &&
+        separators.length === 1 &&
+        only !== undefined &&
+        !MARKER.test(beforeTime.slice(only.index + 1))
+    );
 }
 
-/** Whether the words before the time say it is this action's whole length (R4-10, RT11). */
-function isWholeLength(beforeTime: string): boolean {
+/**
+ * Whether the time's clause is a reduced relative (RT12 e): it starts after a separator AND a comma stands between the
+ * time and `until`, so it must start with a connector ("Season the chicken, then roast for 1 hour, until ...").
+ */
+function isReducedRelative(beforeTime: string, commaBeforeUntil: boolean): boolean {
+    const lastSeparator = [...beforeTime.matchAll(SEPARATORS)].at(-1);
+
     return (
-        (AFTER_FOR.test(beforeTime) || LINE_START_WORD.test(beforeTime)) && !SUBORDINATOR.test(lastClause(beforeTime))
+        commaBeforeUntil &&
+        lastSeparator !== undefined &&
+        !CONNECTOR_START.test(beforeTime.slice(lastSeparator.index + 1))
     );
+}
+
+/** Whether the words before the time say it is this action's whole length (R4-10, RT11, RT12). */
+function isWholeLength(beforeTime: string): boolean {
+    return (AFTER_FOR.test(beforeTime) || LINE_START_WORD.test(beforeTime)) && !hasBlockingMarker(beforeTime);
 }
 
 const CUE_WORD_BEFORE_AND = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${anyOf(CUE_WORDS)})\s*$`, 'iu');
@@ -254,6 +306,10 @@ export function readDonenessCue(line: string, reading: OneReading): ReadingSpan 
     const before = BEFORE_UNTIL.exec(line.slice(reading.span.end));
 
     if (before === null || (before.at(1) !== undefined && before.at(2) !== undefined)) {
+        return undefined;
+    }
+
+    if (isReducedRelative(beforeTime, before.at(1) !== undefined || before.at(2) !== undefined)) {
         return undefined;
     }
 

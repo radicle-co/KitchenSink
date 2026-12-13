@@ -812,3 +812,40 @@ describe('the surface tone, compiled', () => {
         expect(css).toMatch(/:focus-visible\{[^}]*--tw-ring-offset-color:var\(--color-paper-overlay\)/u);
     });
 });
+
+/**
+ * What it guards: the focus ring (WCAG 2.4.7) is drawn from the surface's `--cm-ring`, so the compiled stylesheet must
+ * hold BOTH halves: each surface tone's declaration, and a ring utility that reads it with the house fallback. A class
+ * string in a jsdom test cannot see a utility the compiler dropped; this reads what Tailwind generated.
+ */
+describe('the focus ring a surface states (compiled, D117)', () => {
+    const cssPromise = compileAppCss();
+    const escaped = (utility: string): string => utility.replace(/[^\w-]/gu, (character) => `\\${character}`);
+
+    it('emits the ring colour every surface tone states', async () => {
+        const css = await cssPromise;
+        const states = Object.values(SURFACE_TONE_CLASS).flatMap((classes) =>
+            classes.split(' ').filter((token) => token.startsWith('[--cm-ring:')),
+        );
+
+        expect(states).toHaveLength(Object.keys(SURFACE_TONE_CLASS).length);
+
+        for (const token of states) {
+            const declaration = token.slice(1, -1).replace(':', ': ');
+
+            expect(css, token).toContain(`.${escaped(token)}`);
+            expect(css, token).toContain(declaration);
+        }
+    });
+
+    it.each(['offset', 'within', 'inset'] as const)('emits a ring colour that reads --cm-ring for %s', async (name) => {
+        const css = await cssPromise;
+        const ring = FOCUS_RING_CLASS[name].split(' ').find((token) => token.includes('ring-(--cm-ring'));
+
+        expect(ring).toBeDefined();
+        const at = css.indexOf(`.${escaped(ring as string)}`);
+
+        expect(at, 'the ring utility is compiled').toBeGreaterThan(-1);
+        expect(css.slice(at, at + 300)).toContain('--tw-ring-color: var(--cm-ring,var(--color-focus-ring))');
+    });
+});

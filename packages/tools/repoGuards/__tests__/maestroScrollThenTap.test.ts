@@ -842,6 +842,9 @@ describe('the shared step clears the editor’s pinned header', () => {
 const FOOTER_LABEL = 'Preview';
 const CONTROL = 'Paste a list';
 
+/** The hint laid out directly below the control (iOS largest dump, 2026-12-11), so its top is the control's bottom plus a gap. */
+const BELOW_CONTROL = 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.';
+
 /** The scroller's visible band at the largest text, as a percentage of the screen height (header 18%, footer 78%). */
 const BAND = { top: 18, bottom: 78 } as const;
 
@@ -885,10 +888,15 @@ function footerProblems(source: string): readonly FooterRule[] {
         const nested = inner.map((command) => commandOf(command, 'swipe')).filter((swipe) => swipe !== undefined);
 
         if (bare !== undefined) {
-            return [{ swipe: bare, index, gate: undefined as unknown }];
+            return [{ swipe: bare, index, gate: undefined as unknown, alone: false }];
         }
 
-        return nested.map((swipe) => ({ swipe, index, gate: isRecord(run) ? run['when'] : undefined }));
+        return nested.map((swipe) => ({
+            swipe,
+            index,
+            gate: isRecord(run) ? run['when'] : undefined,
+            alone: inner.length === 1,
+        }));
     });
     const ys = swipes.length === 1 ? swipeYs(swipes[0]?.swipe) : undefined;
     const scrollAt = before.findIndex((step) => commandOf(step, 'scrollUntilVisible') !== undefined);
@@ -921,9 +929,21 @@ function footerProblems(source: string): readonly FooterRule[] {
 
     const gate = swipes[0]?.gate;
     const notVisible = isRecord(gate) ? gate['notVisible'] : undefined;
-    const gateAbove = isRecord(notVisible) && isRecord(notVisible['above']) ? notVisible['above']['text'] : undefined;
+    const gateAbove = isRecord(notVisible) ? notVisible['above'] : undefined;
+    const exactShape =
+        isRecord(gate) &&
+        Object.keys(gate).join() === 'notVisible' &&
+        isRecord(notVisible) &&
+        Object.keys(notVisible).join() === 'text,above' &&
+        isRecord(gateAbove) &&
+        Object.keys(gateAbove).join() === 'text';
 
-    if (!isRecord(notVisible) || notVisible['text'] !== CONTROL || gateAbove !== FOOTER_LABEL) {
+    if (
+        !exactShape ||
+        notVisible['text'] !== BELOW_CONTROL ||
+        gateAbove['text'] !== FOOTER_LABEL ||
+        swipes[0]?.alone !== true
+    ) {
         broken.push('swipe-gated-on-footer');
     }
 
@@ -946,7 +966,7 @@ const GOOD_FLOW = `appId: x
 - runFlow:
       when:
           notVisible:
-              text: 'Paste a list'
+              text: 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.'
               above:
                   text: 'Preview'
       commands:
@@ -973,7 +993,22 @@ const FOOTER_MUTANTS: ReadonlyArray<readonly [FooterRule, string, string]> = [
     ],
     [
         'swipe-gated-on-footer',
-        "      when:\n          notVisible:\n              text: 'Paste a list'\n              above:\n                  text: 'Preview'\n",
+        "          notVisible:\n              text: 'Type the amount",
+        "          visible:\n              text: 'Type the amount",
+    ],
+    [
+        'swipe-gated-on-footer',
+        "text: 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.'\n              above",
+        "text: 'Paste a list'\n              above",
+    ],
+    [
+        'swipe-gated-on-footer',
+        '                end: 50%,58%\n',
+        '                end: 50%,58%\n          - tapOn: other\n',
+    ],
+    [
+        'swipe-gated-on-footer',
+        "      when:\n          notVisible:\n              text: 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.'\n              above:\n                  text: 'Preview'\n",
         '',
     ],
     ['final-assert-two-sided', "      above:\n          text: 'Preview'\n", ''],

@@ -125,7 +125,6 @@ describe('CookingAlarm (web)', () => {
 
         expect(five.querySelector('svg')).toBeNull();
         expect(ten.querySelector('svg')).toBeNull();
-        // eslint-disable-next-line no-bitwise -- DOM position flags are a bit mask by definition
         expect(five.compareDocumentPosition(ten) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(five.parentElement?.className).not.toContain('reverse');
     });

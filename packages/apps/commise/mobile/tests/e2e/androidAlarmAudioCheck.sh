@@ -6,7 +6,7 @@
 # of the app in the `started` state, and checks that player's attributes say USAGE_MEDIA (a notification or ringer
 # stream would be muted by the ringer). A trap puts the ringer mode back, whatever happens.
 #
-# Usage: androidAlarmAudioCheck.sh <adb serial> <app id> [timeout seconds, default 420] [file for the whole audio dump on a failure]
+# Usage: androidAlarmAudioCheck.sh <adb serial> <app id> [timeout seconds, default 420]
 # Exit: 0 playing on the media stream; 1 not playing, or not on the media stream; 2 bad arguments; 3 the emulator is not
 # reachable (an infrastructure fault, not an alarm fault).
 set -euo pipefail
@@ -14,7 +14,6 @@ set -euo pipefail
 serial="${1:-}"
 app_id="${2:-}"
 timeout_s="${3:-420}"
-dump_file="${4:-}"
 
 if [[ -z "$serial" || -z "$app_id" ]]; then
     echo "usage: $0 <adb serial> <app id> [timeout seconds]" >&2
@@ -53,17 +52,12 @@ if [[ -z "$uid" ]]; then
     exit 1
 fi
 
-# On a failure, the evidence a reader needs: the Android version (the audio dump's format moves between releases), the
-# whole audio dump in a file when the caller gave one, and in the output every line that names the app's uid or one of
-# its player ids. A started or stopped event names the player id and not the uid, so the ids are read off the uid lines.
+# On a failure, the evidence a reader needs: the Android version (the audio dump's format moves between releases) and every
+# line that names the app's uid or one of its player ids. A started or stopped event names the player id and not the uid, so the ids are read off the uid lines.
 diagnose() {
     local dump ids
     dump="$(adb_do shell dumpsys audio | tr -d '\r')"
     echo "DIAG: Android sdk $(adb_do shell getprop ro.build.version.sdk | tr -d '\r')"
-    if [[ -n "$dump_file" ]]; then
-        printf '%s\n' "$dump" >"$dump_file"
-        echo "DIAG: the whole audio dump is in $dump_file"
-    fi
     ids="$(grep -F "u/pid:$uid/" <<<"$dump" | grep -oE "piid:[0-9]+" | sort -u || true)"
     if [[ -n "$ids" ]]; then
         grep -E "u/pid:$uid/|$app_id|($(paste -sd'|' <<<"$ids"))([^0-9]|$)" <<<"$dump" | sed 's/^/DIAG: /' || true

@@ -115,15 +115,19 @@ describe('maestro_alarm_stream_check_* on Android', () => {
         expect(calls).not.toContain('emulator-5556');
     });
 
-    it('keeps the whole audio dump in the failed flow evidence folder when the check fails', () => {
-        const f = fixture('USAGE_ALARM');
+    it.each([
+        ['passed', 0],
+        ['failed', 1],
+    ])('saves one whole audio dump in the evidence folder after a %s flow', (_name, flowRc) => {
+        const f = fixture('USAGE_MEDIA');
         const evidence = join(f.dir, 'evidence');
-        const run = inRunner(f, `${START}; maestro_alarm_stream_check_finish 0`, {
+        const run = inRunner(f, `${START}; maestro_alarm_stream_check_finish ${flowRc}`, {
             MAESTRO_PLATFORM: 'android',
             MAESTRO_EVIDENCE_DIR: evidence,
         });
 
-        expect(run.status, run.output).toBe(1);
+        // The verdict is the check's, not the flow's: a failed flow is left to its own result.
+        expect(run.status, run.output).toBe(0);
         expect(readFileSync(join(evidence, 'cooking__cookingAlarm', 'audioDump.txt'), 'utf8')).toContain(
             'AudioPlaybackConfiguration',
         );
@@ -221,9 +225,8 @@ exit 0
         expect(output).not.toContain(other);
     });
 
-    it("also prints the lines that name the app's player ids without its uid, and saves the whole dump to a file", () => {
+    it("also prints the lines that name the app's player ids without its uid", () => {
         const f = fixture(null);
-        const dump = join(f.dir, 'audioDump.txt');
         const created = 'new player piid:87 u/pid:10169/4669 type:android.media.AudioTrack';
         const started = 'piid:87 event:started';
         const unrelated = 'piid:90 event:started';
@@ -244,7 +247,7 @@ exit 0
         chmodSync(join(f.dir, 'adb'), 0o755);
 
         // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
-        const run = spawnSync('bash', [CHECK, 'emulator-5556', APP_ID, '1', dump], {
+        const run = spawnSync('bash', [CHECK, 'emulator-5556', APP_ID, '1'], {
             encoding: 'utf8',
             timeout: 20_000,
             env: { ...process.env, PATH: `${f.dir}:${process.env['PATH'] ?? ''}` },
@@ -256,12 +259,6 @@ exit 0
         expect(output).toContain(started);
         expect(output).not.toContain(unrelated);
         expect(output).not.toContain(otherApp);
-        expect(output).toContain(`DIAG: the whole audio dump is in ${dump}`);
-
-        const saved = readFileSync(dump, 'utf8');
-
-        expect(saved).toContain(unrelated);
-        expect(saved).toContain(otherApp);
     });
 });
 

@@ -61,7 +61,7 @@ const WORDS_CLASS = [
 
 /**
  * The actions column: Stop first, then the add-time region. Two columns, its width is its Stop button's (`w-max`:
- * "Not yet?" and the add row, a container-query box, add none), so a longer Stop label widens it; the en-XA row guards
+ * "Not yet?" and the add row add none), so a longer Stop label widens it; the en-XA row guards
  * that no button label wraps. Its minimum height is Stop (3.25 rem), the gap and the add region's floor, spelled out
  * because a browser does not take a scroll box's floor into its parent's content size. In a column it shrinks before
  * the words (`shrink-10`), so the words keep at least two lines.

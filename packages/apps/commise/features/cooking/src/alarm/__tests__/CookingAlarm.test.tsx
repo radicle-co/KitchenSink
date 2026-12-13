@@ -3,6 +3,7 @@
  * The web alarm dialog. Mutation lens: Escape unmapped, a name that leaves out the headline or the overline, no focus
  * on Stop, a second announcement from the dialog, and a close that leaves focus on the page body each fail a row here.
  */
+import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { Sheet } from '@commise/ui/sheet';
 import { surfaceToneClass } from '@commise/ui/surface-tone';
@@ -111,6 +112,33 @@ describe('CookingAlarm (web)', () => {
         expect(actions?.contains(words)).toBe(false);
         // Stop is the first thing in the actions column, so it is the pinned one.
         expect(actions?.firstElementChild?.contains(stop)).toBe(true);
+    });
+
+    it('pins the actions column, the words region and both "Not yet?" lines to their layout classes', () => {
+        render(<CookingAlarm {...props()} />);
+
+        const stop = screen.getByRole('button', { name: /Stop alarm/u });
+        const actions = [...screen.getByRole('alertdialog').children].find((child) => child.contains(stop));
+        const words = screen.getByRole('region');
+        const tokens = (element: Element | undefined): string[] => (element?.getAttribute('class') ?? '').split(/\s+/u);
+
+        expect(tokens(actions)).toEqual(
+            expect.arrayContaining([
+                'min-h-[calc(3.25rem+16px+2.75rem+8px)]',
+                'shrink-10',
+                'gap-[16px]',
+                'alarm-two-column:w-max',
+                'alarm-two-column:flex-none',
+            ]),
+        );
+        // The focus ring is its own token, never fused to the width class beside it.
+        expect(tokens(words)).toEqual(
+            expect.arrayContaining(['alarm-two-column:min-w-0', ...FOCUS_RING_CLASS.inset.split(' ')]),
+        );
+
+        for (const line of screen.getAllByText('Not yet? Add time. The oven sets the pace.')) {
+            expect(tokens(line)).toEqual(expect.arrayContaining(['text-meta', 'text-inverse-ink']));
+        }
     });
 
     it('pads the sides in px below 448 px so 200% text does not starve the buttons, and in rem from there', () => {

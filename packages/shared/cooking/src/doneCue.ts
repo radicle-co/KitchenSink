@@ -200,7 +200,7 @@ const LINE_START_WORD = new RegExp(String.raw`^\s*(?:(?:${CONNECTORS})\s+)?(?!(?
 
 const MARKER_WORDS = anyOf([...SUBORDINATORS, ...RELATIVE_PRONOUNS])
     .replace(/ /gu, String.raw`\s+`)
-    .replace(/(?<![\p{L}])til(?![\p{L}])/gu, String.raw`['\u2018\u2019\u02BC]?til`);
+    .replace(/(?<!\p{L})til(?!\p{L})/gu, String.raw`['\u2018\u2019\u02BC]?til`);
 
 /** A marker at the start of a line, or as a word anywhere in it. An apostrophe ends it: "that's" is a marker (RT13). */
 const MARKER = new RegExp(String.raw`(?:^|[^${LETTER_OR_JOINER}])(?:${MARKER_WORDS})(?![\p{L}\-])`, 'iu');
@@ -214,13 +214,10 @@ const CONNECTOR_START = new RegExp(String.raw`^\s*(?:${CONNECTORS})(?![${LETTER_
  */
 function isLeadInClause(beforeTime: string): boolean {
     const separators = [...beforeTime.matchAll(SEPARATORS)];
-    const [only] = separators;
+    const only = separators.length === 1 ? separators.at(0) : undefined;
 
     return (
-        LINE_STARTS_WITH_MARKER.test(beforeTime) &&
-        separators.length === 1 &&
-        only !== undefined &&
-        !MARKER.test(beforeTime.slice(only.index + 1))
+        LINE_STARTS_WITH_MARKER.test(beforeTime) && only !== undefined && !MARKER.test(beforeTime.slice(only.index + 1))
     );
 }
 

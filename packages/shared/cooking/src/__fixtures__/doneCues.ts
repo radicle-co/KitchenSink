@@ -18,8 +18,12 @@
  * `read` names the cue a cook would read in a line the rule leaves out on purpose, so the report can say how much
  * recall each precision rule costs. Those rows have no `cue`.
  *
- * Second labeller (designer, 2026-12-12): read 9 process rows and "Bake for 25 minutes, at 200 °C, until golden." as cues. Under
- * D6 a disagreement is not a cue, so those rows stay `undefined` and carry `read`, so the report shows what precision costs.
+ * Second labeller (designer, 2026-12-12): read nine process rows as cues. Five are `cue` rows since the P71 cue words
+ * (the dough is elastic, stiff peaks form, thickened, firm, soft peaks form). Four are `lost` rows with `read`, because
+ * the path leaves them out on purpose: "until stiff", "until elastic", "until peaks form" and "until the water is
+ * absorbed" are checks a cook makes. The other process rows stay `none`: "combined", "just combined", "smooth" and
+ * "thick" are mixing end points any stir reaches, and "needed", "ready to serve" and "ready to bake" are timing. The
+ * designer also read "Bake for 25 minutes, at 200 °C, until golden." as a cue: a `lost` row.
  *
  * Changing a label or a group after the reader's first commit is a TEST-CHANGE and needs qse's record.
  */

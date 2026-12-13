@@ -115,6 +115,20 @@ describe('maestro_alarm_stream_check_* on Android', () => {
         expect(calls).not.toContain('emulator-5556');
     });
 
+    it('keeps the whole audio dump in the failed flow evidence folder when the check fails', () => {
+        const f = fixture('USAGE_ALARM');
+        const evidence = join(f.dir, 'evidence');
+        const run = inRunner(f, `${START}; maestro_alarm_stream_check_finish 0`, {
+            MAESTRO_PLATFORM: 'android',
+            MAESTRO_EVIDENCE_DIR: evidence,
+        });
+
+        expect(run.status, run.output).toBe(1);
+        expect(readFileSync(join(evidence, 'cooking__cookingAlarm', 'audioDump.txt'), 'utf8')).toContain(
+            'AudioPlaybackConfiguration',
+        );
+    });
+
     it('fails the flow when the alarm plays on another stream', () => {
         const f = fixture('USAGE_NOTIFICATION_RINGTONE');
         const run = inRunner(f, `${START}; maestro_alarm_stream_check_finish 0`, { MAESTRO_PLATFORM: 'android' });
@@ -205,6 +219,49 @@ exit 0
         expect(output).toContain('sdk 36');
         expect(output).toContain(mine);
         expect(output).not.toContain(other);
+    });
+
+    it("also prints the lines that name the app's player ids without its uid, and saves the whole dump to a file", () => {
+        const f = fixture(null);
+        const dump = join(f.dir, 'audioDump.txt');
+        const created = 'new player piid:87 u/pid:10169/4669 type:android.media.AudioTrack';
+        const started = 'piid:87 event:started';
+        const unrelated = 'piid:90 event:started';
+        const otherApp = 'new player piid:90 u/pid:10222/5000 type:android.media.AudioTrack';
+
+        writeFileSync(
+            join(f.dir, 'adb'),
+            `#!/usr/bin/env bash
+case "$*" in
+    *get-state*) echo device ;;
+    *"pm list packages"*) echo "package:${APP_ID} uid:10169" ;;
+    *"getprop ro.build.version.sdk"*) echo 36 ;;
+    *"dumpsys audio"*) printf '%s\\n' "  mode (internal) = NORMAL" "${created}" "${otherApp}" "${started}" "${unrelated}" ;;
+esac
+exit 0
+`,
+        );
+        chmodSync(join(f.dir, 'adb'), 0o755);
+
+        // eslint-disable-next-line sonarjs/no-os-command-from-path -- bash is found on PATH, and the stubs placed first on PATH are what the test drives
+        const run = spawnSync('bash', [CHECK, 'emulator-5556', APP_ID, '1', dump], {
+            encoding: 'utf8',
+            timeout: 20_000,
+            env: { ...process.env, PATH: `${f.dir}:${process.env['PATH'] ?? ''}` },
+        });
+        const output = `${run.stdout}${run.stderr}`;
+
+        expect(run.status, output).toBe(1);
+        expect(output).toContain(created);
+        expect(output).toContain(started);
+        expect(output).not.toContain(unrelated);
+        expect(output).not.toContain(otherApp);
+        expect(output).toContain(`DIAG: the whole audio dump is in ${dump}`);
+
+        const saved = readFileSync(dump, 'utf8');
+
+        expect(saved).toContain(unrelated);
+        expect(saved).toContain(otherApp);
     });
 });
 

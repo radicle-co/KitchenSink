@@ -1713,7 +1713,7 @@ MAESTRO_ALARM_CHECK_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/androi
 # ANDROID_SERIAL names, else the one adb finds), so a started alarm player is looked for while the flow runs. Any other
 # flow, and iOS, start nothing.
 #
-# @sideEffect Starts a background process and makes a temp file for its output (MAESTRO_ALARM_CHECK_PID, _LOG).
+# @sideEffect Starts a background process and makes a temp file for its output (MAESTRO_ALARM_CHECK_PID, _LOG, _DUMP).
 maestro_alarm_stream_check_start() {
     MAESTRO_ALARM_CHECK_PID=''
     [ "${1-}" = "$MAESTRO_ALARM_CHECK_FLOW" ] || return 0
@@ -1723,7 +1723,8 @@ maestro_alarm_stream_check_start() {
         serial="$(adb get-serialno 2>/dev/null | tr -d '\r')"
     fi
     MAESTRO_ALARM_CHECK_LOG="$(mktemp)"
-    bash "$MAESTRO_ALARM_CHECK_SCRIPT" "$serial" "$MAESTRO_ANDROID_APP_ID" "$MAESTRO_ALARM_CHECK_SECONDS" >"$MAESTRO_ALARM_CHECK_LOG" 2>&1 &
+    MAESTRO_ALARM_CHECK_DUMP="$(mktemp)"
+    bash "$MAESTRO_ALARM_CHECK_SCRIPT" "$serial" "$MAESTRO_ANDROID_APP_ID" "$MAESTRO_ALARM_CHECK_SECONDS" "$MAESTRO_ALARM_CHECK_DUMP" >"$MAESTRO_ALARM_CHECK_LOG" 2>&1 &
     MAESTRO_ALARM_CHECK_PID=$!
 }
 
@@ -1733,9 +1734,10 @@ maestro_alarm_stream_check_start() {
 # its output; its failure fails the flow (returns 1). A flow that failed already has its own result, so the check is
 # stopped, not waited for.
 #
-# @sideEffect Waits for or stops the background check, and removes its temp file.
+# @sideEffect Waits for or stops the background check, copies a failed check's audio dump into the evidence folder, and
+# removes its temp files.
 maestro_alarm_stream_check_finish() {
-    local flow_rc="${1:-1}" check_rc=0
+    local flow_rc="${1:-1}" check_rc=0 evidence
     [ -n "${MAESTRO_ALARM_CHECK_PID:-}" ] || return 0
     if [ "$flow_rc" -ne 0 ]; then
         kill "$MAESTRO_ALARM_CHECK_PID" 2>/dev/null || true
@@ -1745,9 +1747,13 @@ maestro_alarm_stream_check_finish() {
         cat "$MAESTRO_ALARM_CHECK_LOG"
         if [ "$check_rc" -ne 0 ]; then
             echo "ALARM STREAM CHECK FAILED: ${MAESTRO_ALARM_CHECK_FLOW} (exit ${check_rc})"
+            evidence="$(maestro_evidence_dir "$MAESTRO_ALARM_CHECK_FLOW")"
+            if [ -n "$evidence" ] && [ -s "$MAESTRO_ALARM_CHECK_DUMP" ]; then
+                cp "$MAESTRO_ALARM_CHECK_DUMP" "${evidence}/audioDump.txt" && echo "audio dump kept in ${evidence}/audioDump.txt"
+            fi
         fi
     fi
-    rm -f "$MAESTRO_ALARM_CHECK_LOG"
+    rm -f "$MAESTRO_ALARM_CHECK_LOG" "$MAESTRO_ALARM_CHECK_DUMP"
     MAESTRO_ALARM_CHECK_PID=''
 
     [ "$check_rc" -eq 0 ] || return 1

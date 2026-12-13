@@ -42,13 +42,20 @@ if [[ "$(adb_do get-state 2>/dev/null | tr -d '\r')" != "device" ]]; then
 fi
 
 # A history line names its owner by uid and pid ("uid/pid:10192/4809"), never by package, so resolve the app's uid.
-uid="$(adb_do shell pm list packages -U "$app_id" | tr -d '\r' | sed -n "s/^package:$app_id uid://p" | head -1)"
+if ! packages="$(adb_do shell pm list packages -U "$app_id" | tr -d '\r')"; then
+    echo "FAIL: could not list the packages of emulator $serial" >&2
+    exit 3
+fi
+uid="$(sed -n "s/^package:$app_id uid://p" <<<"$packages" | head -1)"
 if [[ -z "$uid" ]]; then
     echo "FAIL: $app_id is not installed on $serial" >&2
     exit 1
 fi
 
-dump="$(adb_do shell dumpsys audio | tr -d '\r')"
+if ! dump="$(adb_do shell dumpsys audio | tr -d '\r')"; then
+    echo "FAIL: could not read the audio dump from $serial" >&2
+    exit 3
+fi
 
 # One verdict word. A history line reads "MM-DD HH:MM:SS:mmm new player piid:N uid/pid:U/P ... usage=X" when a
 # player is made, "... player piid:N new AudioAttributes ... usage=X" when its usage changes, and
@@ -78,7 +85,7 @@ verdict="$(awk -v uid="$uid" -v since="$since" '
     }' <<<"$dump")"
 
 diagnose() {
-    echo "DIAG: Android sdk $(adb_do shell getprop ro.build.version.sdk | tr -d '\r')"
+    echo "DIAG: Android sdk $(adb_do shell getprop ro.build.version.sdk 2>/dev/null | tr -d '\r' || echo unknown)"
     if [[ -n "$keep_dump" ]]; then
         mkdir -p "$(dirname "$keep_dump")"
         printf '%s\n' "$dump" >"$keep_dump"

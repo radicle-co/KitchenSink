@@ -1707,42 +1707,53 @@ MAESTRO_ALARM_CHECK_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/androi
 
 # maestro_alarm_stream_check_start <flow>
 #
-# Android AE8: for the alarm flow, records the lane's emulator (the one ANDROID_SERIAL names, else the one adb finds) and
-# its clock, which is the cutoff before which `androidAlarmAudioCheck.sh` counts no audio event. Any other flow, and iOS,
-# record nothing.
+# Android AE8: for the alarm flow, ARMS the check and records the lane's emulator (the one ANDROID_SERIAL names, else
+# the one adb finds) and its clock, which is the cutoff before which `androidAlarmAudioCheck.sh` counts no audio event. Any
+# other flow, and iOS, arm nothing. An armed check that could not read the clock fails the flow in finish: a check that
+# skipped itself would be a pass with no proof.
 #
-# @sideEffect Sets MAESTRO_ALARM_CHECK_SERIAL and MAESTRO_ALARM_CHECK_SINCE; reads the emulator's clock.
+# @sideEffect Sets MAESTRO_ALARM_CHECK_ARMED, _SERIAL and _SINCE; reads the emulator's clock.
 maestro_alarm_stream_check_start() {
+    MAESTRO_ALARM_CHECK_ARMED=''
     MAESTRO_ALARM_CHECK_SERIAL=''
     MAESTRO_ALARM_CHECK_SINCE=''
     [ "${1-}" = "$MAESTRO_ALARM_CHECK_FLOW" ] || return 0
     [ "$(maestro_platform 2>/dev/null)" = 'android' ] || return 0
+    MAESTRO_ALARM_CHECK_ARMED=1
     MAESTRO_ALARM_CHECK_SERIAL="${ANDROID_SERIAL:-}"
     if [ -z "$MAESTRO_ALARM_CHECK_SERIAL" ]; then
-        MAESTRO_ALARM_CHECK_SERIAL="$(adb get-serialno 2>/dev/null | tr -d '\r')"
+        MAESTRO_ALARM_CHECK_SERIAL="$(adb get-serialno 2>/dev/null | tr -d '\r' || true)"
     fi
-    MAESTRO_ALARM_CHECK_SINCE="$(adb -s "$MAESTRO_ALARM_CHECK_SERIAL" shell date '+%m-%d %H:%M:%S' | tr -d '\r')"
+    [ -n "$MAESTRO_ALARM_CHECK_SERIAL" ] || return 0
+    MAESTRO_ALARM_CHECK_SINCE="$(
+        adb -s "$MAESTRO_ALARM_CHECK_SERIAL" shell date '+%m-%d %H:%M:%S' 2>/dev/null | tr -d '\r' || true
+    )"
 }
 
 # maestro_alarm_stream_check_finish <flow exit status>
 #
 # Ends the check `maestro_alarm_stream_check_start` began, once the flow is over: the audio history is read once. A flow
-# that passed gets the check's verdict, printed, and its failure fails the flow (returns 1). A flow that failed already
-# has its own result, so the history is not read. A failed check keeps the whole dump in the flow's evidence folder.
+# that passed gets the check's verdict, printed, and its failure fails the flow (returns 1), as does an armed check with
+# no cutoff. A flow that failed already has its own result, so the history is not read. A failed check keeps the whole
+# dump in the flow's evidence folder.
 #
 # @sideEffect Runs the check on the emulator and writes the dump into the evidence folder when it fails.
 maestro_alarm_stream_check_finish() {
     local flow_rc="${1:-1}" check_rc=0 kept=''
-    [ -n "${MAESTRO_ALARM_CHECK_SINCE:-}" ] || return 0
-    if [ "$flow_rc" -eq 0 ]; then
+    [ -n "${MAESTRO_ALARM_CHECK_ARMED:-}" ] || return 0
+    MAESTRO_ALARM_CHECK_ARMED=''
+    [ "$flow_rc" -eq 0 ] || return 0
+    if [ -z "${MAESTRO_ALARM_CHECK_SINCE:-}" ]; then
+        echo "FAIL: could not read the emulator clock, so the alarm check could not run"
+        check_rc=1
+    else
         kept="$(maestro_evidence_path "$MAESTRO_ALARM_CHECK_FLOW")"
-        bash "$MAESTRO_ALARM_CHECK_SCRIPT" "$MAESTRO_ALARM_CHECK_SERIAL" "$MAESTRO_ANDROID_APP_ID" "$MAESTRO_ALARM_CHECK_SINCE" \
-            ${kept:+"${kept}/audioDump.txt"} || check_rc=$?
-        if [ "$check_rc" -ne 0 ]; then
-            echo "ALARM STREAM CHECK FAILED: ${MAESTRO_ALARM_CHECK_FLOW} (exit ${check_rc})"
-        fi
+        bash "$MAESTRO_ALARM_CHECK_SCRIPT" "$MAESTRO_ALARM_CHECK_SERIAL" "$MAESTRO_ANDROID_APP_ID" \
+            "$MAESTRO_ALARM_CHECK_SINCE" ${kept:+"${kept}/audioDump.txt"} || check_rc=$?
     fi
-    MAESTRO_ALARM_CHECK_SINCE=''
+    if [ "$check_rc" -ne 0 ]; then
+        echo "ALARM STREAM CHECK FAILED: ${MAESTRO_ALARM_CHECK_FLOW} (exit ${check_rc})"
+    fi
 
     [ "$check_rc" -eq 0 ] || return 1
 }

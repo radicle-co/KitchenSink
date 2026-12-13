@@ -12,4 +12,13 @@ import { BUTTON_VISUAL_HEIGHT, type ButtonSize } from './props.js';
  * @returns The height in points.
  * @sideEffect Reads the platform.
  */
-export const visualHeightOf = (size: ButtonSize): number => (size === 'md' ? touchFloor() : BUTTON_VISUAL_HEIGHT[size]);
+export function visualHeightOf(size: ButtonSize): number {
+    switch (size) {
+        case 'md':
+            return touchFloor();
+        case 'lg':
+            return BUTTON_VISUAL_HEIGHT.lg;
+        case 'sm':
+            return BUTTON_VISUAL_HEIGHT.sm;
+    }
+}

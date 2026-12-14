@@ -113,7 +113,19 @@ describe('readyVerdict, a normal run', () => {
     });
 
     it('refuses ciUnreadable when the CI verdict cannot be read', () => {
-        expect(refusalsOf(normal(found({ ci: 'error' })))).toEqual(['ciUnreadable']);
+        for (const ci of ['unreadable', 'unordered'] as const) {
+            expect(refusalsOf(normal(found({ ci })))).toEqual(['ciUnreadable']);
+        }
+        const causeOf = (ci: 'unreadable' | 'unordered') => {
+            const verdict = readyVerdict(normal(found({ ci })));
+
+            return verdict.kind === 'refused' ? verdict.refusals[0]?.cause : undefined;
+        };
+        expect(causeOf('unordered')).toMatch(/could not be ordered/u);
+        expect(causeOf('unreadable')).toMatch(/checks could not be read/u);
+        expect(readyVerdict(normal(found({ ci: 'unreadable' })))).toMatchObject({
+            refusals: [{ next: expect.stringMatching(/re-run the CI verdict check or push/u) }],
+        });
     });
 
     it('refuses baseFetchFailed when the base commit cannot be fetched', () => {

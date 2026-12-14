@@ -142,15 +142,15 @@ describe('collectReadyFacts, a normal run', () => {
     it('reads a CI verdict it cannot order as an error: equal start times, a missing time, a time that is no date', async () => {
         const ci = async (...checks: unknown[]) =>
             prOf(await collectReadyFacts(input(normalRules({ 'gh pr view': withRollup(checks) })))).ci;
-        expect(await ci(verdict('COMPLETED', 'SUCCESS', T0), verdict('COMPLETED', 'SUCCESS', T0))).toBe('error');
-        expect(await ci(verdict('COMPLETED', 'SUCCESS', null))).toBe('error');
-        expect(await ci(verdict('COMPLETED', 'SUCCESS', 'not a date'))).toBe('error');
+        expect(await ci(verdict('COMPLETED', 'SUCCESS', T0), verdict('COMPLETED', 'SUCCESS', T0))).toBe('unordered');
+        expect(await ci(verdict('COMPLETED', 'SUCCESS', null))).toBe('unordered');
+        expect(await ci(verdict('COMPLETED', 'SUCCESS', 'not a date'))).toBe('unordered');
     });
 
     it('reads a PR answer with no check rollup at all as a CI error, never as a missing check', async () => {
         const noRollup = { ...(JSON.parse(prJson()) as Record<string, unknown>), statusCheckRollup: undefined };
         const facts = await collectReadyFacts(input(normalRules({ 'gh pr view': ok(JSON.stringify(noRollup)) })));
-        expect(prOf(facts).ci).toBe('error');
+        expect(prOf(facts).ci).toBe('unreadable');
     });
 
     it('does not take another check that merely ends in "CI verdict" for the CI verdict', async () => {

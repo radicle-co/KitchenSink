@@ -59,7 +59,7 @@ type Ci = Extract<PrFact, { kind: 'found' }>['ci'];
  */
 function ciOf(pr: PrJson): Ci {
     if (pr.statusCheckRollup === undefined) {
-        return 'error';
+        return 'unreadable';
     }
 
     const checks = pr.statusCheckRollup
@@ -71,14 +71,14 @@ function ciOf(pr: PrJson): Ci {
     }
 
     if (checks.some((check) => Number.isNaN(check.started))) {
-        return 'error';
+        return 'unordered';
     }
 
     const latest = Math.max(...checks.map((check) => check.started));
     const newest = checks.filter((check) => check.started === latest);
 
     if (newest.length !== 1) {
-        return 'error';
+        return 'unordered';
     }
 
     const check = newest.at(0);

@@ -18,7 +18,7 @@ export type PrFact =
           readonly isDraft: boolean;
           readonly headRefOid: string;
           /** Every `ci / CI verdict` run at the PR head must have passed; `error` when it could not be read. */
-          readonly ci: 'success' | 'failure' | 'pending' | 'missing' | 'error';
+          readonly ci: 'success' | 'failure' | 'pending' | 'missing' | 'unreadable' | 'unordered';
           /** The fetch of the PR's base commit. */
           readonly fetch: 'ok' | 'failed';
           /** The repository path of the one flow the run names, or `undefined` for any other run. */
@@ -86,7 +86,7 @@ export const REFUSAL_NEXT = {
     originMainFetchFailed: 'check the network and git remote, then run again',
     headMoved: 'push or pull so the two match, then run again',
     dirtyWorkingCopy: 'commit or discard them, then run again',
-    ciUnreadable: 'run `gh auth status`, then run again',
+    ciUnreadable: 're-run the CI verdict check or push, then run again',
     ciNotPassed: 're-run the failed CI run or push, wait for CI to pass at this commit, then run again',
     notOnOriginMain: 'check out main (or its merge base) and run again',
     noDiagnosisReason: "set MAESTRO_DIAGNOSIS='<why this run is needed>'",
@@ -149,8 +149,15 @@ function prRefusals(pr: PrFact, head: string): Refusal[] {
     }
 
     if (!waived) {
-        if (pr.ci === 'error') {
-            refusals.push(refuse('ciUnreadable', 'the final CI check could not be read'));
+        if (pr.ci === 'unreadable' || pr.ci === 'unordered') {
+            refusals.push(
+                refuse(
+                    'ciUnreadable',
+                    pr.ci === 'unordered'
+                        ? 'the CI verdict runs at this commit could not be ordered'
+                        : "the pull request's checks could not be read",
+                ),
+            );
         } else if (pr.ci !== 'success') {
             refusals.push(refuse('ciNotPassed', `the final CI check is ${pr.ci} at the PR head`));
         }

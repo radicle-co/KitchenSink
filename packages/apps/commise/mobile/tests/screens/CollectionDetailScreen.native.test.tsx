@@ -754,7 +754,8 @@ describe('CollectionDetailScreen — rename, delete and Save a copy', () => {
 
 describe('CollectionDetailScreen — the add-recipes picker', () => {
     const soup = makePublicRecipe({ id: 'rec_3', title: 'Tomato Soup' });
-    const library = [pasta, soup];
+    const bread = makePublicRecipe({ id: 'rec_4', title: 'Garlic Bread' });
+    const library = [pasta, soup, bread];
 
     /** A server that remembers who is in the collection, so the refetch after the last toggle agrees with the cache. */
     function serveLibrary(): void {
@@ -816,6 +817,16 @@ describe('CollectionDetailScreen — the add-recipes picker', () => {
         expect(screen.getByRole('checkbox', { name: 'Tomato Soup' }).getAttribute('aria-checked')).toBe('true');
         expect(screen.getByRole('button', { name: 'Done · 1 added' })).toBeTruthy();
         expect(screen.getByText('Added Tomato Soup')).toBeTruthy();
+    });
+
+    it('Done counts every recipe added, not just the first', async () => {
+        renderOver(<CollectionDetailScreen {...props} />);
+        await openPicker();
+
+        fireEvent.click(await screen.findByRole('checkbox', { name: 'Tomato Soup' }));
+        fireEvent.click(await screen.findByRole('checkbox', { name: 'Garlic Bread' }));
+
+        expect(await screen.findByRole('button', { name: 'Done · 2 added' })).toBeTruthy();
     });
 
     it('flips a refused toggle back and says so', async () => {

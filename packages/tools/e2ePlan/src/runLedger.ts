@@ -7,7 +7,7 @@
  * decision here, `evidenceVerdict`, over the lines alone.
  *
  * @pattern Event Log — append-only, versioned lines, read back by pure folds
- * @pattern Specification — `summarizeRun` and `evidenceVerdict` are predicates over plain events
+ * @pattern Specification — `summarizeRuns` and `evidenceVerdict` are predicates over plain events
  */
 import { createHash } from 'node:crypto';
 
@@ -18,23 +18,51 @@ export const LEDGER_VERSION = 1;
 /** The most bytes one line may take. A line that cannot fit is a defect of the event, not a case to truncate. */
 export const MAX_LINE_BYTES = 4096;
 
-const text = z.string().min(1);
-const at = z.iso.datetime();
+const escapedBytes = (value: string): number => Buffer.byteLength(JSON.stringify(value)) - 2;
+
+/**
+ * An identifier the code makes (run id, flow id, host). Over its byte bound it is refused, never cut: a cut id is a
+ * different id. The bound is in bytes once escaped for the line.
+ */
+const ident = (maxBytes: number) =>
+    z
+        .string()
+        .min(1)
+        .refine((value) => escapedBytes(value) <= maxBytes, `at most ${String(maxBytes)} bytes once escaped`);
+
+/**
+ * Text a cook or a tool produced. The encoder cuts it to its byte budget, so no writer can skip the cut and a real
+ * failure is never lost for being long.
+ */
+const freeText = (maxChars: number, maxBytes: number) =>
+    z
+        .string()
+        .min(1)
+        .transform((value) => capText(value, maxChars, maxBytes));
+
+const at = z.iso.datetime({ precision: 3 });
 const phases = z
-    .record(z.string().regex(/^[A-Za-z0-9_.-]{1,40}$/u), z.number().nonnegative())
+    .record(z.string().regex(/^[A-Za-z0-9_.-]{1,24}$/u), z.number().nonnegative())
     .refine((record) => Object.keys(record).length <= 16, 'at most 16 phases');
 const commit = z.string().regex(/^[0-9a-f]{40}$/u);
 const digest = z.string().regex(/^[0-9a-f]{64}$/u);
 
-/** The most reasons a `start` keeps, each at most {@link REASON_CHARS} characters, so a long list never loses the run. */
-export const MAX_REASONS = 8;
+/*
+ * Byte budgets, in bytes once escaped. The worst line of each kind, every field at its cap in the worst escaping, is
+ * under MAX_LINE_BYTES with about 900 bytes to spare (the worst-case test builds each kind). A start is about 2.9 KB
+ * (8 reasons of 240, two texts of 200, host 64, run id 80), a flow about 3.1 KB (run id 80, flow 120, 16 phases of at
+ * most 24 characters, step 400, error 1500).
+ */
+const MAX_REASONS = 8;
 const REASON_CHARS = 120;
 const REASON_BYTES = 240;
-/** The escaped-byte budgets of a failed step and an error text: under them the whole flow line fits in 4 KB. */
-export const FAILED_STEP_BYTES = 600;
-export const ERROR_TEXT_BYTES = 1700;
-
-const escapedBytes = (value: string): number => Buffer.byteLength(JSON.stringify(value)) - 2;
+const NOTE_BYTES = 200;
+const FAILED_STEP_BYTES = 400;
+const ERROR_TEXT_BYTES = 1500;
+const STORY_BYTES = 300;
+const RUN_ID_BYTES = 80;
+const FLOW_ID_BYTES = 120;
+const HOST_BYTES = 64;
 
 /**
  * Cuts a text to at most `maxChars` characters and `maxBytes` bytes once escaped for the line (an ANSI escape is six
@@ -45,7 +73,7 @@ const escapedBytes = (value: string): number => Buffer.byteLength(JSON.stringify
  * @param maxBytes - The most bytes after JSON escaping.
  * @returns The text, or its longest prefix that fits both limits.
  */
-export function capText(value: string, maxChars: number, maxBytes: number): string {
+function capText(value: string, maxChars: number, maxBytes: number): string {
     const chars = Array.from(value).slice(0, maxChars);
 
     while (chars.length > 0 && escapedBytes(chars.join('')) > maxBytes) {
@@ -61,7 +89,7 @@ export function capText(value: string, maxChars: number, maxBytes: number): stri
  * @param reasons - Every reason the selector gave.
  * @returns The reasons to write, and `reasonsTruncated: true` when any was dropped or cut.
  */
-export function clampReasons(reasons: readonly string[]): {
+function clampReasons(reasons: readonly string[]): {
     readonly reasons: string[];
     readonly reasonsTruncated?: true;
 } {
@@ -71,7 +99,7 @@ export function clampReasons(reasons: readonly string[]): {
     return cut ? { reasons: kept, reasonsTruncated: true } : { reasons: kept };
 }
 
-const common = { v: z.literal(LEDGER_VERSION), runId: z.string().min(1).max(120), at };
+const common = { v: z.literal(LEDGER_VERSION), runId: ident(RUN_ID_BYTES), at };
 
 /** Fixed-locale order, so the digest is the same on every machine. */
 const compareIds = (a: string, b: string): number => a.localeCompare(b, 'en');
@@ -97,18 +125,18 @@ export const selectionDigest = (flows: readonly string[]): string =>
 const BaseSpec = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('mergeBase'), commit }),
     z.object({ kind: z.literal('passRecord'), commit }),
-    z.object({ kind: z.literal('none'), reason: z.string().min(1).max(200) }),
+    z.object({ kind: z.literal('none'), reason: freeText(NOTE_BYTES, NOTE_BYTES) }),
 ]);
 
 const startCommon = {
     ...common,
     ev: z.literal('start'),
-    host: z.string().min(1).max(100),
+    host: ident(HOST_BYTES),
     platform: z.enum(['android', 'ios']),
     head: commit,
     selected: z.number().int().nonnegative(),
     selection: digest,
-    reasons: z.array(z.string().max(REASON_CHARS)).max(MAX_REASONS),
+    reasons: z.array(z.string()),
     reasonsTruncated: z.boolean().optional(),
     base: BaseSpec,
 };
@@ -117,16 +145,22 @@ const startCommon = {
  * A `tier` run is the selected suite, and the door writes it only after the ready gate passed. A `oneOff` run is
  * named flows. Neither carries a reason; a `diagnosis` run must, and none of the three can be evidence except a tier run.
  */
-const StartEvent = z.union([
-    z.object({ ...startCommon, runKind: z.literal('tier'), diagnosisReason: z.undefined().optional() }),
-    z.object({ ...startCommon, runKind: z.literal('oneOff'), diagnosisReason: z.undefined().optional() }),
-    z.object({ ...startCommon, runKind: z.literal('diagnosis'), diagnosisReason: z.string().min(1).max(200) }),
-]);
+const StartEvent = z
+    .union([
+        z.object({ ...startCommon, runKind: z.literal('tier'), diagnosisReason: z.undefined().optional() }),
+        z.object({ ...startCommon, runKind: z.literal('oneOff'), diagnosisReason: z.undefined().optional() }),
+        z.object({
+            ...startCommon,
+            runKind: z.literal('diagnosis'),
+            diagnosisReason: freeText(NOTE_BYTES, NOTE_BYTES),
+        }),
+    ])
+    .transform((event) => ({ ...event, ...clampReasons(event.reasons) }));
 
 const flowCommon = {
     ...common,
     ev: z.literal('flow'),
-    flow: z.string().min(1).max(120),
+    flow: ident(FLOW_ID_BYTES),
     seconds: z.number().nonnegative(),
     phases,
 };
@@ -139,8 +173,8 @@ const FlowEvent = z.discriminatedUnion('outcome', [
         ...flowCommon,
         outcome: z.literal('failed'),
         failureClass: z.enum(['app', 'flow', 'main', 'machine', 'unknown']),
-        firstFailedStep: z.string().min(1).max(400).optional(),
-        errorText: z.string().min(1).max(1000).optional(),
+        firstFailedStep: freeText(400, FAILED_STEP_BYTES).optional(),
+        errorText: freeText(1000, ERROR_TEXT_BYTES).optional(),
     }),
 ]);
 
@@ -158,13 +192,13 @@ const LoadWaitEvent = z.object({
     ev: z.literal('loadWait'),
     from: z.enum(['door', 'tier', 'hook', 'lock']),
     seconds: z.number().nonnegative(),
-    host: z.string().min(1).max(100),
+    host: ident(HOST_BYTES),
 });
 
 const StoryEvent = z.object({
     ...common,
     ev: z.literal('story'),
-    story: text,
+    story: freeText(200, STORY_BYTES),
     result: z.enum(['passed', 'failed', 'caught']),
 });
 
@@ -300,14 +334,14 @@ export interface RunSummary {
 }
 
 /**
- * Folds the events of one run.
+ * Folds the events of one run. Private: {@link summarizeRuns} is the one fold, so no caller can skip an unreadable line.
  *
  * @param events - The events of a single run id.
  * @param hasUnreadable - Whether the file holds a line of this run that could not be read (`ParsedLedger.unreadable`): the
  *   run is then not complete, because the line may have been one of its events.
  * @returns The summary.
  */
-export function summarizeRun(events: readonly LedgerEvent[], hasUnreadable: boolean): RunSummary {
+function summarizeRun(events: readonly LedgerEvent[], hasUnreadable: boolean): RunSummary {
     const starts = events.filter((event) => event.ev === 'start');
     const ends = events.filter((event) => event.ev === 'end');
     const flows = new Map<string, FlowEventT>();
@@ -324,11 +358,8 @@ export function summarizeRun(events: readonly LedgerEvent[], hasUnreadable: bool
     const end = ends.length === 1 ? ends[0] : undefined;
     const outcomes = [...flows.values()].map((event) => event.outcome);
     const count = (outcome: string): number => outcomes.filter((candidate) => candidate === outcome).length;
-    // An event of another run is not this run's: a mixed list is a caller's mistake, and the run is not complete.
-    const foreign = start !== undefined && events.some((event) => event.runId !== start.runId);
     const complete =
         !hasUnreadable &&
-        !foreign &&
         start !== undefined &&
         end !== undefined &&
         !duplicated &&

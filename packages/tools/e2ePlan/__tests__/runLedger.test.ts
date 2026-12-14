@@ -7,11 +7,6 @@ import {
     pairFailures,
     parseLedger,
     selectionDigest,
-    capText,
-    clampReasons,
-    ERROR_TEXT_BYTES,
-    FAILED_STEP_BYTES,
-    summarizeRun,
     summarizeRuns,
     type EvidenceContext,
     type LedgerEvent,
@@ -75,7 +70,15 @@ const end = (over: Record<string, unknown> = {}): LedgerEvent => ({
 });
 
 /** A run read as the reader reads it when its file had no unreadable line. */
-const sum = (events: readonly LedgerEvent[]) => summarizeRun(events, false);
+const sum = (events: readonly LedgerEvent[]) => {
+    const run = summarizeRuns({ events, tornTail: false, unreadable: [] }).get(events[0]?.runId ?? '');
+
+    if (run === undefined) {
+        throw new Error('no run in the events');
+    }
+
+    return run;
+};
 
 const ctx: EvidenceContext = {
     mergeBaseWithFetchedBase: MB,
@@ -88,7 +91,7 @@ const ctx: EvidenceContext = {
 const baseRun = (failures: readonly LedgerEvent[], over: Record<string, unknown> = {}) =>
     sum([
         start({ runId: 'b1', runKind: 'diagnosis', diagnosisReason: 'main failure', head: MB, ...over }, ['a', 'b']),
-        ...failures,
+        ...failures.map((failure) => ({ ...failure, runId: 'b1' })),
         end({ runId: 'b1', failed: failures.length, passed: 2 - failures.length }),
     ]);
 
@@ -108,36 +111,6 @@ describe('encodeLedgerLine', () => {
 
     it('refuses an event that does not fit the schema (a dropped field)', () => {
         expect(() => encodeLedgerLine(without(start(), 'host'))).toThrow();
-    });
-
-    it('takes a line of exactly 4096 bytes with its newline and refuses one of 4097, counting bytes and not characters', () => {
-        const story = (name: string): LedgerEvent => ({
-            v: LEDGER_VERSION,
-            ev: 'story',
-            runId: 'r1',
-            at: AT,
-            story: name,
-            result: 'passed',
-        });
-        const room = 4096 - Buffer.byteLength(encodeLedgerLine(story('x')));
-
-        expect(Buffer.byteLength(encodeLedgerLine(story('x'.repeat(1 + room))))).toBe(4096);
-        expect(() => encodeLedgerLine(story('x'.repeat(2 + room)))).toThrow(/4096/u);
-        // Three bytes a character: the same character count is over the limit in bytes.
-        expect(() => encodeLedgerLine(story('\u6f22'.repeat(Math.ceil((room + 1) / 3) + 1)))).toThrow(/4096/u);
-    });
-
-    it('keeps the largest real failed-flow line under 4 KB', () => {
-        const worst = failed('recipes/some/long/flow/name/for/the/worst/case', {
-            firstFailedStep: 'x'.repeat(400),
-            errorText: 'y'.repeat(1000),
-        });
-        expect(Buffer.byteLength(encodeLedgerLine(worst))).toBeLessThan(4096);
-    });
-
-    it('refuses an over-long error text or failed step, so the cap holds', () => {
-        expect(() => encodeLedgerLine(failed('a', { errorText: 'y'.repeat(1001) }))).toThrow();
-        expect(() => encodeLedgerLine(failed('a', { firstFailedStep: 'x'.repeat(401) }))).toThrow();
     });
 
     it('M1: refuses a failed flow with no failure class', () => {
@@ -171,17 +144,22 @@ describe('encodeLedgerLine', () => {
     });
 });
 
-describe('the caps keep a real line under 4 KB', () => {
+describe('the encoder cuts free text and refuses oversize identifiers, so a line never passes 4 KB', () => {
     const ansi = '\u001b[31mred\u001b[0m '.repeat(300);
     const cjk = '\u6f22\u5b57'.repeat(600);
+    const control = '\u0001'.repeat(1000);
+    const worstTexts = [ansi, cjk, control];
+    /** The longest id each field takes, in the worst escaping (a control character is six bytes). */
+    const id = (bytes: number) => '\u0001'.repeat(Math.floor(bytes / 6));
+    const fullPhases = Object.fromEntries(
+        Array.from({ length: 16 }, (_, i) => [`${'p'.repeat(22)}${String(i).padStart(2, '0')}`, Number.MAX_VALUE]),
+    );
+    const size = (event: LedgerEvent) => Buffer.byteLength(encodeLedgerLine(event));
 
-    it('cuts a failure text by its escaped bytes, so ANSI escapes and CJK text never overflow the line', () => {
-        for (const raw of [ansi, cjk, '\u0001'.repeat(1000)]) {
+    it('cuts a failure text by its escaped bytes inside the encoder, with no helper a writer could skip', () => {
+        for (const raw of worstTexts) {
             const line = encodeLedgerLine(
-                failed('recipes/some/long/flow/name', {
-                    firstFailedStep: capText(raw, 400, FAILED_STEP_BYTES),
-                    errorText: capText(raw, 1000, ERROR_TEXT_BYTES),
-                }),
+                failed('recipes/some/long/flow/name', { firstFailedStep: raw, errorText: raw }),
             );
 
             expect(Buffer.byteLength(line)).toBeLessThanOrEqual(4096);
@@ -189,46 +167,104 @@ describe('the caps keep a real line under 4 KB', () => {
         }
     });
 
-    it('cuts text without splitting a character, and leaves a short text alone', () => {
-        expect(capText('abc', 10, 100)).toBe('abc');
-        expect(capText('\u{1f600}\u{1f600}\u{1f600}', 2, 100)).toBe('\u{1f600}\u{1f600}');
-        expect(capText('\u{1f600}'.repeat(10), 100, 30)).toBe('\u{1f600}'.repeat(7));
+    it('cuts text without splitting a character', () => {
+        const emoji = '\u{1f600}'.repeat(500);
+        const line = encodeLedgerLine(failed('a', { errorText: emoji }));
+        const kept = (JSON.parse(line) as { errorText: string }).errorText;
+
+        expect(Array.from(kept).every((char) => char === '\u{1f600}')).toBe(true);
+        expect(Array.from(kept).length).toBeLessThan(1000);
     });
 
     it('keeps the first reasons and flags the cut, so a long reason list never loses the run', () => {
         const many = Array.from({ length: 40 }, (_, i) => `reason ${String(i)} ${'x'.repeat(300)}`);
-        const { reasons, reasonsTruncated } = clampReasons(many);
+        const written = JSON.parse(encodeLedgerLine(start({ reasons: many }))) as {
+            reasons: string[];
+            reasonsTruncated?: boolean;
+        };
 
-        expect(reasons).toHaveLength(8);
-        expect(reasonsTruncated).toBe(true);
-        expect(clampReasons(['one']).reasonsTruncated).toBeUndefined();
-        expect(Buffer.byteLength(encodeLedgerLine(start({ reasons, reasonsTruncated })))).toBeLessThanOrEqual(4096);
+        expect(written.reasons).toHaveLength(8);
+        expect(written.reasons[0]?.startsWith('reason 0 ')).toBe(true);
+        expect(written.reasonsTruncated).toBe(true);
     });
 
     it('flags the cut when only the count was over, and when only one reason was cut short', () => {
-        expect(clampReasons(Array.from({ length: 9 }, () => 'short')).reasonsTruncated).toBe(true);
-        expect(clampReasons(['x'.repeat(121)]).reasonsTruncated).toBe(true);
-        expect(clampReasons(Array.from({ length: 8 }, () => 'short')).reasonsTruncated).toBeUndefined();
+        const flag = (reasons: string[]) =>
+            (JSON.parse(encodeLedgerLine(start({ reasons }))) as { reasonsTruncated?: boolean }).reasonsTruncated;
+
+        expect(flag(Array.from({ length: 9 }, () => 'short'))).toBe(true);
+        expect(flag(['x'.repeat(121)])).toBe(true);
+        expect(flag(Array.from({ length: 8 }, () => 'short'))).toBeUndefined();
+        expect(flag(['one'])).toBeUndefined();
     });
 
-    it('holds the worst start event under 4 KB: eight longest reasons, a long host, a long diagnosis reason', () => {
-        const worst = start({
-            runKind: 'diagnosis',
-            diagnosisReason: 'd'.repeat(200),
-            host: 'h'.repeat(100),
-            base: { kind: 'none', reason: 'n'.repeat(200) },
-            reasons: clampReasons(Array.from({ length: 8 }, () => '\u0001'.repeat(300))).reasons,
-        });
+    it.each([
+        [
+            'start with a diagnosis reason',
+            () =>
+                start({
+                    runId: id(80),
+                    runKind: 'diagnosis',
+                    diagnosisReason: control,
+                    host: id(64),
+                    base: { kind: 'none', reason: control },
+                    reasons: Array.from({ length: 8 }, () => control),
+                }),
+        ],
+        [
+            'failed flow',
+            () =>
+                flow('f', {
+                    runId: id(80),
+                    flow: id(120),
+                    outcome: 'failed',
+                    failureClass: 'unknown',
+                    firstFailedStep: control,
+                    errorText: control,
+                    phases: fullPhases,
+                    seconds: Number.MAX_VALUE,
+                }),
+        ],
+        ['end', () => end({ runId: id(80), selected: Number.MAX_SAFE_INTEGER, passed: Number.MAX_SAFE_INTEGER })],
+        [
+            'loadWait',
+            () =>
+                ({
+                    v: LEDGER_VERSION,
+                    ev: 'loadWait',
+                    runId: id(80),
+                    at: AT,
+                    host: id(64),
+                    seconds: Number.MAX_VALUE,
+                    from: 'tier',
+                }) as const,
+        ],
+        [
+            'story',
+            () =>
+                ({ v: LEDGER_VERSION, ev: 'story', runId: id(80), at: AT, story: control, result: 'caught' }) as const,
+        ],
+    ])('holds the worst %s under 4 KB and reads it back', (_kind, build) => {
+        const event = build();
+        const line = encodeLedgerLine(event);
 
-        expect(Buffer.byteLength(encodeLedgerLine(worst))).toBeLessThanOrEqual(4096);
+        expect(Buffer.byteLength(line)).toBeLessThanOrEqual(4096 - 500);
+        expect(parseLedger(line).events).toHaveLength(1);
+        expect(size(event)).toBeGreaterThan(0);
     });
 
-    it('refuses more phases, a longer phase name or a longer host than the caps allow', () => {
-        const phaseNames = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`p${String(i)}`, 1]));
-
-        expect(() => encodeLedgerLine(flow('a', { phases: phaseNames }))).toThrow();
-        expect(() => encodeLedgerLine(flow('a', { phases: { ['n'.repeat(41)]: 1 } }))).toThrow();
-        expect(() => encodeLedgerLine(start({ host: 'h'.repeat(101) }))).toThrow();
+    it.each([
+        ['run id', () => start({ runId: id(84) })],
+        ['flow id', () => flow('x', { flow: id(126) })],
+        ['host', () => start({ host: id(66) })],
+        ['phase name', () => flow('a', { phases: { ['n'.repeat(25)]: 1 } })],
+        [
+            'a 17th phase',
+            () => flow('a', { phases: Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`p${String(i)}`, 1])) }),
+        ],
+        ['an at with a long fraction', () => start({ at: `2026-12-14T10:00:00.${'1'.repeat(40)}Z` })],
+    ])('refuses an oversize %s, never cuts it', (_name, build) => {
+        expect(() => encodeLedgerLine(build())).toThrow();
     });
 });
 
@@ -338,10 +374,6 @@ describe('summarizeRuns', () => {
 
         expect(runs.get('r7')?.complete).toBe(false);
     });
-
-    it('refuses an event of another run among the events of one run', () => {
-        expect(sum([start(), flow('a'), flow('b', { runId: 'other' }), end()]).complete).toBe(false);
-    });
 });
 
 describe('a run with an unreadable line of its own', () => {
@@ -352,11 +384,9 @@ describe('a run with an unreadable line of its own', () => {
             `${own}\n`,
         ].join('');
         const parsed = parseLedger(text);
-        const events = parsed.events.filter((event) => event.runId === 'r1');
-        const hurt = parsed.unreadable.some((line) => line.runId === 'r1');
 
-        expect(summarizeRun(events, hurt).complete).toBe(false);
-        expect(summarizeRun(events, false).complete).toBe(true);
+        expect(summarizeRuns(parsed).get('r1')?.complete).toBe(false);
+        expect(summarizeRuns({ ...parsed, unreadable: [] }).get('r1')?.complete).toBe(true);
     });
 });
 

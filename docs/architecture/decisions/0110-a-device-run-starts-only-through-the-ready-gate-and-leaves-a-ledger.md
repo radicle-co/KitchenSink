@@ -37,7 +37,9 @@ check.
    selected count and a digest of the selected flow ids. `flow` events carry the outcome, the time, the phases and, for a
    failure, a class and the first failed step. `end` carries the counts. A run is complete only when its flow events
    match `start` and `end` in count and in digest. A flow that did not run is skipped, and reads as "not run", never as
-   "passed".
+   "passed". The writer cuts long text to a byte budget, and it refuses an identifier that is too long. A new event
+   kind or value in version 1 makes the runs that contain it incomplete for an older reader. That is safe, because it
+   fails closed.
 5. **A run is device evidence only by one rule.** It is a complete run of the selected tier, of the pull request's head,
    from a base the rule accepts: the merge base with the fetched base commit, this branch's own pass record at that
    commit, or no base with exactly the whole tier selected (judged by the digest of its flow ids). Every flow passed, or

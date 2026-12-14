@@ -99,6 +99,20 @@ appId: ${APP_ID}
 # in the upper bound, a field with nothing in it: `eraseText` deletes only before the caret, and a tap does not promise
 # where the caret lands, so the lower bound is never retyped.
 - tapOn: '.*1½.cups.Flour'
+# At the largest text a freshly opened sheet puts "Add a range" below the fold. Android leaves it out of the hierarchy,
+# and iOS counts a covered element as visible, so a bare tap lands on the pinned footer. Scroll it above the footer first.
+- scrollUntilVisible:
+      element:
+          text: 'Add a range'
+          above:
+              id: 'ingredientSheetFooter'
+      direction: DOWN
+      centerElement: true
+- assertVisible:
+      text: 'Add a range'
+      above:
+          id: 'ingredientSheetFooter'
+      label: 'Add a range is above the pinned footer, not under it'
 - tapOn: 'Add a range'
 - tapOn: 'Amount, up to'
 - inputText: '1.234'

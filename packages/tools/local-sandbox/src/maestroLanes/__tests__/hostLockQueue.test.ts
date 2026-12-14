@@ -15,6 +15,7 @@ const dirs: string[] = [];
 
 afterEach(() => {
     parked.length = 0;
+
     for (const dir of dirs.splice(0)) {
         rmSync(dir, { recursive: true, force: true });
     }

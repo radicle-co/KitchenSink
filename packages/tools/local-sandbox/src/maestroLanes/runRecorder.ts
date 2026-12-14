@@ -1,0 +1,128 @@
+/**
+ * The run recorder: the lane run's `start` and `end` calls (`RunLedgerPort`) as the ledger's events.
+ *
+ * Each platform is its own run (`<runId>.<platform>`), because a platform's flows, base and verdict are its own. A flow
+ * event is written for every planned flow, then an `end` whose counts come from those same flow events, so the two cannot
+ * disagree. What the door does not know (a flow's time, its failed step and error text) comes from `detailOf`, which reads
+ * the runner's phase file; with none, a failed flow is recorded as an unknown failure, which never pairs.
+ *
+ * @pattern Adapter — `RunLedgerPort` calls onto ledger events, written through one `append` port
+ */
+import { selectionDigest, type LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
+
+import type { LedgerBase } from './ledgerBase.js';
+import type { FlowEnding, RunLedgerPort } from './laneRun.js';
+import type { LanePlatform } from './laneTypes.js';
+
+/** What the runner knows about one flow's run. */
+export interface FlowDetail {
+    readonly seconds: number;
+    readonly phases: Readonly<Record<string, number>>;
+    readonly firstFailedStep?: string;
+    readonly errorText?: string;
+}
+
+export interface RunRecorderFacts {
+    append(event: LedgerEvent): void;
+    now(): string;
+    readonly runId: string;
+    readonly host: string;
+    /** `git rev-parse HEAD`, 40 hex characters. */
+    readonly head: string;
+    readonly runKind: 'tier' | 'diagnosis' | 'oneOff';
+    readonly diagnosisReason?: string;
+    baseOf(platform: LanePlatform): LedgerBase;
+    reasonsOf(platform: LanePlatform): readonly string[];
+    detailOf(platform: LanePlatform, flow: string): FlowDetail | undefined;
+}
+
+const runIdOf = (facts: RunRecorderFacts, platform: LanePlatform): string => `${facts.runId}.${platform}`;
+
+/** The `start` event of one platform's run. The encoder cuts the reasons to the line budget and says it did. */
+function startEvent(facts: RunRecorderFacts, platform: LanePlatform, flows: readonly string[]): LedgerEvent {
+    const unique = [...new Set(flows)];
+    const common = {
+        v: 1 as const,
+        ev: 'start' as const,
+        runId: runIdOf(facts, platform),
+        at: facts.now(),
+        host: facts.host,
+        platform,
+        head: facts.head,
+        selected: unique.length,
+        selection: selectionDigest(unique),
+        reasons: [...facts.reasonsOf(platform)],
+        base: facts.baseOf(platform),
+    };
+
+    return facts.runKind === 'diagnosis'
+        ? { ...common, runKind: 'diagnosis', diagnosisReason: facts.diagnosisReason ?? '' }
+        : { ...common, runKind: facts.runKind };
+}
+
+function flowEvent(facts: RunRecorderFacts, ending: FlowEnding): LedgerEvent {
+    const detail = facts.detailOf(ending.platform, ending.flow);
+    const common = {
+        v: 1 as const,
+        ev: 'flow' as const,
+        runId: runIdOf(facts, ending.platform),
+        at: facts.now(),
+        flow: ending.flow,
+        seconds: detail?.seconds ?? 0,
+        phases: detail?.phases ?? {},
+    };
+
+    if (ending.outcome !== 'failed') {
+        return { ...common, outcome: ending.outcome };
+    }
+
+    return {
+        ...common,
+        outcome: 'failed',
+        failureClass: 'unknown',
+        ...(detail?.firstFailedStep === undefined ? {} : { firstFailedStep: detail.firstFailedStep }),
+        ...(detail?.errorText === undefined ? {} : { errorText: detail.errorText }),
+    };
+}
+
+/**
+ * The port the lane run writes to.
+ *
+ * @sideEffect Calls `append` for every event.
+ * @param facts - What the door knows about the run, and where the lines go.
+ * @returns The ledger port.
+ */
+export function createRunRecorder(facts: RunRecorderFacts): RunLedgerPort {
+    const started = new Set<LanePlatform>();
+
+    return {
+        start: (plans) => {
+            for (const plan of plans) {
+                started.add(plan.platform);
+                facts.append(startEvent(facts, plan.platform, plan.flows));
+            }
+        },
+        end: (endings) => {
+            for (const platform of started) {
+                const own = endings.filter((ending) => ending.platform === platform);
+                const count = (outcome: FlowEnding['outcome']): number =>
+                    own.filter((ending) => ending.outcome === outcome).length;
+
+                for (const ending of own) {
+                    facts.append(flowEvent(facts, ending));
+                }
+
+                facts.append({
+                    v: 1,
+                    ev: 'end',
+                    runId: runIdOf(facts, platform),
+                    at: facts.now(),
+                    selected: own.length,
+                    passed: count('passed'),
+                    failed: count('failed'),
+                    skipped: count('skipped'),
+                });
+            }
+        },
+    };
+}

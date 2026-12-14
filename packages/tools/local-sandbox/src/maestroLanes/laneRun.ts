@@ -89,6 +89,23 @@ interface FlowOutcome {
     readonly failed: boolean;
 }
 
+/** How one planned flow ended, for the run ledger. `skipped` is a flow that was not run (a stop, or a run that never started). */
+export interface FlowEnding {
+    readonly platform: LanePlatform;
+    readonly flow: string;
+    readonly outcome: 'passed' | 'failed' | 'skipped';
+}
+
+/**
+ * The run ledger as the lane run sees it (`e2ePlan/src/runLedger.ts` is what lands on disk). One `start` once the
+ * services are up and before any lane is reset, and one `end` with every planned flow's ending, written exactly once
+ * whatever happens after: the screen check's results, a lost lane (all failed) or a stop (all skipped).
+ */
+export interface RunLedgerPort {
+    start(plans: readonly PlannedFlows[]): void;
+    end(endings: readonly FlowEnding[]): void;
+}
+
 /** What the run needs from the world, injected so its order and its exits are testable without devices. */
 export interface LaneRunDeps {
     adapterFor(platform: LanePlatform): DeviceAdapter;
@@ -153,6 +170,8 @@ export interface LaneRunDeps {
      * It must not throw for a history that cannot be written: that never changes the exit code.
      */
     recordRerun?: (outcomes: readonly FlowOutcome[]) => void;
+    /** The run ledger. It must not throw for a file that cannot be written: that never changes the exit code. Absent: none. */
+    record?: RunLedgerPort;
     /**
      * `--one-off` runs: copy the flows into `.maestro/oneOff/<runId>/` and answer their ids. Called once, under the
      * host lock, before any adapter step (the iOS flows sync to the Mac in `prepareHost`). It throws when a one-off is
@@ -485,6 +504,45 @@ async function runPlanned(
 
     const services = await deps.startServices();
     const platforms = plans.map((plan) => plan.adapter.platform);
+
+    /** Write to the ledger; a ledger that cannot be written is logged and never changes the run. */
+    const ledger = (write: (port: RunLedgerPort) => void): void => {
+        if (deps.record === undefined) {
+            return;
+        }
+
+        try {
+            write(deps.record);
+        } catch (error) {
+            deps.log(`the run ledger was not written: ${error instanceof Error ? error.message : inspect(error)}`);
+        }
+    };
+
+    let ended = false;
+
+    /** Tell the ledger how every planned flow ended, once: the first ending written is the run's ending. */
+    const recordEnd = (outcomeOf: (platform: LanePlatform, flow: string) => FlowEnding['outcome']): void => {
+        if (ended) {
+            return;
+        }
+
+        ended = true;
+        ledger((port) => {
+            port.end(
+                plans.flatMap((plan) =>
+                    [...new Set(plan.flows)].map((flow) => ({
+                        platform: plan.adapter.platform,
+                        flow,
+                        outcome: outcomeOf(plan.adapter.platform, flow),
+                    })),
+                ),
+            );
+        });
+    };
+
+    ledger((port) => {
+        port.start(plans.map((plan) => ({ platform: plan.adapter.platform, flows: plan.flows })));
+    });
     const started: LaneSpec[] = [];
     const prepared: DeviceAdapter[] = [];
     const adapterOf = new Map(plans.map((plan) => [plan.adapter.platform, plan.adapter] as const));
@@ -707,6 +765,8 @@ async function runPlanned(
         recordRerun(
             (platform, flow) => (checked.results.get(platform) ?? new Map<string, FlowResult>()).get(flow) !== 'passed',
         );
+        // A flow with no recorded result failed: its lane ran and gave none.
+        recordEnd((platform, flow) => checked.results.get(platform)?.get(flow) ?? 'failed');
 
         // A flow passes only on a recorded pass: one line each says how it ended, and any other ending fails the run
         // even when every lane exited 0 (a lane that stopped quietly leaves no result at all).
@@ -764,8 +824,11 @@ async function runPlanned(
             await eachSetting((setting, lane) => setting.readEnd(lane));
             outcomes.allowed &&= settings.every((setting) => setting.endsAsRequested());
             recordRerun(() => true);
+            recordEnd(() => 'failed');
         }
 
+        // A run that never started a lane, or was stopped, ran no flow.
+        recordEnd(() => 'skipped');
         const cleanup = await tearDown();
 
         // The run's own failure is the one to report; a cleanup failure after it is logged, not swapped in.
@@ -776,6 +839,8 @@ async function runPlanned(
         throw error;
     }
 
+    // A stop returns before the screen check: no flow ended, so none ran.
+    recordEnd(() => 'skipped');
     const cleanup = await tearDown();
 
     // After a run that ended on its own, a cleanup failure IS the outcome: a Clerk user may still stand.

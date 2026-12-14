@@ -36,7 +36,7 @@ export type RevealTarget = Pick<HostInstance, 'measureLayout'>;
  * - A `nearest` is an element the screen asked to show only if it is hidden (`ScrollHost.showIfHidden`): the host
  *   scrolls it by the smallest amount that shows it, once, and not at all when it already shows. It asks for no cursor
  *   either.
- * - A `target` is a field a refused Publish named: the host scrolls it to the middle of the visible area, once, and
+ * - A `target` is a field the screen named, a refused Publish's or a refused Done's: the host scrolls it to the middle of the visible area, once, and
  *   then calls `onShown`, where the field moves the screen-reader cursor to itself.
  *
  * @notWireShape a field's in-process request to the scroller around it; never serialised or sent anywhere

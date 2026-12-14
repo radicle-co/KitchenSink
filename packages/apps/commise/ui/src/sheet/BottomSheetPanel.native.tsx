@@ -32,7 +32,7 @@
  * and the toolbar and the footer sit outside the region that answers.
  *
  * @pattern Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)
- * @pattern Decorator — `answeredOnly` wraps the scroll region's revealer and lets only the kinds in `PANEL_ANSWERS` through
+ * @pattern Decorator — `answeredOnly` wraps the scroll region's revealer and lets only a `target` request through
  */
 import { useEffect, useRef, useState, type FC, type ReactNode } from 'react';
 import { Animated, Keyboard, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -42,13 +42,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { visuallyHidden } from '../accessibility/visuallyHidden.native.js';
 import { DialogActionsWidthContext, useDialogActionsWidthMemento } from '../dialogActions/dialogActionsWidth.js';
 import { IconButton } from '../iconButton/IconButton.native.js';
-import {
-    FieldRevealContext,
-    revealNothing,
-    type FieldRevealer,
-    type RevealRequest,
-} from '../fieldReveal/fieldRevealContext.js';
-import { isRevealScroller } from '../fieldReveal/measureField.native.js';
+import { FieldRevealContext, revealNothing, type FieldRevealer } from '../fieldReveal/fieldRevealContext.js';
+import { revealScrollerOf, type RevealScroller } from '../fieldReveal/measureField.native.js';
 import { useFieldRevealHost } from '../fieldReveal/useFieldRevealHost.native.js';
 import { useScreenReaderFocusOnSignal } from '../screenReaderFocus/useScreenReaderFocusOnSignal.native.js';
 import { Text } from '../text/Text.native.js';
@@ -98,37 +93,34 @@ export interface BottomSheetPanelProps extends Pick<
 }
 
 /**
- * The kinds of request the scroll region answers. Every other kind gets the answer a sheet gave before: nothing.
+ * The revealer for the fields in the scroll region: it answers a `target` (the keyboard goes down first) and gives every
+ * other kind the answer a sheet gave before, nothing. One exhaustive `switch` over the request union (Visitor), so a new
+ * kind fails to compile here until it is placed.
  *
  * Why not pass the others through: this panel renders no `RevealSpacer`, so a `list` request would wait forever and leave
  * the host "list open", which blocks every later focus. A `focus` without the footer as its `end` is the keyboard-up
- * fix's job. That fix adds `focus` here and must add its own positive `focus` row to the panel's tests, because a kind
- * added to this list leaves the "ignores the other kinds" rows without failing anything.
- */
-export const PANEL_ANSWERS: readonly RevealRequest['kind'][] = ['target'];
-
-/**
- * A revealer that answers the kinds in `PANEL_ANSWERS` (a `target` first puts the keyboard away) and gives every other
- * request the answer of a sheet before it, nothing. Pure: it only wraps the host's revealer.
+ * fix's job. Handover to that fix: it changes the `focus` case to answer with the footer as `end`, composes its
+ * footer-end revealer inside this one, keeps `Keyboard.dismiss` on `target` only, and rewrites the panel test's `focus` row.
  *
- * Handover to the keyboard-up sheet fix: it adds `focus` (with the footer as its `end`) to `PANEL_ANSWERS`, composes its
- * footer-end revealer inside this one, and keeps `Keyboard.dismiss` on `target` only.
- *
+ * @sideEffect Puts the keyboard away on a `target` request.
  * @param host - The scroll region's revealer.
  * @returns The revealer for the fields in the region.
  */
 const answeredOnly =
     (host: FieldRevealer): FieldRevealer =>
     (request) => {
-        if (!PANEL_ANSWERS.includes(request.kind)) {
-            return revealNothing(request);
-        }
+        switch (request.kind) {
+            case 'target':
+                Keyboard.dismiss();
 
-        if (request.kind === 'target') {
-            Keyboard.dismiss();
+                return host(request);
+            case 'focus':
+            case 'list':
+            case 'arrival':
+            case 'start':
+            case 'nearest':
+                return revealNothing(request);
         }
-
-        return host(request);
     };
 
 /** The grab handle. A centred dialog has no bottom edge to drag from, so it draws none. */
@@ -182,7 +174,7 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     const scroller = useRef<ScrollView>(null);
 
     // The scroll region's field reveal. Its scroller is read when a request arrives, never in render: the ref is set after it.
-    const [region] = useState<{ readonly current: ReturnType<typeof revealScrollerOf> }>(() => ({
+    const [region] = useState<{ readonly current: RevealScroller | null }>(() => ({
         get current() {
             return revealScrollerOf(scroller.current);
         },
@@ -295,9 +287,6 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
         </ToneScope>
     );
 };
-
-/** The scroll region as the reveal host drives it, or `null` before it mounts. */
-const revealScrollerOf = (node: ScrollView | null) => (node !== null && isRevealScroller(node) ? node : null);
 
 const styles = StyleSheet.create({
     sheet: {

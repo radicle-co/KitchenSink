@@ -427,7 +427,7 @@ export interface Pairing {
  * on that merge base commit on the same platform.
  *
  * @param run - The PR run.
- * @param baseRuns - Runs at the merge base (diagnosis runs on main), from any ledger.
+ * @param baseRuns - Runs at the merge base, of any kind and whether complete or not, from any ledger.
  * @param mergeBase - The merge base commit of the PR head with the fetched base.
  * @returns The failed flows of the run, split into paired and unpaired.
  */

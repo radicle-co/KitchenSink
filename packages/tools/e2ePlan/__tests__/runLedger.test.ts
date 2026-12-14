@@ -632,6 +632,13 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         expect(evidenceVerdict(green, { ...ctx, prHead: sha('9') })).toBe('no');
     });
 
+    it.each(['tier', 'oneOff'])('pairs against a base run of kind %s too, not only a diagnosis run', (runKind) => {
+        // mutant: base runs filtered to diagnosis runs, which the staff ruling does not ask for
+        const base = baseRun([failed('a')], { runKind, diagnosisReason: undefined });
+
+        expect(pairFailures(sum(failedRun), [base], MB).paired).toEqual(['a']);
+    });
+
     it('never pairs an unknown failure, on either side', () => {
         // mutant: unknown counted as a match
         const unknown = (id: string) =>

@@ -467,8 +467,9 @@ boundary, the test must cross that boundary.
 
 When a change makes an existing test wrong, you may not quietly edit it until it passes. Either:
 
-- **rewrite it to prove the NEW behaviour** (and say so in the test's doc comment), or
-- **delete it and say where the coverage went**, in the commit message.
+- **rewrite it to prove the NEW behaviour** (and say so in the test's doc comment and in the test-change record), or
+- **delete it and say where the coverage went**, in the commit message and in the test-change record
+  (`docs/CODING_STANDARDS.md` section 7.1b).
 
 ⛔ **Editing a test just enough to COMPILE is the worst outcome available** — it leaves a test that is
 counted, runs green, and proves nothing. If you find yourself deleting assertions to make a suite build,

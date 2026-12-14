@@ -1,6 +1,6 @@
 # Test change: a named-flows run refuses a widened selection (901-A1a)
 
-TEST-CHANGE: packages/tools/local-sandbox/src/maestroLanes/**tests**/laneRun.test.ts
+TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/laneRun.test.ts`
 
 - kind: assertionEdit
 - reason: The test "gives each lane its own shard, device, port, manifest, selector and the local contract" names two flows

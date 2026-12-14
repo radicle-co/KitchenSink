@@ -853,8 +853,8 @@ never in the PR text.
 This record replaces the earlier convention of a record kept outside the repository. A record outside the repository
 does not count, because GATE and other sessions cannot read it. The inline `TEST-CHANGE` comments already in tests
 stay as the reason beside the test, and are not rewritten. An existing comment or spec that asks for qse's record or a
-qse TEST-CHANGE means this record. The commit message also says where the coverage went (CLAUDE.md, deleting or
-weakening a test).
+qse TEST-CHANGE means this record. For a deleted test, the commit message also says where the coverage went; a
+rewritten test says so in its doc comment (CLAUDE.md, deleting or weakening a test).
 
 A change that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change
 selects, or removes a flow, comes with one record file for the PR: `docs/quality/testChanges/<yyyymmdd><topic>.md`, for

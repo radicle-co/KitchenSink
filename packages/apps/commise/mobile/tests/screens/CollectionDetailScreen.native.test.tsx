@@ -827,7 +827,7 @@ describe('CollectionDetailScreen — the add-recipes picker', () => {
         fireEvent.click(await screen.findByRole('checkbox', { name: 'Garlic Bread' }));
 
         expect(await screen.findByRole('button', { name: 'Done · 2 added' })).toBeTruthy();
-        expect(client.addRecipeToCollection).toHaveBeenCalledTimes(2);
+        expect(vi.spyOn(client, 'addRecipeToCollection')).toHaveBeenCalledTimes(2);
 
         fireEvent.click(screen.getByRole('checkbox', { name: 'Garlic Bread' }));
 

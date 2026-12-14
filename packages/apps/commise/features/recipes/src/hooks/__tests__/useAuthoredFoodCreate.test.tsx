@@ -143,14 +143,19 @@ describe('useAuthoredFoodCreate — submit', () => {
         (typed) => {
             const { result } = renderHook(() => useAuthoredFoodCreate({ commit: deferredCommit().commit }));
             const required = { calories: 'required', proteinG: 'required', carbsG: 'required', fatG: 'required' };
+            const others = Object.fromEntries(Object.entries(required).filter(([field]) => field !== typed));
 
-            act(() => result.current.open('grandma blend', ROW));
-            act(() => result.current.submit());
+            act(() => {
+                result.current.open('grandma blend', ROW);
+            });
+            act(() => {
+                result.current.submit();
+            });
             expect(result.current.state).toMatchObject({ kind: 'open', fieldErrors: required });
 
-            act(() => result.current.setField(typed, '7'));
-
-            const { [typed]: _cleared, ...others } = required;
+            act(() => {
+                result.current.setField(typed, '7');
+            });
 
             expect(result.current.state).toMatchObject({ kind: 'open', fieldErrors: others });
             expect(result.current.state).not.toHaveProperty(`fieldErrors.${typed}`);

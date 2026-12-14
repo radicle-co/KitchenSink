@@ -885,7 +885,7 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 
 ### XC-59 New or changed flow checks what a cheaper test could check
 
-- **Signal:** a PR adds or changes a Maestro flow, and a step asserts something that a unit, component, integration or Node layout test can see (a text, a count, a date format, a data state, a branch of logic). No cheaper test that fails when that behaviour breaks exists, on the base branch or in this PR, or a new or changed device-only step has no comment naming which device-only thing it checks.
+- **Signal:** a PR adds or changes a Maestro flow, and either a step asserts something that a unit, component, integration or Node layout test can see (a text, a count, a date format, a data state, a branch of logic) with no cheaper test that fails when that behaviour breaks, on the base branch or in this PR; or a new or changed device-only step has no comment naming which device-only thing it checks.
 - **Tool coverage:** none — judgement.
 - **Why it hurts:** a device run costs minutes and flakes; the same check in a cheaper tier runs on every commit and fails faster.
 - **Severity:** major.

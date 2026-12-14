@@ -842,9 +842,9 @@ never in the PR text.
   on each rectangle edge. A decision made inline in a component or an effect, or by a function that reads the view
   tree, breaks the rule.
 - **A Node layout test may stand in for a device check of a component only after a red on its own planted defect.** The
-  test must fail (a failed check, not a crash) when you plant a layout defect in that component. Even then a device run stays the final word,
-  because the layout engine in Node can differ from the one in the phone app. The evidence of the red run is kept in a
-  comment beside the test. A browser screenshot never proves phone layout.
+  test must fail (a failed check, not a crash) when you plant a layout defect in that component. Even then a device run
+  stays the final word, because the layout engine in Node can differ from the one in the phone app. The evidence of the
+  red run is kept in a comment beside the test. A browser screenshot never proves phone layout.
 - **Removing a flow needs the owner's word.** The test-change record (below) has `kind: removal` and names the ruling in
   its `reason:`. A flow that is renamed or moved, with its checks staying, is not a removal.
 

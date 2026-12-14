@@ -42,9 +42,7 @@ appId: ${APP_ID}
 - tapOn: 'Amount'
 # A refused Done (U12-C1): "1.2.3" cannot be read, so Done keeps the editor open and the reason is drawn right under
 # the Amount and Unit row, above the pinned Done, where a sighted cook sees it (WCAG 1.4.1, 3.3.1). `assertVisible`
-# also passes for text under the keyboard, so the screenshot is what shows it is on screen. The refusal puts the
-# keyboard away and the field loses focus, so the cook taps Amount again before the erase and the retype that correct
-# it.
+# also passes for text under the keyboard, so the screenshot is what shows it is on screen.
 - inputText: '1.2.3'
 - runFlow:
       when:
@@ -62,8 +60,11 @@ appId: ${APP_ID}
           id: 'ingredientSheetFooter'
       label: 'the refused Done draws its reason above the pinned footer'
 - takeScreenshot: decimalInputRefusedAmount
+# Cancel throws the refused text away and the sheet is opened again: a tap puts the caret where it lands and
+# `eraseText` deletes only before it, so no step may rely on erasing text the refusal left in the field.
+- tapOn: 'Cancel'
+- tapOn: 'Edit Flour'
 - tapOn: 'Amount'
-- eraseText: 10
 # The dot key, in every region (K1, K2): a mark with one or two digits after it is the decimal.
 - inputText: '1.5'
 - tapOn: 'Unit'

@@ -889,18 +889,18 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 - **Why it hurts:** a device run costs minutes and flakes; the same check in a cheaper tier runs on every commit and fails faster.
 - **Severity:** major.
 - **Remediation:** add the cheaper test in the same PR. Keep in the flow only what no cheaper test can see: native layout, the keyboard, phone-system gestures, real moves between screens and the real service behind the app.
-- **Not a finding when:** the check is one of those device-only things, and the PR says which one.
+- **Not a finding when:** the check is one of those device-only things, and a comment beside the flow step names which one.
 - **Architecture:** no.
 - **Sources:** docs/CODING_STANDARDS.md section 7.1b.
 
 ### XC-60 Escape without its cheaper test
 
-- **Signal:** a PR fixes a defect that a device run found, and it adds no test in a cheaper tier that catches the same defect. The PR also does not say why no cheaper test can see it.
+- **Signal:** a change fixes a defect with a device-flow or layout step in the diff, and adds no test in a cheaper tier that catches the same defect. No comment beside the fix says why no cheaper test can see it.
 - **Tool coverage:** none — judgement.
 - **Why it hurts:** the next regression of the same defect is found late again, by the slowest tier.
 - **Severity:** major.
-- **Remediation:** add the cheapest test that fails without the fix, in the same PR. Where none can see it, state the reason in the PR.
-- **Not a finding when:** the PR states why no cheaper test can see the defect.
+- **Remediation:** add the cheapest test that fails without the fix, in the same PR. Where none can see it, state the reason in a comment beside the fix or the flow step.
+- **Not a finding when:** a comment beside the fix states why no cheaper test can see the defect.
 - **Architecture:** no.
 - **Sources:** docs/CODING_STANDARDS.md section 7.1b.
 
@@ -911,18 +911,18 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 - **Why it hurts:** these states break layouts that the data-state tests never draw.
 - **Severity:** major for a change to a control, sheet, bar or form; minor otherwise.
 - **Remediation:** cover each state at the cheapest level that can see it (see XC-62 for the layout test level).
-- **Not a finding when:** the screen cannot reach the state, and the PR says so.
+- **Not a finding when:** the screen cannot reach the state, and a comment beside the test says so.
 - **Architecture:** no.
 - **Sources:** docs/CODING_STANDARDS.md section 7.1b.
 
 ### XC-62 Node layout test counted without its own red
 
-- **Signal:** a PR relies on a layout test that runs in Node for a component, as the reason a device check is not needed, and the test was never shown to fail on a planted defect of that component (a failed check, not a crash).
+- **Signal:** a change relies on a layout test that runs in Node for a component, as the reason a device check is not needed, and the test was never shown to fail on a planted defect of that component (a failed check, not a crash).
 - **Tool coverage:** none — judgement.
 - **Why it hurts:** the layout engine in Node can differ from the one in the phone app. A layout test that never failed on a real defect proves nothing about layout.
 - **Severity:** major.
-- **Remediation:** plant the defect, show the check fail, and keep that evidence in the PR. A device run stays the final word.
-- **Not a finding when:** the PR does not use the test as a reason to skip a device check.
+- **Remediation:** plant the defect, show the check fail, and keep that evidence in the test-change record or a comment beside the test. A device run stays the final word.
+- **Not a finding when:** the diff does not use the test as a reason to skip a device check.
 - **Architecture:** no.
 - **Sources:** docs/CODING_STANDARDS.md section 7.1b.
 

@@ -822,13 +822,13 @@ This section is the one full statement of the end-to-end timing and deferral rul
 
 #### Review rules for device (Maestro) flows
 
-These rules bind every PR. GATE and every reviewer judge them from the diff.
+These rules bind every PR. GATE does not read the PR body, so it judges only what the diff shows: a justification lives in a comment beside the flow step or the test, or in the test-change record, never in the PR text. Reviewers judge the rest.
 
 - **A new or changed flow checks only what no cheaper test can see.** That is native layout, the keyboard, gestures of
   the phone system, real moves between screens, and the real service behind the app. Every other check gets its cheaper
   test first, in the same PR.
 - **The escape rule.** Every defect that a device run finds gets the cheapest test that catches it, in the same PR as
-  the fix. When no cheaper test can see it, the PR says why.
+  the fix. When no cheaper test can see it, a comment beside the fix or the flow step says why.
 - **Environment states.** The required test states are the data states (empty, loading, error and the rest) and the
   environment states: the largest text size, landscape, the keyboard up and the safe area. Cover each one at the
   cheapest level that can see it.

@@ -20,14 +20,61 @@ export const MAX_LINE_BYTES = 4096;
 
 const text = z.string().min(1);
 const at = z.iso.datetime();
-const phases = z.record(z.string(), z.number().nonnegative());
+const phases = z
+    .record(z.string().regex(/^[A-Za-z0-9_.-]{1,40}$/u), z.number().nonnegative())
+    .refine((record) => Object.keys(record).length <= 16, 'at most 16 phases');
 const commit = z.string().regex(/^[0-9a-f]{40}$/u);
 const digest = z.string().regex(/^[0-9a-f]{64}$/u);
 
-const common = { v: z.literal(LEDGER_VERSION), runId: text, at };
+/** The most reasons a `start` keeps, each at most {@link REASON_CHARS} characters, so a long list never loses the run. */
+export const MAX_REASONS = 8;
+const REASON_CHARS = 120;
+const REASON_BYTES = 240;
+/** The escaped-byte budgets of a failed step and an error text: under them the whole flow line fits in 4 KB. */
+export const FAILED_STEP_BYTES = 600;
+export const ERROR_TEXT_BYTES = 1700;
+
+const escapedBytes = (value: string): number => Buffer.byteLength(JSON.stringify(value)) - 2;
 
 /**
- * The sha256 of the sorted flow ids a run selected. `start` carries it so that completeness checks WHICH flows ran,
+ * Cuts a text to at most `maxChars` characters and `maxBytes` bytes once escaped for the line (an ANSI escape is six
+ * bytes, a CJK character three), without splitting a character. A real failure's text is cut, never refused.
+ *
+ * @param value - The text.
+ * @param maxChars - The most characters.
+ * @param maxBytes - The most bytes after JSON escaping.
+ * @returns The text, or its longest prefix that fits both limits.
+ */
+export function capText(value: string, maxChars: number, maxBytes: number): string {
+    const chars = Array.from(value).slice(0, maxChars);
+
+    while (chars.length > 0 && escapedBytes(chars.join('')) > maxBytes) {
+        chars.pop();
+    }
+
+    return chars.join('');
+}
+
+/**
+ * The reasons a `start` may carry: the first {@link MAX_REASONS}, each cut to a fixed length.
+ *
+ * @param reasons - Every reason the selector gave.
+ * @returns The reasons to write, and `reasonsTruncated: true` when any was dropped or cut.
+ */
+export function clampReasons(reasons: readonly string[]): {
+    readonly reasons: string[];
+    readonly reasonsTruncated?: true;
+} {
+    const kept = reasons.slice(0, MAX_REASONS).map((reason) => capText(reason, REASON_CHARS, REASON_BYTES));
+    const cut = reasons.length > MAX_REASONS || kept.some((reason, index) => reason !== reasons[index]);
+
+    return cut ? { reasons: kept, reasonsTruncated: true } : { reasons: kept };
+}
+
+const common = { v: z.literal(LEDGER_VERSION), runId: z.string().min(1).max(120), at };
+
+/**
+ * The sha256 of the JSON of the sorted flow ids a run selected (JSON, so no id can run into the next). `start` carries it so that completeness checks WHICH flows ran,
  * not only how many: a stray flow cannot fill the gap a missing one left. A list of 87 ids does not fit under 4 KB.
  *
  * @param flows - The selected flow ids.
@@ -35,7 +82,7 @@ const common = { v: z.literal(LEDGER_VERSION), runId: text, at };
  */
 export const selectionDigest = (flows: readonly string[]): string =>
     createHash('sha256')
-        .update([...flows].sort().join('\n'))
+        .update(JSON.stringify([...flows].sort()))
         .digest('hex');
 
 /**
@@ -46,18 +93,19 @@ export const selectionDigest = (flows: readonly string[]): string =>
 const BaseSpec = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal('mergeBase'), commit }),
     z.object({ kind: z.literal('passRecord'), commit }),
-    z.object({ kind: z.literal('none'), reason: text }),
+    z.object({ kind: z.literal('none'), reason: z.string().min(1).max(200) }),
 ]);
 
 const startCommon = {
     ...common,
     ev: z.literal('start'),
-    host: text,
+    host: z.string().min(1).max(100),
     platform: z.enum(['android', 'ios']),
     head: commit,
     selected: z.number().int().nonnegative(),
     selection: digest,
-    reasons: z.array(z.string()),
+    reasons: z.array(z.string().max(REASON_CHARS)).max(MAX_REASONS),
+    reasonsTruncated: z.boolean().optional(),
     base: BaseSpec,
 };
 
@@ -68,13 +116,13 @@ const startCommon = {
 const StartEvent = z.union([
     z.object({ ...startCommon, runKind: z.literal('tier'), diagnosisReason: z.undefined().optional() }),
     z.object({ ...startCommon, runKind: z.literal('oneOff'), diagnosisReason: z.undefined().optional() }),
-    z.object({ ...startCommon, runKind: z.literal('diagnosis'), diagnosisReason: text }),
+    z.object({ ...startCommon, runKind: z.literal('diagnosis'), diagnosisReason: z.string().min(1).max(200) }),
 ]);
 
 const flowCommon = {
     ...common,
     ev: z.literal('flow'),
-    flow: text,
+    flow: z.string().min(1).max(120),
     seconds: z.number().nonnegative(),
     phases,
 };
@@ -106,7 +154,7 @@ const LoadWaitEvent = z.object({
     ev: z.literal('loadWait'),
     from: z.enum(['door', 'tier', 'hook', 'lock']),
     seconds: z.number().nonnegative(),
-    host: text,
+    host: z.string().min(1).max(100),
 });
 
 const StoryEvent = z.object({

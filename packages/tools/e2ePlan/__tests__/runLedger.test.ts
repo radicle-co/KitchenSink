@@ -7,6 +7,10 @@ import {
     pairFailures,
     parseLedger,
     selectionDigest,
+    capText,
+    clampReasons,
+    ERROR_TEXT_BYTES,
+    FAILED_STEP_BYTES,
     summarizeRun,
     summarizeRuns,
     type EvidenceContext,
@@ -107,9 +111,15 @@ describe('encodeLedgerLine', () => {
         expect(() => encodeLedgerLine(withoutHost as unknown as LedgerEvent)).toThrow();
     });
 
-    it('refuses a line over 4 KB, so no event grows past what the file promises', () => {
-        const big = start({ reasons: Array.from({ length: 200 }, (_, i) => `reason number ${i} `.repeat(4)) });
-        expect(() => encodeLedgerLine(big)).toThrow(/4096/u);
+    it('takes a line of exactly 4096 bytes with its newline and refuses one of 4097, counting bytes and not characters', () => {
+        const story = (name: string): LedgerEvent =>
+            ({ v: LEDGER_VERSION, ev: 'story', runId: 'r1', at: AT, story: name, result: 'passed' }) as LedgerEvent;
+        const room = 4096 - Buffer.byteLength(encodeLedgerLine(story('x')));
+
+        expect(Buffer.byteLength(encodeLedgerLine(story('x'.repeat(1 + room))))).toBe(4096);
+        expect(() => encodeLedgerLine(story('x'.repeat(2 + room)))).toThrow(/4096/u);
+        // Three bytes a character: the same character count is over the limit in bytes.
+        expect(() => encodeLedgerLine(story('\u6f22'.repeat(Math.ceil((room + 1) / 3) + 1)))).toThrow(/4096/u);
     });
 
     it('keeps the largest real failed-flow line under 4 KB', () => {
@@ -153,6 +163,81 @@ describe('encodeLedgerLine', () => {
     it('cannot write a base of none that carries a commit, or a mergeBase without one', () => {
         expect(() => encodeLedgerLine(start({ base: { kind: 'mergeBase' } }))).toThrow();
         expect(() => encodeLedgerLine(start({ base: { kind: 'none' } }))).toThrow();
+    });
+});
+
+describe('the caps keep a real line under 4 KB', () => {
+    const ansi = '\u001b[31mred\u001b[0m '.repeat(300);
+    const cjk = '\u6f22\u5b57'.repeat(600);
+
+    it('cuts a failure text by its escaped bytes, so ANSI escapes and CJK text never overflow the line', () => {
+        for (const raw of [ansi, cjk, '\u0001'.repeat(1000)]) {
+            const line = encodeLedgerLine(
+                failed('recipes/some/long/flow/name', {
+                    firstFailedStep: capText(raw, 400, FAILED_STEP_BYTES),
+                    errorText: capText(raw, 1000, ERROR_TEXT_BYTES),
+                }),
+            );
+
+            expect(Buffer.byteLength(line)).toBeLessThanOrEqual(4096);
+            expect(parseLedger(line).events).toHaveLength(1);
+        }
+    });
+
+    it('cuts text without splitting a character, and leaves a short text alone', () => {
+        expect(capText('abc', 10, 100)).toBe('abc');
+        expect(capText('\u{1f600}\u{1f600}\u{1f600}', 2, 100)).toBe('\u{1f600}\u{1f600}');
+        expect(capText('\u{1f600}'.repeat(10), 100, 30)).toBe('\u{1f600}'.repeat(7));
+    });
+
+    it('keeps the first reasons and flags the cut, so a long reason list never loses the run', () => {
+        const many = Array.from({ length: 40 }, (_, i) => `reason ${i} ${'x'.repeat(300)}`);
+        const { reasons, reasonsTruncated } = clampReasons(many);
+
+        expect(reasons).toHaveLength(8);
+        expect(reasonsTruncated).toBe(true);
+        expect(clampReasons(['one']).reasonsTruncated).toBeUndefined();
+        expect(Buffer.byteLength(encodeLedgerLine(start({ reasons, reasonsTruncated })))).toBeLessThanOrEqual(4096);
+    });
+
+    it('flags the cut when only the count was over, and when only one reason was cut short', () => {
+        expect(clampReasons(Array.from({ length: 9 }, () => 'short')).reasonsTruncated).toBe(true);
+        expect(clampReasons(['x'.repeat(121)]).reasonsTruncated).toBe(true);
+        expect(clampReasons(Array.from({ length: 8 }, () => 'short')).reasonsTruncated).toBeUndefined();
+    });
+
+    it('holds the worst start event under 4 KB: eight longest reasons, a long host, a long diagnosis reason', () => {
+        const worst = start({
+            runKind: 'diagnosis',
+            diagnosisReason: 'd'.repeat(200),
+            host: 'h'.repeat(100),
+            base: { kind: 'none', reason: 'n'.repeat(200) },
+            reasons: clampReasons(Array.from({ length: 8 }, () => '\u0001'.repeat(300))).reasons,
+        });
+
+        expect(Buffer.byteLength(encodeLedgerLine(worst))).toBeLessThanOrEqual(4096);
+    });
+
+    it('refuses more phases, a longer phase name or a longer host than the caps allow', () => {
+        const phaseNames = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`p${i}`, 1]));
+
+        expect(() => encodeLedgerLine(flow('a', { phases: phaseNames }))).toThrow();
+        expect(() => encodeLedgerLine(flow('a', { phases: { ['n'.repeat(41)]: 1 } }))).toThrow();
+        expect(() => encodeLedgerLine(start({ host: 'h'.repeat(101) }))).toThrow();
+    });
+});
+
+describe('selectionDigest', () => {
+    it('does not depend on the order of the ids', () => {
+        expect(selectionDigest(['b', 'a', 'c'])).toBe(selectionDigest(['c', 'a', 'b']));
+    });
+
+    it('tells apart two lists whose ids join to the same text', () => {
+        expect(selectionDigest(['a', 'b\nc'])).not.toBe(selectionDigest(['a\nb', 'c']));
+    });
+
+    it('tells apart a list from a longer list', () => {
+        expect(selectionDigest(['a'])).not.toBe(selectionDigest(['a', 'a']));
     });
 });
 

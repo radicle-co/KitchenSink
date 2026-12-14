@@ -30,8 +30,9 @@ check.
 3. **The runner starts a device run only through the door or CI.** The check sits at the one place that calls
    `maestro test`, and it needs `MAESTRO_DOOR_RUN` (set by the door in each lane's environment) or `GITHUB_ACTIONS`.
    The query modes (`shard-selection`, `pack`, `exclusions`, `platforms`) run no device and work without it. A
-   repoGuard test fails when a second `maestro test` call site appears. `local:maestro flows` goes through the door. The
-   `mobile-e2e` label does not start Maestro on a draft pull request.
+   repoGuard test fails when a second `maestro test` call site appears. `local:maestro flows` calls the ready gate and writes no
+   pass record and no ledger. The marker guards against accidental runs. It is not a security boundary, because anyone can
+   set it by hand. The `mobile-e2e` label does not start Maestro on a draft pull request.
 4. **Every run writes a run ledger.** One append-only file per writer kind per host, JSON lines, version 1, in the kept
    folder `e2eLedger/<repoKey>/`, under 4 KB a line. `start` carries the head, the platform, the run kind, the base, the
    selected count and a digest of the selected flow ids. `flow` events carry the outcome, the time, the phases and, for a
@@ -58,7 +59,7 @@ check.
   anyway. The next write closes the torn line with a newline.
 - The ledger and the kept folders `e2eGreen/` and `storyBaselines/` sit under the state root and are not in the
   repository. Losing one loses evidence, not code.
-- Every caller of the runner either goes through the door or runs in CI. A new caller that does neither is refused.
+- Every caller of the runner either carries the door's marker or runs in CI. A new caller that does neither is refused.
 
 ## One-way doors
 

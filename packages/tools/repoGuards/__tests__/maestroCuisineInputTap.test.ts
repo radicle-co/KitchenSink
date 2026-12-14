@@ -29,7 +29,7 @@ const cuisineTaps = (): Readonly<Record<string, readonly unknown[]>> => {
         const run = isRecord(step) ? step['runFlow'] : undefined;
         const when = isRecord(run) ? run['when'] : undefined;
         const platform = isRecord(when) && typeof when['platform'] === 'string' ? when['platform'] : 'any';
-        const taps = [...commandLists(isRecord(run) ? run['commands'] : step)].flatMap((commands) =>
+        const taps = [...commandLists(isRecord(run) ? run['commands'] : [step])].flatMap((commands) =>
             commands.flatMap((command) => {
                 const tap = isRecord(command) ? command['tapOn'] : undefined;
                 const text = typeof tap === 'string' ? tap : isRecord(tap) ? tap['text'] : undefined;

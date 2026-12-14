@@ -32,7 +32,7 @@
  * and the toolbar and the footer sit outside the region that answers.
  *
  * @pattern Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)
- * @pattern Decorator — `targetsOnly` wraps the scroll region's revealer and lets only a `target` request through
+ * @pattern Decorator — `answeredOnly` wraps the scroll region's revealer and lets only the kinds in `PANEL_ANSWERS` through
  */
 import { useEffect, useRef, useState, type FC, type ReactNode } from 'react';
 import { Animated, Keyboard, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -42,7 +42,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { visuallyHidden } from '../accessibility/visuallyHidden.native.js';
 import { DialogActionsWidthContext, useDialogActionsWidthMemento } from '../dialogActions/dialogActionsWidth.js';
 import { IconButton } from '../iconButton/IconButton.native.js';
-import { FieldRevealContext, revealNothing, type FieldRevealer } from '../fieldReveal/fieldRevealContext.js';
+import {
+    FieldRevealContext,
+    revealNothing,
+    type FieldRevealer,
+    type RevealRequest,
+} from '../fieldReveal/fieldRevealContext.js';
 import { isRevealScroller } from '../fieldReveal/measureField.native.js';
 import { useFieldRevealHost } from '../fieldReveal/useFieldRevealHost.native.js';
 import { useScreenReaderFocusOnSignal } from '../screenReaderFocus/useScreenReaderFocusOnSignal.native.js';
@@ -92,21 +97,29 @@ export interface BottomSheetPanelProps extends Pick<
     readonly onSwipeDismiss: () => void;
 }
 
+/** The kinds of request the scroll region answers. Every other kind gets the answer a sheet gave before: nothing. */
+export const PANEL_ANSWERS: readonly RevealRequest['kind'][] = ['target'];
+
 /**
- * A revealer that answers a `target` (after putting the keyboard away) and gives every other request the answer of a
- * sheet before it, nothing. Pure: it only wraps the host's revealer.
+ * A revealer that answers the kinds in `PANEL_ANSWERS` (a `target` first puts the keyboard away) and gives every other
+ * request the answer of a sheet before it, nothing. Pure: it only wraps the host's revealer.
+ *
+ * Handover to the keyboard-up sheet fix: it adds `focus` (with the footer as its `end`) to `PANEL_ANSWERS`, composes its
+ * footer-end revealer inside this one, and keeps `Keyboard.dismiss` on `target` only.
  *
  * @param host - The scroll region's revealer.
  * @returns The revealer for the fields in the region.
  */
-const targetsOnly =
+const answeredOnly =
     (host: FieldRevealer): FieldRevealer =>
     (request) => {
-        if (request.kind !== 'target') {
+        if (!PANEL_ANSWERS.includes(request.kind)) {
             return revealNothing(request);
         }
 
-        Keyboard.dismiss();
+        if (request.kind === 'target') {
+            Keyboard.dismiss();
+        }
 
         return host(request);
     };
@@ -168,7 +181,7 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
         },
     }));
     const reveal = useFieldRevealHost(region);
-    const [regionReveal] = useState(() => targetsOnly(reveal.revealer));
+    const [regionReveal] = useState(() => answeredOnly(reveal.revealer));
 
     // The position the panel opened with. Held in state so a later change of the prop (the cook's own scrolling is reported
     // back as it settles) is not read again: it must not be fought.

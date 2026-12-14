@@ -65,7 +65,7 @@ vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => {
 
 import { FieldRevealContext, type RevealRequest } from '../../fieldReveal/fieldRevealContext.js';
 import { render } from '../../testing/tamaguiTesting.native.js';
-import { BottomSheetPanel, type BottomSheetPanelProps } from '../BottomSheetPanel.native.js';
+import { BottomSheetPanel, PANEL_ANSWERS, type BottomSheetPanelProps } from '../BottomSheetPanel.native.js';
 
 const dismiss = vi.spyOn(Keyboard, 'dismiss');
 
@@ -79,8 +79,9 @@ afterEach(cleanup);
 
 const field = { measureLayout: () => undefined };
 
-/** The five requests the panel does not answer, and the one it does. */
-const OTHER_KINDS: readonly RevealRequest[] = [
+/** One request of every kind. */
+const EVERY_KIND: readonly RevealRequest[] = [
+    { kind: 'target', field, onShown: () => undefined },
     { kind: 'list', field, below: 100 },
     { kind: 'focus', field },
     { kind: 'arrival', field, above: 50 },
@@ -163,7 +164,11 @@ describe('BottomSheetPanel — a field the screen named', () => {
         expect(order).toEqual(['dismiss', 'shown']);
     });
 
-    it.each(OTHER_KINDS.map((request) => [request.kind, request] as const))(
+    it.each(
+        EVERY_KIND.filter((request) => !PANEL_ANSWERS.includes(request.kind)).map(
+            (request) => [request.kind, request] as const,
+        ),
+    )(
         'does nothing for a %s request: nothing scrolls, the keyboard stays, nothing is measured',
         async (_kind, request) => {
             render(<BottomSheetPanel {...panelProps()} />);

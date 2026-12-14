@@ -864,6 +864,14 @@ when the pull request is ready. ADR-0111 holds the full reasoning.
   entry for the runner, so it refuses on a developer machine on purpose.
 - **Diagnosis runs.** `MAESTRO_DIAGNOSIS='<reason>'` starts a run on a commit that is on `origin/main`. It waives the
   draft, closed, CI and head refusals, keeps the refusal for uncommitted changes, and writes no pass record.
+- **Device evidence.** The door's report says, per platform, whether a run is device evidence for the pull request
+  head. One pure rule decides it, `evidenceVerdict` in `packages/tools/e2ePlan/src/runLedger.ts`, over the run ledger
+  alone. A run is evidence only when it is a complete tier run on that platform at that head. A one-off run, a `--flows`
+  run and a diagnosis run are never evidence. The run must start from a base the rule accepts: the merge base with the
+  fetched base, the branch's own pass record, or no base with the whole tier selected. It must pass every flow, or fail
+  only flows that fail the same way at the merge base. The same way means the same failure class, flow, first failed
+  step and error text. A failure with an unknown class, no step or no text never pairs. A flow that did not run is
+  reported as "not run", never as "passed", and a skipped flow stops a run from being evidence.
 
 #### The test-change record
 

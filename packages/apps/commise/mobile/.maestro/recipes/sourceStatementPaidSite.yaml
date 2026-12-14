@@ -48,7 +48,16 @@ appId: ${APP_ID}
       visible: 'Where is this recipe from?'
       timeout: 20000
 - assertVisible: 'From a paid website'
-- tapOn: 'From a paid website'
+# The sheet body scrolls over a pinned footer, and at the largest text this row is below it (Maestro's iOS tree lists it
+# anyway, so the assert above passes): scroll until the row below it is above the footer, then tap near its top.
+- runFlow:
+      file: common/scrollSheetRowAboveFooter.yaml
+      env:
+          BELOW: 'From a cookbook or magazine'
+          FOOTER: 'If your answer.*'
+- tapOn:
+      text: 'From a paid website'
+      point: '50%,5%'
 - runFlow:
       when:
           platform: Android

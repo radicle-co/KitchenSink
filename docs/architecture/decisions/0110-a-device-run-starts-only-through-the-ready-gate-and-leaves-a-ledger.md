@@ -38,20 +38,22 @@ check.
    failure, a class and the first failed step. `end` carries the counts. A run is complete only when its flow events
    match `start` and `end` in count and in digest. A flow that did not run is skipped, and reads as "not run", never as
    "passed".
-5. **A run is device evidence only by one rule.** It is a complete run of the whole tier, of the pull request's head,
-   from a base the rule accepts (the merge base with the fetched base commit, this branch's own pass record, or no base
-   with exactly the whole tier selected, judged by the digest of its flow ids), with every flow passed or every failure
-   paired with the same failure in a run at the merge base. A one-off run, a diagnosis run,
-   a story and a skipped flow are never evidence.
-6. **The door books machine room and logs its own wait.** The machine-room check reads the lane costs (`laneCosts.json`) and the machine, waits for room for one lane, and the door writes the wait as a
-   `loadWait` event. The owner's hook keeps its own check, and the stricter refusal stands.
+5. **A run is device evidence only by one rule.** It is a complete run of the selected tier, of the pull request's head,
+   from a base the rule accepts: the merge base with the fetched base commit, this branch's own pass record at that
+   commit, or no base with exactly the whole tier selected (judged by the digest of its flow ids). Every flow passed, or
+   every failure is paired with the same failure of the same class in a run at the merge base. A run that selected no
+   flow, a one-off run, a diagnosis run, a story and a skipped flow are never evidence.
+6. **The door books machine room and logs its own wait.** The machine-room check reads the lane costs
+   (`laneCosts.json`) and the machine, and waits for room for one lane. The door writes the wait as a `loadWait` event.
+   The owner's hook keeps its own check, and the stricter refusal stands.
 
 ## Consequences
 
 - A run that starts is on the pull request's head, on a clean tree, with CI green, or is plainly a diagnosis run.
 - A reader can judge a run from its ledger lines alone, and the report the door prints is built from them. Every worktree
-  of the repository shares one ledger file, so a reader skips and reports a line it cannot read, and only the run that
-  line names is incomplete. A torn line left by a crash is closed with a newline before the next line is written.
+  of the repository shares one ledger file, so a reader skips and reports a line it cannot read. A line that names its
+  run makes that run incomplete. A line torn by a crash names no run, but its run has no `end`, so it is incomplete
+  anyway. The next write closes the torn line with a newline.
 - The ledger and the kept folders `e2eGreen/` and `storyBaselines/` sit under the state root and are not in the
   repository. Losing one loses evidence, not code.
 - Every caller of the runner either goes through the door or runs in CI. A new caller that does neither is refused.

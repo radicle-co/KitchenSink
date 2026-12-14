@@ -3,8 +3,8 @@
  *
  * One line is one event, at most 4 KB. A run is a `start`, one `flow` per selected flow and an `end`; a whole tier of 87
  * flows is 89 short lines, never one large one. `version: 1` is on every line, fields are only ever added, and a reader
- * refuses a major version it does not know. Whether a run counts as device evidence is one pure decision here,
- * `evidenceVerdict`, over the lines alone.
+ * skips and reports a line of a version or kind it does not know. Whether a run counts as device evidence is one pure
+ * decision here, `evidenceVerdict`, over the lines alone.
  *
  * @pattern Event Log — append-only, versioned lines, read back by pure folds
  * @pattern Specification — `summarizeRun` and `evidenceVerdict` are predicates over plain events
@@ -74,8 +74,9 @@ export function clampReasons(reasons: readonly string[]): {
 const common = { v: z.literal(LEDGER_VERSION), runId: z.string().min(1).max(120), at };
 
 /**
- * The sha256 of the JSON of the sorted flow ids a run selected (JSON, so no id can run into the next). `start` carries it so that completeness checks WHICH flows ran,
- * not only how many: a stray flow cannot fill the gap a missing one left. A list of 87 ids does not fit under 4 KB.
+ * The sha256 of the JSON of the sorted flow ids a run selected (JSON, so no id can run into the next). `start` carries
+ * it so that completeness checks WHICH flows ran, not only how many: a stray flow cannot fill the gap a missing one
+ * left. A list of 87 ids does not fit under 4 KB.
  *
  * @param flows - The selected flow ids.
  * @returns A 64-character hex digest.

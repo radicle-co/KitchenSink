@@ -4,8 +4,8 @@
  * Each writer kind on each machine has its own file (`<host>.door.jsonl`, `<host>.stories.jsonl`). Every worktree of a
  * repository shares it, because the key is the repository's, so two runs can append at once. The guarantee is that a
  * line under 4 KB goes in as one whole `O_APPEND` write on a local disk, and that a torn line left by a crash is closed
- * with a newline before the next line, so it never joins it. The folder sits beside `e2eGreen/` and never under `localMaestro/`, which the 6-hour sweep
- * of lane folders may delete.
+ * with a newline before the next line, so it never joins it. The folder sits beside `e2eGreen/` and never under
+ * `localMaestro/`, which the 6-hour sweep of lane folders may delete.
  *
  * @pattern Adapter — a validated ledger event onto the append-only file
  */

@@ -227,7 +227,9 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                 id={view.ids.prep}
                 type="text"
                 value={view.prep}
-                onChange={(event) => view.onPrep(event.target.value)}
+                onChange={(event) => {
+                    view.onPrep(event.target.value);
+                }}
                 className={`block w-full text-ink ${FIELD_CLASS}`}
             />
         </div>

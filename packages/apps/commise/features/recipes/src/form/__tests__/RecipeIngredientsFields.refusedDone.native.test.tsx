@@ -81,7 +81,11 @@ const Page: FC<{ readonly high?: number }> = ({ high }) => {
         ingredients: withLineKeys([high === undefined ? RICE : { ...RICE, quantityHigh: high }]),
     }));
     const rowEditor = useFakeRowEditor(values.ingredients, {
-        editor: { dispatch: (action) => setValues((current) => applyDraftAction(current, action)) },
+        editor: {
+            dispatch: (action) => {
+                setValues((current) => applyDraftAction(current, action));
+            },
+        },
     });
 
     return (
@@ -120,7 +124,7 @@ async function refuseWith(page: ReactElement, edit: string, label: string, text:
     renderBare(page, { wrapper });
     fireEvent.click(screen.getByRole('button', { name: edit }));
     const sheet = dialogTitled('Arborio rice');
-    const field = within(sheet).getByLabelText(label) as HTMLInputElement;
+    const field = within(sheet).getByLabelText(label);
 
     // The cook is typing in the field: the keyboard is up.
     field.focus();

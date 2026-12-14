@@ -115,6 +115,15 @@ export interface SheetReading {
     readonly keyboard: string;
 }
 
+/** How the keyboard showed: its own element wins, then the footer's lift, else `absent`. */
+function keyboardAnswer(element: string | undefined, lifted: boolean): string {
+    if (element !== undefined) {
+        return `present:${element}`;
+    }
+
+    return lifted ? 'present:footer-lifted' : 'absent';
+}
+
 /**
  * Read one dump, with a keyboard-down baseline of the same sheet when there is one.
  *
@@ -144,7 +153,7 @@ export function readSheet(dump: DumpNode, platform: string, baseline?: DumpNode)
         footer,
         header: boxById(dump, PROOF_IDS.header),
         label: boxById(dump, PROOF_IDS.label),
-        keyboard: element === undefined ? (lifted ? 'present:footer-lifted' : 'absent') : `present:${element}`,
+        keyboard: keyboardAnswer(element, lifted),
     };
 }
 
@@ -176,15 +185,21 @@ export function judgeBounds(reading: SheetReading): Verdict {
     }
 
     if (note !== undefined && footer !== undefined && note.bottom > footer.top) {
-        reasons.push(`the footer covers the note (note bottom ${note.bottom} > footer top ${footer.top})`);
+        reasons.push(
+            `the footer covers the note (note bottom ${String(note.bottom)} > footer top ${String(footer.top)})`,
+        );
     }
 
     if (note !== undefined && header !== undefined && note.top < header.bottom) {
-        reasons.push(`the header covers the note (note top ${note.top} < header bottom ${header.bottom})`);
+        reasons.push(
+            `the header covers the note (note top ${String(note.top)} < header bottom ${String(header.bottom)})`,
+        );
     }
 
     if (label !== undefined && header !== undefined && label.top < header.bottom) {
-        reasons.push(`the header covers the Amount label (label top ${label.top} < header bottom ${header.bottom})`);
+        reasons.push(
+            `the header covers the Amount label (label top ${String(label.top)} < header bottom ${String(header.bottom)})`,
+        );
     }
 
     if (reading.keyboard !== 'absent') {
@@ -195,7 +210,9 @@ export function judgeBounds(reading: SheetReading): Verdict {
 }
 
 const show = (box: Box | undefined): string =>
-    box === undefined ? 'missing' : `[${box.left},${box.top}][${box.right},${box.bottom}]`;
+    box === undefined
+        ? 'missing'
+        : `[${String(box.left)},${String(box.top)}][${String(box.right)},${String(box.bottom)}]`;
 
 /**
  * The one line a dump gets: `BOUNDS OK|FAIL platform=… note=… footer=… header=… label=… keyboard=…`, and each reason.

@@ -44,16 +44,15 @@ appId: ${APP_ID}
 # the Amount and Unit row, above the pinned Done, where a sighted cook sees it (WCAG 1.4.1, 3.3.1). `assertVisible`
 # also passes for text under the keyboard, so the screenshot is what shows it is on screen.
 - inputText: '1.2.3'
-- runFlow:
-      when:
-          platform: Android
-      commands:
-          - hideKeyboard
-- tapOn: 'Done'
+# The keyboard stays up: the refused Done itself must put it away. The footer's Done is found by its id, because the
+# keyboard's own action key can read "Done" too, on iOS and on Android.
+- tapOn:
+      text: 'Done'
+      childOf:
+          id: 'ingredientSheetFooter'
 # The note and the footer are found by id here and in the bounds script (`sheetBounds`), which reads the same ids from a
 # hierarchy dump. This line is only the cheap floor: `assertVisible` also passes for a node under the keyboard or the
-# footer. The tap on "Done" above is by text, as the flow's other Done taps are, and Android hides its keyboard first
-# because its action key is named "Done" too.
+# footer.
 - assertVisible:
       id: 'ingredientAmountNote'
       above:

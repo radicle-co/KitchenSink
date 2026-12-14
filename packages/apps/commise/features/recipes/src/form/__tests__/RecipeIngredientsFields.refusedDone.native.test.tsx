@@ -8,7 +8,7 @@
  * jsdom has no layout, so the sheet's scroller reports its own visible area and the field's measured place is scripted
  * (`measureField.native.ts`). The unit rows of each part are `ingredientRowView.test.ts` and `BottomSheetPanelTarget`.
  */
-import { dialogTitled } from '@commise/test-utils';
+import { dialogTitled, queryDialogTitled } from '@commise/test-utils';
 import { BackInterceptProvider } from '@commise/ui/back-intercept';
 import { recordedTextInputs } from '@commise/ui/testing/record-text-inputs';
 import { render as renderBare } from '@commise/ui/testing/tamagui';
@@ -169,7 +169,7 @@ describe('a refused Done in the ingredient sheet (native, real host and sheet)',
             await Promise.resolve();
         });
 
-        expect(screen.queryByRole('dialog', { name: 'Arborio rice' })).toBeNull();
+        expect(queryDialogTitled('Arborio rice')).toBeNull();
         expect(screen.getByRole('button', { name: 'Edit 2 g Arborio rice' })).toBeTruthy();
     });
 

@@ -9,7 +9,8 @@ import { setImmediate } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { acquireHostLock, acquireHostLockInOrder, isHostLockHeldError, isLockWaitAbortedError } from '../hostLock.js';
+import { acquireHostLock, acquireHostLockInOrder, isHostLockHeldError } from '../hostLock.js';
+import { isLockWaitAbortedError } from '../lockWaitAbortedError.js';
 
 const dirs: string[] = [];
 

@@ -1,4 +1,4 @@
-import { isLockWaitAbortedError } from './hostLock.js';
+import { isLockWaitAbortedError } from './lockWaitAbortedError.js';
 
 /**
  * The exit code of a run that threw. A wait in line that a signal ended started nothing, so it exits with the signal's

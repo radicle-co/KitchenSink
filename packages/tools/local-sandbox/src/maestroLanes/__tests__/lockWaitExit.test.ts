@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { LockWaitAbortedError } from '../hostLock.js';
+import { LockWaitAbortedError } from '../lockWaitAbortedError.js';
 import { exitForRunError } from '../lockWaitExit.js';
 
 describe('exitForRunError — what a run that threw exits with', () => {

@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-14
-- **Relates to:** [ADR-0086](0086-local-e2e-selection-by-green-stamp.md) (the pass record a green run moves) and
-  [ADR-0088](0088-e2e-lanes-are-planned-from-the-host.md) (lane planning). It adds a gate before a run and a ledger after
+- **Relates to:** [ADR-0086](0086-local-end-to-end-runs-select-by-impact.md) (the pass record a green run moves) and
+  [ADR-0088](0088-local-maestro-runs-in-lanes-under-one-host-owned-orchestrator.md) (lane planning). It adds a gate before a run and a ledger after
   it. It changes neither the selection nor the lanes.
 - **Drivers:** owner, 2026-12-13, "Let's focus everything on that and get the maestro updates done"; the select and
   MPOLICY plan (`cePlans/2026-12-13-004-select-mpolicy-build-plan.md`, part A1).

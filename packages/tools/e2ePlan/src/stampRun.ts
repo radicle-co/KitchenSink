@@ -13,7 +13,7 @@ import { currentBranch, stateRoot, writeStamp } from './stampStore.js';
 import { snapshotTree } from './worktreeSnapshot.js';
 
 /** The folder the machine keeps its state in. Re-exported so a door has one public path to it. */
-export { stateRoot } from './stampStore.js';
+export { repoKeyOf, stateRoot } from './stampStore.js';
 export { processEnv, type Env } from './env.js';
 
 const run = promisify(execFile);

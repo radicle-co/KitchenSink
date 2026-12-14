@@ -1585,7 +1585,7 @@ jobs:
         # A change that affects no flow builds no app: `maestro_run` is the same term that switches the tier on.
         if: >-
             ${{ needs.sandbox-status.outputs.branch == 'run'
-            && contains(github.event.pull_request.labels.*.name, 'mobile-e2e') && needs.select-e2e.outputs.maestro_run == 'true'
+            && contains(github.event.pull_request.labels.*.name, 'mobile-e2e') && !github.event.pull_request.draft && needs.select-e2e.outputs.maestro_run == 'true'
             && needs.resolve-sandbox.outputs.stage != '' }}
         uses: ./.github/workflows/_mobileAppBuild.yml
         # `actions: read` lets the plan find and download an artifact an EARLIER run built (reuse). A called workflow can
@@ -1677,7 +1677,7 @@ jobs:
             web_origin: ${{ needs.resolve-sandbox.outputs.web_origin }}
             # Maestro boots an Android emulator, so it is not wanted on every PR: the deploy decides whether it
             # COULD run, the `mobile-e2e` label whether it SHOULD. The manual door turns it on by default.
-            run_mobile_maestro: ${{ contains(github.event.pull_request.labels.*.name, 'mobile-e2e') && needs.select-e2e.outputs.maestro_run == 'true' }}
+            run_mobile_maestro: ${{ contains(github.event.pull_request.labels.*.name, 'mobile-e2e') && !github.event.pull_request.draft && needs.select-e2e.outputs.maestro_run == 'true' }}
             # The apps the shards drive, built once by `mobile-app-build` above (empty when the build did not run, which
             # is exactly when Maestro does not). The shards refuse an empty name rather than skip.
             android_test_app: ${{ needs.mobile-app-build.outputs.android_test_app }}

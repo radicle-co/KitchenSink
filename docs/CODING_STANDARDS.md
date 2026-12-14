@@ -848,6 +848,23 @@ never in the PR text.
 - **Removing a flow needs the owner's word.** The test-change record (below) has `kind: removal` and names the ruling in
   its `reason:`. A flow that is renamed or moved, with its checks staying, is not a removal.
 
+#### The door's ready rule and diagnosis runs
+
+The local door (`npm run maestro:lanes`, and `local:maestro flows`, which calls the same gate) starts a device run only
+when the pull request is ready. ADR-0111 holds the full reasoning.
+
+- **The ready rule.** The door refuses, and names the cause and the next step, when the branch has no pull request, when
+  the pull request is closed or a draft, when its head is not the local head, when CI has not passed at that head (every
+  `ci / CI verdict` run at the head must have passed), when the tree has uncommitted changes, when HEAD is not on a
+  branch, when `TURBO_SCM_BASE` is set, or when a `gh` or `git` call fails. A failed call is a refusal, never a pass.
+  Each cause has a stable name (`REFUSAL_NEXT` in `readyGate.ts`), and ADR-0111 cites the names, not numbers. A run of
+  one named flow whose own file the draft changes is the one exception: it skips the draft and CI refusals. The runner
+  `runMaestroFlows.sh` refuses a device run that carries neither the door's marker nor CI. The marker guards against
+  accidental runs. It is not a security boundary, because anyone can set it by hand. `npm run e2e:maestro` is the CI
+  entry for the runner, so it refuses on a developer machine on purpose.
+- **Diagnosis runs.** `MAESTRO_DIAGNOSIS='<reason>'` starts a run on a commit that is on `origin/main`. It waives the
+  draft, closed, CI and head refusals, keeps the refusal for uncommitted changes, and writes no pass record.
+
 #### The test-change record
 
 This record replaces the earlier convention of a record kept outside the repository. A record outside the repository

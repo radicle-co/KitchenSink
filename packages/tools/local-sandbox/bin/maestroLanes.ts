@@ -42,6 +42,8 @@ import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroL
 import { runLaneRun, type LaneRunDeps, type Selection } from '../src/maestroLanes/laneRun.js';
 import { laneRunRequest, settingRecorders } from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
+import { collectReadyFacts } from '../src/maestroLanes/readyFacts.js';
+import { readyVerdict } from '../src/maestroLanes/readyGate.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
 import type { CommandPort, DeviceAdapter, LanePlatform, LaneSpec } from '../src/maestroLanes/laneTypes.js';
@@ -438,8 +440,48 @@ function watchUsage(lane: LaneSpec, child: LaneChild, log: (line: string) => voi
     });
 }
 
+/**
+ * The ready gate over the facts of a run, printing each refusal. One place for both callers: the door and the
+ * `ready-gate` subcommand `localMaestro.sh flows` calls before any step.
+ *
+ * @sideEffect Reads gh and git through `collectReadyFacts` and writes refusals to stderr.
+ */
+async function readyVerdictFor(args: LaneArgs): Promise<ReturnType<typeof readyVerdict>> {
+    const verdict = readyVerdict(
+        await collectReadyFacts({
+            exec: run,
+            env: process.env,
+            flows: args.oneOffs === undefined && typeof args.selection === 'object' ? args.selection : undefined,
+            flowFileOf: (flow) => `${MAESTRO_DIR}/${flow}.yaml`,
+        }),
+    );
+
+    if (verdict.kind === 'refused') {
+        for (const refusal of verdict.refusals) {
+            process.stderr.write(`maestro:lanes: refused (${refusal.id}): ${refusal.cause}. Next: ${refusal.next}.\n`);
+        }
+    }
+
+    return verdict;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
+    // `ready-gate --flows a b`: only the gate, for the paths that start a run by themselves. Exit 2 is a refusal.
+    if (argv[0] === 'ready-gate') {
+        const gated = await readyVerdictFor(parseLaneArgs(['--platform', 'android', ...argv.slice(1)], process.env));
+
+        return gated.kind === 'refused' ? 2 : 0;
+    }
+
     const args = parseLaneArgs(argv, process.env);
+
+    // The ready gate comes first, before the state folder, the settings or the Clerk key read: a refusal does nothing.
+    const verdict = await readyVerdictFor(args);
+
+    if (verdict.kind === 'refused') {
+        return 2;
+    }
+
     mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
     const settings = readLocalSettings();
     const androidHost = settings.androidOn;
@@ -466,6 +508,7 @@ async function main(argv: readonly string[]): Promise<number> {
     }
 
     const head = headRun.stdout.trim();
+    const diagnosis = verdict.kind === 'diagnosis';
     const rerun = createRerunDoor({
         historyFile: path.join(STATE_DIR, 'rerunHistory.json'),
         head,
@@ -613,7 +656,8 @@ async function main(argv: readonly string[]): Promise<number> {
             settleStamp({
                 repo: REPO_ROOT,
                 platform: settlement.platform,
-                start: choices.get(settlement.platform)?.start,
+                // A diagnosis run writes no pass record, whatever it earned.
+                start: diagnosis ? undefined : choices.get(settlement.platform)?.start,
                 outcomes: flowOutcomes(settlement.flows, settlement.results),
                 owed: settlement.owed,
                 recorderClean: settlement.recorderClean,

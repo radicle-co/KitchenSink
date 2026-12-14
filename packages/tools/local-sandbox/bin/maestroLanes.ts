@@ -663,7 +663,7 @@ async function main(argv: readonly string[]): Promise<number> {
     let worst = 0;
 
     for (const platforms of platformTurns(args.platforms, androidHost)) {
-        const told: unknown[] = [];
+        let waits = 0;
 
         try {
             held = await acquireHostLockInOrder(
@@ -678,13 +678,13 @@ async function main(argv: readonly string[]): Promise<number> {
                     signal: waiting.signal,
                     wait: !noWait,
                     onWait: (place) => {
-                        told.push(place);
+                        waits += 1;
                         log(waitingLine(place.ahead, place.holder));
                     },
                 },
             );
 
-            if (told.length > 0) {
+            if (waits > 0) {
                 log('the wait is over; the flow selection above was made before the wait began');
             }
         } catch (error) {

@@ -4,7 +4,7 @@ import {
     fitLaneCount,
     flowSelector,
     laneSpecs,
-    namedSelectionHeld,
+    flowsBeyondNamed,
     parseLaneArgs,
     platformTurns,
 } from '../lanePlanning.js';
@@ -262,24 +262,24 @@ describe('parseLaneArgs: one-off flows', () => {
     });
 });
 
-describe('namedSelectionHeld: the flows a named run holds beyond what was asked', () => {
+describe('flowsBeyondNamed: the flows a named run holds beyond what was asked', () => {
     it('returns the selected flows that are neither named nor spine', () => {
-        expect(namedSelectionHeld(['a'], ['a', 'b', 's'], ['s'])).toEqual(['b']);
+        expect(flowsBeyondNamed(['a'], ['a', 'b', 's'], ['s'])).toEqual(['b']);
     });
 
     it('holds when the runner answers the named flows plus the spine', () => {
-        expect(namedSelectionHeld(['a'], ['a', 's'], ['s'])).toEqual([]);
+        expect(flowsBeyondNamed(['a'], ['a', 's'], ['s'])).toEqual([]);
     });
 
     it('holds when the platform filter dropped a named flow, because fewer is not wider', () => {
-        expect(namedSelectionHeld(['a', 'c'], ['a', 's'], ['s'])).toEqual([]);
+        expect(flowsBeyondNamed(['a', 'c'], ['a', 's'], ['s'])).toEqual([]);
     });
 
     it('holds for an exact answer with no spine', () => {
-        expect(namedSelectionHeld(['a'], ['a'], [])).toEqual([]);
+        expect(flowsBeyondNamed(['a'], ['a'], [])).toEqual([]);
     });
 
     it('does not take a spine flow for a named one: a widened answer with the spine still returns the extras', () => {
-        expect(namedSelectionHeld(['a'], ['a', 'b', 'c'], ['b'])).toEqual(['c']);
+        expect(flowsBeyondNamed(['a'], ['a', 'b', 'c'], ['b'])).toEqual(['c']);
     });
 });

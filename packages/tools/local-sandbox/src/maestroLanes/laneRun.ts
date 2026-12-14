@@ -24,7 +24,7 @@ import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
 import type { StagedOneOffs } from './oneOffStage.js';
-import { fitLaneCount, flowSelector, flowsAllowedUnder, laneSpecs, namedSelectionHeld } from './lanePlanning.js';
+import { fitLaneCount, flowSelector, flowsBeyondNamed, laneSpecs } from './lanePlanning.js';
 import { laneRunnerEnv, type LaneChild } from './laneProcess.js';
 import type { DeviceAdapter, LanePlatform, LaneSpec, RunContext } from './laneTypes.js';
 import type { SharedServices } from './sharedServices.js';
@@ -222,30 +222,17 @@ async function planPlatform(
     // A person who named flows asked for those flows: a selection wider than named plus spine means the runner widened
     // (a `.yaml` suffix, a flow file not yet committed, any other cause), and no lane starts on it.
     if (Array.isArray(request.selection) && oneOffs.length === 0) {
-        const extra = namedSelectionHeld(request.selection, flows, spine);
+        const extra = flowsBeyondNamed(request.selection, flows, spine);
 
         if (extra.length > 0) {
-            const unknown = request.selection.filter((flow) => !flows.includes(flow));
+            const missing = request.selection.filter((flow) => !flows.includes(flow));
+            const holds = missing.length > 0 ? `it does not hold ${missing.join(', ')}` : 'it holds every one of them';
 
             throw new Error(
-                `maestro:lanes: the runner selected ${String(extra.length)} more flows than ${unknown.length > 0 ? `the ones named (it does not hold ${unknown.join(', ')})` : 'the ones named'}. ` +
-                    "Drop a .yaml suffix, and commit the flow file: the runner's plan holds only committed flows. Nothing was started.",
-            );
-        }
-    }
-
-    // The runner widens a flow name its plan does not run to the whole plan, so the parse-time check on `--flows` is not
-    // enough: the resolved list is what runs. Refused before any device call.
-    const { locale } = request;
-    const allowed = locale === undefined ? undefined : flowsAllowedUnder(locale);
-
-    if (locale !== undefined && allowed !== undefined) {
-        const extra = flows.filter((flow) => !allowed.includes(flow) && !spine.includes(flow));
-
-        if (extra.length > 0) {
-            throw new Error(
-                `maestro:lanes: --locale ${locale} runs only ${allowed.join(', ')}, but the runner's selection also ` +
-                    `holds ${extra.join(', ')} (a flow name it does not run widens the selection) - nothing was started`,
+                `maestro:lanes: the runner selected ${String(extra.length)} more flows than the ones named ` +
+                    `(${holds}). ` +
+                    "Drop a .yaml suffix, and commit the flow file: the runner's plan holds only committed flows. " +
+                    'Nothing was started.',
             );
         }
     }

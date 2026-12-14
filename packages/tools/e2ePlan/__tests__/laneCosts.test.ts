@@ -16,6 +16,8 @@ const valid = {
     macAndroid: { cpus: 3, gib: 5.8 },
     web: { cpus: 0.75, gib: 1.5 },
     webServer: { cpus: 1, gib: 0.75 },
+    storyIos: { cpus: 1, gib: 2.1 },
+    storyAndroid: { cpus: 5.5, gib: 5.5 },
 };
 
 describe('parseLaneCosts', () => {
@@ -55,6 +57,13 @@ describe('laneCosts (the real file)', () => {
             macAndroid: { cpus: 3, memBytes: Math.round(5.8 * GIB) },
             web: { cpus: 0.75, memBytes: 1.5 * GIB },
             webServer: { cpus: 1, memBytes: 0.75 * GIB },
+            storyIos: { cpus: 1, memBytes: Math.round(2.1 * GIB) },
+            storyAndroid: { cpus: 5.5, memBytes: 5.5 * GIB },
         });
+    });
+
+    it('books a story lane at least as dear as the device lane it drives, until the tier is measured', () => {
+        expect(laneCosts.storyIos).toEqual(laneCosts.iphone);
+        expect(laneCosts.storyAndroid).toEqual(laneCosts.android);
     });
 });

@@ -27,6 +27,18 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 
+/** The wait in line for the lock was ended by the caller's abort signal; the run never started. */
+export class LockWaitAbortedError extends Error {
+    constructor(file: string) {
+        super(`waiting for ${file} was aborted`);
+        this.name = 'LockWaitAbortedError';
+        Object.setPrototypeOf(this, LockWaitAbortedError.prototype);
+    }
+}
+
+export const isLockWaitAbortedError = (value: unknown): value is LockWaitAbortedError =>
+    value instanceof LockWaitAbortedError;
+
 /** A second orchestrator found the lock held by a live process. */
 export class HostLockHeldError extends Error {
     readonly holderPid: number;
@@ -380,7 +392,7 @@ function pause(options: OrderedAcquireOptions): Promise<void> {
  * A `wait: false` run is try-once, so it can take a lock freed between two polls of the line: by design.
  *
  * @sideEffect Creates and removes tickets and the lock; sleeps between looks.
- * @throws {HostLockHeldError} Only with `wait: false`. An `Error` when aborted or when the lock file holds no pid.
+ * @throws {HostLockHeldError} Only with `wait: false`. {@link LockWaitAbortedError} when aborted; an `Error` when the lock file holds no pid.
  */
 export async function acquireHostLockInOrder(
     file: string,
@@ -406,7 +418,7 @@ export async function acquireHostLockInOrder(
     try {
         for (;;) {
             if (options.signal?.aborted === true) {
-                throw new Error(`waiting for ${file} was aborted`);
+                throw new LockWaitAbortedError(file);
             }
 
             // A sweep or an rm took our ticket: put it back under the SAME name, so the place in line is kept.

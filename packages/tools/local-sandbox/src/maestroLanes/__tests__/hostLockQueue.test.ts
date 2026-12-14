@@ -9,7 +9,7 @@ import { setImmediate } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { acquireHostLock, acquireHostLockInOrder, isHostLockHeldError } from '../hostLock.js';
+import { acquireHostLock, acquireHostLockInOrder, isHostLockHeldError, isLockWaitAbortedError } from '../hostLock.js';
 
 const dirs: string[] = [];
 
@@ -71,7 +71,13 @@ function plant(file: string, ms: number, pid: number, boot = BOOT): void {
     writeFileSync(path.join(queueDir(file), `${String(ms)}.${String(pid)}`), `${String(pid)} ${boot} maestro:lanes\n`);
 }
 
-function join(file: string, pid: number, ms: number, isAlive: (pid: number) => boolean, extra = {}) {
+function join(
+    file: string,
+    pid: number,
+    ms: number,
+    isAlive: (pid: number) => boolean,
+    extra: Partial<Parameters<typeof acquireHostLockInOrder>[5]> = {},
+) {
     return acquireHostLockInOrder(file, pid, isAlive, BOOT, 'maestro:lanes', { now: () => ms, sleep, ...extra });
 }
 
@@ -199,7 +205,9 @@ describe('acquireHostLockInOrder', () => {
         await step();
         expect(tickets(file)).toEqual(['1.202']);
         controller.abort();
-        await expect(settled(pending)).rejects.toThrow(/aborted/u);
+        const caught = await settled(pending).catch((error: unknown) => error);
+
+        expect(isLockWaitAbortedError(caught)).toBe(true);
         expect(tickets(file)).toEqual([]);
     });
 

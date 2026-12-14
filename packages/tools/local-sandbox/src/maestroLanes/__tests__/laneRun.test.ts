@@ -2011,7 +2011,7 @@ describe('runLaneRun — the text size option (#578)', () => {
         const first = harness({ acquireLock: () => pending });
         const running = runLaneRun(first.deps, request('default'));
 
-        await new Promise((resolve) => setTimeout(resolve, 10));
+        await setImmediate();
         expect(first.events).toEqual([]);
         gate.open?.({ holds: () => true, release: () => undefined });
         await running;

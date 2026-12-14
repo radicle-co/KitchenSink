@@ -37,6 +37,7 @@ import { createMacAndroidHost } from '../src/maestroLanes/macAndroidHost.js';
 import { IosAdapter } from '../src/maestroLanes/iosAdapter.js';
 import type { IosDevice } from '../src/maestroLanes/iosLane.js';
 import { createIosShell } from '../src/maestroLanes/iosShell.js';
+import { exitForRunError } from '../src/maestroLanes/lockWaitExit.js';
 import { acquireHostLockInOrder, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
@@ -681,11 +682,7 @@ async function main(argv: readonly string[]): Promise<number> {
                 }),
             );
         } catch (error) {
-            if (waiting.signal.aborted) {
-                return signalCode;
-            }
-
-            throw error;
+            return exitForRunError(error, signalCode);
         }
 
         worst = Math.max(worst, code);

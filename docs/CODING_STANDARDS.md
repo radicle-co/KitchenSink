@@ -864,7 +864,7 @@ path of the row table it edits, named in ADR-0086 section 4), followed by:
 
 - `kind:` one of delete, skip, loosen, specialCase, assertionEdit, narrowing, removal;
 - `reason:` why the test changed;
-- `coverage:` where the proof lives now: test paths, story ids or mutation evidence;
+- `coverage:` where the proof lives now: test paths, or the red run on a planted defect;
 - `reviewer:` the person who reviewed the change; that person approves the pull request's final head, by a GitHub
   approval or a pull request comment `approved: <reviewer> <head sha>`.
 

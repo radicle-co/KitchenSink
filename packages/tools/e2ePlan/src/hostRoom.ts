@@ -1,7 +1,7 @@
 /**
- * Whether the machine has room for one more lane of a run, and how long a caller waited for it (SELECT-R1b).
+ * Whether the machine has room for one more lane of a run, and how long a caller waited for it.
  *
- * The door and the story tier book through this one module, on `laneCosts.json` (what a lane costs) and `hostMemory.ts`
+ * A caller books room through this one module, on `laneCosts.json` (what a lane costs) and `hostMemory.ts`
  * (what the machine can give). The caller writes its own `loadWait` ledger event from the answer. The owner's hook reads
  * the same cost file and refuses on its own, so when the two disagree the stricter refusal stands.
  *

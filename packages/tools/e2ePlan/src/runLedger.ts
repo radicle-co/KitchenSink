@@ -1,8 +1,8 @@
 /**
- * The run ledger: what each device-run door did, as an append-only JSON-lines log (SELECT and MPOLICY plan, decision 1).
+ * The run ledger: what each device-run door did, as an append-only JSON-lines log.
  *
- * One line is one event, at most 4 KB. A run is a `start`, one `flow` per selected flow and an `end`; a whole tier of 87
- * flows is 89 short lines, never one large one. `version: 1` is on every line, fields are only ever added, and a reader
+ * One line is one event, at most 4 KB. A run is a `start`, one `flow` per selected flow and an `end`, never one large
+ * line. `version: 1` is on every line, fields are only ever added, and a reader
  * skips and reports a line of a version or kind it does not know. Whether a run counts as device evidence is one pure
  * decision here, `evidenceVerdict`, over the lines alone.
  *
@@ -48,10 +48,8 @@ const commit = z.string().regex(/^[0-9a-f]{40}$/u);
 const digest = z.string().regex(/^[0-9a-f]{64}$/u);
 
 /*
- * Byte budgets, in bytes once escaped. The worst line of each kind, every field at its cap in the worst escaping, is
- * under MAX_LINE_BYTES with about 900 bytes to spare (the worst-case test builds each kind). A start is about 3.0 KB
- * (8 reasons of 240, two texts of 200, host 253, run id 80), a flow about 3.1 KB (run id 80, flow 120, 16 phases of at
- * most 24 characters, step 400, error 1500).
+ * Byte budgets, in bytes once escaped. The invariant is that every kind of event, with every field at its cap in the
+ * worst escaping, fits under MAX_LINE_BYTES with room to spare. The worst-case test builds each kind and holds it.
  */
 const MAX_REASONS = 8;
 const REASON_CHARS = 120;
@@ -107,7 +105,7 @@ const compareIds = (a: string, b: string): number => a.localeCompare(b, 'en');
 /**
  * The sha256 of the JSON of the sorted flow ids a run selected (JSON, so no id can run into the next). `start` carries
  * it so that completeness checks WHICH flows ran, not only how many: a stray flow cannot fill the gap a missing one
- * left. A list of 87 ids does not fit under 4 KB.
+ * left. A list of flow ids can outgrow one line, so `start` carries its digest.
  *
  * @param flows - The selected flow ids.
  * @returns A 64-character hex digest.

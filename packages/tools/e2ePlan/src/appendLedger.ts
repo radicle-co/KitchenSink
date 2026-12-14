@@ -9,7 +9,7 @@
  *
  * @pattern Adapter — a validated ledger event onto the append-only file
  */
-import { appendFileSync, closeSync, mkdirSync, openSync, readSync, statSync } from 'node:fs';
+import { appendFileSync, closeSync, mkdirSync, openSync, fstatSync, readSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 import { encodeLedgerLine, type LedgerEvent } from './runLedger.js';
@@ -51,26 +51,27 @@ export function appendLedger(file: string, event: LedgerEvent): void {
  * @returns `false` for a missing or empty file.
  */
 function endsInTornLine(file: string): boolean {
-    let size: number;
+    let handle: number;
 
     try {
-        size = statSync(file).size;
+        handle = openSync(file, 'r');
     } catch {
         return false;
     }
 
-    if (size === 0) {
-        return false;
-    }
-
-    const last = Buffer.alloc(1);
-    const handle = openSync(file, 'r');
-
     try {
+        // Size and last byte come from the one open handle, so the file cannot change between the two reads.
+        const { size } = fstatSync(handle);
+
+        if (size === 0) {
+            return false;
+        }
+
+        const last = Buffer.alloc(1);
         readSync(handle, last, 0, 1, size - 1);
+
+        return last[0] !== 0x0a;
     } finally {
         closeSync(handle);
     }
-
-    return last[0] !== 0x0a;
 }

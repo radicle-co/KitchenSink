@@ -3,10 +3,10 @@
  * `collections` makes by hand, moved here by 901-C2).
  *
  * Composes the REAL `useCollectionsInfinite` read, the REAL `useUpdateCollection` mutation, TanStack Query and the real
- * `RecipeServiceClient` (request building and zod parsing), with only `fetch` doubled (`twoOrigins`). The route is a tiny server: it
- * remembers the name, so a list read answers with whatever the last PATCH stored. What it proves that a cache-only unit
- * test cannot: the list the screen reads is under a key the rename invalidates, so it is read AGAIN from the server.
- * A list on a key outside the `collections` prefix would keep the old name, and this test reads it.
+ * `RecipeServiceClient` (request building and zod parsing), with only `fetch` doubled (`twoOrigins`). The route is a
+ * tiny server: it remembers the name, so a list read answers with whatever the last PATCH stored. What it proves that a
+ * cache-only unit test cannot: the list the screen reads is under a key the rename invalidates, so it is read AGAIN
+ * from the server. A list on a key outside the `collections` prefix would keep the old name, and this test reads it.
  */
 import { makeCollection } from '@kitchensink/recipe-core/testing';
 import {

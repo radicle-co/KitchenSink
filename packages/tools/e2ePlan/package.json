@@ -19,7 +19,8 @@
         "./checkScope": "./src/checkScope.ts",
         "./checkScopeGraph": "./src/checkScopeGraph.ts",
         "./laneCosts": "./src/laneCosts.ts",
-        "./maestroFlows": "./src/maestroFlows.ts"
+        "./maestroFlows": "./src/maestroFlows.ts",
+        "./runLedger": "./src/runLedger.ts"
     },
     "scripts": {
         "test": "vitest run",

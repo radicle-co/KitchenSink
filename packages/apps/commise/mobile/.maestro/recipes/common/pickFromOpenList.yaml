@@ -46,9 +46,44 @@ appId: ${APP_ID}
           - tapOn:
                 text: ${TARGET}
                 index: 0
+# DOWN, the iOS keyboard up: `scrollOpenList.yaml` stopped only when the WHOLE option is above the keyboard, so the
+# option's bottom is the edge that is known to be on screen, and the tap goes near it. An option taller than the list
+# (437 pt in a 416 pt list at the largest text) has its top under the header, and a tap near the top lands on the header.
+# The option is ONE element with no lettered child (its hierarchy node is a leaf), which the whole-option check relies
+# on. The proof of the tap is that the list closed: the suggestion list's label is gone. It is not TARGET that is
+# checked, because a caller may keep the chosen value on screen.
 - runFlow:
       when:
           true: ${DIRECTION != 'UP'}
+          platform: iOS
+          visible:
+              id: inputView
+      commands:
+          - tapOn:
+                text: ${TARGET}
+                index: 0
+                point: '50%,90%'
+          - extendedWaitUntil:
+                notVisible:
+                    text: 'Food suggestions for ingredient \d+'
+                timeout: 10000
+# DOWN anywhere else: Android drops what the keyboard covers, and with no keyboard nothing covers the list, so the
+# helper promises the option's TOP only and the tap stays near it (the reasons for 5% are in the header above).
+- runFlow:
+      when:
+          true: ${DIRECTION != 'UP'}
+          platform: Android
+      commands:
+          - tapOn:
+                text: ${TARGET}
+                index: 0
+                point: '50%,5%'
+- runFlow:
+      when:
+          true: ${DIRECTION != 'UP'}
+          platform: iOS
+          notVisible:
+              id: inputView
       commands:
           - tapOn:
                 text: ${TARGET}

@@ -22,6 +22,7 @@ import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import { DialogActions } from '@commise/ui/dialog-actions';
 import { DialogBody, DialogFooter, DialogFrame } from '@commise/ui/dialog-frame';
 import { Icon } from '@commise/ui/icon';
+import { LiveRegion } from '@commise/ui/live-region';
 import { nativeTokens } from '@commise/ui/native';
 import { Text as DesignText } from '@commise/ui/text';
 import { TextInput } from '@commise/ui/text-input';
@@ -138,12 +139,12 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
             </DialogBody>
             <DialogFooter>
                 {submitting && (
-                    <DesignText typeRole="meta" color="$inkMuted">
+                    <LiveRegion politeness="polite" typeRole="meta" tone="inkMuted">
                         {erase.busyLabel}
-                    </DesignText>
+                    </LiveRegion>
                 )}
                 {submitError && !submitting && (
-                    <DesignText typeRole="meta" color="$dangerText">
+                    <DesignText role="alert" typeRole="meta" color="$dangerText">
                         {erase.error}
                     </DesignText>
                 )}

@@ -334,6 +334,24 @@ describe('AccountEraseDialog (native) — the pinned footer', () => {
 });
 
 /**
+ * A screen reader hears what answers a press (staff review 2026-12-13): the busy line is a polite live region, as
+ * ConfirmDialog's is, and the error is an alert. Both sit in the pinned footer, so they are not under the scroller.
+ */
+describe('AccountEraseDialog (native) — the footer is announced', () => {
+    it('says the busy line politely', () => {
+        renderDialog({ phrase: PHRASE, submitting: true });
+
+        expect(screen.getByText('Erasing…').closest('[aria-live]')?.getAttribute('aria-live')).toBe('polite');
+    });
+
+    it('says the error as an alert', () => {
+        renderDialog({ phrase: PHRASE, submitError: true });
+
+        expect(within(screen.getByRole('alert')).getByText(accountDangerMessages.en.erase.error)).toBeTruthy();
+    });
+});
+
+/**
  * D15: the dialog paints from colour roles at render, as the web twin does. A failure is `dangerText`, body copy AND the
  * warning `inkMuted` as in the Close dialog (W-24: the warning is no longer all red; its `dangerText` glyph is the colour
  * cue, beside words that already say "permanently" and "cannot be undone"), a heading and a recipe `ink`, the phrase field `ink` inside a `lineControl` edge, and Erase the

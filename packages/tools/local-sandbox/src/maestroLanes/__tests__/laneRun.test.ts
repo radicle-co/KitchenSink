@@ -2186,34 +2186,39 @@ describe('runLaneRun: a named-flows run never starts lanes on more flows than it
     const widened = (): LaneRunDeps['selectFlows'] => () =>
         Promise.resolve({ flows: ['a', 'b', 'c', 'spine'], notes: [], owed: [], spine: ['spine'] });
 
-    it('refuses a widened answer before any pack, service or lane, naming the unknown id, the count and both hints', async () => {
-        const pack = vi.fn(() => Promise.resolve(['a']));
-        const { events, deps } = harness({ selectFlows: widened(), pack });
+    it.each(['ios', 'android'] as const)(
+        'refuses a widened answer on %s before any pack, service or lane, naming the unknown id, the count and both hints',
+        async (platform) => {
+            const pack = vi.fn(() => Promise.resolve(['a']));
+            const { events, deps } = harness({ selectFlows: widened(), pack });
 
-        await expect(runLaneRun(deps, { platforms: ['ios'], selection: named })).rejects.toThrow(
-            /3 more flows.*recipes\/sourceStatementPaidSite.*\.yaml suffix.*commit the flow file/su,
-        );
-        expect(pack).not.toHaveBeenCalled();
-        expect(events.filter((event) => /^(startServices|setupLane|createRunUsers)/u.test(event))).toEqual([]);
-        expect(events).toContain('unlock');
-    });
+            await expect(runLaneRun(deps, { platforms: [platform], selection: named })).rejects.toThrow(
+                /3 more flows.*recipes\/sourceStatementPaidSite.*\.yaml suffix.*commit the flow file/su,
+            );
+            expect(pack).not.toHaveBeenCalled();
+            expect(events.filter((event) => /^(startServices|setupLane|createRunUsers)/u.test(event))).toEqual([]);
+            expect(events).toContain('unlock');
+        },
+    );
 
     it('proceeds when the runner answers exactly the named flows plus the spine', async () => {
-        const { deps } = harness({
+        const { deps, events } = harness({
             selectFlows: () => Promise.resolve({ flows: [...named, 'spine'], notes: [], owed: [], spine: ['spine'] }),
             pack: () => Promise.resolve([...named, 'spine']),
         });
 
-        await expect(runLaneRun(deps, { platforms: ['ios'], selection: named })).resolves.toBeDefined();
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: named })).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
     });
 
     it('lets a named flow the platform filter dropped through, since fewer is not wider', async () => {
-        const { deps } = harness({
+        const { deps, events } = harness({
             selectFlows: () => Promise.resolve({ flows: ['x'], notes: [], owed: [], spine: [] }),
             pack: () => Promise.resolve(['x']),
         });
 
-        await expect(runLaneRun(deps, { platforms: ['ios'], selection: ['x', 'iosDropped'] })).resolves.toBeDefined();
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: ['x', 'iosDropped'] })).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
     });
 
     it('says the runner holds every named flow when the widening is not a missing one', async () => {
@@ -2228,26 +2233,22 @@ describe('runLaneRun: a named-flows run never starts lanes on more flows than it
     });
 
     it('does not apply to a run with staged one-offs: the one-offs are the flows, named or not', async () => {
-        const { deps } = harness({
+        const { deps, events } = harness({
             stageOneOffs: () => ({ ids: ['oneOff/run1/shots'], remove: () => undefined }),
             pack: () => Promise.resolve(['oneOff/run1/shots']),
         });
 
-        await expect(runLaneRun(deps, { platforms: ['ios'], selection: ['x'] })).resolves.toBeDefined();
-    });
-
-    it('refuses the same widening on android: the guard is in the shared planner', async () => {
-        const { deps } = harness({ selectFlows: widened(), pack: vi.fn(() => Promise.resolve(['a'])) });
-
-        await expect(runLaneRun(deps, { platforms: ['android'], selection: named })).rejects.toThrow(/3 more flows/u);
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: ['x'] })).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
     });
 
     it('leaves `all` and the impact selector alone: a list the selector chose may hold flows nobody named', async () => {
-        const { deps } = harness({ selectFlows: widened(), pack: () => Promise.resolve(['a']) });
+        const { deps, events } = harness({ selectFlows: widened(), pack: () => Promise.resolve(['a']) });
 
-        await expect(runLaneRun(deps, { platforms: ['ios'], selection: 'all' })).resolves.toBeDefined();
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: 'all' })).resolves.toBe(0);
         await expect(
             runLaneRun(deps, { platforms: ['ios'], selection: { android: [], ios: ['recipes/changed'] } }),
-        ).resolves.toBeDefined();
+        ).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
     });
 });

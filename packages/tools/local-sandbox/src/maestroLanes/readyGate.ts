@@ -17,7 +17,10 @@ export type PrFact =
           readonly state: 'OPEN' | 'CLOSED' | 'MERGED';
           readonly isDraft: boolean;
           readonly headRefOid: string;
-          /** Every `ci / CI verdict` run at the PR head must have passed; `error` when it could not be read. */
+          /**
+           * The latest `ci / CI verdict` run at the PR head decides; `unreadable` when the checks could not be read,
+           * `unordered` when the runs could not be ordered by start time.
+           */
           readonly ci: 'success' | 'failure' | 'pending' | 'missing' | 'unreadable' | 'unordered';
           /** The fetch of the PR's base commit. */
           readonly fetch: 'ok' | 'failed';

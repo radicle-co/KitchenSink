@@ -24,7 +24,7 @@ import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
 import type { StagedOneOffs } from './oneOffStage.js';
-import { fitLaneCount, flowSelector, flowsBeyondNamed, laneSpecs } from './lanePlanning.js';
+import { fitLaneCount, flowSelector, flowsAllowedUnder, flowsBeyondNamed, laneSpecs } from './lanePlanning.js';
 import { laneRunnerEnv, type LaneChild } from './laneProcess.js';
 import type { DeviceAdapter, LanePlatform, LaneSpec, RunContext } from './laneTypes.js';
 import type { SharedServices } from './sharedServices.js';
@@ -233,6 +233,22 @@ async function planPlatform(
                     `(${holds}). ` +
                     "Drop a .yaml suffix, and commit the flow file: the runner's plan holds only committed flows. " +
                     'Nothing was started.',
+            );
+        }
+    }
+
+    // A restricted locale (en-DE) runs only its allowed flows: the same widening check, over the allowed list instead of
+    // the named one. `runLaneRun` is the door's seam, so it holds whatever the caller passed, not only a parsed command line.
+    const { locale } = request;
+    const allowed = locale === undefined ? undefined : flowsAllowedUnder(locale);
+
+    if (locale !== undefined && allowed !== undefined) {
+        const extra = flowsBeyondNamed(allowed, flows, spine);
+
+        if (extra.length > 0) {
+            throw new Error(
+                `maestro:lanes: --locale ${locale} runs only ${allowed.join(', ')}, but the runner's selection also ` +
+                    `holds ${extra.join(', ')} (a flow name it does not run widens the selection) - nothing was started`,
             );
         }
     }

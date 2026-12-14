@@ -23,10 +23,16 @@ export type PrFact =
           readonly fetch: 'ok' | 'failed';
           /** The repository path of the one flow the run names, or `undefined` for any other run. */
           readonly namedFlowFile: string | undefined;
-          /** The files the branch changes against its merge base, or `unread` when git could not say. */
-          readonly changedFiles: readonly string[] | 'unread';
+          /**
+           * The files the branch changes against its merge base. `notNeeded` when the run cannot use the draft waiver
+           * (no draft, or not one named flow), `unreadable` when it could and git could not say.
+           */
+          readonly changedFiles: readonly string[] | 'notNeeded' | 'unreadable';
       }
+    /** GitHub said there is no pull request for the branch. */
     | { readonly kind: 'none' }
+    /** The adapter did not ask GitHub, because git had already refused the run. */
+    | { readonly kind: 'notAsked' }
     | { readonly kind: 'error'; readonly detail: string };
 
 /** What git says about the checked-out commit. */
@@ -77,10 +83,11 @@ export const REFUSAL_NEXT = {
     gitUnreadable: 'check that this is a git checkout that git can read, then run again',
     detachedHead: "check out the pull request's branch, then run again",
     baseFetchFailed: 'check the network and git remote, then run again',
+    originMainFetchFailed: 'check the network and git remote, then run again',
     headMoved: 'push or pull so the two match, then run again',
     dirtyWorkingCopy: 'commit or discard them, then run again',
     ciUnreadable: 'run `gh auth status`, then run again',
-    ciNotPassed: 'wait for CI to pass at this commit, then run again',
+    ciNotPassed: 're-run the failed CI run or push, wait for CI to pass at this commit, then run again',
     notOnOriginMain: 'check out main (or its merge base) and run again',
     noDiagnosisReason: "set MAESTRO_DIAGNOSIS='<why this run is needed>'",
 } as const;
@@ -105,7 +112,7 @@ const refuse = (id: RefusalId, cause: string): Refusal => ({ id, cause, next: RE
 const draftWaiver = (pr: Extract<PrFact, { kind: 'found' }>): boolean =>
     pr.isDraft &&
     pr.namedFlowFile !== undefined &&
-    pr.changedFiles !== 'unread' &&
+    typeof pr.changedFiles !== 'string' &&
     pr.changedFiles.includes(pr.namedFlowFile);
 
 /** Refusals about the pull request itself, for a normal run. */
@@ -116,6 +123,10 @@ function prRefusals(pr: PrFact, head: string): Refusal[] {
 
     if (pr.kind === 'error') {
         return [refuse('githubUnreadable', `GitHub could not be read (${pr.detail})`)];
+    }
+
+    if (pr.kind === 'notAsked') {
+        return [refuse('githubUnreadable', 'GitHub was not asked, so the pull request is unknown')];
     }
 
     if (pr.state !== 'OPEN') {
@@ -157,7 +168,7 @@ function diagnosisRefusals(facts: Extract<ReadyFacts, { run: 'diagnosis' }>): Re
     }
 
     if (facts.fetch === 'failed') {
-        refusals.push(refuse('baseFetchFailed', 'origin/main could not be fetched, so the ancestry is unknown'));
+        refusals.push(refuse('originMainFetchFailed', 'origin/main could not be fetched, so the ancestry is unknown'));
     } else if (!facts.onOriginMain) {
         refusals.push(refuse('notOnOriginMain', 'a diagnosis run is allowed only on a commit that is on origin/main'));
     }

@@ -19,11 +19,24 @@ CI had not passed. Other paths reached the runner (`local:maestro flows`, `npm r
 1. **The door runs a ready gate before it reads any state.** A pure ready-gate Specification in the lane door decides
    over the facts an adapter collects (the pull request through `gh`, the working tree and head through `git`). The
    adapter reports facts and the gate decides. It has three verdicts: ready, diagnosis, refused. A refusal names its
-   cause and the next step, and each cause has one stable name: `noPullRequest`, `draftPullRequest` (waived for a run of
-   one named flow whose file the pull request changes), `pullRequestNotOpen`, `githubUnreadable`, `gitUnreadable`,
-   `detachedHead`, `baseFetchFailed`, `headMoved`, `dirtyWorkingCopy`, `ciUnreadable`, `ciNotPassed` (every CI verdict
-   run at the head must have passed), `turboScmBase` (set outside CI), `notOnOriginMain` and `noDiagnosisReason`. An
-   unreadable fact is a refusal, never a pass.
+   cause and the next step, and each cause has one stable name. An unreadable fact is a refusal, never a pass. The
+   names are:
+    - `noPullRequest`: GitHub says the branch has no pull request.
+    - `draftPullRequest`: the pull request is a draft (waived for a run of one named flow whose file it changes).
+    - `pullRequestNotOpen`: the pull request is closed or merged.
+    - `githubUnreadable`: a `gh` call failed or answered what the door does not understand.
+    - `gitUnreadable`: git could not say what the head or the working copy is.
+    - `detachedHead`: HEAD is not on a branch.
+    - `baseFetchFailed`: the pull request's base commit could not be fetched.
+    - `originMainFetchFailed`: origin/main could not be fetched for a diagnosis run.
+    - `headMoved`: the local head is not the pull request's head.
+    - `dirtyWorkingCopy`: the working copy has uncommitted changes.
+    - `ciUnreadable`: the CI verdict could not be read or ordered.
+    - `ciNotPassed`: the latest `ci / CI verdict` run at the head did not pass. GitHub judges a required check by its
+      latest result, so the run that started last decides.
+    - `turboScmBase`: `TURBO_SCM_BASE` is set outside CI.
+    - `notOnOriginMain`: a diagnosis run is on a commit that is not on origin/main.
+    - `noDiagnosisReason`: `MAESTRO_DIAGNOSIS` has no reason.
 2. **A diagnosis run is a run for finding a cause.** `MAESTRO_DIAGNOSIS='<reason>'` skips the pull request and CI facts.
    It still needs a clean tree and a commit that is an ancestor of the fetched `origin/main`. It records its reason in
    `start`, writes no pass record, and is never evidence.

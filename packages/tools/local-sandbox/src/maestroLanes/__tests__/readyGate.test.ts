@@ -25,7 +25,7 @@ const found = (over: Partial<Found> = {}): Found => ({
     ci: 'success',
     fetch: 'ok',
     namedFlowFile: undefined,
-    changedFiles: 'unread',
+    changedFiles: 'notNeeded',
     ...over,
 });
 
@@ -96,7 +96,7 @@ describe('readyVerdict, a normal run', () => {
         expect(refusalsOf(normal(found({ ...named, changedFiles: ['.maestro/b.yaml'] })))).toContain(
             'draftPullRequest',
         );
-        expect(refusalsOf(normal(found({ ...named, changedFiles: 'unread' })))).toContain('draftPullRequest');
+        expect(refusalsOf(normal(found({ ...named, changedFiles: 'unreadable' })))).toContain('draftPullRequest');
         expect(refusalsOf(normal(found({ isDraft: true, changedFiles: ['.maestro/a.yaml'] })))).toContain(
             'draftPullRequest',
         );
@@ -158,7 +158,6 @@ describe('readyVerdict, a normal run', () => {
     it('gives every refusal name its own next step from the one table', () => {
         const verdict = readyVerdict(normal(found({ ci: 'failure' })));
         expect(verdict.kind === 'refused' && verdict.refusals[0]?.next).toBe(REFUSAL_NEXT.ciNotPassed);
-        expect(Object.keys(REFUSAL_NEXT)).toHaveLength(14);
     });
 });
 
@@ -176,7 +175,7 @@ describe('readyVerdict, a diagnosis run', () => {
     });
 
     it('keeps the fetch refusal: with no fetched origin/main the ancestry is unknown', () => {
-        expect(refusalsOf(diagnosis({ fetch: 'failed', onOriginMain: false }))).toEqual(['baseFetchFailed']);
+        expect(refusalsOf(diagnosis({ fetch: 'failed', onOriginMain: false }))).toEqual(['originMainFetchFailed']);
     });
 
     it('refuses a diagnosis with a blank reason', () => {

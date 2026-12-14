@@ -12,6 +12,9 @@ const BASE = 'b'.repeat(40);
 const ok = (stdout = ''): ExecResult => ({ code: 0, stdout, stderr: '' });
 const fail = (stderr: string, code = 1): ExecResult => ({ code, stdout: '', stderr });
 
+const T0 = '2026-12-14T10:00:00Z';
+const T1 = '2026-12-14T11:00:00Z';
+
 const prJson = (over: Record<string, unknown> = {}, ciConclusion: string | null = 'SUCCESS'): string =>
     JSON.stringify({
         state: 'OPEN',
@@ -23,7 +26,7 @@ const prJson = (over: Record<string, unknown> = {}, ciConclusion: string | null 
                 ? [{ name: 'GATE', conclusion: 'SUCCESS' }]
                 : [
                       { name: 'GATE', conclusion: 'SUCCESS' },
-                      { name: 'ci / CI verdict', status: 'COMPLETED', conclusion: ciConclusion },
+                      { name: 'ci / CI verdict', status: 'COMPLETED', conclusion: ciConclusion, startedAt: T0 },
                   ],
         ...over,
     });
@@ -64,7 +67,12 @@ const recordCalls =
     };
 
 const withRollup = (rollup: unknown[]) => ok(JSON.stringify({ ...JSON.parse(prJson()), statusCheckRollup: rollup }));
-const verdict = (status: string, conclusion: string | null) => ({ name: 'ci / CI verdict', status, conclusion });
+const verdict = (status: string, conclusion: string | null, startedAt: string | null = T0) => ({
+    name: 'ci / CI verdict',
+    status,
+    conclusion,
+    ...(startedAt === null ? {} : { startedAt }),
+});
 
 /** The PR fact, or a failure of the test when the facts are not a normal run with a found PR. */
 const prOf = (facts: ReadyFacts) => {
@@ -122,13 +130,27 @@ describe('collectReadyFacts, a normal run', () => {
         expect(prOf(noCheck).ci).toBe('missing');
     });
 
-    it('reads every CI verdict run at the head: a success listed before a failure is a failure (ci-full also calls it)', async () => {
+    it('lets the latest CI verdict run at the head decide: an old failure under a newer success passes (draft to ready)', async () => {
         const ci = async (...checks: unknown[]) =>
             prOf(await collectReadyFacts(input(normalRules({ 'gh pr view': withRollup(checks) })))).ci;
-        expect(await ci(verdict('COMPLETED', 'SUCCESS'), verdict('COMPLETED', 'FAILURE'))).toBe('failure');
-        expect(await ci(verdict('COMPLETED', 'FAILURE'), verdict('COMPLETED', 'SUCCESS'))).toBe('failure');
-        expect(await ci(verdict('COMPLETED', 'SUCCESS'), verdict('IN_PROGRESS', ''))).toBe('pending');
-        expect(await ci(verdict('COMPLETED', 'SUCCESS'), verdict('COMPLETED', 'SUCCESS'))).toBe('success');
+        expect(await ci(verdict('COMPLETED', 'FAILURE', T0), verdict('COMPLETED', 'SUCCESS', T1))).toBe('success');
+        expect(await ci(verdict('COMPLETED', 'SUCCESS', T1), verdict('COMPLETED', 'FAILURE', T0))).toBe('success');
+        expect(await ci(verdict('COMPLETED', 'SUCCESS', T0), verdict('COMPLETED', 'FAILURE', T1))).toBe('failure');
+        expect(await ci(verdict('COMPLETED', 'SUCCESS', T0), verdict('IN_PROGRESS', '', T1))).toBe('pending');
+    });
+
+    it('reads a CI verdict it cannot order as an error: equal start times, a missing time, a time that is no date', async () => {
+        const ci = async (...checks: unknown[]) =>
+            prOf(await collectReadyFacts(input(normalRules({ 'gh pr view': withRollup(checks) })))).ci;
+        expect(await ci(verdict('COMPLETED', 'SUCCESS', T0), verdict('COMPLETED', 'SUCCESS', T0))).toBe('error');
+        expect(await ci(verdict('COMPLETED', 'SUCCESS', null))).toBe('error');
+        expect(await ci(verdict('COMPLETED', 'SUCCESS', 'not a date'))).toBe('error');
+    });
+
+    it('reads a PR answer with no check rollup at all as a CI error, never as a missing check', async () => {
+        const noRollup = { ...JSON.parse(prJson()), statusCheckRollup: undefined };
+        const facts = await collectReadyFacts(input(normalRules({ 'gh pr view': ok(JSON.stringify(noRollup)) })));
+        expect(prOf(facts).ci).toBe('error');
     });
 
     it('does not take another check that merely ends in "CI verdict" for the CI verdict', async () => {
@@ -157,6 +179,7 @@ describe('collectReadyFacts, a normal run', () => {
                 exec: recordCalls(seen, normalRules({ [rule]: fail('fatal: not a git repository') })),
             });
             expect(facts.git.kind).toBe('error');
+            expect(facts).toMatchObject({ pr: { kind: 'notAsked' } });
             expect(seen.some((line) => line.startsWith('gh '))).toBe(false);
         }
     });
@@ -166,6 +189,7 @@ describe('collectReadyFacts, a normal run', () => {
         const rules = normalRules({ 'git symbolic-ref --quiet HEAD': fail('', 1) });
         const facts = await collectReadyFacts({ ...input(rules), exec: recordCalls(seen, rules) });
         expect(facts.git).toMatchObject({ kind: 'ok', detached: true });
+        expect(facts).toMatchObject({ pr: { kind: 'notAsked' } });
         expect(seen.some((line) => line.startsWith('gh '))).toBe(false);
     });
 
@@ -199,7 +223,16 @@ describe('collectReadyFacts, a normal run', () => {
         expect(two.namedFlowFile).toBeUndefined();
         const none = prOf(await collectReadyFacts(input(rules, { flows: undefined })));
         expect(none.namedFlowFile).toBeUndefined();
-        expect(none.changedFiles).toBe('unread');
+        expect(none.changedFiles).toBe('notNeeded');
+    });
+
+    it('reads the changed files as unreadable when the base commit could not be fetched', async () => {
+        const rules = normalRules({
+            'gh pr view': ok(prJson({ isDraft: true })),
+            [`git fetch origin ${BASE}`]: fail('fatal: unable to access'),
+        });
+        const facts = await collectReadyFacts(input(rules, { flows: ['recipes/saveRecipe'] }));
+        expect(prOf(facts).changedFiles).toBe('unreadable');
     });
 
     it('reads no diff for a PR that is ready: only a draft that names one flow needs it', async () => {
@@ -215,7 +248,7 @@ describe('collectReadyFacts, a normal run', () => {
             [`git merge-base ${BASE} HEAD`]: fail('fatal: no merge base'),
         });
         const facts = await collectReadyFacts(input(rules, { flows: ['recipes/saveRecipe'] }));
-        expect(prOf(facts).changedFiles).toBe('unread');
+        expect(prOf(facts).changedFiles).toBe('unreadable');
     });
 
     it('carries GITHUB_ACTIONS and TURBO_SCM_BASE from the environment', async () => {

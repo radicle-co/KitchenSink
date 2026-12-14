@@ -37,9 +37,14 @@ const PrJson = z.object({
     baseRefOid: z.string().min(1),
     statusCheckRollup: z
         .array(
-            z.object({ name: z.string().optional(), status: z.string().optional(), conclusion: z.string().nullish() }),
+            z.object({
+                name: z.string().optional(),
+                status: z.string().optional(),
+                conclusion: z.string().nullish(),
+                startedAt: z.string().optional(),
+            }),
         )
-        .default([]),
+        .optional(),
 });
 
 type PrJson = z.infer<typeof PrJson>;
@@ -47,23 +52,42 @@ type PrJson = z.infer<typeof PrJson>;
 type Ci = Extract<PrFact, { kind: 'found' }>['ci'];
 
 /**
- * The CI verdict at the head. A head can carry more than one `ci / CI verdict` run (the manual full suite calls the same
- * workflow), so every one must have completed with success: a failure beats a pending run, and a pending run beats a pass.
+ * The CI verdict at the head. A head can carry more than one `ci / CI verdict` run (a manual full suite and the rerun
+ * after a draft is marked ready call the same workflow), and GitHub judges a required check by its latest result. So
+ * the run that started last decides, and it must have completed with success. A rollup that is missing, a run with no
+ * readable start time, and two runs that started at the same time cannot be ordered: they are an error, never a pass.
  */
 function ciOf(pr: PrJson): Ci {
-    const checks = pr.statusCheckRollup.filter((entry) => entry.name === CI_VERDICT_CHECK);
-    const finished = (check: (typeof checks)[number]): boolean =>
-        check.status === undefined || check.status === 'COMPLETED' || (check.conclusion ?? '') !== '';
+    if (pr.statusCheckRollup === undefined) {
+        return 'error';
+    }
+
+    const checks = pr.statusCheckRollup
+        .filter((entry) => entry.name === CI_VERDICT_CHECK)
+        .map((entry) => ({ ...entry, started: Date.parse(entry.startedAt ?? '') }));
 
     if (checks.length === 0) {
         return 'missing';
     }
 
-    if (checks.some((check) => finished(check) && check.conclusion !== 'SUCCESS')) {
-        return 'failure';
+    if (checks.some((check) => Number.isNaN(check.started))) {
+        return 'error';
     }
 
-    return checks.every(finished) ? 'success' : 'pending';
+    const latest = Math.max(...checks.map((check) => check.started));
+    const newest = checks.filter((check) => check.started === latest);
+
+    if (newest.length !== 1) {
+        return 'error';
+    }
+
+    const [check] = newest;
+
+    if (check?.status !== undefined && check.status !== 'COMPLETED') {
+        return 'pending';
+    }
+
+    return check?.conclusion === 'SUCCESS' ? 'success' : 'failure';
 }
 
 type PrRead = { readonly json: PrJson } | { readonly absent: PrFact };
@@ -103,16 +127,30 @@ async function readPr(input: ReadyFactsInput): Promise<PrRead> {
 }
 
 /** The files the branch changes against its merge base with the PR's base commit, or `unread`. */
-async function changedFilesOf(input: ReadyFactsInput, baseRefOid: string): Promise<readonly string[] | 'unread'> {
+async function changedFilesOf(input: ReadyFactsInput, baseRefOid: string): Promise<readonly string[] | 'unreadable'> {
     const base = await input.exec('git', ['merge-base', baseRefOid, 'HEAD']);
 
     if (base.code !== 0) {
-        return 'unread';
+        return 'unreadable';
     }
 
     const diff = await input.exec('git', ['diff', '--name-only', base.stdout.trim(), 'HEAD']);
 
-    return diff.code === 0 ? diff.stdout.split('\n') : 'unread';
+    return diff.code === 0 ? diff.stdout.split('\n') : 'unreadable';
+}
+
+/** The changed files, read only for a draft that names one flow (the only run the waiver can help). */
+async function changedFilesFor(
+    input: ReadyFactsInput,
+    json: PrJson,
+    fetched: boolean,
+    namesOneFlow: boolean,
+): Promise<readonly string[] | 'notNeeded' | 'unreadable'> {
+    if (!json.isDraft || !namesOneFlow) {
+        return 'notNeeded';
+    }
+
+    return fetched ? changedFilesOf(input, json.baseRefOid) : 'unreadable';
 }
 
 const failureOf = (result: ExecResult): string =>
@@ -176,7 +214,7 @@ export async function collectReadyFacts(input: ReadyFactsInput): Promise<ReadyFa
 
     // With no readable head or a detached one the gate refuses before it looks at the PR: ask GitHub nothing.
     if (common.git.kind === 'error' || common.git.detached) {
-        return { ...common, run: 'normal', pr: { kind: 'none' } };
+        return { ...common, run: 'normal', pr: { kind: 'notAsked' } };
     }
 
     const read = await readPr(input);
@@ -188,8 +226,6 @@ export async function collectReadyFacts(input: ReadyFactsInput): Promise<ReadyFa
     const { json } = read;
     const fetched = await input.exec('git', ['fetch', 'origin', json.baseRefOid]);
     const namedFlow = input.flows?.length === 1 ? input.flows.at(0) : undefined;
-    // Only a draft that names one flow can use the waiver, so only then is the diff read.
-    const diffNeeded = json.isDraft && namedFlow !== undefined && fetched.code === 0;
 
     return {
         ...common,
@@ -202,7 +238,7 @@ export async function collectReadyFacts(input: ReadyFactsInput): Promise<ReadyFa
             ci: ciOf(json),
             fetch: fetched.code === 0 ? 'ok' : 'failed',
             namedFlowFile: namedFlow === undefined ? undefined : input.flowFileOf(namedFlow),
-            changedFiles: diffNeeded ? await changedFilesOf(input, json.baseRefOid) : 'unread',
+            changedFiles: await changedFilesFor(input, json, fetched.code === 0, namedFlow !== undefined),
         },
     };
 }

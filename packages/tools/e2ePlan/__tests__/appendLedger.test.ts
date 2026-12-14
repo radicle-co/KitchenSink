@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -34,6 +34,32 @@ describe('appendLedger', () => {
     it('cannot climb out with a host name', () => {
         expect(dirname(ledgerFile(root, 'k', 'a/b', 'door'))).toBe(join(root, 'e2eLedger', 'k'));
         expect(dirname(ledgerFile(root, 'k', '../../etc', 'door'))).toBe(join(root, 'e2eLedger', 'k'));
+    });
+
+    it('starts a new line after a torn tail, so the fragment cannot swallow the next event', () => {
+        const file = ledgerFile(root, 'k', 'h', 'door');
+
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, `${JSON.stringify(story('r0'))}\n{"v":1,"ev":"sto`);
+        appendLedger(file, story('r1'));
+
+        const parsed = parseLedger(readFileSync(file, 'utf8'));
+
+        expect(parsed.events.map((event) => event.runId)).toEqual(['r0', 'r1']);
+        expect(parsed.unreadable).toEqual([{ line: 2 }]);
+    });
+
+    it('adds no blank line when the file already ends in a newline', () => {
+        const file = ledgerFile(root, 'k', 'h', 'door');
+
+        appendLedger(file, story('r1'));
+        appendLedger(file, story('r2'));
+
+        expect(
+            readFileSync(file, 'utf8')
+                .split('\n')
+                .filter((line) => line === ''),
+        ).toHaveLength(1);
     });
 
     it('creates the folder, appends line after line, and the file reads back', () => {

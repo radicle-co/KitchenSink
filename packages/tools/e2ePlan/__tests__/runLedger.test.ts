@@ -69,7 +69,12 @@ const end = (over: Record<string, unknown> = {}): LedgerEvent =>
         ...over,
     }) as LedgerEvent;
 
-const ctx: EvidenceContext = { mergeBaseWithFetchedBase: MB, ownPassRecordOn: false, tierInventory: 2, baseRuns: [] };
+const ctx: EvidenceContext = {
+    mergeBaseWithFetchedBase: MB,
+    ownPassRecordOn: false,
+    tierDigest: selectionDigest(['a', 'b']),
+    baseRuns: [],
+};
 
 /** A base run: a diagnosis run on the merge base commit, with the given failures. */
 const baseRun = (failures: readonly LedgerEvent[], over: Record<string, unknown> = {}) =>
@@ -153,7 +158,7 @@ describe('parseLedger', () => {
     it('round-trips every event of an 87-flow whole tier, each line under 4 KB', () => {
         const events = [start({}, ids87), ...ids87.map((id) => flow(id)), end({ selected: 87, passed: 87 })];
         const text = events.map(encodeLedgerLine).join('');
-        expect(parseLedger(text)).toEqual({ events, tornTail: false });
+        expect(parseLedger(text)).toEqual({ events, tornTail: false, unreadable: [] });
         expect(
             text
                 .split('\n')
@@ -162,20 +167,41 @@ describe('parseLedger', () => {
         ).toBe(true);
     });
 
-    it('refuses a line of an unknown major version, naming the line', () => {
-        const text = `${encodeLedgerLine(start())}${JSON.stringify({ ...start(), v: 2 })}\n`;
-        expect(() => parseLedger(text)).toThrow(/line 2 has an unknown version/u);
+    it('skips a line of another major version and reports it with its run, keeping every other line readable', () => {
+        const text = `${encodeLedgerLine(start())}${JSON.stringify({ ...start(), v: 2 })}\n${encodeLedgerLine(flow('a'))}`;
+        const parsed = parseLedger(text);
+
+        expect(parsed.events.map((event) => event.ev)).toEqual(['start', 'flow']);
+        expect(parsed.unreadable).toEqual([{ line: 2, runId: 'r1' }]);
+    });
+
+    it('skips an event kind and a failure class this version does not know, and keeps the other runs readable', () => {
+        const unknownEv = JSON.stringify({ v: 1, ev: 'later', runId: 'r9', at: AT });
+        const unknownClass = JSON.stringify({ ...failed('x'), runId: 'r8', failureClass: 'cosmic' });
+        const text = [
+            encodeLedgerLine(start()),
+            `${unknownEv}\n`,
+            `${unknownClass}\n`,
+            encodeLedgerLine(flow('a')),
+        ].join('');
+        const parsed = parseLedger(text);
+
+        expect(parsed.events).toHaveLength(2);
+        expect(parsed.unreadable).toEqual([
+            { line: 2, runId: 'r9' },
+            { line: 3, runId: 'r8' },
+        ]);
     });
 
     it('accepts a field it does not know within the same version (fields are only added)', () => {
         expect(parseLedger(`${JSON.stringify({ ...start(), later: 'x' })}\n`).events).toHaveLength(1);
     });
 
-    it('M6: wraps a line that is not JSON, and a line that fails the schema, as a LedgerError naming the line', () => {
-        expect(() => parseLedger('{not json\n')).toThrow(/ledger: line 1 is not JSON/u);
-        expect(() => parseLedger(`${JSON.stringify({ ...start(), head: 'x' })}\n`)).toThrow(
-            /ledger: line 1 does not fit the schema/u,
-        );
+    it('M6: reports a line that is not JSON with no run, and a line that fails the schema with its run, and never throws', () => {
+        expect(parseLedger('{not json\n')).toEqual({ events: [], tornTail: false, unreadable: [{ line: 1 }] });
+        expect(parseLedger(`${JSON.stringify({ ...start(), head: 'x' })}\n`).unreadable).toEqual([
+            { line: 1, runId: 'r1' },
+        ]);
     });
 
     it('M6: skips a torn last line and says so, keeping the history before it', () => {
@@ -191,6 +217,22 @@ describe('parseLedger', () => {
         const parsed = parseLedger(text);
         expect(parsed.events).toHaveLength(1);
         expect(parsed.tornTail).toBe(true);
+    });
+});
+
+describe('a run with an unreadable line of its own', () => {
+    it('is not complete, while a run beside it stays complete', () => {
+        const own = JSON.stringify({ ...flow('b'), failureClass: 'cosmic', outcome: 'failed' });
+        const text = [
+            ...[start({}, ['a']), flow('a'), end({ selected: 1, passed: 1 })].map(encodeLedgerLine),
+            `${own}\n`,
+        ].join('');
+        const parsed = parseLedger(text);
+        const events = parsed.events.filter((event) => event.runId === 'r1');
+        const hurt = parsed.unreadable.some((line) => line.runId === 'r1');
+
+        expect(summarizeRun(events, hurt).complete).toBe(false);
+        expect(summarizeRun(events, false).complete).toBe(true);
     });
 });
 
@@ -290,6 +332,17 @@ describe('evidenceVerdict, a clean run', () => {
             end({ selected: 1, passed: 1 }),
         ];
         expect(evidenceVerdict(summarizeRun(partial), ctx)).toBe('no');
+    });
+
+    it('is no for a run with no base that ran as many flows as the tier has but not the same ones (the digest decides)', () => {
+        const other = [
+            start({ base: { kind: 'none', reason: 'no green run' } }, ['a', 'z']),
+            flow('a'),
+            flow('z'),
+            end(),
+        ];
+
+        expect(evidenceVerdict(summarizeRun(other), ctx)).toBe('no');
     });
 
     it('is no for a diagnosis run, however green and complete', () => {

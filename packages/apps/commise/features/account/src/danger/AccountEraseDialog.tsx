@@ -28,9 +28,10 @@ import { DialogActions } from '@commise/ui/dialog-actions';
 import { Icon } from '@commise/ui/icon';
 import { FieldLabel, Input } from '@commise/ui/input';
 import { surfaceToneClass } from '@commise/ui/surface-tone';
+import { useRenderedHeight } from '@commise/ui/rendered-height';
 import { WindowScope } from '@commise/ui/window-scope';
 import * as Dialog from '@radix-ui/react-dialog';
-import type { FC, ReactNode } from 'react';
+import { useState, type FC, type ReactNode } from 'react';
 
 import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE, confirmsErasurePhrase } from '../erasure.js';
 import { useMessages } from '@commise/i18n/react';
@@ -68,6 +69,9 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const { erase } = useMessages(accountDangerMessages);
     const canConfirm = confirmsErasurePhrase(phrase) && !submitting;
     const selected = new Set(selectedRecipeIds);
+    // The pinned foot's height: the snackbar sits 16 above it, so it never covers Cancel or Erase.
+    const [foot, setFoot] = useState<HTMLElement | null>(null);
+    const footHeight = useRenderedHeight(foot, 0);
 
     let donateBody: ReactNode;
 
@@ -111,7 +115,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                 <Dialog.Content className={CONTENT_CLASS}>
                     {/* The dialog does not scroll itself, so the snackbar's outlet, which is absolute in it, stays
                         put while this box scrolls. */}
-                    <WindowScope>
+                    <WindowScope footHeight={footHeight}>
                         <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-3 pt-6">
                             <Dialog.Title className="text-section-title text-ink">{erase.title}</Dialog.Title>
                             <div className="flex items-start gap-2">
@@ -162,7 +166,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                 />
                             </div>
                         </div>
-                        <div className="flex shrink-0 flex-col gap-2 px-6 pb-6 pt-2">
+                        <div ref={setFoot} className="flex shrink-0 flex-col gap-2 px-6 pb-6 pt-2">
                             {submitting ? <p className="text-meta text-ink-muted">{erase.busyLabel}</p> : null}
                             {submitError && !submitting ? (
                                 <p role="alert" className="text-meta text-danger-text">

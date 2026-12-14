@@ -396,19 +396,20 @@ describe('the shared step lifts the target clear of the tab bar', () => {
      */
     it('first swipes in a bounded loop while the target is not above the tab bar, before the last swipe', () => {
         const [loop] = loops;
-        const repeat =
-            isRecord(loop) && Array.isArray(loop['commands']) ? JSON.parse(JSON.stringify(loop['commands'][0])) : {};
-        const guard = repeat.repeat?.while?.notVisible;
+        const first =
+            isRecord(loop) && Array.isArray(loop['commands']) ? (loop['commands'] as unknown[])[0] : undefined;
+        const repeat = isRecord(first) && isRecord(first['repeat']) ? first['repeat'] : {};
+        const condition = isRecord(repeat['while']) ? repeat['while'] : {};
 
         expect(loops).toHaveLength(1);
         expect(loop?.['when']).toMatchObject({ visible: { id: 'appTabBar' } });
         expect(JSON.stringify(loop?.['when'])).toContain("DIRECTION != 'UP'");
-        expect(typeof repeat.repeat?.times, 'times is a number in the file').toBe('number');
-        expect(repeat.repeat?.times).toBeGreaterThanOrEqual(1);
-        expect(repeat.repeat?.times).toBeLessThanOrEqual(MAX_TAB_BAR_SWIPES);
-        expect(guard).toMatchObject({ text: '${TARGET}', above: { id: 'appTabBar' } });
-        expect(JSON.stringify(repeat.repeat?.commands).match(/"swipe"/gu)).toHaveLength(1);
-        expect(swipeBlocks.indexOf(loop as never)).toBeLessThan(swipeBlocks.indexOf(clearance[0] as never));
+        expect(typeof repeat['times'], 'times is a number in the file').toBe('number');
+        expect(repeat['times']).toBeGreaterThanOrEqual(1);
+        expect(repeat['times']).toBeLessThanOrEqual(MAX_TAB_BAR_SWIPES);
+        expect(condition['notVisible']).toMatchObject({ text: '${TARGET}', above: { id: 'appTabBar' } });
+        expect(JSON.stringify(repeat['commands']).match(/"swipe"/gu)).toHaveLength(1);
+        expect(swipeBlocks.indexOf(loop)).toBeLessThan(swipeBlocks.indexOf(clearance[0]));
     });
 
     it('anchors nothing to a position, which a top-edge comparison cannot read', () => {

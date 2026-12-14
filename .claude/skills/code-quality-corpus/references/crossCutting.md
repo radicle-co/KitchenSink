@@ -890,18 +890,18 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 - **Why it hurts:** a device run costs minutes and flakes; the same check in a cheaper tier runs on every commit and fails faster.
 - **Severity:** major.
 - **Remediation:** add the cheaper test in the same PR. Keep in the flow only what no cheaper test can see: native layout, the keyboard, phone-system gestures, real moves between screens and the real service behind the app.
-- **Not a finding when:** the check is one of those device-only things, and a comment beside the flow step, or the test-change record, names which one.
+- **Not a finding when:** the check is one of those device-only things, and a comment beside the flow step names which one.
 - **Architecture:** no.
 - **Sources:** docs/CODING_STANDARDS.md section 7.1b.
 
 ### XC-60 Escape without its cheaper test
 
-- **Signal:** a change fixes a defect, and its diff adds or changes a device-flow step or a layout check for that defect, but it adds no test in a cheaper tier that catches it. No comment beside the fix, and no test-change record, says why no cheaper test can see it.
+- **Signal:** a change fixes a defect, and its diff adds or changes a device-flow step or a layout check for that defect, but it adds no test in a cheaper tier that catches it. No comment beside the fix says why no cheaper test can see it.
 - **Tool coverage:** none — judgement.
 - **Why it hurts:** the next regression of the same defect is found late again, by the slowest tier.
 - **Severity:** major.
-- **Remediation:** add the cheapest test that fails without the fix, in the same PR. Where none can see it, state the reason in a comment beside the fix or the flow step, or in the test-change record.
-- **Not a finding when:** a comment beside the fix, or the test-change record, states why no cheaper test can see the defect.
+- **Remediation:** add the cheapest test that fails without the fix, in the same PR. Where none can see it, state the reason in a comment beside the fix or the flow step.
+- **Not a finding when:** a comment beside the fix states why no cheaper test can see the defect.
 - **Architecture:** no.
 - **Sources:** docs/CODING_STANDARDS.md section 7.1b.
 
@@ -912,7 +912,7 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 - **Why it hurts:** these states break layouts that the data-state tests never draw.
 - **Severity:** major for a change to a control, sheet, bar or form; minor otherwise.
 - **Remediation:** cover each state at the cheapest level that can see it (see XC-62 for the layout test level).
-- **Not a finding when:** the screen cannot reach the state, and a comment beside the component or its test, or the test-change record, says so.
+- **Not a finding when:** the screen cannot reach the state, and a comment beside the component or its test says so.
 - **Architecture:** no.
 - **Sources:** docs/CODING_STANDARDS.md section 7.1b.
 
@@ -922,7 +922,7 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 - **Tool coverage:** none — judgement.
 - **Why it hurts:** the layout engine in Node can differ from the one in the phone app. A layout test that never failed on a real defect proves nothing about layout.
 - **Severity:** major.
-- **Remediation:** plant the defect, show the check fail, and keep that evidence in the test-change record or a comment beside the test. A device run stays the final word.
+- **Remediation:** plant the defect, show the check fail, and keep that evidence in a comment beside the test. A browser screenshot never proves phone layout. A device run stays the final word.
 - **Not a finding when:** the diff does not use the test as a reason to skip a device check.
 - **Architecture:** no.
 - **Sources:** docs/CODING_STANDARDS.md section 7.1b.

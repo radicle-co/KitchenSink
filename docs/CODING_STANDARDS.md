@@ -822,7 +822,7 @@ This section is the one full statement of the end-to-end timing and deferral rul
 
 #### Review rules for device (Maestro) flows
 
-These rules bind every PR. GATE does not read the PR body, so it judges only what the diff shows: a justification lives in a comment beside the flow step or the test, or in the test-change record, never in the PR text. Reviewers judge the rest.
+These rules bind every PR. GATE does not read the PR body, so it judges only what the diff shows: a justification lives in a comment beside the flow step, the fix or the test, never in the PR text.
 
 - **A new or changed flow checks only what no cheaper test can see.** That is native layout, the keyboard, gestures of
   the phone system, real moves between screens, and the real service behind the app. Every other check gets its cheaper

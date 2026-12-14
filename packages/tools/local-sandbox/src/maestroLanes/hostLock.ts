@@ -86,6 +86,9 @@ interface Holder {
     readonly door?: string;
 }
 
+/** What a lock file or a ticket holds: the owner's pid, boot id and door. Pure. */
+const holderLine = (pid: number, bootId: string, door: string): string => `${pid} ${bootId} ${door}\n`;
+
 const readHolder = (file: string): Holder | undefined => {
     const match = /^([1-9]\d*)(?: (\S+))?(?: (\S+))?$/u.exec(readFileSync(file, 'utf8').trim());
 
@@ -121,7 +124,7 @@ export function acquireHostLock(
     door: string,
 ): HostLock {
     const mine = `${file}.${pid}`;
-    writeFileSync(mine, `${pid} ${bootId} ${door}\n`);
+    writeFileSync(mine, holderLine(pid, bootId, door));
 
     let reclaimedFrom: number | undefined;
 
@@ -197,7 +200,7 @@ export function acquireHostLock(
     }
 }
 
-export interface OrderedAcquireOptions {
+interface OrderedAcquireOptions {
     /** The clock, in ms since the epoch: the order of the line. */
     readonly now: () => number;
     readonly sleep: (ms: number) => Promise<void>;
@@ -210,7 +213,7 @@ export interface OrderedAcquireOptions {
 }
 
 /** How long a waiter sleeps between looks at the line. No `fs.watch`: it is unreliable on WSL drvfs and macOS. */
-export const QUEUE_POLL_MS = 2_000;
+const QUEUE_POLL_MS = 2_000;
 
 const TICKET_NAME = /^(\d+)\.(\d+)$/u;
 
@@ -224,14 +227,27 @@ interface Ticket {
  * The live tickets, oldest first, removing the dead ones. Ordered by the NUMBERS in the name: as text, pid 100 sorts
  * before pid 99. A ticket is dead on another boot or when its pid is gone.
  *
- * shortcut: within one boot a reused pid keeps a dead waiter's ticket live; the lock has the same limit, upgrade both together.
+ * shortcut: within one boot a reused pid keeps a dead waiter's ticket live; the lock has the same limit, so
+ * upgrade both together.
  *
  * @sideEffect Deletes dead tickets.
  */
 function liveTickets(dir: string, isAlive: (pid: number) => boolean, bootId: string): Ticket[] {
     const live: Ticket[] = [];
 
-    for (const name of readdirSync(dir)) {
+    let names: string[];
+
+    try {
+        names = readdirSync(dir);
+    } catch (error) {
+        if (isCode(error, 'ENOENT')) {
+            return live;
+        }
+
+        throw error;
+    }
+
+    for (const name of names) {
         const match = TICKET_NAME.exec(name);
 
         if (match === null) {
@@ -242,7 +258,7 @@ function liveTickets(dir: string, isAlive: (pid: number) => boolean, bootId: str
         let boot: string | undefined;
 
         try {
-            boot = readFileSync(path.join(dir, name), 'utf8').trim().split(' ')[1];
+            boot = readHolder(path.join(dir, name))?.bootId;
         } catch (error) {
             if (isCode(error, 'ENOENT')) {
                 continue;
@@ -262,12 +278,34 @@ function liveTickets(dir: string, isAlive: (pid: number) => boolean, bootId: str
 }
 
 /**
+ * The holder of the lock as people read it (`pid 7 (maestro:lanes)`), or `undefined` when nobody holds it.
+ *
+ * @sideEffect Reads the lock file.
+ */
+function describeHolder(file: string): string | undefined {
+    try {
+        const holder = readHolder(file);
+
+        return holder === undefined
+            ? undefined
+            : `pid ${holder.pid}${holder.door === undefined ? '' : ` (${holder.door})`}`;
+    } catch (error) {
+        if (isCode(error, 'ENOENT')) {
+            return undefined;
+        }
+
+        throw error;
+    }
+}
+
+/**
  * Take the host lock in the order runs started waiting (first come, first served).
  *
  * A waiter takes a ticket in `<file>.queue/`, written to a private file and linked into place so it is never seen
  * half-written. Only the oldest live ticket tries the lock, and `acquireHostLock` stays the only mutex: tickets order
  * the waiters, they do not guard anything. The ticket is removed on every way out. A door that takes no ticket (an
  * older branch) can still jump the line: the lock does not refuse it, because that would break every other worktree.
+ * A `wait: false` run is try-once, so it can take a lock freed between two polls of the line: by design.
  *
  * @sideEffect Creates and removes tickets and the lock; sleeps between looks.
  * @throws {HostLockHeldError} Only with `wait: false`. An `Error` when aborted or when the lock file holds no pid.
@@ -287,17 +325,21 @@ export async function acquireHostLockInOrder(
     const dir = `${file}.queue`;
     const name = `${options.now()}.${pid}`;
     const ticket = path.join(dir, name);
-    const mine = path.join(dir, `${pid}.tmp`);
+    const linkTicket = (): void => {
+        const mine = path.join(dir, `${pid}.tmp`);
 
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(mine, `${pid} ${bootId} ${door}\n`);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(mine, holderLine(pid, bootId, door));
 
-    try {
-        rmSync(ticket, { force: true });
-        linkSync(mine, ticket);
-    } finally {
-        rmSync(mine, { force: true });
-    }
+        try {
+            rmSync(ticket, { force: true });
+            linkSync(mine, ticket);
+        } finally {
+            rmSync(mine, { force: true });
+        }
+    };
+
+    linkTicket();
 
     let told = '';
 
@@ -307,9 +349,12 @@ export async function acquireHostLockInOrder(
                 throw new Error(`waiting for ${file} was aborted`);
             }
 
-            const line = liveTickets(dir, isAlive, bootId);
-            const ahead = line.findIndex((entry) => entry.name === name);
-            let holder: string | undefined;
+            // A sweep or an rm took our ticket: put it back under the SAME name, so the place in line is kept.
+            if (!existsSync(ticket)) {
+                linkTicket();
+            }
+
+            const ahead = liveTickets(dir, isAlive, bootId).findIndex((entry) => entry.name === name);
 
             if (ahead === 0) {
                 try {
@@ -318,11 +363,10 @@ export async function acquireHostLockInOrder(
                     if (!isHostLockHeldError(error)) {
                         throw error;
                     }
-
-                    holder = `${error.holderPid}`;
                 }
             }
 
+            const holder = describeHolder(file);
             const place = `${ahead}|${holder ?? ''}`;
 
             if (place !== told) {

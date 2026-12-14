@@ -1,5 +1,6 @@
 /**
- * `npm run maestro:lanes -- --platform android|ios|both [--lanes <n>] [--flows <f...>] [--ios-device iphone|ipad] [--no-wait]` — the local Maestro lane
+ * `npm run maestro:lanes -- --platform android|ios|both [--lanes <n>] [--flows <f...>] [--ios-device iphone|ipad]
+ * [--no-wait]` — the local Maestro lane
  * orchestrator: N emulators, each running one run-mode `runMaestroFlows.sh` lane against the local sandbox, under one
  * host-owned set of shared services. `FULL_SUITE=1` runs the whole suite; with no `--flows` the impact selector picks.
  *
@@ -655,6 +656,8 @@ async function main(argv: readonly string[]): Promise<number> {
     let worst = 0;
 
     for (const platforms of platformTurns(args.platforms, androidHost)) {
+        let waited = false;
+
         try {
             held = await acquireHostLockInOrder(
                 path.join(STATE_DIR, 'maestroLanes.lock'),
@@ -667,12 +670,18 @@ async function main(argv: readonly string[]): Promise<number> {
                     sleep: (ms) => delay(ms),
                     signal: waiting.signal,
                     wait: !noWait,
-                    onWait: ({ ahead, holder }) =>
+                    onWait: ({ ahead, holder }) => {
+                        waited = true;
                         log(
-                            `waiting for the device lock: ${ahead} run(s) ahead${holder === undefined ? '' : `, held by pid ${holder}`}`,
-                        ),
+                            `waiting for the device lock: ${ahead} run(s) ahead${holder === undefined ? '' : `, held by ${holder}`}`,
+                        );
+                    },
                 },
             );
+
+            if (waited) {
+                log('the wait is over; the flow selection above was made before the wait began');
+            }
         } catch (error) {
             if (waiting.signal.aborted) {
                 return signalCode;

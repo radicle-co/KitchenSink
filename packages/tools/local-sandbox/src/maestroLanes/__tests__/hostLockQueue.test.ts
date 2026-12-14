@@ -182,7 +182,7 @@ describe('acquireHostLockInOrder', () => {
         lock.release();
     });
 
-    it('never reads a half-written ticket: the ticket appears whole or not at all', async () => {
+    it("ignores another waiter's private file, and leaves a whole ticket that it removes at the end", async () => {
         const file = lockPath();
         const alive = () => true;
         acquireHostLock(file, 101, alive, BOOT, 'maestro:lanes');
@@ -200,5 +200,43 @@ describe('acquireHostLockInOrder', () => {
         await pending.catch(() => undefined);
         // The private file is the waiter's own and is gone; a stray one of another waiter is left alone.
         expect(readdirSync(queueDir(file)).sort()).toEqual(['303.tmp']);
+    });
+
+    it('keeps its place when its own ticket vanishes mid-wait (sweep, rm, folder removed)', async () => {
+        const file = lockPath();
+        const alive = () => true;
+        const holder = acquireHostLock(file, 101, alive, BOOT, 'maestro:lanes');
+        const pending = join(file, 202, 1000, alive);
+        let done = false;
+        void pending.then(() => (done = true));
+
+        await tick();
+        rmSync(queueDir(file), { recursive: true, force: true });
+        plant(file, 2000, 303);
+        await tick();
+        expect(tickets(file)).toEqual(['1000.202', '2000.303']);
+        holder.release();
+        (await pending).release();
+        expect(done).toBe(true);
+    });
+
+    it('tells every waiter the holder, once, then only when the place or the holder changes', async () => {
+        const file = lockPath();
+        const alive = () => true;
+        const holder = acquireHostLock(file, 101, alive, BOOT, 'maestro:lanes');
+        plant(file, 1, 303);
+        const told: string[] = [];
+        // Behind 303, so 202 is NOT the head and still has to hear the holder.
+        const pending = join(file, 202, 2, alive, {
+            onWait: (place: { ahead: number; holder?: string }) => told.push(`${place.ahead} ${place.holder}`),
+        });
+
+        await tick(40);
+        expect(told).toEqual(['1 pid 101 (maestro:lanes)']);
+        rmSync(path.join(queueDir(file), '1.303'));
+        await tick(40);
+        expect(told).toEqual(['1 pid 101 (maestro:lanes)', '0 pid 101 (maestro:lanes)']);
+        holder.release();
+        (await pending).release();
     });
 });

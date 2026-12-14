@@ -842,8 +842,17 @@ describe('the shared step clears the editor’s pinned header', () => {
 const FOOTER_LABEL = 'Preview';
 const CONTROL = 'Paste a list';
 
-/** The hint laid out directly below the control (iOS largest dump, 2026-12-11), so its top is the control's bottom plus a gap. */
-const BELOW_CONTROL = 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.';
+/**
+ * The "+ Add a group" button, laid out directly below the control in the section's foot (`RecipeIngredientsFields.native`),
+ * so its top is the control's bottom plus a gap. At the iOS largest text (run of 2026-12-13, pasteMatchChoose after
+ * "Add 2 ingredients") the add-field hint sits at y 811 and Preview at y 679, with the control and this button below the
+ * hint, under the footer. The hint itself is NOT the anchor: it is drawn ABOVE the control, so it says nothing about
+ * whether the control is clear.
+ */
+const BELOW_CONTROL = 'Add a group';
+
+/** The add field's hint, drawn above the control: never the anchor. */
+const ADD_FIELD_HINT = 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.';
 
 /** The scroller's visible band at the largest text, as a percentage of the screen height (header 18%, footer 78%). */
 const BAND = { top: 18, bottom: 78 } as const;
@@ -966,7 +975,7 @@ const GOOD_FLOW = `appId: x
 - runFlow:
       when:
           notVisible:
-              text: 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.'
+              text: 'Add a group'
               above:
                   text: 'Preview'
       commands:
@@ -993,13 +1002,14 @@ const FOOTER_MUTANTS: ReadonlyArray<readonly [FooterRule, string, string]> = [
     ],
     [
         'swipe-gated-on-footer',
-        "          notVisible:\n              text: 'Type the amount",
-        "          visible:\n              text: 'Type the amount",
+        "          notVisible:\n              text: 'Add a group",
+        "          visible:\n              text: 'Add a group",
     ],
+    ['swipe-gated-on-footer', "text: 'Add a group'\n              above", "text: 'Paste a list'\n              above"],
     [
         'swipe-gated-on-footer',
-        "text: 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.'\n              above",
-        "text: 'Paste a list'\n              above",
+        "text: 'Add a group'\n              above",
+        `text: '${ADD_FIELD_HINT}'\n              above`,
     ],
     [
         'swipe-gated-on-footer',
@@ -1008,7 +1018,7 @@ const FOOTER_MUTANTS: ReadonlyArray<readonly [FooterRule, string, string]> = [
     ],
     [
         'swipe-gated-on-footer',
-        "      when:\n          notVisible:\n              text: 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.'\n              above:\n                  text: 'Preview'\n",
+        "      when:\n          notVisible:\n              text: 'Add a group'\n              above:\n                  text: 'Preview'\n",
         '',
     ],
     ['final-assert-two-sided', "      above:\n          text: 'Preview'\n", ''],

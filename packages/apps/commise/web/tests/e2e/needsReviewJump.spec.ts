@@ -716,6 +716,23 @@ for (const textScale of [1, 2]) {
                     }
                 },
             );
+
+            if (edge.inline) {
+                // The amount note joins the Amount group, so a refused Done must not make the editor taller than the
+                // fit limits allow: the reason, the note and Done stay in reach at the limit.
+                test('keeps the reason, the amount note and Done in reach after a refused Done', async ({ page }) => {
+                    await applyTextScale(page, textScale);
+                    await openDetail(page, [healthyLine, longestDoubtedLine]);
+                    await page.getByRole('link', { name: LINK_NAME }).click();
+                    const editor = await openEditor(page, 0);
+
+                    await editor.getByLabel('Amount', { exact: true }).first().fill('1.2.3');
+                    await editor.getByRole('button', { name: 'Done', exact: true }).click();
+
+                    await expect(editor.getByText('Check the amount')).toBeVisible();
+                    await expectInlineReach(page, editor);
+                });
+            }
         });
     }
 }

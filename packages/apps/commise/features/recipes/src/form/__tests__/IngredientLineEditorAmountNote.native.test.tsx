@@ -55,6 +55,22 @@ describe('IngredientLineEditor (native) — the amount note', () => {
         expect(follows(unit, note) && follows(note, prep) && !amountColumn.contains(note)).toBe(true);
     });
 
+    // The group is the Amount+Unit line with the note under it. Preparation sits beside it, never inside it, so the
+    // note is never pushed below Preparation and the inline panel keeps main's height.
+    it('keeps the note in one group with the Amount and Unit line, and Preparation outside that group', () => {
+        render(<IngredientLineEditor view={refused} index={0} m={m} details={null} />);
+        const note = screen.getByText(m.rowAmountInvalid);
+        const unit = screen.getByRole('combobox', { name: m.rowUnitLabel });
+        const prep = screen.getByText(m.rowPrepLabel);
+        let group = note.parentElement as HTMLElement;
+
+        while (!group.contains(unit)) {
+            group = group.parentElement as HTMLElement;
+        }
+
+        expect(group.contains(prep)).toBe(false);
+    });
+
     // The device proof finds the note and the Amount label by id, never by their text (the hint and the field share
     // it).
     it('gives the drawn note and the Amount column their ids for the device proof', () => {

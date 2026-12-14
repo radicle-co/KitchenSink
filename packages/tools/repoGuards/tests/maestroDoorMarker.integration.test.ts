@@ -38,25 +38,30 @@ const envWithoutDoor = () =>
     Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'GITHUB_ACTIONS' && k !== 'MAESTRO_DOOR_RUN'));
 
 /**
- * The lines of a shell script that can start a Maestro run: continuation lines are joined first, then a line that has
- * `maestro` and `test` as words (or a bare `"$bin" test`), or hands `maestro` to `xargs` or `eval`. Comments and echoed
- * sentences are skipped.
+ * The commands of a shell script that can start a Maestro run. Continuation lines are joined, each line is split into
+ * its commands (on `;`, `&&`, `||` and `|`), and a command is flagged when it has `maestro` and `test` as words, uses
+ * a quoted or braced variable as the command word before `test`, hands `maestro` to `xargs` or `eval`, aliases it, or
+ * passes `"$@"` on to it. Comments and echoed sentences are skipped. A false positive (a message or a heredoc) fails
+ * safe: the single-call-site test then fails and a person looks.
  */
 function maestroStartLines(source: string): string[] {
     return source
         .replace(/\\\n\s*/gu, ' ')
         .split('\n')
-        .filter((line) => {
-            const text = line.trim();
-
-            if (text.startsWith('#') || /^(echo|printf)\b/u.test(text)) {
+        .filter((line) => !line.trimStart().startsWith('#'))
+        .flatMap((line) => line.split(/;|&&|\|\|?/u))
+        .map((command) => command.trim())
+        .filter((command) => {
+            if (/^(echo|printf)\b/u.test(command)) {
                 return false;
             }
 
             return (
-                (/\bmaestro\b/u.test(text) && /\btest\b/u.test(text)) ||
-                /["']?\$\{?\w*bin\w*\}?["']?\s+test\b/u.test(text) ||
-                /\b(xargs|eval)\b.*\bmaestro\b/u.test(text)
+                (/\bmaestro\b/u.test(command) && /\btest\b/u.test(command)) ||
+                /^["']?\$\{?[\w[\]@*]+\}?["']?\s+test\b/u.test(command) ||
+                /\b(xargs|eval)\b.*\bmaestro\b/u.test(command) ||
+                /\balias\b.*\bmaestro\b/u.test(command) ||
+                /\bmaestro\s+"\$@"/u.test(command)
             );
         });
 }
@@ -158,9 +163,17 @@ describe('the runner starts a device run only through the door', () => {
         ['command', 'command maestro test flow.yaml'],
         ['a timeout wrapper', 'timeout 600 maestro test flow.yaml'],
         ['a variable for the binary', '"$bin" test flow.yaml'],
+        ['a quoted variable of any name', '"$tool" test flow.yaml'],
+        ['a braced array element', '"${cmd[@]}" test flow.yaml'],
         ['a continuation', 'maestro \\\n    test flow.yaml'],
         ['xargs', 'ls | xargs maestro --flag'],
         ['eval', 'eval "maestro $args"'],
+        ['a compound line after echo', 'echo x; maestro test flow.yaml'],
+        ['a compound line after printf', 'printf y && maestro test flow.yaml'],
+        ['an or list', 'true || maestro test flow.yaml'],
+        ['a pipe', 'echo x | maestro test flow.yaml'],
+        ['an alias', "alias m='maestro'"],
+        ['a wrapper that passes its arguments on', '    maestro "$@"'],
     ])('the single-call-site search flags %s', (_name, line) => {
         expect(maestroStartLines(`${line}\n`).length).toBeGreaterThan(0);
     });

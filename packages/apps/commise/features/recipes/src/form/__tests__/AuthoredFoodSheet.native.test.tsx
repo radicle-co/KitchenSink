@@ -9,6 +9,7 @@
  */
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { AccessibilityInfo } from 'react-native';
+import { useState, type FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { dialogTitled } from '@commise/test-utils';
 import { role, roleDark } from '@commise/ui/colors';
@@ -16,7 +17,12 @@ import { recordedTextInput, recordedTextInputs } from '@commise/ui/testing/recor
 import { nativeTokens } from '@commise/ui/native';
 import { rgb, rolesFor, systemScheme } from '@commise/ui/testing/system-color-scheme';
 
-import type { AuthoredFoodCreateState } from '../../hooks/authoredFoodCreate.model.js';
+import {
+    authoredFoodCreateStateOf,
+    withAuthoredFoodField,
+    type AuthoredFoodCreatePhase,
+    type AuthoredFoodCreateState,
+} from '../../hooks/authoredFoodCreate.model.js';
 import { recipeMessages } from '../../messages.js';
 import { AuthoredFoodSheet } from '../AuthoredFoodSheet.native.js';
 import { recipeFormMessages } from '../messages.js';
@@ -135,6 +141,48 @@ describe('AuthoredFoodSheet (native)', () => {
         expect(onFieldChange).toHaveBeenCalledTimes(1);
         expect(onFieldChange).toHaveBeenCalledWith(key, '7');
     });
+
+    it.each([
+        ['calories', copy.caloriesLabel],
+        ['proteinG', copy.proteinLabel],
+        ['carbsG', copy.carbsLabel],
+        ['fatG', copy.fatLabel],
+    ] as const)(
+        'typing in the %s field clears its own Required and leaves the other fields’ Required showing',
+        (key, label) => {
+            const REQUIRED = {
+                calories: 'required',
+                proteinG: 'required',
+                carbsG: 'required',
+                fatG: 'required',
+            } as const;
+            const Host: FC = () => {
+                const [phase, setPhase] = useState<AuthoredFoodCreatePhase>({ ...OPEN, fieldErrors: REQUIRED });
+
+                return (
+                    <AuthoredFoodSheet
+                        state={authoredFoodCreateStateOf(phase, { submitting: false, reusePending: false })}
+                        {...handlers()}
+                        onFieldChange={(field, value) => setPhase((now) => withAuthoredFoodField(now, field, value))}
+                    />
+                );
+            };
+
+            render(<Host />);
+            fireEvent.change(field(label), { target: { value: '7' } });
+
+            for (const [other, otherLabel] of [
+                ['calories', copy.caloriesLabel],
+                ['proteinG', copy.proteinLabel],
+                ['carbsG', copy.carbsLabel],
+                ['fatG', copy.fatLabel],
+            ] as const) {
+                expect(recordedTextInput(otherLabel).accessibilityHint).toBe(
+                    other === key ? undefined : copy.errorRequired,
+                );
+            }
+        },
+    );
 
     it('a field error is worded under its field', () => {
         renderSheet({ ...OPEN, fieldErrors: { proteinG: 'out_of_range' } });

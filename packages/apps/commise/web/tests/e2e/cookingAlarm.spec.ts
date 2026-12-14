@@ -114,18 +114,13 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<void>
         const made: HTMLAudioElement[] = [];
         const Original = window.Audio;
         Object.assign(window, { __alarmAudio: made });
-        // The page calls `new Audio(src)`: a constructor function that builds the real element and records it. Defined
-        // through `defineProperty`, whose value is untyped, so no assertion stands in for the compiler.
-        Object.defineProperty(window, 'Audio', {
-            configurable: true,
-            writable: true,
-            value: function WrappedAudio(src?: string) {
-                const element = new Original(src);
-                made.push(element);
-
-                return element;
-            },
-        });
+        // The page calls `new Audio(src)`: a subclass of the real constructor that records each element it builds.
+        window.Audio = class extends Original {
+            constructor(src?: string) {
+                super(src);
+                made.push(this);
+            }
+        };
     });
     await page.route('**/_vercel/insights/**', (request) =>
         request.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),

@@ -221,6 +221,16 @@ describe('summarizeRun', () => {
         expect(summarizeRun([start(), start(), flow('a'), flow('b'), end()]).complete).toBe(false);
     });
 
+    it('is incomplete when the end counts disagree with the flow events (the flow events are the facts)', () => {
+        const lying = summarizeRun([start(), failed('a'), flow('b'), end({ passed: 2, failed: 0 })]);
+        expect(lying.complete).toBe(false);
+        expect(summarizeRun([start(), flow('a'), flow('b'), end({ passed: 1, skipped: 1 })]).complete).toBe(false);
+        // each count alone: the other two agree with the flow events
+        expect(summarizeRun([start(), flow('a'), flow('b'), end({ failed: 1 })]).complete).toBe(false);
+        expect(summarizeRun([start(), flow('a'), flow('b'), end({ skipped: 1 })]).complete).toBe(false);
+        expect(summarizeRun([start(), flow('a'), flow('b'), end({ passed: 1 })]).complete).toBe(false);
+    });
+
     it('is incomplete when the end line disagrees with the start on the selected count', () => {
         expect(summarizeRun([start(), flow('a'), flow('b'), end({ selected: 3 })]).complete).toBe(false);
     });
@@ -235,6 +245,13 @@ describe('evidenceVerdict, a clean run', () => {
 
     it('is no when the run is incomplete', () => {
         expect(evidenceVerdict(summarizeRun([start(), flow('a'), end()]), ctx)).toBe('no');
+    });
+
+    it('is no when the end line says 0 failed but a flow event failed', () => {
+        // mutant: the verdict trusts the end counts over the flow events
+        const lying = [start(), failed('a'), flow('b'), end({ passed: 2, failed: 0 })];
+        expect(evidenceVerdict(summarizeRun(lying), { ...ctx, baseRuns: [baseRun([failed('a')])] })).toBe('no');
+        expect(evidenceVerdict(summarizeRun(lying), ctx)).toBe('no');
     });
 
     it('is no when a flow was skipped', () => {
@@ -325,6 +342,14 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         expect(pairFailures(run, [baseRun([unknown('a')])], MB).unpaired).toEqual(['a']);
         expect(pairFailures(run, [baseRun([failed('a')])], MB).unpaired).toEqual(['a']);
         expect(pairFailures(summarizeRun(failedRun), [baseRun([unknown('a')])], MB).unpaired).toEqual(['a']);
+    });
+
+    it('never pairs a failure whose class is unknown, even with a matching step and text', () => {
+        // mutant: unknown class paired when step and text are present
+        const unk = (id: string) => failed(id, { failureClass: 'unknown' });
+        const run = summarizeRun([start(), unk('a'), flow('b'), end({ passed: 1, failed: 1 })]);
+        expect(pairFailures(run, [baseRun([failed('a')])], MB).unpaired).toEqual(['a']);
+        expect(pairFailures(summarizeRun(failedRun), [baseRun([unk('a')])], MB).unpaired).toEqual(['a']);
     });
 
     it('is no when only some failures pair', () => {

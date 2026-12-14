@@ -251,11 +251,16 @@ export function summarizeRun(events: readonly LedgerEvent[]): RunSummary {
 
     const start = starts.length === 1 ? starts[0] : undefined;
     const end = ends.length === 1 ? ends[0] : undefined;
+    const outcomes = [...flows.values()].map((event) => event.outcome);
+    const count = (outcome: string): number => outcomes.filter((candidate) => candidate === outcome).length;
     const complete =
         start !== undefined &&
         end !== undefined &&
         !duplicated &&
         end.selected === start.selected &&
+        end.passed === count('passed') &&
+        end.failed === count('failed') &&
+        end.skipped === count('skipped') &&
         flows.size === start.selected &&
         selectionDigest([...flows.keys()]) === start.selection;
 
@@ -291,12 +296,14 @@ export function pairFailures(run: RunSummary, baseRuns: readonly RunSummary[], m
             continue;
         }
 
-        const known = flow.firstFailedStep !== undefined && flow.errorText !== undefined;
+        const known =
+            flow.failureClass !== 'unknown' && flow.firstFailedStep !== undefined && flow.errorText !== undefined;
         const matches =
             known &&
             baseFailures.some(
                 (other) =>
                     other.outcome === 'failed' &&
+                    other.failureClass !== 'unknown' &&
                     other.flow === flow.flow &&
                     other.firstFailedStep === flow.firstFailedStep &&
                     other.errorText === flow.errorText,
@@ -348,8 +355,9 @@ export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes
         return 'no';
     }
 
-    if (end.failed === 0) {
-        return end.passed === end.selected ? 'yes' : 'no';
+    // The flow events are the facts; `end` is a summary that `complete` already made agree with them.
+    if (![...run.flows.values()].some((flow) => flow.outcome === 'failed')) {
+        return 'yes';
     }
 
     return pairFailures(run, context.baseRuns, context.mergeBaseWithFetchedBase).unpaired.length === 0 ? 'yes' : 'no';

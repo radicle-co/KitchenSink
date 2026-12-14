@@ -1,0 +1,61 @@
+/**
+ * `chooseCuisine.yaml` taps the Cuisine INPUT on iOS, never the heading above it.
+ *
+ * On iOS the accessibility tree holds three nodes named "Cuisine": the heading (twice, a node and its child) and the input,
+ * last. They sit at [16,99][386,139] twice and [17,268][385,331] at the largest text, and at [16,403][386,423] twice and
+ * [17,473][385,519] at default text (device reading, 2026-12-14). A bare `tapOn: 'Cuisine'` takes the topmost match, the
+ * heading, so the typed 'Ital' went nowhere and `tapOn: 'Italian'` failed (sourceStatementPaidSite at the largest text,
+ * ~16 flows share the step). The input is the third match by position (`Filters.index` sorts by y, then x), so the iOS tap
+ * names that index. Android's tree has no such duplicate and keeps the bare tap.
+ *
+ * Mutation: a bare iOS tap, a different index, or an index on the Android tap each turn a case red.
+ */
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { FLOW_ROOT, REPO_ROOT, commandLists, isRecord, parseFlow } from './maestroFlowYaml.js';
+
+const FILE = 'chooseCuisine.yaml';
+const INPUT_INDEX = 2;
+
+/** The `tapOn: 'Cuisine'` selectors of each platform block of the step. */
+const cuisineTaps = (): Readonly<Record<string, readonly unknown[]>> => {
+    const steps = parseFlow(FILE, readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', 'common', FILE), 'utf8')).at(-1);
+    const byPlatform: Record<string, unknown[]> = { iOS: [], Android: [], any: [] };
+
+    for (const step of Array.isArray(steps) ? (steps as unknown[]) : []) {
+        const run = isRecord(step) ? step['runFlow'] : undefined;
+        const when = isRecord(run) ? run['when'] : undefined;
+        const platform = isRecord(when) && typeof when['platform'] === 'string' ? when['platform'] : 'any';
+        const taps = [...commandLists(isRecord(run) ? run['commands'] : step)].flatMap((commands) =>
+            commands.flatMap((command) => {
+                const tap = isRecord(command) ? command['tapOn'] : undefined;
+                const text = typeof tap === 'string' ? tap : isRecord(tap) ? tap['text'] : undefined;
+
+                return text === 'Cuisine' ? [tap] : [];
+            }),
+        );
+
+        byPlatform[platform]?.push(...taps);
+    }
+
+    return byPlatform;
+};
+
+describe('chooseCuisine taps the Cuisine input', () => {
+    it('taps the third Cuisine match on iOS, once', () => {
+        const { iOS } = cuisineTaps();
+
+        expect(iOS).toHaveLength(1);
+        expect(isRecord(iOS?.[0]) && iOS[0]['index']).toBe(INPUT_INDEX);
+    });
+
+    it('keeps the bare tap on Android, once, and has no tap outside a platform block', () => {
+        const { Android, any } = cuisineTaps();
+
+        expect(Android).toEqual(['Cuisine']);
+        expect(any).toEqual([]);
+    });
+});

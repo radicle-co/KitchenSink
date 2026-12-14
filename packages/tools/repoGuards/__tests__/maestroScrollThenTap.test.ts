@@ -846,9 +846,10 @@ describe('the shared step clears the editor’s pinned header', () => {
 });
 
 /**
- * A scroll that must clear pinned chrome names that chrome in its own selector (AE3 and the erase dialog, iOS 2026-12-13
- * and 2026-12-14). `scrollUntilVisible` stops when the element first counts as visible, and iOS counts one drawn under
- * the pinned footer as visible, so a bare scroll leaves the target under the chrome and the assert that follows fails.
+ * A scroll that must clear pinned chrome names that chrome in its own selector (AE3 and the erase dialog, iOS
+ * 2026-12-13 and 2026-12-14). `scrollUntilVisible` stops when the element first counts as visible, and iOS counts one
+ * drawn under the pinned footer as visible, so a bare scroll leaves the target under the chrome and the assert that
+ * follows fails.
  * Maestro's `above` compares TOP edges, so a flow that asserts a target `above` a footer scrolls to an element whose
  * `above` names the same footer: the scroll then keeps going until that element clears it.
  *
@@ -899,7 +900,8 @@ export function unclearedScrolls(file: string, source: string): readonly string[
                     const step = commands[back];
 
                     if (isRecord(step) && isRecord(step['scrollUntilVisible'])) {
-                        // Chrome pinned below the scroller is met by a DOWN scroll. An UP scroll moves toward the header.
+                        // Chrome pinned below the scroller is met by a DOWN scroll.
+                        // An UP scroll moves toward the header.
                         const direction = step['scrollUntilVisible']['direction'];
 
                         if (typeof direction === 'string' && direction.toUpperCase() !== 'DOWN') {

@@ -64,13 +64,17 @@ describe('renaming a collection (integration)', () => {
         });
         const listReads = () => origins.sentTo('recipe').filter((each) => each.method === 'GET');
 
-        await waitFor(() => expect(result.current.list.data?.pages[0]?.data[0]?.name).toBe('Dinners'));
+        await waitFor(() => {
+            expect(result.current.list.data?.pages[0]?.data[0]?.name).toBe('Dinners');
+        });
 
         await act(async () => {
             await result.current.rename.mutateAsync({ id: COLLECTION_ID, request: { name: 'Weeknights' } });
         });
 
-        await waitFor(() => expect(result.current.list.data?.pages[0]?.data[0]?.name).toBe('Weeknights'));
+        await waitFor(() => {
+            expect(result.current.list.data?.pages[0]?.data[0]?.name).toBe('Weeknights');
+        });
         expect(listReads()).toHaveLength(2);
     });
 });

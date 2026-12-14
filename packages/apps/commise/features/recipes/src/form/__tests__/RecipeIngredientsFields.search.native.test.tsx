@@ -26,19 +26,24 @@ import { defaultRecipeFormValues, type RecipeFormValues } from '../values.js';
 
 afterEach(cleanup);
 
+/** The scroller's drag hook, stable across renders. */
+const NO_DRAG = () => () => undefined;
+
 const Host: FC = () => {
     const [values, setValues] = useState<RecipeFormValues>(defaultRecipeFormValues());
     const rowEditor = useIngredientRowEditor({
         surface: {
             kind: 'createForm',
-            dispatch: (action: DraftAction) => setValues((current) => applyDraftAction(current, action)),
+            dispatch: (action: DraftAction) => {
+                setValues((current) => applyDraftAction(current, action));
+            },
         },
         lines: values.ingredients,
     });
 
     return (
         <BackInterceptProvider onUnhandled={() => false}>
-            <ScrollerDragContext.Provider value={() => () => undefined}>
+            <ScrollerDragContext.Provider value={NO_DRAG}>
                 <RecipeIngredientsFields
                     values={values}
                     onChange={setValues}

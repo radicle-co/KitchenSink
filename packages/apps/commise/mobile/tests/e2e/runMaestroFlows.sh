@@ -1716,6 +1716,19 @@ maestro_screen_record_start() {
     esac
 }
 
+# The phase file (the local lane orchestrator sets MAESTRO_PHASE_RECORD to a file; CI and a bare run leave it unset and
+# nothing is written). One row per timed phase: `timing<TAB><flow><TAB><phase><TAB><milliseconds>`. It is not the screen
+# record, because `parseScreenRecords` throws on any row it does not know. Time is whole seconds times 1000, because the
+# system `date` on macOS has no milliseconds.
+#
+# maestro_phase_record <flow> <phase> <milliseconds>
+#
+# @sideEffect Appends a row to MAESTRO_PHASE_RECORD.
+maestro_phase_record() {
+    [ -n "${MAESTRO_PHASE_RECORD:-}" ] || return 0
+    printf 'timing\t%s\t%s\t%s\n' "$1" "$2" "$3" >>"$MAESTRO_PHASE_RECORD"
+}
+
 # maestro_screen_record_result <flow> passed|failed|skipped
 #
 # @sideEffect Appends a result line to MAESTRO_SCREEN_RECORD.
@@ -2278,6 +2291,7 @@ maestro_run_flow_list() {
                 ;;
         esac
         maestro_screen_record_start
+        flow_started=$(date +%s)
         maestro_test_flow ${driver_args[@]+"${driver_args[@]}"} ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
         flow_rc=${PIPESTATUS[0]}
         # ⛔ iOS ONLY, ONCE: a driver that never started ran no step, so the flow is retried on a freshly reset driver. The
@@ -2290,6 +2304,7 @@ maestro_run_flow_list() {
             maestro_test_flow ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml"
             flow_rc=$?
         fi
+        maestro_phase_record "$f" flow $((($(date +%s) - flow_started) * 1000))
         maestro_screen_record_stop "$f" "$flow_rc"
         if [ -n "$role_lock_fd" ]; then
             flock -u "$role_lock_fd"

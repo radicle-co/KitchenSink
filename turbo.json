@@ -233,11 +233,13 @@
         "@kitchensink/local-sandbox#test": {
             // `localMaestro.test.ts` reads the CI Maestro workflow it mirrors. `iosBuildJob.test.ts` and
             // `iosBuildClient.test.ts` stand a stub in at the path `iosBuildJob.sh` runs, the build script's own.
+            // `phaseRecord.test.ts` runs the runner's phase function, so it reads the runner.
             "dependsOn": ["^build"],
             "inputs": [
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/.github/workflows/_ci-heavy.yml",
-                "$TURBO_ROOT$/packages/apps/commise/mobile/scripts/buildTestApp.sh"
+                "$TURBO_ROOT$/packages/apps/commise/mobile/scripts/buildTestApp.sh",
+                "$TURBO_ROOT$/packages/apps/commise/mobile/tests/e2e/runMaestroFlows.sh"
             ],
             "outputs": []
         },

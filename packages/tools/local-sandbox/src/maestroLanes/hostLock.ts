@@ -202,6 +202,12 @@ export function acquireHostLock(
     }
 }
 
+/** A waiter's place in the line: the runs ahead of it, and who holds the lock when that is known. */
+export interface LinePlace {
+    readonly ahead: number;
+    readonly holder?: string;
+}
+
 interface OrderedAcquireOptions {
     /** The clock, in ms since the epoch: the order of the line. */
     readonly now: () => number;
@@ -211,7 +217,7 @@ interface OrderedAcquireOptions {
     /** `false` is the earlier try-once behaviour: a held lock throws at once and no ticket is taken. Default `true`. */
     readonly wait?: boolean;
     /** Told the place in line and the holder, once, then only when either changes. */
-    readonly onWait?: (place: { readonly ahead: number; readonly holder?: string }) => void;
+    readonly onWait?: (place: LinePlace) => void;
 }
 
 /** How long a waiter sleeps between looks at the line. No `fs.watch`: it is unreliable on WSL drvfs and macOS. */
@@ -339,9 +345,7 @@ interface LineLook {
  *
  * @sideEffect Deletes dead tickets; takes the lock.
  */
-function lookAtLine(
-    look: LineLook,
-): { readonly lock: HostLock } | { readonly ahead: number; readonly holder?: string } {
+function lookAtLine(look: LineLook): { readonly lock: HostLock } | LinePlace {
     const ahead = liveTickets(look.dir, look.isAlive, look.bootId).findIndex((entry) => entry.name === look.name);
 
     if (ahead === 0) {

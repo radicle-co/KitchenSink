@@ -6,7 +6,7 @@ import { renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import type { DeviceSetting, DeviceSettingLaneRecord } from './deviceSettingGuard.js';
-import type { HostLock } from './hostLock.js';
+import type { HostLock, LinePlace } from './hostLock.js';
 import type { LaneArgs } from './lanePlanning.js';
 import type { LaneRunDeps, LaneRunRequest } from './laneRun.js';
 import type { LanePlatform, LaneSpec } from './laneTypes.js';
@@ -71,7 +71,7 @@ export const waitingLine = (ahead: number, holder: string | undefined): string =
  * @param log - Where the lines go.
  */
 export async function acquireWithWaitLog(
-    acquire: (onWait: (place: { readonly ahead: number; readonly holder?: string }) => void) => Promise<HostLock>,
+    acquire: (onWait: (place: LinePlace) => void) => Promise<HostLock>,
     log: (line: string) => void,
 ): Promise<HostLock> {
     let waits = 0;

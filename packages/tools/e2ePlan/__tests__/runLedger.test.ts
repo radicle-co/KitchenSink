@@ -86,6 +86,13 @@ describe('encodeLedgerLine', () => {
         expect(JSON.parse(line)).toMatchObject({ v: 1, ev: 'start', runId: 'r1' });
     });
 
+    it('accepts a loadWait from the device lock, and refuses one from a source the schema does not know (A1-8)', () => {
+        const wait = { v: LEDGER_VERSION, ev: 'loadWait', runId: 'r1', at: AT, host: 'mac', seconds: 12 };
+
+        expect(JSON.parse(encodeLedgerLine({ ...wait, from: 'lock' } as LedgerEvent))).toMatchObject({ from: 'lock' });
+        expect(() => encodeLedgerLine({ ...wait, from: 'queue' } as unknown as LedgerEvent)).toThrow();
+    });
+
     it('refuses an event that does not fit the schema (a dropped field)', () => {
         const { host: _host, ...withoutHost } = start() as unknown as Record<string, unknown>;
         expect(() => encodeLedgerLine(withoutHost as unknown as LedgerEvent)).toThrow();

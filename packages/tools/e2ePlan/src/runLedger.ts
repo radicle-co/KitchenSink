@@ -104,7 +104,7 @@ const EndEvent = z.object({
 const LoadWaitEvent = z.object({
     ...common,
     ev: z.literal('loadWait'),
-    from: z.enum(['door', 'tier', 'hook']),
+    from: z.enum(['door', 'tier', 'hook', 'lock']),
     seconds: z.number().nonnegative(),
     host: text,
 });

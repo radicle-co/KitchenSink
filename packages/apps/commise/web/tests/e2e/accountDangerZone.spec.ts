@@ -187,7 +187,7 @@ for (const { name, width, height } of ERASE_WINDOWS) {
 
         const body = dialog
             .getByLabel('Confirmation phrase')
-            .locator('xpath=ancestor::div[contains(@class,"overflow-y-auto")]');
+            .locator('xpath=(ancestor::div[contains(@class,"overflow-y-auto")])[last()]');
         const scrolls = await body.evaluate((element) => element.scrollHeight > element.clientHeight);
 
         expect(scrolls).toBe(true);

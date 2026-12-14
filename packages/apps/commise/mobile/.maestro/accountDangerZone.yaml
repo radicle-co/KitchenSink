@@ -81,6 +81,28 @@ appId: ${APP_ID}
       above:
           text: 'Cancel'
 # Stop here — do NOT confirm the irreversible erasure. Dismiss the flow. Cancel is pinned under the body and always in view
+# (it used to sit below the fold until the body was scrolled, SF19), so it is tapped directly: the shared scroll step's
+# lifts are for page chrome, never for a target inside an open dialog.
+- tapOn: 'Cancel'
+
+# ERASE reads as irreversible and explicitly distinct from closing, and is phrase-gated.
+- tapOn: 'Erase my data'
+- assertVisible: '.*cannot be undone.*'
+# At the largest text the line is below the card's edge, in the body that scrolls under the pinned actions.
+- scrollUntilVisible:
+      element: '.*not the same as closing your account.*'
+      direction: DOWN
+      timeout: 20000
+# The body scrolls under the pinned actions (a phone's card is shorter than its body), so the phrase field is scrolled to.
+- scrollUntilVisible:
+      element: 'Confirmation phrase'
+      direction: DOWN
+      timeout: 20000
+- assertVisible:
+      text: 'Confirmation phrase'
+      above:
+          text: 'Cancel'
+# Stop here — do NOT confirm the irreversible erasure. Dismiss the flow. Cancel is pinned under the body and always in view
 # (it used to sit below the fold until the body was scrolled, SF19); the helper keeps the tap safe at any size.
 - runFlow:
       file: recipes/common/scrollIntoTapView.yaml

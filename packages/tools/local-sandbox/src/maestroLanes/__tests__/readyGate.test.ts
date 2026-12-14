@@ -1,6 +1,6 @@
 /**
  * The door's ready gate: the named refusals, the diagnosis gate and the refusal of an explicit base. Each row names the
- * mutant it kills (qse 13.5 D1 to D4, 13.7 E1 to E4). A refusal is cited by its stable name (ADR-0110).
+ * mutant it kills (qse 13.5 D1 to D4, 13.7 E1 to E4). A refusal is cited by its stable name (ADR-0111).
  */
 import { describe, expect, it } from 'vitest';
 

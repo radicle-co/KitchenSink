@@ -478,9 +478,10 @@ stop: that suite is telling you the behaviour changed, and you owe it a decision
 ### The device door starts a run only on a ready pull request
 
 The local Maestro door refuses a device run when the branch has no pull request, when the pull request is a draft or
-closed, when CI has not passed at the head, and when the tree has uncommitted changes. A diagnosis run
+closed, when CI has not passed at the head, and when the tree has uncommitted changes. A draft may run one named flow whose
+own file it changes. A diagnosis run
 (`MAESTRO_DIAGNOSIS='<reason>'`, on a commit of `origin/main` only) skips the pull request and CI refusals and writes no
-pass record. The rules are in `docs/CODING_STANDARDS.md` section 7.1b and ADR-0110.
+pass record. The rules are in `docs/CODING_STANDARDS.md` section 7.1b and ADR-0111.
 
 ### Run only the impacted Playwright specs and Maestro flows, selected by the script, at full parallelism, through npm scripts
 

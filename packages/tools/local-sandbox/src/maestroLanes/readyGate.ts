@@ -65,7 +65,7 @@ export type ReadyFacts = CommonFacts &
     );
 
 /**
- * Every refusal by its stable name, with the next step it tells the person. The name is the contract (ADR-0110): a
+ * Every refusal by its stable name, with the next step it tells the person. The name is the contract (ADR-0111): a
  * document or a test cites it, and a cause has exactly one.
  */
 export const REFUSAL_NEXT = {

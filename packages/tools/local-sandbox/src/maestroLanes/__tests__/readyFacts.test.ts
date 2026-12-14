@@ -148,7 +148,7 @@ describe('collectReadyFacts, a normal run', () => {
     });
 
     it('reads a PR answer with no check rollup at all as a CI error, never as a missing check', async () => {
-        const noRollup = { ...JSON.parse(prJson()), statusCheckRollup: undefined };
+        const noRollup = { ...(JSON.parse(prJson()) as Record<string, unknown>), statusCheckRollup: undefined };
         const facts = await collectReadyFacts(input(normalRules({ 'gh pr view': ok(JSON.stringify(noRollup)) })));
         expect(prOf(facts).ci).toBe('error');
     });

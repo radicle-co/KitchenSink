@@ -12,9 +12,10 @@ const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 
 const mapNames = (): string[] => {
     const source = readFileSync(join(ROOT, 'packages/tools/local-sandbox/src/maestroLanes/readyGate.ts'), 'utf8');
-    const block = /export const REFUSAL_NEXT = \{([\s\S]*?)\} as const;/u.exec(source)?.[1] ?? '';
+    const found = /export const REFUSAL_NEXT = \{([\s\S]*?)\} as const;/u.exec(source);
+    const block = found === null ? '' : found[1];
 
-    return [...block.matchAll(/^\s{4}(\w+):/gmu)].map((match) => match[1] ?? '');
+    return [...block.matchAll(/^\s{4}(\w+):/gmu)].map((match) => match[1]);
 };
 
 const adrNames = (): string[] => {
@@ -23,7 +24,7 @@ const adrNames = (): string[] => {
         'utf8',
     );
 
-    return [...adr.matchAll(/^ {3}- `(\w+)`/gmu)].map((match) => match[1] ?? '');
+    return [...adr.matchAll(/^ +- `(\w+)`:/gmu)].map((match) => match[1]);
 };
 
 describe('the refusal names in readyGate.ts and ADR-0111', () => {
@@ -33,6 +34,8 @@ describe('the refusal names in readyGate.ts and ADR-0111', () => {
     });
 
     it('are the same set', () => {
-        expect([...adrNames()].sort()).toEqual([...mapNames()].sort());
+        const byName = (a: string, b: string): number => a.localeCompare(b);
+
+        expect([...adrNames()].sort(byName)).toEqual([...mapNames()].sort(byName));
     });
 });

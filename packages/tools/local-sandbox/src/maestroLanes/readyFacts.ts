@@ -81,7 +81,7 @@ function ciOf(pr: PrJson): Ci {
         return 'error';
     }
 
-    const [check] = newest;
+    const check = newest.at(0);
 
     if (check?.status !== undefined && check.status !== 'COMPLETED') {
         return 'pending';

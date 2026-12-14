@@ -940,7 +940,7 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 
 ### XC-64 Test-change record that does not match the diff
 
-- **Signal:** a test-change record whose `reason:` does not describe the diff, or whose `coverage:` names no test that fails when the behaviour is weakened.
+- **Signal:** a test-change record whose `reason:` does not describe the diff, or whose `coverage:` names no test that fails when the behaviour is weakened, or a test change whose record file is not among the files this diff adds (a record already on main covers nothing in a later PR).
 - **Tool coverage:** none — judgement.
 - **Why it hurts:** a record that only exists, but is wrong, hides a weakened test.
 - **Severity:** major.

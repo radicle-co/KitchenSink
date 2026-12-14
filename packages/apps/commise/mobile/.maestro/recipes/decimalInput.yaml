@@ -109,6 +109,7 @@ appId: ${APP_ID}
               id: 'ingredientSheetFooter'
       direction: DOWN
       centerElement: true
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible:
       text: 'Add a range'
       above:

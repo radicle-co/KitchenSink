@@ -17,43 +17,20 @@ appId: ${APP_ID}
       env:
           SECTION: 'Ingredients'
 # At the largest text the empty-ingredients message fills the screen, so "Paste a list" sits below it, behind the
-# editor's
-# pinned Preview/Publish footer. Maestro's `above` compares TOP edges, so the assert below is a floor and not the proof:
-# the proof that the tap landed is the outcome after it, the paste sheet opening ("Ingredient lines" below).
-# Numbers (iOS, 402 x 874 pt, run of 2026-12-11 at the largest text): the footer's "Preview" top is y 679 (78%), the
-# header's section row ends at y 162 (18%), so the scroller's visible band is 18% to 78%. The one swipe runs from 70% to
-# 58%, 12% = 105 pt, inside that band: it lifts the control by 105 pt, which is its height plus a margin (its height at
-# this size is read at the final-head run). At the default size the control is already clear and the swipe is skipped
-# (below).
+# editor's pinned Preview/Publish footer. `scrollUntilVisible` stops the first time its element counts as visible, and
+# iOS counts one drawn under the footer as visible, so the scroll names the footer in its own selector and keeps going
+# until it clears. It scrolls to "+ Add a group", which the section lays out directly below the control, and not to
+# the control: `above` compares top edges, so a control only partly behind the footer would read as clear, but the
+# button's top is the control's bottom plus a gap, so "Add a group is above Preview" means the whole control is. At the
+# default size the condition already holds and nothing scrolls. The assert below is the floor, and the proof that the
+# tap landed is the paste sheet opening after it.
 - scrollUntilVisible:
-      element: 'Paste a list'
+      element:
+          text: 'Add a group'
+          above:
+              text: 'Preview'
       direction: DOWN
       timeout: 20000
-# A defence, not a step: the swipe runs only when the control is under the footer. The step above, scrollUntilVisible
-# "Paste a list", stops the first time the control is on screen. The footer is drawn over the scroller and iOS reports
-# unclipped frames, so the stop point varies and can leave the control behind the footer: iOS largest, run of
-# 2026-12-13 at an earlier head, put the add-field hint at y 811 under Preview's y 679, with the control and "+ Add a
-# group" below it. At this head the gate skips in every measured cell: Android default (hint 709, control 902-986,
-# "Add a group" top 1014, Preview top 1432), Android largest, iOS default (control 495-539, "Add a group" top 555,
-# Preview top 762) and iOS largest (control 511-569, "Add a group" top 585, Preview top 679). The swipe path has no
-# device proof at this head; the two-sided assert and the paste sheet opening below make a short swipe fail loudly.
-#
-# The gate names "+ Add a group", which the section lays out directly below the control, and not the control: `above`
-# compares top edges, so a control only partly behind the footer would read as clear, but the button's top is the
-# control's bottom plus a gap, so "Add a group is above Preview" means the whole control is. It is not the add-field
-# hint, which is drawn ABOVE the control and says nothing about it. At the default size the swipe must not run: on
-# Android a scroll before the paste leaves the editor at the page end (run of 2026-12-13).
-- runFlow:
-      when:
-          notVisible:
-              text: 'Add a group'
-              above:
-                  text: 'Preview'
-      commands:
-          - swipe:
-                start: 50%,70%
-                end: 50%,58%
-                duration: 500
 - assertVisible:
       text: 'Paste a list'
       above:

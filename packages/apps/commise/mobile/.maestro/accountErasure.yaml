@@ -149,9 +149,13 @@ appId: ${APP_ID}
 # A plain scroll, not `scrollIntoTapView`: that step's lifts are for page chrome, and a tab bar behind the dialog would
 # make it swipe the dialog. The field must end above the pinned Cancel, which is what keeps it out from under the footer.
 - scrollUntilVisible:
-      element: 'Confirmation phrase'
+      element:
+          text: 'Confirmation phrase'
+          above:
+              text: 'Cancel'
       direction: DOWN
       timeout: 20000
+      centerElement: true
 - assertVisible:
       text: 'Confirmation phrase'
       above:

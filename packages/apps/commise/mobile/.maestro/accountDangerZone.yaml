@@ -73,9 +73,13 @@ appId: ${APP_ID}
       timeout: 20000
 # The body scrolls under the pinned actions (a phone's card is shorter than its body), so scroll to the phrase field.
 - scrollUntilVisible:
-      element: 'Confirmation phrase'
+      element:
+          text: 'Confirmation phrase'
+          above:
+              text: 'Cancel'
       direction: DOWN
       timeout: 20000
+      centerElement: true
 - assertVisible:
       text: 'Confirmation phrase'
       above:

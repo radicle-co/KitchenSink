@@ -846,232 +846,128 @@ describe('the shared step clears the editor’s pinned header', () => {
 });
 
 /**
- * AE3 (iOS `recipes/pasteMatchChoose`, largest text): "Paste a list" sits below the empty-ingredients message, behind
- * the
- * editor's pinned Preview/Publish footer. Maestro's `above` compares TOP edges, so the check is a floor: the flow
- * scrolls to
- * the control, takes one fixed swipe inside the scroller's visible band, and ends with a two-sided assert, clear of the
- * footer (`above` its "Preview") and not under the pinned header. Each rule is a pure function over the flow source, so
- * it is proven on a good fixture and on one mutant per rule, and then applied to the real flow.
+ * A scroll that must clear pinned chrome names that chrome in its own selector (AE3 and the erase dialog, iOS 2026-12-13
+ * and 2026-12-14). `scrollUntilVisible` stops when the element first counts as visible, and iOS counts one drawn under
+ * the pinned footer as visible, so a bare scroll leaves the target under the chrome and the assert that follows fails.
+ * Maestro's `above` compares TOP edges, so a flow that asserts a target `above` a footer scrolls to an element whose
+ * `above` names the same footer: the scroll then keeps going until that element clears it.
+ *
+ * Pure, over the flow source. A scroll run is the scrolls directly before an assert, and the last of them is the one
+ * whose selector must carry the assert's `above`.
  */
-const FOOTER_LABEL = 'Preview';
-const CONTROL = 'Paste a list';
+
+/** The labels of the controls pinned over a scroller: the editor's footer and an open dialog's Cancel. */
+const PINNED_CHROME: ReadonlySet<string> = new Set(['Cancel', 'Preview']);
+
+/** The `above` text of a selector, or undefined. Pure. */
+const aboveOf = (selector: unknown): string | undefined => (isRecord(selector) ? textOf(selector['above']) : undefined);
 
 /**
- * The "+ Add a group" button, laid out directly below the control in the section's foot
- * (`RecipeIngredientsFields.native`),
- * so its top is the control's bottom plus a gap. At the iOS largest text (run of 2026-12-13, pasteMatchChoose after
- * "Add 2 ingredients") the add-field hint sits at y 811 and Preview at y 679, with the control and this button below
- * the
- * hint, under the footer. The hint itself is NOT the anchor: it is drawn ABOVE the control, so it says nothing about
- * whether the control is clear.
+ * Every assert of a target `above` some text that directly follows a scroll run whose last scroll does not name that
+ * same text in its own `above`. Pure.
+ *
+ * @param file - The flow's path, for the report.
+ * @param source - The flow's YAML.
+ * @returns One message per assert whose scroll leaves the target free to stop under the chrome.
  */
-const BELOW_CONTROL = 'Add a group';
+export function unclearedScrolls(file: string, source: string): readonly string[] {
+    return parseFlow(file, source).flatMap((document) =>
+        [...commandLists(document)].flatMap((commands) =>
+            commands.flatMap((command, index): string[] => {
+                const assert = isRecord(command) ? command['assertVisible'] : undefined;
+                const chrome = aboveOf(assert);
+                const previous = commands[index - 1];
 
-/** The add field's hint, drawn above the control: never the anchor. */
-const ADD_FIELD_HINT = 'Type the amount first, then pick the food. For example: 2 tbsp olive oil.';
+                if (
+                    chrome === undefined ||
+                    !PINNED_CHROME.has(chrome) ||
+                    !isRecord(previous) ||
+                    !isRecord(previous['scrollUntilVisible'])
+                ) {
+                    return [];
+                }
 
-/** The scroller's visible band at the largest text, as a percentage of the screen height (header 18%, footer 78%). */
-const BAND = { top: 18, bottom: 78 } as const;
-
-const FOOTER_RULES = [
-    'scroll-before-swipe',
-    'one-swipe-in-band',
-    'swipe-moves-content-up',
-    'swipe-gated-on-footer',
-    'final-assert-two-sided',
-    'assert-directly-before-tap',
-    'label-names-footer',
-] as const;
-
-type FooterRule = (typeof FOOTER_RULES)[number];
-
-/** The flow's top-level steps. Pure. */
-const stepsOf = (source: string): readonly unknown[] => {
-    const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
-
-    return Array.isArray(steps) ? steps : [];
-};
-
-const commandOf = (step: unknown, name: string): unknown => (isRecord(step) ? step[name] : undefined);
-
-/** Which footer rules a flow source breaks. A flow with no tap on the control breaks all of them. Pure. */
-function footerProblems(source: string): readonly FooterRule[] {
-    const steps = stepsOf(source);
-    const tapAt = steps.findIndex((step) => commandOf(step, 'tapOn') === CONTROL);
-
-    if (tapAt < 1) {
-        return FOOTER_RULES;
-    }
-
-    const before = steps.slice(0, tapAt);
-    const last = before.at(-1);
-    const assertion = commandOf(last, 'assertVisible');
-    const swipes = before.flatMap((step, index) => {
-        const bare = commandOf(step, 'swipe');
-        const run = commandOf(step, 'runFlow');
-        const inner = isRecord(run) && Array.isArray(run['commands']) ? run['commands'] : [];
-        const nested = inner.map((command) => commandOf(command, 'swipe')).filter((swipe) => swipe !== undefined);
-
-        if (bare !== undefined) {
-            return [{ swipe: bare, index, gate: undefined as unknown, alone: false }];
-        }
-
-        return nested.map((swipe) => ({
-            swipe,
-            index,
-            gate: isRecord(run) ? run['when'] : undefined,
-            alone: inner.length === 1,
-        }));
-    });
-    const ys = swipes.length === 1 ? swipeYs(swipes[0]?.swipe) : undefined;
-    const scrollAt = before.findIndex((step) => commandOf(step, 'scrollUntilVisible') !== undefined);
-    const swipeAt = swipes[0]?.index ?? -1;
-    const own = isRecord(assertion) ? assertion : {};
-    const above = isRecord(own['above']) ? own['above']['text'] : undefined;
-    const below = isRecord(own['below']) ? own['below']['id'] : undefined;
-    const label = typeof own['label'] === 'string' ? own['label'] : '';
-    const broken: FooterRule[] = [];
-
-    if (scrollAt < 0 || swipeAt < scrollAt) {
-        broken.push('scroll-before-swipe');
-    }
-
-    if (
-        ys === undefined ||
-        [ys.start, ys.end].some((y) => y < BAND.top || y > BAND.bottom) ||
-        Math.abs(ys.start - ys.end) < 8
-    ) {
-        broken.push('one-swipe-in-band');
-    }
-
-    if (ys === undefined || ys.start <= ys.end) {
-        broken.push('swipe-moves-content-up');
-    }
-
-    if (own['text'] !== CONTROL || above !== FOOTER_LABEL || below !== HEADER_ID || own['optional'] === true) {
-        broken.push('final-assert-two-sided');
-    }
-
-    const gate = swipes[0]?.gate;
-    const notVisible = isRecord(gate) ? gate['notVisible'] : undefined;
-    const gateAbove = isRecord(notVisible) ? notVisible['above'] : undefined;
-    const exactShape =
-        isRecord(gate) &&
-        Object.keys(gate).join() === 'notVisible' &&
-        isRecord(notVisible) &&
-        Object.keys(notVisible).join() === 'text,above' &&
-        isRecord(gateAbove) &&
-        Object.keys(gateAbove).join() === 'text';
-
-    if (
-        !exactShape ||
-        notVisible['text'] !== BELOW_CONTROL ||
-        gateAbove['text'] !== FOOTER_LABEL ||
-        swipes[0]?.alone !== true
-    ) {
-        broken.push('swipe-gated-on-footer');
-    }
-
-    if (assertion === undefined) {
-        broken.push('assert-directly-before-tap');
-    }
-
-    if (!label.includes(FOOTER_LABEL) || !label.includes(HEADER_ID)) {
-        broken.push('label-names-footer');
-    }
-
-    return broken;
+                return aboveOf(previous['scrollUntilVisible']['element']) === chrome
+                    ? []
+                    : [
+                          `${file}: asserts ${JSON.stringify(textOf(assert))} above ${JSON.stringify(chrome)} after a scroll that does not name it`,
+                      ];
+            }),
+        ),
+    );
 }
 
-const GOOD_FLOW = `appId: x
----
-- scrollUntilVisible:
-      element: 'Paste a list'
-      direction: DOWN
-- runFlow:
-      when:
-          notVisible:
-              text: 'Add a group'
-              above:
-                  text: 'Preview'
-      commands:
-          - swipe:
-                start: 50%,70%
-                end: 50%,58%
-- assertVisible:
-      text: 'Paste a list'
-      above:
-          text: 'Preview'
-      below:
-          id: pinnedHeaderScroller
-      label: 'Paste a list is above the footer Preview and below pinnedHeaderScroller'
-- tapOn: 'Paste a list'
-`;
+describe('a scroll before an assert above pinned chrome names that chrome', () => {
+    const asserted = "- assertVisible:\n    text: 'Field'\n    above:\n        text: 'Cancel'\n";
+    const scrollTo = (element: string): string =>
+        `- scrollUntilVisible:\n    element:\n${element}\n    direction: DOWN\n`;
+    const named = "        text: 'Field'\n        above:\n            text: 'Cancel'";
 
-const FOOTER_MUTANTS: ReadonlyArray<readonly [FooterRule, string, string]> = [
-    ['scroll-before-swipe', "- scrollUntilVisible:\n      element: 'Paste a list'\n      direction: DOWN\n", ''],
-    ['one-swipe-in-band', 'start: 50%,70%', 'start: 50%,95%'],
-    [
-        'swipe-moves-content-up',
-        'start: 50%,70%\n                end: 50%,58%',
-        'start: 50%,58%\n                end: 50%,70%',
-    ],
-    [
-        'swipe-gated-on-footer',
-        "          notVisible:\n              text: 'Add a group",
-        "          visible:\n              text: 'Add a group",
-    ],
-    ['swipe-gated-on-footer', "text: 'Add a group'\n              above", "text: 'Paste a list'\n              above"],
-    [
-        'swipe-gated-on-footer',
-        "text: 'Add a group'\n              above",
-        `text: '${ADD_FIELD_HINT}'\n              above`,
-    ],
-    [
-        'swipe-gated-on-footer',
-        '                end: 50%,58%\n',
-        '                end: 50%,58%\n          - tapOn: other\n',
-    ],
-    [
-        'swipe-gated-on-footer',
-        "      when:\n          notVisible:\n              text: 'Add a group'\n              above:\n                  text: 'Preview'\n",
-        '',
-    ],
-    ['final-assert-two-sided', "      above:\n          text: 'Preview'\n", ''],
-    [
-        'label-names-footer',
-        "label: 'Paste a list is above the footer Preview and below pinnedHeaderScroller'",
-        "label: 'visible'",
-    ],
-];
-
-describe('the footer rules, on a good flow and on one mutant per rule', () => {
-    it('hold on the good fixture', () => {
-        expect(footerProblems(GOOD_FLOW)).toEqual([]);
+    it('accepts a scroll whose selector carries the same above', () => {
+        expect(unclearedScrolls('a.yaml', flow(scrollTo(named) + asserted))).toEqual([]);
     });
 
-    it.each(FOOTER_MUTANTS)('%s is the only rule a mutant of it breaks', (rule, from, to) => {
-        expect(GOOD_FLOW).toContain(from);
-        expect(footerProblems(GOOD_FLOW.replace(from, to))).toEqual([rule]);
+    it('refuses a bare scroll before the assert', () => {
+        expect(
+            unclearedScrolls(
+                'a.yaml',
+                flow("- scrollUntilVisible:\n    element: 'Field'\n    direction: DOWN\n" + asserted),
+            ),
+        ).toHaveLength(1);
     });
 
-    it('a two-sided assert with the header side dropped breaks the two-sided rule', () => {
-        const noHeader = GOOD_FLOW.replace('      below:\n          id: pinnedHeaderScroller\n', '');
+    it('refuses a scroll that names other chrome', () => {
+        const other = named.replace('Cancel', 'Preview');
 
-        expect(footerProblems(noHeader)).toContain('final-assert-two-sided');
+        expect(unclearedScrolls('a.yaml', flow(scrollTo(other) + asserted))).toHaveLength(1);
     });
 
-    it('a flow with no tap on the control breaks every rule', () => {
-        expect(footerProblems('appId: x\n---\n- tapOn: other\n')).toEqual(FOOTER_RULES);
+    it('accepts a scroll to the element below the target, which names the chrome', () => {
+        const below = "        text: 'Add a group'\n        above:\n            text: 'Cancel'";
+
+        expect(unclearedScrolls('a.yaml', flow(scrollTo(below) + asserted))).toEqual([]);
     });
-});
 
-describe('iOS pasteMatchChoose clears the editor’s pinned footer', () => {
-    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', 'pasteMatchChoose.yaml'), 'utf8');
-    const problems = footerProblems(source);
+    it('ignores an assert that is not directly after a scroll, and an assert with no above', () => {
+        expect(unclearedScrolls('a.yaml', flow("- tapOn: 'x'\n" + asserted))).toEqual([]);
+        expect(
+            unclearedScrolls('a.yaml', flow("- scrollUntilVisible:\n    element: 'Field'\n- assertVisible: 'Field'\n")),
+        ).toEqual([]);
+    });
 
-    it.each(FOOTER_RULES)('holds the rule %s', (rule) => {
-        expect(problems).not.toContain(rule);
+    it.each(['accountDangerZone.yaml', 'accountErasure.yaml'])(
+        'refuses %s with the above removed from its scroll to the phrase field',
+        (name) => {
+            const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
+            const bare = source.replace(
+                "          text: 'Confirmation phrase'\n          above:\n              text: 'Cancel'\n",
+                "          text: 'Confirmation phrase'\n",
+            );
+
+            expect(bare).not.toBe(source);
+            expect(unclearedScrolls(name, bare)).toHaveLength(1);
+            expect(unclearedScrolls(name, source)).toEqual([]);
+        },
+    );
+
+    it('refuses pasteMatchChoose with the above removed from its scroll to the control below the paste button', () => {
+        const name = 'recipes/pasteMatchChoose.yaml';
+        const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
+        const bare = source.replace(
+            "          text: 'Add a group'\n          above:\n              text: 'Preview'\n",
+            "          text: 'Add a group'\n",
+        );
+
+        expect(bare).not.toBe(source);
+        expect(unclearedScrolls(name, bare)).toHaveLength(1);
+        expect(unclearedScrolls(name, source)).toEqual([]);
+    });
+
+    it('holds for every committed flow', () => {
+        const refused = committedFlowFiles().flatMap((file) =>
+            unclearedScrolls(file, readFileSync(join(REPO_ROOT, file), 'utf8')),
+        );
+
+        expect(refused).toEqual([]);
     });
 });

@@ -42,7 +42,12 @@ import { acquireHostLockInOrder, currentBootId, pidIsAlive } from '../src/maestr
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, type LaneRunDeps, type Selection } from '../src/maestroLanes/laneRun.js';
-import { laneRunRequest, settingRecorders } from '../src/maestroLanes/laneWiring.js';
+import {
+    acquireWithWaitLog,
+    exitCodeOfSignal,
+    laneRunRequest,
+    settingRecorders,
+} from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
@@ -440,13 +445,6 @@ function watchUsage(lane: LaneSpec, child: LaneChild, log: (line: string) => voi
     });
 }
 
-/** The one line a waiting run prints: its place in the line and who holds the lock. Pure. */
-const waitingLine = (ahead: number, holder: string | undefined): string => {
-    const by = holder === undefined ? '' : `, held by ${holder}`;
-
-    return `waiting for the device lock: ${String(ahead)} run(s) ahead${by}`;
-};
-
 async function main(argv: readonly string[]): Promise<number> {
     const args = parseLaneArgs(argv, process.env);
     mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
@@ -508,14 +506,14 @@ async function main(argv: readonly string[]): Promise<number> {
     const waiting = new AbortController();
     let signalCode = 0;
 
-    const onSignal = (code: number) => (): void => {
-        signalCode = code;
+    const onSignal = (signal: 'SIGINT' | 'SIGTERM') => (): void => {
+        signalCode = exitCodeOfSignal(signal);
         waiting.abort();
         abort();
     };
 
-    process.on('SIGINT', onSignal(130));
-    process.on('SIGTERM', onSignal(143));
+    process.on('SIGINT', onSignal('SIGINT'));
+    process.on('SIGTERM', onSignal('SIGTERM'));
 
     // Sorts by age, and holds no `:` or `.` (a folder name on the Mac side of an rsync too).
     const runStamp = new Date().toISOString().replace(/[:.]/gu, '-');
@@ -527,33 +525,19 @@ async function main(argv: readonly string[]): Promise<number> {
         repoRoot: REPO_ROOT,
         lockDir: path.join(STATE_DIR, 'locks'),
         baseEnv: base,
-        acquireLock: async () => {
-            let waits = 0;
-
-            const lock = await acquireHostLockInOrder(
-                path.join(STATE_DIR, 'maestroLanes.lock'),
-                process.pid,
-                pidIsAlive,
-                currentBootId(),
-                'maestro:lanes',
-                {
-                    now: Date.now,
-                    sleep: (ms) => delay(ms),
-                    signal: waiting.signal,
-                    wait: args.wait,
-                    onWait: (place) => {
-                        waits += 1;
-                        log(waitingLine(place.ahead, place.holder));
-                    },
-                },
-            );
-
-            if (waits > 0) {
-                log('the wait is over; the flow selection above was made before the wait began');
-            }
-
-            return lock;
-        },
+        acquireLock: () =>
+            acquireWithWaitLog(
+                (onWait) =>
+                    acquireHostLockInOrder(
+                        path.join(STATE_DIR, 'maestroLanes.lock'),
+                        process.pid,
+                        pidIsAlive,
+                        currentBootId(),
+                        'maestro:lanes',
+                        { now: Date.now, sleep: (ms) => delay(ms), signal: waiting.signal, wait: args.wait, onWait },
+                    ),
+                log,
+            ),
         selectFlows: (platform, selector) => selectFlows(base, platform, selector),
         pack: async (platform, index, count, flows) => {
             const outcome = await run('bash', [RUNNER, 'pack', platform, String(index), String(count), ...flows]);

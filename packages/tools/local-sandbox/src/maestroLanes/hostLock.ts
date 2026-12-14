@@ -269,7 +269,7 @@ function liveTickets(dir: string, isAlive: (pid: number) => boolean, bootId: str
             throw error;
         }
 
-        if ((boot === undefined || boot === bootId) && isAlive(ticket.pid)) {
+        if (boot === bootId && isAlive(ticket.pid)) {
             live.push(ticket);
         } else {
             rmSync(path.join(dir, name), { force: true });

@@ -289,4 +289,37 @@ describe('acquireHostLockInOrder', () => {
         holder.release();
         (await settled(pending)).release();
     });
+
+    it('tells a waiter again when the holder changes and its place does not', async () => {
+        const file = lockPath();
+        const alive = () => true;
+        const holder = acquireHostLock(file, 101, alive, BOOT, 'maestro:lanes');
+        plant(file, 1, 303);
+        const told: string[] = [];
+        const pending = join(file, 202, 2, alive, {
+            onWait: (place) => told.push(`${String(place.ahead)} ${place.holder ?? 'none'}`),
+        });
+
+        await step();
+        holder.release();
+        // 404 took the lock without a ticket (an older door): 202 is still second in line behind 303.
+        const other = acquireHostLock(file, 404, alive, BOOT, 'maestro:lanes');
+
+        await step();
+        expect(told).toEqual(['1 pid 101 (maestro:lanes)', '1 pid 404 (maestro:lanes)']);
+        other.release();
+        rmSync(path.join(queueDir(file), '1.303'));
+        (await settled(pending)).release();
+    });
+
+    it('drops a ticket that names no boot id, so it cannot block the line', async () => {
+        const file = lockPath();
+        mkdirSync(queueDir(file), { recursive: true });
+        writeFileSync(path.join(queueDir(file), '1.303'), 'x\n');
+        const lock = await join(file, 202, 2, () => true);
+
+        expect(lock.holds()).toBe(true);
+        expect(tickets(file)).toEqual([]);
+        lock.release();
+    });
 });

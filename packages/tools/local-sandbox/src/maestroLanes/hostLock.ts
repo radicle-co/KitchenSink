@@ -14,7 +14,18 @@
  * low numbers, so the dead holder's pid can belong to a live, unrelated process; a lock from another boot is dead
  * whatever its pid says. A lock with no boot id (the earlier format) is judged by its pid alone.
  */
-import { existsSync, linkSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import {
+    existsSync,
+    linkSync,
+    mkdirSync,
+    readdirSync,
+    readFileSync,
+    renameSync,
+    rmSync,
+    unlinkSync,
+    writeFileSync,
+} from 'node:fs';
+import path from 'node:path';
 
 /** A second orchestrator found the lock held by a live process. */
 export class HostLockHeldError extends Error {
@@ -198,18 +209,138 @@ export interface OrderedAcquireOptions {
     readonly onWait?: (place: { readonly ahead: number; readonly holder?: string }) => void;
 }
 
+/** How long a waiter sleeps between looks at the line. No `fs.watch`: it is unreliable on WSL drvfs and macOS. */
+export const QUEUE_POLL_MS = 2_000;
+
+const TICKET_NAME = /^(\d+)\.(\d+)$/u;
+
+interface Ticket {
+    readonly name: string;
+    readonly ms: number;
+    readonly pid: number;
+}
+
 /**
- * Take the host lock in the order runs started waiting.
+ * The live tickets, oldest first, removing the dead ones. Ordered by the NUMBERS in the name: as text, pid 100 sorts
+ * before pid 99. A ticket is dead on another boot or when its pid is gone.
  *
- * @sideEffect Creates and removes tickets and the lock.
+ * shortcut: within one boot a reused pid keeps a dead waiter's ticket live; the lock has the same limit, upgrade both together.
+ *
+ * @sideEffect Deletes dead tickets.
  */
-export function acquireHostLockInOrder(
-    _file: string,
-    _pid: number,
-    _isAlive: (pid: number) => boolean,
-    _bootId: string,
-    _door: string,
-    _options: OrderedAcquireOptions,
+function liveTickets(dir: string, isAlive: (pid: number) => boolean, bootId: string): Ticket[] {
+    const live: Ticket[] = [];
+
+    for (const name of readdirSync(dir)) {
+        const match = TICKET_NAME.exec(name);
+
+        if (match === null) {
+            continue;
+        }
+
+        const ticket = { name, ms: Number(match[1]), pid: Number(match[2]) };
+        let boot: string | undefined;
+
+        try {
+            boot = readFileSync(path.join(dir, name), 'utf8').trim().split(' ')[1];
+        } catch (error) {
+            if (isCode(error, 'ENOENT')) {
+                continue;
+            }
+
+            throw error;
+        }
+
+        if ((boot === undefined || boot === bootId) && isAlive(ticket.pid)) {
+            live.push(ticket);
+        } else {
+            rmSync(path.join(dir, name), { force: true });
+        }
+    }
+
+    return live.sort((a, b) => a.ms - b.ms || a.pid - b.pid);
+}
+
+/**
+ * Take the host lock in the order runs started waiting (first come, first served).
+ *
+ * A waiter takes a ticket in `<file>.queue/`, written to a private file and linked into place so it is never seen
+ * half-written. Only the oldest live ticket tries the lock, and `acquireHostLock` stays the only mutex: tickets order
+ * the waiters, they do not guard anything. The ticket is removed on every way out. A door that takes no ticket (an
+ * older branch) can still jump the line: the lock does not refuse it, because that would break every other worktree.
+ *
+ * @sideEffect Creates and removes tickets and the lock; sleeps between looks.
+ * @throws {HostLockHeldError} Only with `wait: false`. An `Error` when aborted or when the lock file holds no pid.
+ */
+export async function acquireHostLockInOrder(
+    file: string,
+    pid: number,
+    isAlive: (pid: number) => boolean,
+    bootId: string,
+    door: string,
+    options: OrderedAcquireOptions,
 ): Promise<HostLock> {
-    return Promise.reject(new Error('not implemented'));
+    if (options.wait === false) {
+        return acquireHostLock(file, pid, isAlive, bootId, door);
+    }
+
+    const dir = `${file}.queue`;
+    const name = `${options.now()}.${pid}`;
+    const ticket = path.join(dir, name);
+    const mine = path.join(dir, `${pid}.tmp`);
+
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(mine, `${pid} ${bootId} ${door}\n`);
+
+    try {
+        rmSync(ticket, { force: true });
+        linkSync(mine, ticket);
+    } finally {
+        rmSync(mine, { force: true });
+    }
+
+    let told = '';
+
+    try {
+        for (;;) {
+            if (options.signal?.aborted === true) {
+                throw new Error(`waiting for ${file} was aborted`);
+            }
+
+            const line = liveTickets(dir, isAlive, bootId);
+            const ahead = line.findIndex((entry) => entry.name === name);
+            let holder: string | undefined;
+
+            if (ahead === 0) {
+                try {
+                    return acquireHostLock(file, pid, isAlive, bootId, door);
+                } catch (error) {
+                    if (!isHostLockHeldError(error)) {
+                        throw error;
+                    }
+
+                    holder = `${error.holderPid}`;
+                }
+            }
+
+            const place = `${ahead}|${holder ?? ''}`;
+
+            if (place !== told) {
+                told = place;
+                options.onWait?.({ ahead: Math.max(ahead, 0), ...(holder === undefined ? {} : { holder }) });
+            }
+
+            await new Promise<void>((resolve) => {
+                const wake = (): void => {
+                    options.signal?.removeEventListener('abort', wake);
+                    resolve();
+                };
+
+                options.signal?.addEventListener('abort', wake, { once: true });
+                void options.sleep(QUEUE_POLL_MS).then(wake);
+            });
+        }
+    } finally {
+        rmSync(ticket, { force: true });
+    }
 }

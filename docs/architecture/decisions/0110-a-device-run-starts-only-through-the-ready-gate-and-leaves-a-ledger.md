@@ -18,8 +18,8 @@ check.
 
 ## Decision
 
-1. **The door runs a ready gate before it reads any state.** `readyGate.ts` is a pure Specification over the facts
-   `readyFacts.ts` collects (the pull request through `gh`, the working tree and head through `git`). It has three
+1. **The door runs a ready gate before it reads any state.** A pure ready-gate Specification in the lane door decides over
+   the facts an adapter collects (the pull request through `gh`, the working tree and head through `git`). It has three
    verdicts: ready, diagnosis, refused. A refusal names its cause and the next step. The refusals are: no pull request, a
    draft (waived for a run of one flow file the pull request changes), a closed or merged pull request, GitHub or the
    fetch unreadable, a dirty tree or a head that is not the pull request's head, a CI verdict that is not success, and a
@@ -30,7 +30,7 @@ check.
 3. **The runner starts a device run only through the door or CI.** The check sits at the one place that calls
    `maestro test`, and it needs `MAESTRO_DOOR_RUN` (set by the door in each lane's environment) or `GITHUB_ACTIONS`.
    The query modes (`shard-selection`, `pack`, `exclusions`, `platforms`) run no device and work without it. A
-   repoGuards test fails when a second `maestro test` call site appears. `local:maestro flows` goes through the door. The
+   repoGuard test fails when a second `maestro test` call site appears. `local:maestro flows` goes through the door. The
    `mobile-e2e` label does not start Maestro on a draft pull request.
 4. **Every run writes a run ledger.** One append-only file per writer kind per host, JSON lines, version 1, in the kept
    folder `e2eLedger/<repoKey>/`, under 4 KB a line. `start` carries the head, the platform, the run kind, the base, the
@@ -39,17 +39,19 @@ check.
    match `start` and `end` in count and in digest. A flow that did not run is skipped, and reads as "not run", never as
    "passed".
 5. **A run is device evidence only by one rule.** It is a complete run of the whole tier, of the pull request's head,
-   from a base the rule accepts (this branch's own pass record, or no base with the whole tier selected), with every
-   flow passed or every failure paired with the same failure in a run at the merge base. A one-off run, a diagnosis run,
+   from a base the rule accepts (the merge base with the fetched base commit, this branch's own pass record, or no base
+   with exactly the whole tier selected, judged by the digest of its flow ids), with every flow passed or every failure
+   paired with the same failure in a run at the merge base. A one-off run, a diagnosis run,
    a story and a skipped flow are never evidence.
-6. **The door books machine room and logs its own wait.** `hostRoom.ts` reads the lane costs (`laneCosts.json`, with
-   story rows for the tier that follows) and the machine, waits for room for one lane, and the door writes the wait as a
+6. **The door books machine room and logs its own wait.** The machine-room check reads the lane costs (`laneCosts.json`) and the machine, waits for room for one lane, and the door writes the wait as a
    `loadWait` event. The owner's hook keeps its own check, and the stricter refusal stands.
 
 ## Consequences
 
 - A run that starts is on the pull request's head, on a clean tree, with CI green, or is plainly a diagnosis run.
-- A reader can judge a run from its ledger lines alone, and the report the door prints is built from them.
+- A reader can judge a run from its ledger lines alone, and the report the door prints is built from them. Every worktree
+  of the repository shares one ledger file, so a reader skips and reports a line it cannot read, and only the run that
+  line names is incomplete. A torn line left by a crash is closed with a newline before the next line is written.
 - The ledger and the kept folders `e2eGreen/` and `storyBaselines/` sit under the state root and are not in the
   repository. Losing one loses evidence, not code.
 - Every caller of the runner either goes through the door or runs in CI. A new caller that does neither is refused.

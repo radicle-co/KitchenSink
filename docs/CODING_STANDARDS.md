@@ -822,24 +822,31 @@ This section is the one full statement of the end-to-end timing and deferral rul
 
 #### Review rules for device (Maestro) flows
 
-These rules bind every PR. GATE does not read the PR body, so it judges only what the diff shows: a justification lives in a comment beside the flow step, the fix or the test, never in the PR text.
+These rules bind every PR. GATE does not read the PR body, so it judges only what the diff shows: a justification lives
+in a comment beside the flow step, the fix, the component or the test, or, for a removal, in the record's `reason:`,
+never in the PR text.
 
 - **A new or changed flow checks only what no cheaper test can see.** That is native layout, the keyboard, gestures of
   the phone system, real moves between screens, and the real service behind the app. Every other check has a cheaper
   test that fails when the behaviour breaks, already on the base branch or added in this PR. A comment beside each
   device-only flow step names which of these it checks.
 - **The escape rule.** Every defect that a device run finds gets the cheapest test that catches it, in the same PR as
-  the fix. When no cheaper test can see it, a comment beside the fix or the flow step says why.
-- **Environment states.** The required test states are the data states (empty, loading, error and the rest) and the
-  environment states: the largest text size, landscape, the keyboard up and the safe area. Cover each one at the
-  cheapest level that can see it.
-- **Placement logic is a plain function.** Where a change touches the keyboard, the safe area, the tab bar, a sheet or a
-  snackbar, the placement decision is a pure function over rectangles, with unit tests on each rectangle edge.
-- **A Node layout test counts for a component only after a red on its own planted defect.** The test must fail (a failed
-  check, not a crash) when you plant a layout defect in that component. Even then a device run stays the final word,
+  the fix. When no cheaper test can see it, a comment beside the fix or the flow step says why. GATE sees it when the
+  diff adds or changes a device-flow step or a layout check for the fix; reviewers judge the rest.
+- **Environment states.** For a change to UI, the required test states are the data states (empty, loading, error and
+  the rest) and the environment states: the largest text size, landscape, the keyboard up and the safe area. Cover each
+  one at the cheapest level that can see it. A state the screen cannot reach needs no test when a comment beside the
+  component or its test says so.
+- **Placement logic is a plain function.** A change that decides where an element sits relative to the keyboard, the
+  safe area, the tab bar, a sheet or a snackbar makes that decision in a pure function over rectangles, with unit tests
+  on each rectangle edge. A decision made inline in a component or an effect, or by a function that reads the view
+  tree, breaks the rule.
+- **A Node layout test may stand in for a device check of a component only after a red on its own planted defect.** The
+  test must fail (a failed check, not a crash) when you plant a layout defect in that component. Even then a device run stays the final word,
   because the layout engine in Node can differ from the one in the phone app. The evidence of the red run is kept in a
   comment beside the test. A browser screenshot never proves phone layout.
-- **Removing a flow needs the owner's word.** The test-change record (below) has `kind: removal` and names the ruling.
+- **Removing a flow needs the owner's word.** The test-change record (below) has `kind: removal` and names the ruling in
+  its `reason:`. A flow that is renamed or moved, with its checks staying, is not a removal.
 
 #### The test-change record
 

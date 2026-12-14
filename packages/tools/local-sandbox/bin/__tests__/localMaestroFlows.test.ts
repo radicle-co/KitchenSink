@@ -41,7 +41,7 @@ function flowsRun(gateExit: number, env: Readonly<Record<string, string>> = {}) 
         'local_maestro_flows() { echo "recipes/oneFlow"; }',
         'local_maestro_main flows recipes/oneFlow',
     ].join('\n');
-    const result = spawnSync('bash', ['-c', body], {
+    const result = spawnSync('/bin/bash', ['-c', body], {
         env: { ...process.env, PATH: `${bin}:${process.env['PATH'] ?? ''}`, MAESTRO_DOOR_RUN: '', ...env },
         encoding: 'utf8',
     });
@@ -81,7 +81,7 @@ describe('local:maestro flows: the ready gate comes first', () => {
         );
         chmodSync(path.join(bin, 'npm'), 0o755);
         spawnSync(
-            'bash',
+            '/bin/bash',
             [
                 '-c',
                 `source "${SCRIPT}"\nlocal_maestro_stack_env() { return 1; }\nlocal_maestro_flows() { echo x; }\nlocal_maestro_main flows x`,
@@ -105,7 +105,7 @@ describe('local:maestro flows: the ready gate comes first', () => {
         writeFileSync(path.join(bin, 'npm'), `#!/usr/bin/env bash\necho "npm $*" >> "${calls}"\nexit 0\n`);
         chmodSync(path.join(bin, 'npm'), 0o755);
         spawnSync(
-            'bash',
+            '/bin/bash',
             ['-c', `source "${SCRIPT}"\nlocal_maestro_stack_env() { return 1; }\nlocal_maestro_main reset`],
             { env: { ...process.env, PATH: `${bin}:${process.env['PATH'] ?? ''}` }, encoding: 'utf8' },
         );

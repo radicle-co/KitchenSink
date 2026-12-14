@@ -33,11 +33,15 @@ afterAll(() => {
     rmSync(dir, { recursive: true, force: true });
 });
 
+/** The environment with the door's two variables removed. */
+const envWithoutDoor = () =>
+    Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'GITHUB_ACTIONS' && k !== 'MAESTRO_DOOR_RUN'));
+
 /** Run the script with the door's two variables removed, then any given back. */
 function runScript(args: readonly string[], env: Record<string, string> = {}) {
-    const { GITHUB_ACTIONS: _ci, MAESTRO_DOOR_RUN: _door, ...rest } = process.env;
+    const rest = envWithoutDoor();
 
-    return spawnSync('bash', [SCRIPT, ...args], {
+    return spawnSync('/bin/bash', [SCRIPT, ...args], {
         cwd: REPO_ROOT,
         encoding: 'utf8',
         env: { ...rest, PATH: `${dir}:${process.env['PATH'] ?? ''}`, ...env },
@@ -46,13 +50,17 @@ function runScript(args: readonly string[], env: Record<string, string> = {}) {
 
 /** Source the script and call `maestro_test_flow`, the one place that starts a device run. */
 function callTestFlow(env: Record<string, string>) {
-    const { GITHUB_ACTIONS: _ci, MAESTRO_DOOR_RUN: _door, ...rest } = process.env;
+    const rest = envWithoutDoor();
 
-    return spawnSync('bash', ['-c', `source "${SCRIPT}"; device_args=(); maestro_test_flow -e APP_ID=x some.yaml`], {
-        cwd: REPO_ROOT,
-        encoding: 'utf8',
-        env: { ...rest, PATH: `${dir}:${process.env['PATH'] ?? ''}`, ...env },
-    });
+    return spawnSync(
+        '/bin/bash',
+        ['-c', `source "${SCRIPT}"; device_args=(); maestro_test_flow -e APP_ID=x some.yaml`],
+        {
+            cwd: REPO_ROOT,
+            encoding: 'utf8',
+            env: { ...rest, PATH: `${dir}:${process.env['PATH'] ?? ''}`, ...env },
+        },
+    );
 }
 
 const callsMade = (): string => {

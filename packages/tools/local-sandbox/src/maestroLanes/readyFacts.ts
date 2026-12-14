@@ -71,7 +71,12 @@ async function readPr(input: ReadyFactsInput): Promise<PrRead> {
     if (result.code !== 0) {
         return /no pull requests? found|no remote for/iu.test(result.stderr)
             ? { fact: { kind: 'none' } }
-            : { fact: { kind: 'error', detail: result.stderr.trim().slice(0, 200) || `gh exited ${result.code}` } };
+            : {
+                  fact: {
+                      kind: 'error',
+                      detail: result.stderr.trim().slice(0, 200) || `gh exited ${String(result.code)}`,
+                  },
+              };
     }
 
     let raw: unknown;
@@ -95,7 +100,9 @@ async function readPr(input: ReadyFactsInput): Promise<PrRead> {
 
 /** Whether the branch's diff against its merge base changes the file of the one flow the run names (R5). */
 async function flowFileChanged(input: ReadyFactsInput, baseRefOid: string): Promise<boolean> {
-    if (input.flows?.length !== 1 || input.flows[0] === undefined) {
+    const only = input.flows?.length === 1 ? input.flows.at(0) : undefined;
+
+    if (only === undefined) {
         return false;
     }
 
@@ -107,7 +114,7 @@ async function flowFileChanged(input: ReadyFactsInput, baseRefOid: string): Prom
 
     const diff = await input.exec('git', ['diff', '--name-only', base.stdout.trim(), 'HEAD']);
 
-    return diff.code === 0 && diff.stdout.split('\n').includes(input.flowFileOf(input.flows[0]));
+    return diff.code === 0 && diff.stdout.split('\n').includes(input.flowFileOf(only));
 }
 
 async function mustRead(input: ReadyFactsInput, args: readonly string[], what: string): Promise<string> {

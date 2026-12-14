@@ -172,7 +172,7 @@ export function readyVerdict(facts: ReadyFacts): ReadyVerdict {
         }
 
         return refusals.length > 0
-            ? { kind: 'refused', refusals: refusals.sort((a, b) => a.id - b.id) }
+            ? { kind: 'refused', refusals: [...refusals].sort((a, b) => a.id - b.id) }
             : { kind: 'diagnosis', reason: facts.diagnosisReason.trim() };
     }
 

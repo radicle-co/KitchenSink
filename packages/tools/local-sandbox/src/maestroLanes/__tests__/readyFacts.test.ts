@@ -53,6 +53,14 @@ const input = (rules: Record<string, ExecResult>, over: Partial<ReadyFactsInput>
     ...over,
 });
 
+/** An exec that logs each call as one line and answers from the given rules. */
+const recordCalls =
+    (seen: string[], answers: Record<string, ExecResult>) => async (command: string, args: readonly string[]) => {
+        seen.push([command, ...args].join(' '));
+
+        return exec(answers)(command, args);
+    };
+
 describe('collectReadyFacts, a normal run', () => {
     it('reads an open PR at its head with a passed CI verdict, a clean tree and a fetched base', async () => {
         const facts = await collectReadyFacts(input(normalRules()));
@@ -251,11 +259,7 @@ describe('collectReadyFacts, a diagnosis run', () => {
     it('fetches origin/main into the remote-tracking ref the ancestry check then reads', async () => {
         const seen: string[] = [];
 
-        const recording = async (command: string, args: readonly string[]) => {
-            seen.push([command, ...args].join(' '));
-
-            return exec(rules())(command, args);
-        };
+        const recording = recordCalls(seen, rules());
 
         await collectReadyFacts({ ...input(rules(), { env: diagnosisEnv }), exec: recording });
         expect(seen).toContain('git fetch origin main:refs/remotes/origin/main');
@@ -272,11 +276,7 @@ describe('collectReadyFacts, a diagnosis run', () => {
     it('D2: tests the fetched origin/main, never the local main', async () => {
         const seen: string[] = [];
 
-        const recording = async (command: string, args: readonly string[]) => {
-            seen.push([command, ...args].join(' '));
-
-            return exec(rules())(command, args);
-        };
+        const recording = recordCalls(seen, rules());
 
         await collectReadyFacts({ ...input(rules(), { env: diagnosisEnv }), exec: recording });
         const ancestry = seen.find((line) => line.includes('--is-ancestor')) ?? '';

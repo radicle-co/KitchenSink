@@ -826,7 +826,7 @@ These rules bind every PR. GATE does not read the PR body, so it judges only wha
 
 - **A new or changed flow checks only what no cheaper test can see.** That is native layout, the keyboard, gestures of
   the phone system, real moves between screens, and the real service behind the app. Every other check gets its cheaper
-  test first, in the same PR.
+  test first, in the same PR. A comment beside each device-only flow step names which of these it checks.
 - **The escape rule.** Every defect that a device run finds gets the cheapest test that catches it, in the same PR as
   the fix. When no cheaper test can see it, a comment beside the fix or the flow step says why.
 - **Environment states.** The required test states are the data states (empty, loading, error and the rest) and the
@@ -836,17 +836,16 @@ These rules bind every PR. GATE does not read the PR body, so it judges only wha
   snackbar, the placement decision is a pure function over rectangles, with unit tests on each rectangle edge.
 - **A Node layout test counts for a component only after a red on its own planted defect.** The test must fail (a failed
   check, not a crash) when you plant a layout defect in that component. Even then a device run stays the final word,
-  because the layout engine in Node can differ from the one in the phone app. A browser screenshot never proves phone
-  layout.
+  because the layout engine in Node can differ from the one in the phone app. The evidence of the red run is kept in a
+  comment beside the test. A browser screenshot never proves phone layout.
 - **Removing a flow needs the owner's word.** The test-change record (below) has `kind: removal` and names the ruling.
 
 #### The test-change record
 
 A change that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change
-selects, or removes a flow, comes with one record file: `docs/quality/testChanges/<yyyyMmDd><Topic>.md`. One file per
-change, with a camelCase name and no hyphens. For each changed file the record holds one line
-`TEST-CHANGE: <repo path> blob=<40-hex blob sha | absent>` (the `git hash-object` of the file as reviewed, or `absent`
-for a deleted file), followed by:
+selects, or removes a flow, comes with one record file for the PR: `docs/quality/testChanges/<yyyyMmDd><Topic>.md`, for
+example `20261214maestroFlowRemoval.md`. One file per PR, with no hyphens in its name. For each changed file the record
+holds one line `TEST-CHANGE: <repo path>`, followed by:
 
 - `kind:` one of delete, skip, loosen, specialCase, assertionEdit, narrowing, removal;
 - `reason:` why the test changed;

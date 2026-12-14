@@ -19,6 +19,7 @@ import {
     expectProbeInside,
     expectProbeUndoReachable,
     showProbe,
+    snackbarRegionOf,
     SnackbarProbe,
 } from '@commise/ui/testing/window-snackbar';
 
@@ -393,6 +394,20 @@ describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
 
         expectProbeInside(screen.getByRole('dialog'));
         await expectProbeUndoReachable(screen.getByRole('dialog'));
+    });
+
+    it('sits the snackbar 16 above the pinned foot, so it never covers Cancel or Erase', () => {
+        // Only the footer holds the buttons without the title, so only it reports a height; the dialog itself reports none.
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+            const holdsButtons =
+                this.querySelector('[data-dialog-actions]') !== null || this.hasAttribute('data-dialog-actions');
+
+            return new DOMRect(0, 0, 320, holdsButtons && this.querySelector('h2') === null ? 96 : 0);
+        });
+        render(<WithHost open />);
+
+        // Kills: no footHeight (the snackbar covers the buttons), and measuring the whole dialog.
+        expect(snackbarRegionOf(screen.getByRole('dialog')).style.bottom).toBe('calc(96px + 1rem)');
     });
 
     it('hands the same snackbar back when it closes', () => {

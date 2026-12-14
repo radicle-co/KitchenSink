@@ -402,8 +402,8 @@ describe('the shared step lifts the target clear of the tab bar', () => {
         const condition = isRecord(repeat['while']) ? repeat['while'] : {};
 
         expect(loops).toHaveLength(1);
-        expect(loop?.['when']).toMatchObject({ visible: { id: 'appTabBar' } });
-        expect(JSON.stringify(loop?.['when'])).toContain("DIRECTION != 'UP'");
+        expect(loop['when']).toMatchObject({ visible: { id: 'appTabBar' } });
+        expect(JSON.stringify(loop['when'])).toContain("DIRECTION != 'UP'");
         expect(typeof repeat['times'], 'times is a number in the file').toBe('number');
         expect(repeat['times']).toBeGreaterThanOrEqual(1);
         expect(repeat['times']).toBeLessThanOrEqual(MAX_TAB_BAR_SWIPES);

@@ -31,13 +31,13 @@ const cuisineTaps = (): Readonly<Record<string, readonly unknown[]>> => {
         const taps = [...commandLists(isRecord(run) ? run['commands'] : [step])].flatMap((commands) =>
             commands.flatMap((command) => {
                 const tap = isRecord(command) ? command['tapOn'] : undefined;
-                const text = typeof tap === 'string' ? tap : isRecord(tap) ? tap['text'] : undefined;
+                const text = isRecord(tap) ? tap['text'] : tap;
 
                 return text === 'Cuisine' ? [tap] : [];
             }),
         );
 
-        byPlatform[platform]?.push(...taps);
+        byPlatform[platform].push(...taps);
     }
 
     return byPlatform;
@@ -48,7 +48,7 @@ describe('chooseCuisine taps the Cuisine input', () => {
         const { iOS } = cuisineTaps();
 
         expect(iOS).toHaveLength(1);
-        expect(isRecord(iOS?.[0]) && iOS[0]['index']).toBe(INPUT_INDEX);
+        expect(isRecord(iOS[0]) && iOS[0]['index']).toBe(INPUT_INDEX);
     });
 
     it('keeps the bare tap on Android, once, and has no tap outside a platform block', () => {

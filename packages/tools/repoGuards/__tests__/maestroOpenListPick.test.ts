@@ -380,11 +380,11 @@ describe('the shared step taps near the top, and the helper never moves a found 
 
         expect(blocks).toHaveLength(1);
 
-        const taps = tapsIn(blocks[0]?.commands);
+        const taps = tapsIn(blocks[0].commands);
 
         expect(taps, 'one tap in the DOWN block').toHaveLength(1);
 
-        const y = yPercentOf(taps[0]?.['point']);
+        const y = yPercentOf(taps[0]['point']);
 
         expect(y).toBeGreaterThan(0);
         expect(y).toBeLessThanOrEqual(MAX_TOP_TAP_PERCENT);
@@ -393,7 +393,7 @@ describe('the shared step taps near the top, and the helper never moves a found 
     /** The tap's oracle: the list is closed afterwards. TARGET is not it, because a caller may keep the chosen value on screen. */
     it('asserts the suggestion list closed after the tap, never that TARGET is gone', () => {
         const [block] = downBlocks();
-        const waits = [...commandLists(block?.commands)].flatMap((commands) =>
+        const waits = [...commandLists(block.commands)].flatMap((commands) =>
             commands.flatMap((command) =>
                 isRecord(command) && isRecord(command['extendedWaitUntil']) ? [command['extendedWaitUntil']] : [],
             ),

@@ -1,5 +1,5 @@
 /**
- * The native Button paint is exported so a control that wears the secondary pill (the the toggle switch) takes it from
+ * The native Button paint is exported so a control that wears the secondary pill (the toggle) takes it from
  * the Button rather than copying it (`componentFixes` issue 6). The web twin is `buttonToggleSurfaceClass`.
  */
 import { describe, expect, it } from 'vitest';

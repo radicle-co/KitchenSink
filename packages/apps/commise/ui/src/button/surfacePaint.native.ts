@@ -49,8 +49,9 @@ export function pressWash(theme: Theme, tone: SurfaceTone): string {
 }
 
 /**
- * A surface's paint in the current theme. While pressed, a neutral surface fills with {@link pressWash} (the press of the surface it sits on, or of its own paper fill where that surface's ink differs, §10c) and `primary`
- * darkens to `actionPressed` (the web `hover:bg-action-pressed` twin) and a confirm to `dangerPressed` (the web
+ * A surface's paint in the current theme. While pressed, a neutral surface fills with {@link pressWash} (the press of
+ * the surface it sits on, or of its own paper fill where that surface's ink differs, §10c) and `primary` darkens to
+ * `actionPressed` (the web `hover:bg-action-pressed` twin) and a confirm to `dangerPressed` (the web
  * `hover:bg-danger-pressed` twin). Pure.
  *
  * @param theme - The theme to paint in.

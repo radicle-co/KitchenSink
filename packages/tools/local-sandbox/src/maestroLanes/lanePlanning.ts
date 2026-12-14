@@ -309,3 +309,21 @@ export function platformTurns(
 
     return [platforms];
 }
+
+/**
+ * The flows a named-flows run is given beyond what its person asked: every selected flow that is neither a named flow nor
+ * a spine flow. The runner's selector widens to the whole plan on a key it does not hold, which is right for CI's impact
+ * selector and wrong for a person who named flows; the door checks the outcome, so any future widening cause is caught
+ * too. A named flow the platform filter dropped is fewer, not wider, so it never shows here. Pure.
+ *
+ * @pattern Specification - a predicate over the runner's answer, kept apart from the run that acts on it
+ * @param named - The flows named on the command line.
+ * @param selected - The flows the runner selected.
+ * @param spine - The runner's spine flows, which run beside every selection.
+ * @returns The extra flows. Empty when the selection holds.
+ */
+export const flowsBeyondNamed = (
+    named: readonly string[],
+    selected: readonly string[],
+    spine: readonly string[],
+): string[] => selected.filter((flow) => !named.includes(flow) && !spine.includes(flow));

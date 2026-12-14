@@ -31,6 +31,7 @@ appId: ${APP_ID}
               text: 'Preview'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible:
       text: 'Paste a list'
       above:

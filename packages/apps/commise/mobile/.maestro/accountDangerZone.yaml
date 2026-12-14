@@ -43,6 +43,7 @@ appId: ${APP_ID}
       element: 'Erase my data'
       direction: DOWN
       centerElement: true
+- runFlow: recipes/common/settleAfterScroll.yaml
 
 # The danger zone presents BOTH actions, distinctly, each with its consequence.
 - assertVisible: 'Close account'
@@ -71,6 +72,7 @@ appId: ${APP_ID}
       element: '.*not the same as closing your account.*'
       direction: DOWN
       timeout: 20000
+- runFlow: recipes/common/settleAfterScroll.yaml
 # The body scrolls under the pinned actions (a phone's card is shorter than its body), so scroll to the phrase field.
 - scrollUntilVisible:
       element:
@@ -80,6 +82,7 @@ appId: ${APP_ID}
       direction: DOWN
       timeout: 20000
       centerElement: true
+- runFlow: recipes/common/settleAfterScroll.yaml
 - assertVisible:
       text: 'Confirmation phrase'
       above:

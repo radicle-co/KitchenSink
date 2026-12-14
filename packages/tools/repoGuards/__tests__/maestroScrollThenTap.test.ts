@@ -12,6 +12,10 @@
  * maestro-orchestra's bytecode), so a blanket `centerElement` fails at a page's end. The fix is ONE shared step,
  * `common/scrollIntoTapView.yaml`: a required scroll, then an OPTIONAL short centring pass.
  *
+ * A second rule, `unsettledScrolls`: every `scrollUntilVisible` is followed straight away by a call to the shared
+ * settle step (`SETTLE_STEP`), so a tap at the end of a scroll is not spent stopping it (iOS
+ * keeps decelerating, and Maestro's own wait does not cover it).
+ *
  * The rule, over every committed flow, parsed as YAML (not grepped, so comments and quoting cannot hide a pair): a
  * `scrollUntilVisible` immediately followed, in the same command list, by a `tapOn` of the same text is refused unless
  * the scroll has `centerElement: true`.
@@ -25,14 +29,16 @@
 
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 import { parseAllDocuments } from 'yaml';
 
 import {
     FLOW_ROOT,
+    callsSettleStep,
     REPO_ROOT,
+    SETTLE_STEP,
     commandLists,
     committedFlowFiles,
     isRecord,
@@ -42,6 +48,7 @@ import {
 } from './maestroFlowYaml.js';
 
 const SHARED_STEP = 'common/scrollIntoTapView.yaml';
+const SHARED_STEP_FILE = `${FLOW_ROOT}/recipes/${SHARED_STEP}`;
 const SHARED_STEP_NAME = 'scrollIntoTapView.yaml';
 
 /** The default tab-bar lift, in percent of the screen height: main's value, which every caller was proven with. */
@@ -184,6 +191,71 @@ export function malformedCalls(calls: readonly StepCall[]): readonly string[] {
         .map(({ file, env }) => `${file}: ${SHARED_STEP} called with ${JSON.stringify(env)}`);
 }
 
+/** The settle step's file name, derived from the one constant that names the step, so no second copy can drift. */
+const SETTLE_STEP_NAME = posix.basename(SETTLE_STEP);
+
+/**
+ * Every `scrollUntilVisible` whose run of scrolls is not followed straight away by a call to the settle step. Pure.
+ *
+ * iOS keeps decelerating after a scroll, and Maestro's own wait does not cover it, so a tap at the end of the scroll is
+ * spent stopping the scroll (the #640 step-4 finding). A run of consecutive scrolls needs ONE settle, after its last.
+ * The wait itself lives only in the step (`maestroNoTimingCrutches.test.ts` allows it nowhere else), so the flows hold
+ * one piece of knowledge about it: the call.
+ *
+ * @param file - The flow's path, for the report.
+ * @param source - The flow's YAML.
+ * @returns One message per unsettled run of scrolls.
+ */
+export function unsettledScrolls(file: string, source: string): readonly string[] {
+    const scrolls = (command: unknown): boolean => isRecord(command) && isRecord(command['scrollUntilVisible']);
+
+    return parseFlow(file, source).flatMap((document) =>
+        [...commandLists(document)].flatMap((commands) =>
+            commands.flatMap((command, index): string[] =>
+                scrolls(command) && !scrolls(commands[index + 1]) && !callsSettleStep(file, commands[index + 1])
+                    ? [`${file}: a scrollUntilVisible is not followed by runFlow ${SETTLE_STEP_NAME}`]
+                    : [],
+            ),
+        ),
+    );
+}
+
+/** A flow file two levels under the flow root, so `../` and `common/` calls resolve against a real tree. */
+const AT = `${FLOW_ROOT}/recipes/a.yaml`;
+
+/**
+ * Every call to the settle step that does not directly follow a scroll gesture. Pure.
+ *
+ * The owner approved one wait, after a scroll gesture (decision 2026-12-12, amended: a `scrollUntilVisible` or a
+ * swipe), so the step is not a general pause: a call at the start of a flow, after a tap or any other command, or twice
+ * in a row is refused. A call counts by the step's file name, so a conditional or mis-pathed call is still judged.
+ *
+ * @param file - The flow's path, for the report.
+ * @param source - The flow's YAML.
+ * @returns One message per stray call.
+ */
+export function strayCalls(file: string, source: string): readonly string[] {
+    const names = (command: unknown): boolean => {
+        const call = isRecord(command) ? command['runFlow'] : undefined;
+        const target = isRecord(call) ? call['file'] : call;
+
+        return typeof target === 'string' && namesFlow(target, SETTLE_STEP_NAME);
+    };
+
+    const gesture = (command: unknown): boolean =>
+        isRecord(command) && (isRecord(command['scrollUntilVisible']) || isRecord(command['swipe']));
+
+    return parseFlow(file, source).flatMap((document) =>
+        [...commandLists(document)].flatMap((commands) =>
+            commands.flatMap((command, index): string[] =>
+                names(command) && !gesture(commands[index - 1])
+                    ? [`${file}: runFlow ${SETTLE_STEP_NAME} does not directly follow a scrollUntilVisible or a swipe`]
+                    : [],
+            ),
+        ),
+    );
+}
+
 const flow = (body: string): string => `appId: x\n---\n${body}`;
 const PAIR = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n- tapOn: 'Save'\n";
 
@@ -272,6 +344,99 @@ describe('the rules themselves', () => {
         expect(stepCallsIn('a.yaml', call('notscrollIntoTapView.yaml'))).toEqual([]);
     });
 
+    it('refuses a scroll with no settle after it, and one whose settle comes after another command', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+
+        expect(unsettledScrolls(AT, flow(scroll))).toHaveLength(1);
+        expect(
+            unsettledScrolls(AT, flow(`${scroll}- tapOn: 'Save'\n- runFlow: common/${SETTLE_STEP_NAME}\n`)),
+        ).toHaveLength(1);
+    });
+
+    it('accepts a run of scrolls settled once after the last, by either call form and any path', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+
+        expect(
+            unsettledScrolls(AT, flow(`${scroll}${scroll}- runFlow: ../recipes/common/${SETTLE_STEP_NAME}\n`)),
+        ).toEqual([]);
+        expect(unsettledScrolls(AT, flow(`${scroll}- runFlow:\n    file: common/${SETTLE_STEP_NAME}\n`))).toEqual([]);
+    });
+
+    it('refuses an inline waitForAnimationToEnd and a call to another step in place of the settle', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+
+        expect(unsettledScrolls(AT, flow(`${scroll}- waitForAnimationToEnd:\n    timeout: 2000\n`))).toHaveLength(1);
+        expect(unsettledScrolls(AT, flow(`${scroll}- runFlow: common/notSettleAfterScroll.yaml\n`))).toHaveLength(1);
+    });
+
+    it('refuses a call that resolves to a different file with the settle step’s name', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+
+        expect(unsettledScrolls(AT, flow(`${scroll}- runFlow: other/${SETTLE_STEP_NAME}\n`))).toHaveLength(1);
+        expect(unsettledScrolls(AT, flow(`${scroll}- runFlow: ${SETTLE_STEP_NAME}\n`))).toHaveLength(1);
+    });
+
+    it('refuses a call to the settle step that carries a condition, which could skip the settle', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+        const guarded = `${scroll}- runFlow:\n    file: common/${SETTLE_STEP_NAME}\n    when:\n      platform: iOS\n`;
+
+        expect(unsettledScrolls(AT, flow(guarded))).toHaveLength(1);
+    });
+
+    it('refuses a settle call at the start of a flow, after a tap, and twice in a row', () => {
+        const call = `- runFlow: common/${SETTLE_STEP_NAME}\n`;
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+
+        expect(strayCalls(AT, flow(call))).toHaveLength(1);
+        expect(strayCalls(AT, flow(`- tapOn: 'Save'\n${call}`))).toHaveLength(1);
+        expect(strayCalls(AT, flow(`${scroll}${call}${call}`))).toHaveLength(1);
+    });
+
+    it.each(["- assertVisible: 'Save'\n", "- inputText: 'milk'\n", '- back\n'])(
+        'refuses a settle call straight after a command that is neither a tap nor a scroll gesture: %s',
+        (command) => {
+            expect(strayCalls(AT, flow(`${command}- runFlow: common/${SETTLE_STEP_NAME}\n`))).toHaveLength(1);
+        },
+    );
+
+    it('judges a call built from SETTLE_STEP itself, so a renamed step cannot leave the rule matching nothing', () => {
+        const call = `- runFlow: ${posix.relative(posix.dirname(AT), SETTLE_STEP)}\n`;
+
+        expect(strayCalls(AT, flow(`- tapOn: 'Save'\n${call}`))).toHaveLength(1);
+    });
+
+    it('accepts a settle call straight after a swipe, which is a scroll, and leaves a swipe without one alone', () => {
+        const swipe = '- swipe:\n    direction: UP\n';
+
+        expect(strayCalls(AT, flow(`${swipe}- runFlow: common/${SETTLE_STEP_NAME}\n`))).toEqual([]);
+        expect(strayCalls(AT, flow(swipe))).toEqual([]);
+        expect(unsettledScrolls(AT, flow(swipe))).toEqual([]);
+    });
+
+    it('refuses a conditional settle call that does not follow a scroll, and accepts one that does', () => {
+        const scroll = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n";
+
+        const conditional = `- runFlow:\n    file: common/${SETTLE_STEP_NAME}\n    when:\n      platform: iOS\n`;
+
+        expect(strayCalls(AT, flow(`- tapOn: 'Save'\n${conditional}`))).toHaveLength(1);
+        expect(strayCalls(AT, flow(`${scroll}- runFlow: common/${SETTLE_STEP_NAME}\n`))).toEqual([]);
+    });
+
+    it('finds an unsettled scroll inside onFlowStart', () => {
+        const hook = "appId: x\nonFlowStart:\n  - scrollUntilVisible:\n      element: 'Save'\n---\n- tapOn: 'Save'\n";
+
+        expect(unsettledScrolls(AT, hook)).toHaveLength(1);
+    });
+
+    it('finds an unsettled scroll nested inside runFlow commands', () => {
+        const nested = flow(
+            "- runFlow:\n    commands:\n      - scrollUntilVisible:\n          element: 'Save'\n" +
+                "      - tapOn: 'Save'\n",
+        );
+
+        expect(unsettledScrolls(AT, nested)).toHaveLength(1);
+    });
+
     it('fails, rather than skips, a flow that does not parse', () => {
         expect(() => scrollTapPairsIn('broken.yaml', flow("- tapOn: 'Save\n- tapOn: [\n"))).toThrow(
             /broken.yaml does not parse/,
@@ -322,6 +487,24 @@ describe('every scroll-then-tap in the Maestro suite is centred', () => {
     });
 });
 
+describe('every scroll in the Maestro suite settles before the next command', () => {
+    it('calls the settle step only straight after a scrollUntilVisible or a swipe', () => {
+        const refused = committedFlowFiles().flatMap((file) =>
+            strayCalls(file, readFileSync(join(REPO_ROOT, file), 'utf8')),
+        );
+
+        expect(refused).toEqual([]);
+    });
+
+    it('leaves no scrollUntilVisible without a call to the settle step straight after it', () => {
+        const refused = committedFlowFiles().flatMap((file) =>
+            unsettledScrolls(file, readFileSync(join(REPO_ROOT, file), 'utf8')),
+        );
+
+        expect(refused).toEqual([]);
+    });
+});
+
 /**
  * The shared step scrolls ONLY when its target is not on screen yet. A target that arrives from off screen comes in at
  * the edge it was scrolled toward, so the centring pass (in the same direction) moves it toward the middle. A target
@@ -331,7 +514,7 @@ describe('every scroll-then-tap in the Maestro suite is centred', () => {
  * on-screen target where it is is what the bare `scrollUntilVisible` did, which passed there.
  */
 describe('the shared step leaves an on-screen target where it is', () => {
-    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', SHARED_STEP), 'utf8');
+    const source = readFileSync(join(REPO_ROOT, SHARED_STEP_FILE), 'utf8');
     const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
     const blocks = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
         const run = isRecord(step) ? step['runFlow'] : undefined;
@@ -367,7 +550,7 @@ describe('the shared step leaves an on-screen target where it is', () => {
  * visible after it. At a page end the swipe moves nothing. No tab bar (the editor, a keyboard) means no swipe.
  */
 describe('the shared step lifts the target clear of the tab bar', () => {
-    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', SHARED_STEP), 'utf8');
+    const source = readFileSync(join(REPO_ROOT, SHARED_STEP_FILE), 'utf8');
     const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
     const clearance = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
         const run = isRecord(step) ? step['runFlow'] : undefined;
@@ -426,6 +609,15 @@ describe('the shared step lifts the target clear of the tab bar', () => {
             expect(commands).toContain('assertVisible');
             expect(commands).toContain('${TARGET}');
         }
+    });
+
+    it('settles straight after the swipe, so the tap that follows is not spent stopping it', () => {
+        const commands = clearance[0]?.['commands'];
+        const swipeAt = Array.isArray(commands) ? commands.findIndex((c) => isRecord(c) && 'swipe' in c) : -1;
+        const next: unknown = Array.isArray(commands) ? commands[swipeAt + 1] : undefined;
+
+        expect(swipeAt).toBeGreaterThanOrEqual(0);
+        expect(callsSettleStep(SHARED_STEP_FILE, next)).toBe(true);
     });
 
     it('anchors nothing to a position, which a top-edge comparison cannot read', () => {
@@ -863,8 +1055,9 @@ const aboveOf = (selector: unknown): string | undefined => (isRecord(selector) ?
 /** The steps that read the screen and change nothing, so a scroll before them still governs an assert after them. */
 const READ_ONLY_STEPS = ['assertVisible', 'assertNotVisible', 'takeScreenshot', 'extendedWaitUntil'] as const;
 
-/** Whether a step only reads the screen. Pure. */
-const isReadOnly = (step: unknown): boolean => isRecord(step) && READ_ONLY_STEPS.some((name) => name in step);
+/** Whether a step only reads the screen, or only waits (the settle step after a scroll). Pure. */
+const isReadOnly = (file: string, step: unknown): boolean =>
+    callsSettleStep(file, step) || (isRecord(step) && READ_ONLY_STEPS.some((name) => name in step));
 
 /** Whether a step moves the scroller without being the scroll itself: a swipe or a gated `runFlow`. Pure. */
 const movesScroller = (step: unknown): boolean =>
@@ -917,7 +1110,7 @@ export function unclearedScrolls(file: string, source: string): readonly string[
 
                     if (movesScroller(step)) {
                         disturbed = true;
-                    } else if (!isReadOnly(step)) {
+                    } else if (!isReadOnly(file, step)) {
                         return [];
                     }
                 }
@@ -976,8 +1169,8 @@ describe('a scroll before an assert above an element names that element', () => 
             );
 
             expect(bare).not.toBe(source);
-            expect(unclearedScrolls(name, bare)).toHaveLength(1);
-            expect(unclearedScrolls(name, source)).toEqual([]);
+            expect(unclearedScrolls(`${FLOW_ROOT}/${name}`, bare)).toHaveLength(1);
+            expect(unclearedScrolls(`${FLOW_ROOT}/${name}`, source)).toEqual([]);
         },
     );
 
@@ -990,8 +1183,8 @@ describe('a scroll before an assert above an element names that element', () => 
         );
 
         expect(bare).not.toBe(source);
-        expect(unclearedScrolls(name, bare)).toHaveLength(1);
-        expect(unclearedScrolls(name, source)).toEqual([]);
+        expect(unclearedScrolls(`${FLOW_ROOT}/${name}`, bare)).toHaveLength(1);
+        expect(unclearedScrolls(`${FLOW_ROOT}/${name}`, source)).toEqual([]);
     });
 
     it('refuses the old pasteMatchChoose shape: a bare scroll, a gated swipe, then the assert', () => {
@@ -1007,6 +1200,14 @@ describe('a scroll before an assert above an element names that element', () => 
         const bare = "- scrollUntilVisible:\n    element: 'Field'\n    direction: DOWN\n- takeScreenshot: s\n";
 
         expect(unclearedScrolls('a.yaml', flow(bare + asserted))).toHaveLength(1);
+    });
+
+    it('walks over the settle step: a bare scroll, the settle, then the assert is refused', () => {
+        const settle = `- runFlow: ${posix.relative(posix.dirname(AT), SETTLE_STEP)}\n`;
+        const bare = "- scrollUntilVisible:\n    element: 'Field'\n    direction: DOWN\n";
+
+        expect(unclearedScrolls(AT, flow(bare + settle + asserted))).toHaveLength(1);
+        expect(unclearedScrolls(AT, flow(scrollTo(named) + settle + asserted))).toEqual([]);
     });
 
     it('refuses a correct scroll followed by a swipe before the assert', () => {
@@ -1072,7 +1273,8 @@ function scrollPinProblems(
     centred: boolean,
 ): readonly string[] {
     const found = footerAssertIn(file, source, target, chrome);
-    const previous = found === undefined ? undefined : found.commands[found.index - 1];
+    const before = found === undefined ? [] : found.commands.slice(0, found.index);
+    const previous = before.reverse().find((step) => !callsSettleStep(file, step));
     const scroll = isRecord(previous) ? previous['scrollUntilVisible'] : undefined;
 
     return [
@@ -1088,9 +1290,11 @@ describe.each([
     { name: 'recipes/pasteMatchChoose.yaml', target: 'Paste a list', chrome: 'Preview', centred: false },
 ])('$name pins the scroll before its footer assert', ({ name, target, chrome, centred }) => {
     const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
-    const problems = (text: string): readonly string[] => scrollPinProblems(name, text, target, chrome, centred);
+    const problems = (text: string): readonly string[] =>
+        scrollPinProblems(`${FLOW_ROOT}/${name}`, text, target, chrome, centred);
     /** The scroll block directly above the assert, as written in the flow. */
-    const scrollBlock = /- scrollUntilVisible:\n(?: {6}.*\n)+?(?=- assertVisible:\n {6}text: ')/u;
+    const scrollBlock =
+        /- scrollUntilVisible:\n(?: {6}.*\n)+?- runFlow: \S*settleAfterScroll\.yaml\n(?=- assertVisible:\n {6}text: ')/u;
 
     it('holds on the real flow', () => {
         expect(problems(source)).toEqual([]);
@@ -1123,7 +1327,9 @@ describe.each(['accountDangerZone.yaml', 'accountErasure.yaml'])('%s centres the
         );
 
         expect(dropped).not.toBe(source);
-        expect(scrollPinProblems(name, dropped, 'Confirmation phrase', 'Cancel', true)).toEqual(['centered']);
+        expect(scrollPinProblems(`${FLOW_ROOT}/${name}`, dropped, 'Confirmation phrase', 'Cancel', true)).toEqual([
+            'centered',
+        ]);
     });
 });
 

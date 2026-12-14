@@ -1,20 +1,21 @@
 appId: ${APP_ID}
 ---
-# Reusable sub-flow: scroll until `TARGET` (a full-match regex on an element's text) is on screen AND clear of the sticky
-# chrome, so the caller's tap lands on it. Called as
-# `runFlow: { file: common/scrollIntoTapView.yaml, env: { TARGET: '…', DIRECTION: UP|DOWN } }`, then the caller's own
-# `tapOn`, which keeps its own selector (index, below, childOf).
+# Reusable sub-flow: scroll until `TARGET` (a full-match regex on an element's text) is on screen AND clear of the
+# sticky chrome, so the caller's tap lands on it. Called as `runFlow: { file: common/scrollIntoTapView.yaml, env: {
+# TARGET: '…', DIRECTION: UP|DOWN } }`, then the caller's own `tapOn`, which keeps its own selector (index, below,
+# childOf).
 #
 # ⛔ WHY NOT A BARE `scrollUntilVisible`. It stops the moment the element counts as visible, which is when it has just
 # come in at the screen's edge. iOS (XCUITest) counts an element visible while the sticky editor header, the pinned
-# action bar or the tab bar covers it, so the tap lands on the covering control (ingredientGroups, full local iOS shard 1,
-# 2026-10-18: the row's ⋯ was under the header's ⋯ and the header's menu opened). Android drops what an overlay covers.
+# action bar or the tab bar covers it, so the tap lands on the covering control (ingredientGroups, full local iOS shard
+# 1, 2026-10-18: the row's ⋯ was under the header's ⋯ and the header's menu opened). Android drops what an overlay
+# covers.
 #
 # ⛔ WHY CENTRING IS OPTIONAL. Maestro's `centerElement` keeps swiping until the element is near the screen's centre or
 # the timeout ends, and never notices the end of the page (`Orchestra.scrollUntilVisible`, read from maestro-orchestra's
 # bytecode, 2026-10-18). An element at the top or bottom of a page can never reach the centre, but nothing sticky covers
-# it there either. So the first scroll is REQUIRED (the element must exist), and the centring pass is optional and short:
-# mid-page it centres the element, at a page end it gives up and the caller taps where the element already is.
+# it there either. So the first scroll is REQUIRED (the element must exist), and the centring pass is optional and
+# short: mid-page it centres the element, at a page end it gives up and the caller taps where the element already is.
 #
 # ⛔ WHY NOTHING SCROLLS WHEN THE TARGET IS ALREADY ON SCREEN. A target that comes in from off screen arrives at the
 # edge it was scrolled toward, so a centring pass in the SAME direction moves it toward the middle. A target already on
@@ -54,8 +55,13 @@ appId: ${APP_ID}
 # the scroller's band (171 to 667 of 874 pt on the iOS lane device, run of 2026-12-12), and the move clears a covered
 # target of up to that height without taking it under the keyboard. The scroller stays the anchor, never the header.
 #
-# `maestroScrollThenTap.test.ts` refuses a bare `scrollUntilVisible` followed by a tap on the same element anywhere else,
-# and holds the on-screen rule above.
+# ⛔ WHY EVERY SCROLL GESTURE, THE SWIPE INCLUDED, IS FOLLOWED BY A CALL TO `settleAfterScroll.yaml`. iOS keeps
+# decelerating after a scroll and Maestro's own wait does not cover it, so a tap straight after the scroll is spent
+# stopping it (#640 step 4). The settle step waits until the screen stops changing (it holds the one wait and its cap)
+# and returns at once when nothing moves.
+#
+# `maestroScrollThenTap.test.ts` refuses a bare `scrollUntilVisible` followed by a tap on the same element anywhere
+# else, and holds the on-screen rule above.
 - runFlow:
       when:
           true: ${DIRECTION == 'UP'}
@@ -74,6 +80,7 @@ appId: ${APP_ID}
                 centerElement: true
                 timeout: 4000
                 optional: true
+          - runFlow: settleAfterScroll.yaml
 - runFlow:
       when:
           true: ${DIRECTION != 'UP'}
@@ -92,6 +99,7 @@ appId: ${APP_ID}
                 centerElement: true
                 timeout: 4000
                 optional: true
+          - runFlow: settleAfterScroll.yaml
 - runFlow:
       when:
           true: ${DIRECTION != 'UP' && typeof TALL_LIFT === 'undefined'}
@@ -102,6 +110,7 @@ appId: ${APP_ID}
                 start: 50%, 70%
                 end: 50%, 60%
                 duration: 500
+          - runFlow: settleAfterScroll.yaml
           - assertVisible:
                 text: ${TARGET}
 - runFlow:

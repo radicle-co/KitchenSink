@@ -117,6 +117,7 @@ appId: ${APP_ID}
       element: '3 tbsp Olive oil'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 
 # REQ-034 — the custom-nutrition disclosure (`nutritionCustomNote`, design §S15) is GATED to recipes carrying a
 # user-entered ingredient (`hasUserEnteredIngredients`), and each such line carries a `Your own food` badge. The badge is
@@ -145,6 +146,7 @@ appId: ${APP_ID}
                 element: 'Your own food'
                 direction: DOWN
                 timeout: 20000
+          - runFlow: common/settleAfterScroll.yaml
 
 # The step list, populated from this recipe rather than merely mounted: the heading is chrome, the first
 # step's own instruction text is the proof.
@@ -160,6 +162,7 @@ appId: ${APP_ID}
       element: 'Whisk the olive oil.*'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 
 # §6.3 — the step's own current-step toggle is interactive (smoke; `detailCooking.yaml` asserts its state).
 # UNGUARDED: step 1 exists by construction (the seed numbers each recipe's steps contiguously from 1, asserted
@@ -178,6 +181,7 @@ appId: ${APP_ID}
       element: 'Custom ingredients count only the nutrition you entered for them.'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 
 # The detail's Back is off the top of the screen after the walk above — scroll back UP to it rather than tapping
 # blind. It is NAMED FOR WHERE IT GOES ("Back to My recipes", this flow opened the recipe from the list), which is

@@ -25,10 +25,12 @@ appId: ${APP_ID}
       element: 'Paste a list'
       direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 - swipe:
       start: 50%,70%
       end: 50%,58%
       duration: 500
+- runFlow: common/settleAfterScroll.yaml
 - tapOn: 'Paste a list'
 - assertVisible: 'Ingredient lines'
 - tapOn: 'Ingredient lines'
@@ -59,6 +61,7 @@ appId: ${APP_ID}
       start: 50%,60%
       end: 50%,47%
       duration: 500
+- runFlow: common/settleAfterScroll.yaml
 # The precondition. A row that is clear after the fixed scroll proves nothing, so the fixture asserts it is NOT below the
 # scroller's top before it calls the step.
 - assertNotVisible:

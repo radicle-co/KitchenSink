@@ -138,6 +138,7 @@ appId: ${APP_ID}
       element: 'Choose recipes to keep public'
       direction: DOWN
       timeout: 20000
+- runFlow: recipes/common/settleAfterScroll.yaml
 
 # The gate is CLOSED until the exact phrase is typed. Asserted as state, not by tapping a control that must
 # not fire: a tap that wrongly succeeded here would erase the account and then be indistinguishable from the
@@ -156,6 +157,7 @@ appId: ${APP_ID}
       direction: DOWN
       timeout: 20000
       centerElement: true
+- runFlow: recipes/common/settleAfterScroll.yaml
 - assertVisible:
       text: 'Confirmation phrase'
       above:

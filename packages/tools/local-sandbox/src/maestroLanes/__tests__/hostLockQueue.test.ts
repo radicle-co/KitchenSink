@@ -35,7 +35,7 @@ const sleep = (): Promise<void> => tick(1);
 
 function plant(file: string, ms: number, pid: number, boot = BOOT): void {
     mkdirSync(queueDir(file), { recursive: true });
-    writeFileSync(path.join(queueDir(file), `${ms}.${pid}`), `${pid} ${boot} maestro:lanes\n`);
+    writeFileSync(path.join(queueDir(file), `${String(ms)}.${String(pid)}`), `${String(pid)} ${boot} maestro:lanes\n`);
 }
 
 function join(file: string, pid: number, ms: number, isAlive: (pid: number) => boolean, extra = {}) {
@@ -235,7 +235,8 @@ describe('acquireHostLockInOrder', () => {
         const told: string[] = [];
         // Behind 303, so 202 is NOT the head and still has to hear the holder.
         const pending = join(file, 202, 2, alive, {
-            onWait: (place: { ahead: number; holder?: string }) => told.push(`${place.ahead} ${place.holder}`),
+            onWait: (place: { ahead: number; holder?: string }) =>
+                told.push(`${String(place.ahead)} ${place.holder ?? 'none'}`),
         });
 
         await tick(40);

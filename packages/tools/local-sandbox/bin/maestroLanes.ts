@@ -439,6 +439,13 @@ function watchUsage(lane: LaneSpec, child: LaneChild, log: (line: string) => voi
     });
 }
 
+/** The one line a waiting run prints: its place in the line and who holds the lock. Pure. */
+const waitingLine = (ahead: number, holder: string | undefined): string => {
+    const by = holder === undefined ? '' : `, held by ${holder}`;
+
+    return `waiting for the device lock: ${String(ahead)} run(s) ahead${by}`;
+};
+
 async function main(argv: readonly string[]): Promise<number> {
     // `--no-wait` keeps the earlier try-once refusal; it is read here so the argument parser stays untouched.
     const noWait = argv.includes('--no-wait');
@@ -656,7 +663,7 @@ async function main(argv: readonly string[]): Promise<number> {
     let worst = 0;
 
     for (const platforms of platformTurns(args.platforms, androidHost)) {
-        let waited = false;
+        const told: unknown[] = [];
 
         try {
             held = await acquireHostLockInOrder(
@@ -670,16 +677,14 @@ async function main(argv: readonly string[]): Promise<number> {
                     sleep: (ms) => delay(ms),
                     signal: waiting.signal,
                     wait: !noWait,
-                    onWait: ({ ahead, holder }) => {
-                        waited = true;
-                        log(
-                            `waiting for the device lock: ${ahead} run(s) ahead${holder === undefined ? '' : `, held by ${holder}`}`,
-                        );
+                    onWait: (place) => {
+                        told.push(place);
+                        log(waitingLine(place.ahead, place.holder));
                     },
                 },
             );
 
-            if (waited) {
+            if (told.length > 0) {
                 log('the wait is over; the flow selection above was made before the wait began');
             }
         } catch (error) {

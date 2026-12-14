@@ -1,6 +1,6 @@
 /**
  * The waiting line over the REAL file system, the real clock and real process liveness: waiters are real child
- * processes (`sleep`), so a killed one is a truly dead pid and its ticket is truly stale.
+ * processes (node processes that only wait), so a killed one is a truly dead pid and its ticket is truly stale.
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -26,7 +26,7 @@ afterEach(() => {
 });
 
 const pidOfNewProcess = (): number => {
-    const child = spawn('sleep', ['120'], { stdio: 'ignore' });
+    const child = spawn(process.execPath, ['-e', 'setTimeout(() => undefined, 120000)'], { stdio: 'ignore' });
     children.push(child);
 
     return child.pid ?? 0;
@@ -75,6 +75,8 @@ describe('the host lock waiting line, for real', () => {
         const chained = join(file, process.pid).then((lock) => {
             order.push('chain');
             lock.release();
+
+            return order.length;
         });
         await Promise.race([Promise.all([all[0], all[1], all[3], chained]), delay(10_000)]);
 

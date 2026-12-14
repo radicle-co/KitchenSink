@@ -142,7 +142,7 @@ const startCommon = {
 };
 
 /**
- * A `tier` run is the selected suite, and the door writes it only after the ready gate passed. A `oneOff` run is
+ * A `tier` run is the selected suite. A `oneOff` run is
  * named flows. Neither carries a reason; a `diagnosis` run must, and none of the three can be evidence except a tier run.
  */
 const StartEvent = z

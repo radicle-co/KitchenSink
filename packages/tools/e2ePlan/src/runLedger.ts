@@ -9,6 +9,8 @@
  * @pattern Event Log — append-only, versioned lines, read back by pure folds
  * @pattern Specification — `summarizeRun` and `evidenceVerdict` are predicates over plain events
  */
+import { createHash } from 'node:crypto';
+
 import { z } from 'zod';
 
 export const LEDGER_VERSION = 1;
@@ -19,11 +21,22 @@ export const MAX_LINE_BYTES = 4096;
 const text = z.string().min(1);
 const at = z.iso.datetime();
 const phases = z.record(z.string(), z.number().nonnegative());
+const commit = z.string().regex(/^[0-9a-f]{40}$/u);
+const digest = z.string().regex(/^[0-9a-f]{64}$/u);
 
 const common = { v: z.literal(LEDGER_VERSION), runId: text, at };
 
-/** What kind of run the door made: `tier` is the selected suite; `diagnosis` and `oneOff` are never evidence. */
-export const RUN_KINDS = ['tier', 'diagnosis', 'oneOff'] as const;
+/**
+ * The sha256 of the sorted flow ids a run selected. `start` carries it so that completeness checks WHICH flows ran,
+ * not only how many: a stray flow cannot fill the gap a missing one left. A list of 87 ids does not fit under 4 KB.
+ *
+ * @param flows - The selected flow ids.
+ * @returns A 64-character hex digest.
+ */
+export const selectionDigest = (flows: readonly string[]): string =>
+    createHash('sha256')
+        .update([...flows].sort().join('\n'))
+        .digest('hex');
 
 /**
  * What the selection was measured from: the merge base, this branch's own pass record, or neither (the whole tier).
@@ -31,34 +44,53 @@ export const RUN_KINDS = ['tier', 'diagnosis', 'oneOff'] as const;
  * commit, so "none with a commit" cannot be written.
  */
 const BaseSpec = z.discriminatedUnion('kind', [
-    z.object({ kind: z.literal('mergeBase'), commit: text }),
-    z.object({ kind: z.literal('passRecord'), commit: text }),
+    z.object({ kind: z.literal('mergeBase'), commit }),
+    z.object({ kind: z.literal('passRecord'), commit }),
     z.object({ kind: z.literal('none'), reason: text }),
 ]);
 
-const StartEvent = z.object({
+const startCommon = {
     ...common,
     ev: z.literal('start'),
     host: text,
     platform: z.enum(['android', 'ios']),
-    head: text,
-    runKind: z.enum(RUN_KINDS),
-    diagnosisReason: text.optional(),
+    head: commit,
     selected: z.number().int().nonnegative(),
+    selection: digest,
     reasons: z.array(z.string()),
     base: BaseSpec,
-});
+};
 
-const FlowEvent = z.object({
+/**
+ * A `tier` run is the selected suite, and the door writes it only after the ready gate passed. A `oneOff` run is
+ * named flows. Neither carries a reason; a `diagnosis` run must, and none of the three can be evidence except a tier run.
+ */
+const StartEvent = z.union([
+    z.object({ ...startCommon, runKind: z.literal('tier'), diagnosisReason: z.undefined().optional() }),
+    z.object({ ...startCommon, runKind: z.literal('oneOff'), diagnosisReason: z.undefined().optional() }),
+    z.object({ ...startCommon, runKind: z.literal('diagnosis'), diagnosisReason: text }),
+]);
+
+const flowCommon = {
     ...common,
     ev: z.literal('flow'),
     flow: text,
-    outcome: z.enum(['passed', 'failed', 'skipped']),
     seconds: z.number().nonnegative(),
     phases,
-    firstFailedStep: z.string().max(400).optional(),
-    failureClass: z.enum(['app', 'flow', 'main', 'machine', 'unknown']).optional(),
-});
+};
+
+/** An absent step or error text means unknown, and an unknown failure never pairs with a base failure. */
+const FlowEvent = z.discriminatedUnion('outcome', [
+    z.object({ ...flowCommon, outcome: z.literal('passed') }),
+    z.object({ ...flowCommon, outcome: z.literal('skipped') }),
+    z.object({
+        ...flowCommon,
+        outcome: z.literal('failed'),
+        failureClass: z.enum(['app', 'flow', 'main', 'machine', 'unknown']),
+        firstFailedStep: z.string().max(400).optional(),
+        errorText: z.string().max(1000).optional(),
+    }),
+]);
 
 const EndEvent = z.object({
     ...common,
@@ -84,9 +116,12 @@ const StoryEvent = z.object({
     result: z.enum(['passed', 'failed', 'caught']),
 });
 
-const LedgerEventSchema = z.discriminatedUnion('ev', [StartEvent, FlowEvent, EndEvent, LoadWaitEvent, StoryEvent]);
+const LedgerEventSchema = z.union([StartEvent, FlowEvent, EndEvent, LoadWaitEvent, StoryEvent]);
 
 export type LedgerEvent = z.infer<typeof LedgerEventSchema>;
+type StartEventT = Extract<LedgerEvent, { ev: 'start' }>;
+type FlowEventT = Extract<LedgerEvent, { ev: 'flow' }>;
+type EndEventT = Extract<LedgerEvent, { ev: 'end' }>;
 
 /** Raised for an event that does not fit the schema or the line limit, or a line this reader does not understand. */
 export class LedgerError extends Error {
@@ -130,42 +165,73 @@ export function encodeLedgerLine(event: LedgerEvent): string {
     return line;
 }
 
+/** What a ledger file holds, and whether its last line was a torn write that was skipped. */
+export interface ParsedLedger {
+    readonly events: readonly LedgerEvent[];
+    /** The file ended in a line with no newline: a write cut short by a crash, skipped and never read as an event. */
+    readonly tornTail: boolean;
+}
+
 /**
  * The events of a ledger file.
  *
  * @param content - The file's text.
- * @returns Its events, in order. A field this version does not know is dropped.
- * @throws {LedgerError} On a line of another major version or one that fails the schema.
+ * @returns Its events in order, and whether a torn last line was skipped. A field this version does not know is dropped.
+ * @throws {LedgerError} Naming the line, on a complete line that is not JSON, is of another major version or fails the schema.
  */
-export function parseLedger(content: string): readonly LedgerEvent[] {
-    return content
-        .split('\n')
-        .filter((line) => line.trim() !== '')
-        .map((line, index) => {
-            const raw: unknown = JSON.parse(line);
-            const version = z.object({ v: z.number() }).safeParse(raw);
+export function parseLedger(content: string): ParsedLedger {
+    const lines = content.split('\n');
+    const tornTail = lines[lines.length - 1] !== '';
+    // The last element is the empty string after the final newline, or a torn write: either way it is not a line.
+    const events = lines.slice(0, -1).flatMap((line, index) => {
+        if (line.trim() === '') {
+            return [];
+        }
 
-            if (!version.success || version.data.v !== LEDGER_VERSION) {
-                throw new LedgerError(`line ${index + 1} has an unknown version`);
-            }
+        let raw: unknown;
 
-            return LedgerEventSchema.parse(raw);
-        });
+        try {
+            raw = JSON.parse(line);
+        } catch {
+            throw new LedgerError(`line ${index + 1} is not JSON`);
+        }
+
+        const version = z.object({ v: z.number() }).safeParse(raw);
+
+        if (!version.success || version.data.v !== LEDGER_VERSION) {
+            throw new LedgerError(`line ${index + 1} has an unknown version`);
+        }
+
+        const parsed = LedgerEventSchema.safeParse(raw);
+
+        if (!parsed.success) {
+            throw new LedgerError(
+                `line ${index + 1} does not fit the schema (${parsed.error.issues[0]?.message ?? 'unknown'})`,
+            );
+        }
+
+        return [parsed.data];
+    });
+
+    return { events, tornTail };
 }
 
 /** One run read from its lines. */
 export interface RunSummary {
-    readonly start: z.infer<typeof StartEvent> | undefined;
-    readonly end: z.infer<typeof EndEvent> | undefined;
-    /** The last `flow` event of each flow. */
-    readonly flows: ReadonlyMap<string, z.infer<typeof FlowEvent>>;
-    /** One start, one end, and one distinct flow event per selected flow, with both counts agreeing. */
+    readonly start: StartEventT | undefined;
+    readonly end: EndEventT | undefined;
+    /** The `flow` events of the run by flow id; a flow that appears twice is in `duplicated` and the run is incomplete. */
+    readonly flows: ReadonlyMap<string, FlowEventT>;
+    readonly duplicated: boolean;
+    /**
+     * One start, one end that agrees with it, and exactly the selected flows, each once: the digest of the flow events'
+     * ids equals the digest in `start`, so a wrong or stray flow never fills the gap of a missing one.
+     */
     readonly complete: boolean;
 }
 
 /**
- * Folds the events of one run. A run is complete only when it has one `start`, one `end` that agrees with it, and as
- * many distinct `flow` events as were selected. The `end` line alone never decides it.
+ * Folds the events of one run.
  *
  * @param events - The events of a single run id.
  * @returns The summary.
@@ -173,10 +239,12 @@ export interface RunSummary {
 export function summarizeRun(events: readonly LedgerEvent[]): RunSummary {
     const starts = events.filter((event) => event.ev === 'start');
     const ends = events.filter((event) => event.ev === 'end');
-    const flows = new Map<string, z.infer<typeof FlowEvent>>();
+    const flows = new Map<string, FlowEventT>();
+    let duplicated = false;
 
     for (const event of events) {
         if (event.ev === 'flow') {
+            duplicated ||= flows.has(event.flow);
             flows.set(event.flow, event);
         }
     }
@@ -184,9 +252,59 @@ export function summarizeRun(events: readonly LedgerEvent[]): RunSummary {
     const start = starts.length === 1 ? starts[0] : undefined;
     const end = ends.length === 1 ? ends[0] : undefined;
     const complete =
-        start !== undefined && end !== undefined && end.selected === start.selected && flows.size === start.selected;
+        start !== undefined &&
+        end !== undefined &&
+        !duplicated &&
+        end.selected === start.selected &&
+        flows.size === start.selected &&
+        selectionDigest([...flows.keys()]) === start.selection;
 
-    return { start, end, flows, complete };
+    return { start, end, flows, duplicated, complete };
+}
+
+/** How a failed flow of a PR run pairs with the base runs at the same merge base. */
+export interface Pairing {
+    readonly paired: readonly string[];
+    readonly unpaired: readonly string[];
+}
+
+/**
+ * Which failed flows of a run also fail in a base run at the SAME merge base: the same flow, the same failed step and
+ * the same error text. A failure with no step or no text is unknown and never pairs. A base run counts only when it ran
+ * on that merge base commit on the same platform.
+ *
+ * @param run - The PR run.
+ * @param baseRuns - Runs at the merge base (diagnosis runs on main), from any ledger.
+ * @param mergeBase - The merge base commit of the PR head with the fetched base.
+ * @returns The failed flows of the run, split into paired and unpaired.
+ */
+export function pairFailures(run: RunSummary, baseRuns: readonly RunSummary[], mergeBase: string): Pairing {
+    const baseFailures = baseRuns
+        .filter((base) => base.start?.head === mergeBase && base.start.platform === run.start?.platform)
+        .flatMap((base) => [...base.flows.values()])
+        .filter((flow) => flow.outcome === 'failed');
+    const paired: string[] = [];
+    const unpaired: string[] = [];
+
+    for (const flow of run.flows.values()) {
+        if (flow.outcome !== 'failed') {
+            continue;
+        }
+
+        const known = flow.firstFailedStep !== undefined && flow.errorText !== undefined;
+        const matches =
+            known &&
+            baseFailures.some(
+                (other) =>
+                    other.outcome === 'failed' &&
+                    other.flow === flow.flow &&
+                    other.firstFailedStep === flow.firstFailedStep &&
+                    other.errorText === flow.errorText,
+            );
+        (matches ? paired : unpaired).push(flow.flow);
+    }
+
+    return { paired, unpaired };
 }
 
 /** What the reader knows from outside the ledger when it judges a run. */
@@ -197,12 +315,15 @@ export interface EvidenceContext {
     readonly ownPassRecordOn: boolean;
     /** The number of flows in the whole tier for the run's platform, read from the planner. */
     readonly tierInventory: number;
+    /** Runs at the merge base, for pairing the PR run's failures. */
+    readonly baseRuns: readonly RunSummary[];
 }
 
 /**
- * Whether a run is device evidence for a PR head: complete, every flow passed, a tier run (never a diagnosis or a
- * one-off run), and chosen from a base the evidence rule accepts (the merge base with the fetched base, this
- * branch's own pass record, or no base with the whole tier selected). The head is checked by the caller, which knows the PR head.
+ * Whether a run is device evidence for a PR head (MPOLICY R6): a complete tier run (never a diagnosis or a one-off run)
+ * from a base the rule accepts (the merge base with the fetched base, this branch's own pass record, or no base with the
+ * whole tier selected), that either passed every flow, or failed only flows that pair with the same failure at the
+ * merge base. A skipped flow never passes. The head is checked by the caller, which knows the PR head.
  *
  * @param run - The run.
  * @param context - What the reader knows from outside the ledger.
@@ -215,14 +336,6 @@ export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes
         return 'no';
     }
 
-    if (end.failed > 0 || end.skipped > 0 || end.passed !== end.selected) {
-        return 'no';
-    }
-
-    if ([...run.flows.values()].some((flow) => flow.outcome !== 'passed')) {
-        return 'no';
-    }
-
     const { base } = start;
     // `none` selected the whole tier, a superset of any merge-base selection, so it proves at least as much, but only
     // when the count says it really was the whole tier (the kind alone is never trusted).
@@ -231,5 +344,13 @@ export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes
         (base.kind === 'passRecord' && context.ownPassRecordOn) ||
         (base.kind === 'none' && start.selected === context.tierInventory);
 
-    return baseOk ? 'yes' : 'no';
+    if (!baseOk || [...run.flows.values()].some((flow) => flow.outcome === 'skipped')) {
+        return 'no';
+    }
+
+    if (end.failed === 0) {
+        return end.passed === end.selected ? 'yes' : 'no';
+    }
+
+    return pairFailures(run, context.baseRuns, context.mergeBaseWithFetchedBase).unpaired.length === 0 ? 'yes' : 'no';
 }

@@ -43,6 +43,7 @@ appId: ${APP_ID}
       element: 'Erase my data'
       direction: DOWN
       centerElement: true
+- runFlow: recipes/common/settleAfterScroll.yaml
 
 # The danger zone presents BOTH actions, distinctly, each with its consequence.
 - assertVisible: 'Close account'

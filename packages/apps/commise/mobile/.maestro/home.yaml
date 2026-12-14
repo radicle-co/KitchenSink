@@ -32,6 +32,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
       element: 'This week’s meals(, Soon)?'
       direction: DOWN
+- runFlow: recipes/common/settleAfterScroll.yaml
 - assertVisible: 'Today’s nutrition(, Soon)?'
 - assertVisible: 'Resume cooking(, Soon)?'
 - assertVisible: '(.*, )?Soon'

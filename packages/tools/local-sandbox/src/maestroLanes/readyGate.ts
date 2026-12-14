@@ -2,49 +2,94 @@
  * The door's ready gate: whether a device run may start, from facts the adapter (`readyFacts.ts`) collected.
  *
  * A normal run needs a PR that GitHub reports as open and not a draft, at the local head, with a clean working copy and
- * the final CI check passed (MPOLICY-R6). A diagnosis run waives the PR facts only on a commit that is on the freshly
- * fetched origin/main, and keeps the dirty-tree refusal. A set `TURBO_SCM_BASE` is refused outside CI, because the
- * planner honours it before any other base. Any fact that could not be read refuses: a failure never reads as ready.
+ * the final CI check passed (MPOLICY-R6). A draft is let through for one flow whose own file the branch changed (R5).
+ * A diagnosis run waives the PR facts only on a commit that is on the freshly fetched origin/main, and keeps the
+ * dirty-tree refusal. A set `TURBO_SCM_BASE` is refused outside CI, because the planner honours it before any other
+ * base. Any fact that could not be read refuses: a failure never reads as ready.
  *
- * @pattern Specification — `readyVerdict` is one pure predicate over plain facts, with one refusal per rule
+ * @pattern Specification — `readyVerdict` is one pure predicate over plain facts, with one named refusal per cause
  */
 
-/** What GitHub says about the branch's PR. */
+/** What GitHub says about the branch's PR, and what the gate needs beside it when there is one. */
 export type PrFact =
     | {
           readonly kind: 'found';
           readonly state: 'OPEN' | 'CLOSED' | 'MERGED';
           readonly isDraft: boolean;
           readonly headRefOid: string;
+          /** Every `ci / CI verdict` run at the PR head must have passed; `error` when it could not be read. */
+          readonly ci: 'success' | 'failure' | 'pending' | 'missing' | 'error';
+          /** The fetch of the PR's base commit. */
+          readonly fetch: 'ok' | 'failed';
+          /** The repository path of the one flow the run names, or `undefined` for any other run. */
+          readonly namedFlowFile: string | undefined;
+          /** The files the branch changes against its merge base, or `unread` when git could not say. */
+          readonly changedFiles: readonly string[] | 'unread';
       }
     | { readonly kind: 'none' }
     | { readonly kind: 'error'; readonly detail: string };
 
-export interface ReadyFacts {
+/** What git says about the checked-out commit. */
+export type GitFact =
+    | {
+          readonly kind: 'ok';
+          readonly head: string;
+          /** `git status --porcelain` is not empty. */
+          readonly dirty: boolean;
+          /** HEAD is not on a branch. */
+          readonly detached: boolean;
+      }
+    | { readonly kind: 'error'; readonly detail: string };
+
+/** The facts every run has. */
+interface CommonFacts {
     /** `GITHUB_ACTIONS` is set. */
     readonly inCi: boolean;
     /** `TURBO_SCM_BASE` as the door was started with it. */
     readonly turboScmBase: string | undefined;
-    /** `MAESTRO_DIAGNOSIS` is set (even to nothing). */
-    readonly diagnosisRequested: boolean;
-    readonly diagnosisReason: string;
-    readonly pr: PrFact;
-    /** The final CI check run at the PR head: `error` when it could not be read. */
-    readonly ci: 'success' | 'failure' | 'pending' | 'missing' | 'error';
-    readonly localHead: string;
-    /** `git status --porcelain` is not empty. */
-    readonly dirty: boolean;
-    /** The fetch of the PR's base commit and origin/main. */
-    readonly fetch: 'ok' | 'failed';
-    /** The checked-out commit is an ancestor of, or equal to, the freshly fetched origin/main. */
-    readonly commitOnOriginMain: boolean;
-    /** One flow file run, and the branch's diff against the merge base changes that flow file (R5). */
-    readonly flowFileRun: boolean;
+    readonly git: GitFact;
 }
 
-/** One refusal: a stable number (1 to 6 are MPOLICY-R6's, 7 to 9 are the door's own), its cause and the next step. */
+/** A normal run asks GitHub; a diagnosis run asks it nothing and needs the fetched origin/main instead. */
+export type ReadyFacts = CommonFacts &
+    (
+        | { readonly run: 'normal'; readonly pr: PrFact }
+        | {
+              readonly run: 'diagnosis';
+              readonly reason: string;
+              /** The fetch of origin/main. */
+              readonly fetch: 'ok' | 'failed';
+              /** The checked-out commit is an ancestor of, or equal to, the freshly fetched origin/main. */
+              readonly onOriginMain: boolean;
+          }
+    );
+
+/**
+ * Every refusal by its stable name, with the next step it tells the person. The name is the contract (ADR-0110): a
+ * document or a test cites it, and a cause has exactly one.
+ */
+export const REFUSAL_NEXT = {
+    turboScmBase: 'unset TURBO_SCM_BASE and run again',
+    noPullRequest: 'open a draft PR, push, and mark it ready when you ask for review',
+    pullRequestNotOpen: 'run from an open pull request',
+    draftPullRequest: 'mark it ready for review once the work is done, then run',
+    githubUnreadable: 'run `gh auth status`, then run again',
+    gitUnreadable: 'check that this is a git checkout that git can read, then run again',
+    detachedHead: "check out the pull request's branch, then run again",
+    baseFetchFailed: 'check the network and git remote, then run again',
+    headMoved: 'push or pull so the two match, then run again',
+    dirtyWorkingCopy: 'commit or discard them, then run again',
+    ciUnreadable: 'run `gh auth status`, then run again',
+    ciNotPassed: 'wait for CI to pass at this commit, then run again',
+    notOnOriginMain: 'check out main (or its merge base) and run again',
+    noDiagnosisReason: "set MAESTRO_DIAGNOSIS='<why this run is needed>'",
+} as const;
+
+export type RefusalId = keyof typeof REFUSAL_NEXT;
+
+/** One refusal: its stable name, its cause and the next step. */
 export interface Refusal {
-    readonly id: number;
+    readonly id: RefusalId;
     readonly cause: string;
     readonly next: string;
 }
@@ -54,88 +99,67 @@ export type ReadyVerdict =
     | { readonly kind: 'diagnosis'; readonly reason: string }
     | { readonly kind: 'refused'; readonly refusals: readonly Refusal[] };
 
-const refuse = (id: number, cause: string, next: string): Refusal => ({ id, cause, next });
+const refuse = (id: RefusalId, cause: string): Refusal => ({ id, cause, next: REFUSAL_NEXT[id] });
 
-/** Refusals that hold for every run, normal or diagnosis. */
-function commonRefusals(facts: ReadyFacts): Refusal[] {
-    const refusals: Refusal[] = [];
+/** Whether a draft may run: exactly the one flow the run names changed its own file (R5). */
+const draftWaiver = (pr: Extract<PrFact, { kind: 'found' }>): boolean =>
+    pr.isDraft &&
+    pr.namedFlowFile !== undefined &&
+    pr.changedFiles !== 'unread' &&
+    pr.changedFiles.includes(pr.namedFlowFile);
 
-    if (!facts.inCi && facts.turboScmBase !== undefined && facts.turboScmBase !== '') {
-        refusals.push(
-            refuse(
-                9,
-                `TURBO_SCM_BASE=${facts.turboScmBase} is set, and the planner would measure the change from it instead of the merge base`,
-                'unset TURBO_SCM_BASE and run again',
-            ),
-        );
+/** Refusals about the pull request itself, for a normal run. */
+function prRefusals(pr: PrFact, head: string): Refusal[] {
+    if (pr.kind === 'none') {
+        return [refuse('noPullRequest', 'this branch has no pull request')];
     }
 
-    if (facts.fetch === 'failed') {
-        refusals.push(
-            refuse(
-                4,
-                'the base commit could not be fetched, so the merge base is unknown',
-                'check the network and git remote, then run again',
-            ),
-        );
+    if (pr.kind === 'error') {
+        return [refuse('githubUnreadable', `GitHub could not be read (${pr.detail})`)];
+    }
+
+    if (pr.state !== 'OPEN') {
+        return [refuse('pullRequestNotOpen', `the pull request is ${pr.state.toLowerCase()}`)];
+    }
+
+    const refusals: Refusal[] = [];
+    const waived = draftWaiver(pr);
+
+    if (pr.isDraft && !waived) {
+        refusals.push(refuse('draftPullRequest', 'the pull request is a draft'));
+    }
+
+    if (head !== pr.headRefOid) {
+        refusals.push(refuse('headMoved', `the local head ${head} is not the PR head ${pr.headRefOid}`));
+    }
+
+    if (pr.fetch === 'failed') {
+        refusals.push(refuse('baseFetchFailed', 'the base commit could not be fetched, so the merge base is unknown'));
+    }
+
+    if (!waived) {
+        if (pr.ci === 'error') {
+            refusals.push(refuse('ciUnreadable', 'the final CI check could not be read'));
+        } else if (pr.ci !== 'success') {
+            refusals.push(refuse('ciNotPassed', `the final CI check is ${pr.ci} at the PR head`));
+        }
     }
 
     return refusals;
 }
 
-/** Refusals about the PR itself, for a normal run. */
-function prRefusals(facts: ReadyFacts): Refusal[] {
-    const { pr } = facts;
-
-    if (pr.kind === 'none') {
-        return [
-            refuse(
-                1,
-                'this branch has no pull request',
-                'open a draft PR, push, and mark it ready when you ask for review',
-            ),
-        ];
-    }
-
-    if (pr.kind === 'error') {
-        return [refuse(4, `GitHub could not be read (${pr.detail})`, 'run `gh auth status`, then run again')];
-    }
-
-    if (pr.state !== 'OPEN') {
-        return [refuse(3, `the pull request is ${pr.state.toLowerCase()}`, 'run from an open pull request')];
-    }
-
+/** Refusals of a diagnosis run, which asks GitHub nothing. */
+function diagnosisRefusals(facts: Extract<ReadyFacts, { run: 'diagnosis' }>): Refusal[] {
     const refusals: Refusal[] = [];
-    const draftFlowRun = pr.isDraft && facts.flowFileRun;
 
-    if (pr.isDraft && !draftFlowRun) {
-        refusals.push(
-            refuse(2, 'the pull request is a draft', 'mark it ready for review once the work is done, then run'),
-        );
+    if (facts.reason.trim() === '') {
+        refusals.push(refuse('noDiagnosisReason', 'MAESTRO_DIAGNOSIS has no reason'));
     }
 
-    if (facts.localHead !== pr.headRefOid) {
-        refusals.push(
-            refuse(
-                5,
-                `the local head ${facts.localHead} is not the PR head ${pr.headRefOid}`,
-                'push or pull so the two match, then run again',
-            ),
-        );
-    }
-
-    if (!draftFlowRun) {
-        if (facts.ci === 'error') {
-            refusals.push(refuse(4, 'the final CI check could not be read', 'run `gh auth status`, then run again'));
-        } else if (facts.ci !== 'success') {
-            refusals.push(
-                refuse(
-                    6,
-                    `the final CI check is ${facts.ci} at the PR head`,
-                    'wait for CI to pass at this commit, then run again',
-                ),
-            );
-        }
+    if (facts.fetch === 'failed') {
+        refusals.push(refuse('baseFetchFailed', 'origin/main could not be fetched, so the ancestry is unknown'));
+    } else if (!facts.onOriginMain) {
+        refusals.push(refuse('notOnOriginMain', 'a diagnosis run is allowed only on a commit that is on origin/main'));
     }
 
     return refusals;
@@ -145,45 +169,48 @@ function prRefusals(facts: ReadyFacts): Refusal[] {
  * Decides whether the door may run.
  *
  * @param facts - What the adapter read.
- * @returns `ready`, a `diagnosis` run with its reason, or every refusal with its cause and next step.
+ * @returns `ready`, a `diagnosis` run with its reason, or every refusal once, with its cause and next step.
  */
 export function readyVerdict(facts: ReadyFacts): ReadyVerdict {
-    const refusals = commonRefusals(facts);
+    const refusals: Refusal[] = [];
 
-    if (facts.diagnosisRequested) {
-        if (facts.diagnosisReason.trim() === '') {
-            refusals.push(
-                refuse(8, 'MAESTRO_DIAGNOSIS has no reason', "set MAESTRO_DIAGNOSIS='<why this run is needed>'"),
-            );
-        } else if (!facts.commitOnOriginMain) {
-            refusals.push(
-                refuse(
-                    7,
-                    'a diagnosis run is allowed only on a commit that is on origin/main',
-                    'check out main (or its merge base) and run again',
-                ),
-            );
-        }
-
-        if (facts.dirty) {
-            refusals.push(
-                refuse(5, 'the working copy has uncommitted changes', 'commit or discard them, then run again'),
-            );
-        }
-
-        return refusals.length > 0
-            ? { kind: 'refused', refusals: [...refusals].sort((a, b) => a.id - b.id) }
-            : { kind: 'diagnosis', reason: facts.diagnosisReason.trim() };
+    if (!facts.inCi && facts.turboScmBase !== undefined && facts.turboScmBase !== '') {
+        refusals.push(
+            refuse(
+                'turboScmBase',
+                `TURBO_SCM_BASE=${facts.turboScmBase} is set, and the planner would measure the change from it instead of the merge base`,
+            ),
+        );
     }
 
-    refusals.push(...prRefusals(facts));
+    if (facts.git.kind === 'error') {
+        refusals.push(
+            refuse('gitUnreadable', `git could not say what the head or the working copy is (${facts.git.detail})`),
+        );
+    } else {
+        if (facts.git.dirty) {
+            refusals.push(refuse('dirtyWorkingCopy', 'the working copy has uncommitted changes'));
+        }
 
-    if (facts.dirty) {
-        refusals.push(refuse(5, 'the working copy has uncommitted changes', 'commit or discard them, then run again'));
+        if (facts.run === 'normal') {
+            refusals.push(
+                ...(facts.git.detached
+                    ? [refuse('detachedHead', 'HEAD is not on a branch, so there is no pull request to find')]
+                    : prRefusals(facts.pr, facts.git.head)),
+            );
+        }
     }
 
-    // One refusal per cause: a dirty tree and a moved head are both refusal 5, and a person reads each once.
-    const sorted = [...refusals].sort((a, b) => a.id - b.id);
+    if (facts.run === 'diagnosis') {
+        refusals.push(...diagnosisRefusals(facts));
+    }
 
-    return sorted.length > 0 ? { kind: 'refused', refusals: sorted } : { kind: 'ready' };
+    // One refusal per cause, in the order they were found.
+    const once = refusals.filter((refusal, index) => refusals.findIndex((other) => other.id === refusal.id) === index);
+
+    if (once.length > 0) {
+        return { kind: 'refused', refusals: once };
+    }
+
+    return facts.run === 'diagnosis' ? { kind: 'diagnosis', reason: facts.reason.trim() } : { kind: 'ready' };
 }

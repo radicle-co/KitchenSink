@@ -2,15 +2,15 @@
  * Collects the facts the ready gate decides on (`readyGate.ts`): what GitHub says about the branch's PR and its final CI
  * check, what git says about the head and the working copy, and whether the base commit was fetched.
  *
- * Every answer becomes a fact. What cannot be read becomes an `error` or `failed` fact, never a ready one, so a failing
- * tool can only refuse a run. A diagnosis run asks GitHub nothing: it needs the fetched origin/main and the ancestry.
+ * Every answer becomes a fact. What cannot be read becomes an `error`, `unread` or `failed` fact, never a ready one, so a
+ * failing tool can only refuse a run. The adapter reports what it read and decides nothing: the draft waiver is the gate's. A diagnosis run asks GitHub nothing: it needs the fetched origin/main and the ancestry.
  *
  * @pattern Adapter — `gh` and `git` behind one `exec` port, read into the plain facts of `readyGate.ts`
  * @sideEffect Runs `gh` and `git`, and fetches from origin.
  */
 import { z } from 'zod';
 
-import type { PrFact, ReadyFacts } from './readyGate.js';
+import type { GitFact, PrFact, ReadyFacts } from './readyGate.js';
 
 export interface ExecResult {
     readonly code: number;
@@ -27,7 +27,7 @@ export interface ReadyFactsInput {
     flowFileOf(flow: string): string;
 }
 
-/** The name of the check run that is the pull request's one CI verdict. */
+/** The name of the check run that is the pull request's CI verdict. */
 const CI_VERDICT_CHECK = 'ci / CI verdict';
 
 const PrJson = z.object({
@@ -44,21 +44,29 @@ const PrJson = z.object({
 
 type PrJson = z.infer<typeof PrJson>;
 
-function ciOf(pr: PrJson): ReadyFacts['ci'] {
-    const check = pr.statusCheckRollup.find((entry) => entry.name === CI_VERDICT_CHECK);
+type Ci = Extract<PrFact, { kind: 'found' }>['ci'];
 
-    if (check === undefined) {
+/**
+ * The CI verdict at the head. A head can carry more than one `ci / CI verdict` run (the manual full suite calls the same
+ * workflow), so every one must have completed with success: a failure beats a pending run, and a pending run beats a pass.
+ */
+function ciOf(pr: PrJson): Ci {
+    const checks = pr.statusCheckRollup.filter((entry) => entry.name === CI_VERDICT_CHECK);
+    const finished = (check: (typeof checks)[number]): boolean =>
+        check.status === undefined || check.status === 'COMPLETED' || (check.conclusion ?? '') !== '';
+
+    if (checks.length === 0) {
         return 'missing';
     }
 
-    if (check.status !== undefined && check.status !== 'COMPLETED' && (check.conclusion ?? '') === '') {
-        return 'pending';
+    if (checks.some((check) => finished(check) && check.conclusion !== 'SUCCESS')) {
+        return 'failure';
     }
 
-    return check.conclusion === 'SUCCESS' ? 'success' : 'failure';
+    return checks.every(finished) ? 'success' : 'pending';
 }
 
-type PrRead = { readonly fact: PrFact; readonly json?: PrJson };
+type PrRead = { readonly json: PrJson } | { readonly absent: PrFact };
 
 async function readPr(input: ReadyFactsInput): Promise<PrRead> {
     const result = await input.exec('gh', [
@@ -70,9 +78,9 @@ async function readPr(input: ReadyFactsInput): Promise<PrRead> {
 
     if (result.code !== 0) {
         return /no pull requests? found|no remote for/iu.test(result.stderr)
-            ? { fact: { kind: 'none' } }
+            ? { absent: { kind: 'none' } }
             : {
-                  fact: {
+                  absent: {
                       kind: 'error',
                       detail: result.stderr.trim().slice(0, 200) || `gh exited ${String(result.code)}`,
                   },
@@ -84,69 +92,71 @@ async function readPr(input: ReadyFactsInput): Promise<PrRead> {
     try {
         raw = JSON.parse(result.stdout);
     } catch {
-        return { fact: { kind: 'error', detail: 'gh printed something that is not JSON' } };
+        return { absent: { kind: 'error', detail: 'gh printed something that is not JSON' } };
     }
 
     const parsed = PrJson.safeParse(raw);
 
-    if (!parsed.success) {
-        return { fact: { kind: 'error', detail: 'gh printed a PR this door does not understand' } };
-    }
-
-    const { state, isDraft, headRefOid } = parsed.data;
-
-    return { fact: { kind: 'found', state, isDraft, headRefOid }, json: parsed.data };
+    return parsed.success
+        ? { json: parsed.data }
+        : { absent: { kind: 'error', detail: 'gh printed a PR this door does not understand' } };
 }
 
-/** Whether the branch's diff against its merge base changes the file of the one flow the run names (R5). */
-async function flowFileChanged(input: ReadyFactsInput, baseRefOid: string): Promise<boolean> {
-    const only = input.flows?.length === 1 ? input.flows.at(0) : undefined;
-
-    if (only === undefined) {
-        return false;
-    }
-
+/** The files the branch changes against its merge base with the PR's base commit, or `unread`. */
+async function changedFilesOf(input: ReadyFactsInput, baseRefOid: string): Promise<readonly string[] | 'unread'> {
     const base = await input.exec('git', ['merge-base', baseRefOid, 'HEAD']);
 
     if (base.code !== 0) {
-        return false;
+        return 'unread';
     }
 
     const diff = await input.exec('git', ['diff', '--name-only', base.stdout.trim(), 'HEAD']);
 
-    return diff.code === 0 && diff.stdout.split('\n').includes(input.flowFileOf(only));
+    return diff.code === 0 ? diff.stdout.split('\n') : 'unread';
 }
 
-async function mustRead(input: ReadyFactsInput, args: readonly string[], what: string): Promise<string> {
-    const result = await input.exec('git', args);
+const failureOf = (result: ExecResult): string =>
+    result.stderr.trim().slice(0, 200) || `git exited ${String(result.code)}`;
 
-    if (result.code !== 0) {
-        throw new Error(`maestro:lanes: git ${what} failed (${result.stderr.trim().slice(0, 200)}), so no run starts`);
+/** What git says about the head, the working copy and whether HEAD is on a branch. An unreadable one is an `error`. */
+async function readGit(input: ReadyFactsInput): Promise<GitFact> {
+    const [head, status, branch] = await Promise.all([
+        input.exec('git', ['rev-parse', 'HEAD']),
+        input.exec('git', ['status', '--porcelain']),
+        input.exec('git', ['symbolic-ref', '--quiet', 'HEAD']),
+    ]);
+
+    if (head.code !== 0) {
+        return { kind: 'error', detail: `rev-parse HEAD: ${failureOf(head)}` };
     }
 
-    return result.stdout;
+    if (status.code !== 0) {
+        return { kind: 'error', detail: `status: ${failureOf(status)}` };
+    }
+
+    // `symbolic-ref --quiet` exits 1 and prints nothing for a detached HEAD, and fails otherwise for a real error.
+    if (branch.code !== 0 && branch.code !== 1) {
+        return { kind: 'error', detail: `symbolic-ref: ${failureOf(branch)}` };
+    }
+
+    return { kind: 'ok', head: head.stdout.trim(), dirty: status.stdout.trim() !== '', detached: branch.code === 1 };
 }
 
 /**
  * Reads every fact the gate needs.
  *
  * @param input - The tool port and the run's environment.
- * @returns The facts. A tool failure shows up as an `error` or `failed` fact.
- * @throws {Error} When git cannot say what the head or the working copy is: no verdict can be made.
+ * @returns The facts. A tool failure shows up as an `error`, `unread` or `failed` fact, never as a throw.
  */
 export async function collectReadyFacts(input: ReadyFactsInput): Promise<ReadyFacts> {
     const { env } = input;
-    const diagnosisRequested = env['MAESTRO_DIAGNOSIS'] !== undefined;
     const common = {
         inCi: (env['GITHUB_ACTIONS'] ?? '') !== '',
         turboScmBase: env['TURBO_SCM_BASE'],
-        diagnosisRequested,
-        diagnosisReason: env['MAESTRO_DIAGNOSIS'] ?? '',
-        localHead: (await mustRead(input, ['rev-parse', 'HEAD'], 'rev-parse HEAD')).trim(),
-        dirty: (await mustRead(input, ['status', '--porcelain'], 'status')).trim() !== '',
+        git: await readGit(input),
     };
 
-    if (diagnosisRequested) {
+    if (env['MAESTRO_DIAGNOSIS'] !== undefined) {
         // A diagnosis run asks GitHub nothing. Its commit must be an ancestor of the origin/main fetched just now:
         // the local `main` can hold a branch commit, so it is never the reference.
         const fetched = await input.exec('git', ['fetch', 'origin', 'main:refs/remotes/origin/main']);
@@ -157,28 +167,42 @@ export async function collectReadyFacts(input: ReadyFactsInput): Promise<ReadyFa
 
         return {
             ...common,
-            pr: { kind: 'none' },
-            ci: 'missing',
+            run: 'diagnosis',
+            reason: env['MAESTRO_DIAGNOSIS'],
             fetch: fetched.code === 0 ? 'ok' : 'failed',
-            commitOnOriginMain: ancestry?.code === 0,
-            flowFileRun: false,
+            onOriginMain: ancestry?.code === 0,
         };
     }
 
-    const { fact, json } = await readPr(input);
-
-    if (json === undefined) {
-        return { ...common, pr: fact, ci: 'missing', fetch: 'ok', commitOnOriginMain: false, flowFileRun: false };
+    // With no readable head or a detached one the gate refuses before it looks at the PR: ask GitHub nothing.
+    if (common.git.kind === 'error' || common.git.detached) {
+        return { ...common, run: 'normal', pr: { kind: 'none' } };
     }
 
+    const read = await readPr(input);
+
+    if ('absent' in read) {
+        return { ...common, run: 'normal', pr: read.absent };
+    }
+
+    const { json } = read;
     const fetched = await input.exec('git', ['fetch', 'origin', json.baseRefOid]);
+    const namedFlow = input.flows?.length === 1 ? input.flows.at(0) : undefined;
+    // Only a draft that names one flow can use the waiver, so only then is the diff read.
+    const diffNeeded = json.isDraft && namedFlow !== undefined && fetched.code === 0;
 
     return {
         ...common,
-        pr: fact,
-        ci: ciOf(json),
-        fetch: fetched.code === 0 ? 'ok' : 'failed',
-        commitOnOriginMain: false,
-        flowFileRun: json.isDraft && fetched.code === 0 && (await flowFileChanged(input, json.baseRefOid)),
+        run: 'normal',
+        pr: {
+            kind: 'found',
+            state: json.state,
+            isDraft: json.isDraft,
+            headRefOid: json.headRefOid,
+            ci: ciOf(json),
+            fetch: fetched.code === 0 ? 'ok' : 'failed',
+            namedFlowFile: namedFlow === undefined ? undefined : input.flowFileOf(namedFlow),
+            changedFiles: diffNeeded ? await changedFilesOf(input, json.baseRefOid) : 'unread',
+        },
     };
 }

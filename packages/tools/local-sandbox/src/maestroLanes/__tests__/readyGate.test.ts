@@ -1,29 +1,66 @@
 /**
- * The door's ready gate: the six refusals, the diagnosis gate and the refusal of an explicit base. Each row names the
- * mutant it kills (qse 13.5 D1 to D4, 13.7 E1 to E4).
+ * The door's ready gate: the named refusals, the diagnosis gate and the refusal of an explicit base. Each row names the
+ * mutant it kills (qse 13.5 D1 to D4, 13.7 E1 to E4). A refusal is cited by its stable name (ADR-0110).
  */
 import { describe, expect, it } from 'vitest';
 
-import { readyVerdict, type ReadyFacts } from '../readyGate.js';
+import {
+    REFUSAL_NEXT,
+    readyVerdict,
+    type GitFact,
+    type PrFact,
+    type ReadyFacts,
+    type RefusalId,
+} from '../readyGate.js';
 
 const HEAD = 'aaaa';
 
-const ready = (over: Partial<ReadyFacts> = {}): ReadyFacts => ({
-    inCi: false,
-    turboScmBase: undefined,
-    diagnosisRequested: false,
-    diagnosisReason: '',
-    pr: { kind: 'found', state: 'OPEN', isDraft: false, headRefOid: HEAD },
+type Found = Extract<PrFact, { kind: 'found' }>;
+
+const found = (over: Partial<Found> = {}): Found => ({
+    kind: 'found',
+    state: 'OPEN',
+    isDraft: false,
+    headRefOid: HEAD,
     ci: 'success',
-    localHead: HEAD,
-    dirty: false,
     fetch: 'ok',
-    commitOnOriginMain: false,
-    flowFileRun: false,
+    namedFlowFile: undefined,
+    changedFiles: 'unread',
     ...over,
 });
 
-const refusalsOf = (facts: ReadyFacts): readonly number[] => {
+interface CommonOver {
+    readonly inCi?: boolean;
+    readonly turboScmBase?: string;
+    readonly git?: GitFact;
+}
+
+const okGit: GitFact = { kind: 'ok', head: HEAD, dirty: false, detached: false };
+const dirtyGit: GitFact = { kind: 'ok', head: HEAD, dirty: true, detached: false };
+
+const normal = (pr: PrFact = found(), over: CommonOver = {}): ReadyFacts => ({
+    inCi: false,
+    turboScmBase: undefined,
+    git: okGit,
+    ...over,
+    run: 'normal',
+    pr,
+});
+
+const diagnosis = (
+    over: CommonOver & { reason?: string; fetch?: 'ok' | 'failed'; onOriginMain?: boolean } = {},
+): ReadyFacts => ({
+    inCi: false,
+    turboScmBase: undefined,
+    git: okGit,
+    reason: 'bisect the main failure',
+    fetch: 'ok',
+    onOriginMain: true,
+    ...over,
+    run: 'diagnosis',
+});
+
+const refusalsOf = (facts: ReadyFacts): readonly RefusalId[] => {
     const verdict = readyVerdict(facts);
 
     return verdict.kind === 'refused' ? verdict.refusals.map((refusal) => refusal.id) : [];
@@ -31,134 +68,143 @@ const refusalsOf = (facts: ReadyFacts): readonly number[] => {
 
 describe('readyVerdict, a normal run', () => {
     it('is ready for an open, non-draft PR at its head, clean, with the CI verdict passed', () => {
-        expect(readyVerdict(ready())).toEqual({ kind: 'ready' });
+        expect(readyVerdict(normal())).toEqual({ kind: 'ready' });
     });
 
-    it('refuses 1 when there is no PR, naming the next step', () => {
-        const verdict = readyVerdict(ready({ pr: { kind: 'none' } }));
-        expect(refusalsOf(ready({ pr: { kind: 'none' } }))).toEqual([1]);
+    it('refuses noPullRequest when there is no PR, naming the next step', () => {
+        const verdict = readyVerdict(normal({ kind: 'none' }));
+        expect(refusalsOf(normal({ kind: 'none' }))).toEqual(['noPullRequest']);
         expect(verdict.kind === 'refused' && verdict.refusals[0]?.next).toMatch(/open a draft PR/iu);
     });
 
-    it('refuses 2 for a draft', () => {
-        expect(refusalsOf(ready({ pr: { kind: 'found', state: 'OPEN', isDraft: true, headRefOid: HEAD } }))).toEqual([
-            2,
-        ]);
+    it('refuses draftPullRequest for a draft', () => {
+        expect(refusalsOf(normal(found({ isDraft: true })))).toEqual(['draftPullRequest']);
     });
 
-    it('lets a draft through for one flow file run whose file the branch changed (R5)', () => {
-        const draft = { kind: 'found', state: 'OPEN', isDraft: true, headRefOid: HEAD } as const;
-        expect(readyVerdict(ready({ pr: draft, flowFileRun: true, ci: 'pending' }))).toEqual({ kind: 'ready' });
+    it('lets a draft through for the one flow it names when the branch changed that flow file (R5)', () => {
+        const draft = found({
+            isDraft: true,
+            ci: 'pending',
+            namedFlowFile: '.maestro/a.yaml',
+            changedFiles: ['x.ts', '.maestro/a.yaml'],
+        });
+        expect(readyVerdict(normal(draft))).toEqual({ kind: 'ready' });
     });
 
-    it('refuses 3 for a closed PR and for a merged one', () => {
-        expect(refusalsOf(ready({ pr: { kind: 'found', state: 'CLOSED', isDraft: false, headRefOid: HEAD } }))).toEqual(
-            [3],
+    it('does not let a draft through when its named flow file is not among the changed files, or they are unread', () => {
+        const named = { isDraft: true, namedFlowFile: '.maestro/a.yaml' } as const;
+        expect(refusalsOf(normal(found({ ...named, changedFiles: ['.maestro/b.yaml'] })))).toContain(
+            'draftPullRequest',
         );
-        expect(refusalsOf(ready({ pr: { kind: 'found', state: 'MERGED', isDraft: false, headRefOid: HEAD } }))).toEqual(
-            [3],
+        expect(refusalsOf(normal(found({ ...named, changedFiles: 'unread' })))).toContain('draftPullRequest');
+        expect(refusalsOf(normal(found({ isDraft: true, changedFiles: ['.maestro/a.yaml'] })))).toContain(
+            'draftPullRequest',
         );
     });
 
-    it('refuses 4 when the GitHub call fails: a gh error never reads as ready', () => {
+    it('refuses pullRequestNotOpen for a closed PR and for a merged one', () => {
+        expect(refusalsOf(normal(found({ state: 'CLOSED' })))).toEqual(['pullRequestNotOpen']);
+        expect(refusalsOf(normal(found({ state: 'MERGED' })))).toEqual(['pullRequestNotOpen']);
+    });
+
+    it('refuses githubUnreadable when the GitHub call fails: a gh error never reads as ready', () => {
         // key mutant: a gh error reads as ready
-        expect(refusalsOf(ready({ pr: { kind: 'error', detail: 'HTTP 502' } }))).toEqual([4]);
+        expect(refusalsOf(normal({ kind: 'error', detail: 'HTTP 502' }))).toEqual(['githubUnreadable']);
     });
 
-    it('refuses 4 when the CI verdict cannot be read', () => {
-        expect(refusalsOf(ready({ ci: 'error' }))).toEqual([4]);
+    it('refuses ciUnreadable when the CI verdict cannot be read', () => {
+        expect(refusalsOf(normal(found({ ci: 'error' })))).toEqual(['ciUnreadable']);
     });
 
-    it('refuses 4 when the base commit cannot be fetched', () => {
-        expect(refusalsOf(ready({ fetch: 'failed' }))).toEqual([4]);
+    it('refuses baseFetchFailed when the base commit cannot be fetched', () => {
+        expect(refusalsOf(normal(found({ fetch: 'failed' })))).toEqual(['baseFetchFailed']);
     });
 
-    it('refuses 5 for uncommitted changes', () => {
-        expect(refusalsOf(ready({ dirty: true }))).toEqual([5]);
+    it('refuses dirtyWorkingCopy for uncommitted changes', () => {
+        expect(refusalsOf(normal(found(), { git: dirtyGit }))).toEqual(['dirtyWorkingCopy']);
     });
 
-    it('refuses 5 when the local head is not the PR head', () => {
-        expect(refusalsOf(ready({ localHead: 'bbbb' }))).toEqual([5]);
+    it('refuses headMoved when the local head is not the PR head', () => {
+        expect(refusalsOf(normal(found({ headRefOid: 'bbbb' })))).toEqual(['headMoved']);
     });
 
-    it('refuses 6 when the final CI check did not pass, and when it is missing or pending', () => {
+    it('refuses ciNotPassed when the final CI check did not pass, and when it is missing or pending', () => {
         for (const ci of ['failure', 'pending', 'missing'] as const) {
-            expect(refusalsOf(ready({ ci }))).toEqual([6]);
+            expect(refusalsOf(normal(found({ ci })))).toEqual(['ciNotPassed']);
         }
     });
 
-    it('lists every refusal at once, each with its cause and next step', () => {
-        const verdict = readyVerdict(ready({ dirty: true, ci: 'failure' }));
-        expect(verdict.kind === 'refused' && verdict.refusals.map((r) => r.id)).toEqual([5, 6]);
+    it('refuses gitUnreadable when git cannot say what the head or the tree is: a git error never reads as ready', () => {
+        const facts = normal(found(), { git: { kind: 'error', detail: 'rev-parse HEAD: fatal' } });
+        expect(refusalsOf(facts)).toEqual(['gitUnreadable']);
+    });
+
+    it('refuses detachedHead with the right next step, and does not ask what the PR says', () => {
+        const verdict = readyVerdict(normal({ kind: 'none' }, { git: { ...okGit, detached: true } }));
+        expect(verdict.kind === 'refused' && verdict.refusals.map((r) => r.id)).toEqual(['detachedHead']);
+        expect(verdict.kind === 'refused' && verdict.refusals[0]?.next).toMatch(/check out the pull request's branch/u);
+    });
+
+    it('lists every cause once, each with its cause and next step, and a dirty tree with a moved head is two causes', () => {
+        const verdict = readyVerdict(normal(found({ ci: 'failure', headRefOid: 'bbbb' }), { git: dirtyGit }));
+        expect(verdict.kind === 'refused' && verdict.refusals.map((r) => r.id)).toEqual([
+            'dirtyWorkingCopy',
+            'headMoved',
+            'ciNotPassed',
+        ]);
         expect(verdict.kind === 'refused' && verdict.refusals.every((r) => r.cause !== '' && r.next !== '')).toBe(true);
+    });
+
+    it('gives every refusal name its own next step from the one table', () => {
+        const verdict = readyVerdict(normal(found({ ci: 'failure' })));
+        expect(verdict.kind === 'refused' && verdict.refusals[0]?.next).toBe(REFUSAL_NEXT.ciNotPassed);
+        expect(Object.keys(REFUSAL_NEXT)).toHaveLength(14);
     });
 });
 
 describe('readyVerdict, a diagnosis run', () => {
-    const diagnosis = (over: Partial<ReadyFacts> = {}): ReadyFacts =>
-        ready({
-            diagnosisRequested: true,
-            diagnosisReason: 'bisect the main failure',
-            commitOnOriginMain: true,
-            pr: { kind: 'none' },
-            ci: 'missing',
-            localHead: 'cccc',
-            ...over,
-        });
-
-    it('passes on a commit on the fetched origin/main, waiving 1, 2, 3, 6 and the head match, and carries its reason', () => {
+    it('passes on a commit on the fetched origin/main with no PR facts at all, and carries its reason', () => {
         expect(readyVerdict(diagnosis())).toEqual({ kind: 'diagnosis', reason: 'bisect the main failure' });
     });
 
-    it('waives 2, 3 and 6 as well when a PR exists', () => {
-        const draft = { kind: 'found', state: 'CLOSED', isDraft: true, headRefOid: 'dddd' } as const;
-        expect(readyVerdict(diagnosis({ pr: draft, ci: 'failure' })).kind).toBe('diagnosis');
-    });
-
     it('D1: refuses a commit that is not on origin/main (a PR branch commit)', () => {
-        expect(refusalsOf(diagnosis({ commitOnOriginMain: false }))).toEqual([7]);
+        expect(refusalsOf(diagnosis({ onOriginMain: false }))).toEqual(['notOnOriginMain']);
     });
 
     it('D3: keeps the uncommitted-changes refusal', () => {
-        expect(refusalsOf(diagnosis({ dirty: true }))).toEqual([5]);
+        expect(refusalsOf(diagnosis({ git: dirtyGit }))).toEqual(['dirtyWorkingCopy']);
     });
 
     it('keeps the fetch refusal: with no fetched origin/main the ancestry is unknown', () => {
-        expect(refusalsOf(diagnosis({ fetch: 'failed', commitOnOriginMain: false }))).toContain(4);
+        expect(refusalsOf(diagnosis({ fetch: 'failed', onOriginMain: false }))).toEqual(['baseFetchFailed']);
     });
 
-    it('refuses a diagnosis with no reason, or a blank one', () => {
-        expect(refusalsOf(diagnosis({ diagnosisReason: '' }))).toEqual([8]);
-        expect(refusalsOf(diagnosis({ diagnosisReason: '   ' }))).toEqual([8]);
+    it('refuses a diagnosis with a blank reason', () => {
+        expect(refusalsOf(diagnosis({ reason: '' }))).toEqual(['noDiagnosisReason']);
+        expect(refusalsOf(diagnosis({ reason: '   ' }))).toEqual(['noDiagnosisReason']);
     });
 
-    it('is not offered to a run that did not ask for it, however much it looks like one', () => {
-        expect(readyVerdict(diagnosis({ diagnosisRequested: false })).kind).toBe('refused');
+    it('refuses gitUnreadable here too', () => {
+        expect(refusalsOf(diagnosis({ git: { kind: 'error', detail: 'x' } }))).toEqual(['gitUnreadable']);
     });
 });
 
 describe('readyVerdict, the explicit base (E1 and E3)', () => {
     it('E1: refuses a set TURBO_SCM_BASE outside CI, naming the next step', () => {
-        const verdict = readyVerdict(ready({ turboScmBase: 'HEAD~1' }));
-        expect(verdict.kind === 'refused' && verdict.refusals.map((r) => r.id)).toEqual([9]);
+        const verdict = readyVerdict(normal(found(), { turboScmBase: 'HEAD~1' }));
+        expect(verdict.kind === 'refused' && verdict.refusals.map((r) => r.id)).toEqual(['turboScmBase']);
         expect(verdict.kind === 'refused' && verdict.refusals[0]?.next).toMatch(/unset TURBO_SCM_BASE/u);
     });
 
     it('E1: refuses it for a diagnosis run too', () => {
-        const facts = ready({
-            turboScmBase: 'HEAD~1',
-            diagnosisRequested: true,
-            diagnosisReason: 'x',
-            commitOnOriginMain: true,
-        });
-        expect(refusalsOf(facts)).toEqual([9]);
+        expect(refusalsOf(diagnosis({ turboScmBase: 'HEAD~1' }))).toEqual(['turboScmBase']);
     });
 
     it('E3: honours it in CI (the variable is CI-only today)', () => {
-        expect(readyVerdict(ready({ inCi: true, turboScmBase: 'origin/main' }))).toEqual({ kind: 'ready' });
+        expect(readyVerdict(normal(found(), { inCi: true, turboScmBase: 'origin/main' }))).toEqual({ kind: 'ready' });
     });
 
     it('treats an empty TURBO_SCM_BASE as not set', () => {
-        expect(readyVerdict(ready({ turboScmBase: '' }))).toEqual({ kind: 'ready' });
+        expect(readyVerdict(normal(found(), { turboScmBase: '' }))).toEqual({ kind: 'ready' });
     });
 });

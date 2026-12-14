@@ -458,9 +458,7 @@ async function readyVerdictFor(args: LaneArgs): Promise<ReturnType<typeof readyV
 
     if (verdict.kind === 'refused') {
         for (const refusal of verdict.refusals) {
-            process.stderr.write(
-                `maestro:lanes: refused (${String(refusal.id)}): ${refusal.cause}. Next: ${refusal.next}.\n`,
-            );
+            process.stderr.write(`maestro:lanes: refused (${refusal.id}): ${refusal.cause}. Next: ${refusal.next}.\n`);
         }
     }
 

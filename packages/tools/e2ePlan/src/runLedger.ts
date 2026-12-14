@@ -87,8 +87,8 @@ const FlowEvent = z.discriminatedUnion('outcome', [
         ...flowCommon,
         outcome: z.literal('failed'),
         failureClass: z.enum(['app', 'flow', 'main', 'machine', 'unknown']),
-        firstFailedStep: z.string().max(400).optional(),
-        errorText: z.string().max(1000).optional(),
+        firstFailedStep: z.string().min(1).max(400).optional(),
+        errorText: z.string().min(1).max(1000).optional(),
     }),
 ]);
 
@@ -255,7 +255,7 @@ export interface RunSummary {
  *   run is then not complete, because the line may have been one of its events.
  * @returns The summary.
  */
-export function summarizeRun(events: readonly LedgerEvent[], hasUnreadable = false): RunSummary {
+export function summarizeRun(events: readonly LedgerEvent[], hasUnreadable: boolean): RunSummary {
     const starts = events.filter((event) => event.ev === 'start');
     const ends = events.filter((event) => event.ev === 'end');
     const flows = new Map<string, FlowEventT>();
@@ -272,8 +272,11 @@ export function summarizeRun(events: readonly LedgerEvent[], hasUnreadable = fal
     const end = ends.length === 1 ? ends[0] : undefined;
     const outcomes = [...flows.values()].map((event) => event.outcome);
     const count = (outcome: string): number => outcomes.filter((candidate) => candidate === outcome).length;
+    // An event of another run is not this run's: a mixed list is a caller's mistake, and the run is not complete.
+    const foreign = start !== undefined && events.some((event) => event.runId !== start.runId);
     const complete =
         !hasUnreadable &&
+        !foreign &&
         start !== undefined &&
         end !== undefined &&
         !duplicated &&
@@ -285,6 +288,37 @@ export function summarizeRun(events: readonly LedgerEvent[], hasUnreadable = fal
         selectionDigest([...flows.keys()]) === start.selection;
 
     return { start, end, flows, duplicated, complete };
+}
+
+/**
+ * One summary per run of a parsed ledger: the events grouped by run id, each run judged with the unreadable lines that
+ * name it. The one way to fold a file, so a caller cannot forget an unreadable line.
+ *
+ * @param parsed - From {@link parseLedger}.
+ * @returns The summaries by run id. A run named only by an unreadable line is listed, and is not complete.
+ */
+export function summarizeRuns(parsed: ParsedLedger): ReadonlyMap<string, RunSummary> {
+    const byRun = new Map<string, LedgerEvent[]>();
+
+    for (const event of parsed.events) {
+        byRun.set(event.runId, [...(byRun.get(event.runId) ?? []), event]);
+    }
+
+    for (const line of parsed.unreadable) {
+        if (line.runId !== undefined && !byRun.has(line.runId)) {
+            byRun.set(line.runId, []);
+        }
+    }
+
+    return new Map(
+        [...byRun].map(([runId, events]) => [
+            runId,
+            summarizeRun(
+                events,
+                parsed.unreadable.some((line) => line.runId === runId),
+            ),
+        ]),
+    );
 }
 
 /** How a failed flow of a PR run pairs with the base runs at the same merge base. */
@@ -305,7 +339,12 @@ export interface Pairing {
  */
 export function pairFailures(run: RunSummary, baseRuns: readonly RunSummary[], mergeBase: string): Pairing {
     const baseFailures = baseRuns
-        .filter((base) => base.start?.head === mergeBase && base.start.platform === run.start?.platform)
+        .filter(
+            (base) =>
+                base.start?.head === mergeBase &&
+                base.start.platform === run.start?.platform &&
+                base.start.runId !== run.start?.runId,
+        )
         .flatMap((base) => [...base.flows.values()])
         .filter((flow) => flow.outcome === 'failed');
     const paired: string[] = [];
@@ -323,6 +362,7 @@ export function pairFailures(run: RunSummary, baseRuns: readonly RunSummary[], m
             baseFailures.some(
                 (other) =>
                     other.outcome === 'failed' &&
+                    other.failureClass === flow.failureClass &&
                     other.failureClass !== 'unknown' &&
                     other.flow === flow.flow &&
                     other.firstFailedStep === flow.firstFailedStep &&
@@ -338,8 +378,8 @@ export function pairFailures(run: RunSummary, baseRuns: readonly RunSummary[], m
 export interface EvidenceContext {
     /** The merge base of the PR head with the freshly fetched base commit. */
     readonly mergeBaseWithFetchedBase: string;
-    /** Whether the run's pass record is this branch's own on the run's platform. */
-    readonly ownPassRecordOn: boolean;
+    /** The commit of this branch's own pass record on the run's platform; `undefined` when it has none. */
+    readonly ownPassRecordCommit: string | undefined;
     /** The digest of the flow ids of the whole tier for the run's platform, from the planner (`selectionDigest`). */
     readonly tierDigest: string;
     /** Runs at the merge base, for pairing the PR run's failures. */
@@ -359,7 +399,8 @@ export interface EvidenceContext {
 export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes' | 'no' {
     const { start, end } = run;
 
-    if (!run.complete || start === undefined || end === undefined || start.runKind !== 'tier') {
+    // A run that selected nothing ran nothing, however complete its lines are.
+    if (!run.complete || start === undefined || end === undefined || start.runKind !== 'tier' || start.selected === 0) {
         return 'no';
     }
 
@@ -368,7 +409,7 @@ export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes
     // when the digest says it really was the whole tier (the kind alone is never trusted).
     const baseOk =
         (base.kind === 'mergeBase' && base.commit === context.mergeBaseWithFetchedBase) ||
-        (base.kind === 'passRecord' && context.ownPassRecordOn) ||
+        (base.kind === 'passRecord' && base.commit === context.ownPassRecordCommit) ||
         (base.kind === 'none' && start.selection === context.tierDigest);
 
     if (!baseOk || [...run.flows.values()].some((flow) => flow.outcome === 'skipped')) {

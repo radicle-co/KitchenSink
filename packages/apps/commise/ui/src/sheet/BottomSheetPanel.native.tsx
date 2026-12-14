@@ -97,7 +97,14 @@ export interface BottomSheetPanelProps extends Pick<
     readonly onSwipeDismiss: () => void;
 }
 
-/** The kinds of request the scroll region answers. Every other kind gets the answer a sheet gave before: nothing. */
+/**
+ * The kinds of request the scroll region answers. Every other kind gets the answer a sheet gave before: nothing.
+ *
+ * Why not pass the others through: this panel renders no `RevealSpacer`, so a `list` request would wait forever and leave
+ * the host "list open", which blocks every later focus. A `focus` without the footer as its `end` is the keyboard-up
+ * fix's job. That fix adds `focus` here and must add its own positive `focus` row to the panel's tests, because a kind
+ * added to this list leaves the "ignores the other kinds" rows without failing anything.
+ */
 export const PANEL_ANSWERS: readonly RevealRequest['kind'][] = ['target'];
 
 /**

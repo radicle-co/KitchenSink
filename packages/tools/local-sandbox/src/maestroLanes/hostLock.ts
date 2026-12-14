@@ -87,7 +87,7 @@ interface Holder {
 }
 
 /** What a lock file or a ticket holds: the owner's pid, boot id and door. Pure. */
-const holderLine = (pid: number, bootId: string, door: string): string => `${pid} ${bootId} ${door}\n`;
+const holderLine = (pid: number, bootId: string, door: string): string => `${String(pid)} ${bootId} ${door}\n`;
 
 const readHolder = (file: string): Holder | undefined => {
     const match = /^([1-9]\d*)(?: (\S+))?(?: (\S+))?$/u.exec(readFileSync(file, 'utf8').trim());
@@ -286,9 +286,13 @@ function describeHolder(file: string): string | undefined {
     try {
         const holder = readHolder(file);
 
-        return holder === undefined
-            ? undefined
-            : `pid ${holder.pid}${holder.door === undefined ? '' : ` (${holder.door})`}`;
+        if (holder === undefined) {
+            return undefined;
+        }
+
+        const door = holder.door === undefined ? '' : ` (${holder.door})`;
+
+        return `pid ${String(holder.pid)}${door}`;
     } catch (error) {
         if (isCode(error, 'ENOENT')) {
             return undefined;
@@ -296,6 +300,74 @@ function describeHolder(file: string): string | undefined {
 
         throw error;
     }
+}
+
+/**
+ * Write the ticket to a private file, then link it into place, so a reader never sees it half-written.
+ *
+ * @sideEffect Creates the queue folder and the ticket, and removes the private file.
+ */
+function linkTicket(dir: string, ticket: string, pid: number, line: string): void {
+    const mine = path.join(dir, `${String(pid)}.tmp`);
+
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(mine, line);
+
+    try {
+        rmSync(ticket, { force: true });
+        linkSync(mine, ticket);
+    } finally {
+        rmSync(mine, { force: true });
+    }
+}
+
+interface LineLook {
+    readonly file: string;
+    readonly dir: string;
+    readonly name: string;
+    readonly pid: number;
+    readonly isAlive: (pid: number) => boolean;
+    readonly bootId: string;
+    readonly door: string;
+}
+
+/**
+ * One look at the line: the lock when this waiter is the oldest live ticket and the lock is free, else its place and
+ * the holder.
+ *
+ * @sideEffect Deletes dead tickets; takes the lock.
+ */
+function lookAtLine(
+    look: LineLook,
+): { readonly lock: HostLock } | { readonly ahead: number; readonly holder?: string } {
+    const ahead = liveTickets(look.dir, look.isAlive, look.bootId).findIndex((entry) => entry.name === look.name);
+
+    if (ahead === 0) {
+        try {
+            return { lock: acquireHostLock(look.file, look.pid, look.isAlive, look.bootId, look.door) };
+        } catch (error) {
+            if (!isHostLockHeldError(error)) {
+                throw error;
+            }
+        }
+    }
+
+    const holder = describeHolder(look.file);
+
+    return { ahead, ...(holder === undefined ? {} : { holder }) };
+}
+
+/** Sleeps one poll, or less when the signal aborts. */
+function pause(options: OrderedAcquireOptions): Promise<void> {
+    return new Promise<void>((resolve) => {
+        const wake = (): void => {
+            options.signal?.removeEventListener('abort', wake);
+            resolve();
+        };
+
+        options.signal?.addEventListener('abort', wake, { once: true });
+        void options.sleep(QUEUE_POLL_MS).then(wake);
+    });
 }
 
 /**
@@ -323,23 +395,11 @@ export async function acquireHostLockInOrder(
     }
 
     const dir = `${file}.queue`;
-    const name = `${options.now()}.${pid}`;
+    const name = `${String(options.now())}.${String(pid)}`;
     const ticket = path.join(dir, name);
-    const linkTicket = (): void => {
-        const mine = path.join(dir, `${pid}.tmp`);
+    const line = holderLine(pid, bootId, door);
 
-        mkdirSync(dir, { recursive: true });
-        writeFileSync(mine, holderLine(pid, bootId, door));
-
-        try {
-            rmSync(ticket, { force: true });
-            linkSync(mine, ticket);
-        } finally {
-            rmSync(mine, { force: true });
-        }
-    };
-
-    linkTicket();
+    linkTicket(dir, ticket, pid, line);
 
     let told = '';
 
@@ -351,38 +411,26 @@ export async function acquireHostLockInOrder(
 
             // A sweep or an rm took our ticket: put it back under the SAME name, so the place in line is kept.
             if (!existsSync(ticket)) {
-                linkTicket();
+                linkTicket(dir, ticket, pid, line);
             }
 
-            const ahead = liveTickets(dir, isAlive, bootId).findIndex((entry) => entry.name === name);
+            const seen = lookAtLine({ file, dir, name, pid, isAlive, bootId, door });
 
-            if (ahead === 0) {
-                try {
-                    return acquireHostLock(file, pid, isAlive, bootId, door);
-                } catch (error) {
-                    if (!isHostLockHeldError(error)) {
-                        throw error;
-                    }
-                }
+            if ('lock' in seen) {
+                return seen.lock;
             }
 
-            const holder = describeHolder(file);
-            const place = `${ahead}|${holder ?? ''}`;
+            const place = `${String(seen.ahead)}|${seen.holder ?? ''}`;
 
             if (place !== told) {
                 told = place;
-                options.onWait?.({ ahead: Math.max(ahead, 0), ...(holder === undefined ? {} : { holder }) });
+                options.onWait?.({
+                    ahead: Math.max(seen.ahead, 0),
+                    ...(seen.holder === undefined ? {} : { holder: seen.holder }),
+                });
             }
 
-            await new Promise<void>((resolve) => {
-                const wake = (): void => {
-                    options.signal?.removeEventListener('abort', wake);
-                    resolve();
-                };
-
-                options.signal?.addEventListener('abort', wake, { once: true });
-                void options.sleep(QUEUE_POLL_MS).then(wake);
-            });
+            await pause(options);
         }
     } finally {
         rmSync(ticket, { force: true });

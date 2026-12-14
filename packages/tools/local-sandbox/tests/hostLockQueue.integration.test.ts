@@ -55,12 +55,14 @@ describe('the host lock waiting line, for real', () => {
         const order: string[] = [];
         // The killed waiter's own call lives in this test process, so it is ended by hand once the others are done.
         const stopDying = new AbortController();
+
         const run = async (name: string, pid: number, ms: number): Promise<void> => {
             const lock = await join(file, pid, () => ms, name === 'dying' ? stopDying.signal : undefined);
             order.push(name);
             await delay(30);
             lock.release();
         };
+
         const all = [run('b', b, 2000), run('a', a, 1000), run('dying', dying, 1500), run('c', c, 3000)];
         all[2]?.catch(() => undefined);
 

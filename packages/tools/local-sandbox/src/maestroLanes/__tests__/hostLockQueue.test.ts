@@ -19,14 +19,17 @@ afterEach(() => {
 });
 
 const BOOT = 'boot-a';
+
 const lockPath = (): string => {
     const dir = mkdtempSync(path.join(tmpdir(), 'hostLockQueue-'));
     dirs.push(dir);
 
     return path.join(dir, 'maestroLanes.lock');
 };
+
 const queueDir = (file: string): string => `${file}.queue`;
-const tickets = (file: string): string[] => (existsSync(queueDir(file)) ? readdirSync(queueDir(file)).sort() : []);
+const tickets = (file: string): string[] =>
+    existsSync(queueDir(file)) ? readdirSync(queueDir(file)).sort((a, b) => a.localeCompare(b)) : [];
 const tick = (ms = 15): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 const sleep = (): Promise<void> => tick(1);
 
@@ -70,6 +73,8 @@ describe('acquireHostLockInOrder', () => {
             join(file, pid, ms, alive).then((lock) => {
                 order.push(pid);
                 lock.release();
+
+                return pid;
             });
         const all = Promise.all([wait(3, 30), wait(1, 10), wait(2, 20)]);
 
@@ -88,6 +93,8 @@ describe('acquireHostLockInOrder', () => {
             join(file, pid, 5000, alive).then((lock) => {
                 order.push(pid);
                 lock.release();
+
+                return pid;
             });
         const all = Promise.all([wait(100), wait(99)]);
 
@@ -199,7 +206,7 @@ describe('acquireHostLockInOrder', () => {
         controller.abort();
         await pending.catch(() => undefined);
         // The private file is the waiter's own and is gone; a stray one of another waiter is left alone.
-        expect(readdirSync(queueDir(file)).sort()).toEqual(['303.tmp']);
+        expect(readdirSync(queueDir(file)).sort((a, b) => a.localeCompare(b))).toEqual(['303.tmp']);
     });
 
     it('keeps its place when its own ticket vanishes mid-wait (sweep, rm, folder removed)', async () => {

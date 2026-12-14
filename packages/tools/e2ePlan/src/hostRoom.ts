@@ -98,11 +98,11 @@ export async function bookRoom(input: {
             };
         }
 
-        if (Number.isNaN(probe.freeCpus) || Number.isNaN(probe.freeBytes)) {
+        if (![probe.freeCpus, probe.freeBytes].every((value) => Number.isFinite(value) && value >= 0)) {
             return {
                 kind: 'unreadable',
                 waitedSeconds: waited,
-                reason: 'the machine probe answered a number that is not a number',
+                reason: 'the machine probe answered a number that is not a finite count',
             };
         }
 

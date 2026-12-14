@@ -145,11 +145,16 @@ describe('bookRoom refuses inputs that would wait forever', () => {
         });
     });
 
-    it('reports a probe with a number that is not a number as unreadable at once, with no wait', async () => {
+    it.each([
+        ['NaN CPUs', { freeCpus: Number.NaN, freeBytes: 100 * GIB }],
+        ['infinite CPUs', { freeCpus: Number.POSITIVE_INFINITY, freeBytes: 100 * GIB }],
+        ['infinite bytes', { freeCpus: 8, freeBytes: Number.POSITIVE_INFINITY }],
+        ['negative bytes', { freeCpus: 8, freeBytes: -1 }],
+    ])('reports a probe of %s as unreadable at once, with no wait', async (_name, probe) => {
         const slept: number[] = [];
         const answer = await bookRoom({
             ...base,
-            read: () => ({ freeCpus: Number.NaN, freeBytes: 100 * GIB }),
+            read: () => probe,
             sleep: (seconds) => {
                 slept.push(seconds);
 

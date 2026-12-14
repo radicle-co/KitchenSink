@@ -345,6 +345,25 @@ describe('RecipeListScreen — a populated library', () => {
         expect(screen.getByRole('link', { name: 'Fish Tacos' })).toBeTruthy();
     });
 
+    it('draws the My recipes and Collections segments the host hands it, and reports a tapped segment', () => {
+        const onSelect = vi.fn();
+        const segments = {
+            current: 'mine' as const,
+            href: { mine: '/recipes', collections: '/collections' },
+            onSelect,
+        };
+
+        render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} segments={segments} />);
+
+        expect(screen.getByRole('tab', { name: 'My recipes', selected: true })).toBeTruthy();
+        expect(screen.getByRole('tab', { name: 'Collections', selected: false })).toBeTruthy();
+        expect(screen.getByLabelText('Search your recipes', { selector: 'input' })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Collections' }));
+
+        expect(onSelect).toHaveBeenCalledWith('collections');
+    });
+
     it('forwards the selected recipe id upward', () => {
         const onSelectRecipe = vi.fn();
 

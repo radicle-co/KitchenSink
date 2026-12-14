@@ -138,6 +138,30 @@ describe('useAuthoredFoodCreate — submit', () => {
         expect(result.current.state).toMatchObject({ kind: 'open', fieldErrors: { calories: 'required' } });
     });
 
+    it.each(['calories', 'proteinG', 'carbsG', 'fatG'] as const)(
+        'typing in %s clears its own Required and leaves the other figures’ Required showing',
+        (typed) => {
+            const { result } = renderHook(() => useAuthoredFoodCreate({ commit: deferredCommit().commit }));
+            const required = { calories: 'required', proteinG: 'required', carbsG: 'required', fatG: 'required' };
+            const others = Object.fromEntries(Object.entries(required).filter(([field]) => field !== typed));
+
+            act(() => {
+                result.current.open('grandma blend', ROW);
+            });
+            act(() => {
+                result.current.submit();
+            });
+            expect(result.current.state).toMatchObject({ kind: 'open', fieldErrors: required });
+
+            act(() => {
+                result.current.setField(typed, '7');
+            });
+
+            expect(result.current.state).toMatchObject({ kind: 'open', fieldErrors: others });
+            expect(result.current.state).not.toHaveProperty(`fieldErrors.${typed}`);
+        },
+    );
+
     it('creates the food, then commits it as a catalogFood pick on the target, as CREATED; closes once it is on the line', async () => {
         const mutation = createMutation({ value: CREATED });
         useCreateAuthoredFoodMock.mockReturnValue(mutation);

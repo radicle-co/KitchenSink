@@ -1938,6 +1938,8 @@ maestro_dump_port_owner() {
 # @sideEffect Drives the device, mutates the recipe database, calls Clerk, and runs Maestro.
 maestro_run_flows() {
     local platform
+
+    maestro_require_door || return 1
     maestro_screen_record_begin
     if ! platform=$(maestro_platform); then
         echo "::error::unknown MAESTRO_PLATFORM '${MAESTRO_PLATFORM:-}' — refusing to guess which device to drive"
@@ -2108,6 +2110,30 @@ maestro_driver_never_started() {
     [ -r "${1-}" ] && grep -Eq 'IOSDriverTimeoutException|iOS driver not ready in time' "$1"
 }
 
+# ⛔ A device run starts only through the door (`npm run test:e2e:android` and `:ios`, i.e. `maestro:lanes`), which has
+# checked the pull request first (draft, closed, head, CI): the door sets MAESTRO_DOOR_RUN after its gate passes, and CI
+# sets GITHUB_ACTIONS. The check is made where a run STARTS, never at the top of the script: the query modes the door and
+# CI call (`shard-selection`, `pack`, `exclusions`, `platforms`, ...) run no device and must work without the marker.
+#
+# @returns 0 when the run came through the door or CI, otherwise 1 with the reason on stdout.
+maestro_require_door() {
+    if [ -n "${GITHUB_ACTIONS:-}" ] || [ -n "${MAESTRO_DOOR_RUN:-}" ]; then
+        return 0
+    fi
+    echo "::error::runMaestroFlows.sh: a device run starts only through the door (npm run test:e2e:android, test:e2e:ios), which checks the pull request first. Run that instead of this script."
+
+    return 1
+}
+
+# The ONE place that starts `maestro test`: every device path goes through it, so none can skip the check above. A guard
+# (`maestroDoorMarker.integration.test.ts`) fails when a second call site appears. `device_args` is the caller's.
+#
+# @sideEffect Drives the device.
+maestro_test_flow() {
+    maestro_require_door || return 1
+    maestro ${device_args[@]+"${device_args[@]}"} test "$@"
+}
+
 # Run each named flow through the full per-flow lifecycle.
 #
 # Split out of `maestro_run_flows` so the `run-one` subcommand — and therefore
@@ -2117,6 +2143,8 @@ maestro_driver_never_started() {
 # @sideEffect Resets the driver, reseeds the database, runs Maestro, and dumps diagnostics on failure.
 maestro_run_flow_list() {
     local rc=0 f reseed_mode flows="$*" platform app_id driver_args=() flow_log flow_rc
+
+    maestro_require_door || return 1
 
     if ! platform=$(maestro_platform); then
         echo "::error::unknown MAESTRO_PLATFORM '${MAESTRO_PLATFORM:-}' — refusing to guess which device to drive"
@@ -2250,7 +2278,7 @@ maestro_run_flow_list() {
                 ;;
         esac
         maestro_screen_record_start
-        maestro ${device_args[@]+"${device_args[@]}"} test ${driver_args[@]+"${driver_args[@]}"} ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
+        maestro_test_flow ${driver_args[@]+"${driver_args[@]}"} ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
         flow_rc=${PIPESTATUS[0]}
         # ⛔ iOS ONLY, ONCE: a driver that never started ran no step, so the flow is retried on a freshly reset driver. The
         # world is NOT reseeded (nothing ran to dirty it). Any other failure, and every Android failure, is the flow's result.
@@ -2259,7 +2287,7 @@ maestro_run_flow_list() {
             maestro_reset_driver
             maestro_scope_device_log
             : >"$flow_log"
-            maestro ${device_args[@]+"${device_args[@]}"} test ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml"
+            maestro_test_flow ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml"
             flow_rc=$?
         fi
         maestro_screen_record_stop "$f" "$flow_rc"

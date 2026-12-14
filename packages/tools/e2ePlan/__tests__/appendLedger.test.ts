@@ -22,7 +22,9 @@ describe('appendLedger', () => {
     beforeEach(() => {
         root = mkdtempSync(join(tmpdir(), 'appendLedger-'));
     });
-    afterEach(() => rmSync(root, { recursive: true, force: true }));
+    afterEach(() => {
+        rmSync(root, { recursive: true, force: true });
+    });
 
     it('keeps one file per writer kind and host under e2eLedger/<repoKey>, beside e2eGreen, never under localMaestro', () => {
         expect(ledgerFile(root, 'repoKey', 'mac', 'door')).toBe(join(root, 'e2eLedger', 'repoKey', 'mac.door.jsonl'));
@@ -79,7 +81,9 @@ describe('appendLedger', () => {
 
     it('writes nothing for an event that does not fit the schema', () => {
         const file = ledgerFile(root, 'k', 'h', 'door');
-        expect(() => appendLedger(file, { ...story('r1'), result: 'bogus' } as unknown as LedgerEvent)).toThrow();
+        expect(() => {
+            appendLedger(file, { ...story('r1'), result: 'bogus' } as unknown as LedgerEvent);
+        }).toThrow();
         expect(() => readFileSync(file)).toThrow();
     });
 });

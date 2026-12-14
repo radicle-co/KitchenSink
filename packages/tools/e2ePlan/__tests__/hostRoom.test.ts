@@ -33,7 +33,7 @@ const probeOf = (readings: readonly (RoomProbe | Error)[]): { read: () => RoomPr
                 throw next;
             }
 
-            return next as RoomProbe;
+            return next;
         },
     };
 };

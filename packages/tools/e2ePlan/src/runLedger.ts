@@ -73,6 +73,9 @@ export function clampReasons(reasons: readonly string[]): {
 
 const common = { v: z.literal(LEDGER_VERSION), runId: z.string().min(1).max(120), at };
 
+/** Fixed-locale order, so the digest is the same on every machine. */
+const compareIds = (a: string, b: string): number => a.localeCompare(b, 'en');
+
 /**
  * The sha256 of the JSON of the sorted flow ids a run selected (JSON, so no id can run into the next). `start` carries
  * it so that completeness checks WHICH flows ran, not only how many: a stray flow cannot fill the gap a missing one
@@ -83,7 +86,7 @@ const common = { v: z.literal(LEDGER_VERSION), runId: z.string().min(1).max(120)
  */
 export const selectionDigest = (flows: readonly string[]): string =>
     createHash('sha256')
-        .update(JSON.stringify([...flows].sort()))
+        .update(JSON.stringify([...flows].sort(compareIds)))
         .digest('hex');
 
 /**
@@ -208,7 +211,7 @@ export function encodeLedgerLine(event: LedgerEvent): string {
     const line = `${JSON.stringify(parsed.data)}\n`;
 
     if (Buffer.byteLength(line) > MAX_LINE_BYTES) {
-        throw new LedgerError(`the line passes ${MAX_LINE_BYTES} bytes`);
+        throw new LedgerError(`the line passes ${String(MAX_LINE_BYTES)} bytes`);
     }
 
     return line;
@@ -392,7 +395,7 @@ export function pairFailures(run: RunSummary, baseRuns: readonly RunSummary[], m
             (base) =>
                 base.start?.head === mergeBase &&
                 base.start.platform === run.start?.platform &&
-                base.start.runId !== run.start?.runId,
+                base.start.runId !== run.start.runId,
         )
         .flatMap((base) => [...base.flows.values()])
         .filter((flow) => flow.outcome === 'failed');
@@ -410,7 +413,6 @@ export function pairFailures(run: RunSummary, baseRuns: readonly RunSummary[], m
             known &&
             baseFailures.some(
                 (other) =>
-                    other.outcome === 'failed' &&
                     other.failureClass === flow.failureClass &&
                     other.failureClass !== 'unknown' &&
                     other.flow === flow.flow &&

@@ -18,39 +18,40 @@ import {
 } from '../src/runLedger.js';
 
 const AT = '2026-12-14T10:00:00.000Z';
+/** The event with one field taken out, to try a line that lacks it. */
+const without = (event: LedgerEvent, key: string): LedgerEvent =>
+    Object.fromEntries(Object.entries(event).filter(([name]) => name !== key)) as unknown as LedgerEvent;
 const sha = (c: string): string => c.repeat(40);
 const HEAD = sha('1');
 const MB = sha('2');
 
-const start = (over: Record<string, unknown> = {}, flows: readonly string[] = ['a', 'b']): LedgerEvent =>
-    ({
-        v: LEDGER_VERSION,
-        ev: 'start',
-        runId: 'r1',
-        host: 'mac',
-        platform: 'android',
-        head: HEAD,
-        at: AT,
-        runKind: 'tier',
-        selected: flows.length,
-        selection: selectionDigest(flows),
-        reasons: ['a file the graph cannot place'],
-        base: { kind: 'mergeBase', commit: MB },
-        ...over,
-    }) as LedgerEvent;
+const start = (over: Record<string, unknown> = {}, flows: readonly string[] = ['a', 'b']): LedgerEvent => ({
+    v: LEDGER_VERSION,
+    ev: 'start',
+    runId: 'r1',
+    host: 'mac',
+    platform: 'android',
+    head: HEAD,
+    at: AT,
+    runKind: 'tier',
+    selected: flows.length,
+    selection: selectionDigest(flows),
+    reasons: ['a file the graph cannot place'],
+    base: { kind: 'mergeBase', commit: MB },
+    ...over,
+});
 
-const flow = (id: string, over: Record<string, unknown> = {}): LedgerEvent =>
-    ({
-        v: LEDGER_VERSION,
-        ev: 'flow',
-        runId: 'r1',
-        flow: id,
-        outcome: 'passed',
-        seconds: 61,
-        phases: { build: 3, boot: 20, run: 38 },
-        at: AT,
-        ...over,
-    }) as LedgerEvent;
+const flow = (id: string, over: Record<string, unknown> = {}): LedgerEvent => ({
+    v: LEDGER_VERSION,
+    ev: 'flow',
+    runId: 'r1',
+    flow: id,
+    outcome: 'passed',
+    seconds: 61,
+    phases: { build: 3, boot: 20, run: 38 },
+    at: AT,
+    ...over,
+});
 
 const failed = (id: string, over: Record<string, unknown> = {}): LedgerEvent =>
     flow(id, {
@@ -61,18 +62,17 @@ const failed = (id: string, over: Record<string, unknown> = {}): LedgerEvent =>
         ...over,
     });
 
-const end = (over: Record<string, unknown> = {}): LedgerEvent =>
-    ({
-        v: LEDGER_VERSION,
-        ev: 'end',
-        runId: 'r1',
-        at: AT,
-        selected: 2,
-        passed: 2,
-        failed: 0,
-        skipped: 0,
-        ...over,
-    }) as LedgerEvent;
+const end = (over: Record<string, unknown> = {}): LedgerEvent => ({
+    v: LEDGER_VERSION,
+    ev: 'end',
+    runId: 'r1',
+    at: AT,
+    selected: 2,
+    passed: 2,
+    failed: 0,
+    skipped: 0,
+    ...over,
+});
 
 /** A run read as the reader reads it when its file had no unreadable line. */
 const sum = (events: readonly LedgerEvent[]) => summarizeRun(events, false);
@@ -100,20 +100,25 @@ describe('encodeLedgerLine', () => {
     });
 
     it('accepts a loadWait from the device lock, and refuses one from a source the schema does not know (A1-8)', () => {
-        const wait = { v: LEDGER_VERSION, ev: 'loadWait', runId: 'r1', at: AT, host: 'mac', seconds: 12 };
+        const wait = { v: LEDGER_VERSION, ev: 'loadWait', runId: 'r1', at: AT, host: 'mac', seconds: 12 } as const;
 
-        expect(JSON.parse(encodeLedgerLine({ ...wait, from: 'lock' } as LedgerEvent))).toMatchObject({ from: 'lock' });
+        expect(JSON.parse(encodeLedgerLine({ ...wait, from: 'lock' }))).toMatchObject({ from: 'lock' });
         expect(() => encodeLedgerLine({ ...wait, from: 'queue' } as unknown as LedgerEvent)).toThrow();
     });
 
     it('refuses an event that does not fit the schema (a dropped field)', () => {
-        const { host: _host, ...withoutHost } = start() as unknown as Record<string, unknown>;
-        expect(() => encodeLedgerLine(withoutHost as unknown as LedgerEvent)).toThrow();
+        expect(() => encodeLedgerLine(without(start(), 'host'))).toThrow();
     });
 
     it('takes a line of exactly 4096 bytes with its newline and refuses one of 4097, counting bytes and not characters', () => {
-        const story = (name: string): LedgerEvent =>
-            ({ v: LEDGER_VERSION, ev: 'story', runId: 'r1', at: AT, story: name, result: 'passed' }) as LedgerEvent;
+        const story = (name: string): LedgerEvent => ({
+            v: LEDGER_VERSION,
+            ev: 'story',
+            runId: 'r1',
+            at: AT,
+            story: name,
+            result: 'passed',
+        });
         const room = 4096 - Buffer.byteLength(encodeLedgerLine(story('x')));
 
         expect(Buffer.byteLength(encodeLedgerLine(story('x'.repeat(1 + room))))).toBe(4096);
@@ -136,8 +141,8 @@ describe('encodeLedgerLine', () => {
     });
 
     it('M1: refuses a failed flow with no failure class', () => {
-        const { failureClass: _class, ...noClass } = failed('a') as unknown as Record<string, unknown>;
-        expect(() => encodeLedgerLine(noClass as unknown as LedgerEvent)).toThrow();
+        const noClass = without(failed('a'), 'failureClass');
+        expect(() => encodeLedgerLine(noClass)).toThrow();
     });
 
     it('M1: accepts a failed flow with no step and no text (unknown)', () => {
@@ -191,7 +196,7 @@ describe('the caps keep a real line under 4 KB', () => {
     });
 
     it('keeps the first reasons and flags the cut, so a long reason list never loses the run', () => {
-        const many = Array.from({ length: 40 }, (_, i) => `reason ${i} ${'x'.repeat(300)}`);
+        const many = Array.from({ length: 40 }, (_, i) => `reason ${String(i)} ${'x'.repeat(300)}`);
         const { reasons, reasonsTruncated } = clampReasons(many);
 
         expect(reasons).toHaveLength(8);
@@ -219,7 +224,7 @@ describe('the caps keep a real line under 4 KB', () => {
     });
 
     it('refuses more phases, a longer phase name or a longer host than the caps allow', () => {
-        const phaseNames = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`p${i}`, 1]));
+        const phaseNames = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`p${String(i)}`, 1]));
 
         expect(() => encodeLedgerLine(flow('a', { phases: phaseNames }))).toThrow();
         expect(() => encodeLedgerLine(flow('a', { phases: { ['n'.repeat(41)]: 1 } }))).toThrow();
@@ -242,7 +247,7 @@ describe('selectionDigest', () => {
 });
 
 describe('parseLedger', () => {
-    const ids87 = Array.from({ length: 87 }, (_, i) => `f${i}`);
+    const ids87 = Array.from({ length: 87 }, (_, i) => `f${String(i)}`);
 
     it('round-trips every event of an 87-flow whole tier, each line under 4 KB', () => {
         const events = [start({}, ids87), ...ids87.map((id) => flow(id)), end({ selected: 87, passed: 87 })];

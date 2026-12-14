@@ -354,9 +354,13 @@ describe('RecipeListScreen — a populated library', () => {
         };
 
         render(<RecipeListScreen onSelectRecipe={noop} onCreateRecipe={noop} segments={segments} />);
-        fireEvent.click(screen.getByText('Collections'));
 
-        expect(screen.getByText('My recipes')).toBeTruthy();
+        expect(screen.getByRole('tab', { name: 'My recipes', selected: true })).toBeTruthy();
+        expect(screen.getByRole('tab', { name: 'Collections', selected: false })).toBeTruthy();
+        expect(screen.getByLabelText('Search your recipes', { selector: 'input' })).toBeTruthy();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'Collections' }));
+
         expect(onSelect).toHaveBeenCalledWith('collections');
     });
 

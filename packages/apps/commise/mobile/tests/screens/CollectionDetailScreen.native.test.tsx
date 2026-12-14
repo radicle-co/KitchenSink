@@ -819,7 +819,7 @@ describe('CollectionDetailScreen — the add-recipes picker', () => {
         expect(screen.getByText('Added Tomato Soup')).toBeTruthy();
     });
 
-    it('Done counts every recipe added, not just the first', async () => {
+    it('Done counts every recipe added, and drops one that is unticked again', async () => {
         renderOver(<CollectionDetailScreen {...props} />);
         await openPicker();
 
@@ -827,6 +827,11 @@ describe('CollectionDetailScreen — the add-recipes picker', () => {
         fireEvent.click(await screen.findByRole('checkbox', { name: 'Garlic Bread' }));
 
         expect(await screen.findByRole('button', { name: 'Done · 2 added' })).toBeTruthy();
+        expect(client.addRecipeToCollection).toHaveBeenCalledTimes(2);
+
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Garlic Bread' }));
+
+        expect(await screen.findByRole('button', { name: 'Done · 1 added' })).toBeTruthy();
     });
 
     it('flips a refused toggle back and says so', async () => {

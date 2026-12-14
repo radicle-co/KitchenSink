@@ -14,6 +14,7 @@ import { makeUnusedLocaleDriver } from '../__fixtures__/unusedLocaleDriver.js';
 import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec, type ShotLister } from '../laneTypes.js';
 import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
 import { textSizeValue, type TextSize } from '../textSizeValues.js';
+import type { HostLock } from '../hostLock.js';
 import { RERUN_REFUSED_EXIT, runLaneRun, type LaneRunDeps } from '../laneRun.js';
 import { spawnRunner, type LaneChild } from '../laneProcess.js';
 import type { SharedServices } from '../sharedServices.js';
@@ -197,12 +198,12 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
         acquireLock: () => {
             events.push('lock');
 
-            return {
+            return Promise.resolve({
                 holds: () => true,
                 release: () => {
                     events.push('unlock');
                 },
-            };
+            });
         },
         selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [], spine: [] }),
         pack: (_platform, index, count) =>
@@ -2002,9 +2003,29 @@ describe('runLaneRun — the text size option (#578)', () => {
         expect(events.indexOf('log textsize write emulator-5556 default')).toBeLessThan(events.indexOf('unlock'));
     });
 
+    it('waits for the lock before it plans, selects or packs anything, and a rejected acquire starts no service', async () => {
+        const gate: { open?: (lock: HostLock) => void } = {};
+        const pending = new Promise<HostLock>((resolve) => {
+            gate.open = resolve;
+        });
+        const first = harness({ acquireLock: () => pending });
+        const running = runLaneRun(first.deps, request('default'));
+
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        expect(first.events).toEqual([]);
+        gate.open?.({ holds: () => true, release: () => undefined });
+        await running;
+        expect(first.events).toContain('startServices');
+
+        const refused = harness({ acquireLock: () => Promise.reject(new Error('lock refused')) });
+
+        await expect(runLaneRun(refused.deps, request('default'))).rejects.toThrow(/lock refused/u);
+        expect(refused.events).toEqual([]);
+    });
+
     it('refuses every write when the lock is not held (R6): zero device calls, run fails', async () => {
         const { events, deps } = harness({
-            acquireLock: () => ({ holds: () => false, release: () => undefined }),
+            acquireLock: () => Promise.resolve({ holds: () => false, release: () => undefined }),
         });
 
         await expect(runLaneRun(deps, request('largest'))).rejects.toThrow(/lock is not held/u);

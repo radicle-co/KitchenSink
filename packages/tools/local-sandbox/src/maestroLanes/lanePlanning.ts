@@ -142,6 +142,8 @@ export interface LaneArgs {
     readonly textSize?: TextSize;
     /** `--locale`: absent when the run did not ask, which leaves the device's locale alone. */
     readonly locale?: DeviceLocale;
+    /** `false` for `--no-wait`: a held host lock refuses at once, as it did before runs waited in line. */
+    readonly wait: boolean;
 }
 
 const DEFAULT_STAGGER_SECONDS = 20;
@@ -184,6 +186,7 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
                 'one-off': { type: 'string', multiple: true },
                 'text-size': { type: 'string' },
                 locale: { type: 'string' },
+                'no-wait': { type: 'boolean' },
             },
         });
     } catch (error) {
@@ -273,6 +276,7 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
         ...(lanes === undefined ? {} : { requested: Number(lanes) }),
         selection: env['FULL_SUITE'] === '1' ? 'all' : flows === true ? parsed.positionals : 'changed',
         staggerSeconds: stagger === undefined ? DEFAULT_STAGGER_SECONDS : Number(stagger),
+        wait: parsed.values['no-wait'] !== true,
         ...(oneOffs.length === 0 ? {} : { oneOffs }),
         ...(textSize === undefined ? {} : { textSize }),
         ...(locale === undefined ? {} : { locale }),

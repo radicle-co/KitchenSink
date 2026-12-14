@@ -5,6 +5,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { setImmediate } from 'node:timers/promises';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -30,8 +31,38 @@ const lockPath = (): string => {
 const queueDir = (file: string): string => `${file}.queue`;
 const tickets = (file: string): string[] =>
     existsSync(queueDir(file)) ? readdirSync(queueDir(file)).sort((a, b) => a.localeCompare(b)) : [];
-const tick = (ms = 15): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-const sleep = (): Promise<void> => tick(1);
+// A sleep the test steps by hand: each waiter parks here, and `step` wakes every parked waiter for one more look at the
+// line, then lets their promises settle. No real time passes, so no case can flake under load.
+const parked: (() => void)[] = [];
+const sleep = (): Promise<void> =>
+    new Promise((resolve) => {
+        parked.push(resolve);
+    });
+
+const step = async (): Promise<void> => {
+    for (const wake of parked.splice(0)) {
+        wake();
+    }
+
+    await setImmediate();
+};
+
+/** Steps the line until `promise` settles (at most 50 looks, no clock), then returns it. */
+async function settled<T>(promise: Promise<T>): Promise<T> {
+    const state = { done: false };
+
+    const finish = (): void => {
+        state.done = true;
+    };
+
+    void promise.then(finish, finish);
+
+    for (let looks = 0; looks < 50 && !state.done; looks += 1) {
+        await step();
+    }
+
+    return promise;
+}
 
 function plant(file: string, ms: number, pid: number, boot = BOOT): void {
     mkdirSync(queueDir(file), { recursive: true });
@@ -52,14 +83,14 @@ describe('acquireHostLockInOrder', () => {
         const p303 = join(file, 303, 2000, alive).then((lock) => (order.push(303), lock));
         const p202 = join(file, 202, 1000, alive).then((lock) => (order.push(202), lock));
 
-        await tick();
+        await step();
         expect(order).toEqual([]);
         holder.release();
-        const second = await p202;
-        await tick();
+        const second = await settled(p202);
+        await step();
         expect(order).toEqual([202]);
         second.release();
-        (await p303).release();
+        (await settled(p303)).release();
         expect(order).toEqual([202, 303]);
         expect(tickets(file)).toEqual([]);
     });
@@ -78,9 +109,9 @@ describe('acquireHostLockInOrder', () => {
             });
         const all = Promise.all([wait(3, 30), wait(1, 10), wait(2, 20)]);
 
-        await tick();
+        await step();
         holder.release();
-        await all;
+        await settled(all);
         expect(order).toEqual([1, 2, 3]);
     });
 
@@ -98,9 +129,9 @@ describe('acquireHostLockInOrder', () => {
             });
         const all = Promise.all([wait(100), wait(99)]);
 
-        await tick();
+        await step();
         holder.release();
-        await all;
+        await settled(all);
         expect(order).toEqual([99, 100]);
     });
 
@@ -123,10 +154,10 @@ describe('acquireHostLockInOrder', () => {
         let done = false;
         void pending.then(() => (done = true));
 
-        await tick();
+        await step();
         expect(done).toBe(false);
         holder.release();
-        (await pending).release();
+        (await settled(pending)).release();
     });
 
     it('does not let a chain jump the line: a new run behind a live older ticket waits for it', async () => {
@@ -138,11 +169,11 @@ describe('acquireHostLockInOrder', () => {
         let done = false;
         void again.then(() => (done = true));
 
-        await tick();
+        await step();
         expect(done).toBe(false);
         expect(existsSync(file)).toBe(false);
         live.delete(202);
-        (await again).release();
+        (await settled(again)).release();
     });
 
     it('removes the ticket after the acquire, and after a throw', async () => {
@@ -163,10 +194,10 @@ describe('acquireHostLockInOrder', () => {
         const controller = new AbortController();
         const pending = join(file, 202, 1, alive, { signal: controller.signal });
 
-        await tick();
+        await step();
         expect(tickets(file)).toEqual(['1.202']);
         controller.abort();
-        await expect(pending).rejects.toThrow(/aborted/u);
+        await expect(settled(pending)).rejects.toThrow(/aborted/u);
         expect(tickets(file)).toEqual([]);
     });
 
@@ -199,7 +230,7 @@ describe('acquireHostLockInOrder', () => {
         const controller = new AbortController();
         const pending = join(file, 202, 1, alive, { signal: controller.signal });
 
-        await tick();
+        await step();
         expect(readdirSync(queueDir(file)).filter((name) => /^\d+\.\d+$/u.test(name))).toEqual(['1.202']);
         // Whole on arrival: the linked ticket already holds its full content.
         expect(readFileSync(path.join(queueDir(file), '1.202'), 'utf8')).toBe(`202 ${BOOT} maestro:lanes\n`);
@@ -217,13 +248,13 @@ describe('acquireHostLockInOrder', () => {
         let done = false;
         void pending.then(() => (done = true));
 
-        await tick();
+        await step();
         rmSync(queueDir(file), { recursive: true, force: true });
         plant(file, 2000, 303);
-        await tick();
+        await step();
         expect(tickets(file)).toEqual(['1000.202', '2000.303']);
         holder.release();
-        (await pending).release();
+        (await settled(pending)).release();
         expect(done).toBe(true);
     });
 
@@ -239,12 +270,12 @@ describe('acquireHostLockInOrder', () => {
                 told.push(`${String(place.ahead)} ${place.holder ?? 'none'}`),
         });
 
-        await tick(40);
+        await step();
         expect(told).toEqual(['1 pid 101 (maestro:lanes)']);
         rmSync(path.join(queueDir(file), '1.303'));
-        await tick(40);
+        await step();
         expect(told).toEqual(['1 pid 101 (maestro:lanes)', '0 pid 101 (maestro:lanes)']);
         holder.release();
-        (await pending).release();
+        (await settled(pending)).release();
     });
 });

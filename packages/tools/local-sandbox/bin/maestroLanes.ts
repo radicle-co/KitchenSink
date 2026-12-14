@@ -37,7 +37,7 @@ import { createMacAndroidHost } from '../src/maestroLanes/macAndroidHost.js';
 import { IosAdapter } from '../src/maestroLanes/iosAdapter.js';
 import type { IosDevice } from '../src/maestroLanes/iosLane.js';
 import { createIosShell } from '../src/maestroLanes/iosShell.js';
-import { acquireHostLockInOrder, currentBootId, pidIsAlive, type HostLock } from '../src/maestroLanes/hostLock.js';
+import { acquireHostLockInOrder, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, type LaneRunDeps, type Selection } from '../src/maestroLanes/laneRun.js';
@@ -447,12 +447,7 @@ const waitingLine = (ahead: number, holder: string | undefined): string => {
 };
 
 async function main(argv: readonly string[]): Promise<number> {
-    // `--no-wait` keeps the earlier try-once refusal; it is read here so the argument parser stays untouched.
-    const noWait = argv.includes('--no-wait');
-    const args = parseLaneArgs(
-        argv.filter((arg) => arg !== '--no-wait'),
-        process.env,
-    );
+    const args = parseLaneArgs(argv, process.env);
     mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
     const settings = readLocalSettings();
     const androidHost = settings.androidOn;
@@ -511,22 +506,20 @@ async function main(argv: readonly string[]): Promise<number> {
     // A signal while this run waits in line ends the wait (its ticket is removed) and exits with the signal's code.
     const waiting = new AbortController();
     let signalCode = 0;
+    // Set when the signal ended the wait in line, so `main` returns the signal's code and not an error.
+    const line = { endedInLine: false };
 
-    process.on('SIGINT', () => {
-        signalCode = 130;
+    const onSignal = (code: number) => (): void => {
+        signalCode = code;
         waiting.abort();
         abort();
-    });
-    process.on('SIGTERM', () => {
-        signalCode = 143;
-        waiting.abort();
-        abort();
-    });
+    };
+
+    process.on('SIGINT', onSignal(130));
+    process.on('SIGTERM', onSignal(143));
 
     // Sorts by age, and holds no `:` or `.` (a folder name on the Mac side of an rsync too).
     const runStamp = new Date().toISOString().replace(/[:.]/gu, '-');
-
-    let held: HostLock | undefined;
 
     const deps: LaneRunDeps = {
         adapterFor: (platform) => adapterFor(platform, base, settings, args.iosDevice),
@@ -535,16 +528,38 @@ async function main(argv: readonly string[]): Promise<number> {
         repoRoot: REPO_ROOT,
         lockDir: path.join(STATE_DIR, 'locks'),
         baseEnv: base,
-        // The lock was taken in line, just before this turn's `runLaneRun` (below).
-        acquireLock: () => {
-            const lock = held;
-            held = undefined;
+        acquireLock: async () => {
+            let waits = 0;
 
-            if (lock === undefined) {
-                throw new Error('maestro:lanes: no host lock was taken for this turn');
+            try {
+                const lock = await acquireHostLockInOrder(
+                    path.join(STATE_DIR, 'maestroLanes.lock'),
+                    process.pid,
+                    pidIsAlive,
+                    currentBootId(),
+                    'maestro:lanes',
+                    {
+                        now: Date.now,
+                        sleep: (ms) => delay(ms),
+                        signal: waiting.signal,
+                        wait: args.wait,
+                        onWait: (place) => {
+                            waits += 1;
+                            log(waitingLine(place.ahead, place.holder));
+                        },
+                    },
+                );
+
+                if (waits > 0) {
+                    log('the wait is over; the flow selection above was made before the wait began');
+                }
+
+                return lock;
+            } catch (error) {
+                line.endedInLine = waiting.signal.aborted;
+
+                throw error;
             }
-
-            return lock;
         },
         selectFlows: (platform, selector) => selectFlows(base, platform, selector),
         pack: async (platform, index, count, flows) => {
@@ -663,45 +678,24 @@ async function main(argv: readonly string[]): Promise<number> {
     let worst = 0;
 
     for (const platforms of platformTurns(args.platforms, androidHost)) {
-        let waits = 0;
+        let code: number;
 
         try {
-            held = await acquireHostLockInOrder(
-                path.join(STATE_DIR, 'maestroLanes.lock'),
-                process.pid,
-                pidIsAlive,
-                currentBootId(),
-                'maestro:lanes',
-                {
-                    now: Date.now,
-                    sleep: (ms) => delay(ms),
-                    signal: waiting.signal,
-                    wait: !noWait,
-                    onWait: (place) => {
-                        waits += 1;
-                        log(waitingLine(place.ahead, place.holder));
-                    },
-                },
+            code = await runLaneRun(
+                deps,
+                laneRunRequest(args, platforms, {
+                    android: choices.get('android')?.selection ?? 'all',
+                    ios: choices.get('ios')?.selection ?? 'all',
+                }),
             );
-
-            if (waits > 0) {
-                log('the wait is over; the flow selection above was made before the wait began');
-            }
         } catch (error) {
-            if (waiting.signal.aborted) {
+            if (line.endedInLine) {
                 return signalCode;
             }
 
             throw error;
         }
 
-        const code = await runLaneRun(
-            deps,
-            laneRunRequest(args, platforms, {
-                android: choices.get('android')?.selection ?? 'all',
-                ios: choices.get('ios')?.selection ?? 'all',
-            }),
-        );
         worst = Math.max(worst, code);
 
         if (aborted) {

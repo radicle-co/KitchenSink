@@ -29,7 +29,11 @@ const pidOfNewProcess = (): number => {
     const child = spawn(process.execPath, ['-e', 'setTimeout(() => undefined, 120000)'], { stdio: 'ignore' });
     children.push(child);
 
-    return child.pid ?? 0;
+    if (child.pid === undefined) {
+        throw new Error('the helper process did not start');
+    }
+
+    return child.pid;
 };
 
 const lockFile = (): string => {

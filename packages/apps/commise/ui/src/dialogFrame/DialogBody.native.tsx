@@ -4,10 +4,7 @@
  * view. Taps persist through the keyboard (`keyboardShouldPersistTaps="handled"`): with the keyboard up, the first tap on
  * an action must press it, not only close the keyboard.
  *
- * A render component: the title and its focus ref come from the frame it sits in.
- *
  * @pattern Compound Components — the frame's scrolling part, reading the frame's title through context
- * @componentKind render
  */
 import type { FC, ReactNode } from 'react';
 import { ScrollView, YStack } from 'tamagui';
@@ -20,6 +17,11 @@ export interface DialogBodyProps {
     readonly children: ReactNode;
 }
 
+/**
+ * The dialog card's scrolling body. A render component: the title and its focus ref come from the frame it sits in.
+ *
+ * @componentKind render
+ */
 export const DialogBody: FC<DialogBodyProps> = ({ children }) => {
     const { title, titleRef } = useDialogFrame();
 

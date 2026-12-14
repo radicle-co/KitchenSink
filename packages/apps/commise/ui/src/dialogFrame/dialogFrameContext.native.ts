@@ -27,7 +27,7 @@ export function useDialogFrame(): DialogFrameContextValue {
     const value = useContext(DialogFrameContext);
 
     if (value === undefined) {
-        throw new Error('DialogBody and DialogFooter belong inside a DialogFrame.');
+        throw new Error('DialogBody belongs inside a DialogFrame.');
     }
 
     return value;

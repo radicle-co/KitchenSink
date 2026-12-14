@@ -104,6 +104,20 @@ describe('encodeLedgerLine', () => {
         expect(JSON.parse(line)).toMatchObject({ v: 1, ev: 'start', runId: 'r1' });
     });
 
+    it('carries the pull request number when the writer knows it, and reads a start line without one', () => {
+        // mutant: the number is stripped, or the schema requires it
+        const withPr = parseLedger(encodeLedgerLine(start({ pr: 692 }))).events[0];
+        const bare = parseLedger(encodeLedgerLine(start())).events[0];
+
+        expect(withPr).toMatchObject({ ev: 'start', pr: 692 });
+        expect(bare).toMatchObject({ ev: 'start' });
+        expect(bare).not.toHaveProperty('pr');
+    });
+
+    it.each([0, -1, 1.5, '692'])('refuses a pull request number of %s', (pr) => {
+        expect(() => encodeLedgerLine(start({ pr }))).toThrow();
+    });
+
     it('refuses an empty run id, flow id and host', () => {
         // mutant: the one-character minimum of an identifier dropped
         expect(() => encodeLedgerLine(start({ runId: '' }))).toThrow();

@@ -143,6 +143,8 @@ const startCommon = {
     host: ident(HOST_BYTES),
     platform: z.enum(['android', 'ios']),
     head: commit,
+    /** The pull request the run was for, when the writer knows it. Optional, so a version 1 line without it reads. */
+    pr: z.number().int().positive().optional(),
     selected: z.number().int().nonnegative(),
     selection: digest,
     reasons: z.array(z.string()),

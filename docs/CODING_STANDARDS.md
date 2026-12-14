@@ -860,8 +860,7 @@ A change that deletes, skips, loosens or special-cases a test, edits an assertio
 selects, or removes a flow, comes with one record file for the PR: `docs/quality/testChanges/<yyyymmdd><topic>.md`, for
 example `20261214maestroFlowRemoval.md`. One file per PR, with no hyphens in its name. For each test file, flow file or
 narrowing row changed in one of these ways the record holds one line `TEST-CHANGE: <repo path>` (for a narrowing, the
-path of the table it edits: `packages/apps/commise/mobile/tests/e2e/maestroFlowScreens.tsv` or
-`packages/apps/commise/web/tests/e2e/specScreens.tsv`, ADR-0086 section 4), followed by:
+path of the row table it edits, named in ADR-0086 section 4), followed by:
 
 - `kind:` one of delete, skip, loosen, specialCase, assertionEdit, narrowing, removal;
 - `reason:` why the test changed;

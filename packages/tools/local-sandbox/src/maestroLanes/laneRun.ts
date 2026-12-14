@@ -50,8 +50,12 @@ export interface LaneRunRequest {
     readonly locale?: DeviceLocale;
 }
 
+/** Whether a request's selection is a list of named flows, rather than `all` or one answer per platform. */
+const isNamedSelection = (selection: LaneRunRequest['selection']): selection is readonly string[] =>
+    typeof selection === 'object' && 'length' in selection;
+
 const selectionFor = (selection: LaneRunRequest['selection'], platform: LanePlatform): Selection =>
-    typeof selection === 'object' && !('length' in selection) ? selection[platform] : selection;
+    typeof selection === 'object' && !isNamedSelection(selection) ? selection[platform] : selection;
 
 /** What a settled platform hands the green stamp: the flows its lanes were given and how each ended. */
 interface StampSettlement {
@@ -221,11 +225,12 @@ async function planPlatform(
 
     // A person who named flows asked for those flows: a selection wider than named plus spine means the runner widened
     // (a `.yaml` suffix, a flow file not yet committed, any other cause), and no lane starts on it.
-    if (Array.isArray(request.selection) && oneOffs.length === 0) {
-        const extra = flowsBeyondNamed(request.selection, flows, spine);
+    if (isNamedSelection(request.selection) && oneOffs.length === 0) {
+        const named = request.selection;
+        const extra = flowsBeyondNamed(named, flows, spine);
 
         if (extra.length > 0) {
-            const missing = request.selection.filter((flow) => !flows.includes(flow));
+            const missing = named.filter((flow) => !flows.includes(flow));
             const holds = missing.length > 0 ? `it does not hold ${missing.join(', ')}` : 'it holds every one of them';
 
             throw new Error(

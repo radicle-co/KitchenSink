@@ -42,6 +42,8 @@ import {
 
 const SHARED_STEP = 'common/scrollIntoTapView.yaml';
 const SHARED_STEP_NAME = 'scrollIntoTapView.yaml';
+/** The most swipes the tab-bar loop may make (KM12). */
+const MAX_TAB_BAR_SWIPES = 8;
 
 /** Whether a path names the shared step, by file name (`namesFlow`). Pure. */
 const isSharedStep = (path: string): boolean => namesFlow(path, SHARED_STEP_NAME);
@@ -362,13 +364,15 @@ describe('the shared step leaves an on-screen target where it is', () => {
 describe('the shared step lifts the target clear of the tab bar', () => {
     const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', SHARED_STEP), 'utf8');
     const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
-    const clearance = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
+    const swipeBlocks = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
         const run = isRecord(step) ? step['runFlow'] : undefined;
 
         return isRecord(run) && JSON.stringify(run).includes('"swipe"') ? [run] : [];
     });
+    const loops = swipeBlocks.filter((run) => JSON.stringify(run).includes('"repeat"'));
+    const clearance = swipeBlocks.filter((run) => !JSON.stringify(run).includes('"repeat"'));
 
-    it('has one swipe block, for a downward step with the tab bar on screen', () => {
+    it('has one single-swipe block, for a downward step with the tab bar on screen', () => {
         expect(clearance).toHaveLength(1);
         expect(clearance[0]?.['when']).toMatchObject({ visible: { id: 'appTabBar' } });
         expect(JSON.stringify(clearance[0]?.['when'])).toContain("DIRECTION != 'UP'");
@@ -381,6 +385,30 @@ describe('the shared step lifts the target clear of the tab bar', () => {
         expect(commands.match(/"swipe"/gu)).toHaveLength(1);
         expect(commands).toContain('assertVisible');
         expect(commands).toContain('${TARGET}');
+    });
+
+    /**
+     * A row clipped under the bar counts as visible, and the one swipe above moves ~10% of the screen, which is not
+     * enough when the row starts well below the bar's top (accountErasure on iOS at main: "Erase my data" at
+     * [16,817][386,898] against a bar at [0,776][402,874], so the tap opened Discover). Maestro's `above` compares TOP
+     * edges, and that row's top is below the bar's top, so `above: appTabBar` reads false for it and a bounded loop of
+     * swipes runs until it reads true. The last swipe above then lifts the rest.
+     */
+    it('first swipes in a bounded loop while the target is not above the tab bar, before the last swipe', () => {
+        const [loop] = loops;
+        const repeat =
+            isRecord(loop) && Array.isArray(loop['commands']) ? JSON.parse(JSON.stringify(loop['commands'][0])) : {};
+        const guard = repeat.repeat?.while?.notVisible;
+
+        expect(loops).toHaveLength(1);
+        expect(loop?.['when']).toMatchObject({ visible: { id: 'appTabBar' } });
+        expect(JSON.stringify(loop?.['when'])).toContain("DIRECTION != 'UP'");
+        expect(typeof repeat.repeat?.times, 'times is a number in the file').toBe('number');
+        expect(repeat.repeat?.times).toBeGreaterThanOrEqual(1);
+        expect(repeat.repeat?.times).toBeLessThanOrEqual(MAX_TAB_BAR_SWIPES);
+        expect(guard).toMatchObject({ text: '${TARGET}', above: { id: 'appTabBar' } });
+        expect(JSON.stringify(repeat.repeat?.commands).match(/"swipe"/gu)).toHaveLength(1);
+        expect(swipeBlocks.indexOf(loop as never)).toBeLessThan(swipeBlocks.indexOf(clearance[0] as never));
     });
 
     it('anchors nothing to a position, which a top-edge comparison cannot read', () => {

@@ -907,7 +907,7 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 
 ### XC-61 Environment states not covered
 
-- **Signal:** a change to UI has tests for the data states (empty, loading, error and the rest) but none for the environment states it can reach: the largest text size, landscape, the keyboard up, the safe area.
+- **Signal:** a change to mobile UI has tests for the data states (empty, loading, error and the rest) but none for the environment states it can reach: the largest text size, landscape, the keyboard up, the safe area.
 - **Tool coverage:** none — judgement.
 - **Why it hurts:** these states break layouts that the data-state tests never draw.
 - **Severity:** major for a change to a control, sheet, bar or form; minor otherwise.
@@ -940,12 +940,12 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 
 ### XC-64 Test-change record that does not match the diff
 
-- **Signal:** a diff that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change selects, or removes a flow, and adds no record file among its files; a changed test file with no `TEST-CHANGE:` line; more than one record file in the diff; or a record whose `reason:` does not describe the diff, or whose `coverage:` names no test that fails when the behaviour is weakened (a record already on main covers nothing in a later PR).
+- **Signal:** a diff that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change selects, or removes a flow, and adds no record file among its files; a test file changed in one of those ways with no `TEST-CHANGE:` line in the record; more than one record file in the diff; or a record whose `reason:` does not describe the diff, or whose `coverage:` names no test that fails when the behaviour is weakened (a record already on main covers nothing in a later PR); or, for reviewers only, because GATE cannot see approvals, a record whose `reviewer:` did not approve the head.
 - **Tool coverage:** none — judgement.
 - **Why it hurts:** a record that only exists, but is wrong, hides a weakened test.
 - **Severity:** major.
 - **Remediation:** rewrite the record to describe the real change, and name a test that fails on the weakened behaviour.
-- **Not a finding when:** the record states the change and a failing-on-weakening test truthfully.
+- **Not a finding when:** the diff only adds tests or assertions.
 - **Architecture:** no.
 - **Sources:** docs/CODING_STANDARDS.md section 7.1b.
 

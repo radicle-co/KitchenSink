@@ -833,7 +833,7 @@ never in the PR text.
 - **The escape rule.** Every defect that a device run finds gets the cheapest test that catches it, in the same PR as
   the fix. When no cheaper test can see it, a comment beside the fix or the flow step says why. GATE sees it when the
   diff adds or changes a device-flow step or a layout check for the fix; reviewers judge the rest.
-- **Environment states.** For a change to UI, the required test states are the data states (empty, loading, error and
+- **Environment states.** For a change to mobile UI, the required test states are the data states (empty, loading, error and
   the rest) and the environment states: the largest text size, landscape, the keyboard up and the safe area. Cover each
   one at the cheapest level that can see it. A state the screen cannot reach needs no test when a comment beside the
   component or its test says so.
@@ -850,21 +850,25 @@ never in the PR text.
 
 #### The test-change record
 
+This record replaces the earlier convention of a record kept outside the repository. A record outside the repository
+does not count, because GATE and other sessions cannot read it. The inline `TEST-CHANGE` comments already in tests stay
+as the reason beside the test, and are not rewritten.
+
 A change that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change
 selects, or removes a flow, comes with one record file for the PR: `docs/quality/testChanges/<yyyymmdd><topic>.md`, for
-example `20261214maestroFlowRemoval.md`. One file per PR, with no hyphens in its name. For each changed file the record
-holds one line `TEST-CHANGE: <repo path>`, followed by:
+example `20261214maestroFlowRemoval.md`. One file per PR, with no hyphens in its name. For each test file changed in one
+of these ways the record holds one line `TEST-CHANGE: <repo path>`, followed by:
 
 - `kind:` one of delete, skip, loosen, specialCase, assertionEdit, narrowing, removal;
 - `reason:` why the test changed;
 - `coverage:` where the proof lives now: test paths, story ids or mutation evidence;
-- `reviewer:` who reviewed the change.
+- `reviewer:` the person who reviewed the change; that person approves the pull request at its final head.
 
 A record covers only the test changes in the pull request that adds the record file. A record already on main covers
 nothing in a later pull request: a later change to the same test file needs a new record in that pull request.
 
 A reviewer rejects a record whose `reason:` does not match the diff, or whose `coverage:` names no test that fails when
-the behaviour is weakened.
+the behaviour is weakened. A diff that only adds tests or assertions needs no record.
 
 ### Test File Location
 

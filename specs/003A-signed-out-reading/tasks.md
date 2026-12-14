@@ -482,7 +482,7 @@ stored on the visitor's device.
 
 ## Test changes owed
 
-These tasks edit assertions in existing tests. Each unit's PR carries a qse TEST-CHANGE record for its files before
+These tasks edit assertions in existing tests. Each unit's PR carries a test-change record (docs/CODING_STANDARDS.md section 7.1b) for its files before
 pre-integration.
 
 - U12 (T004, T006, T010): `matcher.test.ts`, `pseudoExpand.test.ts`, `WEB/tests/lib/i18n.test.ts` and `WEB/tests/middleware.test.ts`.

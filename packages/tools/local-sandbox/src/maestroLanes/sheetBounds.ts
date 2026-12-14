@@ -10,7 +10,7 @@
  * - the note's top edge or the Amount label's top edge is above the title row's bottom edge (the header covers it);
  * - a keyboard is up.
  *
- * Two signals say a keyboard is up, and a platform counts only the one its keyboard-up dump proved. (1) A keyboard
+ * Two signals say a keyboard is up, and either one counts. (1) A keyboard
  * element in the dump: an input-method node (Android's IME is in the app's hierarchy), or an iOS keyboard key. (2) With
  * a keyboard-down BASELINE dump of the same sheet: the footer's bottom edge sits more than a tenth of the screen's
  * height above where it sat in the baseline, because the sheet lifts above the keyboard.

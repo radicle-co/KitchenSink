@@ -170,3 +170,39 @@ describe('the footer-lift signal, against a keyboard-down baseline', () => {
         expect(readSheet(fixture(refused), platform, fixture(baseline)).keyboard).toBe('absent');
     });
 });
+
+describe('the footer-lift signal at its edge, and a keyboard node with no size', () => {
+    const HEIGHT = 1000;
+    const dumpWith = (footerBottom: number, extra: readonly DumpNode[] = []): DumpNode => ({
+        attributes: { bounds: `[0,0][400,${HEIGHT}]` },
+        children: [
+            {
+                attributes: {
+                    'resource-id': 'ingredientSheetFooter',
+                    bounds: `[0,${footerBottom - 100}][400,${footerBottom}]`,
+                },
+            },
+            ...extra,
+        ],
+    });
+    const baseline = dumpWith(900);
+
+    it.each([
+        ['9%', 810, 'absent'],
+        ['11%', 790, 'present:footer-lifted'],
+    ])('a footer %s of the screen above its baseline reads as %s', (_share, footerBottom, answer) => {
+        expect(readSheet(dumpWith(footerBottom), 'ios', baseline).keyboard).toBe(answer);
+    });
+
+    it('a footer below its baseline is no keyboard', () => {
+        expect(readSheet(dumpWith(950), 'ios', baseline).keyboard).toBe('absent');
+    });
+
+    it('an input-method node with no size is no keyboard', () => {
+        const empty: DumpNode = {
+            attributes: { 'resource-id': 'com.google.android.inputmethod.latin:id/x', bounds: '[0,500][0,500]' },
+        };
+
+        expect(readSheet(dumpWith(900, [empty]), 'android').keyboard).toBe('absent');
+    });
+});

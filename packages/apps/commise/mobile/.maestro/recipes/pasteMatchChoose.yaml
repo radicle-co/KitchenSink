@@ -29,15 +29,20 @@ appId: ${APP_ID}
       element: 'Paste a list'
       direction: DOWN
       timeout: 20000
-# The swipe runs only when the control is not clear of the footer (the largest text, after "Add 2 ingredients"). At the
-# default size it must not run: on Android a scroll before the paste leaves the editor at the page end (run of
-# 2026-12-13; main, which never scrolls here, lands with the rows). The gate names "+ Add a group", which the section
-# lays
-# out directly below the control, and not the control: `above` compares top edges, so a control only partly behind the
-# footer would read as clear, but the button's top is the control's bottom plus a gap, so "Add a group is above Preview"
-# means the whole control is. It is not the add-field hint: that is drawn ABOVE the control and says nothing about it.
-# iOS largest (run of 2026-12-13): the hint's top is y 811 and Preview's is y 679, with the control and "+ Add a group"
-# below the hint, under the footer, so the swipe runs. The proof that the tap landed is the sheet opening below.
+# A defence, not a step: the swipe runs only when the control is under the footer. The step above, scrollUntilVisible
+# "Paste a list", stops the first time the control is on screen. The footer is drawn over the scroller and iOS reports
+# unclipped frames, so the stop point varies and can leave the control behind the footer: iOS largest, run of
+# 2026-12-13 at an earlier head, put the add-field hint at y 811 under Preview's y 679, with the control and "+ Add a
+# group" below it. At this head the gate skips in every measured cell: Android default (hint 709, control 902-986,
+# "Add a group" top 1014, Preview top 1432), Android largest, iOS default (control 495-539, "Add a group" top 555,
+# Preview top 762) and iOS largest (control 511-569, "Add a group" top 585, Preview top 679). The swipe path has no
+# device proof at this head; the two-sided assert and the paste sheet opening below make a short swipe fail loudly.
+#
+# The gate names "+ Add a group", which the section lays out directly below the control, and not the control: `above`
+# compares top edges, so a control only partly behind the footer would read as clear, but the button's top is the
+# control's bottom plus a gap, so "Add a group is above Preview" means the whole control is. It is not the add-field
+# hint, which is drawn ABOVE the control and says nothing about it. At the default size the swipe must not run: on
+# Android a scroll before the paste leaves the editor at the page end (run of 2026-12-13).
 - runFlow:
       when:
           notVisible:

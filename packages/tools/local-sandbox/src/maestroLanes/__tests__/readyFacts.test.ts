@@ -218,3 +218,87 @@ describe('collectReadyFacts, a normal run', () => {
         expect(none).toMatchObject({ inCi: false, turboScmBase: undefined, diagnosisRequested: false });
     });
 });
+
+describe('collectReadyFacts, a diagnosis run', () => {
+    const diagnosisEnv = { MAESTRO_DIAGNOSIS: 'bisect' };
+    const rules = (over: Record<string, ExecResult> = {}): Record<string, ExecResult> => ({
+        'git rev-parse HEAD': ok(`${HEAD}\n`),
+        'git status --porcelain': ok(''),
+        'git fetch origin main': ok(),
+        'git merge-base --is-ancestor HEAD origin/main': ok(),
+        ...over,
+    });
+
+    it('asks no gh question, fetches origin/main and reads the ancestry', async () => {
+        const calls: string[] = [];
+
+        const recording = async (command: string, args: readonly string[]) => {
+            calls.push([command, ...args].join(' '));
+
+            return exec(rules())(command, args);
+        };
+
+        const facts = await collectReadyFacts({ ...input(rules(), { env: diagnosisEnv }), exec: recording });
+        expect(calls.some((line) => line.startsWith('gh '))).toBe(false);
+        expect(facts).toMatchObject({ diagnosisRequested: true, fetch: 'ok', commitOnOriginMain: true });
+    });
+
+    it('a set but empty MAESTRO_DIAGNOSIS still asks for a diagnosis run, with no reason', async () => {
+        const facts = await collectReadyFacts(input(rules(), { env: { MAESTRO_DIAGNOSIS: '' } }));
+        expect(facts).toMatchObject({ diagnosisRequested: true, diagnosisReason: '' });
+    });
+
+    it('fetches origin/main into the remote-tracking ref the ancestry check then reads', async () => {
+        const seen: string[] = [];
+
+        const recording = async (command: string, args: readonly string[]) => {
+            seen.push([command, ...args].join(' '));
+
+            return exec(rules())(command, args);
+        };
+
+        await collectReadyFacts({ ...input(rules(), { env: diagnosisEnv }), exec: recording });
+        expect(seen).toContain('git fetch origin main:refs/remotes/origin/main');
+    });
+
+    it('D1: reads a commit that is not an ancestor of origin/main as not on main', async () => {
+        const facts = await collectReadyFacts(
+            input(rules({ 'git merge-base --is-ancestor HEAD origin/main': fail('', 1) }), { env: diagnosisEnv }),
+        );
+        expect(facts.commitOnOriginMain).toBe(false);
+        expect(facts.fetch).toBe('ok');
+    });
+
+    it('D2: tests the fetched origin/main, never the local main', async () => {
+        const seen: string[] = [];
+
+        const recording = async (command: string, args: readonly string[]) => {
+            seen.push([command, ...args].join(' '));
+
+            return exec(rules())(command, args);
+        };
+
+        await collectReadyFacts({ ...input(rules(), { env: diagnosisEnv }), exec: recording });
+        const ancestry = seen.find((line) => line.includes('--is-ancestor')) ?? '';
+        expect(ancestry.split(' ').slice(-2)).toEqual(['HEAD', 'origin/main']);
+        expect(seen.findIndex((line) => line.startsWith('git fetch origin main'))).toBeLessThan(
+            seen.findIndex((line) => line.includes('--is-ancestor')),
+        );
+    });
+
+    it('reads a failed fetch of origin/main as failed, and then the commit is not on main', async () => {
+        const facts = await collectReadyFacts(
+            input(rules({ 'git fetch origin main': fail('fatal: unable to access') }), { env: diagnosisEnv }),
+        );
+        expect(facts).toMatchObject({ fetch: 'failed', commitOnOriginMain: false });
+    });
+
+    it('reads an ancestry check that errors (not 0 or 1) as not on main', async () => {
+        const facts = await collectReadyFacts(
+            input(rules({ 'git merge-base --is-ancestor HEAD origin/main': fail('fatal: bad object', 128) }), {
+                env: diagnosisEnv,
+            }),
+        );
+        expect(facts.commitOnOriginMain).toBe(false);
+    });
+});

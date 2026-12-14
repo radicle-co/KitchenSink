@@ -851,18 +851,22 @@ never in the PR text.
 #### The test-change record
 
 This record replaces the earlier convention of a record kept outside the repository. A record outside the repository
-does not count, because GATE and other sessions cannot read it. The inline `TEST-CHANGE` comments already in tests stay
-as the reason beside the test, and are not rewritten.
+does not count, because GATE and other sessions cannot read it. The inline `TEST-CHANGE` comments already in tests
+stay as the reason beside the test, and are not rewritten. An existing comment or spec that asks for qse's record or a
+qse TEST-CHANGE means this record. The commit message also says where the coverage went (CLAUDE.md, deleting or
+weakening a test).
 
 A change that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change
 selects, or removes a flow, comes with one record file for the PR: `docs/quality/testChanges/<yyyymmdd><topic>.md`, for
-example `20261214maestroFlowRemoval.md`. One file per PR, with no hyphens in its name. For each test file changed in one
-of these ways the record holds one line `TEST-CHANGE: <repo path>`, followed by:
+example `20261214maestroFlowRemoval.md`. One file per PR, with no hyphens in its name. For each test file, flow file or
+narrowing entry changed in one of these ways the record holds one line `TEST-CHANGE: <repo path>` (for a narrowing
+entry, the path of `narrowings.json`), followed by:
 
 - `kind:` one of delete, skip, loosen, specialCase, assertionEdit, narrowing, removal;
 - `reason:` why the test changed;
 - `coverage:` where the proof lives now: test paths, story ids or mutation evidence;
-- `reviewer:` the person who reviewed the change; that person approves the pull request at its final head.
+- `reviewer:` the person who reviewed the change; that person approves the pull request's final head, by a GitHub
+  approval or a pull request comment `approved: <reviewer> <head sha>`.
 
 A record covers only the test changes in the pull request that adds the record file. A record already on main covers
 nothing in a later pull request: a later change to the same test file needs a new record in that pull request.

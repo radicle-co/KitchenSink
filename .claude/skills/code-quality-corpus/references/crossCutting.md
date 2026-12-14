@@ -940,7 +940,7 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 
 ### XC-64 Test-change record that does not match the diff
 
-- **Signal:** a diff that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change selects, or removes a flow, and adds no record file among its files; a test file changed in one of those ways with no `TEST-CHANGE:` line in the record; more than one record file in the diff; or a record whose `reason:` does not describe the diff, or whose `coverage:` names no test that fails when the behaviour is weakened (a record already on main covers nothing in a later PR); or, for reviewers only, because GATE cannot see approvals, a record whose `reviewer:` did not approve the head.
+- **Signal:** a diff that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change selects, or removes a flow, and adds no record file among its files; a test file, flow file or narrowing entry changed in one of those ways with no `TEST-CHANGE:` line in the record; more than one record file in the diff; or a record whose `reason:` does not describe the diff, or whose `coverage:` names no test that fails when the behaviour is weakened (a record already on main covers nothing in a later PR); or, for reviewers only, because GATE cannot see approvals, a record whose `reviewer:` did not approve the head.
 - **Tool coverage:** none — judgement.
 - **Why it hurts:** a record that only exists, but is wrong, hides a weakened test.
 - **Severity:** major.

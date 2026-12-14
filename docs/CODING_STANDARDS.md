@@ -833,10 +833,10 @@ never in the PR text.
 - **The escape rule.** Every defect that a device run finds gets the cheapest test that catches it, in the same PR as
   the fix. When no cheaper test can see it, a comment beside the fix or the flow step says why. GATE sees it when the
   diff adds or changes a device-flow step or a layout check for the fix; reviewers judge the rest.
-- **Environment states.** For a change to mobile UI, the required test states are the data states (empty, loading, error and
-  the rest) and the environment states: the largest text size, landscape, the keyboard up and the safe area. Cover each
-  one at the cheapest level that can see it. A state the screen cannot reach needs no test when a comment beside the
-  component or its test says so.
+- **Environment states.** For a change to mobile UI, the required test states are the data states (empty, loading,
+  error and the rest) and the environment states: the largest text size, landscape, the keyboard up and the safe area.
+  Cover each one at the cheapest level that can see it. A state the screen cannot reach needs no test when a comment
+  beside the component or its test says so.
 - **Placement logic is a plain function.** A change that decides where an element sits relative to the keyboard, the
   safe area, the tab bar, a sheet or a snackbar makes that decision in a pure function over rectangles, with unit tests
   on each rectangle edge. A decision made inline in a component or an effect, or by a function that reads the view

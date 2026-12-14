@@ -944,7 +944,7 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 - **Tool coverage:** none — judgement.
 - **Why it hurts:** a record that only exists, but is wrong, hides a weakened test.
 - **Severity:** major.
-- **Remediation:** rewrite the record to describe the real change, and name a test that fails on the weakened behaviour.
+- **Remediation:** add the record file, or rewrite it to describe the real change and name a test that fails on the weakened behaviour.
 - **Not a finding when:** the diff only adds tests or assertions.
 - **Architecture:** no.
 - **Sources:** docs/CODING_STANDARDS.md section 7.1b.

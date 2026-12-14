@@ -37,6 +37,30 @@ afterAll(() => {
 const envWithoutDoor = () =>
     Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== 'GITHUB_ACTIONS' && k !== 'MAESTRO_DOOR_RUN'));
 
+/**
+ * The lines of a shell script that can start a Maestro run: continuation lines are joined first, then a line that has
+ * `maestro` and `test` as words (or a bare `"$bin" test`), or hands `maestro` to `xargs` or `eval`. Comments and echoed
+ * sentences are skipped.
+ */
+function maestroStartLines(source: string): string[] {
+    return source
+        .replace(/\\\n\s*/gu, ' ')
+        .split('\n')
+        .filter((line) => {
+            const text = line.trim();
+
+            if (text.startsWith('#') || /^(echo|printf)\b/u.test(text)) {
+                return false;
+            }
+
+            return (
+                (/\bmaestro\b/u.test(text) && /\btest\b/u.test(text)) ||
+                /["']?\$\{?\w*bin\w*\}?["']?\s+test\b/u.test(text) ||
+                /\b(xargs|eval)\b.*\bmaestro\b/u.test(text)
+            );
+        });
+}
+
 /** Run the script with the door's two variables removed, then any given back. */
 function runScript(args: readonly string[], env: Record<string, string> = {}) {
     const rest = envWithoutDoor();
@@ -123,11 +147,25 @@ describe('the runner starts a device run only through the door', () => {
     });
 
     it('has exactly one place that starts `maestro test`, so no later device path can skip the check', () => {
-        const source = readFileSync(SCRIPT, 'utf8');
-        const callSites = source
-            .split('\n')
-            .filter((line) => /^\s*maestro\b.*\btest\b/u.test(line) && !line.trimStart().startsWith('#'));
+        const callSites = maestroStartLines(readFileSync(SCRIPT, 'utf8'));
         expect(callSites).toHaveLength(1);
         expect(callSites[0]).toContain('device_args');
+    });
+
+    it.each([
+        ['a plain call', 'maestro test flow.yaml'],
+        ['the option before test', 'maestro --device x test flow.yaml'],
+        ['command', 'command maestro test flow.yaml'],
+        ['a timeout wrapper', 'timeout 600 maestro test flow.yaml'],
+        ['a variable for the binary', '"$bin" test flow.yaml'],
+        ['a continuation', 'maestro \\\n    test flow.yaml'],
+        ['xargs', 'ls | xargs maestro --flag'],
+        ['eval', 'eval "maestro $args"'],
+    ])('the single-call-site search flags %s', (_name, line) => {
+        expect(maestroStartLines(`${line}\n`).length).toBeGreaterThan(0);
+    });
+
+    it('the single-call-site search leaves a comment and an echoed sentence alone', () => {
+        expect(maestroStartLines("# maestro test is here\necho 'the maestro test failed'\n")).toEqual([]);
     });
 });

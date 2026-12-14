@@ -3,7 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 - **Relates to:** [ADR-0086](0086-local-end-to-end-runs-select-by-impact.md) (the pass record a green run moves) and
-  [ADR-0088](0088-local-maestro-runs-in-lanes-under-one-host-owned-orchestrator.md) (lane planning). It adds a gate before a run and a ledger after
+  [ADR-0088](0088-local-maestro-runs-in-lanes-under-one-host-owned-orchestrator.md) (lane planning). It adds a gate
+  before a run and a ledger after
   it. It changes neither the selection nor the lanes.
 - **Drivers:** owner, 2026-12-13, "Let's focus everything on that and get the maestro updates done"; the select and
   MPOLICY plan (`cePlans/2026-12-13-004-select-mpolicy-build-plan.md`, part A1).
@@ -18,9 +19,11 @@ check.
 
 ## Decision
 
-1. **The door runs a ready gate before it reads any state.** A pure ready-gate Specification in the lane door decides over
+1. **The door runs a ready gate before it reads any state.** A pure ready-gate Specification in the lane door decides
+   over
    the facts an adapter collects (the pull request through `gh`, the working tree and head through `git`). It has three
-   verdicts: ready, diagnosis, refused. A refusal names its cause and the next step. The refusals are: no pull request, a
+   verdicts: ready, diagnosis, refused. A refusal names its cause and the next step. The refusals are: no pull request,
+   a
    draft (waived for a run of one flow file the pull request changes), a closed or merged pull request, GitHub or the
    fetch unreadable, a dirty tree or a head that is not the pull request's head, a CI verdict that is not success, and a
    `TURBO_SCM_BASE` set outside CI. An unreadable fact is a refusal, never a pass.
@@ -30,12 +33,15 @@ check.
 3. **The runner starts a device run only through the door or CI.** The check sits at the one place that calls
    `maestro test`, and it needs `MAESTRO_DOOR_RUN` (set by the door in each lane's environment) or `GITHUB_ACTIONS`.
    The query modes (`shard-selection`, `pack`, `exclusions`, `platforms`) run no device and work without it. A
-   repoGuard test fails when a second `maestro test` call site appears. `local:maestro flows` calls the ready gate and writes no
-   pass record and no ledger. The marker guards against accidental runs. It is not a security boundary, because anyone can
+   repoGuard test fails when a second `maestro test` call site appears. `local:maestro flows` calls the ready gate and
+   writes no
+   pass record and no ledger. The marker guards against accidental runs. It is not a security boundary, because anyone
+   can
    set it by hand. The `mobile-e2e` label does not start Maestro on a draft pull request.
 4. **Every run writes a run ledger.** One append-only file per writer kind per host, JSON lines, version 1, in the kept
    folder `e2eLedger/<repoKey>/`, under 4 KB a line. `start` carries the head, the platform, the run kind, the base, the
-   selected count and a digest of the selected flow ids. `flow` events carry the outcome, the time, the phases and, for a
+   selected count and a digest of the selected flow ids. `flow` events carry the outcome, the time, the phases and, for
+   a
    failure, a class and the first failed step. `end` carries the counts. A run is complete only when its flow events
    match `start` and `end` in count and in digest. A flow that did not run is skipped, and reads as "not run", never as
    "passed". The writer cuts long text to a byte budget, and it refuses an identifier that is too long. A new event
@@ -53,7 +59,8 @@ check.
 ## Consequences
 
 - A run that starts is on the pull request's head, on a clean tree, with CI green, or is plainly a diagnosis run.
-- A reader can judge a run from its ledger lines alone, and the report the door prints is built from them. Every worktree
+- A reader can judge a run from its ledger lines alone, and the report the door prints is built from them. Every
+  worktree
   of the repository shares one ledger file, so a reader skips and reports a line it cannot read. A line that names its
   run makes that run incomplete. A line torn by a crash names no run, but its run has no `end`, so it is incomplete
   anyway. The next write closes the torn line with a newline.

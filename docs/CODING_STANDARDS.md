@@ -826,7 +826,8 @@ These rules bind every PR. GATE does not read the PR body, so it judges only wha
 
 - **A new or changed flow checks only what no cheaper test can see.** That is native layout, the keyboard, gestures of
   the phone system, real moves between screens, and the real service behind the app. Every other check has a cheaper
-  test that fails when the behaviour breaks, already on the base branch or added in this PR. A comment beside each device-only flow step names which of these it checks.
+  test that fails when the behaviour breaks, already on the base branch or added in this PR. A comment beside each
+  device-only flow step names which of these it checks.
 - **The escape rule.** Every defect that a device run finds gets the cheapest test that catches it, in the same PR as
   the fix. When no cheaper test can see it, a comment beside the fix or the flow step says why.
 - **Environment states.** The required test states are the data states (empty, loading, error and the rest) and the

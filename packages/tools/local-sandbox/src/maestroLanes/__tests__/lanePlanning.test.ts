@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { fitLaneCount, flowSelector, laneSpecs, parseLaneArgs, platformTurns } from '../lanePlanning.js';
+import {
+    fitLaneCount,
+    flowSelector,
+    laneSpecs,
+    namedSelectionHeld,
+    parseLaneArgs,
+    platformTurns,
+} from '../lanePlanning.js';
 
 const ANDROID = (index: number): string => `emulator-${5554 + 2 * index}`;
 
@@ -252,5 +259,27 @@ describe('parseLaneArgs: one-off flows', () => {
 
     it('refuses a blank --one-off path', () => {
         expect(() => parseLaneArgs([...android, '--one-off', '  '], {})).toThrow(/--one-off/u);
+    });
+});
+
+describe('namedSelectionHeld: the flows a named run holds beyond what was asked', () => {
+    it('returns the selected flows that are neither named nor spine', () => {
+        expect(namedSelectionHeld(['a'], ['a', 'b', 's'], ['s'])).toEqual(['b']);
+    });
+
+    it('holds when the runner answers the named flows plus the spine', () => {
+        expect(namedSelectionHeld(['a'], ['a', 's'], ['s'])).toEqual([]);
+    });
+
+    it('holds when the platform filter dropped a named flow, because fewer is not wider', () => {
+        expect(namedSelectionHeld(['a', 'c'], ['a', 's'], ['s'])).toEqual([]);
+    });
+
+    it('holds for an exact answer with no spine', () => {
+        expect(namedSelectionHeld(['a'], ['a'], [])).toEqual([]);
+    });
+
+    it('does not take a spine flow for a named one: a widened answer with the spine still returns the extras', () => {
+        expect(namedSelectionHeld(['a'], ['a', 'b', 'c'], ['b'])).toEqual(['c']);
     });
 });

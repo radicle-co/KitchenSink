@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bookRoom, hasRoom, type RoomProbe } from '../src/hostRoom.js';
+import { RoomInputError, bookRoom, hasRoom, isRoomInputError, type RoomProbe } from '../src/hostRoom.js';
 
 const GIB = 1024 ** 3;
 const need = { cpus: 2, memBytes: 3 * GIB };
@@ -118,5 +118,48 @@ describe('bookRoom', () => {
             pollSeconds: 30,
         });
         expect(result).toEqual({ kind: 'unreadable', waitedSeconds: 0, reason: 'memory_pressure failed' });
+    });
+});
+
+describe('bookRoom refuses inputs that would wait forever', () => {
+    const base = { need, read: () => ({ freeCpus: 0, freeBytes: 0 }), sleep: () => Promise.resolve() };
+
+    it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])('rejects a poll of %s seconds', async (pollSeconds) => {
+        const refused = bookRoom({ ...base, pollSeconds, maxWaitSeconds: 10 });
+
+        await expect(refused).rejects.toSatisfy(isRoomInputError);
+        await expect(refused).rejects.toBeInstanceOf(RoomInputError);
+    });
+
+    it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+        'rejects a longest wait of %s seconds',
+        async (maxWaitSeconds) => {
+            await expect(bookRoom({ ...base, pollSeconds: 1, maxWaitSeconds })).rejects.toBeInstanceOf(RoomInputError);
+        },
+    );
+
+    it('takes a longest wait of zero: one look, then no room', async () => {
+        await expect(bookRoom({ ...base, pollSeconds: 1, maxWaitSeconds: 0 })).resolves.toEqual({
+            kind: 'noRoom',
+            waitedSeconds: 0,
+        });
+    });
+
+    it('reports a probe with a number that is not a number as unreadable at once, with no wait', async () => {
+        const slept: number[] = [];
+        const answer = await bookRoom({
+            ...base,
+            read: () => ({ freeCpus: Number.NaN, freeBytes: 100 * GIB }),
+            sleep: (seconds) => {
+                slept.push(seconds);
+
+                return Promise.resolve();
+            },
+            pollSeconds: 5,
+            maxWaitSeconds: 600,
+        });
+
+        expect(answer.kind).toBe('unreadable');
+        expect(slept).toEqual([]);
     });
 });

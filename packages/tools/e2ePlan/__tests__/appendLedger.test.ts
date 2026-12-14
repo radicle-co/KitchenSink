@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -29,6 +29,13 @@ describe('appendLedger', () => {
         expect(ledgerFile(root, 'repoKey', 'mac', 'stories')).toBe(
             join(root, 'e2eLedger', 'repoKey', 'mac.stories.jsonl'),
         );
+    });
+
+    it('never makes a hidden file of a host that starts with a dot', () => {
+        const name = basename(ledgerFile(root, 'k', '.hidden', 'door'));
+
+        expect(name.startsWith('.')).toBe(false);
+        expect(name).toBe('%2Ehidden.door.jsonl');
     });
 
     it('cannot climb out with a host name', () => {

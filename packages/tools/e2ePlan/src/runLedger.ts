@@ -473,6 +473,10 @@ export interface EvidenceContext {
     readonly ownPassRecordCommit: string | undefined;
     /** The digest of the flow ids of the whole tier for the run's platform, from the planner (`selectionDigest`). */
     readonly tierDigest: string;
+    /** The platform the question is about; a run on another platform is not evidence for it. */
+    readonly platform: 'android' | 'ios';
+    /** The PR head the question is about; a run of another head is not evidence for it. */
+    readonly prHead: string;
     /** Runs at the merge base, for pairing the PR run's failures. */
     readonly baseRuns: readonly RunSummary[];
 }
@@ -480,8 +484,8 @@ export interface EvidenceContext {
 /**
  * Whether a run is device evidence for a PR head (MPOLICY R6): a complete tier run (never a diagnosis or a one-off run)
  * from a base the rule accepts (the merge base with the fetched base, this branch's own pass record, or no base with the
- * whole tier selected), that either passed every flow, or failed only flows that pair with the same failure at the
- * merge base. A skipped flow never passes. The head is checked by the caller, which knows the PR head.
+ * whole tier selected), on the asked platform and PR head, that either passed every flow, or failed only flows that
+ * pair with the same failure at the merge base. A skipped flow never passes.
  *
  * @param run - The run.
  * @param context - What the reader knows from outside the ledger.
@@ -491,7 +495,15 @@ export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes
     const { start, end } = run;
 
     // A run that selected nothing ran nothing, however complete its lines are.
-    if (!run.complete || start === undefined || end === undefined || start.runKind !== 'tier' || start.selected === 0) {
+    if (
+        !run.complete ||
+        start === undefined ||
+        end === undefined ||
+        start.runKind !== 'tier' ||
+        start.selected === 0 ||
+        start.platform !== context.platform ||
+        start.head !== context.prHead
+    ) {
         return 'no';
     }
 

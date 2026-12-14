@@ -84,6 +84,8 @@ const ctx: EvidenceContext = {
     mergeBaseWithFetchedBase: MB,
     ownPassRecordCommit: undefined,
     tierDigest: selectionDigest(['a', 'b']),
+    platform: 'android',
+    prHead: HEAD,
     baseRuns: [],
 };
 
@@ -605,6 +607,15 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
     it('never pairs across platforms', () => {
         const ios = baseRun([failed('a')], { platform: 'ios' });
         expect(pairFailures(sum(failedRun), [ios], MB).unpaired).toEqual(['a']);
+    });
+
+    it('is evidence only for the platform and the PR head it was asked about', () => {
+        // mutant: the verdict ignores the platform, or the head, of the run's start line
+        const green = sum([start(), flow('a'), flow('b'), end({ passed: 2 })]);
+
+        expect(evidenceVerdict(green, ctx)).toBe('yes');
+        expect(evidenceVerdict(green, { ...ctx, platform: 'ios' })).toBe('no');
+        expect(evidenceVerdict(green, { ...ctx, prHead: sha('9') })).toBe('no');
     });
 
     it('never pairs an unknown failure, on either side', () => {

@@ -126,6 +126,7 @@ appId: ${APP_ID}
       centerElement: true
       timeout: 8000
       optional: true
+- runFlow: common/settleAfterScroll.yaml
 - tapOn:
       text: 'Remove source'
       waitToSettleTimeoutMs: 1000

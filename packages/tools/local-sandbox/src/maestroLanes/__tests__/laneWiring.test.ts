@@ -107,6 +107,24 @@ describe('acquireWithWaitLog — what a run says while it waits for the lock', (
         ]);
     });
 
+    it('logs the end of the wait after a single wait line', async () => {
+        const lines: string[] = [];
+
+        await acquireWithWaitLog(
+            (onWait) => {
+                onWait({ ahead: 0 });
+
+                return Promise.resolve(lock);
+            },
+            (line) => lines.push(line),
+        );
+
+        expect(lines).toEqual([
+            'waiting for the device lock: 0 run(s) ahead',
+            'the wait is over; the flow selection above was made before the wait began',
+        ]);
+    });
+
     it('logs no end line when the acquire fails', async () => {
         const lines: string[] = [];
 

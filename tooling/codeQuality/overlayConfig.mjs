@@ -7,7 +7,9 @@
 // It lives in tooling/codeQuality (= $SCQ_HOME) so every bare import resolves from the pinned toolchain,
 // not from the target repository. scan.mjs drives it through environment variables:
 //   SCQ_TSCONFIG_ROOT  package root holding tsconfig.json (type-aware mode only)
-//   SCQ_TYPE_AWARE     '1' → strictTypeChecked with projectService; otherwise syntactic `strict`
+//   SCQ_TYPE_AWARE     '1' → strictTypeChecked with type information; otherwise syntactic `strict`
+//   SCQ_TSCONFIG_PROJECTS  JSON array of the package's typecheck projects (typecheckProjects.mjs); type information then
+//                      comes from exactly those, so tsconfig.scripts.json and tsconfig.fit.json count. Unset → projectService
 //   SCQ_NEXT           '1' → add @next/eslint-plugin-next core-web-vitals rules
 //   SCQ_REACT_VERSION  e.g. '19.2' — REQUIRED to be explicit: eslint-plugin-react 7.37.5's `version: 'detect'`
 //                      calls `context.getFilename`, which ESLint 10 removed, and crashes the whole run.
@@ -23,6 +25,17 @@ import tseslint from 'typescript-eslint';
 
 const typeAware = process.env['SCQ_TYPE_AWARE'] === '1';
 const tsconfigRootDir = process.env['SCQ_TSCONFIG_ROOT'] ?? process.cwd();
+const rawProjects = process.env['SCQ_TSCONFIG_PROJECTS'];
+// Unset means "no typecheck project: use the project service". A value that is set must be a real list, so a
+// null or a malformed one is refused rather than quietly dropping the type information.
+const projects = rawProjects === undefined ? null : JSON.parse(rawProjects);
+if (
+    rawProjects !== undefined &&
+    !(Array.isArray(projects) && projects.length > 0 && projects.every((p) => typeof p === 'string' && p !== ''))
+) {
+    throw new Error('SCQ_TSCONFIG_PROJECTS must be a JSON array of non-empty project paths');
+}
+const typeInfo = projects === null ? { projectService: true } : { project: projects };
 const code = ['**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}'];
 const ts = ['**/*.{ts,tsx,mts,cts}'];
 const jsx = ['**/*.{tsx,jsx}'];
@@ -30,7 +43,7 @@ const jsx = ['**/*.{tsx,jsx}'];
 const typescriptLayer = typeAware
     ? [
           ...tseslint.configs.strictTypeChecked.map((c) => ({ ...c, files: ts })),
-          { files: ts, languageOptions: { parserOptions: { projectService: true, tsconfigRootDir } } },
+          { files: ts, languageOptions: { parserOptions: { ...typeInfo, tsconfigRootDir } } },
       ]
     : tseslint.configs.strict.map((c) => ({ ...c, files: ts }));
 
@@ -72,4 +85,7 @@ export default [
         plugins: { n: nodePlugin },
         rules: { 'n/no-sync': 'warn', 'n/handle-callback-err': 'warn', 'n/no-process-exit': 'warn' },
     },
+    // n/no-sync throws when the TypeScript parser has no program (a ts file outside every project, linted syntactically);
+    // plain JS files parse without one and keep the rule.
+    ...(typeAware ? [] : [{ files: ts, rules: { 'n/no-sync': 'off' } }]),
 ];

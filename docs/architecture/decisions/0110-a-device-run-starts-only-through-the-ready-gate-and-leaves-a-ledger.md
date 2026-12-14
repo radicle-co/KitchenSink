@@ -1,0 +1,70 @@
+# 0110: A device run starts only through the ready gate and leaves a run ledger
+
+- **Status:** Accepted
+- **Date:** 2026-12-14
+- **Relates to:** [ADR-0086](0086-local-e2e-selection-by-green-stamp.md) (the pass record a green run moves) and
+  [ADR-0088](0088-e2e-lanes-are-planned-from-the-host.md) (lane planning). It adds a gate before a run and a ledger after
+  it. It changes neither the selection nor the lanes.
+- **Drivers:** owner, 2026-12-13, "Let's focus everything on that and get the maestro updates done"; the select and
+  MPOLICY plan (`cePlans/2026-12-13-004-select-mpolicy-build-plan.md`, part A1).
+
+## Context
+
+A device run costs two hours for the whole tier, and a run against the wrong state is worse than no run: it looks like
+proof. Three things went wrong. A run could start on a draft or a closed pull request, on a tree that was not the pull
+request's head, or while CI had not passed. A run left no record a reader could judge, so "the device tier passed" was
+a sentence and not a fact. And other paths reached the runner (`local:maestro flows`, `npm run e2e:maestro`) without any
+check.
+
+## Decision
+
+1. **The door runs a ready gate before it reads any state.** `readyGate.ts` is a pure Specification over the facts
+   `readyFacts.ts` collects (the pull request through `gh`, the working tree and head through `git`). It has three
+   verdicts: ready, diagnosis, refused. A refusal names its cause and the next step. The refusals are: no pull request, a
+   draft (waived for a run of one flow file the pull request changes), a closed or merged pull request, GitHub or the
+   fetch unreadable, a dirty tree or a head that is not the pull request's head, a CI verdict that is not success, and a
+   `TURBO_SCM_BASE` set outside CI. An unreadable fact is a refusal, never a pass.
+2. **A diagnosis run is a run for finding a cause.** `MAESTRO_DIAGNOSIS='<reason>'` skips the pull request and CI facts.
+   It still needs a clean tree and a commit that is an ancestor of the fetched `origin/main`. It records its reason in
+   `start`, writes no pass record, and is never evidence.
+3. **The runner starts a device run only through the door or CI.** The check sits at the one place that calls
+   `maestro test`, and it needs `MAESTRO_DOOR_RUN` (set by the door in each lane's environment) or `GITHUB_ACTIONS`.
+   The query modes (`shard-selection`, `pack`, `exclusions`, `platforms`) run no device and work without it. A
+   repoGuards test fails when a second `maestro test` call site appears. `local:maestro flows` goes through the door. The
+   `mobile-e2e` label does not start Maestro on a draft pull request.
+4. **Every run writes a run ledger.** One append-only file per writer kind per host, JSON lines, version 1, in the kept
+   folder `e2eLedger/<repoKey>/`, under 4 KB a line. `start` carries the head, the platform, the run kind, the base, the
+   selected count and a digest of the selected flow ids. `flow` events carry the outcome, the time, the phases and, for a
+   failure, a class and the first failed step. `end` carries the counts. A run is complete only when its flow events
+   match `start` and `end` in count and in digest. A flow that did not run is skipped, and reads as "not run", never as
+   "passed".
+5. **A run is device evidence only by one rule.** It is a complete run of the whole tier, of the pull request's head,
+   from a base the rule accepts (this branch's own pass record, or no base with the whole tier selected), with every
+   flow passed or every failure paired with the same failure in a run at the merge base. A one-off run, a diagnosis run,
+   a story and a skipped flow are never evidence.
+6. **The door books machine room and logs its own wait.** `hostRoom.ts` reads the lane costs (`laneCosts.json`, with
+   story rows for the tier that follows) and the machine, waits for room for one lane, and the door writes the wait as a
+   `loadWait` event. The owner's hook keeps its own check, and the stricter refusal stands.
+
+## Consequences
+
+- A run that starts is on the pull request's head, on a clean tree, with CI green, or is plainly a diagnosis run.
+- A reader can judge a run from its ledger lines alone, and the report the door prints is built from them.
+- The ledger and the kept folders `e2eGreen/` and `storyBaselines/` sit under the state root and are not in the
+  repository. Losing one loses evidence, not code.
+- Every caller of the runner either goes through the door or runs in CI. A new caller that does neither is refused.
+
+## One-way doors
+
+- The ledger's line format and version 1, and the meaning of `complete` and of the base kinds. Readers parse these
+  files for weeks after the writer changes.
+- The refusal causes' names, which the door prints and the standard cites.
+
+## Alternatives
+
+- **Check the pull request in the runner script.** Rejected: the script runs in CI without a local `gh`, and the gate is
+  a pure function that tests can fill with facts.
+- **Trust `end` for completeness.** Rejected: a missing or stray flow event would pass. The digest of the flow ids is
+  what proves which flows ran.
+- **Treat a failed flow as passed when it also fails on main.** Rejected without pairing: only the same flow, step and
+  error text at the merge base counts, and an unknown failure class never pairs.

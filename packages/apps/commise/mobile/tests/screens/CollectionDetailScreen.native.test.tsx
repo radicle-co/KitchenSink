@@ -13,7 +13,7 @@
  * request that would have left the device. The pull machine's invariants (preview, commit, drift, never a blind commit) are
  * covered by `useCollectionPull.test.tsx`.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { createElement, type ComponentProps, type ReactElement } from 'react';
@@ -757,6 +757,9 @@ describe('CollectionDetailScreen — the add-recipes picker', () => {
     const bread = makePublicRecipe({ id: 'rec_4', title: 'Garlic Bread' });
     const library = [pasta, soup, bread];
 
+    /** The add spy `serveLibrary` sets up, held so a test reads its calls without asking the client for the method. */
+    let addRecipe: MockInstance<RecipeServiceClient['addRecipeToCollection']>;
+
     /** A server that remembers who is in the collection, so the refetch after the last toggle agrees with the cache. */
     function serveLibrary(): void {
         const members = [
@@ -766,14 +769,14 @@ describe('CollectionDetailScreen — the add-recipes picker', () => {
         vi.spyOn(client, 'getCollectionById').mockImplementation(async () =>
             makeCollectionWithRecipes([...members], { id: 'col_1', name: 'Dinners' }),
         );
-        vi.spyOn(client, 'addRecipeToCollection').mockImplementation(async (_id, recipeId) => {
+        addRecipe = vi.spyOn(client, 'addRecipeToCollection').mockImplementation((_id, recipeId) => {
             const added = library.find((recipe) => recipe.id === recipeId);
 
             if (added !== undefined) {
                 members.push({ ...added, addedVia: 'manual' });
             }
 
-            return { collectionId: 'col_1', recipeId, addedVia: 'manual', createdAt: 'x' };
+            return Promise.resolve({ collectionId: 'col_1', recipeId, addedVia: 'manual', createdAt: 'x' });
         });
         vi.spyOn(client, 'removeRecipeFromCollection').mockImplementation(async (_id, recipeId) => {
             members.splice(
@@ -813,7 +816,9 @@ describe('CollectionDetailScreen — the add-recipes picker', () => {
 
         fireEvent.click(await screen.findByRole('checkbox', { name: 'Tomato Soup' }));
 
-        await waitFor(() => expect(client.addRecipeToCollection).toHaveBeenCalledWith('col_1', 'rec_3'));
+        await waitFor(() => {
+            expect(addRecipe).toHaveBeenCalledWith('col_1', 'rec_3');
+        });
         expect(screen.getByRole('checkbox', { name: 'Tomato Soup' }).getAttribute('aria-checked')).toBe('true');
         expect(screen.getByRole('button', { name: 'Done · 1 added' })).toBeTruthy();
         expect(screen.getByText('Added Tomato Soup')).toBeTruthy();
@@ -827,7 +832,7 @@ describe('CollectionDetailScreen — the add-recipes picker', () => {
         fireEvent.click(await screen.findByRole('checkbox', { name: 'Garlic Bread' }));
 
         expect(await screen.findByRole('button', { name: 'Done · 2 added' })).toBeTruthy();
-        expect(vi.spyOn(client, 'addRecipeToCollection')).toHaveBeenCalledTimes(2);
+        expect(addRecipe).toHaveBeenCalledTimes(2);
 
         fireEvent.click(screen.getByRole('checkbox', { name: 'Garlic Bread' }));
 

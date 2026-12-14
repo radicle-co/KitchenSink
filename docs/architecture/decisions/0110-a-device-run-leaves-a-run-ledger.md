@@ -14,7 +14,7 @@ passed" was a sentence and not a fact. A run also started with no check that the
 
 ## Decision
 
-1. **Every run writes a run ledger.** One append-only file per writer kind per host, JSON lines, version 1, in the kept
+1. **A device run's record is a run ledger.** One append-only file per writer kind per host, JSON lines, version 1, in the kept
    folder `e2eLedger/<repoKey>/`, under 4 KB a line. `start` carries the head, the platform, the run kind, the base, the
    selected count and a digest of the selected flow ids. `flow` events carry the outcome, the time, the phases and, for
    a failure, a class and the first failed step. `end` carries the counts. A run is complete only when its flow events
@@ -27,13 +27,13 @@ passed" was a sentence and not a fact. A run also started with no check that the
    commit, or no base with exactly the whole tier selected (judged by the digest of its flow ids). Every flow passed, or
    every failure is paired with the same failure of the same class in a run at the merge base. A run that selected no
    flow, a one-off run, a diagnosis run, a story and a skipped flow are never evidence.
-3. **The door books machine room and logs its own wait.** The machine-room check reads the lane costs
-   (`laneCosts.json`) and the machine, and waits for room for one lane. The door writes the wait as a `loadWait` event.
-   The owner's hook keeps its own check, and the stricter refusal stands.
+3. **Machine room is booked before a lane starts.** The room check reads the lane costs (`laneCosts.json`) and the
+   machine, and waits for room for one lane. A wait it causes is recorded as a `loadWait` event. The owner's hook keeps
+   its own check, and the stricter refusal stands.
 
 ## Consequences
 
-- A reader can judge a run from its ledger lines alone, and the report the door prints is built from them. Every
+- A reader can judge a run from its ledger lines alone. Every
   worktree of the repository shares one ledger file, so a reader skips and reports a line it cannot read. A line that
   names its run makes that run incomplete. A line torn by a crash names no run, but its run has no `end`, so it is
   incomplete anyway. The next write closes the torn line with a newline.

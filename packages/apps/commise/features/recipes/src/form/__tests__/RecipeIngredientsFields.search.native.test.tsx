@@ -6,9 +6,7 @@
  * The other native field tests feed the list a finished view, so typing that never searches still passes them. This one
  * reads the request that leaves, and the list that is drawn from the answer.
  */
-import { FoodServiceClient } from '@kitchensink/food-service-client';
 import { FoodServiceProvider } from '@kitchensink/food-service-client/hooks';
-import { RecipeServiceClient } from '@kitchensink/recipe-service-client';
 import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
 import { BackInterceptProvider } from '@commise/ui/back-intercept';
 import { ScrollerDragContext } from '@commise/ui/field-reveal';
@@ -64,8 +62,8 @@ describe('the add field, native: typing searches food and lists the foods under 
 
         render(
             <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-                <RecipeServiceProvider client={origins.recipes as RecipeServiceClient}>
-                    <FoodServiceProvider client={origins.food as FoodServiceClient} subject="user_cook">
+                <RecipeServiceProvider client={origins.recipes}>
+                    <FoodServiceProvider client={origins.food} subject="user_cook">
                         <Host />
                     </FoodServiceProvider>
                 </RecipeServiceProvider>

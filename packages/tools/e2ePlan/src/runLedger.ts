@@ -99,7 +99,10 @@ function clampReasons(reasons: readonly string[]): {
 
 const common = { v: z.literal(LEDGER_VERSION), runId: ident(RUN_ID_BYTES), at };
 
-/** Code-point order. It never reads locale data, so the digest is the same on every machine. */
+/**
+ * UTF-16 code-unit order (JavaScript string comparison). It never reads locale data, so the digest is the same on every
+ * machine.
+ */
 const compareIds = (a: string, b: string): number => {
     if (a < b) {
         return -1;
@@ -111,9 +114,9 @@ const compareIds = (a: string, b: string): number => {
 /**
  * The sha256 of the JSON of the sorted flow ids a run selected (JSON, so no id can run into the next). `start` carries
  * it so that completeness checks WHICH flows ran, not only how many: a stray flow cannot fill the gap a missing one
- * left. A list of flow ids can outgrow one line, so `start` carries its digest. The digest sorts by code point and must
- * never change within version 1: a sort that reads locale data could differ between Node builds, and older runs would
- * then read as incomplete.
+ * left. A list of flow ids can outgrow one line, so `start` carries its digest. The digest sorts in UTF-16 code-unit
+ * order (JavaScript string comparison) and must never change within version 1: a sort that reads locale data could
+ * differ between Node builds, and older runs would then read as incomplete.
  *
  * @param flows - The selected flow ids.
  * @returns A 64-character hex digest.

@@ -289,7 +289,7 @@ describe('selectionDigest', () => {
         expect(selectionDigest(['b', 'a', 'c'])).toBe(selectionDigest(['c', 'a', 'b']));
     });
 
-    it('pins the digest of a fixed list, sorted by code point on every machine', () => {
+    it('pins the digest of a fixed list, sorted in UTF-16 code-unit order on every machine', () => {
         // mutant: a locale sort, which orders these ids differently and so gives another digest
         const ids = ['Zeta-9', 'alpha_2', 'émile', 'a-1', 'B_3', 'b-0', '10-x', '_edge'];
 
@@ -630,7 +630,6 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
 
     it('keeps the events of a base run that also has an unreadable line, so its failures still pair', () => {
         // mutant: an unreadable line wipes the events its run already has
-        const base = baseRun([failed('a')]);
         const events = [
             start({ runId: 'b1', runKind: 'diagnosis', diagnosisReason: 'main failure', head: MB }, ['a', 'b']),
             { ...failed('a'), runId: 'b1' },
@@ -639,7 +638,6 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         const read = summarizeRuns({ events, tornTail: false, unreadable: [{ line: 3, runId: 'b1' }] }).get('b1');
         const run = sum([start(), failed('a'), flow('b'), end({ passed: 1, failed: 1 })]);
 
-        expect(base.start).toBeDefined();
         expect(read?.start).toBeDefined();
         expect(pairFailures(run, read === undefined ? [] : [read], MB).paired).toEqual(['a']);
     });

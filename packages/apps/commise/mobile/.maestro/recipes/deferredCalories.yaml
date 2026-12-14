@@ -75,7 +75,20 @@ appId: ${APP_ID}
           DIRECTION: DOWN
           TIMEOUT: 20000
 - tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
+# `Ingredients` is below the fold on the lane device (the detail opens on the title band, Start cooking, the description and
+# the Nutrition row), so it is reached by scrolling, then the page is scrolled back UP to the Back disc.
+- scrollUntilVisible:
+      element: 'Ingredients'
+      direction: DOWN
+      timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'Ingredients'
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Back to My recipes'
+          DIRECTION: UP
+          TIMEOUT: 20000
 # The detail's Back is a disc over the hero photo, named for where it goes ("Back to My recipes"), so it is UNIQUE: under
 # three-button navigation Android's system bar publishes a node named exactly `Back`, and a Maestro selector matches the
 # WHOLE string, so this one can never resolve to the OS button (the reason the old text row had to be anchored above the

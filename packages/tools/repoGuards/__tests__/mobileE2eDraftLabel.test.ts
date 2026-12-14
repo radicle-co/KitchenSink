@@ -27,3 +27,17 @@ describe('the mobile-e2e label does not start Maestro on a draft', () => {
         expect(sites[index]).toContain(DRAFT);
     });
 });
+
+describe('a draft marked ready runs CI again', () => {
+    const PR_WORKFLOW = readFileSync(
+        join(fileURLToPath(new URL('../../../../', import.meta.url)), '.github/workflows/ci-pr.yml'),
+        'utf8',
+    );
+    const types = /^\s{4}pull_request:\n(?:\s{8}.*\n)*?\s{8}types:\s*\[([^\]]*)\]/mu.exec(PR_WORKFLOW)?.[1] ?? '';
+
+    it('lists ready_for_review beside the default types, so the verdict of the draft does not stand', () => {
+        const listed = types.split(',').map((type) => type.trim());
+
+        expect(listed).toEqual(expect.arrayContaining(['opened', 'synchronize', 'reopened', 'ready_for_review']));
+    });
+});

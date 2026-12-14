@@ -825,8 +825,8 @@ This section is the one full statement of the end-to-end timing and deferral rul
 These rules bind every PR. GATE does not read the PR body, so it judges only what the diff shows: a justification lives in a comment beside the flow step, the fix or the test, never in the PR text.
 
 - **A new or changed flow checks only what no cheaper test can see.** That is native layout, the keyboard, gestures of
-  the phone system, real moves between screens, and the real service behind the app. Every other check gets its cheaper
-  test first, in the same PR. A comment beside each device-only flow step names which of these it checks.
+  the phone system, real moves between screens, and the real service behind the app. Every other check has a cheaper
+  test that fails when the behaviour breaks, already on the base branch or added in this PR. A comment beside each device-only flow step names which of these it checks.
 - **The escape rule.** Every defect that a device run finds gets the cheapest test that catches it, in the same PR as
   the fix. When no cheaper test can see it, a comment beside the fix or the flow step says why.
 - **Environment states.** The required test states are the data states (empty, loading, error and the rest) and the
@@ -843,7 +843,7 @@ These rules bind every PR. GATE does not read the PR body, so it judges only wha
 #### The test-change record
 
 A change that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change
-selects, or removes a flow, comes with one record file for the PR: `docs/quality/testChanges/<yyyyMmDd><Topic>.md`, for
+selects, or removes a flow, comes with one record file for the PR: `docs/quality/testChanges/<yyyymmdd><topic>.md`, for
 example `20261214maestroFlowRemoval.md`. One file per PR, with no hyphens in its name. For each changed file the record
 holds one line `TEST-CHANGE: <repo path>`, followed by:
 

@@ -885,12 +885,12 @@ Repository review rules for device (Maestro) flows. They bind every PR. Each one
 
 ### XC-59 New or changed flow checks what a cheaper test could check
 
-- **Signal:** a PR adds or changes a Maestro flow, and a step asserts something that a unit, component, integration or Node layout test can see (a text, a count, a date format, a data state, a branch of logic). The same PR adds no cheaper test for it.
+- **Signal:** a PR adds or changes a Maestro flow, and a step asserts something that a unit, component, integration or Node layout test can see (a text, a count, a date format, a data state, a branch of logic). No cheaper test that fails when that behaviour breaks exists, on the base branch or in this PR.
 - **Tool coverage:** none — judgement.
 - **Why it hurts:** a device run costs minutes and flakes; the same check in a cheaper tier runs on every commit and fails faster.
 - **Severity:** major.
-- **Remediation:** add the cheaper test in the same PR. Keep in the flow only what no cheaper test can see: native layout, the keyboard, phone-system gestures, real moves between screens and the real service behind the app.
-- **Not a finding when:** the check is one of those device-only things, and a comment beside the flow step names which one.
+- **Remediation:** add the cheaper test (or point a comment beside the step at the one that already exists). Keep in the flow only what no cheaper test can see: native layout, the keyboard, phone-system gestures, real moves between screens and the real service behind the app.
+- **Not a finding when:** the check is one of those device-only things, and a comment beside the flow step names which one, or a cheaper test already on the base branch covers the check.
 - **Architecture:** no.
 - **Sources:** docs/CODING_STANDARDS.md section 7.1b.
 

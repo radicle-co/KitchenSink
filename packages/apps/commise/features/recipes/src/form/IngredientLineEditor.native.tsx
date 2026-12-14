@@ -197,7 +197,7 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                                     focus={view.amountFocus}
                                     accessibleName={m.rowAmountLabel}
                                 />
-                                {view.rangeShown && (
+                                {view.rangeShown ? (
                                     <>
                                         <DesignText aria-hidden typeRole="body" color="$inkMuted">
                                             {m.rowAmountTo}
@@ -213,7 +213,7 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                                             accessibleName={m.rowAmountHighLabel}
                                         />
                                     </>
-                                )}
+                                ) : null}
                             </XStack>
                         </YStack>
                         <YStack gap="$1" width={112}>

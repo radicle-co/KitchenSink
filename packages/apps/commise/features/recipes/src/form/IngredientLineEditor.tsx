@@ -180,7 +180,7 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                                 onBlur={view.onAmountLowBlur}
                                 focus={view.amountFocus}
                             />
-                            {view.rangeShown && (
+                            {view.rangeShown ? (
                                 <>
                                     {/* The visible "to" names the second bound; its accessible name contains it (2.5.3). */}
                                     <span aria-hidden="true" className="text-body-md text-ink-muted">
@@ -197,7 +197,7 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                                         accessibleName={m.rowAmountHighLabel}
                                     />
                                 </>
-                            )}
+                            ) : null}
                         </div>
                     </div>
                     <div className="w-32">

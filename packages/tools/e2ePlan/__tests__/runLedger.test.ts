@@ -102,6 +102,13 @@ describe('encodeLedgerLine', () => {
         expect(JSON.parse(line)).toMatchObject({ v: 1, ev: 'start', runId: 'r1' });
     });
 
+    it('refuses an empty run id, flow id and host', () => {
+        // mutant: the one-character minimum of an identifier dropped
+        expect(() => encodeLedgerLine(start({ runId: '' }))).toThrow();
+        expect(() => encodeLedgerLine(flow(''))).toThrow();
+        expect(() => encodeLedgerLine(start({ host: '' }))).toThrow();
+    });
+
     it('accepts a loadWait from the device lock, and refuses one from a source the schema does not know (A1-8)', () => {
         const wait = { v: LEDGER_VERSION, ev: 'loadWait', runId: 'r1', at: AT, host: 'mac', seconds: 12 } as const;
 
@@ -282,6 +289,13 @@ describe('selectionDigest', () => {
         expect(selectionDigest(['b', 'a', 'c'])).toBe(selectionDigest(['c', 'a', 'b']));
     });
 
+    it('pins the digest of a fixed list, sorted by code point on every machine', () => {
+        // mutant: a locale sort, which orders these ids differently and so gives another digest
+        const ids = ['Zeta-9', 'alpha_2', 'émile', 'a-1', 'B_3', 'b-0', '10-x', '_edge'];
+
+        expect(selectionDigest(ids)).toBe('03238f7de58d937ce97a1ed2fd48222742cb4c3f6f421428d4227239bcd4fe6e');
+    });
+
     it('tells apart two lists whose ids join to the same text', () => {
         expect(selectionDigest(['a', 'b\nc'])).not.toBe(selectionDigest(['a\nb', 'c']));
     });
@@ -341,6 +355,13 @@ describe('parseLedger', () => {
         expect(parseLedger(`${JSON.stringify({ ...start(), head: 'x' })}\n`).unreadable).toEqual([
             { line: 1, runId: 'r1' },
         ]);
+    });
+
+    it('skips a blank line without calling it unreadable', () => {
+        // mutant: the blank-line skip deleted
+        const line = encodeLedgerLine(start());
+
+        expect(parseLedger(`\n${line}\n${line}`).unreadable).toEqual([]);
     });
 
     it('M6: skips a torn last line and says so, keeping the history before it', () => {
@@ -594,6 +615,33 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         expect(pairFailures(run, [baseRun([unknown('a')])], MB).unpaired).toEqual(['a']);
         expect(pairFailures(run, [baseRun([failed('a')])], MB).unpaired).toEqual(['a']);
         expect(pairFailures(sum(failedRun), [baseRun([unknown('a')])], MB).unpaired).toEqual(['a']);
+    });
+
+    it.each(['firstFailedStep', 'errorText'])(
+        'never pairs a known-class failure that has no %s, even on both sides',
+        (key) => {
+            // mutant: the step or the text check dropped from `known`
+            const bare = (id: string) => failed(id, { [key]: undefined });
+            const run = sum([start(), bare('a'), flow('b'), end({ passed: 1, failed: 1 })]);
+
+            expect(pairFailures(run, [baseRun([bare('a')])], MB).unpaired).toEqual(['a']);
+        },
+    );
+
+    it('keeps the events of a base run that also has an unreadable line, so its failures still pair', () => {
+        // mutant: an unreadable line wipes the events its run already has
+        const base = baseRun([failed('a')]);
+        const events = [
+            start({ runId: 'b1', runKind: 'diagnosis', diagnosisReason: 'main failure', head: MB }, ['a', 'b']),
+            { ...failed('a'), runId: 'b1' },
+            end({ runId: 'b1', failed: 1, passed: 1 }),
+        ];
+        const read = summarizeRuns({ events, tornTail: false, unreadable: [{ line: 3, runId: 'b1' }] }).get('b1');
+        const run = sum([start(), failed('a'), flow('b'), end({ passed: 1, failed: 1 })]);
+
+        expect(base.start).toBeDefined();
+        expect(read?.start).toBeDefined();
+        expect(pairFailures(run, read === undefined ? [] : [read], MB).paired).toEqual(['a']);
     });
 
     it('never pairs a failure whose class is unknown, even with a matching step and text', () => {

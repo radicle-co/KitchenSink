@@ -2216,6 +2216,32 @@ describe('runLaneRun: a named-flows run never starts lanes on more flows than it
         await expect(runLaneRun(deps, { platforms: ['ios'], selection: ['x', 'iosDropped'] })).resolves.toBeDefined();
     });
 
+    it('says the runner holds every named flow when the widening is not a missing one', async () => {
+        const { deps } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: [], spine: [] }),
+        });
+
+        const refused = runLaneRun(deps, { platforms: ['ios'], selection: ['a'] });
+
+        await expect(refused).rejects.toThrow(/it holds every one of them/u);
+        await expect(refused).rejects.not.toThrow(/does not hold/u);
+    });
+
+    it('does not apply to a run with staged one-offs: the one-offs are the flows, named or not', async () => {
+        const { deps } = harness({
+            stageOneOffs: () => ({ ids: ['oneOff/run1/shots'], remove: () => undefined }),
+            pack: () => Promise.resolve(['oneOff/run1/shots']),
+        });
+
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: ['x'] })).resolves.toBeDefined();
+    });
+
+    it('refuses the same widening on android: the guard is in the shared planner', async () => {
+        const { deps } = harness({ selectFlows: widened(), pack: vi.fn(() => Promise.resolve(['a'])) });
+
+        await expect(runLaneRun(deps, { platforms: ['android'], selection: named })).rejects.toThrow(/3 more flows/u);
+    });
+
     it('leaves `all` and the impact selector alone: a list the selector chose may hold flows nobody named', async () => {
         const { deps } = harness({ selectFlows: widened(), pack: () => Promise.resolve(['a']) });
 

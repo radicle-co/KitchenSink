@@ -856,15 +856,27 @@ describe('the shared step clears the editor’s pinned header', () => {
  * whose selector must carry the assert's `above`.
  */
 
-/** The labels of the controls pinned over a scroller: the editor's footer and an open dialog's Cancel. */
-const PINNED_CHROME: ReadonlySet<string> = new Set(['Cancel', 'Preview']);
-
 /** The `above` text of a selector, or undefined. Pure. */
 const aboveOf = (selector: unknown): string | undefined => (isRecord(selector) ? textOf(selector['above']) : undefined);
 
+/** The steps that read the screen and change nothing, so a scroll before them still governs an assert after them. */
+const READ_ONLY_STEPS = ['assertVisible', 'assertNotVisible', 'takeScreenshot', 'extendedWaitUntil'] as const;
+
+/** Whether a step only reads the screen. Pure. */
+const isReadOnly = (step: unknown): boolean => isRecord(step) && READ_ONLY_STEPS.some((name) => name in step);
+
+/** Whether a step moves the scroller without being the scroll itself: a swipe or a gated `runFlow`. Pure. */
+const movesScroller = (step: unknown): boolean =>
+    isRecord(step) && ('swipe' in step || (isRecord(step['runFlow']) && 'when' in step['runFlow']));
+
 /**
- * Every assert of a target `above` some text that directly follows a scroll run whose last scroll does not name that
- * same text in its own `above`. Pure.
+ * Every `assertVisible` that carries `above:` and whose governing scroll does not name the same element in its own
+ * `above`. Pure.
+ *
+ * The governing scroll is the first `scrollUntilVisible` met walking back from the assert over steps that only read the
+ * screen, a swipe or a gated `runFlow`. Any other step (a tap, typing, a key, an ungated `runFlow`) ends the walk with
+ * no rule, because the screen is then driven by that step and not by a scroll. A swipe or a gated `runFlow` between the
+ * scroll and the assert fails the rule: the scroll's stop point is no longer what the assert sees.
  *
  * @param file - The flow's path, for the report.
  * @param source - The flow's YAML.
@@ -876,28 +888,45 @@ export function unclearedScrolls(file: string, source: string): readonly string[
             commands.flatMap((command, index): string[] => {
                 const assert = isRecord(command) ? command['assertVisible'] : undefined;
                 const chrome = aboveOf(assert);
-                const previous = commands[index - 1];
 
-                if (
-                    chrome === undefined ||
-                    !PINNED_CHROME.has(chrome) ||
-                    !isRecord(previous) ||
-                    !isRecord(previous['scrollUntilVisible'])
-                ) {
+                if (chrome === undefined) {
                     return [];
                 }
 
-                return aboveOf(previous['scrollUntilVisible']['element']) === chrome
-                    ? []
-                    : [
-                          `${file}: asserts ${JSON.stringify(textOf(assert))} above ${JSON.stringify(chrome)} after a scroll that does not name it`,
-                      ];
+                let disturbed = false;
+
+                for (let back = index - 1; back >= 0; back -= 1) {
+                    const step = commands[back];
+
+                    if (isRecord(step) && isRecord(step['scrollUntilVisible'])) {
+                        // Chrome pinned below the scroller is met by a DOWN scroll. An UP scroll moves toward the header.
+                        const direction = step['scrollUntilVisible']['direction'];
+
+                        if (typeof direction === 'string' && direction.toUpperCase() !== 'DOWN') {
+                            return [];
+                        }
+
+                        return !disturbed && aboveOf(step['scrollUntilVisible']['element']) === chrome
+                            ? []
+                            : [
+                                  `${file}: asserts ${JSON.stringify(textOf(assert))} above ${JSON.stringify(chrome)} after a scroll that does not name it${disturbed ? ' directly' : ''}`,
+                              ];
+                    }
+
+                    if (movesScroller(step)) {
+                        disturbed = true;
+                    } else if (!isReadOnly(step)) {
+                        return [];
+                    }
+                }
+
+                return [];
             }),
         ),
     );
 }
 
-describe('a scroll before an assert above pinned chrome names that chrome', () => {
+describe('a scroll before an assert above an element names that element', () => {
     const asserted = "- assertVisible:\n    text: 'Field'\n    above:\n        text: 'Cancel'\n";
     const scrollTo = (element: string): string =>
         `- scrollUntilVisible:\n    element:\n${element}\n    direction: DOWN\n`;
@@ -963,11 +992,175 @@ describe('a scroll before an assert above pinned chrome names that chrome', () =
         expect(unclearedScrolls(name, source)).toEqual([]);
     });
 
+    it('refuses the old pasteMatchChoose shape: a bare scroll, a gated swipe, then the assert', () => {
+        const old =
+            "- scrollUntilVisible:\n    element: 'Paste a list'\n    direction: DOWN\n" +
+            "- runFlow:\n    when:\n      notVisible: 'x'\n    commands:\n      - swipe:\n          start: 50%,70%\n          end: 50%,58%\n" +
+            "- assertVisible:\n    text: 'Paste a list'\n    above:\n        text: 'Preview'\n";
+
+        expect(unclearedScrolls('a.yaml', flow(old))).toHaveLength(1);
+    });
+
+    it('refuses a bare scroll with only a screenshot between it and the assert', () => {
+        const bare = "- scrollUntilVisible:\n    element: 'Field'\n    direction: DOWN\n- takeScreenshot: s\n";
+
+        expect(unclearedScrolls('a.yaml', flow(bare + asserted))).toHaveLength(1);
+    });
+
+    it('refuses a correct scroll followed by a swipe before the assert', () => {
+        const swiped = scrollTo(named) + '- swipe:\n    start: 50%,70%\n    end: 50%,58%\n';
+
+        expect(unclearedScrolls('a.yaml', flow(swiped + asserted))).toHaveLength(1);
+    });
+
+    it('does not check an assert that follows a tap, or an UP scroll', () => {
+        expect(unclearedScrolls('a.yaml', flow(scrollTo(named) + "- tapOn: 'x'\n" + asserted))).toEqual([]);
+        expect(
+            unclearedScrolls(
+                'a.yaml',
+                flow("- scrollUntilVisible:\n    element: 'Field'\n    direction: UP\n" + asserted),
+            ),
+        ).toEqual([]);
+    });
+
     it('holds for every committed flow', () => {
         const refused = committedFlowFiles().flatMap((file) =>
             unclearedScrolls(file, readFileSync(join(REPO_ROOT, file), 'utf8')),
         );
 
         expect(refused).toEqual([]);
+    });
+});
+
+/** The commands list that holds the footer assert, and the assert's index in it. Pure. */
+function footerAssertIn(
+    file: string,
+    source: string,
+    target: string,
+    chrome: string,
+): { readonly commands: readonly unknown[]; readonly index: number } | undefined {
+    for (const document of parseFlow(file, source)) {
+        for (const commands of commandLists(document)) {
+            const index = commands.findIndex(
+                (step) =>
+                    isRecord(step) &&
+                    textOf(step['assertVisible']) === target &&
+                    aboveOf(step['assertVisible']) === chrome,
+            );
+
+            if (index !== -1) {
+                return { commands, index };
+            }
+        }
+    }
+
+    return undefined;
+}
+
+/**
+ * One pin per flow: the step directly before the flow's footer assert is a scroll whose selector carries the assert's
+ * `above` (and `centerElement: true` where the target has nothing below it to scroll to). A flow that loses its scroll,
+ * its `above` or its centring is refused. Pure.
+ */
+function scrollPinProblems(
+    file: string,
+    source: string,
+    target: string,
+    chrome: string,
+    centred: boolean,
+): readonly string[] {
+    const found = footerAssertIn(file, source, target, chrome);
+    const previous = found === undefined ? undefined : found.commands[found.index - 1];
+    const scroll = isRecord(previous) ? previous['scrollUntilVisible'] : undefined;
+
+    return [
+        ...(isRecord(scroll) ? [] : ['scroll-before-assert']),
+        ...(isRecord(scroll) && aboveOf(scroll['element']) === chrome ? [] : ['scroll-above']),
+        ...(!centred || (isRecord(scroll) && scroll['centerElement'] === true) ? [] : ['centered']),
+    ];
+}
+
+describe.each([
+    { name: 'accountDangerZone.yaml', target: 'Confirmation phrase', chrome: 'Cancel', centred: true },
+    { name: 'accountErasure.yaml', target: 'Confirmation phrase', chrome: 'Cancel', centred: true },
+    { name: 'recipes/pasteMatchChoose.yaml', target: 'Paste a list', chrome: 'Preview', centred: false },
+])('$name pins the scroll before its footer assert', ({ name, target, chrome, centred }) => {
+    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
+    const problems = (text: string): readonly string[] => scrollPinProblems(name, text, target, chrome, centred);
+    /** The scroll block directly above the assert, as written in the flow. */
+    const scrollBlock = /- scrollUntilVisible:\n(?: {6}.*\n)+?(?=- assertVisible:\n {6}text: ')/u;
+
+    it('holds on the real flow', () => {
+        expect(problems(source)).toEqual([]);
+    });
+
+    it('fails when the scroll is deleted', () => {
+        const deleted = source.replace(scrollBlock, '');
+
+        expect(deleted).not.toBe(source);
+        expect(problems(deleted)).toContain('scroll-above');
+    });
+
+    it('fails when the above is dropped from the scroll', () => {
+        const dropped = source.replace(
+            /(- scrollUntilVisible:\n(?: {6}.*\n)*? {10}text: '[^']+'\n) {10}above:\n {14}text: '[^']+'\n/u,
+            '$1',
+        );
+
+        expect(dropped).not.toBe(source);
+        expect(problems(dropped)).toEqual(['scroll-above']);
+    });
+});
+
+describe.each(['accountDangerZone.yaml', 'accountErasure.yaml'])('%s centres the phrase field', (name) => {
+    it('fails when centerElement is dropped from the scroll', () => {
+        const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
+        const dropped = source.replace(
+            /(text: 'Cancel'\n {6}direction: DOWN\n {6}timeout: 20000\n) {6}centerElement: true\n/u,
+            '$1',
+        );
+
+        expect(dropped).not.toBe(source);
+        expect(scrollPinProblems(name, dropped, 'Confirmation phrase', 'Cancel', true)).toEqual(['centered']);
+    });
+});
+
+/**
+ * The paste control's proof, kept after the swipe rules went (qse record "dd274f819 read", item 1): the assert is
+ * two-sided (above Preview AND below the pinned header's scroller) and sits directly before the tap on the control.
+ */
+function pasteProofProblems(source: string): readonly string[] {
+    const found = footerAssertIn('recipes/pasteMatchChoose.yaml', source, 'Paste a list', 'Preview');
+    const selector =
+        found === undefined ? undefined : (found.commands[found.index] as Record<string, unknown>)['assertVisible'];
+    const below = isRecord(selector) && isRecord(selector['below']) ? selector['below']['id'] : undefined;
+    const next = found?.commands[found.index + 1];
+
+    return [
+        ...(found === undefined ? ['assert-above-Preview'] : []),
+        ...(below === 'pinnedHeaderScroller' ? [] : ['assert-below-header']),
+        ...(isRecord(next) && next['tapOn'] === 'Paste a list' ? [] : ['assert-directly-before-tap']),
+    ];
+}
+
+describe('iOS pasteMatchChoose keeps its two-sided assert directly before the tap', () => {
+    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', 'pasteMatchChoose.yaml'), 'utf8');
+
+    it('holds all three parts on the real flow', () => {
+        expect(pasteProofProblems(source)).toEqual([]);
+    });
+
+    it('fails when the below side is dropped', () => {
+        const dropped = source.replace('      below:\n          id: pinnedHeaderScroller\n', '');
+
+        expect(dropped).not.toBe(source);
+        expect(pasteProofProblems(dropped)).toEqual(['assert-below-header']);
+    });
+
+    it('fails when a step sits between the assert and the tap', () => {
+        const gap = source.replace("- tapOn: 'Paste a list'", "- takeScreenshot: s\n- tapOn: 'Paste a list'");
+
+        expect(gap).not.toBe(source);
+        expect(pasteProofProblems(gap)).toEqual(['assert-directly-before-tap']);
     });
 });

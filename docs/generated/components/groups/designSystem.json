@@ -21123,7 +21123,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/sheet",
             "patterns": [
-                "Decorator — `answeredOnly` wraps the scroll region's revealer and lets only the kinds in `PANEL_ANSWERS` through",
+                "Decorator — `answeredOnly` wraps the scroll region's revealer and lets only a `target` request through",
                 "Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)"
             ],
             "platforms": [
@@ -21150,7 +21150,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Decorator — `answeredOnly` wraps the scroll region's revealer and lets only the kinds in `PANEL_ANSWERS` through"
+                            "text": "Decorator — `answeredOnly` wraps the scroll region's revealer and lets only a `target` request through"
                         }
                     ],
                     "description": "",

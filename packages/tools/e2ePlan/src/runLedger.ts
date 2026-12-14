@@ -37,7 +37,7 @@ const ident = (maxBytes: number) =>
 const freeText = (maxChars: number, maxBytes: number) =>
     z
         .string()
-        .min(1)
+        .refine((value) => value.trim() !== '', 'not blank text')
         .transform((value) => capText(value, maxChars, maxBytes));
 
 const at = z.iso.datetime({ precision: 3 });
@@ -49,8 +49,8 @@ const digest = z.string().regex(/^[0-9a-f]{64}$/u);
 
 /*
  * Byte budgets, in bytes once escaped. The worst line of each kind, every field at its cap in the worst escaping, is
- * under MAX_LINE_BYTES with about 900 bytes to spare (the worst-case test builds each kind). A start is about 2.9 KB
- * (8 reasons of 240, two texts of 200, host 64, run id 80), a flow about 3.1 KB (run id 80, flow 120, 16 phases of at
+ * under MAX_LINE_BYTES with about 900 bytes to spare (the worst-case test builds each kind). A start is about 3.0 KB
+ * (8 reasons of 240, two texts of 200, host 253, run id 80), a flow about 3.1 KB (run id 80, flow 120, 16 phases of at
  * most 24 characters, step 400, error 1500).
  */
 const MAX_REASONS = 8;
@@ -62,7 +62,7 @@ const ERROR_TEXT_BYTES = 1500;
 const STORY_BYTES = 300;
 const RUN_ID_BYTES = 80;
 const FLOW_ID_BYTES = 120;
-const HOST_BYTES = 64;
+const HOST_BYTES = 253;
 
 /**
  * Cuts a text to at most `maxChars` characters and `maxBytes` bytes once escaped for the line (an ANSI escape is six
@@ -142,7 +142,7 @@ const startCommon = {
 };
 
 /**
- * A `tier` run is the selected suite, and the door writes it only after the ready gate passed. A `oneOff` run is
+ * A `tier` run is the selected suite. A `oneOff` run is
  * named flows. Neither carries a reason; a `diagnosis` run must, and none of the three can be evidence except a tier run.
  */
 const StartEvent = z

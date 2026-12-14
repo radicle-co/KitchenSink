@@ -150,11 +150,10 @@ describe('the encoder cuts free text and refuses oversize identifiers, so a line
     const control = '\u0001'.repeat(1000);
     const worstTexts = [ansi, cjk, control];
     /** The longest id each field takes, in the worst escaping (a control character is six bytes). */
-    const id = (bytes: number) => '\u0001'.repeat(Math.floor(bytes / 6));
+    const id = (bytes: number) => '\u0001'.repeat(Math.floor(bytes / 6)) + 'a'.repeat(bytes % 6);
     const fullPhases = Object.fromEntries(
         Array.from({ length: 16 }, (_, i) => [`${'p'.repeat(22)}${String(i).padStart(2, '0')}`, Number.MAX_VALUE]),
     );
-    const size = (event: LedgerEvent) => Buffer.byteLength(encodeLedgerLine(event));
 
     it('cuts a failure text by its escaped bytes inside the encoder, with no helper a writer could skip', () => {
         for (const raw of worstTexts) {
@@ -206,7 +205,7 @@ describe('the encoder cuts free text and refuses oversize identifiers, so a line
                     runId: id(80),
                     runKind: 'diagnosis',
                     diagnosisReason: control,
-                    host: id(64),
+                    host: id(253),
                     base: { kind: 'none', reason: control },
                     reasons: Array.from({ length: 8 }, () => control),
                 }),
@@ -225,7 +224,17 @@ describe('the encoder cuts free text and refuses oversize identifiers, so a line
                     seconds: Number.MAX_VALUE,
                 }),
         ],
-        ['end', () => end({ runId: id(80), selected: Number.MAX_SAFE_INTEGER, passed: Number.MAX_SAFE_INTEGER })],
+        [
+            'end',
+            () =>
+                end({
+                    runId: id(80),
+                    selected: Number.MAX_SAFE_INTEGER,
+                    passed: Number.MAX_SAFE_INTEGER,
+                    failed: Number.MAX_SAFE_INTEGER,
+                    skipped: Number.MAX_SAFE_INTEGER,
+                }),
+        ],
         [
             'loadWait',
             () =>
@@ -234,7 +243,7 @@ describe('the encoder cuts free text and refuses oversize identifiers, so a line
                     ev: 'loadWait',
                     runId: id(80),
                     at: AT,
-                    host: id(64),
+                    host: id(253),
                     seconds: Number.MAX_VALUE,
                     from: 'tier',
                 }) as const,
@@ -250,20 +259,20 @@ describe('the encoder cuts free text and refuses oversize identifiers, so a line
 
         expect(Buffer.byteLength(line)).toBeLessThanOrEqual(4096 - 500);
         expect(parseLedger(line).events).toHaveLength(1);
-        expect(size(event)).toBeGreaterThan(0);
+        expect(parseLedger(line).events[0]?.runId).toBe(event.runId);
     });
 
     it.each([
-        ['run id', () => start({ runId: id(84) })],
-        ['flow id', () => flow('x', { flow: id(126) })],
-        ['host', () => start({ host: id(66) })],
+        ['run id', () => start({ runId: id(81) })],
+        ['flow id', () => flow('x', { flow: id(121) })],
+        ['host', () => start({ host: id(254) })],
         ['phase name', () => flow('a', { phases: { ['n'.repeat(25)]: 1 } })],
         [
             'a 17th phase',
             () => flow('a', { phases: Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`p${String(i)}`, 1])) }),
         ],
         ['an at with a long fraction', () => start({ at: `2026-12-14T10:00:00.${'1'.repeat(40)}Z` })],
-    ])('refuses an oversize %s, never cuts it', (_name, build) => {
+    ])('refuses an oversize or blank %s, never cuts it', (_name, build) => {
         expect(() => encodeLedgerLine(build())).toThrow();
     });
 });

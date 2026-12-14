@@ -506,8 +506,6 @@ async function main(argv: readonly string[]): Promise<number> {
     // A signal while this run waits in line ends the wait (its ticket is removed) and exits with the signal's code.
     const waiting = new AbortController();
     let signalCode = 0;
-    // Set when the signal ended the wait in line, so `main` returns the signal's code and not an error.
-    const line = { endedInLine: false };
 
     const onSignal = (code: number) => (): void => {
         signalCode = code;
@@ -531,35 +529,29 @@ async function main(argv: readonly string[]): Promise<number> {
         acquireLock: async () => {
             let waits = 0;
 
-            try {
-                const lock = await acquireHostLockInOrder(
-                    path.join(STATE_DIR, 'maestroLanes.lock'),
-                    process.pid,
-                    pidIsAlive,
-                    currentBootId(),
-                    'maestro:lanes',
-                    {
-                        now: Date.now,
-                        sleep: (ms) => delay(ms),
-                        signal: waiting.signal,
-                        wait: args.wait,
-                        onWait: (place) => {
-                            waits += 1;
-                            log(waitingLine(place.ahead, place.holder));
-                        },
+            const lock = await acquireHostLockInOrder(
+                path.join(STATE_DIR, 'maestroLanes.lock'),
+                process.pid,
+                pidIsAlive,
+                currentBootId(),
+                'maestro:lanes',
+                {
+                    now: Date.now,
+                    sleep: (ms) => delay(ms),
+                    signal: waiting.signal,
+                    wait: args.wait,
+                    onWait: (place) => {
+                        waits += 1;
+                        log(waitingLine(place.ahead, place.holder));
                     },
-                );
+                },
+            );
 
-                if (waits > 0) {
-                    log('the wait is over; the flow selection above was made before the wait began');
-                }
-
-                return lock;
-            } catch (error) {
-                line.endedInLine = waiting.signal.aborted;
-
-                throw error;
+            if (waits > 0) {
+                log('the wait is over; the flow selection above was made before the wait began');
             }
+
+            return lock;
         },
         selectFlows: (platform, selector) => selectFlows(base, platform, selector),
         pack: async (platform, index, count, flows) => {
@@ -689,7 +681,7 @@ async function main(argv: readonly string[]): Promise<number> {
                 }),
             );
         } catch (error) {
-            if (line.endedInLine) {
+            if (waiting.signal.aborted) {
                 return signalCode;
             }
 

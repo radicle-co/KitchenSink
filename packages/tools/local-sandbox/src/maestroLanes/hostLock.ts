@@ -392,7 +392,9 @@ function pause(options: OrderedAcquireOptions): Promise<void> {
  * A `wait: false` run is try-once, so it can take a lock freed between two polls of the line: by design.
  *
  * @sideEffect Creates and removes tickets and the lock; sleeps between looks.
- * @throws {HostLockHeldError} Only with `wait: false`. {@link LockWaitAbortedError} when aborted; an `Error` when the lock file holds no pid.
+ * @throws {HostLockHeldError} Only with `wait: false`.
+ * @throws {LockWaitAbortedError} When the wait is aborted.
+ * @throws {Error} When the lock file holds no pid.
  */
 export async function acquireHostLockInOrder(
     file: string,

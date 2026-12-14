@@ -852,6 +852,9 @@ holds one line `TEST-CHANGE: <repo path>`, followed by:
 - `coverage:` where the proof lives now: test paths, story ids or mutation evidence;
 - `reviewer:` who reviewed the change.
 
+A record covers only the test changes in the pull request that adds the record file. A record already on main covers
+nothing in a later pull request: a later change to the same test file needs a new record in that pull request.
+
 A reviewer rejects a record whose `reason:` does not match the diff, or whose `coverage:` names no test that fails when
 the behaviour is weakened.
 

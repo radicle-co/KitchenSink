@@ -44,9 +44,10 @@ appId: ${APP_ID}
 # the Amount and Unit row, above the pinned Done, where a sighted cook sees it (WCAG 1.4.1, 3.3.1). `assertVisible`
 # also passes for text under the keyboard, so the screenshot is what shows it is on screen.
 - inputText: '1.2.3'
-# The keyboard stays up: the refused Done itself must put it away. The footer's Done sits inside the footer's bounds but
-# is not a child of its id in the tree, so `childOf` finds nothing; the keyboard's own action key (Android) also reads
-# "Done". Index 0 is safe in either order: that key only blurs the Amount field, no note appears, and the note assert fails.
+# The keyboard stays up: the refused Done itself must put it away. The footer's Done sits inside the footer's bounds
+# but is not a child of its id in the tree, so `childOf` finds nothing; the keyboard's own action key (Android) also
+# reads "Done". Index 0 is safe in either order: that key only blurs the Amount field, no note appears, and the note
+# assert fails.
 - tapOn:
       text: 'Done'
       index: 0

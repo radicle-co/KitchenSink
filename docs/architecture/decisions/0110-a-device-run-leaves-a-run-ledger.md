@@ -14,8 +14,8 @@ passed" was a sentence and not a fact. A run also started with no check that the
 
 ## Decision
 
-1. **A device run's record is a run ledger.** One append-only file per writer kind per host, JSON lines, version 1, in the kept
-   folder `e2eLedger/<repoKey>/`, under 4 KB a line. `start` carries the head, the platform, the run kind, the base, the
+1. **A device run's record is a run ledger.** One append-only file per writer kind per host, JSON
+   lines, version 1, in the kept folder `e2eLedger/<repoKey>/`, under 4 KB a line. `start` carries the head, the platform, the run kind, the base, the
    selected count and a digest of the selected flow ids. `flow` events carry the outcome, the time, the phases and, for
    a failure, a class and the first failed step. `end` carries the counts. A run is complete only when its flow events
    match `start` and `end` in count and in digest. A flow that did not run is skipped, and reads as "not run", never as

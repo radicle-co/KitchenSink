@@ -826,10 +826,10 @@ These rules bind every PR. GATE does not read the PR body, so it judges only wha
 in a comment beside the flow step, the fix, the component or the test, or, for a removal, in the record's `reason:`,
 never in the PR text.
 
-- **A new or changed flow checks only what no cheaper test can see.** That is native layout, the keyboard, gestures of
-  the phone system, real moves between screens, and the real service behind the app. Every other check has a cheaper
-  test that fails when the behaviour breaks, already on the base branch or added in this PR. A comment beside each
-  device-only flow step names which of these it checks.
+- **Every check in a new or changed flow is device-only or has a cheaper test.** A device-only check is native layout,
+  the keyboard, gestures of the phone system, real moves between screens, or the real service behind the app. Every
+  other check has a cheaper test that fails when the behaviour breaks, already on the base branch or added in this PR.
+  A comment beside each device-only flow step names which of these it checks.
 - **The escape rule.** Every defect that a device run finds gets the cheapest test that catches it, in the same PR as
   the fix. When no cheaper test can see it, a comment beside the fix or the flow step says why. GATE sees it when the
   diff adds or changes a device-flow step or a layout check for the fix; reviewers judge the rest.
@@ -859,8 +859,9 @@ rewritten test says so in its doc comment (CLAUDE.md, deleting or weakening a te
 A change that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change
 selects, or removes a flow, comes with one record file for the PR: `docs/quality/testChanges/<yyyymmdd><topic>.md`, for
 example `20261214maestroFlowRemoval.md`. One file per PR, with no hyphens in its name. For each test file, flow file or
-narrowing entry changed in one of these ways the record holds one line `TEST-CHANGE: <repo path>` (for a narrowing
-entry, the path of `narrowings.json`), followed by:
+narrowing row changed in one of these ways the record holds one line `TEST-CHANGE: <repo path>` (for a narrowing, the
+path of the table it edits: `packages/apps/commise/mobile/tests/e2e/maestroFlowScreens.tsv` or
+`packages/apps/commise/web/tests/e2e/specScreens.tsv`, ADR-0086 section 4), followed by:
 
 - `kind:` one of delete, skip, loosen, specialCase, assertionEdit, narrowing, removal;
 - `reason:` why the test changed;

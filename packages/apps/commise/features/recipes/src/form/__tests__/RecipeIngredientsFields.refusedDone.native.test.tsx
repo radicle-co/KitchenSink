@@ -160,6 +160,19 @@ describe('a refused Done in the ingredient sheet (native, real host and sheet)',
         expect(within(sheet).getByText(en.rowAmountInvalid)).toBeTruthy();
     });
 
+    it('lets the cook correct a refused amount: the next Done closes the sheet and the line holds the new amount', async () => {
+        const { sheet, field } = await refuseWith(<Page />, 'Edit 300 g Arborio rice', en.rowAmountLabel, '1.2.3');
+
+        fireEvent.change(field, { target: { value: '2' } });
+        await act(async () => {
+            fireEvent.click(within(sheet).getByRole('button', { name: en.rowDone }));
+            await Promise.resolve();
+        });
+
+        expect(screen.queryByRole('dialog', { name: 'Arborio rice' })).toBeNull();
+        expect(screen.getByRole('button', { name: 'Edit 2 g Arborio rice' })).toBeTruthy();
+    });
+
     it('moves the cursor to the UPPER bound when only it cannot be read', async () => {
         const { field } = await refuseWith(
             <Page high={400} />,

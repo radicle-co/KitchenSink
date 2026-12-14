@@ -63,6 +63,12 @@ appId: ${APP_ID}
 # Cancel throws the refused text away and the sheet is opened again: a tap puts the caret where it lands and
 # `eraseText` deletes only before it, so no step may rely on erasing text the refusal left in the field.
 - tapOn: 'Cancel'
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Edit Flour'
+          DIRECTION: UP
+          TIMEOUT: 30000
 - tapOn: 'Edit Flour'
 - tapOn: 'Amount'
 # The dot key, in every region (K1, K2): a mark with one or two digits after it is the decimal.

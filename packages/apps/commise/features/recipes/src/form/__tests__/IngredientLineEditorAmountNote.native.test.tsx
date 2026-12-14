@@ -62,13 +62,14 @@ describe('IngredientLineEditor (native) — the amount note', () => {
         const note = screen.getByText(m.rowAmountInvalid);
         const unit = screen.getByRole('combobox', { name: m.rowUnitLabel });
         const prep = screen.getByText(m.rowPrepLabel);
-        let group = note.parentElement as HTMLElement;
+        let group: HTMLElement | null = note.parentElement;
 
-        while (!group.contains(unit)) {
-            group = group.parentElement as HTMLElement;
+        while (group !== null && !group.contains(unit)) {
+            group = group.parentElement;
         }
 
-        expect(group.contains(prep)).toBe(false);
+        expect(group).not.toBeNull();
+        expect(group?.contains(prep)).toBe(false);
     });
 
     // The device proof finds the note and the Amount label by id, never by their text (the hint and the field share

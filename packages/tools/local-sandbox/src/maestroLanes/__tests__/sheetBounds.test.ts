@@ -94,7 +94,7 @@ describe('each bound fails alone (a real clear dump with one edge moved)', () =>
                     (attributes['bounds'] ?? '').match(/-?\d+/g)?.map(Number) ?? [];
                 const [a, b, c, d] = edit([left, top, right, bottom]);
 
-                attributes['bounds'] = `[${a},${b}][${c},${d}]`;
+                attributes['bounds'] = `[${String(a)},${String(b)}][${String(c)},${String(d)}]`;
             }
 
             node.children?.forEach(visit);
@@ -174,12 +174,12 @@ describe('the footer-lift signal, against a keyboard-down baseline', () => {
 describe('the footer-lift signal at its edge, and a keyboard node with no size', () => {
     const HEIGHT = 1000;
     const dumpWith = (footerBottom: number, extra: readonly DumpNode[] = []): DumpNode => ({
-        attributes: { bounds: `[0,0][400,${HEIGHT}]` },
+        attributes: { bounds: `[0,0][400,${String(HEIGHT)}]` },
         children: [
             {
                 attributes: {
                     'resource-id': 'ingredientSheetFooter',
-                    bounds: `[0,${footerBottom - 100}][400,${footerBottom}]`,
+                    bounds: `[0,${String(footerBottom - 100)}][400,${String(footerBottom)}]`,
                 },
             },
             ...extra,

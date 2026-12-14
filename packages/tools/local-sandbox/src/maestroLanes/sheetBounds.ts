@@ -35,7 +35,7 @@ export interface DumpNode {
 }
 
 /** The test ids the proof reads, set in the editor's native leaf, its sheet and the design system's sheet panel. */
-export const PROOF_IDS = {
+const PROOF_IDS = {
     note: 'ingredientAmountNote',
     footer: 'ingredientSheetFooter',
     header: 'sheetTitleRow',
@@ -43,7 +43,7 @@ export const PROOF_IDS = {
 } as const;
 
 /** The share of the screen's height the footer must have risen by for the baseline signal to say "keyboard". */
-export const KEYBOARD_LIFT_SHARE = 0.1;
+const KEYBOARD_LIFT_SHARE = 0.1;
 
 const BOUNDS = /^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$/;
 

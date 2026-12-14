@@ -1,0 +1,204 @@
+/**
+ * The host lock's waiting line: runs get the lock in the order they started waiting.
+ * Written red first; every case runs on a temp dir with an injected clock, liveness and boot id.
+ */
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { acquireHostLock, acquireHostLockInOrder, isHostLockHeldError } from '../hostLock.js';
+
+const dirs: string[] = [];
+
+afterEach(() => {
+    for (const dir of dirs.splice(0)) {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+const BOOT = 'boot-a';
+const lockPath = (): string => {
+    const dir = mkdtempSync(path.join(tmpdir(), 'hostLockQueue-'));
+    dirs.push(dir);
+
+    return path.join(dir, 'maestroLanes.lock');
+};
+const queueDir = (file: string): string => `${file}.queue`;
+const tickets = (file: string): string[] => (existsSync(queueDir(file)) ? readdirSync(queueDir(file)).sort() : []);
+const tick = (ms = 15): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (): Promise<void> => tick(1);
+
+function plant(file: string, ms: number, pid: number, boot = BOOT): void {
+    mkdirSync(queueDir(file), { recursive: true });
+    writeFileSync(path.join(queueDir(file), `${ms}.${pid}`), `${pid} ${boot} maestro:lanes\n`);
+}
+
+function join(file: string, pid: number, ms: number, isAlive: (pid: number) => boolean, extra = {}) {
+    return acquireHostLockInOrder(file, pid, isAlive, BOOT, 'maestro:lanes', { now: () => ms, sleep, ...extra });
+}
+
+describe('acquireHostLockInOrder', () => {
+    it('serves two waiters in the order they started waiting, not the order they polled', async () => {
+        const file = lockPath();
+        const alive = (pid: number) => [101, 202, 303].includes(pid);
+        const holder = acquireHostLock(file, 101, alive, BOOT, 'maestro:lanes');
+        const order: number[] = [];
+        // 202 asks LAST in call order but FIRST on the clock.
+        const p303 = join(file, 303, 2000, alive).then((lock) => (order.push(303), lock));
+        const p202 = join(file, 202, 1000, alive).then((lock) => (order.push(202), lock));
+
+        await tick();
+        expect(order).toEqual([]);
+        holder.release();
+        const second = await p202;
+        await tick();
+        expect(order).toEqual([202]);
+        second.release();
+        (await p303).release();
+        expect(order).toEqual([202, 303]);
+        expect(tickets(file)).toEqual([]);
+    });
+
+    it('serves three waiters in order', async () => {
+        const file = lockPath();
+        const alive = (pid: number) => [101, 1, 2, 3].includes(pid);
+        const holder = acquireHostLock(file, 101, alive, BOOT, 'maestro:lanes');
+        const order: number[] = [];
+        const wait = (pid: number, ms: number) =>
+            join(file, pid, ms, alive).then((lock) => {
+                order.push(pid);
+                lock.release();
+            });
+        const all = Promise.all([wait(3, 30), wait(1, 10), wait(2, 20)]);
+
+        await tick();
+        holder.release();
+        await all;
+        expect(order).toEqual([1, 2, 3]);
+    });
+
+    it('orders two tickets of one millisecond by pid as a number (99 before 100)', async () => {
+        const file = lockPath();
+        const alive = (pid: number) => [99, 100, 101].includes(pid);
+        const holder = acquireHostLock(file, 101, alive, BOOT, 'maestro:lanes');
+        const order: number[] = [];
+        const wait = (pid: number) =>
+            join(file, pid, 5000, alive).then((lock) => {
+                order.push(pid);
+                lock.release();
+            });
+        const all = Promise.all([wait(100), wait(99)]);
+
+        await tick();
+        holder.release();
+        await all;
+        expect(order).toEqual([99, 100]);
+    });
+
+    it('skips and removes a dead-pid ticket and an other-boot ticket', async () => {
+        const file = lockPath();
+        plant(file, 1, 999);
+        plant(file, 2, 101, 'boot-old');
+        const lock = await join(file, 202, 3, (pid) => pid === 202 || pid === 101);
+
+        expect(lock.holds()).toBe(true);
+        expect(tickets(file)).toEqual([]);
+        lock.release();
+    });
+
+    it('waits out a holder that took no ticket (an older door)', async () => {
+        const file = lockPath();
+        const alive = (pid: number) => pid === 101 || pid === 202;
+        const holder = acquireHostLock(file, 101, alive, BOOT, 'maestro:lanes');
+        const pending = join(file, 202, 1, alive);
+        let done = false;
+        void pending.then(() => (done = true));
+
+        await tick();
+        expect(done).toBe(false);
+        holder.release();
+        (await pending).release();
+    });
+
+    it('does not let a chain jump the line: a new run behind a live older ticket waits for it', async () => {
+        const file = lockPath();
+        const live = new Set([101, 202]);
+        plant(file, 100, 202);
+        // 101 just finished a run and asks again at t=200, with the lock FREE.
+        const again = join(file, 101, 200, (pid) => live.has(pid));
+        let done = false;
+        void again.then(() => (done = true));
+
+        await tick();
+        expect(done).toBe(false);
+        expect(existsSync(file)).toBe(false);
+        live.delete(202);
+        (await again).release();
+    });
+
+    it('removes the ticket after the acquire, and after a throw', async () => {
+        const file = lockPath();
+        const lock = await join(file, 202, 1, () => true);
+
+        expect(tickets(file)).toEqual([]);
+        lock.release();
+        writeFileSync(file, 'garbage\n');
+        await expect(join(file, 202, 2, () => true)).rejects.toThrow(/holds no pid/u);
+        expect(tickets(file)).toEqual([]);
+    });
+
+    it('removes the ticket when the wait is aborted', async () => {
+        const file = lockPath();
+        const alive = () => true;
+        acquireHostLock(file, 101, alive, BOOT, 'maestro:lanes');
+        const controller = new AbortController();
+        const pending = join(file, 202, 1, alive, { signal: controller.signal });
+
+        await tick();
+        expect(tickets(file)).toEqual(['1.202']);
+        controller.abort();
+        await expect(pending).rejects.toThrow(/aborted/u);
+        expect(tickets(file)).toEqual([]);
+    });
+
+    it('--no-wait throws HostLockHeldError at once and leaves no ticket', async () => {
+        const file = lockPath();
+        const alive = () => true;
+        acquireHostLock(file, 101, alive, BOOT, 'maestro:lanes');
+        const caught = await join(file, 202, 1, alive, { wait: false }).catch((error: unknown) => error);
+
+        expect(isHostLockHeldError(caught)).toBe(true);
+        expect(tickets(file)).toEqual([]);
+    });
+
+    it('recovers a crashed holder: the head reclaims a dead holder lock', async () => {
+        const file = lockPath();
+        acquireHostLock(file, 101, () => true, BOOT, 'maestro:lanes');
+        const lock = await join(file, 202, 1, (pid) => pid === 202);
+
+        expect(lock.reclaimedFrom).toBe(101);
+        lock.release();
+    });
+
+    it('never reads a half-written ticket: the ticket appears whole or not at all', async () => {
+        const file = lockPath();
+        const alive = () => true;
+        acquireHostLock(file, 101, alive, BOOT, 'maestro:lanes');
+        // A private file mid-write (what a waiter has before it links its ticket) must be ignored.
+        mkdirSync(queueDir(file), { recursive: true });
+        writeFileSync(path.join(queueDir(file), '303.tmp'), '');
+        const controller = new AbortController();
+        const pending = join(file, 202, 1, alive, { signal: controller.signal });
+
+        await tick();
+        expect(readdirSync(queueDir(file)).filter((name) => /^\d+\.\d+$/u.test(name))).toEqual(['1.202']);
+        // Whole on arrival: the linked ticket already holds its full content.
+        expect(readFileSync(path.join(queueDir(file), '1.202'), 'utf8')).toBe(`202 ${BOOT} maestro:lanes\n`);
+        controller.abort();
+        await pending.catch(() => undefined);
+        // The private file is the waiter's own and is gone; a stray one of another waiter is left alone.
+        expect(readdirSync(queueDir(file)).sort()).toEqual(['303.tmp']);
+    });
+});

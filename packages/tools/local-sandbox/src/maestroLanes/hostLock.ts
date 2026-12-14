@@ -185,3 +185,31 @@ export function acquireHostLock(
         rmSync(mine, { force: true });
     }
 }
+
+export interface OrderedAcquireOptions {
+    /** The clock, in ms since the epoch: the order of the line. */
+    readonly now: () => number;
+    readonly sleep: (ms: number) => Promise<void>;
+    /** Ends the wait: the ticket is removed and the call rejects. */
+    readonly signal?: AbortSignal;
+    /** `false` is the earlier try-once behaviour: a held lock throws at once and no ticket is taken. Default `true`. */
+    readonly wait?: boolean;
+    /** Told the place in line and the holder, once, then only when either changes. */
+    readonly onWait?: (place: { readonly ahead: number; readonly holder?: string }) => void;
+}
+
+/**
+ * Take the host lock in the order runs started waiting.
+ *
+ * @sideEffect Creates and removes tickets and the lock.
+ */
+export function acquireHostLockInOrder(
+    _file: string,
+    _pid: number,
+    _isAlive: (pid: number) => boolean,
+    _bootId: string,
+    _door: string,
+    _options: OrderedAcquireOptions,
+): Promise<HostLock> {
+    return Promise.reject(new Error('not implemented'));
+}

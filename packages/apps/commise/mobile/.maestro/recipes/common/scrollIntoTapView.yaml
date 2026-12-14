@@ -123,6 +123,7 @@ appId: ${APP_ID}
                 start: 50%, 70%
                 end: 50%, 52%
                 duration: 500
+          - runFlow: settleAfterScroll.yaml
           - assertVisible:
                 text: ${TARGET}
 - runFlow:
@@ -138,6 +139,7 @@ appId: ${APP_ID}
                 start: 50%, 40%
                 end: 50%, 60%
                 duration: 500
+          - runFlow: settleAfterScroll.yaml
           - assertVisible:
                 label: 'scrollIntoTapView: ${TARGET} is under the pinned header (pinnedHeaderScroller)'
                 text: ${TARGET}

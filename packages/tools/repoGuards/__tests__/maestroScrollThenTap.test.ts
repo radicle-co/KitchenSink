@@ -542,6 +542,62 @@ describe('the shared step leaves an on-screen target where it is', () => {
 });
 
 /**
+ * Every swipe in the shared step, in any block, not followed straight away by a call to the settle step. Pure.
+ *
+ * Main's repo-wide rule leaves swipes alone, so the shared step's own swipes (the default lift, the tall lift and the
+ * pinned-header swipe) are checked here, each one: a tap after an unsettled swipe is spent stopping it (the #640 step-4
+ * finding).
+ *
+ * @param file - The step's path, for the report and for resolving the settle call.
+ * @param source - The step's YAML.
+ * @returns One message per unsettled swipe.
+ */
+export function unsettledSwipes(file: string, source: string): readonly string[] {
+    return parseFlow(file, source).flatMap((document) =>
+        [...commandLists(document)].flatMap((commands) =>
+            commands.flatMap((command, index): string[] =>
+                isRecord(command) && isRecord(command['swipe']) && !callsSettleStep(file, commands[index + 1])
+                    ? [
+                          `${file}: a swipe (${JSON.stringify(command['swipe']['start'])}) is not followed by the settle step`,
+                      ]
+                    : [],
+            ),
+        ),
+    );
+}
+
+describe('every swipe in the shared step settles before the next command', () => {
+    const source = readFileSync(join(REPO_ROOT, SHARED_STEP_FILE), 'utf8');
+
+    /** The step's source with the settle call that follows the swipe from `start` to `end` removed. */
+    const withoutSettleAfter = (start: string, end: string): string => {
+        const lines = source.split('\n');
+        const swipeAt = lines.findIndex(
+            (line, at) => line.includes(`start: ${start}`) && (lines[at + 1] ?? '').includes(`end: ${end}`),
+        );
+        const settleAt = lines.findIndex((line, at) => at > swipeAt && line.includes('settleAfterScroll.yaml'));
+
+        return swipeAt === -1 || settleAt === -1 ? source : lines.filter((_, at) => at !== settleAt).join('\n');
+    };
+
+    it('holds on the real step, in all three blocks', () => {
+        expect(source.match(/- swipe:/gu)).toHaveLength(3);
+        expect(unsettledSwipes(SHARED_STEP_FILE, source)).toEqual([]);
+    });
+
+    it.each([
+        ['the default lift', '50%, 70%', '50%, 60%'],
+        ['the tall lift', '50%, 70%', '50%, 52%'],
+        ['the pinned-header swipe', '50%, 40%', '50%, 60%'],
+    ])('refuses the step with the settle removed after %s', (_name, start, end) => {
+        const mutant = withoutSettleAfter(start, end);
+
+        expect(mutant).not.toBe(source);
+        expect(unsettledSwipes(SHARED_STEP_FILE, mutant)).toHaveLength(1);
+    });
+});
+
+/**
  * Scrolling DOWN also lifts the target clear of the tab bar. XCUITest counts an element visible while the tab bar covers
  * it, and Maestro's `above` compares a target's TOP edge, so no `above` anchor can say "its bottom is inside the bar"
  * (device check at 1cc473ed3, QA Private at the cap: the button at [16,752][232,808] against a bar at [0,774][402,874],
@@ -627,23 +683,16 @@ describe('the shared step lifts the target clear of the tab bar', () => {
     });
 
     /**
-     * The size of the lift, in two modes. The step cannot see where its target sits, so a lift that is too large
-     * pushes a
-     * target that is already high on the page into the status bar (Home's "See all recipes", iOS default text, run of
-     * 2026-12-13: the 18% lift put it at [329,30][386,78] and the tap missed). So the DEFAULT is main's 10% lift,
-     * which the
-     * 85 callers were proven with, and a caller that knows its own geometry asks for more by passing `TALL_LIFT`. The
-     * two
-     * modes are two literal blocks, because Maestro reads a swipe's points before it evaluates any `${}` (a templated
-     * end
-     * fails to parse: Android accountErasure, run of 2026-12-13). On the iOS lane device (402 x 874 pt) the 10% lift
-     * (87 pt,
-     * which moved the row 76 pt) left accountErasure's "Erase my data" row 46 pt under the bar (run of 2026-12-11),
-     * so that
-     * caller needs at least 122 pt of move plus a margin: a swipe of at least 18% of the screen height. Both lifts go
-     * up
-     * (the start lies below the end), and both ends lie below the pinned header band (above 20%) and above the bottom
-     * edge (under 95%).
+     * The size of the lift, in two modes. The step cannot see where its target sits, so a lift that is too large pushes
+     * a target that is already high on the page into the status bar (Home's "See all recipes", iOS default text, run of
+     * 2026-12-13: the 18% lift put it at [329,30][386,78] and the tap missed). So the DEFAULT is main's 10% lift, which
+     * the 85 callers were proven with, and a caller that knows its own geometry asks for more by passing `TALL_LIFT`.
+     * The two modes are two literal blocks, because Maestro reads a swipe's points before it evaluates any `${}` (a
+     * templated end fails to parse: Android accountErasure, run of 2026-12-13). On the iOS lane device (402 x 874 pt)
+     * the 10% lift (87 pt, which moved the row 76 pt) left accountErasure's "Erase my data" row 46 pt under the bar
+     * (run of 2026-12-11), so that caller needs at least 122 pt of move plus a margin: a swipe of at least 18% of the
+     * screen height. Both lifts go up (the start lies below the end), and both ends lie below the pinned header band
+     * (above 20%) and above the bottom edge (under 95%).
      */
     const liftOf = (mode: 'default' | 'tall') => {
         const commands = blockFor(mode)[0]?.['commands'];

@@ -18,8 +18,8 @@
  * A render component: controlled by `open`, it fetches nothing and holds no domain state; its one state is the
  * count of shows that moves the reading cursor.
  *
- * @pattern Template Method — the fixed chrome (window, scrim, insets, keyboard, card), with the host's body and footer parts
- *     as the step
+ * @pattern Template Method — the fixed chrome (window, scrim, insets, keyboard, card), with the host's body and
+ *     footer parts as the step
  * @pattern Compound Components — `DialogBody` and `DialogFooter` as plain children, reading the title and its focus
  *     ref through a context the frame provides
  */

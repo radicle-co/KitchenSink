@@ -16,7 +16,8 @@ appId: ${APP_ID}
       file: common/jumpToSection.yaml
       env:
           SECTION: 'Ingredients'
-# At the largest text the empty-ingredients message fills the screen, so "Paste a list" sits below it, behind the editor's
+# At the largest text the empty-ingredients message fills the screen, so "Paste a list" sits below it, behind the
+# editor's
 # pinned Preview/Publish footer. Maestro's `above` compares TOP edges, so the assert below is a floor and not the proof:
 # the proof that the tap landed is the outcome after it, the paste sheet opening ("Ingredient lines" below).
 # Numbers (iOS, 402 x 874 pt, run of 2026-12-11 at the largest text): the footer's "Preview" top is y 679 (78%), the
@@ -30,7 +31,8 @@ appId: ${APP_ID}
       timeout: 20000
 # The swipe runs only when the control is not clear of the footer (the largest text, after "Add 2 ingredients"). At the
 # default size it must not run: on Android a scroll before the paste leaves the editor at the page end (run of
-# 2026-12-13; main, which never scrolls here, lands with the rows). The gate names "+ Add a group", which the section lays
+# 2026-12-13; main, which never scrolls here, lands with the rows). The gate names "+ Add a group", which the section
+# lays
 # out directly below the control, and not the control: `above` compares top edges, so a control only partly behind the
 # footer would read as clear, but the button's top is the control's bottom plus a gap, so "Add a group is above Preview"
 # means the whole control is. It is not the add-field hint: that is drawn ABOVE the control and says nothing about it.
@@ -73,8 +75,10 @@ appId: ${APP_ID}
           TARGET: 'Choose the milk you use'
           DIRECTION: DOWN
           TIMEOUT: 240000
-# The heading can be on screen with its options still below the fold (iOS run of 2026-12-12 at the largest text: the heading
-# sat at the footer's edge, so the step above stopped, and the options were not in the tree), so scroll to the options too.
+# The heading can be on screen with its options still below the fold (iOS run of 2026-12-12 at the largest text: the
+# heading
+# sat at the footer's edge, so the step above stopped, and the options were not in the tree), so scroll to the options
+# too.
 # iOS merges the default's tag into the row's name ("whole milk, Default"); Android draws the tag alone.
 - runFlow:
       file: common/scrollIntoTapView.yaml
@@ -114,7 +118,8 @@ appId: ${APP_ID}
       visible:
           text: '.*your choice.*'
       timeout: 40000
-# The next open line opens below the chosen one, which at the largest text fills the scroller (iOS run of 2026-12-12: the
+# The next open line opens below the chosen one, which at the largest text fills the scroller (iOS run of 2026-12-12:
+# the
 # wrapped milk row left the salt line's search field below the fold), so scroll to it before asserting it.
 - runFlow:
       file: common/scrollIntoTapView.yaml

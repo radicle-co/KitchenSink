@@ -18,7 +18,8 @@ export interface DialogFrameProps {
     /** `alert` for a confirmation that interrupts; `dialog` otherwise. Only the role changes. */
     readonly role: 'alert' | 'dialog';
     /**
-     * `DialogBody` (the scroller, the title first) and, optionally, `DialogFooter` (pinned under it), as plain children.
+     * `DialogBody` (the scroller, the title first) and, optionally, `DialogFooter` (pinned under it), as plain
+     * children.
      */
     readonly children: ReactNode;
 }

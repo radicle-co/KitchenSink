@@ -1,11 +1,14 @@
 /**
  * DialogBody and DialogFooter (native) — the frame's two compound parts. The body is the card's scroller and draws the
- * title first; the footer is pinned under it and never scrolls. A dialog that asks a question keeps its answers on screen
+ * title first; the footer is pinned under it and never scrolls. A dialog that asks a question keeps its answers on
+ * screen
  * however tall its body grows, and the answers reach the frame as plain children, not through a prop that carries an
- * element (`docs/CODING_STANDARDS.md` §11.1). The account erase dialog's Cancel and "Erase my data" sat inside the scroller
+ * element (`docs/CODING_STANDARDS.md` §11.1). The account erase dialog's Cancel and "Erase my data" sat inside the
+ * scroller
  * and fell below the screen edge at the largest text (Android, run of 2026-12-13).
  *
- * ⚠️ Tamagui's `ScrollView` is the real one, wrapped to carry a test id, so the test can ask which content sits inside the scroller.
+ * ⚠️ Tamagui's `ScrollView` is the real one, wrapped to carry a test id, so the test can ask which content sits
+ * inside the scroller.
  * `sendAccessibilityEvent` is mocked because react-native-web does not implement it, and `useReduceMotion` because its
  * platform setting does not exist under jsdom. `Modal` is wrapped so the test can fire `onShow` itself.
  */

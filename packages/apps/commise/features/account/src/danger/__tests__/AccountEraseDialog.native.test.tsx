@@ -263,8 +263,10 @@ describe('AccountEraseDialog (native) — submitting / error (B17: no silent sto
 // nothing moved them. The dialog now sits on the design system's `DialogFrame`.
 describe('AccountEraseDialog (native) — the keyboard', () => {
     // REWRITTEN (qse TEST-CHANGE, owner ruling 2026-12-13): the actions no longer sit in the scroll region, they are
-    // pinned under it (the pinned-footer rows below prove that). This row keeps the phrase field in a region whose first
-    // tap lands, and both actions in the keyboard avoider. That the first tap on Erase presses it with the keyboard up is
+    // pinned under it (the pinned-footer rows below prove that). This row keeps the phrase field in a region whose
+    // first
+    // tap lands, and both actions in the keyboard avoider. That the first tap on Erase presses it with the keyboard
+    // up is
     // now proved on the device (accountErasure: Maestro does not retry a tap by default), not by this row.
     it('keeps the phrase field in the keyboard avoider, in a region whose first tap lands, and both actions in the avoider', () => {
         renderDialog({ phrase: PHRASE });
@@ -296,8 +298,10 @@ describe('AccountEraseDialog (native) — the keyboard', () => {
 });
 
 /**
- * The actions stay on screen (owner ruling 2026-12-13): at the largest text the dialog's body outgrows the card, and Cancel
- * and "Erase my data" sat inside the scrolling body, below the screen edge, where a cook could not reach them. They, and
+ * The actions stay on screen (owner ruling 2026-12-13): at the largest text the dialog's body outgrows the card, and
+ * Cancel
+ * and "Erase my data" sat inside the scrolling body, below the screen edge, where a cook could not reach them. They,
+ * and
  * the busy line and the error that answer a press, sit under the scroller; the phrase field stays in it.
  */
 describe('AccountEraseDialog (native) — the pinned footer', () => {
@@ -362,7 +366,8 @@ describe.each(['light', 'dark'] as const)('AccountEraseDialog (native) — the %
     const e = accountDangerMessages.en.erase;
     const style = (element: Element): CSSStyleDeclaration => getComputedStyle(element);
 
-    // REWRITTEN (qse TEST-CHANGE, owner ruling 2026-12-13): the text is the house Text now, which paints colour through a
+    // REWRITTEN (qse TEST-CHANGE, owner ruling 2026-12-13): the text is the house Text now, which paints colour
+    // through a
     // theme variable, so it is read with `resolvedColour`. The expected colours are unchanged.
     it('paints the warning and the body in inkMuted and the donate heading in ink — not all red (W-24)', () => {
         systemScheme.current = scheme;
@@ -406,7 +411,8 @@ describe.each(['light', 'dark'] as const)('AccountEraseDialog (native) — the %
         systemScheme.current = scheme;
         renderDialog({ donatableRecipes: [makeDonatableRecipe({ id: 'r1', title: 'Soup' })], submitError: true });
 
-        // The title and the error are the house Text, which paints colour through a theme variable, so both are resolved.
+        // The title and the error are the house Text, which paints colour through a theme variable, so both are
+        // resolved.
         expect(resolvedColour(screen.getByText('Soup'), 'color')).toBe(rgb(colours.ink));
         expect(resolvedColour(screen.getByText(e.error), 'color')).toBe(rgb(colours.dangerText));
     });

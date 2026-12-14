@@ -435,14 +435,21 @@ describe('the shared step lifts the target clear of the tab bar', () => {
     });
 
     /**
-     * The size of the lift, in two modes. The step cannot see where its target sits, so a lift that is too large pushes a
+     * The size of the lift, in two modes. The step cannot see where its target sits, so a lift that is too large
+     * pushes a
      * target that is already high on the page into the status bar (Home's "See all recipes", iOS default text, run of
-     * 2026-12-13: the 18% lift put it at [329,30][386,78] and the tap missed). So the DEFAULT is main's 10% lift, which the
-     * 85 callers were proven with, and a caller that knows its own geometry asks for more by passing `TALL_LIFT`. The two
-     * modes are two literal blocks, because Maestro reads a swipe's points before it evaluates any `${}` (a templated end
-     * fails to parse: Android accountErasure, run of 2026-12-13). On the iOS lane device (402 x 874 pt) the 10% lift (87 pt,
-     * which moved the row 76 pt) left accountErasure's "Erase my data" row 46 pt under the bar (run of 2026-12-11), so that
-     * caller needs at least 122 pt of move plus a margin: a swipe of at least 18% of the screen height. Both lifts go up
+     * 2026-12-13: the 18% lift put it at [329,30][386,78] and the tap missed). So the DEFAULT is main's 10% lift,
+     * which the
+     * 85 callers were proven with, and a caller that knows its own geometry asks for more by passing `TALL_LIFT`. The
+     * two
+     * modes are two literal blocks, because Maestro reads a swipe's points before it evaluates any `${}` (a templated
+     * end
+     * fails to parse: Android accountErasure, run of 2026-12-13). On the iOS lane device (402 x 874 pt) the 10% lift
+     * (87 pt,
+     * which moved the row 76 pt) left accountErasure's "Erase my data" row 46 pt under the bar (run of 2026-12-11),
+     * so that
+     * caller needs at least 122 pt of move plus a margin: a swipe of at least 18% of the screen height. Both lifts go
+     * up
      * (the start lies below the end), and both ends lie below the pinned header band (above 20%) and above the bottom
      * edge (under 95%).
      */
@@ -509,7 +516,10 @@ const topLevelBlocks = (source: string): ReadonlyArray<Record<string, unknown>> 
     });
 };
 
-/** Whether a block's `when` lets the block run for a direction. Reads `${DIRECTION == 'X'}` and `${DIRECTION != 'X'}`. Pure. */
+/**
+ * Whether a block's `when` lets the block run for a direction. Reads `${DIRECTION == 'X'}` and `${DIRECTION !=
+ * 'X'}`. Pure.
+ */
 function gateOpens(when: Record<string, unknown>, direction: Direction): boolean {
     const gate = when['true'];
 
@@ -657,7 +667,10 @@ function selectedIds(source: string): readonly string[] {
     return [...new Set(ids)];
 }
 
-/** Whether app source (not a test) declares a testID, as `testID="id"`. Reads the index, so an untracked file cannot satisfy it. */
+/**
+ * Whether app source (not a test) declares a testID, as `testID="id"`. Reads the index, so an untracked file cannot
+ * satisfy it.
+ */
 function declaredInAppSource(id: string): boolean {
     const found = spawnSync('git', ['grep', '-l', '-F', `testID="${id}"`, '--', 'packages/apps/commise'], {
         cwd: REPO_ROOT,
@@ -833,8 +846,10 @@ describe('the shared step clears the editor’s pinned header', () => {
 });
 
 /**
- * AE3 (iOS `recipes/pasteMatchChoose`, largest text): "Paste a list" sits below the empty-ingredients message, behind the
- * editor's pinned Preview/Publish footer. Maestro's `above` compares TOP edges, so the check is a floor: the flow scrolls to
+ * AE3 (iOS `recipes/pasteMatchChoose`, largest text): "Paste a list" sits below the empty-ingredients message, behind
+ * the
+ * editor's pinned Preview/Publish footer. Maestro's `above` compares TOP edges, so the check is a floor: the flow
+ * scrolls to
  * the control, takes one fixed swipe inside the scroller's visible band, and ends with a two-sided assert, clear of the
  * footer (`above` its "Preview") and not under the pinned header. Each rule is a pure function over the flow source, so
  * it is proven on a good fixture and on one mutant per rule, and then applied to the real flow.
@@ -843,9 +858,11 @@ const FOOTER_LABEL = 'Preview';
 const CONTROL = 'Paste a list';
 
 /**
- * The "+ Add a group" button, laid out directly below the control in the section's foot (`RecipeIngredientsFields.native`),
+ * The "+ Add a group" button, laid out directly below the control in the section's foot
+ * (`RecipeIngredientsFields.native`),
  * so its top is the control's bottom plus a gap. At the iOS largest text (run of 2026-12-13, pasteMatchChoose after
- * "Add 2 ingredients") the add-field hint sits at y 811 and Preview at y 679, with the control and this button below the
+ * "Add 2 ingredients") the add-field hint sits at y 811 and Preview at y 679, with the control and this button below
+ * the
  * hint, under the footer. The hint itself is NOT the anchor: it is drawn ABOVE the control, so it says nothing about
  * whether the control is clear.
  */

@@ -1,7 +1,8 @@
 /**
  * @module @commise/ui/dialog-frame — the dialog card's scrolling body: the title first, then the host's content, in the
  * card's one scroller. The scroller shrinks to what the footer leaves, so a tall body scrolls and the footer stays in
- * view. Taps persist through the keyboard (`keyboardShouldPersistTaps="handled"`): with the keyboard up, the first tap on
+ * view. Taps persist through the keyboard (`keyboardShouldPersistTaps="handled"`): with the keyboard up, the first
+ * tap on
  * an action must press it, not only close the keyboard.
  *
  * @pattern Compound Components — the frame's scrolling part, reading the frame's title through context

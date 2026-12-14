@@ -337,7 +337,8 @@ describe('AccountEraseDialog (web) — recipes that hold a private food (private
 
 /**
  * The actions stay on screen (owner ruling 2026-12-13): at 200% text on a 320 px window the body outgrows the card, and
- * Cancel and "Erase my data" sat inside the scrolling box, below its edge. The box scrolls the body; the actions and the
+ * Cancel and "Erase my data" sat inside the scrolling box, below its edge. The box scrolls the body; the actions and
+ * the
  * status lines that answer a press sit under it, in a footer that never scrolls.
  */
 describe('AccountEraseDialog (web) — the pinned footer', () => {
@@ -397,7 +398,8 @@ describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
     });
 
     it('sits the snackbar 16 above the pinned foot, so it never covers Cancel or Erase', () => {
-        // Only the footer holds the buttons without the title, so only it reports a height; the dialog itself reports none.
+        // Only the footer holds the buttons without the title, so only it reports a height; the dialog itself reports
+        // none.
         vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
             const holdsButtons =
                 this.querySelector('[data-dialog-actions]') !== null || this.hasAttribute('data-dialog-actions');

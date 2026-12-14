@@ -26,6 +26,15 @@ describe('appendLedger', () => {
         rmSync(root, { recursive: true, force: true });
     });
 
+    it('makes the ledger folder private to its owner', () => {
+        // mutant: the folder mode widened to 0o777
+        const file = ledgerFile(root, 'repoKey', 'mac', 'door');
+
+        appendLedger(file, story('r1'));
+
+        expect(statSync(dirname(file)).mode & 0o077).toBe(0);
+    });
+
     it('keeps one file per writer kind and host under e2eLedger/<repoKey>, beside e2eGreen, never under localMaestro', () => {
         expect(ledgerFile(root, 'repoKey', 'mac', 'door')).toBe(join(root, 'e2eLedger', 'repoKey', 'mac.door.jsonl'));
         expect(ledgerFile(root, 'repoKey', 'mac', 'stories')).toBe(

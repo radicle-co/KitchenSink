@@ -136,8 +136,8 @@ export function clerkAppearanceFor(scheme: ColorSchemeName) {
             rootBox: '@container w-full max-w-[27.5rem] lg:max-w-[25rem]',
             cardBox: 'w-full shadow-none',
             // The card paints `paper` from 480 up to the wide layout and is transparent over the canvas outside it, and Clerk
-            // renders it, so it states that surface here (`surfaceToneClass.ts` spells the same six properties; `clerk.test.ts` holds
-            // the card equal to the paper and canvas rows): a field's focus-ring gap and a social button's press read it.
+            // renders it, so it states that surface here, as the same six properties the paper and canvas rows of the
+            // surface-tone table state: a field's focus-ring gap and a social button's press read it.
             card:
                 'w-full gap-6 border-0 bg-transparent p-0 shadow-none ' +
                 'min-[480px]:rounded-xl min-[480px]:bg-paper min-[480px]:p-8 min-[480px]:shadow-sm ' +

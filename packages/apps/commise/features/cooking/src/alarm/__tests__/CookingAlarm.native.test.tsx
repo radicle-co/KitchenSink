@@ -3,11 +3,10 @@
  * VoiceOver escape), a missing `onShow`, a name that leaves out the headline or the overline, and a button wired to the
  * wrong command each fail a row here.
  */
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
 import { AccessibilityInfo } from 'react-native';
-import { act } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ALARM_FOCUS_ID } from '../../cookingFocusIds.js';

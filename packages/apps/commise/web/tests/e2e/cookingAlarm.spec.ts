@@ -113,15 +113,19 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<void>
     await page.addInitScript(() => {
         const made: HTMLAudioElement[] = [];
         const Original = window.Audio;
-        (window as unknown as { __alarmAudio: HTMLAudioElement[] }).__alarmAudio = made;
-        // A constructor function the page calls with `new`: TypeScript types `Audio` as a class, so the wrapper is cast once
-        // here, inside the page only, to stand in for it. It builds the real element and records it.
-        window.Audio = function WrappedAudio(this: unknown, src?: string) {
-            const element = new Original(src);
-            made.push(element);
+        Object.assign(window, { __alarmAudio: made });
+        // The page calls `new Audio(src)`: a constructor function that builds the real element and records it. Defined
+        // through `defineProperty`, whose value is untyped, so no assertion stands in for the compiler.
+        Object.defineProperty(window, 'Audio', {
+            configurable: true,
+            writable: true,
+            value: function WrappedAudio(src?: string) {
+                const element = new Original(src);
+                made.push(element);
 
-            return element;
-        } as unknown as typeof Audio;
+                return element;
+            },
+        });
     });
     await page.route('**/_vercel/insights/**', (request) =>
         request.fulfill({ status: 200, contentType: 'text/javascript', body: '' }),
@@ -158,7 +162,11 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<void>
 
 /** The state of the alarm element the app built: undefined while none exists. */
 const alarmPaused = (page: Page): Promise<boolean | undefined> =>
-    page.evaluate(() => (window as unknown as { __alarmAudio: HTMLAudioElement[] }).__alarmAudio.at(0)?.paused);
+    page.evaluate(() => {
+        const made: unknown = Reflect.get(window, '__alarmAudio');
+
+        return Array.isArray(made) && made[0] instanceof HTMLAudioElement ? made[0].paused : undefined;
+    });
 
 test.describe('the cooking alarm', () => {
     test('rings with the dialog up, after the Start tap primed the sound, and Stop alarm ends it', async ({ page }) => {

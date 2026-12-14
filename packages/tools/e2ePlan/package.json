@@ -19,7 +19,10 @@
         "./checkScope": "./src/checkScope.ts",
         "./checkScopeGraph": "./src/checkScopeGraph.ts",
         "./laneCosts": "./src/laneCosts.ts",
-        "./maestroFlows": "./src/maestroFlows.ts"
+        "./maestroFlows": "./src/maestroFlows.ts",
+        "./runLedger": "./src/runLedger.ts",
+        "./appendLedger": "./src/appendLedger.ts",
+        "./hostRoom": "./src/hostRoom.ts"
     },
     "scripts": {
         "test": "vitest run",

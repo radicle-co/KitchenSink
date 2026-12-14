@@ -35,14 +35,12 @@ describe('IngredientLineEditor (web) — the amount note', () => {
 
     it('places a drawn note after the Unit control, before Preparation and outside the Amount column', () => {
         render(<IngredientLineEditor view={refused} index={0} m={m} details={null} />);
-        const note = screen.queryByText(m.rowAmountInvalid);
+        const note = screen.getByText(m.rowAmountInvalid);
         const unit = screen.getByRole('combobox', { name: m.rowUnitLabel });
         const prep = screen.getByText(m.rowPrepLabel);
         const amountColumn = screen.getByText(m.rowAmountLabel).parentElement as HTMLElement;
 
-        expect(note === null || (follows(unit, note) && follows(note, prep) && !amountColumn.contains(note))).toBe(
-            true,
-        );
+        expect(follows(unit, note) && follows(note, prep) && !amountColumn.contains(note)).toBe(true);
     });
 
     it('keeps the Amount field described by the note', () => {

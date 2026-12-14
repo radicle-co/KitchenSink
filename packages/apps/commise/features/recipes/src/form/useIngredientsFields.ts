@@ -262,7 +262,7 @@ export function useIngredientsFields(props: RecipeIngredientsFieldsProps): Ingre
         openFoodDetails: setFoodDetailsKey,
         openMoveToGroup: groups.openMoveToGroup,
         groupCount: groups.groupCount,
-        ...(scrollHost === null ? {} : { nameField: (id: string) => void scrollHost.scrollToField(id) }),
+        ...(scrollHost === null ? {} : { nameField: (id: string) => scrollHost.scrollToField(id) }),
         ...(props.onOpenFood === undefined ? {} : { openFood: props.onOpenFood }),
     };
     const trailingPending = rowPendingSentence(

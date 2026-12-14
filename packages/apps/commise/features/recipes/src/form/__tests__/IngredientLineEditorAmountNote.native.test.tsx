@@ -43,17 +43,15 @@ describe('IngredientLineEditor (native) — the amount note', () => {
         expect(screen.queryByText(m.rowAmountInvalid)).toBeNull();
     });
 
-    // A drawn note sits after the Unit control and before Preparation, outside the Amount column (absence is the row above).
+    // The drawn note sits after the Unit control and before Preparation, outside the Amount column (absence is the row above).
     it('places a drawn note after the Unit control, before Preparation and outside the Amount column', () => {
         render(<IngredientLineEditor view={refused} index={0} m={m} details={null} />);
-        const note = screen.queryByText(m.rowAmountInvalid);
+        const note = screen.getByText(m.rowAmountInvalid);
         const unit = screen.getByRole('combobox', { name: m.rowUnitLabel });
         const prep = screen.getByText(m.rowPrepLabel);
         const amountColumn = screen.getByText(m.rowAmountLabel).parentElement as HTMLElement;
 
-        expect(note === null || (follows(unit, note) && follows(note, prep) && !amountColumn.contains(note))).toBe(
-            true,
-        );
+        expect(follows(unit, note) && follows(note, prep) && !amountColumn.contains(note)).toBe(true);
     });
 
     // The device proof finds the note and the Amount label by id, never by their text (the hint and the field share it).

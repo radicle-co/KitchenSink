@@ -3,9 +3,9 @@
 /**
  * @module @commise/features-recipes/form — `IngredientLineEditor` (web): the row editor's fields (build spec §7.5.2),
  * drawn inside either frame, the phone sheet or the inline panel. Top to bottom: "Counted as" and the food as one line with Change, the cook's own words and the note, then
- * Amount (with "+ Add a range"), Unit and Preparation, then Food details. The fields wrap by width: from 600 px they
- * share one line, and in the phone sheet Amount and Unit take line 1 and Preparation line 2. No group field: groups are
- * set at the section level.
+ * Amount (with "+ Add a range"), Unit, the amount note when the amount cannot be read, and Preparation, then Food
+ * details. Amount and Unit share line 1, the amount note follows at full width, and Preparation takes its own line.
+ * No group field: groups are set at the section level.
  *
  * `props → JSX` over the row editor's view (`RowLineEditorView`); every edit is the view's.
  *

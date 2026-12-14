@@ -26,13 +26,15 @@
  * It reads the device's insets, width and keyboard, holds no domain state, and moves the footer and the toolbar
  * heading with the keyboard.
  *
- * It answers ONE request from a field in its scroll region: a field the screen named (a refused Done). It puts the keyboard
- * away, centres the field and tells it it was shown, so the cook sees the field and the message under it with no keyboard
- * over them. Every other request keeps the answer a sheet gave before (`revealNothing`: nothing moves, nothing is held),
- * and the toolbar and the footer sit outside the region that answers.
+ * It answers ONE request from a field in its scroll region: a field the screen named (a refused Done). It puts the
+ * keyboard away, centres the field and tells it it was shown, so the cook sees the field and the message under it with
+ * no keyboard over them. Every other request keeps the answer a sheet gave before (`revealNothing`: nothing moves,
+ * nothing is held), and the toolbar and the footer sit outside the region that answers.
  *
  * @pattern Template Method — the fixed chrome, with host-supplied steps (heading, controls, children, footer)
- * @pattern Decorator — `answeredOnly` wraps the scroll region's revealer and lets only a `target` request through
+ * @pattern Protection Proxy — `answeredOnly` stands in front of the scroll region's revealer and lets only a `target`
+ *     request through
+ * @pattern Decorator — the `target` it lets through first puts the keyboard away, then goes on to the host
  */
 import { useEffect, useRef, useState, type FC, type ReactNode } from 'react';
 import { Animated, Keyboard, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -93,14 +95,15 @@ export interface BottomSheetPanelProps extends Pick<
 }
 
 /**
- * The revealer for the fields in the scroll region: it answers a `target` (the keyboard goes down first) and gives every
- * other kind the answer a sheet gave before, nothing. One exhaustive `switch` over the request union (Visitor), so a new
- * kind fails to compile here until it is placed.
+ * The revealer for the fields in the scroll region: it answers a `target` (the keyboard goes down first) and gives
+ * every other kind the answer a sheet gave before, nothing. One exhaustive `switch` over the request union (Visitor),
+ * so a new kind fails to compile here until it is placed.
  *
- * Why not pass the others through: this panel renders no `RevealSpacer`, so a `list` request would wait forever and leave
- * the host "list open", which blocks every later focus. A `focus` without the footer as its `end` is the keyboard-up
- * fix's job. Handover to that fix: it changes the `focus` case to answer with the footer as `end`, composes its
- * footer-end revealer inside this one, keeps `Keyboard.dismiss` on `target` only, and rewrites the panel test's `focus` row.
+ * Why not pass the others through: this panel renders no `RevealSpacer`, so a `list` request would wait forever and
+ * leave the host "list open", which blocks every later focus. A `focus` without the footer as its `end` is the
+ * keyboard-up fix's job. Handover to that fix: it changes the `focus` case to answer with the footer as `end`, composes
+ * its footer-end revealer inside this one, keeps `Keyboard.dismiss` on `target` only, and rewrites the panel test's
+ * `focus` row.
  *
  * @sideEffect Puts the keyboard away on a `target` request.
  * @param host - The scroll region's revealer.
@@ -173,7 +176,8 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
     // The one node handle: putting a scroll position back has no declarative form.
     const scroller = useRef<ScrollView>(null);
 
-    // The scroll region's field reveal. Its scroller is read when a request arrives, never in render: the ref is set after it.
+    // The scroll region's field reveal. Its scroller is read when a request arrives, never in render: the ref is set
+    // after it.
     const [region] = useState<{ readonly current: RevealScroller | null }>(() => ({
         get current() {
             return revealScrollerOf(scroller.current);

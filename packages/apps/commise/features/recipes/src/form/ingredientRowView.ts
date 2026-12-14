@@ -732,9 +732,9 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
         onChangeFood: input.onChangeFood,
         onToggleDetails: lineEditor.toggleDetails,
         // An amount that cannot be read keeps the editor open: Done would store the last readable prefix of what the cook
-        // typed (a 1000x-shrunk "1,234" on the way to "1,234.5"). The marked field is named to the screen's scroll host,
-        // which shows it with its message (in the phone sheet it also puts the keyboard away); a screen with no host, or
-        // one that does not find the field, asks the field for focus.
+        // typed (a 1000x-shrunk "1,234" on the way to "1,234.5"). The marked field is named to the screen's scroll
+        // host, which shows it with its message (in the phone sheet it also puts the keyboard away); a screen with no
+        // host, or one that does not find the field, asks the field for focus.
         onDone: () => {
             if (unreadable) {
                 const fieldId = ingredientEditorFieldId(line.key, lowTakesFocus ? 'amount' : 'amountHigh');

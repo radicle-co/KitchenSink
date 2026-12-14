@@ -38,7 +38,8 @@ export const IngredientLineEditorSheet: FC<IngredientLineEditorSheetProps> = ({ 
         // other opening lands on the title.
         screenReaderLanding={row?.lineEditor.noticeFocus?.requested === true ? 'content' : 'title'}
         footer={
-            // The device proof finds the footer by this id, never by the text "Done": the iOS keyboard's return key can read "Done".
+            // The device proof finds the footer by this id, never by the text "Done": the iOS keyboard's return key can
+            // read "Done".
             <YStack testID="ingredientSheetFooter">
                 <DialogActions sideBySideFrom={400}>
                     <Button variant="secondary" width="fill" onPress={() => row?.lineEditor.onCancel()}>

@@ -43,7 +43,8 @@ describe('IngredientLineEditor (native) — the amount note', () => {
         expect(screen.queryByText(m.rowAmountInvalid)).toBeNull();
     });
 
-    // The drawn note sits after the Unit control and before Preparation, outside the Amount column (absence is the row above).
+    // The drawn note sits after the Unit control and before Preparation, outside the Amount column (absence is the row
+    // above).
     it('places a drawn note after the Unit control, before Preparation and outside the Amount column', () => {
         render(<IngredientLineEditor view={refused} index={0} m={m} details={null} />);
         const note = screen.getByText(m.rowAmountInvalid);
@@ -54,7 +55,8 @@ describe('IngredientLineEditor (native) — the amount note', () => {
         expect(follows(unit, note) && follows(note, prep) && !amountColumn.contains(note)).toBe(true);
     });
 
-    // The device proof finds the note and the Amount label by id, never by their text (the hint and the field share it).
+    // The device proof finds the note and the Amount label by id, never by their text (the hint and the field share
+    // it).
     it('gives the drawn note and the Amount column their ids for the device proof', () => {
         render(<IngredientLineEditor view={refused} index={0} m={m} details={null} />);
 

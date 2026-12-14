@@ -34,7 +34,7 @@ export interface DumpNode {
     readonly children?: readonly DumpNode[];
 }
 
-/** The test ids the proof reads. They are set in the editor's native leaf, its sheet and the design system's sheet panel. */
+/** The test ids the proof reads, set in the editor's native leaf, its sheet and the design system's sheet panel. */
 export const PROOF_IDS = {
     note: 'ingredientAmountNote',
     footer: 'ingredientSheetFooter',

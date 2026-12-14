@@ -1,9 +1,9 @@
 /**
- * The sheet's scroll region answers a field that the screen NAMED (a refused Done): it centres the field and tells it it
- * was shown, and it puts the keyboard away first, because a named field is one the cook has not chosen to type in. It
- * answers nothing else: a Combobox's list, a focused field, an arrival, a start and a nearest request keep the answer a
- * sheet gave them before (nothing moved, nothing held), and a request from the toolbar or the footer is not the scroll
- * region's to answer.
+ * The sheet's scroll region answers a field that the screen NAMED (a refused Done): it centres the field and tells it
+ * it was shown, and it puts the keyboard away first, because a named field is one the cook has not chosen to type in.
+ * It answers nothing else: a Combobox's list, a focused field, an arrival, a start and a nearest request keep the
+ * answer a sheet gave them before (nothing moved, nothing held), and a request from the toolbar or the footer is not
+ * the scroll region's to answer.
  *
  * jsdom has no layout, so the scroller is a recorder and the field's measured place is scripted
  * (`measureField.native.ts`, the seam the host's own tests use).

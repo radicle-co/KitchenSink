@@ -115,7 +115,7 @@ const wrapper: FC<{ readonly children: ReactNode }> = ({ children }) => (
     <BackInterceptProvider onUnhandled={() => false}>{children}</BackInterceptProvider>
 );
 
-/** Open the sheet, type `text` into the field named `label` with the keyboard up, lay the scroller out, and tap Done. */
+/** Open the sheet, type `text` into the field `label` with the keyboard up, lay the scroller out, and tap Done. */
 async function refuseWith(page: ReactElement, edit: string, label: string, text: string) {
     renderBare(page, { wrapper });
     fireEvent.click(screen.getByRole('button', { name: edit }));

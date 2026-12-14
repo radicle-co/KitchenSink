@@ -165,27 +165,47 @@ export function encodeLedgerLine(event: LedgerEvent): string {
     return line;
 }
 
+/** A complete line the reader could not take as an event of this version. */
+export interface UnreadableLine {
+    /** The line number in the file, counting from 1. */
+    readonly line: number;
+    /** The run the raw line names, when it is JSON with a text `runId`; the run it belongs to is not complete. */
+    readonly runId?: string;
+}
+
 /** What a ledger file holds, and whether its last line was a torn write that was skipped. */
 export interface ParsedLedger {
     readonly events: readonly LedgerEvent[];
     /** The file ended in a line with no newline: a write cut short by a crash, skipped and never read as an event. */
     readonly tornTail: boolean;
+    /**
+     * The complete lines this version could not read: not JSON, of another version, of an event kind or value it does not
+     * know, or failing the schema. A newer branch shares this file (the key is the repository's, not the worktree's), so a
+     * reader skips what it cannot read and reports it, and never fails the whole file.
+     */
+    readonly unreadable: readonly UnreadableLine[];
 }
 
+const RawLine = z.object({ runId: z.string().min(1) });
+
 /**
- * The events of a ledger file.
+ * The events of a ledger file. Never throws: a line it cannot read is reported in `unreadable`, so one line from a newer
+ * writer leaves every other run readable.
  *
  * @param content - The file's text.
- * @returns Its events in order, and whether a torn last line was skipped. A field this version does not know is dropped.
- * @throws {LedgerError} Naming the line, on a complete line that is not JSON, is of another major version or fails the schema.
+ * @returns Its events in order, the lines it could not read, and whether a torn last line was skipped. A field this
+ *   version does not know is dropped.
  */
 export function parseLedger(content: string): ParsedLedger {
     const lines = content.split('\n');
     const tornTail = lines[lines.length - 1] !== '';
+    const events: LedgerEvent[] = [];
+    const unreadable: UnreadableLine[] = [];
+
     // The last element is the empty string after the final newline, or a torn write: either way it is not a line.
-    const events = lines.slice(0, -1).flatMap((line, index) => {
+    lines.slice(0, -1).forEach((line, index) => {
         if (line.trim() === '') {
-            return [];
+            return;
         }
 
         let raw: unknown;
@@ -193,27 +213,24 @@ export function parseLedger(content: string): ParsedLedger {
         try {
             raw = JSON.parse(line);
         } catch {
-            throw new LedgerError(`line ${index + 1} is not JSON`);
-        }
+            unreadable.push({ line: index + 1 });
 
-        const version = z.object({ v: z.number() }).safeParse(raw);
-
-        if (!version.success || version.data.v !== LEDGER_VERSION) {
-            throw new LedgerError(`line ${index + 1} has an unknown version`);
+            return;
         }
 
         const parsed = LedgerEventSchema.safeParse(raw);
 
-        if (!parsed.success) {
-            throw new LedgerError(
-                `line ${index + 1} does not fit the schema (${parsed.error.issues[0]?.message ?? 'unknown'})`,
-            );
+        if (parsed.success) {
+            events.push(parsed.data);
+
+            return;
         }
 
-        return [parsed.data];
+        const named = RawLine.safeParse(raw);
+        unreadable.push(named.success ? { line: index + 1, runId: named.data.runId } : { line: index + 1 });
     });
 
-    return { events, tornTail };
+    return { events, tornTail, unreadable };
 }
 
 /** One run read from its lines. */
@@ -234,9 +251,11 @@ export interface RunSummary {
  * Folds the events of one run.
  *
  * @param events - The events of a single run id.
+ * @param hasUnreadable - Whether the file holds a line of this run that could not be read (`ParsedLedger.unreadable`): the
+ *   run is then not complete, because the line may have been one of its events.
  * @returns The summary.
  */
-export function summarizeRun(events: readonly LedgerEvent[]): RunSummary {
+export function summarizeRun(events: readonly LedgerEvent[], hasUnreadable = false): RunSummary {
     const starts = events.filter((event) => event.ev === 'start');
     const ends = events.filter((event) => event.ev === 'end');
     const flows = new Map<string, FlowEventT>();
@@ -254,6 +273,7 @@ export function summarizeRun(events: readonly LedgerEvent[]): RunSummary {
     const outcomes = [...flows.values()].map((event) => event.outcome);
     const count = (outcome: string): number => outcomes.filter((candidate) => candidate === outcome).length;
     const complete =
+        !hasUnreadable &&
         start !== undefined &&
         end !== undefined &&
         !duplicated &&
@@ -320,8 +340,8 @@ export interface EvidenceContext {
     readonly mergeBaseWithFetchedBase: string;
     /** Whether the run's pass record is this branch's own on the run's platform. */
     readonly ownPassRecordOn: boolean;
-    /** The number of flows in the whole tier for the run's platform, read from the planner. */
-    readonly tierInventory: number;
+    /** The digest of the flow ids of the whole tier for the run's platform, from the planner (`selectionDigest`). */
+    readonly tierDigest: string;
     /** Runs at the merge base, for pairing the PR run's failures. */
     readonly baseRuns: readonly RunSummary[];
 }
@@ -345,11 +365,11 @@ export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes
 
     const { base } = start;
     // `none` selected the whole tier, a superset of any merge-base selection, so it proves at least as much, but only
-    // when the count says it really was the whole tier (the kind alone is never trusted).
+    // when the digest says it really was the whole tier (the kind alone is never trusted).
     const baseOk =
         (base.kind === 'mergeBase' && base.commit === context.mergeBaseWithFetchedBase) ||
         (base.kind === 'passRecord' && context.ownPassRecordOn) ||
-        (base.kind === 'none' && start.selected === context.tierInventory);
+        (base.kind === 'none' && start.selection === context.tierDigest);
 
     if (!baseOk || [...run.flows.values()].some((flow) => flow.outcome === 'skipped')) {
         return 'no';

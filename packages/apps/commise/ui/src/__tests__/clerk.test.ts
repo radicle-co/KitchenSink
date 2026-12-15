@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CLERK_CSS_LAYER, clerkAppearanceFor } from '../clerk.js';
 import { FOCUS_RING_CLASS } from '../focusRing/focusRingClass.js';
+import { surfaceToneClass } from '../surfaceTone/surfaceToneClass.js';
 import { themeFor, type ColorSchemeName } from '../theme/themeFor.js';
 import type { Role } from '../tokens/colors.js';
 
@@ -163,15 +164,30 @@ describe.each(SCHEMES)('clerkAppearanceFor(%s) — elements measured through the
     // `componentFixes.md` §10: Clerk renders the card, so the app cannot wear `Surface` around it; the card states the surface
     // it paints through its own classes. It is `paper` from 480 up to the wide layout (where it is the canvas again), and a
     // field's focus-ring gap and a social button's press read it. Written after the code it covers.
-    it('states the surface the card paints, at every width, for the fields and buttons inside it', () => {
-        const stated = (variant: string, property: '--cm-surface' | '--cm-press'): string | undefined =>
-            card.filter((name) => name.startsWith(`${variant}[${property}:`)).at(-1);
+    it('states the surface the card paints, at every width, as the tone table spells it', () => {
+        // The card's custom properties at one breakpoint, as `name -> value`, and a tone's own classes in the same shape.
+        const propertiesAt = (names: readonly string[], prefix: string): Record<string, string> =>
+            Object.fromEntries(
+                names
+                    .filter((name) => name.startsWith(`${prefix}[--cm-`))
+                    .map((name) => /\[(--cm-[a-z-]+):(.+)\]$/u.exec(name))
+                    .map((match) => [match?.[1] ?? '', match?.[2] ?? '']),
+            );
+        const toneProperties = (tone: 'paper' | 'canvas'): Record<string, string> =>
+            propertiesAt(surfaceToneClass(tone).split(/\s+/u), '');
 
-        expect(stated('min-[480px]:', '--cm-surface')).toBe('min-[480px]:[--cm-surface:var(--color-paper)]');
-        expect(stated('min-[480px]:', '--cm-press')).toBe('min-[480px]:[--cm-press:var(--color-press-paper)]');
-        expect(stated('lg:', '--cm-surface')).toBe('lg:[--cm-surface:var(--color-canvas)]');
-        expect(stated('lg:', '--cm-press')).toBe('lg:[--cm-press:var(--color-press-canvas)]');
-        // …and it states exactly what it paints: paper where it fills, the canvas where it is transparent.
+        // Paper where the card fills (480 up), the canvas where it is transparent over the page (the wide layout).
+        const wide = propertiesAt(card, 'lg:');
+        const medium = propertiesAt(card, 'min-[480px]:');
+
+        // Six each, so a prefix or class shape that stops parsing cannot pass as empty equals empty.
+        expect(Object.keys(medium)).toHaveLength(6);
+        expect(Object.keys(wide)).toHaveLength(6);
+        expect(medium).toEqual(toneProperties('paper'));
+        expect(wide).toEqual(toneProperties('canvas'));
+        // One independent literal per breakpoint: what paper and canvas mean here.
+        expect(medium['--cm-surface']).toBe('var(--color-paper)');
+        expect(wide['--cm-surface']).toBe('var(--color-canvas)');
         expect(card).toEqual(expect.arrayContaining(['min-[480px]:bg-paper', 'lg:bg-transparent']));
     });
 

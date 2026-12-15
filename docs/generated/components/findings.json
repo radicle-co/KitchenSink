@@ -8,7 +8,7 @@
         "platform-singleton": 119,
         "ref-api": 24,
         "undeclared-kind": 177,
-        "undocumented-prop": 245
+        "undocumented-prop": 247
     },
     "findings": [
         {
@@ -6648,6 +6648,32 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "onPress"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/alarm/CookingAlarm",
+            "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "add10Label",
+                "add5Label",
+                "notYet",
+                "stopLabel"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresCooking/alarm/CookingAlarm",
+            "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "add10Label",
+                "add5Label",
+                "notYet",
+                "stopLabel"
             ]
         },
         {

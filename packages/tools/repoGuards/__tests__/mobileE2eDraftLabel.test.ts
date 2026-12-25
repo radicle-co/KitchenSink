@@ -14,19 +14,9 @@ const ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 const LABEL = "contains(github.event.pull_request.labels.*.name, 'mobile-e2e')";
 const NOT_DRAFT = '!github.event.pull_request.draft';
 
-interface Step {
-    readonly if?: string;
-}
-
-interface Job {
-    readonly if?: string;
-    readonly with?: Readonly<Record<string, unknown>>;
-    readonly steps?: readonly Step[];
-}
-
 interface Workflow {
     readonly on: { readonly pull_request: { readonly types: readonly string[] } };
-    readonly jobs: Readonly<Record<string, Job>>;
+    readonly jobs: Readonly<Record<string, unknown>>;
 }
 
 /** One workflow file, parsed. Impure: reads the working tree. */
@@ -34,29 +24,23 @@ const load = (name: string): Workflow =>
     yaml.parse(readFileSync(join(ROOT, '.github/workflows', name), 'utf8')) as Workflow;
 
 /** An expression with its whitespace runs collapsed, so a line wrap cannot hide or fake a term. */
-const flat = (expression: unknown): string => (typeof expression === 'string' ? expression : '').replace(/\s+/gu, ' ');
+const flat = (expression: string): string => expression.replace(/\s+/gu, ' ');
 
-/** Every place a workflow reads the label: a job `if`, a `with` value or a step `if`, named by job and key. Pure. */
-const labelSites = (jobs: Workflow['jobs']): ReadonlyMap<string, string> => {
-    const found = new Map<string, string>();
-
-    const consider = (where: string, expression: unknown): void => {
-        if (flat(expression).includes(LABEL)) {
-            found.set(where, flat(expression));
-        }
-    };
-
-    for (const [name, job] of Object.entries(jobs)) {
-        consider(`${name}.if`, job.if);
-        Object.entries(job.with ?? {}).forEach(([key, value]) => consider(`${name}.with.${key}`, value));
-        (job.steps ?? []).forEach((step, index) => consider(`${name}.steps[${String(index)}].if`, step.if));
+/** Every string under a value that reads the label, keyed by its path (job, key, list index). Pure. */
+const labelSites = (value: unknown, where: string): readonly (readonly [string, string])[] => {
+    if (typeof value === 'string') {
+        return flat(value).includes(LABEL) ? [[where, flat(value)]] : [];
     }
 
-    return found;
+    if (typeof value !== 'object' || value === null) {
+        return [];
+    }
+
+    return Object.entries(value).flatMap(([key, child]) => labelSites(child, where === '' ? key : `${where}.${key}`));
 };
 
 describe('the mobile-e2e label does not start Maestro on a draft', () => {
-    const sites = labelSites(load('_ci.yml').jobs);
+    const sites = new Map(labelSites(load('_ci.yml').jobs, ''));
 
     it('finds exactly the two places that read the label, so a third is checked too', () => {
         expect([...sites.keys()].sort()).toEqual(['deployed-tiers.with.run_mobile_maestro', 'mobile-app-build.if']);

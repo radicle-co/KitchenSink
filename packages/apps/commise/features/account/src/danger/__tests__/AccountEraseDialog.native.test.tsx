@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, within } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import { createElement, type ComponentProps, type ComponentType } from 'react';
-import type { KeyboardAvoidingView as KeyboardAvoidingViewType } from 'react-native';
+import type { ColorSchemeName, KeyboardAvoidingView as KeyboardAvoidingViewType } from 'react-native';
 import { role, roleDark } from '@commise/ui/colors';
 import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
 import { pillOf } from '@commise/ui/testing/button-pill';
@@ -367,62 +367,67 @@ describe('AccountEraseDialog (native) — the footer is announced', () => {
  * cue, beside words that already say "permanently" and "cannot be undone"), a heading and a recipe `ink`, the phrase field `ink` inside a `lineControl` edge, and Erase the
  * `danger` fill under its `onAction` label (4.66:1 in both themes).
  */
-describe.each(['light', 'dark'] as const)('AccountEraseDialog (native) — the %s scheme', (scheme) => {
-    const colours = scheme === 'dark' ? roleDark : role;
-    const e = accountDangerMessages.en.erase;
-    const style = (element: Element): CSSStyleDeclaration => getComputedStyle(element);
+describe.each(['light', 'dark'] as const satisfies readonly NonNullable<ColorSchemeName>[])(
+    'AccountEraseDialog (native) — the %s scheme',
+    (scheme) => {
+        const colours = scheme === 'dark' ? roleDark : role;
+        const e = accountDangerMessages.en.erase;
+        const style = (element: Element): CSSStyleDeclaration => getComputedStyle(element);
 
-    // REWRITTEN (qse TEST-CHANGE, owner ruling 2026-12-13): the text is the house Text now, which paints colour
-    // through a
-    // theme variable, so it is read with `resolvedColour`. The expected colours are unchanged.
-    it('paints the warning and the body in inkMuted and the donate heading in ink — not all red (W-24)', () => {
-        systemScheme.current = scheme;
-        renderDialog();
+        // REWRITTEN (qse TEST-CHANGE, owner ruling 2026-12-13): the text is the house Text now, which paints colour
+        // through a
+        // theme variable, so it is read with `resolvedColour`. The expected colours are unchanged.
+        it('paints the warning and the body in inkMuted and the donate heading in ink — not all red (W-24)', () => {
+            systemScheme.current = scheme;
+            renderDialog();
 
-        expect(resolvedColour(screen.getByText(e.warning), 'color')).toBe(rgb(colours.inkMuted));
-        expect(resolvedColour(screen.getByText(e.distinction), 'color')).toBe(rgb(colours.inkMuted));
-        expect(resolvedColour(screen.getByRole('heading', { name: e.donateHeading }), 'color')).toBe(rgb(colours.ink));
-    });
+            expect(resolvedColour(screen.getByText(e.warning), 'color')).toBe(rgb(colours.inkMuted));
+            expect(resolvedColour(screen.getByText(e.distinction), 'color')).toBe(rgb(colours.inkMuted));
+            expect(resolvedColour(screen.getByRole('heading', { name: e.donateHeading }), 'color')).toBe(
+                rgb(colours.ink),
+            );
+        });
 
-    it('pairs the warning with a warning glyph in dangerText, so colour is not the only cue (W-24)', () => {
-        systemScheme.current = scheme;
-        renderDialog();
+        it('pairs the warning with a warning glyph in dangerText, so colour is not the only cue (W-24)', () => {
+            systemScheme.current = scheme;
+            renderDialog();
 
-        const glyph = document.querySelector('[data-icon-name="triangle-alert"]');
+            const glyph = document.querySelector('[data-icon-name="triangle-alert"]');
 
-        expect(glyph).not.toBeNull();
-        expect(glyph?.getAttribute('data-icon-color')?.toLowerCase()).toBe(colours.dangerText.toLowerCase());
-    });
+            expect(glyph).not.toBeNull();
+            expect(glyph?.getAttribute('data-icon-color')?.toLowerCase()).toBe(colours.dangerText.toLowerCase());
+        });
 
-    it('draws the phrase field ink inside a lineControl edge, and Erase on the danger fill', () => {
-        systemScheme.current = scheme;
-        renderDialog({ phrase: PHRASE });
-        const field = screen.getByLabelText(e.phraseLabel);
-        const erase = screen.getByRole('button', { name: e.confirm });
+        it('draws the phrase field ink inside a lineControl edge, and Erase on the danger fill', () => {
+            systemScheme.current = scheme;
+            renderDialog({ phrase: PHRASE });
+            const field = screen.getByLabelText(e.phraseLabel);
+            const erase = screen.getByRole('button', { name: e.confirm });
 
-        expect(style(field).color).toBe(rgb(colours.ink));
-        expect(style(field).borderTopColor).toBe(rgb(colours.lineControl));
-        // Rewritten for C2 (TEST-CHANGE, qse): Erase is the design-system Button now, so its fill is on the painted
-        // pill.
-        expect(style(pillOf(erase)).backgroundColor).toBe(rgb(colours.danger));
-        expect(resolvedColour(within(erase).getByText(e.confirm), 'color')).toBe(rgb(colours.onAction));
-        // Cancel is the design-system secondary Button now: its label is `ink`, where the hand-built one was
-        // `inkMuted`.
-        expect(
-            resolvedColour(within(screen.getByRole('button', { name: e.cancel })).getByText(e.cancel), 'color'),
-        ).toBe(rgb(colours.ink));
-    });
+            expect(style(field).color).toBe(rgb(colours.ink));
+            expect(style(field).borderTopColor).toBe(rgb(colours.lineControl));
+            // Rewritten for C2 (TEST-CHANGE, qse): Erase is the design-system Button now, so its fill is on the painted
+            // pill.
+            expect(style(pillOf(erase)).backgroundColor).toBe(rgb(colours.danger));
+            expect(resolvedColour(within(erase).getByText(e.confirm), 'color')).toBe(rgb(colours.onAction));
+            // Cancel is the design-system secondary Button now: its label is `ink`, where the hand-built one was
+            // `inkMuted`.
+            expect(
+                resolvedColour(within(screen.getByRole('button', { name: e.cancel })).getByText(e.cancel), 'color'),
+            ).toBe(rgb(colours.ink));
+        });
 
-    it('lists a donatable recipe in ink, and a failed erase in dangerText', () => {
-        systemScheme.current = scheme;
-        renderDialog({ donatableRecipes: [makeDonatableRecipe({ id: 'r1', title: 'Soup' })], submitError: true });
+        it('lists a donatable recipe in ink, and a failed erase in dangerText', () => {
+            systemScheme.current = scheme;
+            renderDialog({ donatableRecipes: [makeDonatableRecipe({ id: 'r1', title: 'Soup' })], submitError: true });
 
-        // The title and the error are the house Text, which paints colour through a theme variable, so both are
-        // resolved.
-        expect(resolvedColour(screen.getByText('Soup'), 'color')).toBe(rgb(colours.ink));
-        expect(resolvedColour(screen.getByText(e.error), 'color')).toBe(rgb(colours.dangerText));
-    });
-});
+            // The title and the error are the house Text, which paints colour through a theme variable, so both are
+            // resolved.
+            expect(resolvedColour(screen.getByText('Soup'), 'color')).toBe(rgb(colours.ink));
+            expect(resolvedColour(screen.getByText(e.error), 'color')).toBe(rgb(colours.dangerText));
+        });
+    },
+);
 
 describe('AccountEraseDialog (native) — recipes that hold a private food (private foods spec section 8)', () => {
     it('lists them under "These will be deleted" with no control to keep them', () => {

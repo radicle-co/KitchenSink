@@ -256,12 +256,15 @@ describe('DialogFrame (native)', () => {
         [false, 'fade'],
         [true, 'none'],
         [undefined, 'none'],
-    ] as const)('with reduce motion %s, opens with animation %s', (reduceMotion, animationType) => {
-        state.reduceMotion = reduceMotion;
-        renderFrame();
+    ] as const satisfies readonly (readonly [boolean | undefined, 'fade' | 'none'])[])(
+        'with reduce motion %s, opens with animation %s',
+        (reduceMotion, animationType) => {
+            state.reduceMotion = reduceMotion;
+            renderFrame();
 
-        expect(state.modal?.animationType).toBe(animationType);
-    });
+            expect(state.modal?.animationType).toBe(animationType);
+        },
+    );
 
     it('keeps the card inside the safe area: each edge padded by its inset, at least 16 dp', () => {
         renderFrame();
@@ -316,7 +319,7 @@ describe('DialogFrame (native)', () => {
  * checked.
  */
 describe('DialogFrame (native) — N1: the dialog’s name is said once, by its title header', () => {
-    it.each(['dialog', 'alert'] as const)(
+    it.each(['dialog', 'alert'] as const satisfies readonly DialogFrameProps['role'][])(
         'in the %s role, says the title through one header inside it, and no node is labelled with it',
         (role) => {
             renderFrame({ role });

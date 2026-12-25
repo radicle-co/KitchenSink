@@ -2,10 +2,10 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-14
-- **Relates to:** [ADR-0112](0112-a-device-run-leaves-a-run-ledger-and-a-paired-failure-blocks.md) (the ledger a run writes, and the base kinds a
-  diagnosis run records), [ADR-0086](0086-local-end-to-end-runs-select-by-impact.md) (the pass record a green run moves)
-  and [ADR-0088](0088-local-maestro-runs-in-lanes-under-one-host-owned-orchestrator.md) (lane planning). It adds a gate
-  before a run. It changes neither the selection nor the lanes.
+- **Relates to:** [ADR-0112](0112-a-device-run-leaves-a-run-ledger-and-a-paired-failure-blocks.md) (the ledger a run
+  writes, and the base kinds a diagnosis run records), [ADR-0086](0086-local-end-to-end-runs-select-by-impact.md) (the
+  pass record a green run moves) and [ADR-0088](0088-local-maestro-runs-in-lanes-under-one-host-owned-orchestrator.md)
+  (lane planning). It adds a gate before a run. It changes neither the selection nor the lanes.
 - **Drivers:** owner, 2026-12-13, "Let's focus everything on that and get the maestro updates done".
 
 ## Context

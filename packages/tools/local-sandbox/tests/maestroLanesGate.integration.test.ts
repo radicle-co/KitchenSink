@@ -8,7 +8,7 @@
  * lane starts.
  */
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,15 +74,12 @@ function door(
 
     dirs.push(root);
     mkdirSync(bin);
-    writeFileSync(
-        path.join(bin, 'gh'),
-        'none' in pr
-            ? '#!/bin/bash\necho "no pull requests found for branch" >&2\nexit 1\n'
-            : `#!/bin/bash\ncat <<'JSON'\n${pr.json}\nJSON\n`,
-    );
-    writeFileSync(
-        path.join(bin, 'git'),
-        [
+    const scripts = {
+        gh:
+            'none' in pr
+                ? '#!/bin/bash\necho "no pull requests found for branch" >&2\nexit 1\n'
+                : `#!/bin/bash\ncat <<'JSON'\n${pr.json}\nJSON\n`,
+        git: [
             '#!/bin/bash',
             'case "$*" in',
             `  "rev-parse HEAD") echo ${HEAD} ;;`,
@@ -99,14 +96,11 @@ function door(
             'exit 0',
             '',
         ].join('\n'),
-    );
+        ...stubs,
+    };
 
-    for (const [name, script] of Object.entries(stubs)) {
-        writeFileSync(path.join(bin, name), script);
-    }
-
-    for (const name of ['gh', 'git', ...Object.keys(stubs)]) {
-        chmodSync(path.join(bin, name), 0o755);
+    for (const [name, script] of Object.entries(scripts)) {
+        writeFileSync(path.join(bin, name), script, { mode: 0o755 });
     }
 
     const result = spawnSync(process.execPath, ['--import', 'tsx', 'bin/maestroLanes.ts', ...argv], {

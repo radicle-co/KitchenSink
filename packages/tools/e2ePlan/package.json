@@ -9,6 +9,7 @@
     "exports": {
         ".": "./src/lanePlan.ts",
         "./runPlan": "./src/runPlan.ts",
+        "./plannedFlows": "./src/plannedFlows.ts",
         "./recordedRoutes": "./src/recordedRoutes.ts",
         "./recordedScreens": "./src/recordedScreens.ts",
         "./stampRun": "./src/stampRun.ts",

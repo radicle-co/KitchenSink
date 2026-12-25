@@ -17,7 +17,7 @@ function run(input: {
     readonly runId: string;
     readonly head?: string;
     readonly flows: Readonly<Record<string, Outcome>>;
-    readonly runKind?: 'tier' | 'diagnosis';
+    readonly runKind?: 'tier' | 'oneOff' | 'diagnosis';
     readonly base?: Extract<LedgerEvent, { ev: 'start' }>['base'];
 }): string {
     const ids = Object.keys(input.flows);
@@ -37,7 +37,7 @@ function run(input: {
     const events: LedgerEvent[] = [
         input.runKind === 'diagnosis'
             ? { ...start, runKind: 'diagnosis', diagnosisReason: 'why' }
-            : { ...start, runKind: 'tier' },
+            : { ...start, runKind: input.runKind ?? 'tier' },
         ...ids.map((flow): LedgerEvent => {
             const flowCommon = { ...common, ev: 'flow' as const, flow, seconds: 1, phases: {} };
 
@@ -182,5 +182,23 @@ describe('readDoorEvidence', () => {
         const lines = await text(ports({ [OWN]: now({ a: 'passed' }) }), { platforms: ['ios'] });
 
         expect(lines).toBe('ios: the run left no complete record\nios: evidence no');
+    });
+
+    it('leaves a failed run failed after a diagnosis rerun of it passes at the same head', async () => {
+        // P6 mutant: the passing rerun counts, or clears the earlier failure
+        const rerun = run({ runId: 'again-1.android', flows: { a: 'passed' }, runKind: 'diagnosis' });
+        const given = ports({ [OWN]: now({ a: 'failed' }), [OTHER]: rerun });
+
+        expect(await text(given)).toMatch(/android: evidence no$/mu);
+        expect(await text(ports({ [OWN]: rerun }), { runId: 'again-1' })).toMatch(
+            /android: evidence no \(a diagnosis/mu,
+        );
+    });
+
+    it('gives no evidence for a rerun of only the flow that failed', async () => {
+        // P6 mutant: a passing run of named flows counts as the tier
+        const lines = await text(ports({ [OWN]: now({ a: 'passed' }, { runKind: 'oneOff' }) }));
+
+        expect(lines).toMatch(/android: evidence no/u);
     });
 });

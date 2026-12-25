@@ -6,8 +6,8 @@ import type { LaneArgs } from './lanePlanning.js';
 import type { ReadyVerdict } from './readyGate.js';
 
 /**
- * A `changed` run is a `tier` run too. It is evidence only when its selection digest is the whole tier's, so a run that
- * selected less never is.
+ * A `changed` run is a `tier` run too: the planner selected its flows by impact, and `evidenceVerdict` judges the base
+ * it selected from.
  *
  * @param verdict - The ready gate's verdict kind for this run.
  * @param args - The flows the command line named, if any.

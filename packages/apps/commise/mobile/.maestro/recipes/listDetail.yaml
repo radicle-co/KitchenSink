@@ -79,9 +79,9 @@ appId: ${APP_ID}
 # tile and drops the rest.
 #
 # ⚠️ Every value here sits ABOVE the `Ingredients` heading (title band → stat strip → description → Ingredients), so it
-# is asserted before the scroll to that heading and needs nothing from Maestro's visibility rules. The recipe's footer visibility badge, which sits BELOW the last existing
-# assertion, is deliberately NOT asserted for that reason — it would be the one claim here resting on
-# untested ground, and a flow that cannot be run locally must not add one.
+# is asserted before the scroll to that heading and needs nothing from Maestro's visibility rules. The recipe's footer
+# visibility badge, which sits BELOW the last existing assertion, is deliberately NOT asserted for that reason: it would
+# be the one claim here resting on untested ground, and a flow that cannot be run locally must not add one.
 - assertVisible: 'Herb-marinated grilled lamb.'
 # The fact tiles are Total, Prep and Difficulty (`DetailFactTiles`, `RecipeDetailAndroid384`); the cook time has no tile of
 # its own. Each tile is one group named "{label}: {value}", so the pair is asserted as one name: a tile that swapped the two

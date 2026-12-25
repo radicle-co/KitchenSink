@@ -4,7 +4,7 @@
  * carries the draft waiver for one named flow whose own file the branch changed. A run whose selection is empty goes on
  * to the end of the door, so the pass record it writes (or, for a diagnosis run, does not write) is observed there.
  *
- * Nothing here touches a device, a network or AWS: the stubs answer every `gh`, `git`, `npx` and environment call, and no
+ * Nothing here touches a device, a network or AWS: stubs answer the `gh`, `git`, `npx` and environment calls, and no
  * lane starts.
  */
 import { spawnSync } from 'node:child_process';
@@ -43,18 +43,27 @@ const EMPTY_PLAN = JSON.stringify({
 
 /**
  * The stubs that let the door run past the gate. `bash` answers the environment read, which would otherwise ask AWS for
- * the Clerk secret, and hands every other script to the real shell. `npx` is the impact selector.
+ * the Clerk secret, and hands the settings read to the real shell; `npx` is the impact selector. Each fails on any other
+ * call, so a run that reached the runner or a lane fails instead of reading as "no flows".
  */
 const PAST_GATE_STUBS: Readonly<Record<string, string>> = {
     bash: [
         '#!/bin/bash',
         'case "$2" in',
+        '  *local_maestro_seed_env*) exec /usr/bin/env -0 ;;',
         '  *local_maestro_settings*) exec /bin/bash "$@" ;;',
-        '  *) exec /usr/bin/env -0 ;;',
+        '  *) echo "unexpected bash call: $*" >&2; exit 97 ;;',
         'esac',
         '',
     ].join('\n'),
-    npx: `#!/bin/bash\ncat <<'JSON'\n${EMPTY_PLAN}\nJSON\n`,
+    npx: [
+        '#!/bin/bash',
+        'case "$*" in',
+        `  "tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform android") echo '${EMPTY_PLAN}' ;;`,
+        '  *) echo "unexpected npx call: $*" >&2; exit 97 ;;',
+        'esac',
+        '',
+    ].join('\n'),
 };
 
 /**
@@ -103,10 +112,12 @@ function door(
         writeFileSync(path.join(bin, name), script, { mode: 0o755 });
     }
 
+    // A diagnosis variable exported by the caller would turn every run here into a diagnosis run.
+    const inherited = Object.fromEntries(Object.entries(process.env).filter(([name]) => name !== 'MAESTRO_DIAGNOSIS'));
     const result = spawnSync(process.execPath, ['--import', 'tsx', 'bin/maestroLanes.ts', ...argv], {
         cwd: PACKAGE_ROOT,
         env: {
-            ...process.env,
+            ...inherited,
             PATH: `${bin}:${process.env['PATH'] ?? ''}`,
             XDG_STATE_HOME: state,
             GITHUB_ACTIONS: '',

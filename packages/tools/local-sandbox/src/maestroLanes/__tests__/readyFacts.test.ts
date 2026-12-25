@@ -141,7 +141,7 @@ describe('collectReadyFacts, a normal run', () => {
 
     // `gh` prints a queued run's missing `startedAt` as Go's zero time, so ordering by time alone would sort a queued
     // rerun oldest and let the older success decide.
-    it('reads pending while any CI verdict run at the head has not completed, whatever its start time says', async () => {
+    it('reads pending while any CI verdict run at the head is incomplete, whatever its start time says', async () => {
         const ci = async (...checks: unknown[]) =>
             prOf(await collectReadyFacts(input(normalRules({ 'gh pr view': withRollup(checks) })))).ci;
         const queued = verdict('QUEUED', '', '0001-01-01T00:00:00Z');

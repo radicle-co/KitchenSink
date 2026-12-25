@@ -19,7 +19,7 @@ const LINES_PER_WRITER = 400;
 
 /**
  * The program of one writer: say ready, wait for the go on stdin, then append. Each line is a failed flow with its
- * texts at their byte caps, so it is long enough that a write of more than one piece could be split by the other writer.
+ * texts at their byte caps, long enough that a write of more than one piece could be split by the other writer.
  */
 const writerProgram = (file: string, runId: string): string => `
     const { appendLedger } = await import(${JSON.stringify(WRITER)});

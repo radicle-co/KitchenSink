@@ -43,7 +43,10 @@ describe('the mobile-e2e label does not start Maestro on a draft', () => {
     const sites = new Map(labelSites(load('_ci.yml').jobs, ''));
 
     it('finds exactly the two places that read the label, so a third is checked too', () => {
-        expect([...sites.keys()].sort()).toEqual(['deployed-tiers.with.run_mobile_maestro', 'mobile-app-build.if']);
+        expect([...sites.keys()].sort((a, b) => a.localeCompare(b))).toEqual([
+            'deployed-tiers.with.run_mobile_maestro',
+            'mobile-app-build.if',
+        ]);
     });
 
     it.each([...sites.entries()])('puts the draft term right after the label in %s', (_where, expression) => {

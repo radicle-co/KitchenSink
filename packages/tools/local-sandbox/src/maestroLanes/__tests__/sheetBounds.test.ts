@@ -61,10 +61,12 @@ describe('BOUNDS FAIL on a sheet with the keyboard up', () => {
 });
 
 describe('BOUNDS OK on a refused Done, keyboard down (real dumps, default text)', () => {
-    it.each([
+    const cleanSheets: [platform: 'ios' | 'android', fixtureName: string][] = [
         ['ios', 'iosRefused'],
         ['android', 'androidRefused'],
-    ] as const)('%s: the note sits between the header and the footer, with no keyboard', (platform, name) => {
+    ];
+
+    it.each(cleanSheets)('%s: the note sits between the header and the footer, with no keyboard', (platform, name) => {
         const line = lineOf(fixture(name), platform);
 
         expect(line).toMatch(new RegExp(`^BOUNDS OK platform=${platform} `));
@@ -204,5 +206,59 @@ describe('the footer-lift signal at its edge, and a keyboard node with no size',
         };
 
         expect(readSheet(dumpWith(900, [empty]), 'android').keyboard).toBe('absent');
+    });
+});
+
+describe('bounds that touch are clear, and the footer-lift signal reads one direction only', () => {
+    const HEIGHT = 1000;
+    const nodeAt = (id: string, top: number, bottom: number): DumpNode => ({
+        attributes: { 'resource-id': id, bounds: `[0,${String(top)}][400,${String(bottom)}]` },
+    });
+    /** A clear sheet with a gap at every edge: header to 100, label 110 to 160, note 170 to 190, footer from 200. */
+    const sheet = (
+        edges: { noteTop?: number; noteBottom?: number; labelTop?: number; footerBottom?: number } = {},
+    ) => ({
+        attributes: { bounds: `[0,0][400,${String(HEIGHT)}]` },
+        children: [
+            nodeAt('sheetTitleRow', 0, 100),
+            nodeAt('ingredientAmountColumn', edges.labelTop ?? 110, 160),
+            nodeAt('ingredientAmountNote', edges.noteTop ?? 170, edges.noteBottom ?? 190),
+            nodeAt('ingredientSheetFooter', 200, edges.footerBottom ?? 300),
+        ],
+    });
+
+    it('a note whose bottom edge is the footer top is clear', () => {
+        expect(lineOf(sheet({ noteBottom: 200 }), 'ios')).toMatch(/^BOUNDS OK /);
+        expect(lineOf(sheet({ noteBottom: 201 }), 'ios')).toMatch(/^BOUNDS FAIL .*the footer covers the note/);
+    });
+
+    it('a note whose top edge is the header bottom is clear', () => {
+        expect(lineOf(sheet({ noteTop: 100 }), 'ios')).toMatch(/^BOUNDS OK /);
+        expect(lineOf(sheet({ noteTop: 99 }), 'ios')).toMatch(/^BOUNDS FAIL .*the header covers the note/);
+    });
+
+    it('an Amount label whose top edge is the header bottom is clear', () => {
+        expect(lineOf(sheet({ labelTop: 100 }), 'ios')).toMatch(/^BOUNDS OK /);
+        expect(lineOf(sheet({ labelTop: 99 }), 'ios')).toMatch(/^BOUNDS FAIL .*the header covers the Amount label/);
+    });
+
+    it('a footer far below its baseline is no keyboard, and one far above it is', () => {
+        const baseline = sheet({ footerBottom: 900 });
+
+        expect(readSheet(sheet({ footerBottom: 1050 }), 'ios', baseline).keyboard).toBe('absent');
+        expect(readSheet(sheet({ footerBottom: 750 }), 'ios', baseline).keyboard).toBe('present:footer-lifted');
+    });
+
+    it('an iOS keyboard-up dump without its inputView node still reads present, through the layout view', () => {
+        const withoutInputView = (node: DumpNode): DumpNode => ({
+            ...node,
+            children: (node.children ?? [])
+                .filter((child) => child.attributes?.['resource-id'] !== 'inputView')
+                .map(withoutInputView),
+        });
+        const dump = withoutInputView(fixture('iosKeyboardUp'));
+
+        expect(keyboardElementIn(dump)).toMatch(/^UIKeyboardLayoutStar/);
+        expect(lineOf(dump, 'ios')).toContain('a keyboard is up (present:UIKeyboardLayoutStar');
     });
 });

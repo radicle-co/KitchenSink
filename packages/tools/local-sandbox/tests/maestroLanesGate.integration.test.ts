@@ -43,8 +43,8 @@ const EMPTY_PLAN = JSON.stringify({
 
 /**
  * The stubs that let the door run past the gate. `bash` answers the environment read, which would otherwise ask AWS for
- * the Clerk secret, and hands the settings read to the real shell; `npx` is the impact selector. Each fails on any other
- * call, so a run that reached the runner or a lane fails instead of reading as "no flows".
+ * the Clerk secret, and hands the settings read to the real shell; `npx` is the impact selector. Each fails on any
+ * other call, so a run that reached the runner or a lane fails instead of reading as "no flows".
  */
 const PAST_GATE_STUBS: Readonly<Record<string, string>> = {
     bash: [

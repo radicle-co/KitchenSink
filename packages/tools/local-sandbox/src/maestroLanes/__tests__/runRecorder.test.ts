@@ -128,6 +128,29 @@ describe('createRunRecorder', () => {
         ]);
     });
 
+    it('reads each platform’s flow from that platform’s lanes, so the same flow id keeps two details', () => {
+        const { written, recorder } = make({
+            detailOf: (laneDirs, _flow): FlowDetail => ({
+                seconds: 1,
+                phases: {},
+                firstFailedStep: laneDirs.join(','),
+            }),
+        });
+        recorder.start([
+            { platform: 'android', flows: ['a'], laneDirs: ['android-1'] },
+            { platform: 'ios', flows: ['a'], laneDirs: ['ios-1'] },
+        ]);
+        recorder.end([
+            { platform: 'ios', flow: 'a', outcome: 'failed' },
+            { platform: 'android', flow: 'a', outcome: 'failed' },
+        ]);
+
+        expect(written.filter((event) => event.ev === 'flow')).toEqual([
+            expect.objectContaining({ runId: 'run1.android', firstFailedStep: 'android-1' }),
+            expect.objectContaining({ runId: 'run1.ios', firstFailedStep: 'ios-1' }),
+        ]);
+    });
+
     it('writes each platform as its own complete run when both ran', () => {
         const { written, recorder } = make();
         recorder.start([

@@ -221,18 +221,4 @@ describe('the runner writes the grammar the door reads', () => {
 
         expect(detail).toEqual({ seconds: 3, phases: { flow: 3000 } });
     });
-
-    it('empties the phase file at the start of a run, so an earlier run never counts', () => {
-        const dir = mkdtempSync(path.join(tmpdir(), 'phaseBegin-'));
-        const file = path.join(dir, PHASE_RECORD_FILE);
-
-        writeFileSync(file, 'timing\told\tflow\t1\n');
-        const result = spawnSync('bash', ['-c', `source "${RUNNER}"; maestro_phase_record_begin`], {
-            env: { ...process.env, MAESTRO_PHASE_RECORD: file },
-            encoding: 'utf8',
-        });
-
-        expect(result.status).toBe(0);
-        expect(readFileSync(file, 'utf8')).toBe('');
-    });
 });

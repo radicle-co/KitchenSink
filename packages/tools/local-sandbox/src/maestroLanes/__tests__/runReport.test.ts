@@ -141,7 +141,7 @@ describe('reportLines', () => {
         expect(lines).not.toMatch(/not run: sandbox1/u);
     });
 
-    it('names each failed flow with its failure class', () => {
+    it('names each failed flow with the step it failed at, or says none was recorded', () => {
         const lines = text(
             reportLines([
                 {
@@ -153,7 +153,32 @@ describe('reportLines', () => {
                 },
             ]),
         );
-        expect(lines).toMatch(/failed: a \(class unknown\)/u);
+        expect(lines).toMatch(/failed: a \(no step recorded\)$/mu);
+    });
+
+    it('shows the failed step beside the note that the flow fails on main too', () => {
+        // SELECT-R6: the report shows the same step failing at the merge base
+        const failed = run('android', { a: 'failed' });
+        const flows = new Map(failed.flows);
+        const event = flows.get('a');
+
+        if (event?.outcome === 'failed') {
+            flows.set('a', { ...event, firstFailedStep: 'Tap on "Save"' });
+        }
+
+        const lines = text(
+            reportLines([
+                {
+                    platform: 'android',
+                    run: { ...failed, flows },
+                    evidence: 'no',
+                    owed: [],
+                    pairedWithMain: ['a'],
+                },
+            ]),
+        );
+
+        expect(lines).toMatch(/failed: a \(step: Tap on "Save"\), fails on main too$/mu);
     });
 
     it('says a failure that also fails on main fails on main too, and never calls it passed', () => {
@@ -169,8 +194,8 @@ describe('reportLines', () => {
             ]),
         );
 
-        expect(lines).toMatch(/failed: a \(class unknown\), fails on main too/u);
-        expect(lines).toMatch(/failed: b \(class unknown\)$/mu);
+        expect(lines).toMatch(/failed: a \(no step recorded\), fails on main too/u);
+        expect(lines).toMatch(/failed: b \(no step recorded\)$/mu);
         expect(lines).toMatch(/android: 0 of 2 passed, 2 failed/u);
     });
 

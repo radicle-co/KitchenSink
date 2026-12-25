@@ -11,7 +11,7 @@
  *
  * @pattern Facade — one call over the lock, the planner, the Supervisor, the device Strategies and the lane processes
  */
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
 import { inspect } from 'node:util';
@@ -21,6 +21,7 @@ import type { FlowResult } from '@kitchensink/e2e-plan/recordedScreens';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
 import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
+import { PHASE_RECORD_FILE } from './phaseRecord.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
 import type { StagedOneOffs } from './oneOffStage.js';
@@ -489,6 +490,8 @@ async function runPlanned(
     for (const lane of lanes) {
         mkdirSync(lane.stateDir, { recursive: true });
         pruneFailureRuns(lane.stateDir);
+        // Here and not in the runner: a lane that fails before the runner starts would leave an earlier run's rows.
+        rmSync(path.join(lane.stateDir, PHASE_RECORD_FILE), { force: true });
     }
 
     if (deps.aborted()) {

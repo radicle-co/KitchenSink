@@ -286,12 +286,10 @@ describe('run mode with the recorder on', () => {
         expect(recordOf(f).at(-1)).toBe('result\trecipes/edit\tfailed');
     });
 
-    it('writes the failed step and error text of this run alone into the phase file', () => {
+    it('writes the failed step and error text into the phase file', () => {
         const dir = mkdtempSync(join(tmpdir(), 'maestro-phase-record-'));
         scratch.push(dir);
         const phase = join(dir, 'phaseRecord.tsv');
-        writeFileSync(phase, 'step\trecipes/old\tstale\n');
-
         const { status } = runMode('1', undefined, {
             MAESTRO_PHASE_RECORD: phase,
             STUB_MAESTRO_OUTPUT: 'Tap on "Save"... FAILED\\n\\nElement not found\\n\\n',

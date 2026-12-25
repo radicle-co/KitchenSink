@@ -1730,16 +1730,6 @@ maestro_phase_record() {
     printf 'timing\t%s\t%s\t%s\n' "$1" "$2" "$3" >>"$MAESTRO_PHASE_RECORD"
 }
 
-# maestro_phase_record_begin
-#
-# Empties the phase file before a run, so a row left by an earlier run never counts for this one.
-#
-# @sideEffect Truncates MAESTRO_PHASE_RECORD.
-maestro_phase_record_begin() {
-    [ -n "${MAESTRO_PHASE_RECORD:-}" ] || return 0
-    : >"$MAESTRO_PHASE_RECORD"
-}
-
 # maestro_phase_failure <flow> <flow log>
 #
 # The first command the flow's output marks FAILED, and the error paragraph that follows the next blank line. A nested
@@ -1988,7 +1978,6 @@ maestro_run_flows() {
 
     maestro_require_door || return 1
     maestro_screen_record_begin
-    maestro_phase_record_begin
     if ! platform=$(maestro_platform); then
         echo "::error::unknown MAESTRO_PLATFORM '${MAESTRO_PLATFORM:-}' — refusing to guess which device to drive"
 

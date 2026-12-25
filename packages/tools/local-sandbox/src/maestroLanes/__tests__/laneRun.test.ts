@@ -3,7 +3,16 @@
  * records the environment it was started with and exits with a code the test chooses. The real lane process code
  * spawns it, so the environment each lane is given and the exit code the run reports are what a real run would see.
  */
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+    chmodSync,
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    readdirSync,
+    rmSync,
+    writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setImmediate } from 'node:timers/promises';
@@ -15,7 +24,13 @@ import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec, type 
 import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
 import { textSizeValue, type TextSize } from '../textSizeValues.js';
 import type { HostLock } from '../hostLock.js';
-import { ADMIT_REFUSED_EXIT, RERUN_REFUSED_EXIT, runLaneRun, type LaneRunDeps } from '../laneRun.js';
+import {
+    ADMIT_REFUSED_EXIT,
+    RERUN_REFUSED_EXIT,
+    runLaneRun,
+    type LaneRunDeps,
+    type RunLedgerPort,
+} from '../laneRun.js';
 import { laneRunRequest } from '../laneWiring.js';
 import { spawnRunner, type LaneChild } from '../laneProcess.js';
 import type { SharedServices } from '../sharedServices.js';
@@ -646,6 +661,44 @@ describe('runLaneRun — a lane run over fakes', () => {
  * makes its users once the services are up and before any lane leases them, and removes them after the services stop and
  * before the devices go, whatever failed.
  */
+describe('runLaneRun — the phase file of a lane', () => {
+    it('is removed before setup, so a lane that never starts cannot give an earlier run’s step', async () => {
+        // mutant: the file left to the runner to empty, which a lane that fails in setup never reaches
+        const { state, deps } = harness({ setupLane: () => Promise.reject(new Error('setup broke')) });
+        const file = path.join(state, 'lanes', 'android-1', 'phaseRecord.tsv');
+
+        mkdirSync(path.dirname(file), { recursive: true });
+        writeFileSync(file, 'step\ta\tstale\n');
+
+        await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: 'all' }).catch(() => undefined);
+
+        expect(existsSync(file)).toBe(false);
+    });
+});
+
+describe('runLaneRun — what the ledger is told', () => {
+    it('gives each platform the state folders of its own lanes, and no other platform’s', async () => {
+        // mutant: every lane passed to every platform, so an iOS flow could read Android's failed step
+        const started: Parameters<RunLedgerPort['start']>[0][] = [];
+        const { state, deps } = harness({
+            record: {
+                start: (plans) => {
+                    started.push(plans);
+                },
+                end: () => undefined,
+            },
+        });
+        const laneDir = (name: string): string => path.join(state, 'lanes', name);
+
+        await runLaneRun(deps, { platforms: ['android', 'ios'], requested: 2, selection: 'all' });
+
+        expect(started.flat().map((plan) => [plan.platform, plan.laneDirs])).toEqual([
+            ['android', [laneDir('android-1'), laneDir('android-2')]],
+            ['ios', [laneDir('ios-1'), laneDir('ios-2')]],
+        ]);
+    });
+});
+
 describe('runLaneRun — the run users', () => {
     it('makes them for every platform with lanes, once, and removes them for the same platforms', async () => {
         const { events, deps } = harness();

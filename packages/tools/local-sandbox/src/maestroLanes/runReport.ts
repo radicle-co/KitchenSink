@@ -20,6 +20,8 @@ export interface PlatformReport {
 const notRunOf = (run: RunSummary): string[] =>
     [...run.flows.values()].filter((flow) => flow.outcome === 'skipped').map((flow) => flow.flow);
 
+const stepOf = (step: string | undefined): string => (step === undefined ? 'no step recorded' : `step: ${step}`);
+
 function evidenceReason(run: RunSummary): string {
     const kind = run.start?.runKind;
 
@@ -53,7 +55,7 @@ export function reportLines(reports: readonly PlatformReport[]): string[] {
             `${platform}: ${end.passed} of ${end.selected} passed${failedEvents.length > 0 ? `, ${failedEvents.length} failed` : ''}${notRun.length > 0 ? `, ${notRun.length} not run` : ''}`,
             ...failedEvents.map(
                 (event) =>
-                    `${platform}: failed: ${event.flow} (class ${event.failureClass})${pairedWithMain.includes(event.flow) ? ', fails on main too' : ''}`,
+                    `${platform}: failed: ${event.flow} (${stepOf(event.firstFailedStep)})${pairedWithMain.includes(event.flow) ? ', fails on main too' : ''}`,
             ),
             ...(notRun.length > 0 ? [`${platform}: not run: ${notRun.join(', ')}`] : []),
             ...(owed.length > 0 ? [`${platform}: not run on this host: ${owed.join(', ')}`] : []),

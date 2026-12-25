@@ -32,8 +32,8 @@ CI had not passed. Other paths reached the runner (`local:maestro flows`, `npm r
     - `headMoved`: the local head is not the pull request's head.
     - `dirtyWorkingCopy`: the working copy has uncommitted changes.
     - `ciUnreadable`: the CI verdict could not be read or ordered.
-    - `ciNotPassed`: the latest `ci / CI verdict` run at the head did not pass. GitHub judges a required check by its
-      latest result, so the run that started last decides.
+    - `ciNotPassed`: a `ci / CI verdict` run at the head did not pass. Any such run that has not completed refuses;
+      once all have completed, the run that started last decides, as GitHub judges a required check by its latest result.
     - `turboScmBase`: `TURBO_SCM_BASE` is set outside CI.
     - `notOnOriginMain`: a diagnosis run is on a commit that is not on origin/main.
     - `noDiagnosisReason`: `MAESTRO_DIAGNOSIS` has no reason.

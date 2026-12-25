@@ -91,6 +91,18 @@ describe('readyVerdict, a normal run', () => {
         expect(readyVerdict(normal(draft))).toEqual({ kind: 'ready' });
     });
 
+    it('never lets a PR that is not a draft skip the CI check, even for a named flow whose file changed', () => {
+        // mutant: the waiver does not ask whether the PR is a draft
+        const open = found({
+            isDraft: false,
+            ci: 'failure',
+            namedFlowFile: '.maestro/a.yaml',
+            changedFiles: ['.maestro/a.yaml'],
+        });
+
+        expect(refusalsOf(normal(open))).toEqual(['ciNotPassed']);
+    });
+
     it('does not let a draft through when its named flow file is not among the changed files, or they are unread', () => {
         const named = { isDraft: true, namedFlowFile: '.maestro/a.yaml' } as const;
         expect(refusalsOf(normal(found({ ...named, changedFiles: ['.maestro/b.yaml'] })))).toContain(

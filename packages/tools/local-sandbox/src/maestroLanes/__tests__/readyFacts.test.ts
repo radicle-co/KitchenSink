@@ -210,6 +210,29 @@ describe('collectReadyFacts, a normal run', () => {
         expect(calls.some((line) => line.startsWith('git merge-base'))).toBe(false);
     });
 
+    it('reads no changed files for a PR that is not a draft, even when the run names one flow', async () => {
+        // mutant: the draft check dropped, so a non-draft asks git for the merge base too
+        const calls: string[] = [];
+        const rules = normalRules();
+        const facts = await collectReadyFacts({
+            ...input(rules, { flows: ['recipes/a'] }),
+            exec: recordCalls(calls, rules),
+        });
+
+        expect(prOf(facts).changedFiles).toBe('notNeeded');
+        expect(calls.some((line) => line.startsWith('git merge-base'))).toBe(false);
+    });
+
+    it("keeps the tool's own words as the cause of a failed gh or git call, and names the exit code when it has none", async () => {
+        const gh = await collectReadyFacts(input(normalRules({ 'gh pr view': fail('HTTP 502: bad gateway') })));
+        const ghSilent = await collectReadyFacts(input(normalRules({ 'gh pr view': fail('', 4) })));
+        const git = await collectReadyFacts(input(normalRules({ 'git rev-parse HEAD': fail('', 128) })));
+
+        expect(gh).toMatchObject({ pr: { kind: 'error', detail: 'HTTP 502: bad gateway' } });
+        expect(ghSilent).toMatchObject({ pr: { kind: 'error', detail: 'gh exited 4' } });
+        expect(git.git).toMatchObject({ kind: 'error', detail: expect.stringContaining('git exited 128') });
+    });
+
     it('reports a draft that names one flow: its file and the files the branch changed, and decides nothing', async () => {
         const rules = normalRules({
             'gh pr view': ok(prJson({ isDraft: true })),

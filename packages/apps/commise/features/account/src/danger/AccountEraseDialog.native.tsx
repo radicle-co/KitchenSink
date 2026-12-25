@@ -38,6 +38,38 @@ import type { AccountEraseDialogProps } from './model.js';
 /** The hardware-back handler while submitting: the dialog stays open. */
 const ignoreDismissal = (): void => undefined;
 
+/** The one-line notice that stands in for the recipe list. */
+type RecipeNotice = 'loading' | 'error' | 'empty';
+
+/** The message key each notice reads. */
+const NOTICE_MESSAGE = {
+    loading: 'recipesLoadingLabel',
+    error: 'recipesError',
+    empty: 'donateEmpty',
+} as const satisfies Record<RecipeNotice, string>;
+
+/**
+ * Which notice replaces the recipe list, or none when the list shows. Pure.
+ *
+ * @param state - The donate-election slot's display derivation, and whether it holds no recipe.
+ * @returns The notice to show, loading before error before empty, or undefined.
+ */
+const recipeNoticeOf = (state: {
+    readonly recipesLoading: boolean;
+    readonly recipesError: boolean;
+    readonly empty: boolean;
+}): RecipeNotice | undefined => {
+    if (state.recipesLoading) {
+        return 'loading';
+    }
+
+    if (state.recipesError) {
+        return 'error';
+    }
+
+    return state.empty ? 'empty' : undefined;
+};
+
 /**
  * @componentKind render
  */
@@ -58,6 +90,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
 }) => {
     const { erase } = useMessages(accountDangerMessages);
     const canConfirm = confirmsErasurePhrase(phrase) && !submitting;
+    const notice = recipeNoticeOf({ recipesLoading, recipesError, empty: donatableRecipes.length === 0 });
     const selected = new Set(selectedRecipeIds);
     // Colour from the theme at render (D15), as the web twin's role utilities.
     const { colors } = useTheme();
@@ -90,19 +123,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                 <DesignText typeRole="meta" color="$inkMuted">
                     {erase.donateHelp}
                 </DesignText>
-                {recipesLoading ? (
-                    <DesignText typeRole="meta" color="$inkMuted">
-                        {erase.recipesLoadingLabel}
-                    </DesignText>
-                ) : recipesError ? (
-                    <DesignText typeRole="meta" color="$inkMuted">
-                        {erase.recipesError}
-                    </DesignText>
-                ) : donatableRecipes.length === 0 ? (
-                    <DesignText typeRole="meta" color="$inkMuted">
-                        {erase.donateEmpty}
-                    </DesignText>
-                ) : (
+                {notice === undefined ? (
                     donatableRecipes.map((recipe) => {
                         const checked = selected.has(recipe.id);
 
@@ -113,7 +134,9 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                 accessibilityLabel={recipe.title}
                                 accessibilityState={{ checked }}
                                 aria-checked={checked}
-                                onPress={() => onToggleRecipe(recipe.id)}
+                                onPress={() => {
+                                    onToggleRecipe(recipe.id);
+                                }}
                                 style={styles.recipeRow}
                             >
                                 <CheckBoxGlyph checked={checked} textRole="meta" />
@@ -121,6 +144,10 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                             </Pressable>
                         );
                     })
+                ) : (
+                    <DesignText typeRole="meta" color="$inkMuted">
+                        {erase[NOTICE_MESSAGE[notice]]}
+                    </DesignText>
                 )}
 
                 <ErasePrivateFoodsNotice recipes={blockedRecipes} />
@@ -138,16 +165,16 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                 />
             </DialogBody>
             <DialogFooter>
-                {submitting && (
+                {submitting ? (
                     <LiveRegion politeness="polite" typeRole="meta" tone="inkMuted">
                         {erase.busyLabel}
                     </LiveRegion>
-                )}
-                {submitError && !submitting && (
+                ) : null}
+                {submitError && !submitting ? (
                     <DesignText role="alert" typeRole="meta" color="$dangerText">
                         {erase.error}
                     </DesignText>
-                )}
+                ) : null}
                 <DialogActions sideBySideFrom={400}>
                     <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
                         {erase.cancel}

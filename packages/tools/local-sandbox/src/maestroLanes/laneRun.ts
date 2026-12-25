@@ -95,7 +95,7 @@ interface FlowOutcome {
     readonly failed: boolean;
 }
 
-/** How one planned flow ended, for the run ledger. `skipped` is a flow that was not run (a stop, or a run that never started). */
+/** How one planned flow ended, for the run ledger. `skipped` is a flow not run (a stop, or one that never started). */
 export interface FlowEnding {
     readonly platform: LanePlatform;
     readonly flow: string;
@@ -185,7 +185,7 @@ export interface LaneRunDeps {
      * It must not throw for a history that cannot be written: that never changes the exit code.
      */
     recordRerun?: (outcomes: readonly FlowOutcome[]) => void;
-    /** The run ledger. It must not throw for a file that cannot be written: that never changes the exit code. Absent: none. */
+    /** The run ledger. It must not throw for an unwritable file: that never changes the exit code. Absent: none. */
     record?: RunLedgerPort;
     /**
      * `--one-off` runs: copy the flows into `.maestro/oneOff/<runId>/` and answer their ids. Called once, under the

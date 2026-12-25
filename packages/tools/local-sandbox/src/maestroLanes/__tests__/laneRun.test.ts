@@ -2077,7 +2077,7 @@ describe('runLaneRun — the text size option (#578)', () => {
         expect(refused.events).toEqual([]);
     });
 
-    it('admits a run only after it holds the lock, and a refusal releases the lock and starts nothing (A1-8)', async () => {
+    it('admits a run only after it holds the lock; a refusal frees the lock and starts nothing (A1-8)', async () => {
         const run: Harness = harness({
             admit: () => {
                 run.events.push('admit');

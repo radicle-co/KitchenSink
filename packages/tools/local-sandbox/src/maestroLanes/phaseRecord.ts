@@ -1,6 +1,6 @@
 /**
- * The phase file of a lane: one tab-separated `timing <flow> <phase> <ms>` row for each phase the runner timed, and for a
- * failed flow one `step <flow> <command>` and one `error <flow> <text>` row. The runner writes it
+ * The phase file of a lane: one tab-separated `timing <flow> <phase> <ms>` row for each phase the runner timed, and for
+ * a failed flow one `step <flow> <command>` and one `error <flow> <text>` row. The runner writes it
  * (`maestro_phase_record` and `maestro_phase_failure` in `runMaestroFlows.sh`) and the door reads it back into a flow's
  * ledger event. It is a file of its own because `parseScreenRecords` throws on any row it does not know, and CI reads
  * the screen record.
@@ -18,8 +18,9 @@ import type { FlowDetail } from './runRecorder.js';
 export const PHASE_RECORD_FILE = 'phaseRecord.tsv';
 
 /**
- * Reads a phase file. A row that is cut off, not a number, or of no known kind is left out, the first `step` and `error`
- * row of a flow wins, and a flow with no `flow` time is left out, because a flow without a time was not seen to finish.
+ * Reads a phase file. A row that is cut off, not a number, or of no known kind is left out, the first `step` and
+ * `error` row of a flow wins, and a flow with no `flow` time is left out, because a flow without a time was not seen to
+ * finish.
  *
  * @param text - The file's content.
  * @returns Each flow's detail, by flow name.

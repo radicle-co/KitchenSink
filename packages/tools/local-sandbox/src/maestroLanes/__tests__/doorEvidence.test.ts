@@ -97,7 +97,7 @@ describe('readDoorEvidence', () => {
         expect(lines).toMatch(/android: evidence yes$/mu);
     });
 
-    it('asks git for the merge base of the judged base, and says a failure also on main fails on main too', async () => {
+    it('asks git for the merge base of the judged base, and says a failure also on main fails there too', async () => {
         const given = ports({ [OWN]: now({ a: 'failed' }), [OTHER]: onMain('main-1.android') });
         const lines = await text(given);
 

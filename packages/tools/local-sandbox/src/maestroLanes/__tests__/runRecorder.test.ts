@@ -177,7 +177,7 @@ describe('createRunRecorder', () => {
         expect(written[0]).toMatchObject({ runKind: 'diagnosis', diagnosisReason: 'bisect main', reasons: ['x'] });
     });
 
-    it('names the pull request on the start line when the door knows it, and leaves the field out when it does not', () => {
+    it('names the pull request on the start line when the door knows it, and no field when it does not', () => {
         const named = make({ pr: 692 });
         named.recorder.start([{ platform: 'android', flows: ['a'], laneDirs: [] }]);
         expect(named.written[0]).toMatchObject({ ev: 'start', pr: 692 });
@@ -196,7 +196,7 @@ describe('createRunRecorder', () => {
         expect(() => written.forEach(encodeLedgerLine)).not.toThrow();
     });
 
-    it('hands every reason on, and the encoder keeps the first eight and flags the cut, so a long list never fails the run', () => {
+    it('hands every reason on; the encoder keeps eight and flags the cut, so a long list cannot fail a run', () => {
         const { written, recorder } = make({
             reasonsOf: () => Array.from({ length: 300 }, (_, i) => `reason ${String(i)}`.repeat(5)),
         });

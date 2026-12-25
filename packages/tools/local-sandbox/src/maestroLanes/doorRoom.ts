@@ -1,6 +1,6 @@
 /**
- * The door's booking of machine room before it starts lanes (SELECT-R1b): it waits through `hostRoom`, and writes the wait it
- * caused as a `loadWait` ledger event of its own, so a wait never goes unrecorded.
+ * The door's booking of machine room before it starts lanes (SELECT-R1b): it waits through `hostRoom`, and writes the
+ * wait it caused as a `loadWait` ledger event of its own, so a wait never goes unrecorded.
  */
 import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 import { bookRoom, type RoomAnswer, type RoomProbe } from '@kitchensink/e2e-plan/hostRoom';

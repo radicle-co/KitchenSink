@@ -1,6 +1,6 @@
 /**
- * The report a run ends with, from the ledger's own summaries. A flow that did not run is "not run", never "passed", and
- * the evidence line carries the ledger's verdict with the reason a run that cannot be evidence gives.
+ * The report a run ends with, from the ledger's own summaries. A flow that did not run is "not run", never "passed",
+ * and the evidence line carries the ledger's verdict with the reason a run that cannot be evidence gives.
  */
 import { parseLedger, summarizeRuns, type RunSummary } from '@kitchensink/e2e-plan/runLedger';
 
@@ -51,11 +51,17 @@ export function reportLines(reports: readonly PlatformReport[]): string[] {
         const failedEvents = [...run.flows.values()].flatMap((flow) => (flow.outcome === 'failed' ? [flow] : []));
         const notRun = notRunOf(run);
 
+        const counts = [
+            `${end.passed} of ${end.selected} passed`,
+            ...(failedEvents.length > 0 ? [`${failedEvents.length} failed`] : []),
+            ...(notRun.length > 0 ? [`${notRun.length} not run`] : []),
+        ];
+        const onMain = (flow: string): string => (pairedWithMain.includes(flow) ? ', fails on main too' : '');
+
         return [
-            `${platform}: ${end.passed} of ${end.selected} passed${failedEvents.length > 0 ? `, ${failedEvents.length} failed` : ''}${notRun.length > 0 ? `, ${notRun.length} not run` : ''}`,
+            `${platform}: ${counts.join(', ')}`,
             ...failedEvents.map(
-                (event) =>
-                    `${platform}: failed: ${event.flow} (${stepOf(event.firstFailedStep)})${pairedWithMain.includes(event.flow) ? ', fails on main too' : ''}`,
+                (event) => `${platform}: failed: ${event.flow} (${stepOf(event.firstFailedStep)})${onMain(event.flow)}`,
             ),
             ...(notRun.length > 0 ? [`${platform}: not run: ${notRun.join(', ')}`] : []),
             ...(owed.length > 0 ? [`${platform}: not run on this host: ${owed.join(', ')}`] : []),

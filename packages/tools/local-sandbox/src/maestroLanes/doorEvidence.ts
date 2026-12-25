@@ -1,7 +1,8 @@
 /**
- * What a run can prove, read back from the ledger on disk and never from the recorder's memory: the stored error text is
- * what a match with main compares. Only files the door wrote count as runs on main, because the door refuses a dirty tree
- * and a story writer does not. Anything that cannot be read leads to less being claimed, never more.
+ * What a run can prove, read back from the ledger on disk and never from the recorder's memory: the stored error text
+ * is what a match with main compares. Only files the door wrote count as runs on main, because the door refuses a dirty
+ * tree and a story writer does not. Anything that cannot be read leads to less being claimed, never more. The waits for
+ * the lock and for room are written under the run's own id, not a platform's, so no platform's report names them.
  *
  * @pattern Facade — one read of the ledger, git and the verdict rules into the lines a run prints
  */

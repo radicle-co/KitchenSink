@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +17,11 @@ afterEach(() => {
 
 /** Runs the real bin; `XDG_STATE_HOME` is a temp folder, so a refusal that starts anything leaves a folder in it. */
 function runBin(...flags: readonly string[]) {
-    const state = mkdtempSync(path.join(tmpdir(), 'unknownFlows-'));
+    return runBinIn(mkdtempSync(path.join(tmpdir(), 'unknownFlows-')), ...flags);
+}
+
+/** Runs the real bin with `XDG_STATE_HOME` set to the given path, a folder or a file. */
+function runBinIn(state: string, ...flags: readonly string[]) {
     dirs.push(state);
     const result = spawnSync(process.execPath, ['--import', 'tsx', BIN, '--platform', 'ios', ...flags], {
         encoding: 'utf8',
@@ -37,5 +41,20 @@ describe('maestro:lanes --flows with an id the runner does not know (#662)', () 
         expect(
             existsSync(path.join(run.state, 'kitchensink')) ? readdirSync(path.join(run.state, 'kitchensink')) : [],
         ).toEqual([]);
+    });
+});
+
+describe('maestro:lanes --flows with only known ids goes past the guard (#662)', () => {
+    it('is not refused: the next step, the state folder, fails because the state path is a file', () => {
+        const folder = mkdtempSync(path.join(tmpdir(), 'unknownFlows-'));
+        const notAFolder = path.join(folder, 'state');
+        writeFileSync(notAFolder, '');
+
+        const run = runBinIn(notAFolder, '--flows', 'recipes/pasteListSettle');
+        rmSync(folder, { recursive: true, force: true });
+
+        expect(run.stderr).not.toContain('no such flow');
+        expect(run.status).not.toBe(2);
+        expect(run.stderr).toContain('ENOTDIR');
     });
 });

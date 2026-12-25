@@ -25,7 +25,13 @@ const selection = { android: ['a'], ios: 'all' } as const;
 
 describe('the request the door hands the lane run', () => {
     it('carries the locale and the text size the command line named, beside the lane limit', () => {
-        expect(laneRunRequest({ requested: 3, textSize: 'largest', locale: 'en-GB' }, ['android'], selection)).toEqual({
+        expect(
+            laneRunRequest(
+                { requested: 3, textSize: 'largest', locale: 'en-GB', selection: 'all' },
+                ['android'],
+                selection,
+            ),
+        ).toEqual({
             platforms: ['android'],
             requested: 3,
             textSize: 'largest',
@@ -35,7 +41,7 @@ describe('the request the door hands the lane run', () => {
     });
 
     it('leaves the locale and the text size out when the command line named none', () => {
-        const request = laneRunRequest({ requested: undefined }, ['ios'], selection);
+        const request = laneRunRequest({ requested: undefined, selection: 'all' }, ['ios'], selection);
 
         expect('locale' in request).toBe(false);
         expect('textSize' in request).toBe(false);
@@ -44,17 +50,18 @@ describe('the request the door hands the lane run', () => {
 });
 
 describe('the flows a person named reach the lane run (#662)', () => {
-    it('carries `--flows` as `named`, beside the per-platform selection the bin builds', () => {
+    it('passes `--flows` as the selection itself, not the per-platform record the bin builds', () => {
         const request = laneRunRequest({ requested: undefined, selection: ['recipes/a'] }, ['ios'], selection);
 
-        expect(request.named).toEqual(['recipes/a']);
-        expect(request.selection).toBe(selection);
+        expect(request.selection).toEqual(['recipes/a']);
     });
 
-    it('leaves `named` out for `all` and for the impact selector, which name nothing', () => {
-        expect('named' in laneRunRequest({ requested: undefined, selection: 'all' }, ['ios'], selection)).toBe(false);
-        expect('named' in laneRunRequest({ requested: undefined, selection: 'changed' }, ['ios'], selection)).toBe(
-            false,
+    it('keeps the per-platform record for `all` and for the impact selector, which name nothing', () => {
+        expect(laneRunRequest({ requested: undefined, selection: 'all' }, ['ios'], selection).selection).toBe(
+            selection,
+        );
+        expect(laneRunRequest({ requested: undefined, selection: 'changed' }, ['ios'], selection).selection).toBe(
+            selection,
         );
     });
 });

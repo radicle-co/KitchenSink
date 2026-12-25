@@ -451,8 +451,8 @@ async function main(argv: readonly string[]): Promise<number> {
     const args = parseLaneArgs(argv, process.env);
 
     // The runner fails open on a flow id it does not know and would run the whole tier, so a named id it has no row for
-    // is refused here, before the state folder, the device lock or the room check (#662). A one-off is staged, not named.
-    if (Array.isArray(args.selection) && args.oneOffs === undefined) {
+    // is refused here, before the state folder, the device lock or the room check (#662).
+    if (Array.isArray(args.selection)) {
         const unknown = unknownFlowIds(args.selection, plannedFlows(REPO_ROOT));
 
         if (unknown.length > 0) {

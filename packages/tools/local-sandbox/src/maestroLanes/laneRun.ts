@@ -44,11 +44,6 @@ export interface LaneRunRequest {
     readonly requested?: number;
     /** The flows named on the command line or `all` for every platform, or the impact selector's answer for each. */
     readonly selection: Selection | Readonly<Record<LanePlatform, Selection>>;
-    /**
-     * The flow ids `--flows` named, when it did. The guard against a widened selection runs on these, whatever shape
-     * `selection` has: the bin always builds a per-platform one (#662). A plain list in `selection` counts as named too.
-     */
-    readonly named?: readonly string[];
     /** `--text-size`: the size every lane runs at. Absent means `default`, written and read back like any other. */
     readonly textSize?: TextSize;
     /** Absent when the run names no locale: the door then makes no locale call at all. */
@@ -231,7 +226,7 @@ async function planPlatform(
 
     // A person who named flows asked for those flows: a selection wider than named plus spine means the runner widened
     // (a `.yaml` suffix, a flow file not yet committed, any other cause), and no lane starts on it.
-    const named = request.named ?? (isNamedSelection(request.selection) ? request.selection : undefined);
+    const named = isNamedSelection(request.selection) ? request.selection : undefined;
 
     if (named !== undefined && oneOffs.length === 0) {
         const extra = flowsBeyondNamed(named, flows, spine);

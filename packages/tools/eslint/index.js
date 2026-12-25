@@ -344,6 +344,8 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/runPlan',
         '!@kitchensink/*/recordedRoutes',
         '!@kitchensink/*/recordedScreens',
+        // `plannedFlows` lists every flow id the runner plans: the lane door refuses a named id with no row there.
+        '!@kitchensink/*/plannedFlows',
         // `packLanes` splits the listed tests across the lanes by recorded duration (the web door's `e2eLanes.ts`).
         '!@kitchensink/*/packLanes',
         // `ciMatrix` sizes the CI web matrix from the selection (`e2eSelectCi.ts`); the pool's size comes from `testPool`.

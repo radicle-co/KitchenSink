@@ -3,6 +3,7 @@
  * Two real processes write long lines into one file, released together, and every line must come back whole.
  */
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -43,24 +44,20 @@ const writerProgram = (file: string, runId: string): string => `
 `;
 
 /** Starts a writer and answers once it is ready, with a way to release it and to await its exit. */
-function startWriter(file: string, runId: string) {
+async function startWriter(file: string, runId: string) {
     const child = spawn(
         process.execPath,
         ['--import', 'tsx', '--input-type=module', '-e', writerProgram(file, runId)],
         { cwd: PACKAGE_ROOT, stdio: ['pipe', 'pipe', 'inherit'] },
     );
-    const exit = new Promise<number | null>((done) => {
-        child.on('close', done);
+    const exit = once(child, 'close').then(([code]: unknown[]) => code);
+    const early = exit.then((code) => {
+        throw new Error(`the writer ${runId} exited with ${String(code)} before it was ready`);
     });
 
-    return new Promise<{ release: () => void; exit: Promise<number | null> }>((ready, failed) => {
-        child.stdout.once('data', () => {
-            ready({ release: () => child.stdin.write('go\n'), exit });
-        });
-        void exit.then((code) => {
-            failed(new Error(`the writer ${runId} exited with ${String(code)} before it was ready`));
-        });
-    });
+    await Promise.race([once(child.stdout, 'data'), early]);
+
+    return { release: () => child.stdin.write('go\n'), exit };
 }
 
 describe('appendLedger under two writers at once', () => {

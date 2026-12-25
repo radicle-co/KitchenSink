@@ -47,14 +47,15 @@ appId: ${APP_ID}
 - extendedWaitUntil:
       visible: 'Where is this recipe from?'
       timeout: 20000
-- assertVisible: 'From a paid website'
-# The sheet body scrolls over a pinned footer, and at the largest text this row is below it (Maestro's iOS tree lists it
-# anyway, so the assert above passes): scroll until the row below it is above the footer, then tap near its top.
+# The sheet body scrolls over a pinned footer, and at the largest text this row is below it (Android's tree drops it until
+# the body scrolls, iOS's lists it anyway): scroll until the row below it is above the footer, assert the row, then tap
+# near its top.
 - runFlow:
       file: common/scrollSheetRowAboveFooter.yaml
       env:
           BELOW: 'From a cookbook or magazine'
           FOOTER: 'If your answer.*'
+- assertVisible: 'From a paid website'
 - tapOn:
       text: 'From a paid website'
       point: '50%,5%'

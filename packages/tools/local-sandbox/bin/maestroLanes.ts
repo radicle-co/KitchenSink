@@ -496,7 +496,7 @@ async function main(argv: readonly string[]): Promise<number> {
         return 2;
     }
 
-    // The ready gate comes first, before the state folder, the settings or the Clerk key read: a refusal does nothing.
+    // The ready gate comes next, before the state folder, the settings or the Clerk key read: a refusal does nothing.
     const verdict = await readyVerdictFor(args);
 
     if (verdict.kind === 'refused') {

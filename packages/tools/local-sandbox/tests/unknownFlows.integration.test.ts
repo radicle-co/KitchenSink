@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,45 +15,71 @@ afterEach(() => {
     }
 });
 
-/** Runs the real bin; `XDG_STATE_HOME` is a temp folder, so a refusal that starts anything leaves a folder in it. */
+/**
+ * Runs the real bin with a stub `gh` that answers "no pull request" and a stub `git`, so the ready gate refuses every
+ * time (`noPullRequest`). `XDG_STATE_HOME` is a temp folder, so a run that starts anything leaves a folder in it.
+ *
+ * @sideEffect Spawns `tsx` and writes under the OS temp directory.
+ */
 function runBin(...flags: readonly string[]) {
-    return runBinIn(mkdtempSync(path.join(tmpdir(), 'unknownFlows-')), ...flags);
-}
+    const root = mkdtempSync(path.join(tmpdir(), 'unknownFlows-'));
+    const bin = path.join(root, 'bin');
+    const state = path.join(root, 'state');
 
-/** Runs the real bin with `XDG_STATE_HOME` set to the given path, a folder or a file. */
-function runBinIn(state: string, ...flags: readonly string[]) {
-    dirs.push(state);
+    dirs.push(root);
+    mkdirSync(bin);
+    writeFileSync(path.join(bin, 'gh'), '#!/usr/bin/env bash\necho "no pull requests found for branch" >&2\nexit 1\n');
+    writeFileSync(
+        path.join(bin, 'git'),
+        [
+            '#!/usr/bin/env bash',
+            'case "$*" in',
+            `  "rev-parse HEAD") echo ${'a'.repeat(40)} ;;`,
+            '  "status --porcelain") ;;',
+            '  "symbolic-ref --quiet HEAD") echo refs/heads/branch ;;',
+            '  *) ;;',
+            'esac',
+            'exit 0',
+            '',
+        ].join('\n'),
+    );
+    chmodSync(path.join(bin, 'gh'), 0o755);
+    chmodSync(path.join(bin, 'git'), 0o755);
+
     const result = spawnSync(process.execPath, ['--import', 'tsx', BIN, '--platform', 'ios', ...flags], {
         encoding: 'utf8',
-        env: { ...process.env, XDG_STATE_HOME: state },
+        env: {
+            ...process.env,
+            PATH: `${bin}:${process.env['PATH'] ?? ''}`,
+            XDG_STATE_HOME: state,
+            GITHUB_ACTIONS: '',
+            TURBO_SCM_BASE: '',
+        },
     });
 
     return { ...result, state };
 }
 
 describe('maestro:lanes --flows with an id the runner does not know (#662)', () => {
-    it('exits 2, names every unknown id and starts nothing, even beside a known one', () => {
+    it("exits 2 with the guard's line, before the gate, and starts nothing, even beside a known one", () => {
         const run = runBin('--flows', 'recipes/pasteListSettle', 'sourceStatementPaidSite', 'zzzNoSuchFlow');
 
         expect(run.status).toBe(2);
         expect(run.stderr).toContain('no such flow: sourceStatementPaidSite, zzzNoSuchFlow. ');
         expect(run.stderr).toContain('full flow id');
+        expect(run.stderr).not.toContain('refused (');
         expect(
             existsSync(path.join(run.state, 'kitchensink')) ? readdirSync(path.join(run.state, 'kitchensink')) : [],
         ).toEqual([]);
     });
 });
 
-describe('maestro:lanes --flows with only known ids goes past the guard (#662)', () => {
-    it('is not refused as an unknown flow: the ready gate or the state folder answers next', () => {
-        const folder = mkdtempSync(path.join(tmpdir(), 'unknownFlows-'));
-        const notAFolder = path.join(folder, 'state');
-        writeFileSync(notAFolder, '');
+describe('maestro:lanes --flows with only known ids goes past the guard, to the gate (#662)', () => {
+    it('is not refused as an unknown flow: the ready gate refuses it for having no pull request', () => {
+        const run = runBin('--flows', 'recipes/pasteListSettle');
 
-        const run = runBinIn(notAFolder, '--flows', 'recipes/pasteListSettle');
-        rmSync(folder, { recursive: true, force: true });
-
+        expect(run.status).toBe(2);
         expect(run.stderr).not.toContain('no such flow');
-        expect(run.stderr).toMatch(/refused \(|ENOTDIR/u);
+        expect(run.stderr).toContain('refused (noPullRequest)');
     });
 });

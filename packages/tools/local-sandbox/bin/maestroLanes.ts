@@ -54,7 +54,7 @@ import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
 import type { CommandPort, DeviceAdapter, LanePlatform, LaneSpec } from '../src/maestroLanes/laneTypes.js';
 import { processGroup } from '../src/maestroLanes/stopGroups.js';
-import { unknownFlowIds, unknownFlowRefusal } from '../src/maestroLanes/unknownFlows.js';
+import { refusalForUnknownFlows } from '../src/maestroLanes/unknownFlows.js';
 import { startService } from '../src/maestroLanes/serviceProcess.js';
 import { CONSUMER_PLAN_RELATIVE, readConsumerPlan } from '../src/queueConsumers.js';
 import { parseLocalSettings, type LocalSettings } from '../src/maestroLanes/localSettings.js';
@@ -452,14 +452,12 @@ async function main(argv: readonly string[]): Promise<number> {
 
     // The runner fails open on a flow id it does not know and would run the whole tier, so a named id it has no row for
     // is refused here, before the state folder, the device lock or the room check (#662).
-    if (Array.isArray(args.selection)) {
-        const unknown = unknownFlowIds(args.selection, plannedFlows(REPO_ROOT));
+    const refusal = refusalForUnknownFlows(args.selection, () => plannedFlows(REPO_ROOT));
 
-        if (unknown.length > 0) {
-            process.stderr.write(`${unknownFlowRefusal(unknown)}\n`);
+    if (refusal !== undefined) {
+        process.stderr.write(`${refusal}\n`);
 
-            return 2;
-        }
+        return 2;
     }
 
     mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });

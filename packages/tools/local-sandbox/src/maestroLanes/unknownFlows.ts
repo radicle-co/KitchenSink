@@ -19,3 +19,23 @@ export const unknownFlowIds = (named: readonly string[], known: readonly string[
 export const unknownFlowRefusal = (unknown: readonly string[]): string =>
     `maestro:lanes: no such flow: ${unknown.join(', ')}. ` +
     'Use the full flow id without a .yaml suffix, such as recipes/sourceStatementPaidSite. Nothing was started.';
+
+/**
+ * The door's refusal for a run that named flows the runner has no row for.
+ *
+ * @param selection - The flows named on the command line, or `all` or `changed`, which name none.
+ * @param known - Reads every flow id the runner's plan holds; not called when no flow was named.
+ * @returns The refusal line, or `undefined` when the run may go on.
+ */
+export const refusalForUnknownFlows = (
+    selection: 'all' | 'changed' | readonly string[],
+    known: () => readonly string[],
+): string | undefined => {
+    if (typeof selection === 'string') {
+        return undefined;
+    }
+
+    const unknown = unknownFlowIds(selection, known());
+
+    return unknown.length > 0 ? unknownFlowRefusal(unknown) : undefined;
+};

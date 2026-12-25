@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { unknownFlowIds, unknownFlowRefusal } from '../unknownFlows.js';
+import { refusalForUnknownFlows, unknownFlowIds, unknownFlowRefusal } from '../unknownFlows.js';
 
 describe('unknownFlowIds: the named flows the runner has no row for', () => {
     const known = ['recipes/sourceStatementPaidSite', 'recipes/a'];
@@ -28,5 +28,24 @@ describe('unknownFlowRefusal: the line a person reads', () => {
         expect(line).toContain('zzz, yyy');
         expect(line).toContain('full flow id');
         expect(line).toContain('Nothing was started');
+    });
+});
+
+describe('refusalForUnknownFlows: the door refuses an unknown named id and nothing else', () => {
+    const known = () => ['recipes/a', 'recipes/b'];
+
+    it('says nothing for a run whose named flows are all known', () => {
+        expect(refusalForUnknownFlows(['recipes/a', 'recipes/b'], known)).toBeUndefined();
+    });
+
+    it('refuses a named list holding an unknown id, with the refusal line', () => {
+        expect(refusalForUnknownFlows(['recipes/a', 'zzz'], known)).toBe(unknownFlowRefusal(['zzz']));
+    });
+
+    it.each(['all', 'changed'] as const)('says nothing for `%s`, and never reads the runner plan', (selection) => {
+        const reads = vi.fn(known);
+
+        expect(refusalForUnknownFlows(selection, reads)).toBeUndefined();
+        expect(reads).not.toHaveBeenCalled();
     });
 });

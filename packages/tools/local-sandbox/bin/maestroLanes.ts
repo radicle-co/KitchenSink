@@ -44,6 +44,7 @@ import { laneRunRequest, settingRecorders } from '../src/maestroLanes/laneWiring
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
 import { collectReadyFacts } from '../src/maestroLanes/readyFacts.js';
 import { readyVerdict } from '../src/maestroLanes/readyGate.js';
+import { stampStartOf } from '../src/maestroLanes/stampStart.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
 import type { CommandPort, DeviceAdapter, LanePlatform, LaneSpec } from '../src/maestroLanes/laneTypes.js';
@@ -508,7 +509,6 @@ async function main(argv: readonly string[]): Promise<number> {
     }
 
     const head = headRun.stdout.trim();
-    const diagnosis = verdict.kind === 'diagnosis';
     const rerun = createRerunDoor({
         historyFile: path.join(STATE_DIR, 'rerunHistory.json'),
         head,
@@ -657,7 +657,7 @@ async function main(argv: readonly string[]): Promise<number> {
                 repo: REPO_ROOT,
                 platform: settlement.platform,
                 // A diagnosis run writes no pass record, whatever it earned.
-                start: diagnosis ? undefined : choices.get(settlement.platform)?.start,
+                start: stampStartOf(verdict.kind, choices.get(settlement.platform)?.start),
                 outcomes: flowOutcomes(settlement.flows, settlement.results),
                 owed: settlement.owed,
                 recorderClean: settlement.recorderClean,

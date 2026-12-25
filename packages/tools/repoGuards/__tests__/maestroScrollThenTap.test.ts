@@ -695,10 +695,9 @@ describe('the shared step lifts the target clear of the tab bar', () => {
      * (above 20%) and above the bottom edge (under 95%).
      */
     const liftOf = (mode: 'default' | 'tall') => {
-        const commands: unknown = blockFor(mode)[0]?.['commands'];
-        const swipe = Array.isArray(commands)
-            ? commands.find((command) => isRecord(command) && 'swipe' in command)
-            : undefined;
+        const raw: unknown = blockFor(mode)[0]?.['commands'];
+        const commands: readonly unknown[] = Array.isArray(raw) ? raw : [];
+        const swipe = commands.find((command) => isRecord(command) && 'swipe' in command);
 
         return swipeYs(isRecord(swipe) ? swipe['swipe'] : undefined);
     };
@@ -1141,6 +1140,37 @@ const isReadOnly = (file: string, step: unknown): boolean =>
 const movesScroller = (step: unknown): boolean =>
     isRecord(step) && ('swipe' in step || (isRecord(step['runFlow']) && 'when' in step['runFlow']));
 
+/** The scroll that governs an assert, and whether a swipe or gated `runFlow` came between them. */
+interface GoverningScroll {
+    readonly scroll: Record<string, unknown>;
+    readonly disturbed: boolean;
+}
+
+/**
+ * The first `scrollUntilVisible` met walking back from the step at `index` over steps that only read the screen, a
+ * swipe or a gated `runFlow`, or undefined when another step ends the walk first. Pure.
+ */
+function governingScrollOf(file: string, commands: readonly unknown[], index: number): GoverningScroll | undefined {
+    let disturbed = false;
+
+    for (let back = index - 1; back >= 0; back -= 1) {
+        const step = commands[back];
+        const scroll = isRecord(step) ? step['scrollUntilVisible'] : undefined;
+
+        if (isRecord(scroll)) {
+            return { scroll, disturbed };
+        }
+
+        if (movesScroller(step)) {
+            disturbed = true;
+        } else if (!isReadOnly(file, step)) {
+            return undefined;
+        }
+    }
+
+    return undefined;
+}
+
 /**
  * Every `assertVisible` that carries `above:` and whose governing scroll does not name the same element in its own
  * `above`. Pure.
@@ -1160,40 +1190,20 @@ export function unclearedScrolls(file: string, source: string): readonly string[
             commands.flatMap((command, index): string[] => {
                 const assert = isRecord(command) ? command['assertVisible'] : undefined;
                 const chrome = aboveOf(assert);
+                const governing = chrome === undefined ? undefined : governingScrollOf(file, commands, index);
+                const direction = governing?.scroll['direction'];
+                // Chrome pinned below the scroller is met by a DOWN scroll. An UP scroll moves toward the header.
+                const upward = typeof direction === 'string' && direction.toUpperCase() !== 'DOWN';
 
-                if (chrome === undefined) {
+                if (chrome === undefined || governing === undefined || upward) {
                     return [];
                 }
 
-                let disturbed = false;
-
-                for (let back = index - 1; back >= 0; back -= 1) {
-                    const step = commands[back];
-
-                    if (isRecord(step) && isRecord(step['scrollUntilVisible'])) {
-                        // Chrome pinned below the scroller is met by a DOWN scroll.
-                        // An UP scroll moves toward the header.
-                        const direction = step['scrollUntilVisible']['direction'];
-
-                        if (typeof direction === 'string' && direction.toUpperCase() !== 'DOWN') {
-                            return [];
-                        }
-
-                        return !disturbed && aboveOf(step['scrollUntilVisible']['element']) === chrome
-                            ? []
-                            : [
-                                  `${file}: asserts ${JSON.stringify(textOf(assert))} above ${JSON.stringify(chrome)} after a scroll that does not name it${disturbed ? ' directly' : ''}`,
-                              ];
-                    }
-
-                    if (movesScroller(step)) {
-                        disturbed = true;
-                    } else if (!isReadOnly(file, step)) {
-                        return [];
-                    }
-                }
-
-                return [];
+                return !governing.disturbed && aboveOf(governing.scroll['element']) === chrome
+                    ? []
+                    : [
+                          `${file}: asserts ${JSON.stringify(textOf(assert))} above ${JSON.stringify(chrome)} after a scroll that does not name it${governing.disturbed ? ' directly' : ''}`,
+                      ];
             }),
         ),
     );

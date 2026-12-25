@@ -16,6 +16,7 @@ import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
 import { textSizeValue, type TextSize } from '../textSizeValues.js';
 import type { HostLock } from '../hostLock.js';
 import { RERUN_REFUSED_EXIT, runLaneRun, type LaneRunDeps } from '../laneRun.js';
+import { laneRunRequest } from '../laneWiring.js';
 import { spawnRunner, type LaneChild } from '../laneProcess.js';
 import type { SharedServices } from '../sharedServices.js';
 import type { StopSignal } from '../stopGroups.js';
@@ -2260,6 +2261,43 @@ describe('runLaneRun: a named-flows run never starts lanes on more flows than it
         });
 
         await expect(runLaneRun(deps, { platforms: ['ios'], selection: ['x'] })).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
+    });
+
+    // The bin builds every request through laneRunRequest, with a per-platform selection even for `--flows` (#662).
+    const binRequest = (flows: readonly string[], platforms: readonly LanePlatform[]) =>
+        laneRunRequest({ requested: undefined, selection: flows }, platforms, { android: flows, ios: flows });
+
+    it.each([['ios'], ['android'], ['android', 'ios']] as const)(
+        'refuses the request the bin builds for --flows on %s, with no lane started (#662, the #686 gap)',
+        async (...platforms) => {
+            const { deps, events } = harness({
+                selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: [], spine: [] }),
+            });
+
+            await expect(runLaneRun(deps, binRequest(['x'], platforms.flat()))).rejects.toThrow(
+                /more flows than the ones named/u,
+            );
+            expect(events.filter((event) => event.startsWith('setupLane'))).toEqual([]);
+        },
+    );
+
+    it('refuses an unknown flow id the bin names, which the runner answers with the whole tier', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c'], notes: [], owed: [], spine: [] }),
+        });
+
+        await expect(runLaneRun(deps, binRequest(['zzz'], ['ios']))).rejects.toThrow(/it does not hold zzz/u);
+        expect(events.filter((event) => event.startsWith('setupLane'))).toEqual([]);
+    });
+
+    it('starts the lanes for the bin request when the runner answers the named flow plus the spine', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: [...named, 'spine'], notes: [], owed: [], spine: ['spine'] }),
+            pack: () => Promise.resolve([...named, 'spine']),
+        });
+
+        await expect(runLaneRun(deps, binRequest(named, ['ios']))).resolves.toBe(0);
         expect(events).toContain('setupLane ios-1');
     });
 

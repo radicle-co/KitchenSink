@@ -25,7 +25,7 @@ import {
     FieldRevealContext,
     RevealSpacer,
     ScrollerDragContext,
-    isRevealScroller,
+    revealScrollerOf,
     useFieldRevealHost,
     useScrollerDragHost,
 } from '@commise/ui/field-reveal';
@@ -120,7 +120,7 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
     // The field reveal reads the host's ONE scroller rather than holding a second handle to it (blueprint A7), as this
     // render's `handle` holds it (`ScrollHostApi.handle`).
     const scroller = host.handle.current;
-    const reveal = useFieldRevealHost({ current: scroller !== null && isRevealScroller(scroller) ? scroller : null });
+    const reveal = useFieldRevealHost({ current: revealScrollerOf(scroller) });
     // The cook's drag on the page: it releases a section jump's hold (the host's), and closes an open food list unless
     // it began on that list (`ScrollerDragContext`).
     const drag = useScrollerDragHost();

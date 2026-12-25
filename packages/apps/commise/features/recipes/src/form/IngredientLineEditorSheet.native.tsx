@@ -13,6 +13,7 @@ import { Button } from '@commise/ui/button';
 import { DialogActions } from '@commise/ui/dialog-actions';
 import { Sheet } from '@commise/ui/sheet';
 import type { FC } from 'react';
+import { YStack } from 'tamagui';
 
 import { IngredientLineEditor } from './IngredientLineEditor.native.js';
 import type { IngredientLineEditorSheetProps } from './IngredientLineEditorSheet.js';
@@ -37,14 +38,18 @@ export const IngredientLineEditorSheet: FC<IngredientLineEditorSheetProps> = ({ 
         // other opening lands on the title.
         screenReaderLanding={row?.lineEditor.noticeFocus?.requested === true ? 'content' : 'title'}
         footer={
-            <DialogActions sideBySideFrom={400}>
-                <Button variant="secondary" width="fill" onPress={() => row?.lineEditor.onCancel()}>
-                    {m.rowCancel}
-                </Button>
-                <Button icon="check" width="fill" onPress={() => row?.lineEditor.onDone()}>
-                    {m.rowDone}
-                </Button>
-            </DialogActions>
+            // The device proof finds the footer by this id, never by the text "Done": the iOS keyboard's return key can
+            // read "Done".
+            <YStack testID="ingredientSheetFooter">
+                <DialogActions sideBySideFrom={400}>
+                    <Button variant="secondary" width="fill" onPress={() => row?.lineEditor.onCancel()}>
+                        {m.rowCancel}
+                    </Button>
+                    <Button icon="check" width="fill" onPress={() => row?.lineEditor.onDone()}>
+                        {m.rowDone}
+                    </Button>
+                </DialogActions>
+            </YStack>
         }
     >
         {row === undefined ? null : (

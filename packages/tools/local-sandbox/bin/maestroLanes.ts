@@ -28,6 +28,7 @@ import { GetQueueAttributesCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { clerkPoolAdminPort, listLocalLanes } from '@kitchensink/e2e-fixtures/poolAdmin';
 import { MAESTRO_DIR } from '@kitchensink/e2e-plan/maestroFlows';
 import { checkRecordedScreens, flowOutcomes } from '@kitchensink/e2e-plan/recordedScreens';
+import { plannedFlows } from '@kitchensink/e2e-plan/plannedFlows';
 import { runPlan } from '@kitchensink/e2e-plan/runPlan';
 import { settleStamp, stateRoot, type Env, type StampStart } from '@kitchensink/e2e-plan/stampRun';
 
@@ -56,6 +57,7 @@ import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
 import type { CommandPort, DeviceAdapter, LanePlatform, LaneSpec } from '../src/maestroLanes/laneTypes.js';
 import { processGroup } from '../src/maestroLanes/stopGroups.js';
+import { refusalForUnknownFlows } from '../src/maestroLanes/unknownFlows.js';
 import { startService } from '../src/maestroLanes/serviceProcess.js';
 import { CONSUMER_PLAN_RELATIVE, readConsumerPlan } from '../src/queueConsumers.js';
 import { parseLocalSettings, type LocalSettings } from '../src/maestroLanes/localSettings.js';
@@ -483,7 +485,18 @@ async function main(argv: readonly string[]): Promise<number> {
 
     const args = parseLaneArgs(argv, process.env);
 
-    // The ready gate comes first, before the state folder, the settings or the Clerk key read: a refusal does nothing.
+    // The runner fails open on a flow id it does not know and would run the whole tier, so a named id it has no row for
+    // is refused first of all: before the ready gate asks GitHub anything, and before the state folder, the device lock
+    // or the room check (#662).
+    const refusal = refusalForUnknownFlows(args.selection, () => plannedFlows(REPO_ROOT));
+
+    if (refusal !== undefined) {
+        process.stderr.write(`${refusal}\n`);
+
+        return 2;
+    }
+
+    // The ready gate comes next, before the state folder, the settings or the Clerk key read: a refusal does nothing.
     const verdict = await readyVerdictFor(args);
 
     if (verdict.kind === 'refused') {

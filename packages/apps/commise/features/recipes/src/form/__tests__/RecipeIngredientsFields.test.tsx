@@ -62,11 +62,17 @@ vi.mock('../../layout/useMainContainerWidth.js', () => ({
 }));
 
 // The page's scroll host, where a case gives one: only the start of a row a link names is read from it here.
-const host = vi.hoisted(() => ({ start: undefined as undefined | ((id: string) => boolean) }));
+const host = vi.hoisted(() => ({
+    start: undefined as undefined | ((id: string) => boolean),
+    field: undefined as undefined | ((id: string) => boolean),
+}));
 
 vi.mock('@commise/ui/scroll-host', async (importOriginal) => ({
     ...(await importOriginal<typeof import('@commise/ui/scroll-host')>()),
-    useOptionalScrollHost: () => (host.start === undefined ? null : { scrollToStart: host.start }),
+    useOptionalScrollHost: () =>
+        host.start === undefined && host.field === undefined
+            ? null
+            : { scrollToStart: host.start, scrollToField: host.field },
 }));
 // Rows 6 and 7's panel searches the line's words through the progressive food search. This suite pins the panel's frame,
 // not that search, which `RecipeIngredientsFields.rowEditor` and `rowEditor.integration` own.
@@ -87,6 +93,7 @@ beforeEach(() => {
     layout.container = 'narrow';
     layout.widthPx = undefined;
     host.start = undefined;
+    host.field = undefined;
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: TALL_WINDOW_PX });
 });
 afterEach(cleanup);
@@ -787,6 +794,35 @@ describe('RecipeIngredientsFields (web) — the row editor as a phone sheet (§7
         );
         // Done stays enabled: a greyed button would hide the reason.
         expect(within(sheet).getByRole<HTMLButtonElement>('button', { name: en.rowDone }).disabled).toBe(false);
+    });
+
+    // 003A U12-C1: with a scroll host, a refused Done names the marked field to it, as a refused Publish does.
+    it('Done on an amount it cannot read names the Amount field to the scroll host', async () => {
+        const field = vi.fn<(id: string) => boolean>(() => true);
+        host.field = field;
+        const { user, sheet, amount } = await openRiceAmount();
+
+        await user.type(amount, '1.2.3');
+        await user.click(within(sheet).getByRole('button', { name: en.rowDone }));
+
+        expect(field).toHaveBeenCalledExactlyOnceWith(amount.id);
+        expect(screen.getByRole('dialog', { name: 'Arborio rice' })).toBeTruthy();
+    });
+
+    it('Done names the upper bound when only it cannot be read', async () => {
+        const field = vi.fn<(id: string) => boolean>(() => true);
+        host.field = field;
+        const user = userEvent.setup();
+        render(<StatefulLeaf initial={[{ ...RICE, quantityHigh: 400 }]} />);
+        await user.click(screen.getByRole('button', { name: /^Edit 300.400 g Arborio rice/ }));
+        const sheet = screen.getByRole('dialog', { name: 'Arborio rice' });
+        const high = within(sheet).getByRole<HTMLInputElement>('textbox', { name: en.rowAmountHighLabel });
+
+        await user.clear(high);
+        await user.type(high, '3 ish');
+        await user.click(within(sheet).getByRole('button', { name: en.rowDone }));
+
+        expect(field).toHaveBeenCalledExactlyOnceWith(high.id);
     });
 
     it('an amount it cannot read stays in the field, marked invalid and described by its note', async () => {

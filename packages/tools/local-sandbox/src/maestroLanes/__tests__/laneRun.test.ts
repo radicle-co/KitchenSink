@@ -15,7 +15,7 @@ import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec, type 
 import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
 import { textSizeValue, type TextSize } from '../textSizeValues.js';
 import type { HostLock } from '../hostLock.js';
-import { RERUN_REFUSED_EXIT, runLaneRun, type LaneRunDeps } from '../laneRun.js';
+import { ADMIT_REFUSED_EXIT, RERUN_REFUSED_EXIT, runLaneRun, type LaneRunDeps } from '../laneRun.js';
 import { laneRunRequest } from '../laneWiring.js';
 import { spawnRunner, type LaneChild } from '../laneProcess.js';
 import type { SharedServices } from '../sharedServices.js';
@@ -2022,6 +2022,33 @@ describe('runLaneRun — the text size option (#578)', () => {
 
         await expect(runLaneRun(refused.deps, request('default'))).rejects.toThrow(/lock refused/u);
         expect(refused.events).toEqual([]);
+    });
+
+    it('admits a run only after it holds the lock, and a refusal releases the lock and starts nothing (A1-8)', async () => {
+        const run: Harness = harness({
+            admit: () => {
+                run.events.push('admit');
+
+                return Promise.resolve({ kind: 'refused', cause: 'HEAD moved while the run waited' });
+            },
+        });
+
+        await expect(runLaneRun(run.deps, request('default'))).resolves.toBe(ADMIT_REFUSED_EXIT);
+        expect(run.events).toEqual(['lock', 'admit', 'log not started: HEAD moved while the run waited', 'unlock']);
+    });
+
+    it('runs the lanes after an admit that says go, with the lock held across it', async () => {
+        const run: Harness = harness({
+            admit: () => {
+                run.events.push('admit');
+
+                return Promise.resolve({ kind: 'go' });
+            },
+        });
+
+        await runLaneRun(run.deps, request('default'));
+        expect(run.events.slice(0, 2)).toEqual(['lock', 'admit']);
+        expect(run.events).toContain('startServices');
     });
 
     it('refuses every write when the lock is not held (R6): zero device calls, run fails', async () => {

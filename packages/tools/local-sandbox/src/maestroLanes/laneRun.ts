@@ -106,6 +106,9 @@ export interface RunLedgerPort {
     end(endings: readonly FlowEnding[]): void;
 }
 
+/** The answer of {@link LaneRunDeps.admit}. */
+export type AdmitAnswer = { readonly kind: 'go' } | { readonly kind: 'refused'; readonly cause: string };
+
 /** What the run needs from the world, injected so its order and its exits are testable without devices. */
 export interface LaneRunDeps {
     adapterFor(platform: LanePlatform): DeviceAdapter;
@@ -117,6 +120,12 @@ export interface LaneRunDeps {
     readonly baseEnv: Env;
     /** Takes the host lock; resolves when this run has it (a run may wait in line first), rejects when it cannot. */
     acquireLock(): Promise<HostLock>;
+    /**
+     * Asked once, right after the lock is held and before anything is planned: whether the run may start now. A run
+     * that waited in line can find that HEAD or the tree moved meanwhile, or that the machine has no room. A refusal
+     * releases the lock, starts nothing and exits with {@link ADMIT_REFUSED_EXIT}. Absent when nothing is checked.
+     */
+    admit?: () => Promise<AdmitAnswer>;
     /** The flows this platform's lanes run for a selector (the runner's own selection, platform and local filters). */
     selectFlows(
         platform: LanePlatform,
@@ -198,6 +207,9 @@ const ABORTED = 130;
 
 /** The exit code of a run the rerun limit refused: no service, user, device or lane was started. */
 export const RERUN_REFUSED_EXIT = 3;
+
+/** The exit of a run that was not admitted after it held the lock: HEAD or the tree moved, or no room came. */
+export const ADMIT_REFUSED_EXIT = 2;
 
 interface PlatformPlan {
     readonly adapter: DeviceAdapter;
@@ -351,6 +363,14 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
     let staged: StagedOneOffs | undefined;
 
     try {
+        const admitted = (await deps.admit?.()) ?? { kind: 'go' };
+
+        if (admitted.kind === 'refused') {
+            deps.log(`not started: ${admitted.cause}`);
+
+            return ADMIT_REFUSED_EXIT;
+        }
+
         staged = deps.stageOneOffs?.();
         const plans: PlatformPlan[] = [];
 

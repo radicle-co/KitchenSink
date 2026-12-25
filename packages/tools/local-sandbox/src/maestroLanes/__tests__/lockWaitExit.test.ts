@@ -18,4 +18,12 @@ describe('exitForRunError — what a run that threw exits with', () => {
     it('rethrows a value that is not an Error', () => {
         expect(() => exitForRunError('boom', 130)).toThrow('boom');
     });
+
+    it('takes a room wait ended by a signal as the signal’s code, and no other abort', () => {
+        const stopped = Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
+
+        expect(exitForRunError(stopped, 130)).toBe(130);
+        // mutant: an abort with no signal read as a clean exit
+        expect(() => exitForRunError(stopped, 0)).toThrow(stopped);
+    });
 });

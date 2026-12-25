@@ -5,6 +5,7 @@
  * @pattern Template Method — one order for every turn, with the recorder, the turn and the report passed in
  */
 import type { RunLedgerPort } from './laneRun.js';
+import { exitForRunError } from './lockWaitExit.js';
 import type { LanePlatform } from './laneTypes.js';
 
 export interface TurnRun {
@@ -23,7 +24,7 @@ export interface TurnRun {
  * @sideEffect Runs the turns, then the report.
  * @param input - The turns and what each needs.
  * @returns The worst exit code of the turns, or the signal's code when a signal ended a wait.
- * @throws What a turn threw, when no signal was received.
+ * @throws What a turn threw, unless it is a wait that a signal ended.
  */
 export async function runTurns(input: TurnRun): Promise<number> {
     let worst = 0;
@@ -37,12 +38,7 @@ export async function runTurns(input: TurnRun): Promise<number> {
             }
         }
     } catch (error) {
-        // A signal ends a wait by rejecting it, and each wait rejects with its own error.
-        if (input.signalCode() === 0) {
-            throw error;
-        }
-
-        return input.signalCode();
+        return exitForRunError(error, input.signalCode());
     } finally {
         try {
             await input.report();

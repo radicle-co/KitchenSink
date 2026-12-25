@@ -1,8 +1,8 @@
 import { isLockWaitAbortedError } from './lockWaitAbortedError.js';
 
 /**
- * The exit code of a run that threw. A wait in line that a signal ended started nothing, so it exits with the signal's
- * code. Any other error stays the outcome: a cleanup failure after a signal may leave a Clerk user standing, and the
+ * The exit code of a run that threw. A wait, in line or for room, that a signal ended started nothing, so it exits with
+ * the signal's code. Any other error stays the outcome: a cleanup failure after a signal may leave a Clerk user standing, and the
  * caller must see it. Pure.
  *
  * @param error - What `runLaneRun` threw.
@@ -11,7 +11,9 @@ import { isLockWaitAbortedError } from './lockWaitAbortedError.js';
  * @throws The error itself, when it is anything but an aborted wait.
  */
 export function exitForRunError(error: unknown, signalCode: number): number {
-    if (isLockWaitAbortedError(error)) {
+    const roomWaitStopped = signalCode !== 0 && error instanceof Error && error.name === 'AbortError';
+
+    if (isLockWaitAbortedError(error) || roomWaitStopped) {
         return signalCode;
     }
 

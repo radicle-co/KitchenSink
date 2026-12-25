@@ -7,6 +7,7 @@ import { parseLedger, type LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { LanePlatform } from '../laneTypes.js';
+import { LockWaitAbortedError } from '../lockWaitAbortedError.js';
 import { createRunRecorder } from '../runRecorder.js';
 import { runTurns, type TurnRun } from '../turnRun.js';
 
@@ -95,11 +96,23 @@ describe('runTurns', () => {
     });
 
     it('exits with the signal’s code when a signal ended a wait', async () => {
-        for (const error of [new Error('the lock wait was stopped'), new Error('The operation was aborted')]) {
+        const stopped = Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
+
+        for (const error of [new LockWaitAbortedError('/state/maestroLanes.lock'), stopped]) {
             const given = run({ runTurn: () => Promise.reject(error), signalCode: () => 143 });
 
             expect(await runTurns(given.input)).toBe(143);
         }
+    });
+
+    it('lets a cleanup failure through after a signal', async () => {
+        // mutant: every error under a signal read as the signal's exit
+        const given = run({
+            runTurn: () => Promise.reject(new Error('could not delete the run user')),
+            signalCode: () => 130,
+        });
+
+        await expect(runTurns(given.input)).rejects.toThrow('could not delete the run user');
     });
 
     it('keeps the run’s exit code when the report fails', async () => {

@@ -16,11 +16,16 @@ appId: ${APP_ID}
 # reveal lifts to the top and the keyboard's edge, and reversed for UP. The two directions are two `runFlow when` blocks, never one swipe with a `${}` in its coordinates:
 # Maestro parses a coordinate when it LOADS the file, so an expression there fails every caller before step one.
 #
-# ⛔ THE SWIPE CAP IS 30, FOR A LIST THAT IS LONG AT THE LARGEST TEXT. At the largest iOS text the "Use … as written" row of
-# the option list for "Tomato" is first in place between swipe 11 and swipe 15 (readings of 2026-12-13: not there after 10,
-# there after 15; about 24 screens of list in all), so a cap of 10 gave up one screen early and failed the pick. 30 is about
-# twice the longest need seen, and the loop stays bounded: a TARGET that is not in the list fails after 30 swipes, at the
-# closing assert, never later. `maestroOpenListPick.test.ts` holds the number (a literal from 15 to 30, in all three loops).
+# ⛔ THE SWIPE CAP IS 30, FOR A LIST THAT IS LONG AT THE LARGEST TEXT. At the largest iOS text the "Use … as written" row
+# of
+# the option list for "Tomato" is first in place between swipe 11 and swipe 15 (readings of 2026-12-13: not there after
+# 10,
+# there after 15; about 24 screens of list in all), so a cap of 10 gave up one screen early and failed the pick. 30 is
+# about
+# twice the longest need seen, and the loop stays bounded: a TARGET that is not in the list fails after 30 swipes, at
+# the
+# closing assert, never later. `maestroOpenListPick.test.ts` holds the number (a literal from 15 to 30, in all three
+# loops).
 #
 # ⛔ FIRST, THE DATABASE'S ANSWER. Until it lands the list is ONE line, the `Searching ingredients` loader
 # (`entryCombobox.ts`, pinned by `entryCombobox.test.ts`), so a swipe from 75% starts on the page below it and closes the

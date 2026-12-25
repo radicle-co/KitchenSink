@@ -47,7 +47,8 @@ appId: ${APP_ID}
 - extendedWaitUntil:
       visible: 'Where is this recipe from?'
       timeout: 20000
-# The sheet body scrolls over a pinned footer, and at the largest text this row is below it (Android's tree drops it until
+# The sheet body scrolls over a pinned footer, and at the largest text this row is below it (Android's tree drops it
+# until
 # the body scrolls, iOS's lists it anyway): scroll until the row below it is above the footer, assert the row, then tap
 # near its top.
 - runFlow:
@@ -90,10 +91,10 @@ appId: ${APP_ID}
           FIELD: 'Website name or address'
           TEXT: 'Sams Subscription Kitchen'
 
-# The keyboard is up and, at the largest text, covers the sheet's Publish, which Maestro still counts as visible (a tap on
-# it typed the keyboard's "g" key). So scroll the body to its end by fixed swipes that start on the body, not in the
-# field (a swipe in the field moves the caret), and settle after each. At a page end the swipes move nothing. The shot
-# is the evidence that Publish is above the keyboard before the tap (653-K21).
+# The keyboard is up and, at the largest text, covers the sheet's Publish, which Maestro still counts as visible (a tap
+# on it typed the keyboard's "g" key). So scroll the body to its end by fixed swipes that start on the body, not in
+# the field (a swipe in the field moves the caret), and settle after each. At a page end the swipes move nothing. The
+# shot shows Publish above the keyboard before the tap (653-K21).
 - repeat:
       times: 3
       commands:

@@ -372,7 +372,8 @@ describe('the shared step taps near the top, and the helper never moves a found 
     /**
      * Going down there is ONE tap, near the option's TOP, and no branch by platform. The iOS stop proves only that the
      * top of the next lettered element is above the keyboard, so the target's top is in view and its bottom may be
-     * under the keyboard (`readings/ku20/green2b`: the row at 387 to 824 with the keyboard top at 539). A tap lower than
+     * under the keyboard (`readings/ku20/green2b`: the row at 387 to 824 with the keyboard top at 539). A tap lower
+     * than
      * the top lands on the keyboard. A second tap, or a tap on another path, is a second place for the point to drift.
      */
     it('taps once near the option’s top on every DOWN path, in one block', () => {
@@ -390,7 +391,7 @@ describe('the shared step taps near the top, and the helper never moves a found 
         expect(y).toBeLessThanOrEqual(MAX_TOP_TAP_PERCENT);
     });
 
-    /** The tap's oracle: the list is closed afterwards. TARGET is not it, because a caller may keep the chosen value on screen. */
+    /** The tap's oracle: the list is closed afterwards. TARGET is not it: a caller may keep the value on screen. */
     it('asserts the suggestion list closed after the tap, never that TARGET is gone', () => {
         const [block] = downBlocks();
         const waits = [...commandLists(block.commands)].flatMap((commands) =>
@@ -408,7 +409,7 @@ describe('the shared step taps near the top, and the helper never moves a found 
      * cap is a number in the file, never an expression and never absent: a target that is not in the list then fails
      * after at most MAX_SWIPES swipes.
      */
-    it('swipes at most a fixed number of times in every loop of the helper, and enough for the longest list seen', () => {
+    it('swipes at most a fixed number of times in every loop, and enough for the longest list seen', () => {
         const helper = parseFlow(HELPER, readFileSync(join(COMMON, HELPER), 'utf8')).at(-1);
         const loops = [...commandLists(helper)].flatMap((commands) =>
             commands.flatMap((command) =>

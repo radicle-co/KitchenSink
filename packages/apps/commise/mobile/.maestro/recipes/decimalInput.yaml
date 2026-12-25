@@ -102,15 +102,15 @@ appId: ${APP_ID}
 # where the caret lands, so the lower bound is never retyped.
 - tapOn: '.*1½.cups.Flour'
 # At the largest text a freshly opened sheet puts "Add a range" below the fold. Android leaves it out of the
-# hierarchy, and iOS counts a covered element as visible, so a bare tap lands on the pinned footer. Scroll it above
-# the footer first.
+# hierarchy, and iOS counts a covered element as visible, so a bare tap lands on the pinned footer. The scroll names
+# the footer in its own selector, which `common/scrollIntoTapView.yaml` cannot do: its TARGET is a text. It is not
+# centred: a control already clear of the footer must not be moved, and at the end of the sheet it rests above it.
 - scrollUntilVisible:
       element:
           text: 'Add a range'
           above:
               id: 'ingredientSheetFooter'
       direction: DOWN
-      centerElement: true
 - runFlow: common/settleAfterScroll.yaml
 - assertVisible:
       text: 'Add a range'

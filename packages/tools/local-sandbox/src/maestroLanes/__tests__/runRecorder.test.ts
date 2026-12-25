@@ -154,6 +154,16 @@ describe('createRunRecorder', () => {
         expect(written[0]).toMatchObject({ runKind: 'diagnosis', diagnosisReason: 'bisect main', reasons: ['x'] });
     });
 
+    it('names the pull request on the start line when the door knows it, and leaves the field out when it does not', () => {
+        const named = make({ pr: 692 });
+        named.recorder.start([{ platform: 'android', flows: ['a'] }]);
+        expect(named.written[0]).toMatchObject({ ev: 'start', pr: 692 });
+
+        const unnamed = make();
+        unnamed.recorder.start([{ platform: 'android', flows: ['a'] }]);
+        expect(unnamed.written[0]).not.toHaveProperty('pr');
+    });
+
     it('keeps every line under 4 KB for an 87-flow tier, however long the reasons are', () => {
         const flows = Array.from({ length: 87 }, (_, i) => `recipes/flow${i}`);
         const { written, recorder } = make({ reasonsOf: () => ['a'.repeat(300)] });

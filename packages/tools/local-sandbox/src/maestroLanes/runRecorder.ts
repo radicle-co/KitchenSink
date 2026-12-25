@@ -29,6 +29,8 @@ export interface RunRecorderFacts {
     readonly host: string;
     /** `git rev-parse HEAD`, 40 hex characters. */
     readonly head: string;
+    /** The pull request the ready gate found, when it said which. */
+    readonly pr?: number;
     readonly runKind: 'tier' | 'diagnosis' | 'oneOff';
     readonly diagnosisReason?: string;
     baseOf(platform: LanePlatform): LedgerBase;
@@ -49,6 +51,7 @@ function startEvent(facts: RunRecorderFacts, platform: LanePlatform, flows: read
         host: facts.host,
         platform,
         head: facts.head,
+        ...(facts.pr === undefined ? {} : { pr: facts.pr }),
         selected: unique.length,
         selection: selectionDigest(unique),
         reasons: [...facts.reasonsOf(platform)],

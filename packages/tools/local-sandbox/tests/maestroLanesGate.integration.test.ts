@@ -1,9 +1,11 @@
 /**
  * The door's gate wiring, through the real `bin/maestroLanes.ts` with `gh` and `git` replaced by scripts on `PATH`. The
  * gate runs first and fails closed: a refusal exits 2 before the state folder exists, and the `ready-gate` subcommand
- * carries the draft waiver for one named flow whose own file the branch changed.
+ * carries the draft waiver for one named flow whose own file the branch changed. A run whose selection is empty goes on
+ * to the end of the door, so the pass record it writes (or, for a diagnosis run, does not write) is observed there.
  *
- * Nothing here touches a device, a network or AWS: the stubs answer every `gh` and `git` call, and no run starts.
+ * Nothing here touches a device, a network or AWS: the stubs answer every `gh`, `git`, `npx` and environment call, and no
+ * lane starts.
  */
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -27,12 +29,45 @@ afterEach(() => {
 /** What the fake `gh pr view` answers: a pull request, or the cause no PR exists. */
 type Pr = { readonly json: string } | { readonly none: true };
 
+const TREE = 'c'.repeat(40);
+
+/** The impact selector's answer when no change touches a screen a flow covers. */
+const EMPTY_PLAN = JSON.stringify({
+    web: { kind: 'some', ids: [] },
+    mobile: { kind: 'some', ids: [] },
+    warnings: [],
+    base: { kind: 'none', reason: 'no green run is recorded' },
+    treeAtStart: TREE,
+    previous: null,
+});
+
 /**
- * Runs `maestroLanes.ts <argv>` with stub `gh` and `git`.
+ * The stubs that let the door run past the gate. `bash` answers the environment read, which would otherwise ask AWS for
+ * the Clerk secret, and hands every other script to the real shell. `npx` is the impact selector.
+ */
+const PAST_GATE_STUBS: Readonly<Record<string, string>> = {
+    bash: [
+        '#!/bin/bash',
+        'case "$2" in',
+        '  *local_maestro_settings*) exec /bin/bash "$@" ;;',
+        '  *) exec /usr/bin/env -0 ;;',
+        'esac',
+        '',
+    ].join('\n'),
+    npx: `#!/bin/bash\ncat <<'JSON'\n${EMPTY_PLAN}\nJSON\n`,
+};
+
+/**
+ * Runs `maestroLanes.ts <argv>` with stub `gh` and `git`, and any `stubs` beside them.
  *
  * @sideEffect Spawns `tsx` and writes under the OS temp directory.
  */
-function door(argv: readonly string[], pr: Pr, env: Readonly<Record<string, string>> = {}) {
+function door(
+    argv: readonly string[],
+    pr: Pr,
+    env: Readonly<Record<string, string>> = {},
+    stubs: Readonly<Record<string, string>> = {},
+) {
     const root = mkdtempSync(path.join(tmpdir(), 'maestroLanesGate-'));
     const bin = path.join(root, 'bin');
     const state = path.join(root, 'state');
@@ -42,17 +77,21 @@ function door(argv: readonly string[], pr: Pr, env: Readonly<Record<string, stri
     writeFileSync(
         path.join(bin, 'gh'),
         'none' in pr
-            ? '#!/usr/bin/env bash\necho "no pull requests found for branch" >&2\nexit 1\n'
-            : `#!/usr/bin/env bash\ncat <<'JSON'\n${pr.json}\nJSON\n`,
+            ? '#!/bin/bash\necho "no pull requests found for branch" >&2\nexit 1\n'
+            : `#!/bin/bash\ncat <<'JSON'\n${pr.json}\nJSON\n`,
     );
     writeFileSync(
         path.join(bin, 'git'),
         [
-            '#!/usr/bin/env bash',
+            '#!/bin/bash',
             'case "$*" in',
             `  "rev-parse HEAD") echo ${HEAD} ;;`,
             '  "status --porcelain") ;;',
             '  "symbolic-ref --quiet HEAD") echo refs/heads/branch ;;',
+            '  "symbolic-ref --quiet --short HEAD") echo branch ;;',
+            `  "rev-parse --path-format=absolute --git-path index") echo ${path.join(root, 'index')} ;;`,
+            `  "rev-parse --path-format=absolute --git-common-dir") echo ${path.join(root, 'common')} ;;`,
+            `  "write-tree") echo ${TREE} ;;`,
             `  "merge-base ${BASE} HEAD") echo ${BASE} ;;`,
             '  "diff --name-only"*) echo packages/apps/commise/mobile/.maestro/recipes/a.yaml ;;',
             '  *) ;;',
@@ -61,8 +100,13 @@ function door(argv: readonly string[], pr: Pr, env: Readonly<Record<string, stri
             '',
         ].join('\n'),
     );
-    chmodSync(path.join(bin, 'gh'), 0o755);
-    chmodSync(path.join(bin, 'git'), 0o755);
+    for (const [name, script] of Object.entries(stubs)) {
+        writeFileSync(path.join(bin, name), script);
+    }
+
+    for (const name of ['gh', 'git', ...Object.keys(stubs)]) {
+        chmodSync(path.join(bin, name), 0o755);
+    }
 
     const result = spawnSync(process.execPath, ['--import', 'tsx', 'bin/maestroLanes.ts', ...argv], {
         cwd: PACKAGE_ROOT,
@@ -80,7 +124,9 @@ function door(argv: readonly string[], pr: Pr, env: Readonly<Record<string, stri
 
     return {
         status: result.status,
+        stdout: result.stdout,
         stderr: result.stderr,
+        passRecordFolderMade: existsSync(path.join(state, 'kitchensink', 'e2eGreen')),
         stateFolderMade: existsSync(path.join(state, 'kitchensink', 'localMaestro')),
     };
 }
@@ -137,5 +183,33 @@ describe('bin/maestroLanes.ts: the ready gate comes first and fails closed', () 
 
         expect(run.status).toBe(2);
         expect(run.stderr).toMatch(/refused \(draftPullRequest\)/u);
+    });
+});
+
+/**
+ * S18. A diagnosis run is for finding a cause, so it writes no pass record whatever it earned. The ready run is the
+ * control: the same door, the same empty selection, and it does write one, so a diagnosis run that stopped early could
+ * not pass for a diagnosis run that was refused its record.
+ */
+describe('bin/maestroLanes.ts: only a ready run writes a pass record', () => {
+    const throughTheDoor = (env: Readonly<Record<string, string>>) =>
+        door(['--platform', 'android'], pull({}), { LOCAL_MAESTRO_ANDROID_ON: 'wsl', ...env }, PAST_GATE_STUBS);
+
+    it('writes the pass record for a ready run', () => {
+        const run = throughTheDoor({});
+
+        expect(run.stderr).toBe('');
+        expect(run.status).toBe(0);
+        expect(run.stdout).toMatch(/android green stamp moved to this run/u);
+        expect(run.passRecordFolderMade).toBe(true);
+    });
+
+    it('writes none for a diagnosis run that reaches the same end', () => {
+        const run = throughTheDoor({ MAESTRO_DIAGNOSIS: 'finding a cause' });
+
+        expect(run.status).toBe(0);
+        expect(run.stdout).toMatch(/nothing to run on android/u);
+        expect(run.stdout).not.toMatch(/green stamp moved/u);
+        expect(run.passRecordFolderMade).toBe(false);
     });
 });

@@ -105,6 +105,8 @@ export function laneRunnerEnv(input: {
         MAESTRO_DRIVER_PORT: String(lane.driverPort),
         MAESTRO_FIXTURE_ENV_FILE: lane.fixtureEnvFile,
         MAESTRO_LOCAL: '1',
+        // The runner starts a device run only through the door (or CI): a lane this door starts is its own proof.
+        MAESTRO_DOOR_RUN: '1',
         MAESTRO_LOCK_DIR: input.lockDir,
         COMMISE_E2E_SHARD: String(lane.index),
         E2E_SEED_STATE_DIR: lane.stateDir,

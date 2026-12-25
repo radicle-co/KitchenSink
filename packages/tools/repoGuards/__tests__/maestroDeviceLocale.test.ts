@@ -16,8 +16,11 @@ const SCRIPT = readFileSync(join(REPO_ROOT, 'packages/apps/commise/mobile/tests/
 /** The script's lines with their indent removed: every check below is one line at a time, never one regex over the file. */
 const LINES = SCRIPT.split('\n').map((line) => line.trim());
 
-/** Any line that starts a maestro test command, whether or not it expands the fixture arguments. */
-const isMaestroTestCommand = (line: string): boolean => line.startsWith('maestro ') && line.includes(' test ');
+/**
+ * Any line that starts a maestro test command, whether or not it expands the fixture arguments. Every call goes through
+ * `maestro_test_flow`, the one place that starts `maestro test` (901-A1), so a call site is a line that starts with it.
+ */
+const isMaestroTestCommand = (line: string): boolean => line.startsWith('maestro_test_flow ');
 
 const expandsFixtureArgs = (line: string): boolean => line.includes('MAESTRO_FIXTURE_ENV_ARGS');
 

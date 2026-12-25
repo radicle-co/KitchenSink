@@ -27,7 +27,7 @@ import { bodyFontFace, radius } from '../../tokens/scale.js';
 import { scaledTypeSize } from '../../text/scaledType.js';
 import { DialogBody } from '../DialogBody.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
-import { DIALOG_CARD_MAX_WIDTH_DP } from '../dialogFrameLayout.js';
+import { DIALOG_CARD_MAX_WIDTH_DP, dialogAnimationType } from '../dialogFrameLayout.js';
 import type { DialogFrameProps } from '../props.js';
 
 const state = vi.hoisted(() => ({
@@ -256,15 +256,15 @@ describe('DialogFrame (native)', () => {
         [false, 'fade'],
         [true, 'none'],
         [undefined, 'none'],
-    ] as const satisfies readonly (readonly [boolean | undefined, 'fade' | 'none'])[])(
-        'with reduce motion %s, opens with animation %s',
-        (reduceMotion, animationType) => {
-            state.reduceMotion = reduceMotion;
-            renderFrame();
+    ] as const satisfies readonly (readonly [
+        Parameters<typeof dialogAnimationType>[0],
+        ReturnType<typeof dialogAnimationType>,
+    ])[])('with reduce motion %s, opens with animation %s', (reduceMotion, animationType) => {
+        state.reduceMotion = reduceMotion;
+        renderFrame();
 
-            expect(state.modal?.animationType).toBe(animationType);
-        },
-    );
+        expect(state.modal?.animationType).toBe(animationType);
+    });
 
     it('keeps the card inside the safe area: each edge padded by its inset, at least 16 dp', () => {
         renderFrame();

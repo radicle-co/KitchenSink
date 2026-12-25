@@ -33,7 +33,9 @@ const MAX_SHEET_SWIPES = 16;
 const stepsOf = (file: string): readonly unknown[] => {
     const document = parseFlow(file, readFileSync(join(REPO_ROOT, file), 'utf8')).at(-1);
 
-    return Array.isArray(document) ? (document as unknown[]) : [];
+    const steps: readonly unknown[] = Array.isArray(document) ? document : [];
+
+    return steps;
 };
 
 const isRowTap = (step: unknown): boolean => isRecord(step) && isRecord(step['tapOn']) && step['tapOn']['text'] === ROW;
@@ -72,7 +74,7 @@ describe('sourceStatementPaidSite brings the paid-website row into view before t
         const repeat = isRecord(loop) && isRecord(loop['repeat']) ? loop['repeat'] : {};
         const condition =
             isRecord(repeat['while']) && isRecord(repeat['while']['notVisible']) ? repeat['while']['notVisible'] : {};
-        const commands = Array.isArray(repeat['commands']) ? (repeat['commands'] as unknown[]) : [];
+        const commands: readonly unknown[] = Array.isArray(repeat['commands']) ? repeat['commands'] : [];
 
         expect(typeof repeat['times'], 'times is a number in the file').toBe('number');
         expect(repeat['times']).toBeGreaterThanOrEqual(1);

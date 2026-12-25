@@ -28,7 +28,9 @@ const cuisineTaps = (): Readonly<Record<string, readonly unknown[]>> => {
     const steps = parseFlow(FILE, readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', 'common', FILE), 'utf8')).at(-1);
     const byPlatform: Record<string, unknown[]> = { iOS: [], Android: [], any: [] };
 
-    for (const step of Array.isArray(steps) ? (steps as unknown[]) : []) {
+    const list: readonly unknown[] = Array.isArray(steps) ? steps : [];
+
+    for (const step of list) {
         const run = isRecord(step) ? step['runFlow'] : undefined;
         const when = isRecord(run) ? run['when'] : undefined;
         const platform = isRecord(when) && typeof when['platform'] === 'string' ? when['platform'] : 'any';
@@ -41,6 +43,7 @@ const cuisineTaps = (): Readonly<Record<string, readonly unknown[]>> => {
             }),
         );
 
+        expect(Object.keys(byPlatform), `the platform ${platform} is a known bucket`).toContain(platform);
         byPlatform[platform].push(...taps);
     }
 

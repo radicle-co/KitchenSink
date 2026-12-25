@@ -359,8 +359,9 @@ describe('the shared step taps near the top, and the helper never moves a found 
     /** The shared step's DOWN `runFlow` blocks, each as its `when` and its commands. */
     const downBlocks = (): readonly { when: Record<string, unknown>; commands: unknown }[] => {
         const steps = stepCommands();
+        const list: readonly unknown[] = Array.isArray(steps) ? steps : [];
 
-        return (Array.isArray(steps) ? (steps as unknown[]) : []).flatMap((step) => {
+        return list.flatMap((step) => {
             const run = isRecord(step) ? step['runFlow'] : undefined;
 
             return isRecord(run) && isRecord(run['when']) && run['when']['true'] === "${DIRECTION != 'UP'}"

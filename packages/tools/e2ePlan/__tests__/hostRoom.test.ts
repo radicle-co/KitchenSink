@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { RoomInputError, bookRoom, hasRoom, isRoomInputError, type RoomProbe } from '../src/hostRoom.js';
+import { RoomInputError, bookRoom, hasRoom, isRoomInputError, type RoomProbe, roomOf } from '../src/hostRoom.js';
 
 const GIB = 1024 ** 3;
 const need = { cpus: 2, memBytes: 3 * GIB };
@@ -190,5 +190,25 @@ describe('bookRoom refuses inputs that would wait forever', () => {
 
         expect(answer.kind).toBe('unreadable');
         expect(slept).toEqual([]);
+    });
+});
+
+describe('roomOf: one rule for this machine and another', () => {
+    it.each([
+        [
+            { cpus: 14, load1: 2.5, freeBytes: 7 },
+            { freeCpus: 11.5, freeBytes: 7 },
+        ],
+        [
+            { cpus: 4, load1: 4, freeBytes: 0 },
+            { freeCpus: 0, freeBytes: 0 },
+        ],
+        // mutant: a load above the core count left as a negative number of free cores
+        [
+            { cpus: 4, load1: 9, freeBytes: 7 },
+            { freeCpus: 0, freeBytes: 7 },
+        ],
+    ])('%o leaves %o', (machine, room) => {
+        expect(roomOf(machine)).toEqual(room);
     });
 });

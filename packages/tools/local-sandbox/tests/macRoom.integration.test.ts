@@ -2,7 +2,7 @@
  * The Mac's room, read over a real child process with a stub `ssh`: a Mac that does not answer must end the read, so the
  * door refuses instead of waiting for ever. Nothing here touches a network.
  */
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -49,16 +49,25 @@ describe('readMacRoom over a real ssh child', () => {
         const mac = session(FACTS);
         const room = await readMacRoom((signal) => mac.facts(signal), 20_000);
 
-        expect(room.freeCpus).toBe(12);
-        expect(room.freeBytes).toBeGreaterThan(0);
+        // Half of 64 GiB free, less the planner's margin of a fifth.
+        expect(room).toEqual({ freeCpus: 12, freeBytes: 27_487_790_694 });
     });
 
     it('ends the read when the Mac does not answer, and kills the ssh it started', async () => {
         // mutant: no deadline, or one that leaves the child running
-        const mac = session('exec sleep 30');
+        const pidFile = path.join(mkdtempSync(path.join(tmpdir(), 'macRoomPid-')), 'pid');
+
+        dirs.push(path.dirname(pidFile));
+        const mac = session(`echo $$ > '${pidFile}'\nexec sleep 30`);
         const started = Date.now();
 
         await expect(readMacRoom((signal) => mac.facts(signal), 300)).rejects.toThrow(/did not answer within 300 ms/u);
         expect(Date.now() - started).toBeLessThan(10_000);
+
+        const pid = Number(readFileSync(pidFile, 'utf8'));
+
+        expect(pid).toBeGreaterThan(0);
+        // The kill lands a moment after the rejection.
+        await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow(/ESRCH/u));
     });
 });

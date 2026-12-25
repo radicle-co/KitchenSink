@@ -50,15 +50,25 @@ export const hasRoom = (need: LaneCost, probe: RoomProbe): boolean =>
     probe.freeCpus >= need.cpus && probe.freeBytes >= need.memBytes;
 
 /**
+ * The room a machine has: the cores not held by the one-minute load, never below none, and the memory given.
+ *
+ * @param machine - The core count, the one-minute load and the bytes free.
+ * @returns The probe. Pure.
+ */
+export const roomOf = (machine: {
+    readonly cpus: number;
+    readonly load1: number;
+    readonly freeBytes: number;
+}): RoomProbe => ({ freeCpus: Math.max(0, machine.cpus - machine.load1), freeBytes: machine.freeBytes });
+
+/**
  * The machine now: the cores not held by the one-minute load, and the memory `hostMemory` counts.
  *
  * @sideEffect Reads the load average and may run `memory_pressure` on macOS.
  * @returns The probe.
  */
-export const readRoom = (): RoomProbe => ({
-    freeCpus: cpus().length - (loadavg()[0] ?? 0),
-    freeBytes: availableMemoryBytes(),
-});
+export const readRoom = (): RoomProbe =>
+    roomOf({ cpus: cpus().length, load1: loadavg()[0] ?? 0, freeBytes: availableMemoryBytes() });
 
 /**
  * Wait, a poll at a time, until the machine has room or the longest wait has passed. An unreadable machine is not room.

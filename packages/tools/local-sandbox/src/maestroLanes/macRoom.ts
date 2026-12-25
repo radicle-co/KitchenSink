@@ -5,7 +5,7 @@
  *
  * @pattern Adapter — the Mac's host facts onto the `RoomProbe` port of `hostRoom`
  */
-import type { RoomProbe } from '@kitchensink/e2e-plan/hostRoom';
+import { roomOf, type RoomProbe } from '@kitchensink/e2e-plan/hostRoom';
 
 import type { MacHostFacts } from './iosLane.js';
 
@@ -25,7 +25,7 @@ export async function readMacRoom(
     try {
         const { cpus, load1, memAvailable } = await facts(signal);
 
-        return { freeCpus: Math.max(0, cpus - load1), freeBytes: memAvailable };
+        return roomOf({ cpus, load1, freeBytes: memAvailable });
     } catch (error) {
         throw signal.aborted ? new Error(`the Mac did not answer within ${String(timeoutMs)} ms`) : error;
     }

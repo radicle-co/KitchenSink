@@ -504,6 +504,7 @@ export function scrollsClearOfBeforeTap(file: string, source: string, text: stri
     return parseFlow(file, source).some((document) =>
         [...commandLists(document)].some((commands) => {
             const tapAt = commands.findIndex((command) => isRecord(command) && textOf(command['tapOn']) === text);
+
             const clearing = (command: unknown): boolean => {
                 const scroll = isRecord(command) ? command['scrollUntilVisible'] : undefined;
                 const element = isRecord(scroll) ? scroll['element'] : undefined;

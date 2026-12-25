@@ -171,6 +171,7 @@ describe('DialogBody — the reveal space', () => {
 
         const space = spacer();
         const stack = screen.getByRole('heading', { name: 'Erase your account?' }).parentElement;
+
         if (space === null || stack === null) {
             throw new Error('The space or the padded stack is not on screen.');
         }

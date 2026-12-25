@@ -2264,7 +2264,7 @@ describe('runLaneRun: a named-flows run never starts lanes on more flows than it
         expect(events).toContain('setupLane ios-1');
     });
 
-    // The bin builds every request through laneRunRequest, with a per-platform selection even for `--flows <name>` (#662).
+    // The bin builds every request through laneRunRequest, with a per-platform selection even for `--flows` (#662).
     const binRequest = (flows: readonly string[], platforms: readonly LanePlatform[]) =>
         laneRunRequest({ requested: undefined, selection: flows }, platforms, { android: flows, ios: flows });
 
@@ -2291,7 +2291,7 @@ describe('runLaneRun: a named-flows run never starts lanes on more flows than it
         expect(events.filter((event) => event.startsWith('setupLane'))).toEqual([]);
     });
 
-    it('starts the lanes for the request the bin builds when the runner answers the named flow plus the spine', async () => {
+    it('starts the lanes for the bin request when the runner answers the named flow plus the spine', async () => {
         const { deps, events } = harness({
             selectFlows: () => Promise.resolve({ flows: [...named, 'spine'], notes: [], owed: [], spine: ['spine'] }),
             pack: () => Promise.resolve([...named, 'spine']),

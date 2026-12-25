@@ -5798,7 +5798,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogBody.native.tsx",
                     "dir": "packages/apps/commise/ui/src/dialogFrame",
-                    "moduleDoc": "@commise/ui/dialog-frame — the dialog card's scrolling body: the title first, then the host's content, in the\ncard's one scroller. The scroller shrinks to what the footer leaves, so a tall body scrolls and the footer stays in\nview. Taps persist through the keyboard (`keyboardShouldPersistTaps=\"handled\"`): with the keyboard up, the first\ntap on\nan action must press it, not only close the keyboard.\n\nIt also hosts the field reveal for its one scroller: a text field inside it that asks while focused is held clear of\nthe body's bottom edge, which the pinned footer and the keyboard shorten. A body with no such field never scrolls.",
+                    "moduleDoc": "@commise/ui/dialog-frame — the dialog card's scrolling body: the title first, then the host's content, in the\ncard's one scroller. The scroller shrinks to what the footer leaves, so a tall body scrolls and the footer stays in\nview. Taps persist through the keyboard (`keyboardShouldPersistTaps=\"handled\"`): with the keyboard up, the first\ntap on\nan action must press it, not only close the keyboard.\n\nIt also hosts the field reveal for its one scroller: a text field inside it that asks while focused is held clear of\nthe body's bottom edge, which the pinned footer and the keyboard shorten. The host never scrolls a body that has no\nsuch field by itself; a tall body still scrolls by hand.",
                     "moduleTags": [
                         {
                             "name": "module",

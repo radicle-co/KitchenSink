@@ -1,9 +1,9 @@
 /**
- * `DialogBody` (native) as a field reveal host (`docs/design/uiOverhaul/specSharedSystem.md` §16.3). A dialog whose
- * body holds a text field had its phrase field's bottom edge cut by the pinned footer once the keyboard rose (the
- * erase dialog, designer's finding on #694, iOS and Android, default and largest text). The body is the card's one
+ * `DialogBody` (native) as a field reveal host (`docs/design/uiOverhaul/specSharedSystem.md` §16.3). The pinned footer
+ * and the keyboard shorten the body, so a text field in it can end under the footer. The body is the card's one
  * scroller, so it hosts the reveal: a field that asks while focused is held `REVEAL_GAP_DP` clear of the body's bottom
- * edge, checked again each time the body gets shorter, and let go on blur. A body with no field never scrolls.
+ * edge, checked again each time the body gets shorter, and let go on blur. The host never scrolls a body that has no
+ * field by itself. The space a list request needs is the scroller's last child, outside the padded stack.
  *
  * ⚠️ The Adapter (`measureField.native.ts`) is the seam: react-native-web has no native layout, so the field's measured
  * place is scripted here and the scroll is recorded. `isRevealScroller` is mocked true for the same reason: the web
@@ -12,10 +12,11 @@
  * host relatively, and a mock of the package name would never be hit.
  */
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
-import { createElement, type ComponentProps } from 'react';
+import { createElement, useContext, useRef, type ComponentProps } from 'react';
 import { TextInput } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FieldRevealContext } from '../../fieldReveal/fieldRevealContext.js';
 import { REVEAL_GAP_DP } from '../../fieldReveal/fieldReveal.js';
 import type { FieldMeasure } from '../../fieldReveal/measureField.native.js';
 import { useRevealedField } from '../../fieldReveal/useRevealedField.native.js';
@@ -28,9 +29,9 @@ const seam = vi.hoisted(() => ({
     measures: [] as (FieldMeasure | null)[],
     measured: 0,
     scrolls: [] as { readonly y: number; readonly animated: boolean }[],
-    // The body's `onLayout`, recorded from the scroll view's latest render: react-native-web reports no layout in jsdom.
     // Whether the body's scroll view may be scrolled past its current height (iOS clamps a scrollTo without it).
     overflow: undefined as boolean | undefined,
+    // The body's `onLayout`, recorded from the scroll view's latest render: react-native-web reports no layout in jsdom.
     onLayout: undefined as
         ((event: { readonly nativeEvent: { readonly layout: { readonly height: number } } }) => void) | undefined,
 }));
@@ -88,6 +89,24 @@ function ProbeField(): React.JSX.Element {
     return <TextInput accessibilityLabel="Confirmation phrase" {...useRevealedField()} />;
 }
 
+/** A field whose focus asks the host for room below it, as a field with a list of options does. */
+function ListProbeField(): React.JSX.Element {
+    const reveal = useContext(FieldRevealContext);
+    const node = useRef<TextInput>(null);
+
+    return (
+        <TextInput
+            ref={node}
+            accessibilityLabel="Confirmation phrase"
+            onFocus={() => {
+                if (node.current !== null) {
+                    reveal({ kind: 'list', field: node.current, below: 600 });
+                }
+            }}
+        />
+    );
+}
+
 function renderBody(withField: boolean): void {
     render(
         <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
@@ -104,6 +123,15 @@ async function layOutBody(height: number): Promise<void> {
     });
 }
 
+/** Let the host's pending measurements and the deferred layout settle. */
+async function settle(): Promise<void> {
+    await act(async () => {
+        await new Promise((resolve) => {
+            setTimeout(resolve, 0);
+        });
+    });
+}
+
 const field = (): HTMLElement => screen.getByRole('textbox', { name: 'Confirmation phrase' });
 
 async function focusField(): Promise<void> {
@@ -112,6 +140,37 @@ async function focusField(): Promise<void> {
         await Promise.resolve();
     });
 }
+
+const spacer = (): HTMLElement | null =>
+    document.querySelector<HTMLElement>('[data-scroll-region] [aria-hidden="true"]');
+
+describe('DialogBody — the reveal space', () => {
+    it("lays the space out as the scroller's last child, outside the padded stack, only when a list needs it", async () => {
+        render(
+            <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
+                <DialogBody>
+                    <ListProbeField />
+                </DialogBody>
+            </DialogFrame>,
+        );
+        await layOutBody(300);
+        expect(spacer()).toBeNull();
+        // The field is 100 dp down and 600 dp of room below it does not fit in a 300 dp body.
+        seam.measures = [
+            { top: 100, height: 48, offset: 0 },
+            { top: 100, height: 48, offset: 0 },
+        ];
+
+        await focusField();
+        await settle();
+
+        const space = spacer();
+        const stack = screen.getByRole('heading', { name: 'Erase your account?' }).parentElement as HTMLElement;
+        expect(space).not.toBeNull();
+        expect(stack.contains(space)).toBe(false);
+        expect(stack.compareDocumentPosition(space as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+});
 
 describe('DialogBody — the field reveal host', () => {
     it('scrolls a focused field one gap clear of the body bottom, the smallest scroll that does it', async () => {
@@ -148,6 +207,7 @@ describe('DialogBody — the field reveal host', () => {
             fireEvent.blur(field());
             await Promise.resolve();
         });
+        await settle();
         const measuredBefore = seam.measured;
 
         await layOutBody(300);
@@ -156,7 +216,7 @@ describe('DialogBody — the field reveal host', () => {
         expect(seam.scrolls).toEqual([]);
     });
 
-    it('never scrolls a body that has no field, however short it gets', async () => {
+    it('does not scroll a body that has no field by itself, however short it gets', async () => {
         renderBody(false);
 
         await layOutBody(400);

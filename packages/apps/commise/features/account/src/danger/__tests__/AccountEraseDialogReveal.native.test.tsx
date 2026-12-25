@@ -1,6 +1,6 @@
 /**
- * The erase dialog's phrase field and the field reveal (designer's finding on #694: with the keyboard up, the pinned
- * footer cut the field's bottom edge). The dialog's body hosts the reveal (`DialogBody`, tested in `@commise/ui`), so
+ * The erase dialog's phrase field and the field reveal: with the keyboard up, the pinned footer can cut the field's
+ * bottom edge unless the field asks to be held in view. The dialog's body hosts the reveal (`DialogBody`, tested in `@commise/ui`), so
  * the field must ask it while focused. The body is replaced here by one that provides a spy revealer, because the
  * request is the field's whole part: a field that never asks leaves the body with nothing to hold in view.
  */

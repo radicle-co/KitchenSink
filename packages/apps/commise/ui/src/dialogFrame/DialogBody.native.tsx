@@ -6,7 +6,8 @@
  * an action must press it, not only close the keyboard.
  *
  * It also hosts the field reveal for its one scroller: a text field inside it that asks while focused is held clear of
- * the body's bottom edge, which the pinned footer and the keyboard shorten. A body with no such field never scrolls.
+ * the body's bottom edge, which the pinned footer and the keyboard shorten. The host never scrolls a body that has no
+ * such field by itself; a tall body still scrolls by hand.
  *
  * @pattern Compound Components — the frame's scrolling part, reading the frame's title through context
  * @pattern Context Object — the field reveal host's revealer, handed to the fields in the body

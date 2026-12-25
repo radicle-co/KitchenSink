@@ -3,14 +3,12 @@
  * operator reads (0 clear, 1 a bound fails, 2 bad usage), and `--baseline` is the only way a lifted footer is seen.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterAll, describe, expect, it } from 'vitest';
-
-import type { DumpNode } from '../../src/maestroLanes/sheetBounds.js';
 
 const PACKAGE_DIR = fileURLToPath(new URL('../..', import.meta.url));
 const FIXTURES = path.join(PACKAGE_DIR, 'src/maestroLanes/__fixtures__/sheetBounds');
@@ -46,8 +44,8 @@ describe('bin/sheetBounds', () => {
         expect(run.stdout).toMatch(/^BOUNDS FAIL platform=ios /);
     });
 
-    it('exits 1 when any one of several dumps fails, and prints one line per dump', () => {
-        const run = runBin(['--platform', 'ios', fixturePath('iosRefused'), fixturePath('iosKeyboardUp')]);
+    it('exits 1 when an earlier dump fails and a later one is clear, and prints one line per dump', () => {
+        const run = runBin(['--platform', 'ios', fixturePath('iosKeyboardUp'), fixturePath('iosRefused')]);
 
         expect(run.status).toBe(1);
         expect(run.stdout.trim().split('\n')).toHaveLength(2);
@@ -66,21 +64,26 @@ describe('bin/sheetBounds', () => {
     });
 
     it('sees a lifted footer only when --baseline names the keyboard-down dump', () => {
-        const isKeyboardNode = (node: DumpNode): boolean =>
-            /inputmethod|^UIKeyboard|^inputView$/.test(node.attributes?.['resource-id'] ?? '');
-        const withoutKeyboardNodes = (node: DumpNode): DumpNode => ({
-            ...node,
-            children: (node.children ?? []).filter((child) => !isKeyboardNode(child)).map(withoutKeyboardNodes),
-        });
-        const lifted = path.join(scratch, 'iosLifted.json');
+        const dumpWithFooterBottom = (footerBottom: number): string =>
+            JSON.stringify({
+                attributes: { bounds: '[0,0][400,1000]' },
+                children: [
+                    {
+                        attributes: {
+                            'resource-id': 'ingredientSheetFooter',
+                            bounds: `[0,${String(footerBottom - 100)}][400,${String(footerBottom)}]`,
+                        },
+                    },
+                ],
+            });
+        const baseline = path.join(scratch, 'baseline.json');
+        const lifted = path.join(scratch, 'lifted.json');
 
-        writeFileSync(
-            lifted,
-            JSON.stringify(withoutKeyboardNodes(JSON.parse(readFileSync(fixturePath('iosKeyboardUp'), 'utf8')))),
-        );
+        writeFileSync(baseline, dumpWithFooterBottom(900));
+        writeFileSync(lifted, dumpWithFooterBottom(750));
 
         const without = runBin(['--platform', 'ios', lifted]);
-        const withBaseline = runBin(['--platform', 'ios', '--baseline', fixturePath('iosBaseline'), lifted]);
+        const withBaseline = runBin(['--platform', 'ios', '--baseline', baseline, lifted]);
 
         expect(without.stdout).toContain('keyboard=absent');
         expect(withBaseline.stdout).toContain('keyboard=present:footer-lifted');

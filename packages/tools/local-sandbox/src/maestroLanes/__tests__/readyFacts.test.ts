@@ -139,6 +139,24 @@ describe('collectReadyFacts, a normal run', () => {
         expect(await ci(verdict('COMPLETED', 'SUCCESS', T0), verdict('IN_PROGRESS', '', T1))).toBe('pending');
     });
 
+    // `gh` prints a queued run's missing `startedAt` as Go's zero time, so ordering by time alone would sort a queued
+    // rerun oldest and let the older success decide.
+    it('reads pending while any CI verdict run at the head has not completed, whatever its start time says', async () => {
+        const ci = async (...checks: unknown[]) =>
+            prOf(await collectReadyFacts(input(normalRules({ 'gh pr view': withRollup(checks) })))).ci;
+        const queued = verdict('QUEUED', '', '0001-01-01T00:00:00Z');
+
+        expect(await ci(verdict('COMPLETED', 'SUCCESS', T1), queued)).toBe('pending');
+        expect(await ci(verdict('IN_PROGRESS', '', T0), verdict('COMPLETED', 'SUCCESS', T1))).toBe('pending');
+    });
+
+    it('reads a CI verdict entry with no status as pending, never as its conclusion', async () => {
+        const noStatus = { name: 'ci / CI verdict', conclusion: 'SUCCESS', startedAt: T0 };
+        const facts = await collectReadyFacts(input(normalRules({ 'gh pr view': withRollup([noStatus]) })));
+
+        expect(prOf(facts).ci).toBe('pending');
+    });
+
     it('reads a CI verdict it cannot order as an error: equal start times, a missing time, a time that is no date', async () => {
         const ci = async (...checks: unknown[]) =>
             prOf(await collectReadyFacts(input(normalRules({ 'gh pr view': withRollup(checks) })))).ci;
@@ -231,6 +249,16 @@ describe('collectReadyFacts, a normal run', () => {
         expect(gh).toMatchObject({ pr: { kind: 'error', detail: 'HTTP 502: bad gateway' } });
         expect(ghSilent).toMatchObject({ pr: { kind: 'error', detail: 'gh exited 4' } });
         expect(git).toMatchObject({ git: { kind: 'error', detail: 'rev-parse HEAD: git exited 128' } });
+    });
+
+    it('carries the stderr of a failed git read into its error detail', async () => {
+        const facts = await collectReadyFacts(
+            input(normalRules({ 'git rev-parse HEAD': fail('fatal: not a git repository\n', 128) })),
+        );
+
+        expect(facts).toMatchObject({
+            git: { kind: 'error', detail: 'rev-parse HEAD: fatal: not a git repository' },
+        });
     });
 
     it('reports a draft that names one flow: its file and the files the branch changed, and decides nothing', async () => {

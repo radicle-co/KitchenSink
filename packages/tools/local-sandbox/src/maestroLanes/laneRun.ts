@@ -98,7 +98,8 @@ export interface LaneRunDeps {
     readonly repoRoot: string;
     readonly lockDir: string;
     readonly baseEnv: Env;
-    acquireLock(): HostLock;
+    /** Takes the host lock; resolves when this run has it (a run may wait in line first), rejects when it cannot. */
+    acquireLock(): Promise<HostLock>;
     /** The flows this platform's lanes run for a selector (the runner's own selection, platform and local filters). */
     selectFlows(
         platform: LanePlatform,
@@ -315,7 +316,7 @@ async function planPlatform(
  * @throws When planning or setup fails; everything started is stopped first.
  */
 export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Promise<number> {
-    const lock = deps.acquireLock();
+    const lock = await deps.acquireLock();
     const textSize = request.textSize ?? 'default';
     const { locale } = request;
     // A run under any other text size or locale is evidence work: no rerun limit and no stamp.

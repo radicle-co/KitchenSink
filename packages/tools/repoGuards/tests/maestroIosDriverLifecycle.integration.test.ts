@@ -126,6 +126,8 @@ function runWithStubs(args: readonly string[], env: Readonly<Record<string, stri
             // Empty is unset to `runCli.sh`: a caller's bundle directory must not route the resets away from the `npx` stub.
             E2E_SEED_CLI_DIR: '',
             MAESTRO_FIXTURE_ENV_FILE: manifestFile,
+            // The runner starts a device run only through the door or CI (901-A1); these tests stand in for the door.
+            MAESTRO_DOOR_RUN: '1',
             MAESTRO_IOS_APP: app,
             ...env,
         },

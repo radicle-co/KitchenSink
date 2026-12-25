@@ -1,5 +1,6 @@
 /**
- * `npm run maestro:lanes -- --platform android|ios|both [--lanes <n>] [--flows <f...>] [--ios-device iphone|ipad]` — the local Maestro lane
+ * `npm run maestro:lanes -- --platform android|ios|both [--lanes <n>] [--flows <f...>] [--ios-device iphone|ipad]
+ * [--no-wait]` — the local Maestro lane
  * orchestrator: N emulators, each running one run-mode `runMaestroFlows.sh` lane against the local sandbox, under one
  * host-owned set of shared services. `FULL_SUITE=1` runs the whole suite; with no `--flows` the impact selector picks.
  *
@@ -36,12 +37,21 @@ import { createMacAndroidHost } from '../src/maestroLanes/macAndroidHost.js';
 import { IosAdapter } from '../src/maestroLanes/iosAdapter.js';
 import type { IosDevice } from '../src/maestroLanes/iosLane.js';
 import { createIosShell } from '../src/maestroLanes/iosShell.js';
-import { acquireHostLock, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
+import { exitForRunError } from '../src/maestroLanes/lockWaitExit.js';
+import { acquireHostLockInOrder, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, type LaneRunDeps, type Selection } from '../src/maestroLanes/laneRun.js';
-import { laneRunRequest, settingRecorders } from '../src/maestroLanes/laneWiring.js';
+import {
+    acquireWithWaitLog,
+    exitCodeOfSignal,
+    laneRunRequest,
+    settingRecorders,
+} from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
+import { collectReadyFacts } from '../src/maestroLanes/readyFacts.js';
+import { readyVerdict } from '../src/maestroLanes/readyGate.js';
+import { stampStartOf } from '../src/maestroLanes/stampStart.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
 import type { CommandPort, DeviceAdapter, LanePlatform, LaneSpec } from '../src/maestroLanes/laneTypes.js';
@@ -438,8 +448,48 @@ function watchUsage(lane: LaneSpec, child: LaneChild, log: (line: string) => voi
     });
 }
 
+/**
+ * The ready gate over the facts of a run, printing each refusal. One place for both callers: the door and the
+ * `ready-gate` subcommand `localMaestro.sh flows` calls before any step.
+ *
+ * @sideEffect Reads gh and git through `collectReadyFacts` and writes refusals to stderr.
+ */
+async function readyVerdictFor(args: LaneArgs): Promise<ReturnType<typeof readyVerdict>> {
+    const verdict = readyVerdict(
+        await collectReadyFacts({
+            exec: run,
+            env: process.env,
+            flows: args.oneOffs === undefined && typeof args.selection === 'object' ? args.selection : undefined,
+            flowFileOf: (flow) => `${MAESTRO_DIR}/${flow}.yaml`,
+        }),
+    );
+
+    if (verdict.kind === 'refused') {
+        for (const refusal of verdict.refusals) {
+            process.stderr.write(`maestro:lanes: refused (${refusal.id}): ${refusal.cause}. Next: ${refusal.next}.\n`);
+        }
+    }
+
+    return verdict;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
+    // `ready-gate --flows a b`: only the gate, for the paths that start a run by themselves. Exit 2 is a refusal.
+    if (argv[0] === 'ready-gate') {
+        const gated = await readyVerdictFor(parseLaneArgs(['--platform', 'android', ...argv.slice(1)], process.env));
+
+        return gated.kind === 'refused' ? 2 : 0;
+    }
+
     const args = parseLaneArgs(argv, process.env);
+
+    // The ready gate comes first, before the state folder, the settings or the Clerk key read: a refusal does nothing.
+    const verdict = await readyVerdictFor(args);
+
+    if (verdict.kind === 'refused') {
+        return 2;
+    }
+
     mkdirSync(STATE_DIR, { recursive: true, mode: 0o700 });
     const settings = readLocalSettings();
     const androidHost = settings.androidOn;
@@ -495,8 +545,18 @@ async function main(argv: readonly string[]): Promise<number> {
         }
     };
 
-    process.on('SIGINT', abort);
-    process.on('SIGTERM', abort);
+    // A signal while this run waits in line ends the wait (its ticket is removed) and exits with the signal's code.
+    const waiting = new AbortController();
+    let signalCode = 0;
+
+    const onSignal = (signal: 'SIGINT' | 'SIGTERM') => (): void => {
+        signalCode = exitCodeOfSignal(signal);
+        waiting.abort();
+        abort();
+    };
+
+    process.on('SIGINT', onSignal('SIGINT'));
+    process.on('SIGTERM', onSignal('SIGTERM'));
 
     // Sorts by age, and holds no `:` or `.` (a folder name on the Mac side of an rsync too).
     const runStamp = new Date().toISOString().replace(/[:.]/gu, '-');
@@ -509,12 +569,17 @@ async function main(argv: readonly string[]): Promise<number> {
         lockDir: path.join(STATE_DIR, 'locks'),
         baseEnv: base,
         acquireLock: () =>
-            acquireHostLock(
-                path.join(STATE_DIR, 'maestroLanes.lock'),
-                process.pid,
-                pidIsAlive,
-                currentBootId(),
-                'maestro:lanes',
+            acquireWithWaitLog(
+                (onWait) =>
+                    acquireHostLockInOrder(
+                        path.join(STATE_DIR, 'maestroLanes.lock'),
+                        process.pid,
+                        pidIsAlive,
+                        currentBootId(),
+                        'maestro:lanes',
+                        { now: Date.now, sleep: (ms) => delay(ms), signal: waiting.signal, wait: args.wait, onWait },
+                    ),
+                log,
             ),
         selectFlows: (platform, selector) => selectFlows(base, platform, selector),
         pack: async (platform, index, count, flows) => {
@@ -613,7 +678,7 @@ async function main(argv: readonly string[]): Promise<number> {
             settleStamp({
                 repo: REPO_ROOT,
                 platform: settlement.platform,
-                start: choices.get(settlement.platform)?.start,
+                start: stampStartOf(verdict.kind, choices.get(settlement.platform)?.start),
                 outcomes: flowOutcomes(settlement.flows, settlement.results),
                 owed: settlement.owed,
                 recorderClean: settlement.recorderClean,
@@ -633,13 +698,20 @@ async function main(argv: readonly string[]): Promise<number> {
     let worst = 0;
 
     for (const platforms of platformTurns(args.platforms, androidHost)) {
-        const code = await runLaneRun(
-            deps,
-            laneRunRequest(args, platforms, {
-                android: choices.get('android')?.selection ?? 'all',
-                ios: choices.get('ios')?.selection ?? 'all',
-            }),
-        );
+        let code: number;
+
+        try {
+            code = await runLaneRun(
+                deps,
+                laneRunRequest(args, platforms, {
+                    android: choices.get('android')?.selection ?? 'all',
+                    ios: choices.get('ios')?.selection ?? 'all',
+                }),
+            );
+        } catch (error) {
+            return exitForRunError(error, signalCode);
+        }
+
         worst = Math.max(worst, code);
 
         if (aborted) {

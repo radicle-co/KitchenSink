@@ -784,6 +784,13 @@ local_maestro_main() {
             ;;
         flows)
             flows="$(local_maestro_flows "$@")" || return 1
+            # The door's own ready gate decides first, so no step below runs on a refusal. The marker that lets the
+            # runner start is set only after it passed. This path writes no stamp and no ledger, so its runs are never
+            # evidence.
+            cd "$LOCAL_MAESTRO_REPO_ROOT" || return 1
+            # shellcheck disable=SC2086 # one flow name per word
+            npm run maestro:lanes --workspace=@kitchensink/local-sandbox -- ready-gate --flows $flows || return 1
+            export MAESTRO_DOOR_RUN=1
             ;;
         reset) ;;
         *)

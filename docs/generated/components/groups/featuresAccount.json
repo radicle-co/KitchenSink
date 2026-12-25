@@ -341,10 +341,7 @@
                         }
                     ],
                     "usesRefApi": [],
-                    "booleanPropsSelectingSubtree": [
-                        "recipesError",
-                        "recipesLoading"
-                    ],
+                    "booleanPropsSelectingSubtree": [],
                     "kind": "render"
                 }
             ]

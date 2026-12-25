@@ -116,6 +116,12 @@ export interface IngredientRowContext {
     readonly openFood?: (foodId: string) => void;
     /** The cook's original line by key, from the server read; display only, never part of the draft. */
     readonly originalLines?: ReadonlyMap<IngredientLineKey, string>;
+    /**
+     * Name a field to the screen's scroll host, which shows it and moves the screen-reader cursor to it, as a refused
+     * Publish does. Answers whether the host found the field. Absent when the screen has no host: a refused Done then
+     * asks the field for focus, and so it does when the host did not find the field.
+     */
+    readonly nameField?: (id: string) => boolean;
 }
 
 /**
@@ -726,10 +732,16 @@ const lineEditorOf = (input: LineEditorInput, ctx: IngredientRowContext): RowLin
         onChangeFood: input.onChangeFood,
         onToggleDetails: lineEditor.toggleDetails,
         // An amount that cannot be read keeps the editor open: Done would store the last readable prefix of what the cook
-        // typed (a 1000x-shrunk "1,234" on the way to "1,234.5"). Focus goes to the marked field, whose message is shown.
+        // typed (a 1000x-shrunk "1,234" on the way to "1,234.5"). The marked field is named to the screen's scroll
+        // host, which shows it with its message (in the phone sheet it also puts the keyboard away); a screen with no
+        // host, or one that does not find the field, asks the field for focus.
         onDone: () => {
             if (unreadable) {
-                focus.request(line.key, 'amount');
+                const fieldId = ingredientEditorFieldId(line.key, lowTakesFocus ? 'amount' : 'amountHigh');
+
+                if (ctx.nameField === undefined || !ctx.nameField(fieldId)) {
+                    focus.request(line.key, 'amount');
+                }
 
                 return;
             }

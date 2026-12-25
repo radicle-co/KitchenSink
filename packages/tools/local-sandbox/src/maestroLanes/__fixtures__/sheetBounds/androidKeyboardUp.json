@@ -1,0 +1,186 @@
+{
+    "attributes": {},
+    "children": [
+        {
+            "attributes": {},
+            "children": [
+                {
+                    "attributes": {
+                        "bounds": "[0,128][720,1600]"
+                    },
+                    "children": [
+                        {
+                            "attributes": {
+                                "bounds": "[0,128][720,1516]"
+                            },
+                            "children": [
+                                {
+                                    "attributes": {
+                                        "resource-id": "android:id/content",
+                                        "bounds": "[0,128][720,1516]"
+                                    },
+                                    "children": [
+                                        {
+                                            "attributes": {
+                                                "resource-id": "android:id/parentPanel",
+                                                "bounds": "[0,128][720,1516]"
+                                            },
+                                            "children": [
+                                                {
+                                                    "attributes": {
+                                                        "resource-id": "android:id/inputArea",
+                                                        "bounds": "[0,128][720,1516]"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "attributes": {
+                                                                "bounds": "[0,128][720,1516]"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "attributes": {
+                                                                        "bounds": "[0,1066][720,1516]"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "attributes": {
+                                                                                "resource-id": "com.google.android.inputmethod.latin:id/0_resource_name_obfuscated",
+                                                                                "bounds": "[0,1089][720,1516]"
+                                                                            },
+                                                                            "children": [
+                                                                                {
+                                                                                    "attributes": {
+                                                                                        "resource-id": "com.google.android.inputmethod.latin:id/keyboard_holder",
+                                                                                        "bounds": "[0,1089][720,1516]"
+                                                                                    }
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    "attributes": {
+                        "bounds": "[0,0][720,1600]"
+                    },
+                    "children": [
+                        {
+                            "attributes": {
+                                "bounds": "[0,0][720,1600]"
+                            },
+                            "children": [
+                                {
+                                    "attributes": {
+                                        "resource-id": "android:id/content",
+                                        "bounds": "[0,0][720,1600]"
+                                    },
+                                    "children": [
+                                        {
+                                            "attributes": {
+                                                "bounds": "[0,0][720,1600]"
+                                            },
+                                            "children": [
+                                                {
+                                                    "attributes": {
+                                                        "bounds": "[0,0][720,1600]"
+                                                    },
+                                                    "children": [
+                                                        {
+                                                            "attributes": {
+                                                                "bounds": "[0,0][720,1600]"
+                                                            },
+                                                            "children": [
+                                                                {
+                                                                    "attributes": {
+                                                                        "bounds": "[0,0][720,1600]"
+                                                                    },
+                                                                    "children": [
+                                                                        {
+                                                                            "attributes": {
+                                                                                "bounds": "[0,0][720,1600]"
+                                                                            },
+                                                                            "children": [
+                                                                                {
+                                                                                    "attributes": {
+                                                                                        "bounds": "[0,0][720,1600]"
+                                                                                    },
+                                                                                    "children": [
+                                                                                        {
+                                                                                            "attributes": {
+                                                                                                "bounds": "[0,128][720,1089]"
+                                                                                            },
+                                                                                            "children": [
+                                                                                                {
+                                                                                                    "attributes": {
+                                                                                                        "bounds": "[0,128][720,242]"
+                                                                                                    },
+                                                                                                    "children": [
+                                                                                                        {
+                                                                                                            "attributes": {
+                                                                                                                "resource-id": "sheetTitleRow",
+                                                                                                                "bounds": "[0,158][720,242]"
+                                                                                                            }
+                                                                                                        }
+                                                                                                    ]
+                                                                                                },
+                                                                                                {
+                                                                                                    "attributes": {
+                                                                                                        "bounds": "[0,242][720,843]"
+                                                                                                    },
+                                                                                                    "children": [
+                                                                                                        {
+                                                                                                            "attributes": {
+                                                                                                                "bounds": "[0,242][720,843]"
+                                                                                                            },
+                                                                                                            "children": [
+                                                                                                                {
+                                                                                                                    "attributes": {
+                                                                                                                        "resource-id": "ingredientAmountColumn",
+                                                                                                                        "bounds": "[28,711][140,840]"
+                                                                                                                    }
+                                                                                                                }
+                                                                                                            ]
+                                                                                                        }
+                                                                                                    ]
+                                                                                                },
+                                                                                                {
+                                                                                                    "attributes": {
+                                                                                                        "resource-id": "ingredientSheetFooter",
+                                                                                                        "bounds": "[28,872][692,1061]"
+                                                                                                    }
+                                                                                                }
+                                                                                            ]
+                                                                                        }
+                                                                                    ]
+                                                                                }
+                                                                            ]
+                                                                        }
+                                                                    ]
+                                                                }
+                                                            ]
+                                                        }
+                                                    ]
+                                                }
+                                            ]
+                                        }
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

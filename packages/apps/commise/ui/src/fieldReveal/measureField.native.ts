@@ -32,6 +32,16 @@ export function isRevealScroller(scroller: object): scroller is RevealScroller {
     return 'getNativeScrollRef' in scroller && 'scrollTo' in scroller;
 }
 
+/**
+ * A scroller node as the reveal host drives it: the node when it is one, `null` before it mounts or when it is not.
+ *
+ * @param node - A screen's scroller node, or `null` before it mounts.
+ * @returns The node as a {@link RevealScroller}, or `null`. Pure.
+ */
+export function revealScrollerOf(node: object | null): RevealScroller | null {
+    return node !== null && isRevealScroller(node) ? node : null;
+}
+
 /** The field's box in the visible area, and the scroll offset it was measured at. */
 export type FieldMeasure = FieldBox & FieldPlace;
 

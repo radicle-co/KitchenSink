@@ -121,7 +121,7 @@ function rig(
         repoRoot: state,
         lockDir: path.join(state, 'locks'),
         baseEnv: {},
-        acquireLock: () => acquireHostLock(lockFile, process.pid, alive, 'boot-a', 'maestro:lanes'),
+        acquireLock: () => Promise.resolve(acquireHostLock(lockFile, process.pid, alive, 'boot-a', 'maestro:lanes')),
         selectFlows: () =>
             Promise.resolve({ flows: options.selected ?? ['a'], notes: [], owed: [], spine: ['auth/loginFlow'] }),
         pack: () => Promise.resolve(options.selected ?? ['a']),

@@ -1,5 +1,6 @@
 /**
- * `npm run maestro:lanes -- --platform android|ios|both [--lanes <n>] [--flows <f...>] [--ios-device iphone|ipad]` — the local Maestro lane
+ * `npm run maestro:lanes -- --platform android|ios|both [--lanes <n>] [--flows <f...>] [--ios-device iphone|ipad]
+ * [--no-wait]` — the local Maestro lane
  * orchestrator: N emulators, each running one run-mode `runMaestroFlows.sh` lane against the local sandbox, under one
  * host-owned set of shared services. `FULL_SUITE=1` runs the whole suite; with no `--flows` the impact selector picks.
  *
@@ -36,11 +37,17 @@ import { createMacAndroidHost } from '../src/maestroLanes/macAndroidHost.js';
 import { IosAdapter } from '../src/maestroLanes/iosAdapter.js';
 import type { IosDevice } from '../src/maestroLanes/iosLane.js';
 import { createIosShell } from '../src/maestroLanes/iosShell.js';
-import { acquireHostLock, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
+import { exitForRunError } from '../src/maestroLanes/lockWaitExit.js';
+import { acquireHostLockInOrder, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, type LaneRunDeps, type Selection } from '../src/maestroLanes/laneRun.js';
-import { laneRunRequest, settingRecorders } from '../src/maestroLanes/laneWiring.js';
+import {
+    acquireWithWaitLog,
+    exitCodeOfSignal,
+    laneRunRequest,
+    settingRecorders,
+} from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
@@ -495,8 +502,18 @@ async function main(argv: readonly string[]): Promise<number> {
         }
     };
 
-    process.on('SIGINT', abort);
-    process.on('SIGTERM', abort);
+    // A signal while this run waits in line ends the wait (its ticket is removed) and exits with the signal's code.
+    const waiting = new AbortController();
+    let signalCode = 0;
+
+    const onSignal = (signal: 'SIGINT' | 'SIGTERM') => (): void => {
+        signalCode = exitCodeOfSignal(signal);
+        waiting.abort();
+        abort();
+    };
+
+    process.on('SIGINT', onSignal('SIGINT'));
+    process.on('SIGTERM', onSignal('SIGTERM'));
 
     // Sorts by age, and holds no `:` or `.` (a folder name on the Mac side of an rsync too).
     const runStamp = new Date().toISOString().replace(/[:.]/gu, '-');
@@ -509,12 +526,17 @@ async function main(argv: readonly string[]): Promise<number> {
         lockDir: path.join(STATE_DIR, 'locks'),
         baseEnv: base,
         acquireLock: () =>
-            acquireHostLock(
-                path.join(STATE_DIR, 'maestroLanes.lock'),
-                process.pid,
-                pidIsAlive,
-                currentBootId(),
-                'maestro:lanes',
+            acquireWithWaitLog(
+                (onWait) =>
+                    acquireHostLockInOrder(
+                        path.join(STATE_DIR, 'maestroLanes.lock'),
+                        process.pid,
+                        pidIsAlive,
+                        currentBootId(),
+                        'maestro:lanes',
+                        { now: Date.now, sleep: (ms) => delay(ms), signal: waiting.signal, wait: args.wait, onWait },
+                    ),
+                log,
             ),
         selectFlows: (platform, selector) => selectFlows(base, platform, selector),
         pack: async (platform, index, count, flows) => {
@@ -633,13 +655,20 @@ async function main(argv: readonly string[]): Promise<number> {
     let worst = 0;
 
     for (const platforms of platformTurns(args.platforms, androidHost)) {
-        const code = await runLaneRun(
-            deps,
-            laneRunRequest(args, platforms, {
-                android: choices.get('android')?.selection ?? 'all',
-                ios: choices.get('ios')?.selection ?? 'all',
-            }),
-        );
+        let code: number;
+
+        try {
+            code = await runLaneRun(
+                deps,
+                laneRunRequest(args, platforms, {
+                    android: choices.get('android')?.selection ?? 'all',
+                    ios: choices.get('ios')?.selection ?? 'all',
+                }),
+            );
+        } catch (error) {
+            return exitForRunError(error, signalCode);
+        }
+
         worst = Math.max(worst, code);
 
         if (aborted) {

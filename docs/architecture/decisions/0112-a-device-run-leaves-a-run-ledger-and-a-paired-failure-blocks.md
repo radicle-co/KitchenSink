@@ -20,7 +20,7 @@ passed" was a sentence and not a fact. A run also started with no check that the
 1. **A device run's record is a run ledger.** One append-only file per writer kind per host, JSON lines, version 1, in
    the kept folder `e2eLedger/<repoKey>/`, under 4 KB a line. `start` carries the head, the platform, the run kind,
    the base, the selected count and a digest of the selected flow ids. `flow` events carry the outcome, the time, the
-   phases and, for a failure, a class and the first failed step. `end` carries the counts. A run is complete only when
+   phases and, for a failure, a class, the first failed step and the error text. `end` carries the counts. A run is complete only when
    its flow events match `start` and `end` in count and in digest. A flow that did not run is skipped, and reads as
    "not run", never as "passed". `start` can also name the pull request, in an optional field. The writer cuts long
    text to a byte budget, and it refuses an identifier that is too long. A new event kind or value in version 1 makes
@@ -30,8 +30,8 @@ passed" was a sentence and not a fact. A run also started with no check that the
    branch's own pass record at that commit, or no base with exactly the whole tier selected (judged by the digest of its
    flow ids). Every flow passed. A failed flow is never evidence, even when the same failure is in a run at the merge
    base. A run that selected no flow, a one-off run, a diagnosis run, a story and a skipped flow are never evidence. A
-   failure that pairs with the same failure of the same class at the merge base is a fact for the report only. The
-   report prints it as "fails on main too", never as passed, and the failure is fixed in the PR.
+   failure that pairs with the same failure at the merge base is a fact for the report only. The report prints it as
+   "fails on main too", never as passed, and the failure is fixed in the PR.
 3. **Machine room is booked before a lane starts.** The room check reads the lane costs (`laneCosts.json`) and the
    machine, and waits for room for one lane. A wait it causes is recorded as a `loadWait` event. The owner's hook keeps
    its own check, and the stricter refusal stands.
@@ -57,5 +57,6 @@ passed" was a sentence and not a fact. A run also started with no check that the
 - **Trust `end` for completeness.** Rejected: a missing or stray flow event would pass. The digest of the flow ids is
   what proves which flows ran.
 - **Treat a failed flow as evidence when it also fails on main.** Rejected by the owner on 2026-12-14. A failure that
-  matches main never excuses a PR. Pairing stays as a report fact: the same failure class, flow, first failed step and
-  error text at the merge base, in a run from the door's own ledger files only.
+  matches main never excuses a PR. Pairing stays as a report fact: the same flow, first failed step and stored error
+  text at the merge base, in a run from the door's own ledger files only. The failure class is not compared, because a
+  person sets it at triage and the match is how they learn that a failure is main's.

@@ -1,6 +1,7 @@
 /**
- * The door's gate wiring, through the real `bin/maestroLanes.ts` with `gh` and `git` replaced by scripts on `PATH`. The gate runs first and fails closed: a refusal exits 2 before the state folder exists, and the
- * `ready-gate` subcommand carries the draft waiver for one named flow whose own file the branch changed.
+ * The door's gate wiring, through the real `bin/maestroLanes.ts` with `gh` and `git` replaced by scripts on `PATH`. The
+ * gate runs first and fails closed: a refusal exits 2 before the state folder exists, and the `ready-gate` subcommand
+ * carries the draft waiver for one named flow whose own file the branch changed.
  *
  * Nothing here touches a device, a network or AWS: the stubs answer every `gh` and `git` call, and no run starts.
  */

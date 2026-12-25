@@ -261,4 +261,59 @@ describe('bounds that touch are clear, and the footer-lift signal reads one dire
         expect(keyboardElementIn(dump)).toMatch(/^UIKeyboardLayoutStar/);
         expect(lineOf(dump, 'ios')).toContain('a keyboard is up (present:UIKeyboardLayoutStar');
     });
+
+    it('the window height, not the lowest node, is the screen height when the root has a box', () => {
+        const tall = nodeAt('someTallNode', 1900, 2000);
+        const baseline = {
+            ...sheet({ footerBottom: 900 }),
+            children: [...sheet({ footerBottom: 900 }).children, tall],
+        };
+        const lifted = { ...sheet({ footerBottom: 750 }), children: [...sheet({ footerBottom: 750 }).children, tall] };
+
+        expect(readSheet(lifted, 'ios', baseline).keyboard).toBe('present:footer-lifted');
+    });
+
+    it('with no window box (an Android root), the lowest node is the screen height', () => {
+        const androidDump = (footerBottom: number): DumpNode => ({
+            attributes: {},
+            children: [
+                nodeAt('statusBar', 0, 50),
+                nodeAt('ingredientSheetFooter', footerBottom - 100, footerBottom),
+                nodeAt('navBar', 950, 1000),
+            ],
+        });
+        const baseline = androidDump(900);
+
+        expect(readSheet(androidDump(810), 'android', baseline).keyboard).toBe('absent');
+        expect(readSheet(androidDump(790), 'android', baseline).keyboard).toBe('present:footer-lifted');
+    });
+
+    it('a root and a child with no attributes at all are read without a throw', () => {
+        const dump: DumpNode = { children: [{}, nodeAt('ingredientSheetFooter', 800, 900)] };
+
+        expect(readSheet(dump, 'android').screenHeight).toBe(900);
+    });
+
+    it('a dump with no footer, given a baseline that has one, says what is missing and reads no keyboard', () => {
+        const noFooter: DumpNode = {
+            attributes: { bounds: `[0,0][400,${String(HEIGHT)}]` },
+            children: [nodeAt('sheetTitleRow', 0, 100), nodeAt('ingredientAmountColumn', 110, 160)],
+        };
+        const line = lineOf(noFooter, 'ios', sheet());
+
+        expect(line).toContain('footer=missing');
+        expect(line).toContain('keyboard=absent');
+        expect(line).toContain('note is missing from the dump; footer is missing from the dump');
+    });
+
+    it('a keyboard node with no bounds at all is no keyboard', () => {
+        expect(keyboardElementIn({ children: [{ attributes: { 'resource-id': 'inputView' } }] })).toBeUndefined();
+    });
+
+    it.each(['myinputView', 'inputViewHint', 'noUIKeyboardHere'])(
+        'an id that only contains a keyboard name (%s) is no keyboard',
+        (id) => {
+            expect(keyboardElementIn({ children: [nodeAt(id, 0, 100)] })).toBeUndefined();
+        },
+    );
 });

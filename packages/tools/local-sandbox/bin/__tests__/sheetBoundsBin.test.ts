@@ -51,6 +51,19 @@ describe('bin/sheetBounds', () => {
         expect(run.stdout.trim().split('\n')).toHaveLength(2);
     });
 
+    it('prints one line per dump, in the order given, each ending with the file it read', () => {
+        const clear = fixturePath('iosRefused');
+        const failing = fixturePath('iosKeyboardUp');
+        const run = runBin(['--platform', 'ios', clear, failing]);
+        const [first = '', second = ''] = run.stdout.trim().split('\n');
+
+        expect(run.status).toBe(1);
+        expect(first).toMatch(/^BOUNDS OK /);
+        expect(first.endsWith(`file=${clear}`)).toBe(true);
+        expect(second).toMatch(/^BOUNDS FAIL /);
+        expect(second.endsWith(`file=${failing}`)).toBe(true);
+    });
+
     it('exits 2 with the usage text when --platform is missing', () => {
         const run = runBin([fixturePath('iosRefused')]);
 

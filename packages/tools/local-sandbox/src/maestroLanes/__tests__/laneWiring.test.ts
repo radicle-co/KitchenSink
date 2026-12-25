@@ -43,6 +43,22 @@ describe('the request the door hands the lane run', () => {
     });
 });
 
+describe('the flows a person named reach the lane run (#662)', () => {
+    it('carries `--flows` as `named`, beside the per-platform selection the bin builds', () => {
+        const request = laneRunRequest({ requested: undefined, selection: ['recipes/a'] }, ['ios'], selection);
+
+        expect(request.named).toEqual(['recipes/a']);
+        expect(request.selection).toBe(selection);
+    });
+
+    it('leaves `named` out for `all` and for the impact selector, which name nothing', () => {
+        expect('named' in laneRunRequest({ requested: undefined, selection: 'all' }, ['ios'], selection)).toBe(false);
+        expect('named' in laneRunRequest({ requested: undefined, selection: 'changed' }, ['ios'], selection)).toBe(
+            false,
+        );
+    });
+});
+
 describe('where each device setting is recorded', () => {
     const record: DeviceSettingLaneRecord = { runStamp: 'r1', device: 'e', requested: 'x', found: 'a' };
 

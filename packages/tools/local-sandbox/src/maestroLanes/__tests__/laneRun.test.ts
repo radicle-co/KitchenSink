@@ -2269,7 +2269,7 @@ describe('runLaneRun: a named-flows run never starts lanes on more flows than it
         });
 
         // bin/maestroLanes.ts always passes `{ android, ios }`, even for `--flows <name>`: the guard must read that shape.
-        const request = { platforms: ['ios' as const], selection: { android: ['x'], ios: ['x'] } };
+        const request = { platforms: ['ios' as const], selection: { android: ['x'], ios: ['x'] }, named: ['x'] };
 
         await expect(runLaneRun(deps, request)).rejects.toThrow(/more flows than the ones named/u);
         expect(events.filter((event) => event.startsWith('setupLane'))).toEqual([]);
@@ -2279,7 +2279,7 @@ describe('runLaneRun: a named-flows run never starts lanes on more flows than it
         const { deps, events } = harness({
             selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c'], notes: [], owed: [], spine: [] }),
         });
-        const request = { platforms: ['ios' as const], selection: { android: ['zzz'], ios: ['zzz'] } };
+        const request = { platforms: ['ios' as const], selection: { android: ['zzz'], ios: ['zzz'] }, named: ['zzz'] };
 
         await expect(runLaneRun(deps, request)).rejects.toThrow(/it does not hold zzz/u);
         expect(events.filter((event) => event.startsWith('setupLane'))).toEqual([]);

@@ -695,6 +695,7 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
 
             return event ?? failed('a');
         };
+
         const run = sum([start(), stored('head'), flow('b'), end({ passed: 1, failed: 1 })]);
 
         expect(pairFailures(run, [baseRun([stored('base')])], MB).paired).toEqual(['a']);

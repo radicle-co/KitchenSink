@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { MODAL_CLOSE_EVENT, MODAL_SHOW_EVENT } from '../../testing/modalCloseEvent.native.js';
 import { render, renderWithTamagui, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
 import { expectWindowIsTheModal } from '../../testing/windowModal.native.js';
 import { role } from '../../tokens/colors.js';
@@ -246,7 +247,7 @@ describe('DialogFrame (native)', () => {
         });
         // The Modal adapter wraps the close request (a Back with the keyboard open closes the keyboard only), so the
         // frame's own callback is what a close request with the keyboard closed reaches.
-        state.modal?.onRequestClose?.({} as never);
+        state.modal?.onRequestClose?.(MODAL_CLOSE_EVENT);
         expect(onRequestClose).toHaveBeenCalledTimes(1);
     });
 
@@ -304,7 +305,7 @@ describe('DialogFrame (native)', () => {
 
         expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalled();
 
-        act(() => state.modal?.onShow?.({} as never));
+        act(() => state.modal?.onShow?.(MODAL_SHOW_EVENT));
 
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(
             screen.getByRole('heading', { name: 'Erase your account?' }),

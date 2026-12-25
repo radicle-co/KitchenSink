@@ -32,8 +32,7 @@ describe('maestro:lanes --flows with an id the runner does not know (#662)', () 
         const run = runBin('--flows', 'recipes/pasteListSettle', 'sourceStatementPaidSite', 'zzzNoSuchFlow');
 
         expect(run.status).toBe(2);
-        expect(run.stderr).toContain('sourceStatementPaidSite, zzzNoSuchFlow');
-        expect(run.stderr).not.toContain('recipes/pasteListSettle,');
+        expect(run.stderr).toContain('no such flow: sourceStatementPaidSite, zzzNoSuchFlow. ');
         expect(run.stderr).toContain('full flow id');
         expect(
             existsSync(path.join(run.state, 'kitchensink')) ? readdirSync(path.join(run.state, 'kitchensink')) : [],

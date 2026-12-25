@@ -2,6 +2,8 @@
  * The door's booking of machine room before it starts lanes (SELECT-R1b): it waits through `hostRoom`, and writes the
  * wait it caused as a `loadWait` ledger event of its own, so a wait never goes unrecorded.
  */
+import { setTimeout as delay } from 'node:timers/promises';
+
 import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 import { bookRoom, type RoomAnswer, type RoomProbe } from '@kitchensink/e2e-plan/hostRoom';
 import type { LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
@@ -9,6 +11,7 @@ import type { LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 import type { IosDevice } from './iosLane.js';
 import type { AndroidHost } from './lanePlanning.js';
 import type { LanePlatform } from './laneTypes.js';
+import { RoomWaitAbortedError } from './roomWaitAbortedError.js';
 
 /**
  * How often room is read again, and the longest a run waits for it. A run told not to wait reads once.
@@ -21,6 +24,24 @@ export const ROOM_MAX_WAIT_SECONDS = 1800;
  * not cut off, and less than one poll, so a read never outlasts the wait between reads.
  */
 export const MAC_ROOM_TIMEOUT_MS = 25_000;
+
+/**
+ * The sleep between two reads of room, which a signal ends.
+ *
+ * @sideEffect The returned function waits.
+ * @param signal - Aborts the wait.
+ * @returns The sleeper {@link bookDoorRoom} takes.
+ * @throws {RoomWaitAbortedError} From the sleeper, when the signal aborts it.
+ */
+export const roomSleep =
+    (signal: AbortSignal) =>
+    async (seconds: number): Promise<void> => {
+        try {
+            await delay(seconds * 1000, undefined, { signal });
+        } catch (error) {
+            throw signal.aborted ? new RoomWaitAbortedError() : error;
+        }
+    };
 
 /**
  * The cost of the dearest single lane the platforms name: room for one lane is room to start. Pure.
@@ -92,7 +113,8 @@ type Read = BookInput['read'];
 /**
  * Room for one turn, asked of each machine the turn starts lanes on: the Mac for iOS and for Android when Android runs
  * there, this machine otherwise. The first machine without room, or that cannot be read, is the answer. No platform
- * means nothing to start, so no machine is read.
+ * means nothing to start, so no machine is read. The machines are waited for one after the other, so a turn that needs
+ * both can wait twice the longest wait, and room found on the first may be gone when the second answers.
  *
  * @sideEffect Calls {@link bookDoorRoom} once per machine.
  * @param input - As {@link bookDoorRoom}, with a probe for each machine.

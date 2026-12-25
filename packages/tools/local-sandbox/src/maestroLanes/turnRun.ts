@@ -1,6 +1,6 @@
 /**
- * The door's platform turns. Each turn gets its own recorder, because a recorder ends every platform it started, and the
- * report is printed however the turns end. The report never changes how the run exits.
+ * The door's platform turns. Each turn gets its own recorder, because a recorder ends every platform it started, and
+ * the report is printed however the turns end. The report never changes how the run exits.
  *
  * @pattern Template Method — one order for every turn, with the recorder, the turn and the report passed in
  */

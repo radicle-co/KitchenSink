@@ -1,6 +1,6 @@
 /**
- * The door's record and admission wiring, through the real `bin/maestroLanes.ts`: it checks the tree against the head the
- * gate read, books room on the machine that runs the lanes, and says after every run whether the run is evidence.
+ * The door's record and admission wiring, through the real `bin/maestroLanes.ts`: it checks the tree against the head
+ * the gate read, books room on the machine that runs the lanes, and says after every run whether the run is evidence.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 

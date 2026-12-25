@@ -57,6 +57,7 @@ import {
     MAC_ROOM_TIMEOUT_MS,
     ROOM_MAX_WAIT_SECONDS,
     ROOM_POLL_SECONDS,
+    roomSleep,
 } from '../src/maestroLanes/doorRoom.js';
 import { ledgerBaseOf } from '../src/maestroLanes/ledgerBase.js';
 import { ledgerSink } from '../src/maestroLanes/ledgerSink.js';
@@ -810,9 +811,7 @@ async function main(argv: readonly string[]): Promise<number> {
                                 MAC_ROOM_TIMEOUT_MS,
                             ),
                     },
-                    sleep: async (seconds) => {
-                        await delay(seconds * 1000, undefined, { signal: waiting.signal });
-                    },
+                    sleep: roomSleep(waiting.signal),
                     maxWaitSeconds: args.wait ? ROOM_MAX_WAIT_SECONDS : 0,
                     pollSeconds: ROOM_POLL_SECONDS,
                     runId,
@@ -824,8 +823,6 @@ async function main(argv: readonly string[]): Promise<number> {
 
     /** The platforms this run has written a `start` for. */
     const recorded = new Set<LanePlatform>();
-    const previousOf = (platform: LanePlatform): GreenStamp | undefined =>
-        stampStartOf(verdict.kind, choices.get(platform)?.start)?.previous;
 
     const recorderFor = (): RunLedgerPort => {
         const recorder = createRunRecorder({
@@ -892,7 +889,7 @@ async function main(argv: readonly string[]): Promise<number> {
                 platforms: args.platforms,
                 head,
                 baseRefOid: verdict.kind === 'ready' ? verdict.baseRefOid : undefined,
-                ownPassRecordCommit: (platform) => previousOf(platform)?.head,
+                ownPassRecordCommit: (platform) => choices.get(platform)?.planned?.previous?.head,
                 tierDigest: (platform) => whole.get(platform)?.digest ?? '',
                 owed: (platform) => whole.get(platform)?.owed ?? [],
             },

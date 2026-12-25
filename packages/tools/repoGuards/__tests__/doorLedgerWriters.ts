@@ -1,7 +1,7 @@
 /**
- * The calls in one file that name the door's ledger file: a call of `ledgerFile` from the ledger module, under any local
- * name or through a namespace, whose writer is not the literal `'stories'`. A writer that is not a literal cannot be
- * read, so it counts.
+ * The calls in one file that name the door's ledger file: a call of `ledgerFile` from the ledger module, under any
+ * local name or through a namespace, whose writer is not the literal `'stories'`. A writer that is not a literal cannot
+ * be read, so it counts.
  */
 import ts from 'typescript';
 

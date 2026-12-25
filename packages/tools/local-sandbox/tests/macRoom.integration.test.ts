@@ -1,6 +1,6 @@
 /**
- * The Mac's room, read over a real child process with a stub `ssh`: a Mac that does not answer must end the read, so the
- * door refuses instead of waiting for ever. Nothing here touches a network.
+ * The Mac's room, read over a real child process with a stub `ssh`: a Mac that does not answer must end the read, so
+ * the door refuses instead of waiting for ever. Nothing here touches a network.
  */
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,7 +40,10 @@ function session(ssh: string): MacSession {
 
 const FACTS = [
     'case "$*" in',
-    '*" facts"*) printf "ncpu 14\\nmemsize 68719476736\\nloadavg { 2 1 1 }\\nSystem-wide memory free percentage: 50%%\\n" ;;',
+    [
+        '*" facts"*) printf "ncpu 14\\nmemsize 68719476736\\nloadavg { 2 1 1 }\\n',
+        'System-wide memory free percentage: 50%%\\n" ;;',
+    ].join(''),
     'esac',
 ].join('\n');
 

@@ -8,6 +8,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { LanePlatform } from '../laneTypes.js';
 import { LockWaitAbortedError } from '../lockWaitAbortedError.js';
+import { RoomWaitAbortedError } from '../roomWaitAbortedError.js';
 import { createRunRecorder } from '../runRecorder.js';
 import { runTurns, type TurnRun } from '../turnRun.js';
 
@@ -96,9 +97,7 @@ describe('runTurns', () => {
     });
 
     it('exits with the signal’s code when a signal ended a wait', async () => {
-        const stopped = Object.assign(new Error('The operation was aborted'), { name: 'AbortError' });
-
-        for (const error of [new LockWaitAbortedError('/state/maestroLanes.lock'), stopped]) {
+        for (const error of [new LockWaitAbortedError('/state/maestroLanes.lock'), new RoomWaitAbortedError()]) {
             const given = run({ runTurn: () => Promise.reject(error), signalCode: () => 143 });
 
             expect(await runTurns(given.input)).toBe(143);

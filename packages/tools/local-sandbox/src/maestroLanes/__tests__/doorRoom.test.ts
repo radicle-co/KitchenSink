@@ -9,7 +9,9 @@ import {
     MAC_ROOM_TIMEOUT_MS,
     ROOM_MAX_WAIT_SECONDS,
     ROOM_POLL_SECONDS,
+    roomSleep,
 } from '../doorRoom.js';
+import { isRoomWaitAbortedError } from '../roomWaitAbortedError.js';
 
 const GIB = 1024 ** 3;
 
@@ -152,5 +154,20 @@ describe('the door room settings', () => {
         expect(MAC_ROOM_TIMEOUT_MS).toBeGreaterThan(20_000);
         expect(MAC_ROOM_TIMEOUT_MS).toBeLessThan(ROOM_POLL_SECONDS * 1000);
         expect(ROOM_MAX_WAIT_SECONDS).toBeGreaterThan(ROOM_POLL_SECONDS);
+    });
+});
+
+describe('roomSleep', () => {
+    it('sleeps the seconds asked', async () => {
+        await expect(roomSleep(new AbortController().signal)(0)).resolves.toBeUndefined();
+    });
+
+    it('says a signal ended the wait for room', async () => {
+        const stop = new AbortController();
+        const sleeping = roomSleep(stop.signal)(60);
+
+        stop.abort();
+
+        await expect(sleeping).rejects.toSatisfy(isRoomWaitAbortedError);
     });
 });

@@ -53,9 +53,13 @@ type Ci = Extract<PrFact, { kind: 'found' }>['ci'];
 
 /**
  * The CI verdict at the head. A head can carry more than one `ci / CI verdict` run (a manual full suite and the rerun
- * after a draft is marked ready call the same workflow), and GitHub judges a required check by its latest result. So
- * the run that started last decides, and it must have completed with success. A rollup that is missing, a run with no
- * readable start time, and two runs that started at the same time cannot be ordered: they are an error, never a pass.
+ * after a draft is marked ready call the same workflow), and GitHub judges a required check by its latest result.
+ *
+ * Any run that has not completed makes the answer `pending`, before any ordering: `gh` prints the missing start time of
+ * a queued run as Go's zero time (`0001-01-01T00:00:00Z`), so ordering by time would let an older success decide. When
+ * every run has completed, the one that started last decides, and it must have succeeded. A rollup that is missing, a
+ * run with no readable start time, and two runs that started at the same time cannot be ordered: they are an error,
+ * never a pass.
  */
 function ciOf(pr: PrJson): Ci {
     if (pr.statusCheckRollup === undefined) {
@@ -70,6 +74,10 @@ function ciOf(pr: PrJson): Ci {
         return 'missing';
     }
 
+    if (checks.some((check) => check.status !== 'COMPLETED')) {
+        return 'pending';
+    }
+
     if (checks.some((check) => Number.isNaN(check.started))) {
         return 'unordered';
     }
@@ -81,13 +89,7 @@ function ciOf(pr: PrJson): Ci {
         return 'unordered';
     }
 
-    const check = newest.at(0);
-
-    if (check?.status !== undefined && check.status !== 'COMPLETED') {
-        return 'pending';
-    }
-
-    return check?.conclusion === 'SUCCESS' ? 'success' : 'failure';
+    return newest.at(0)?.conclusion === 'SUCCESS' ? 'success' : 'failure';
 }
 
 type PrRead = { readonly json: PrJson } | { readonly absent: PrFact };

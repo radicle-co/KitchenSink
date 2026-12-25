@@ -143,6 +143,13 @@ appId: ${APP_ID}
       centerElement: true
       timeout: 30000
 - runFlow: common/settleAfterScroll.yaml
+# At the largest text the row's label is under the sticky header, and Android drops a covered element, so bring the
+# label clear of the header (653-K21).
+- scrollUntilVisible:
+      element: 'From a paid website'
+      direction: UP
+      timeout: 10000
+- runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'From a paid website'
 - assertVisible: 'Sams Subscription Kitchen'
 - assertVisible: 'The source of this recipe can’t be changed.'

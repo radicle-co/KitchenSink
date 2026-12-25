@@ -19,12 +19,14 @@ appId: ${APP_ID}
       file: common/typeTitle.yaml
       env:
           TITLE: 'Maestro Decimal Input'
+# iOS largest text, measured 2026-12-25: the sixth look comes at 17.8 s, so 20 s can end right after the last swipe
+# without a look. Three runs failed at that point and two passed. 30 s leaves room for the look after it.
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
           TARGET: 'Add an ingredient'
           DIRECTION: DOWN
-          TIMEOUT: 20000
+          TIMEOUT: 30000
 - tapOn: 'Add an ingredient'
 - inputText: 'Flou'
 - extendedWaitUntil:

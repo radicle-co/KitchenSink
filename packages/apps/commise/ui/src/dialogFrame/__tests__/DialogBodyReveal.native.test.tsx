@@ -6,7 +6,7 @@
  * field by itself. The space a list request needs is the scroller's last child, outside the padded stack.
  *
  * ⚠️ The Adapter (`measureField.native.ts`) is the seam: react-native-web has no native layout, so the field's measured
- * place is scripted here and the scroll is recorded. `isRevealScroller` is mocked true for the same reason: the web
+ * place is scripted here and the scroll is recorded. `revealScrollerOf` passes the node through for the same reason: the web
  * scroll view has no `getNativeScrollRef`, and the device run (`accountDangerZone`, keyboard up) proves that Tamagui's
  * ref is a reveal scroller on a phone. The mock factory names the module with a relative path: `DialogBody` imports the
  * host relatively, and a mock of the package name would never be hit.
@@ -37,7 +37,7 @@ const seam = vi.hoisted(() => ({
 }));
 
 vi.mock('../../fieldReveal/measureField.native.js', () => ({
-    isRevealScroller: (): boolean => true,
+    revealScrollerOf: <T,>(node: T): T => node,
     measureField: (): Promise<FieldMeasure | null> => {
         seam.measured += 1;
 

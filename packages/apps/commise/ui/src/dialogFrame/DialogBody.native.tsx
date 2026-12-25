@@ -16,7 +16,7 @@ import { useState, type FC, type ReactNode } from 'react';
 import { ScrollView, YStack } from 'tamagui';
 
 import { FieldRevealContext } from '../fieldReveal/fieldRevealContext.js';
-import { isRevealScroller } from '../fieldReveal/measureField.native.js';
+import { revealScrollerOf } from '../fieldReveal/measureField.native.js';
 import { RevealSpacer } from '../fieldReveal/RevealSpacer.native.js';
 import { useFieldRevealHost } from '../fieldReveal/useFieldRevealHost.native.js';
 import { Text } from '../text/Text.native.js';
@@ -38,7 +38,7 @@ export const DialogBody: FC<DialogBodyProps> = ({ children }) => {
     const { title, titleRef } = useDialogFrame();
     // The scroller is held as state, not a ref: the reveal host reads it inside effects and event handlers only.
     const [scroller, setScroller] = useState<object | null>(null);
-    const reveal = useFieldRevealHost({ current: scroller !== null && isRevealScroller(scroller) ? scroller : null });
+    const reveal = useFieldRevealHost({ current: revealScrollerOf(scroller) });
 
     return (
         // `flexGrow` 0: the card is as tall as its content until the avoided box caps it, and then the body scrolls.

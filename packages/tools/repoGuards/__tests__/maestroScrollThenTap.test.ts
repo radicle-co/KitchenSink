@@ -487,6 +487,73 @@ describe('every scroll-then-tap in the Maestro suite is centred', () => {
     });
 });
 
+/**
+ * Whether a flow scrolls to a target that clears a pinned element before it taps the target. Pure.
+ *
+ * `above` compares top edges only, so the scroll itself must name the pinned element in its selector; a bare scroll
+ * stops as soon as the target counts as visible, which on iOS is under the footer. The shared step cannot carry this
+ * (its TARGET is a text), so the flow writes the scroll by hand and this rule holds it there.
+ *
+ * @param file - The flow's path, for the report.
+ * @param source - The flow's YAML.
+ * @param text - The target's text.
+ * @param pinnedId - The resource id of the pinned element the target must clear.
+ * @returns True when a `scrollUntilVisible` to the target with `above: { id: pinnedId }` comes before a tap on it.
+ */
+export function scrollsClearOfBeforeTap(file: string, source: string, text: string, pinnedId: string): boolean {
+    return parseFlow(file, source).some((document) =>
+        [...commandLists(document)].some((commands) => {
+            const tapAt = commands.findIndex((command) => isRecord(command) && textOf(command['tapOn']) === text);
+            const clearing = (command: unknown): boolean => {
+                const scroll = isRecord(command) ? command['scrollUntilVisible'] : undefined;
+                const element = isRecord(scroll) ? scroll['element'] : undefined;
+                const above = isRecord(element) ? element['above'] : undefined;
+
+                return isRecord(element) && textOf(element) === text && isRecord(above) && above['id'] === pinnedId;
+            };
+
+            return tapAt !== -1 && commands.slice(0, tapAt).some(clearing);
+        }),
+    );
+}
+
+describe('decimalInput scrolls "Add a range" clear of the pinned footer before it taps it', () => {
+    const FOOTER = 'ingredientSheetFooter';
+    const DECIMAL_INPUT = `${FLOW_ROOT}/recipes/decimalInput.yaml`;
+    const scroll = (above: string): string =>
+        `- scrollUntilVisible:\n    element:\n      text: 'Add a range'\n${above}    direction: DOWN\n`;
+    const WITH_ABOVE = `      above:\n        id: '${FOOTER}'\n`;
+    const TAP = "- tapOn: 'Add a range'\n";
+
+    it('holds in the committed flow', () => {
+        const source = readFileSync(join(REPO_ROOT, DECIMAL_INPUT), 'utf8');
+
+        expect(scrollsClearOfBeforeTap(DECIMAL_INPUT, source, 'Add a range', FOOTER)).toBe(true);
+    });
+
+    it('accepts the scroll with its above before the tap', () => {
+        expect(scrollsClearOfBeforeTap(AT, flow(scroll(WITH_ABOVE) + TAP), 'Add a range', FOOTER)).toBe(true);
+    });
+
+    it('refuses a flow whose scroll was deleted', () => {
+        expect(scrollsClearOfBeforeTap(AT, flow(TAP), 'Add a range', FOOTER)).toBe(false);
+    });
+
+    it('refuses a scroll whose above was deleted', () => {
+        expect(scrollsClearOfBeforeTap(AT, flow(scroll('') + TAP), 'Add a range', FOOTER)).toBe(false);
+    });
+
+    it('refuses a scroll that clears a different element', () => {
+        const other = `      above:\n        id: 'sheetTitleRow'\n`;
+
+        expect(scrollsClearOfBeforeTap(AT, flow(scroll(other) + TAP), 'Add a range', FOOTER)).toBe(false);
+    });
+
+    it('refuses a scroll that comes after the tap', () => {
+        expect(scrollsClearOfBeforeTap(AT, flow(TAP + scroll(WITH_ABOVE)), 'Add a range', FOOTER)).toBe(false);
+    });
+});
+
 describe('every scroll in the Maestro suite settles before the next command', () => {
     it('calls the settle step only straight after a scrollUntilVisible or a swipe', () => {
         const refused = committedFlowFiles().flatMap((file) =>

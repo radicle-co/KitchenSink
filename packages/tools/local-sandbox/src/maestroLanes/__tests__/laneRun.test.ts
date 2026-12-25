@@ -2263,6 +2263,28 @@ describe('runLaneRun: a named-flows run never starts lanes on more flows than it
         expect(events).toContain('setupLane ios-1');
     });
 
+    it('refuses the per-platform selection the bin builds, with no lane started (#662, the #686 gap)', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: [], spine: [] }),
+        });
+
+        // bin/maestroLanes.ts always passes `{ android, ios }`, even for `--flows <name>`: the guard must read that shape.
+        const request = { platforms: ['ios' as const], selection: { android: ['x'], ios: ['x'] } };
+
+        await expect(runLaneRun(deps, request)).rejects.toThrow(/more flows than the ones named/u);
+        expect(events.filter((event) => event.startsWith('setupLane'))).toEqual([]);
+    });
+
+    it('refuses an unknown flow id, which the runner answers with the whole tier', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c'], notes: [], owed: [], spine: [] }),
+        });
+        const request = { platforms: ['ios' as const], selection: { android: ['zzz'], ios: ['zzz'] } };
+
+        await expect(runLaneRun(deps, request)).rejects.toThrow(/it does not hold zzz/u);
+        expect(events.filter((event) => event.startsWith('setupLane'))).toEqual([]);
+    });
+
     it('leaves `all` and the impact selector alone: a list the selector chose may hold flows nobody named', async () => {
         const { deps, events } = harness({ selectFlows: widened(), pack: () => Promise.resolve(['a']) });
 

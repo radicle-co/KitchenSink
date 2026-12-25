@@ -8,6 +8,10 @@ TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/unknownFlo
 
 TEST-CHANGE: `packages/tools/local-sandbox/tests/unknownFlows.integration.test.ts`
 
+TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/readyGate.test.ts`
+
+TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/readyFacts.test.ts`
+
 - kind: assertionEdit
 - reason: Four changes. First, owner ruling 2026-12-14, "Always fix in the PR": a failed flow that pairs with the same
   failure at the merge base used to give `evidenceVerdict` the answer `yes`, and now gives `no`. The paired-run test and
@@ -19,8 +23,11 @@ TEST-CHANGE: `packages/tools/local-sandbox/tests/unknownFlows.integration.test.t
   `laneCosts.test.ts` gains the two story rows of the expected table, and a test that they equal the device rows until
   the tier is measured. No existing expectation in that file changed. Fourth, two follow-ups of the unknown-flow guard:
   the refusal row expects the line written out, where it built the expected value with the function under test, and the
-  bin case runs on both platforms. No expectation was loosened.
+  bin case runs on both platforms. Fifth, a ready verdict now carries the head, pull request number and base commit the
+  gate judged, and a diagnosis verdict carries its head, so the expected verdicts name them. The facts row and the pull
+  request fixtures gain the number and the base commit. No expectation was loosened.
 - coverage: the same test files. A changed refusal line or a guard that skips a platform fails them. A verdict that
   counts a paired failure as evidence, a class comparison put back, a trimmed or prefix compare of the error text, or a
-  missing story row fails them.
+  missing story row fails them. A verdict that drops or swaps one of the judged values, or a pull request number that
+  may be missing, fails the ready gate tests.
 - reviewer: qse

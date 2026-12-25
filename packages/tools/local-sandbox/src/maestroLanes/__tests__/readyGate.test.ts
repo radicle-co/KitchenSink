@@ -128,11 +128,13 @@ describe('readyVerdict, a normal run', () => {
         for (const ci of ['unreadable', 'unordered'] as const) {
             expect(refusalsOf(normal(found({ ci })))).toEqual(['ciUnreadable']);
         }
+
         const causeOf = (ci: 'unreadable' | 'unordered') => {
             const verdict = readyVerdict(normal(found({ ci })));
 
             return verdict.kind === 'refused' ? verdict.refusals[0]?.cause : undefined;
         };
+
         expect(causeOf('unordered')).toMatch(/could not be ordered/u);
         expect(causeOf('unreadable')).toMatch(/checks could not be read/u);
         const unread = readyVerdict(normal(found({ ci: 'unreadable' })));

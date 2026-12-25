@@ -78,7 +78,7 @@ function rig(options: { lost?: Promise<Error>; aborted?: () => boolean } = {}): 
         repoRoot: state,
         lockDir: path.join(state, 'locks'),
         baseEnv: {},
-        acquireLock: () => acquireHostLock(lockFile, process.pid, alive, 'boot-a', 'maestro:lanes'),
+        acquireLock: () => Promise.resolve(acquireHostLock(lockFile, process.pid, alive, 'boot-a', 'maestro:lanes')),
         selectFlows: () => Promise.resolve({ flows: ['a'], notes: [], owed: [], spine: [] }),
         pack: () => Promise.resolve(['a']),
         identityCap: () => Promise.resolve(8),
@@ -148,7 +148,7 @@ describe('runLaneRun over the real host lock', () => {
 
     it('refuses a second orchestrator while the first holds the lock, and touches no device', async () => {
         const first = rig();
-        const lock = first.deps.acquireLock();
+        const lock = await first.deps.acquireLock();
 
         try {
             const second = rig();
@@ -159,7 +159,9 @@ describe('runLaneRun over the real host lock', () => {
                     {
                         ...second.deps,
                         acquireLock: () =>
-                            acquireHostLock(first.lockFile, process.pid + 1, () => true, 'boot-a', 'maestro:lanes'),
+                            Promise.resolve(
+                                acquireHostLock(first.lockFile, process.pid + 1, () => true, 'boot-a', 'maestro:lanes'),
+                            ),
                     },
                     request,
                 );

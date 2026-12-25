@@ -9,6 +9,7 @@
     "exports": {
         ".": "./src/lanePlan.ts",
         "./runPlan": "./src/runPlan.ts",
+        "./plannedFlows": "./src/plannedFlows.ts",
         "./recordedRoutes": "./src/recordedRoutes.ts",
         "./recordedScreens": "./src/recordedScreens.ts",
         "./stampRun": "./src/stampRun.ts",
@@ -19,7 +20,10 @@
         "./checkScope": "./src/checkScope.ts",
         "./checkScopeGraph": "./src/checkScopeGraph.ts",
         "./laneCosts": "./src/laneCosts.ts",
-        "./maestroFlows": "./src/maestroFlows.ts"
+        "./maestroFlows": "./src/maestroFlows.ts",
+        "./runLedger": "./src/runLedger.ts",
+        "./appendLedger": "./src/appendLedger.ts",
+        "./hostRoom": "./src/hostRoom.ts"
     },
     "scripts": {
         "test": "vitest run",

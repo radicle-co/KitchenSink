@@ -820,6 +820,78 @@ This section is the one full statement of the end-to-end timing and deferral rul
   never deferred.**
 - **Unit, component and integration tests are never deferred.** A story PR without them is incomplete.
 
+#### Review rules for device (Maestro) flows
+
+These rules bind every PR. GATE does not read the PR body, so it judges only what the diff shows: a justification lives
+in a comment beside the flow step, the fix, the component or the test, or, for a removal, in the record's `reason:`,
+never in the PR text.
+
+- **Every check in a new or changed flow is device-only or has a cheaper test.** A device-only check is native layout,
+  the keyboard, gestures of the phone system, real moves between screens, or the real service behind the app. Every
+  other check has a cheaper test that fails when the behaviour breaks, already on the base branch or added in this PR.
+  A comment beside each device-only flow step names which of these it checks.
+- **The escape rule.** Every defect that a device run finds gets the cheapest test that catches it, in the same PR as
+  the fix. When no cheaper test can see it, a comment beside the fix or the flow step says why. GATE sees it when the
+  diff adds or changes a device-flow step or a layout check for the fix; reviewers judge the rest.
+- **Environment states.** For a change to mobile UI, the required test states are the data states (empty, loading,
+  error and the rest) and the environment states: the largest text size, landscape, the keyboard up and the safe area.
+  Cover each one at the cheapest level that can see it. A state the screen cannot reach needs no test when a comment
+  beside the component or its test says so.
+- **Placement logic is a plain function.** A change that decides where an element sits relative to the keyboard, the
+  safe area, the tab bar, a sheet or a snackbar makes that decision in a pure function over rectangles, with unit tests
+  on each rectangle edge. A decision made inline in a component or an effect, or by a function that reads the view
+  tree, breaks the rule.
+- **A Node layout test may stand in for a device check of a component only after a red on its own planted defect.** The
+  test must fail (a failed check, not a crash) when you plant a layout defect in that component. Even then a device run
+  stays the final word, because the layout engine in Node can differ from the one in the phone app. The evidence of the
+  red run is kept in a comment beside the test. A browser screenshot never proves phone layout.
+- **Removing a flow needs the owner's word.** The test-change record (below) has `kind: removal` and names the ruling in
+  its `reason:`. A flow that is renamed or moved, with its checks staying, is not a removal.
+
+#### The door's ready rule and diagnosis runs
+
+The local door (`npm run maestro:lanes`, and `local:maestro flows`, which calls the same gate) starts a device run only
+when the pull request is ready. ADR-0111 holds the full reasoning.
+
+- **The ready rule.** The door refuses, and names the cause and the next step, when the branch has no pull request, when
+  the pull request is closed or a draft, when its head is not the local head, when CI has not passed at that head (every
+  `ci / CI verdict` run at the head must have passed), when the tree has uncommitted changes, when HEAD is not on a
+  branch, when `TURBO_SCM_BASE` is set, or when a `gh` or `git` call fails. A failed call is a refusal, never a pass.
+  Each cause has a stable name (`REFUSAL_NEXT` in `readyGate.ts`), and ADR-0111 cites the names, not numbers. A run of
+  one named flow whose own file the draft changes is the one exception: it skips the draft and CI refusals. The runner
+  `runMaestroFlows.sh` refuses a device run that carries neither the door's marker nor CI. The marker guards against
+  accidental runs. It is not a security boundary, because anyone can set it by hand. `npm run e2e:maestro` is the CI
+  entry for the runner, so it refuses on a developer machine on purpose.
+- **Diagnosis runs.** `MAESTRO_DIAGNOSIS='<reason>'` starts a run on a commit that is on `origin/main`. It waives the
+  draft, closed, CI and head refusals, keeps the refusal for uncommitted changes, and writes no pass record.
+
+#### The test-change record
+
+This record replaces the earlier convention of a record kept outside the repository. A record outside the repository
+does not count, because GATE and other sessions cannot read it. The inline `TEST-CHANGE` comments already in tests
+stay as the reason beside the test, and are not rewritten. An existing comment or spec that asks for qse's record or a
+qse TEST-CHANGE means this record. For a deleted test, the commit message also says where the coverage went; a
+rewritten test says so in its doc comment (CLAUDE.md, deleting or weakening a test).
+
+A change that deletes, skips, loosens or special-cases a test, edits an assertion, narrows which flows a change
+selects, or removes a flow, comes with one record file for the PR: `docs/quality/testChanges/<yyyymmdd><topic>.md`, for
+example `20261214maestroFlowRemoval.md`. One file per PR, with no hyphens in its name. For each test file, flow file or
+narrowing row changed in one of these ways the record holds one line `TEST-CHANGE: <repo path>` (for a narrowing, the
+path of the row table it edits, named in ADR-0086 section 4), followed by:
+
+- `kind:` one of delete, skip, loosen, specialCase, assertionEdit, narrowing, removal;
+- `reason:` why the test changed;
+- `coverage:` where the proof lives now: the test paths, and the red run on a planted defect that shows each one fails
+  when the behaviour is weakened;
+- `reviewer:` the person who reviewed the change; that person approves the pull request's final head, by a GitHub
+  approval or a pull request comment `approved: <reviewer> <head sha>`.
+
+A record covers only the test changes in the pull request that adds the record file. A record already on main covers
+nothing in a later pull request: a later change to the same test file needs a new record in that pull request.
+
+A reviewer rejects a record whose `reason:` does not match the diff, or whose `coverage:` names no test that fails when
+the behaviour is weakened. A diff that only adds tests or assertions needs no record.
+
 ### Test File Location
 
 Two regimes, matching the [§1 File Naming](#1-file-naming) split. Pick by the package the test lives in.

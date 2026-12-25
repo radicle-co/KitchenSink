@@ -24,7 +24,7 @@ import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
 import type { StagedOneOffs } from './oneOffStage.js';
-import { fitLaneCount, flowSelector, flowsAllowedUnder, laneSpecs } from './lanePlanning.js';
+import { fitLaneCount, flowSelector, flowsAllowedUnder, flowsBeyondNamed, laneSpecs } from './lanePlanning.js';
 import { laneRunnerEnv, type LaneChild } from './laneProcess.js';
 import type { DeviceAdapter, LanePlatform, LaneSpec, RunContext } from './laneTypes.js';
 import type { SharedServices } from './sharedServices.js';
@@ -50,8 +50,12 @@ export interface LaneRunRequest {
     readonly locale?: DeviceLocale;
 }
 
+/** Whether a request's selection is a list of named flows, rather than `all` or one answer per platform. */
+const isNamedSelection = (selection: LaneRunRequest['selection']): selection is readonly string[] =>
+    typeof selection === 'object' && 'length' in selection;
+
 const selectionFor = (selection: LaneRunRequest['selection'], platform: LanePlatform): Selection =>
-    typeof selection === 'object' && !('length' in selection) ? selection[platform] : selection;
+    typeof selection === 'object' && !isNamedSelection(selection) ? selection[platform] : selection;
 
 /** What a settled platform hands the green stamp: the flows its lanes were given and how each ended. */
 interface StampSettlement {
@@ -94,7 +98,8 @@ export interface LaneRunDeps {
     readonly repoRoot: string;
     readonly lockDir: string;
     readonly baseEnv: Env;
-    acquireLock(): HostLock;
+    /** Takes the host lock; resolves when this run has it (a run may wait in line first), rejects when it cannot. */
+    acquireLock(): Promise<HostLock>;
     /** The flows this platform's lanes run for a selector (the runner's own selection, platform and local filters). */
     selectFlows(
         platform: LanePlatform,
@@ -219,13 +224,33 @@ async function planPlatform(
         deps.log(note);
     }
 
-    // The runner widens a flow name its plan does not run to the whole plan, so the parse-time check on `--flows` is not
-    // enough: the resolved list is what runs. Refused before any device call.
+    // A person who named flows asked for those flows: a selection wider than named plus spine means the runner widened
+    // (a `.yaml` suffix, a flow file not yet committed, any other cause), and no lane starts on it.
+    const named = isNamedSelection(request.selection) ? request.selection : undefined;
+
+    if (named !== undefined && oneOffs.length === 0) {
+        const extra = flowsBeyondNamed(named, flows, spine);
+
+        if (extra.length > 0) {
+            const missing = named.filter((flow) => !flows.includes(flow));
+            const holds = missing.length > 0 ? `it does not hold ${missing.join(', ')}` : 'it holds every one of them';
+
+            throw new Error(
+                `maestro:lanes: the runner selected ${String(extra.length)} more flows than the ones named ` +
+                    `(${holds}). ` +
+                    "Drop a .yaml suffix, and commit the flow file: the runner's plan holds only committed flows. " +
+                    'Nothing was started.',
+            );
+        }
+    }
+
+    // A restricted locale (en-DE) runs only its allowed flows: the same widening check, over the allowed list instead of
+    // the named one. `runLaneRun` is the door's seam, so it holds whatever the caller passed, not only a parsed command line.
     const { locale } = request;
     const allowed = locale === undefined ? undefined : flowsAllowedUnder(locale);
 
     if (locale !== undefined && allowed !== undefined) {
-        const extra = flows.filter((flow) => !allowed.includes(flow) && !spine.includes(flow));
+        const extra = flowsBeyondNamed(allowed, flows, spine);
 
         if (extra.length > 0) {
             throw new Error(
@@ -292,7 +317,7 @@ async function planPlatform(
  * @throws When planning or setup fails; everything started is stopped first.
  */
 export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Promise<number> {
-    const lock = deps.acquireLock();
+    const lock = await deps.acquireLock();
     const textSize = request.textSize ?? 'default';
     const { locale } = request;
     // A run under any other text size or locale is evidence work: no rerun limit and no stamp.

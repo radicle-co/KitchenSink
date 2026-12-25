@@ -14,7 +14,9 @@ import { makeUnusedLocaleDriver } from '../__fixtures__/unusedLocaleDriver.js';
 import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec, type ShotLister } from '../laneTypes.js';
 import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
 import { textSizeValue, type TextSize } from '../textSizeValues.js';
+import type { HostLock } from '../hostLock.js';
 import { RERUN_REFUSED_EXIT, runLaneRun, type LaneRunDeps } from '../laneRun.js';
+import { laneRunRequest } from '../laneWiring.js';
 import { spawnRunner, type LaneChild } from '../laneProcess.js';
 import type { SharedServices } from '../sharedServices.js';
 import type { StopSignal } from '../stopGroups.js';
@@ -197,12 +199,12 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
         acquireLock: () => {
             events.push('lock');
 
-            return {
+            return Promise.resolve({
                 holds: () => true,
                 release: () => {
                     events.push('unlock');
                 },
-            };
+            });
         },
         selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c', 'd'], notes: [], owed: [], spine: [] }),
         pack: (_platform, index, count) =>
@@ -276,7 +278,11 @@ const laneFile = (state: string, index: number): string => path.join(state, 'lan
 
 describe('runLaneRun — a lane run over fakes', () => {
     it('gives each lane its own shard, device, port, manifest, selector and the local contract', async () => {
-        const { state, deps } = harness();
+        // Rewritten for A1-4 (TEST-CHANGE): the runner's answer to the two named flows is those two flows. The default fake
+        // answered four, a widened answer that a named run now refuses, and the assertions below do not read the flows.
+        const { state, deps } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: [], spine: [] }),
+        });
 
         expect(await runLaneRun(deps, { platforms: ['android'], requested: 2, selection: ['a', 'b'] })).toBe(0);
 
@@ -1998,9 +2004,29 @@ describe('runLaneRun — the text size option (#578)', () => {
         expect(events.indexOf('log textsize write emulator-5556 default')).toBeLessThan(events.indexOf('unlock'));
     });
 
+    it('waits for the lock before it plans, selects or packs anything, and a rejected acquire starts no service', async () => {
+        const gate: { open?: (lock: HostLock) => void } = {};
+        const pending = new Promise<HostLock>((resolve) => {
+            gate.open = resolve;
+        });
+        const first = harness({ acquireLock: () => pending });
+        const running = runLaneRun(first.deps, request('default'));
+
+        await setImmediate();
+        expect(first.events).toEqual([]);
+        gate.open?.({ holds: () => true, release: () => undefined });
+        await running;
+        expect(first.events).toContain('startServices');
+
+        const refused = harness({ acquireLock: () => Promise.reject(new Error('lock refused')) });
+
+        await expect(runLaneRun(refused.deps, request('default'))).rejects.toThrow(/lock refused/u);
+        expect(refused.events).toEqual([]);
+    });
+
     it('refuses every write when the lock is not held (R6): zero device calls, run fails', async () => {
         const { events, deps } = harness({
-            acquireLock: () => ({ holds: () => false, release: () => undefined }),
+            acquireLock: () => Promise.resolve({ holds: () => false, release: () => undefined }),
         });
 
         await expect(runLaneRun(deps, request('largest'))).rejects.toThrow(/lock is not held/u);
@@ -2174,5 +2200,114 @@ describe('runLaneRun — the text size option (#578)', () => {
 
         expect(records.get('android-1')?.shots).toEqual(['android.png']);
         expect(records.get('ios-1')?.shots).toEqual(['ios.png']);
+    });
+});
+
+describe('runLaneRun: a named-flows run never starts lanes on more flows than it was asked (A1-4)', () => {
+    const named = ['recipes/sourceStatementPaidSite'];
+    const widened = (): LaneRunDeps['selectFlows'] => () =>
+        Promise.resolve({ flows: ['a', 'b', 'c', 'spine'], notes: [], owed: [], spine: ['spine'] });
+
+    it.each(['ios', 'android'] as const)(
+        'refuses a widened answer on %s before any pack, service or lane, naming the unknown id, the count and both hints',
+        async (platform) => {
+            const pack = vi.fn(() => Promise.resolve(['a']));
+            const { events, deps } = harness({ selectFlows: widened(), pack });
+
+            await expect(runLaneRun(deps, { platforms: [platform], selection: named })).rejects.toThrow(
+                /3 more flows.*recipes\/sourceStatementPaidSite.*\.yaml suffix.*commit the flow file/su,
+            );
+            expect(pack).not.toHaveBeenCalled();
+            expect(events.filter((event) => /^(startServices|setupLane|createRunUsers)/u.test(event))).toEqual([]);
+            expect(events).toContain('unlock');
+        },
+    );
+
+    it('proceeds when the runner answers exactly the named flows plus the spine', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: [...named, 'spine'], notes: [], owed: [], spine: ['spine'] }),
+            pack: () => Promise.resolve([...named, 'spine']),
+        });
+
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: named })).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
+    });
+
+    it('lets a named flow the platform filter dropped through, since fewer is not wider', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['x'], notes: [], owed: [], spine: [] }),
+            pack: () => Promise.resolve(['x']),
+        });
+
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: ['x', 'iosDropped'] })).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
+    });
+
+    it('says the runner holds every named flow when the widening is not a missing one', async () => {
+        const { deps } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: [], spine: [] }),
+        });
+
+        const refused = runLaneRun(deps, { platforms: ['ios'], selection: ['a'] });
+
+        await expect(refused).rejects.toThrow(/it holds every one of them/u);
+        await expect(refused).rejects.not.toThrow(/does not hold/u);
+    });
+
+    it('does not apply to a run with staged one-offs: the one-offs are the flows, named or not', async () => {
+        const { deps, events } = harness({
+            stageOneOffs: () => ({ ids: ['oneOff/run1/shots'], remove: () => undefined }),
+            pack: () => Promise.resolve(['oneOff/run1/shots']),
+        });
+
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: ['x'] })).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
+    });
+
+    // The bin builds every request through laneRunRequest, with a per-platform selection even for `--flows` (#662).
+    const binRequest = (flows: readonly string[], platforms: readonly LanePlatform[]) =>
+        laneRunRequest({ requested: undefined, selection: flows }, platforms, { android: flows, ios: flows });
+
+    it.each([['ios'], ['android'], ['android', 'ios']] as const)(
+        'refuses the request the bin builds for --flows on %s, with no lane started (#662, the #686 gap)',
+        async (...platforms) => {
+            const { deps, events } = harness({
+                selectFlows: () => Promise.resolve({ flows: ['a', 'b'], notes: [], owed: [], spine: [] }),
+            });
+
+            await expect(runLaneRun(deps, binRequest(['x'], platforms.flat()))).rejects.toThrow(
+                /more flows than the ones named/u,
+            );
+            expect(events.filter((event) => event.startsWith('setupLane'))).toEqual([]);
+        },
+    );
+
+    it('refuses an unknown flow id the bin names, which the runner answers with the whole tier', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: ['a', 'b', 'c'], notes: [], owed: [], spine: [] }),
+        });
+
+        await expect(runLaneRun(deps, binRequest(['zzz'], ['ios']))).rejects.toThrow(/it does not hold zzz/u);
+        expect(events.filter((event) => event.startsWith('setupLane'))).toEqual([]);
+    });
+
+    it('starts the lanes for the bin request when the runner answers the named flow plus the spine', async () => {
+        const { deps, events } = harness({
+            selectFlows: () => Promise.resolve({ flows: [...named, 'spine'], notes: [], owed: [], spine: ['spine'] }),
+            pack: () => Promise.resolve([...named, 'spine']),
+        });
+
+        await expect(runLaneRun(deps, binRequest(named, ['ios']))).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
+    });
+
+    it('leaves `all` and the impact selector alone: a list the selector chose may hold flows nobody named', async () => {
+        const { deps, events } = harness({ selectFlows: widened(), pack: () => Promise.resolve(['a']) });
+
+        await expect(runLaneRun(deps, { platforms: ['ios'], selection: 'all' })).resolves.toBe(0);
+        await expect(
+            runLaneRun(deps, { platforms: ['ios'], selection: { android: [], ios: ['recipes/changed'] } }),
+        ).resolves.toBe(0);
+        expect(events).toContain('setupLane ios-1');
     });
 });

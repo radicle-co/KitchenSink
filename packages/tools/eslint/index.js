@@ -344,6 +344,8 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/runPlan',
         '!@kitchensink/*/recordedRoutes',
         '!@kitchensink/*/recordedScreens',
+        // `plannedFlows` lists every flow id the runner plans: the lane door refuses a named id with no row there.
+        '!@kitchensink/*/plannedFlows',
         // `packLanes` splits the listed tests across the lanes by recorded duration (the web door's `e2eLanes.ts`).
         '!@kitchensink/*/packLanes',
         // `ciMatrix` sizes the CI web matrix from the selection (`e2eSelectCi.ts`); the pool's size comes from `testPool`.
@@ -352,6 +354,10 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/stampRun',
         // `maestroFlows` reads the files a Maestro flow runs: the lane door checks a one-off flow's targets with it.
         '!@kitchensink/*/maestroFlows',
+        // `runLedger` is the run ledger's schema and verdicts, `appendLedger` its one writer, and `hostRoom` the machine-room check.
+        '!@kitchensink/*/runLedger',
+        '!@kitchensink/*/appendLedger',
+        '!@kitchensink/*/hostRoom',
         // `hostMemory` is the one reader of the machine's free memory, for the lane planners (the web door and local-sandbox).
         '!@kitchensink/*/hostMemory',
         // `registeredMobileScreens` gives the screen recorder's guard (mobile `screenTrace.integration.test.ts`) the selector's own

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { fitLaneCount, flowSelector, laneSpecs, parseLaneArgs, platformTurns } from '../lanePlanning.js';
+import {
+    fitLaneCount,
+    flowSelector,
+    laneSpecs,
+    flowsBeyondNamed,
+    parseLaneArgs,
+    platformTurns,
+} from '../lanePlanning.js';
 
 const ANDROID = (index: number): string => `emulator-${5554 + 2 * index}`;
 
@@ -125,6 +132,7 @@ describe('parseLaneArgs — the maestro:lanes command line', () => {
                 selection: ['home', 'recipes/edit'],
                 staggerSeconds: 20,
                 iosDevice: 'iphone',
+                wait: true,
             },
         );
     });
@@ -137,6 +145,14 @@ describe('parseLaneArgs — the maestro:lanes command line', () => {
         expect(parseLaneArgs(ios, { E2E_IOS_DEVICE: 'ipad' }).iosDevice).toBe('ipad');
         expect(parseLaneArgs([...ios, '--ios-device', 'iphone'], { E2E_IOS_DEVICE: 'ipad' }).iosDevice).toBe('iphone');
         expect(parseLaneArgs([...ios, '--ios-device', 'ipad'], { E2E_IOS_DEVICE: 'iphone' }).iosDevice).toBe('ipad');
+    });
+
+    it('reads --no-wait as wait false, waits by default, and refuses --no-wait with a value', () => {
+        const android = ['--platform', 'android'];
+
+        expect(parseLaneArgs([...android, '--no-wait'], {}).wait).toBe(false);
+        expect(parseLaneArgs(android, {}).wait).toBe(true);
+        expect(() => parseLaneArgs([...android, '--no-wait=x'], {})).toThrow(/maestro:lanes/u);
     });
 
     it('reads --text-size default|largest, and leaves it absent when the run does not ask', () => {
@@ -252,5 +268,27 @@ describe('parseLaneArgs: one-off flows', () => {
 
     it('refuses a blank --one-off path', () => {
         expect(() => parseLaneArgs([...android, '--one-off', '  '], {})).toThrow(/--one-off/u);
+    });
+});
+
+describe('flowsBeyondNamed: the flows a named run holds beyond what was asked', () => {
+    it('returns the selected flows that are neither named nor spine', () => {
+        expect(flowsBeyondNamed(['a'], ['a', 'b', 's'], ['s'])).toEqual(['b']);
+    });
+
+    it('holds when the runner answers the named flows plus the spine', () => {
+        expect(flowsBeyondNamed(['a'], ['a', 's'], ['s'])).toEqual([]);
+    });
+
+    it('holds when the platform filter dropped a named flow, because fewer is not wider', () => {
+        expect(flowsBeyondNamed(['a', 'c'], ['a', 's'], ['s'])).toEqual([]);
+    });
+
+    it('holds for an exact answer with no spine', () => {
+        expect(flowsBeyondNamed(['a'], ['a'], [])).toEqual([]);
+    });
+
+    it('does not take a spine flow for a named one: a widened answer with the spine still returns the extras', () => {
+        expect(flowsBeyondNamed(['a'], ['a', 'b', 'c'], ['b'])).toEqual(['c']);
     });
 });

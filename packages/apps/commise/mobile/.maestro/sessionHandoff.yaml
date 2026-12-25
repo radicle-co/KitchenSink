@@ -37,7 +37,20 @@ onFlowComplete:
           DIRECTION: DOWN
           TIMEOUT: 20000
 - tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
+# `Ingredients` is below the fold on the lane device (the detail opens on the title band, Start cooking, the
+# description and the Nutrition row), so it is reached by scrolling, then the page is scrolled back UP to the Back disc.
+- scrollUntilVisible:
+      element: 'Ingredients'
+      direction: DOWN
+      timeout: 20000
+- runFlow: recipes/common/settleAfterScroll.yaml
 - assertVisible: 'Ingredients'
+- runFlow:
+      file: recipes/common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Back to My recipes'
+          DIRECTION: UP
+          TIMEOUT: 20000
 
 # Back to Home WITHOUT relaunching the app, by the app's own controls so it runs on iOS too (audit 2026-10-19: the system
 # `back` is Android-only). The detail's Back is named for where it goes (`RecipeDetailScreen`'s `useBackLabel`: the
@@ -89,9 +102,11 @@ onFlowComplete:
       element: '${E2E_RECIPE_RISOTTO}'
       direction: DOWN
       timeout: 20000
+- runFlow: recipes/common/settleAfterScroll.yaml
 - assertNotVisible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'
 - scrollUntilVisible:
       element: 'My recipes'
       direction: UP
       timeout: 20000
+- runFlow: recipes/common/settleAfterScroll.yaml
 - assertNotVisible: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'

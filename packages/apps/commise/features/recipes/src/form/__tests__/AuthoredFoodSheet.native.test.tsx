@@ -122,6 +122,20 @@ describe('AuthoredFoodSheet (native)', () => {
         expect(onSubmit).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+        ['calories', copy.caloriesLabel],
+        ['proteinG', copy.proteinLabel],
+        ['carbsG', copy.carbsLabel],
+        ['fatG', copy.fatLabel],
+    ] as const)('typing in the %s field reports that field and no other', (key, label) => {
+        const { onFieldChange } = renderSheet(OPEN);
+
+        fireEvent.change(field(label), { target: { value: '7' } });
+
+        expect(onFieldChange).toHaveBeenCalledTimes(1);
+        expect(onFieldChange).toHaveBeenCalledWith(key, '7');
+    });
+
     it('a field error is worded under its field', () => {
         renderSheet({ ...OPEN, fieldErrors: { proteinG: 'out_of_range' } });
 

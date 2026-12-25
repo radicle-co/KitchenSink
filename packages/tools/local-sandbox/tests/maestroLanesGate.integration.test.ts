@@ -100,6 +100,7 @@ function door(
             '',
         ].join('\n'),
     );
+
     for (const [name, script] of Object.entries(stubs)) {
         writeFileSync(path.join(bin, name), script);
     }

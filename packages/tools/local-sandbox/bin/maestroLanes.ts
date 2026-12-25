@@ -50,6 +50,9 @@ import {
     settingRecorders,
 } from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
+import { collectReadyFacts } from '../src/maestroLanes/readyFacts.js';
+import { readyVerdict } from '../src/maestroLanes/readyGate.js';
+import { stampStartOf } from '../src/maestroLanes/stampStart.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
 import { emptyUsage, laneProcesses, parsePs, recordSample, summarizeUsage } from '../src/maestroLanes/laneUsage.js';
 import type { CommandPort, DeviceAdapter, LanePlatform, LaneSpec } from '../src/maestroLanes/laneTypes.js';
@@ -447,8 +450,47 @@ function watchUsage(lane: LaneSpec, child: LaneChild, log: (line: string) => voi
     });
 }
 
+/**
+ * The ready gate over the facts of a run, printing each refusal. One place for both callers: the door and the
+ * `ready-gate` subcommand `localMaestro.sh flows` calls before any step.
+ *
+ * @sideEffect Reads gh and git through `collectReadyFacts` and writes refusals to stderr.
+ */
+async function readyVerdictFor(args: LaneArgs): Promise<ReturnType<typeof readyVerdict>> {
+    const verdict = readyVerdict(
+        await collectReadyFacts({
+            exec: run,
+            env: process.env,
+            flows: args.oneOffs === undefined && typeof args.selection === 'object' ? args.selection : undefined,
+            flowFileOf: (flow) => `${MAESTRO_DIR}/${flow}.yaml`,
+        }),
+    );
+
+    if (verdict.kind === 'refused') {
+        for (const refusal of verdict.refusals) {
+            process.stderr.write(`maestro:lanes: refused (${refusal.id}): ${refusal.cause}. Next: ${refusal.next}.\n`);
+        }
+    }
+
+    return verdict;
+}
+
 async function main(argv: readonly string[]): Promise<number> {
+    // `ready-gate --flows a b`: only the gate, for the paths that start a run by themselves. Exit 2 is a refusal.
+    if (argv[0] === 'ready-gate') {
+        const gated = await readyVerdictFor(parseLaneArgs(['--platform', 'android', ...argv.slice(1)], process.env));
+
+        return gated.kind === 'refused' ? 2 : 0;
+    }
+
     const args = parseLaneArgs(argv, process.env);
+
+    // The ready gate comes first, before the state folder, the settings or the Clerk key read: a refusal does nothing.
+    const verdict = await readyVerdictFor(args);
+
+    if (verdict.kind === 'refused') {
+        return 2;
+    }
 
     // The runner fails open on a flow id it does not know and would run the whole tier, so a named id it has no row for
     // is refused here, before the state folder, the device lock or the room check (#662).
@@ -648,7 +690,7 @@ async function main(argv: readonly string[]): Promise<number> {
             settleStamp({
                 repo: REPO_ROOT,
                 platform: settlement.platform,
-                start: choices.get(settlement.platform)?.start,
+                start: stampStartOf(verdict.kind, choices.get(settlement.platform)?.start),
                 outcomes: flowOutcomes(settlement.flows, settlement.results),
                 owed: settlement.owed,
                 recorderClean: settlement.recorderClean,

@@ -352,6 +352,10 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/stampRun',
         // `maestroFlows` reads the files a Maestro flow runs: the lane door checks a one-off flow's targets with it.
         '!@kitchensink/*/maestroFlows',
+        // `runLedger` is the run ledger's schema and verdicts, `appendLedger` its one writer, and `hostRoom` the machine-room check.
+        '!@kitchensink/*/runLedger',
+        '!@kitchensink/*/appendLedger',
+        '!@kitchensink/*/hostRoom',
         // `hostMemory` is the one reader of the machine's free memory, for the lane planners (the web door and local-sandbox).
         '!@kitchensink/*/hostMemory',
         // `registeredMobileScreens` gives the screen recorder's guard (mobile `screenTrace.integration.test.ts`) the selector's own

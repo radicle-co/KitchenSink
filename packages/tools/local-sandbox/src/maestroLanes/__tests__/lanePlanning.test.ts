@@ -132,6 +132,7 @@ describe('parseLaneArgs — the maestro:lanes command line', () => {
                 selection: ['home', 'recipes/edit'],
                 staggerSeconds: 20,
                 iosDevice: 'iphone',
+                wait: true,
             },
         );
     });
@@ -144,6 +145,14 @@ describe('parseLaneArgs — the maestro:lanes command line', () => {
         expect(parseLaneArgs(ios, { E2E_IOS_DEVICE: 'ipad' }).iosDevice).toBe('ipad');
         expect(parseLaneArgs([...ios, '--ios-device', 'iphone'], { E2E_IOS_DEVICE: 'ipad' }).iosDevice).toBe('iphone');
         expect(parseLaneArgs([...ios, '--ios-device', 'ipad'], { E2E_IOS_DEVICE: 'iphone' }).iosDevice).toBe('ipad');
+    });
+
+    it('reads --no-wait as wait false, waits by default, and refuses --no-wait with a value', () => {
+        const android = ['--platform', 'android'];
+
+        expect(parseLaneArgs([...android, '--no-wait'], {}).wait).toBe(false);
+        expect(parseLaneArgs(android, {}).wait).toBe(true);
+        expect(() => parseLaneArgs([...android, '--no-wait=x'], {})).toThrow(/maestro:lanes/u);
     });
 
     it('reads --text-size default|largest, and leaves it absent when the run does not ask', () => {

@@ -482,15 +482,13 @@ export interface EvidenceContext {
     readonly platform: 'android' | 'ios';
     /** The PR head the question is about; a run of another head is not evidence for it. */
     readonly prHead: string;
-    /** Runs at the merge base, for pairing the PR run's failures. */
-    readonly baseRuns: readonly RunSummary[];
 }
 
 /**
  * Whether a run is device evidence for a PR head (MPOLICY R6): a complete tier run (never a diagnosis or a one-off run)
  * from a base the rule accepts (the merge base with the fetched base, this branch's own pass record, or no base with the
- * whole tier selected), on the asked platform and PR head, that either passed every flow, or failed only flows that
- * pair with the same failure at the merge base. A skipped flow never passes.
+ * whole tier selected), on the asked platform and PR head, that passed every flow. A failed flow never counts, even
+ * when the same failure is on main, and a skipped flow never passes.
  *
  * @param run - The run.
  * @param context - What the reader knows from outside the ledger.
@@ -524,10 +522,7 @@ export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes
         return 'no';
     }
 
-    // The flow events are the facts; `end` is a summary that `complete` already made agree with them.
-    if (![...run.flows.values()].some((flow) => flow.outcome === 'failed')) {
-        return 'yes';
-    }
-
-    return pairFailures(run, context.baseRuns, context.mergeBaseWithFetchedBase).unpaired.length === 0 ? 'yes' : 'no';
+    // Owner ruling 2026-12-14, always fix in the PR: any failed flow, paired with main or not, is never evidence.
+    // `pairFailures` is a report fact only. The flow events are the facts; `end` is a summary `complete` made agree.
+    return [...run.flows.values()].some((flow) => flow.outcome === 'failed') ? 'no' : 'yes';
 }

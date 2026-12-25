@@ -86,7 +86,6 @@ const ctx: EvidenceContext = {
     tierDigest: selectionDigest(['a', 'b']),
     platform: 'android',
     prHead: HEAD,
-    baseRuns: [],
 };
 
 /** A base run: a diagnosis run on the merge base commit, with the given failures. */
@@ -499,7 +498,7 @@ describe('evidenceVerdict, a clean run', () => {
     it('is no when the end line says 0 failed but a flow event failed', () => {
         // mutant: the verdict trusts the end counts over the flow events
         const lying = [start(), failed('a'), flow('b'), end({ passed: 2, failed: 0 })];
-        expect(evidenceVerdict(sum(lying), { ...ctx, baseRuns: [baseRun([failed('a')])] })).toBe('no');
+        expect(evidenceVerdict(sum(lying), ctx)).toBe('no');
         expect(evidenceVerdict(sum(lying), ctx)).toBe('no');
     });
 
@@ -575,7 +574,8 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
     it('pairs a failure with the same flow, step and error text in a base run at the same merge base', () => {
         const pairing = pairFailures(sum(failedRun), [baseRun([failed('a')])], MB);
         expect(pairing).toEqual({ paired: ['a'], unpaired: [] });
-        expect(evidenceVerdict(sum(failedRun), { ...ctx, baseRuns: [baseRun([failed('a')])] })).toBe('yes');
+        // owner ruling 2026-12-14: always fix in the PR, so a paired failure is a report fact and never evidence
+        expect(evidenceVerdict(sum(failedRun), ctx)).toBe('no');
     });
 
     it('is no for a failure with no base run', () => {
@@ -694,10 +694,10 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         expect(pairFailures(sum(failedRun), [baseRun([unk('a')])], MB).unpaired).toEqual(['a']);
     });
 
-    it('is no when only some failures pair', () => {
+    it('is no whether some or all failures pair', () => {
         const two = sum([start(), failed('a'), failed('b'), end({ passed: 0, failed: 2 })]);
-        expect(evidenceVerdict(two, { ...ctx, baseRuns: [baseRun([failed('a')])] })).toBe('no');
-        expect(evidenceVerdict(two, { ...ctx, baseRuns: [baseRun([failed('a'), failed('b')])] })).toBe('yes');
+        expect(evidenceVerdict(two, ctx)).toBe('no');
+        expect(evidenceVerdict(two, ctx)).toBe('no');
     });
 
     it('is no for a paired failure when the run itself is a diagnosis run', () => {
@@ -707,6 +707,6 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
             flow('b'),
             end({ passed: 1, failed: 1 }),
         ]);
-        expect(evidenceVerdict(diagnosis, { ...ctx, baseRuns: [baseRun([failed('a')])] })).toBe('no');
+        expect(evidenceVerdict(diagnosis, ctx)).toBe('no');
     });
 });

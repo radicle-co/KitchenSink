@@ -257,6 +257,12 @@ describe('AccountEraseDialog (native) — submitting / error (B17: no silent sto
 
         expect(screen.queryByText(/couldn’t start erasing/i)).toBeNull();
     });
+
+    it('shows no error when nothing has failed', () => {
+        renderDialog({ phrase: PHRASE });
+
+        expect(screen.queryByText(/couldn’t start erasing/i)).toBeNull();
+    });
 });
 
 // `docs/design/compactHeightLayout.md` §9 (A7): sideways, the keyboard covered the phrase field and both actions, and

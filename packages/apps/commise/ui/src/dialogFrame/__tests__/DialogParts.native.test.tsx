@@ -76,6 +76,22 @@ function renderParts(): void {
 }
 
 describe('DialogBody', () => {
+    it('refuses to draw outside a DialogFrame, and names the frame it belongs in', () => {
+        const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+        try {
+            expect(() =>
+                render(
+                    <DialogBody>
+                        <Text>The body copy.</Text>
+                    </DialogBody>,
+                ),
+            ).toThrow('DialogBody belongs inside a DialogFrame.');
+        } finally {
+            quiet.mockRestore();
+        }
+    });
+
     it('is the scroller, and its content sits inside it', () => {
         renderParts();
 

@@ -235,6 +235,12 @@ describe('AccountEraseDialog (web) — submitting / error (B17: no silent stop)'
 
         expect(screen.queryByRole('alert')).toBeNull();
     });
+
+    it('shows no error when nothing has failed', () => {
+        renderDialog({ phrase: PHRASE });
+
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
 });
 
 /**

@@ -5,6 +5,7 @@
  *
  * @pattern Facade — one read of the ledger, git and the verdict rules into the lines a run prints
  */
+import { isLedgerFileOf } from '@kitchensink/e2e-plan/appendLedger';
 import {
     evidenceVerdict,
     pairFailures,
@@ -43,7 +44,7 @@ export interface DoorEvidenceContext {
 function doorRuns(ports: DoorEvidencePorts, runId: string): RunSummary[] {
     return ports
         .listLedgerFiles()
-        .filter((file) => file.endsWith('.door.jsonl'))
+        .filter((file) => isLedgerFileOf(file, 'door'))
         .flatMap((file) => {
             try {
                 return [...summarizeRuns(parseLedger(ports.readFile(file)))];

@@ -64,7 +64,7 @@ function door(argv: readonly string[], pr: Pr, env: Readonly<Record<string, stri
     chmodSync(path.join(bin, 'gh'), 0o755);
     chmodSync(path.join(bin, 'git'), 0o755);
 
-    const result = spawnSync('npx', ['tsx', 'bin/maestroLanes.ts', ...argv], {
+    const result = spawnSync(process.execPath, ['--import', 'tsx', 'bin/maestroLanes.ts', ...argv], {
         cwd: PACKAGE_ROOT,
         env: {
             ...process.env,

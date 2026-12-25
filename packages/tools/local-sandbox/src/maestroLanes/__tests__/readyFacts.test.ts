@@ -230,7 +230,9 @@ describe('collectReadyFacts, a normal run', () => {
 
         expect(gh).toMatchObject({ pr: { kind: 'error', detail: 'HTTP 502: bad gateway' } });
         expect(ghSilent).toMatchObject({ pr: { kind: 'error', detail: 'gh exited 4' } });
-        expect(git.git).toMatchObject({ kind: 'error', detail: expect.stringContaining('git exited 128') });
+        const gitFact = git.git;
+
+        expect(gitFact.kind === 'error' ? gitFact.detail : '').toContain('git exited 128');
     });
 
     it('reports a draft that names one flow: its file and the files the branch changed, and decides nothing', async () => {

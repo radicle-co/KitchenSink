@@ -77,6 +77,35 @@ appId: ${APP_ID}
                 timeout: 4000
                 optional: true
           - runFlow: settleAfterScroll.yaml
+# ⛔ THE LOOP BEFORE THAT SWIPE. A row clipped under the bar still counts as visible, and one ~10% swipe is too short
+# when it
+# starts well below the bar's top (accountErasure on iOS at default text, device reading 2026-12-14: "Erase my data" at
+# [16,817][386,898] against the bar at [0,776][402,874], so the tap landed in the bar and opened Discover). Maestro's
+# `above`
+# compares TOP edges, and that row's top is below the bar's top, so `above: appTabBar` reads false for it. The loop
+# swipes
+# while the target is not above the bar, at most 8 times (bounded, KM12), and stops the moment its top clears the bar;
+# the
+# one swipe below then lifts the rest, as before. A target already above the bar runs no loop swipe.
+- runFlow:
+      when:
+          true: ${DIRECTION != 'UP'}
+          visible:
+              id: appTabBar
+      commands:
+          - repeat:
+                times: 8
+                while:
+                    notVisible:
+                        text: ${TARGET}
+                        above:
+                            id: appTabBar
+                commands:
+                    - swipe:
+                          start: 50%, 70%
+                          end: 50%, 60%
+                          duration: 500
+                    - runFlow: settleAfterScroll.yaml
 - runFlow:
       when:
           true: ${DIRECTION != 'UP'}

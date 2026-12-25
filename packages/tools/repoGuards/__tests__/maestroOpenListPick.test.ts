@@ -16,7 +16,7 @@
  *   2. The shared step taps near the top going down, and its every tap names the topmost match (`index: 0`).
  *   3. `scrollOpenList.yaml` swipes only inside its `repeat` loops, so it never moves a target it has already found.
  *   4. On iOS with the keyboard up, the helper's loop and its final check both require an element below the target that
- *      is itself above the keyboard and carries a letter, so the whole option is on screen.
+ *      is itself above the keyboard and carries a letter, so the target's top is in view above the keyboard.
  *
  * A flow that does not parse FAILS this suite. Prettier ignores `.maestro`, so this is the only syntax check a scripted
  * edit of the flows gets before Maestro loads them.
@@ -53,6 +53,9 @@ const MIN_SHARED_STEP_CALLS = 24;
  * keyboard by less than this share of the row's height, so the window grows with it.
  */
 const MAX_TOP_TAP_PERCENT = 10;
+/** The most swipes one loop may make, and the fewest that reach the farthest option seen (15 at the largest text). */
+const MAX_SWIPES = 30;
+const MIN_SWIPES = 15;
 
 /**
  * Pairs that stay a bare scroll-then-tap on purpose, because the shared step cannot carry the tap. Closed: keyed by
@@ -284,6 +287,7 @@ describe('the rules themselves', () => {
     it('reads the y percentage of a percent point, and nothing from any other form', () => {
         expect(yPercentOf('50%,5%')).toBe(5);
         expect(yPercentOf('50%, 10%')).toBe(10);
+        expect(yPercentOf('50%,90%')).toBe(90);
         expect(yPercentOf('100,4')).toBeUndefined();
         expect(yPercentOf(undefined)).toBeUndefined();
     });
@@ -352,29 +356,86 @@ describe('the shared step taps near the top, and the helper never moves a found 
         expect(taps.filter((tap) => tap['text'] !== '${TARGET}' || tap['index'] !== 0)).toEqual([]);
     });
 
-    it('taps near the option’s top going down, never at its centre', () => {
+    /** The shared step's DOWN `runFlow` blocks, each as its `when` and its commands. */
+    const downBlocks = (): readonly { when: Record<string, unknown>; commands: unknown }[] => {
         const steps = stepCommands();
-        const down = (Array.isArray(steps) ? (steps as unknown[]) : []).find((step) => {
+        const list: readonly unknown[] = Array.isArray(steps) ? steps : [];
+
+        return list.flatMap((step) => {
             const run = isRecord(step) ? step['runFlow'] : undefined;
 
-            return isRecord(run) && isRecord(run['when']) && run['when']['true'] === "${DIRECTION != 'UP'}";
+            return isRecord(run) && isRecord(run['when']) && run['when']['true'] === "${DIRECTION != 'UP'}"
+                ? [{ when: run['when'], commands: run['commands'] }]
+                : [];
         });
-        const downTaps = tapsIn(down);
-        const y = yPercentOf(downTaps[0]?.['point']);
+    };
 
-        expect(downTaps).toHaveLength(1);
+    /**
+     * Going down there is ONE tap, near the option's TOP, and no branch by platform. The iOS stop proves only that the
+     * top of the next lettered element is above the keyboard, so the target's top is in view and its bottom may be
+     * under the keyboard (`readings/ku20/green2b`: the row at 387 to 824 with the keyboard top at 539). A tap lower
+     * than
+     * the top lands on the keyboard. A second tap, or a tap on another path, is a second place for the point to drift.
+     */
+    it('taps once near the option’s top on every DOWN path, in one block', () => {
+        const blocks = downBlocks();
+
+        expect(blocks).toHaveLength(1);
+
+        const taps = tapsIn(blocks[0].commands);
+
+        expect(taps, 'one tap in the DOWN block').toHaveLength(1);
+
+        const y = yPercentOf(taps[0]['point']);
+
         expect(y).toBeGreaterThan(0);
         expect(y).toBeLessThanOrEqual(MAX_TOP_TAP_PERCENT);
     });
 
+    /** The tap's oracle: the list is closed afterwards. TARGET is not it: a caller may keep the value on screen. */
+    it('asserts the suggestion list closed after the tap, never that TARGET is gone', () => {
+        const [block] = downBlocks();
+        const waits = [...commandLists(block.commands)].flatMap((commands) =>
+            commands.flatMap((command) =>
+                isRecord(command) && isRecord(command['extendedWaitUntil']) ? [command['extendedWaitUntil']] : [],
+            ),
+        );
+        const closed = waits.map((wait) => (isRecord(wait['notVisible']) ? wait['notVisible']['text'] : undefined));
+
+        expect(closed).toEqual(['Food suggestions for ingredient \\d+']);
+    });
+
     /**
-     * The tap near the top is safe only if the option clears the keyboard by more than the tap's offset. `above:
-     * inputView` alone promised the TOP edge only, and the top cleared it by 1 pt: the option spanned 538 to 594, the
+     * The row is first in place after 11 to 15 swipes at the largest text (`readings/ku20`), so 10 gave up early. The
+     * cap is a number in the file, never an expression and never absent: a target that is not in the list then fails
+     * after at most MAX_SWIPES swipes.
+     */
+    it('swipes at most a fixed number of times in every loop, and enough for the longest list seen', () => {
+        const helper = parseFlow(HELPER, readFileSync(join(COMMON, HELPER), 'utf8')).at(-1);
+        const loops = [...commandLists(helper)].flatMap((commands) =>
+            commands.flatMap((command) =>
+                isRecord(command) && isRecord(command['repeat']) ? [command['repeat']] : [],
+            ),
+        );
+
+        expect(loops).toHaveLength(3);
+
+        for (const loop of loops) {
+            expect(typeof loop['times'], 'times is a number in the file').toBe('number');
+            expect(loop['times']).toBeGreaterThanOrEqual(MIN_SWIPES);
+            expect(loop['times']).toBeLessThanOrEqual(MAX_SWIPES);
+        }
+    });
+
+    /**
+     * The tap near the top is safe only if the target's top is in view above the keyboard. `above: inputView` alone
+     * compared the TOP edge against the keyboard and the top cleared it by 1 pt: the option spanned 538 to 594, the
      * suggestion strip began at 539, and the tap at 540 hit the strip (Mac run 2026-10-31, iOS, `ingredientArrival`,
      * "Use .*Maestro Row Two.* as written.*" still there 30 s later). So the target must sit above an element that is
      * itself above the keyboard. Maestro keeps a match above ANY such element (`Filters.relativeTo`, comparing top edges
-     * strictly), and rows do not overlap, so that element is the next row or later page content and the whole option is
-     * on screen. It must carry a letter, so a scroll indicator ("48%") never counts.
+     * strictly), so this proves the NEXT lettered element's top is above the keyboard, which puts the target's top in
+     * view. It does not prove the target's bottom is: a row 437 pt tall stopped with its bottom under the keyboard
+     * (`readings/ku20/green2b`). It must carry a letter, so a scroll indicator ("48%") never counts.
      */
     it('on iOS with the keyboard up, stops only when an element below the target is also above the keyboard', () => {
         const helper = parseFlow(HELPER, readFileSync(join(COMMON, HELPER), 'utf8')).at(-1);

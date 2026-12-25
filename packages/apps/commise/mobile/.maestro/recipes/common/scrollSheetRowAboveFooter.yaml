@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+---
+# Reusable sub-flow: scroll a sheet body until the row `BELOW`, the row directly under the row you mean to tap, is above
+# the pinned footer whose first line matches `FOOTER` (a regex). Called as
+# `runFlow: { file: common/scrollSheetRowAboveFooter.yaml, env: { BELOW: '…', FOOTER: '…' } }`, then tap the row near
+# its TOP (`point: '50%,5%'`).
+#
+# ⛔ WHY IT EXISTS. At the largest text the sheet body is a scroll area (y 123 to 515 on an iPhone 17) over a pinned
+# footer (from y 565), and a row can start at y 800 (`sourceStatementPaidSite`, "From a paid website"; device reading
+# 2026-12-14). Maestro's iOS tree lists rows that are off screen, so `assertVisible` passes and a centre tap lands on no
+# control: nothing is checked.
+#
+# ⛔ THE STOP IS THE ROW BELOW, NOT THE TARGET. `above` compares TOP edges, and the footer's top (565) is 50 pt under the
+# viewport's bottom (515), so "the target's top is above the footer" can still leave it in the band where a tap misses.
+# When the row BELOW has its top above the footer, the target, one row tall and above it, has its top a whole row clear
+# of that band. The loop runs zero times when the layout already fits (default text, Android), and nothing moves after
+# it.
+#
+# ⚠️ RESIDUALS. (1) The loop is capped (14 swipes) and fails loudly: a stop that is never reached leaves the row where
+# it is, and the caller's checked-radio assertion fails. (2) One swipe step plus the target's height must fit inside
+# the viewport (123 to 515): a step larger than the room above the target pushes its top under the header. The step is
+# 60 pt (56% to 49% of 874 pt) and the largest row seen is 339 pt. The stop leaves the target's top within one step of
+# the point where the row below crosses the footer's top (565), and on the device runs that kept the top below the
+# header's bottom edge. `above` proves only the TOP edge. `maestroSourceSheetRow.test.ts` holds the shape.
+- repeat:
+      times: 14
+      while:
+          notVisible:
+              text: ${BELOW}
+              above:
+                  text: ${FOOTER}
+      commands:
+          - swipe:
+                start: 50%, 56%
+                end: 50%, 49%
+                duration: 500
+          - runFlow: settleAfterScroll.yaml

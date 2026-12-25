@@ -16,7 +16,25 @@ appId: ${APP_ID}
           TARGET: 'Cuisine'
           DIRECTION: DOWN
           TIMEOUT: 20000
-- tapOn: 'Cuisine'
+# ⛔ THE INPUT IS THE SECOND "Cuisine" MATCH ON iOS. Its tree holds the heading as two nodes with the SAME bounds (a node
+# and its child) and then the input. Maestro counts the same-bounds pair once, so the input is index 1 (`index: 2` gave
+# "Element not found"). A bare tap took the heading, the typed 'Ital' went nowhere and 'Italian' was never found
+# (sourceStatementPaidSite at the largest text, device reading 2026-12-14: [16,99][386,139] twice, then
+# [17,268][385,331]).
+# Matches sort by y, then x. Android's tree has no duplicate and keeps the bare tap.
+# `maestroCuisineInputTap.test.ts` holds both.
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - tapOn:
+                text: 'Cuisine'
+                index: 1
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - tapOn: 'Cuisine'
 - inputText: 'Ital'
 - tapOn: 'Italian'
 - scrollUntilVisible:

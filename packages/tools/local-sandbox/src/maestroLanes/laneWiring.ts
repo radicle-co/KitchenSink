@@ -41,9 +41,13 @@ export function settingRecorders(): Pick<LaneRunDeps, 'recordTextSize' | 'record
     };
 }
 
-/** The lane run's request for one turn of platforms: a setting the command line did not name is left out. */
+/**
+ * The lane run's request for one turn of platforms: a setting the command line did not name is left out. Flows the
+ * command line named go through as the list itself, which is what the widening guard reads; `all` and `changed` keep
+ * the per-platform answer (#662).
+ */
 export function laneRunRequest(
-    args: Pick<LaneArgs, 'requested' | 'textSize' | 'locale'>,
+    args: Pick<LaneArgs, 'requested' | 'textSize' | 'locale' | 'selection'>,
     platforms: readonly LanePlatform[],
     selection: LaneRunRequest['selection'],
 ): LaneRunRequest {
@@ -52,7 +56,7 @@ export function laneRunRequest(
         requested: args.requested,
         ...(args.textSize === undefined ? {} : { textSize: args.textSize }),
         ...(args.locale === undefined ? {} : { locale: args.locale }),
-        selection,
+        selection: Array.isArray(args.selection) ? args.selection : selection,
     };
 }
 

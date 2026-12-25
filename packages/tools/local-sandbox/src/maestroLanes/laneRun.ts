@@ -226,8 +226,9 @@ async function planPlatform(
 
     // A person who named flows asked for those flows: a selection wider than named plus spine means the runner widened
     // (a `.yaml` suffix, a flow file not yet committed, any other cause), and no lane starts on it.
-    if (isNamedSelection(request.selection) && oneOffs.length === 0) {
-        const named = request.selection;
+    const named = isNamedSelection(request.selection) ? request.selection : undefined;
+
+    if (named !== undefined && oneOffs.length === 0) {
         const extra = flowsBeyondNamed(named, flows, spine);
 
         if (extra.length > 0) {

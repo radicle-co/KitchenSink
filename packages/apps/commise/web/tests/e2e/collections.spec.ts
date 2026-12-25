@@ -718,7 +718,10 @@ async function openStatesWithNoHeader(page: Page, body: (states: StatesWithNoHea
                     release = resolve;
                 });
                 await page.goto(route('/collections/col_dinners'));
-                await expect(page.getByText('Loading collection…')).toBeVisible();
+                const notice = { name: 'Loading collection…', exact: true } as const;
+                await expect(page.getByRole('status', notice)).toBeVisible();
+                // Hidden copies count, so this waits out the server's streamed copy and fails a lasting second notice.
+                await expect(page.getByRole('status', { ...notice, includeHidden: true })).toHaveCount(1);
             },
             genericError: async () => {
                 release();

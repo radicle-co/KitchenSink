@@ -69,7 +69,8 @@ appId: ${APP_ID}
 # roughly a screen further down. They are still asserted — with `scrollUntilVisible`, in document order, at
 # the point the walk reaches them — because a blind assert on them would now go red for a TALLER FIXTURE
 # rather than for a broken screen, which is the least useful way a flow can fail.
-- assertVisible: 'Ingredients'
+# The detail opens on the title band, the fact tiles, Start cooking, the description and the Nutrition row, so
+# `Ingredients` is below the fold on the lane device: it is reached by scrolling after the top-of-page claims below.
 
 # ⛔ THE RECIPE'S OWN SEEDED DATA — the half the headings above cannot prove. Every value here comes from the
 # lamb's row in `packages/services/recipe-service/src/database/seed.ts` (15 prep / 30 cook / 45 total, 4
@@ -77,14 +78,11 @@ appId: ${APP_ID}
 # The tiles below are asserted together on purpose: any one alone is also produced by a screen that renders a single
 # tile and drops the rest.
 #
-# ⚠️ Every value here sits ABOVE the `Ingredients` heading already asserted immediately before it (title band
-# → stat strip → Ingredients), so these additions need nothing from Maestro's visibility rules that this flow
-# was not already relying on. The recipe's footer visibility badge, which sits BELOW the last existing
-# assertion, is deliberately NOT asserted for that reason — it would be the one claim here resting on
-# untested ground, and a flow that cannot be run locally must not add one.
+# ⚠️ Every value here sits ABOVE the `Ingredients` heading (title band → stat strip → description → Ingredients), so it
+# is asserted before the scroll to that heading and needs nothing from Maestro's visibility rules. The recipe's footer
+# visibility badge, which sits BELOW the last existing assertion, is deliberately NOT asserted for that reason: it would
+# be the one claim here resting on untested ground, and a flow that cannot be run locally must not add one.
 - assertVisible: 'Herb-marinated grilled lamb.'
-# The serving count sits beside the Ingredients heading ("for 4", build spec §6.1), no longer in the stat strip.
-- assertVisible: 'for 4'
 # The fact tiles are Total, Prep and Difficulty (`DetailFactTiles`, `RecipeDetailAndroid384`); the cook time has no tile of
 # its own. Each tile is one group named "{label}: {value}", so the pair is asserted as one name: a tile that swapped the two
 # numbers would fail it. The lamb states no difficulty, so the Difficulty tile is only proven ABSENT here; its presence is
@@ -92,6 +90,16 @@ appId: ${APP_ID}
 - assertVisible: 'Total: 45 min'
 - assertVisible: 'Prep: 15 min'
 - assertNotVisible: 'Difficulty'
+
+# The Ingredients heading, reached by scrolling (it is below the fold), is CHROME as before; the serving count sits
+# beside it ("for 4", build spec §6.1), no longer in the stat strip.
+- scrollUntilVisible:
+      element: 'Ingredients'
+      direction: DOWN
+      timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
+- assertVisible: 'Ingredients'
+- assertVisible: 'for 4'
 
 # ⛔ THE RECIPE'S COMPOSITION — what this flow could not assert until the shared seed grew it. The seed used
 # to insert rows into `recipes` ONLY (no `recipe_ingredients`, no `recipe_steps`), so every seeded recipe

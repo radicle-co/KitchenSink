@@ -137,6 +137,8 @@ beforeAll(() => {
             // Empty is unset to `runCli.sh`: a caller's bundle directory must not route the resets away from the `npx` stub.
             E2E_SEED_CLI_DIR: '',
             MAESTRO_FIXTURE_ENV_FILE: manifestFile,
+            // The runner starts a device run only through the door or CI (901-A1); these tests stand in for the door.
+            MAESTRO_DOOR_RUN: '1',
         },
     });
 
@@ -276,6 +278,8 @@ describe('maestro flow loop — the first failed reset stops the shard, a failed
                     // Empty is unset to `runCli.sh`: a caller's bundle directory must not route the resets away from the `npx` stub.
                     E2E_SEED_CLI_DIR: '',
                     MAESTRO_FIXTURE_ENV_FILE: manifestFile,
+                    // The runner starts a device run only through the door or CI (901-A1); these tests stand in for the door.
+                    MAESTRO_DOOR_RUN: '1',
                 },
             });
 
@@ -397,6 +401,8 @@ describe('maestro flow loop — an erasing flow with no leased subject is never 
                 // Empty is unset to `runCli.sh`: a caller's bundle directory must not route the resets away from the `npx` stub.
                 E2E_SEED_CLI_DIR: '',
                 MAESTRO_FIXTURE_ENV_FILE: manifestFile,
+                // The runner starts a device run only through the door or CI (901-A1); these tests stand in for the door.
+                MAESTRO_DOOR_RUN: '1',
             },
         });
 
@@ -500,6 +506,8 @@ describe('maestro flow loop — a driver that never started is retried once, on 
                     PATH: `${dir}:${process.env['PATH'] ?? ''}`,
                     E2E_SEED_CLI_DIR: '',
                     MAESTRO_FIXTURE_ENV_FILE: manifestFile,
+                    // The runner starts a device run only through the door or CI (901-A1); these tests stand in for the door.
+                    MAESTRO_DOOR_RUN: '1',
                     MAESTRO_PLATFORM: platform,
                     MAESTRO_IOS_UDID: 'TEST-UDID',
                 },

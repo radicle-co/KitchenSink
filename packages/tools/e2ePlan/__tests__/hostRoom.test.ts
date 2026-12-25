@@ -108,6 +108,30 @@ describe('bookRoom', () => {
         expect(sleeps).toEqual([30, 30, 10]);
     });
 
+    it('waits for a probe that answers later, as a probe of another machine does', async () => {
+        const result = await bookRoom({
+            need,
+            read: () => Promise.resolve({ freeCpus: 8, freeBytes: 64 * 1024 ** 3 }),
+            sleep: () => Promise.resolve(),
+            maxWaitSeconds: 60,
+            pollSeconds: 30,
+        });
+
+        expect(result).toEqual({ kind: 'room', waitedSeconds: 0 });
+    });
+
+    it('treats a probe that rejects later as unreadable, with the reason', async () => {
+        const result = await bookRoom({
+            need,
+            read: () => Promise.reject(new Error('ssh timed out')),
+            sleep: () => Promise.resolve(),
+            maxWaitSeconds: 60,
+            pollSeconds: 30,
+        });
+
+        expect(result).toEqual({ kind: 'unreadable', waitedSeconds: 0, reason: 'ssh timed out' });
+    });
+
     it('treats an unreadable machine as no room, with the reason, not as room', async () => {
         const probe = probeOf([new Error('memory_pressure failed')]);
         const result = await bookRoom({

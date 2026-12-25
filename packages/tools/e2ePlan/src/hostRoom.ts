@@ -70,7 +70,8 @@ export const readRoom = (): RoomProbe => ({
  */
 export async function bookRoom(input: {
     readonly need: LaneCost;
-    readonly read: () => RoomProbe;
+    /** May answer later: a probe of another machine does. A rejection is an unreadable machine. */
+    readonly read: () => RoomProbe | Promise<RoomProbe>;
     readonly sleep: (seconds: number) => Promise<void>;
     readonly maxWaitSeconds: number;
     readonly pollSeconds: number;
@@ -89,7 +90,7 @@ export async function bookRoom(input: {
         let probe: RoomProbe;
 
         try {
-            probe = input.read();
+            probe = await input.read();
         } catch (error) {
             return {
                 kind: 'unreadable',

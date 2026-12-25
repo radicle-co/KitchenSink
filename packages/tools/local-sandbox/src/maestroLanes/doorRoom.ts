@@ -38,7 +38,7 @@ export function laneNeed(
 export async function bookDoorRoom(input: {
     readonly platforms: readonly LanePlatform[];
     readonly androidHost: AndroidHost;
-    readonly read: () => RoomProbe;
+    readonly read: () => RoomProbe | Promise<RoomProbe>;
     readonly sleep: (seconds: number) => Promise<void>;
     readonly maxWaitSeconds: number;
     readonly pollSeconds: number;

@@ -579,10 +579,13 @@ describe('the shared step lifts the target clear of the tab bar', () => {
      */
     it('first swipes in a bounded loop while the target is not above the tab bar, before the last swipe', () => {
         const [loop] = loops;
-        const first =
-            isRecord(loop) && Array.isArray(loop['commands']) ? (loop['commands'] as unknown[])[0] : undefined;
+        const loopCommands: readonly unknown[] =
+            isRecord(loop) && Array.isArray(loop['commands']) ? loop['commands'] : [];
+        const first = loopCommands[0];
         const repeat = isRecord(first) && isRecord(first['repeat']) ? first['repeat'] : {};
         const condition = isRecord(repeat['while']) ? repeat['while'] : {};
+        const repeated: readonly unknown[] = Array.isArray(repeat['commands']) ? repeat['commands'] : [];
+        const loopSwipeAt = repeated.findIndex((c) => isRecord(c) && 'swipe' in c);
 
         expect(loops).toHaveLength(1);
         expect(loop['when']).toMatchObject({ visible: { id: 'appTabBar' } });
@@ -592,6 +595,10 @@ describe('the shared step lifts the target clear of the tab bar', () => {
         expect(repeat['times']).toBeLessThanOrEqual(MAX_TAB_BAR_SWIPES);
         expect(condition['notVisible']).toMatchObject({ text: '${TARGET}', above: { id: 'appTabBar' } });
         expect(JSON.stringify(repeat['commands']).match(/"swipe"/gu)).toHaveLength(1);
+        expect(loopSwipeAt, 'the loop swipes').toBeGreaterThanOrEqual(0);
+        expect(callsSettleStep(SHARED_STEP_FILE, repeated[loopSwipeAt + 1]), 'the loop settles after its swipe').toBe(
+            true,
+        );
         expect(swipeBlocks.indexOf(loop)).toBeLessThan(swipeBlocks.indexOf(clearance[0]));
     });
 

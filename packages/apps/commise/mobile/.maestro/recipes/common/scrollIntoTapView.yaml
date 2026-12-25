@@ -105,6 +105,7 @@ appId: ${APP_ID}
                           start: 50%, 70%
                           end: 50%, 60%
                           duration: 500
+                    - runFlow: settleAfterScroll.yaml
 - runFlow:
       when:
           true: ${DIRECTION != 'UP'}

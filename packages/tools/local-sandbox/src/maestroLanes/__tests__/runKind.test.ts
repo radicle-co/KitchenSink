@@ -11,6 +11,10 @@ describe('runKindOf', () => {
         ['ready', { selection: ['a'] }, 'oneOff'],
         ['ready', { selection: 'all' }, 'tier'],
         ['ready', { selection: 'changed' }, 'tier'],
+        // mutant: a run at another text size or locale recorded as a tier, which can be evidence and gets no stamp
+        ['ready', { selection: 'all', textSize: 'largest' }, 'oneOff'],
+        ['ready', { selection: 'all', locale: 'en-GB' }, 'oneOff'],
+        ['ready', { selection: 'all', textSize: 'default', locale: 'default' }, 'tier'],
     ] as const)('for a %s verdict and %o gives %s', (verdict, args, kind) => {
         expect(runKindOf(verdict, args)).toBe(kind);
     });

@@ -93,11 +93,13 @@ describe('bookTurnRoom', () => {
         events: LedgerEvent[] = [],
     ) => {
         const asked: string[] = [];
+
         const reader = (name: string, read: (() => typeof room) | undefined) => () => {
             asked.push(name);
 
             return (read ?? (() => room))();
         };
+
         const answer = bookTurnRoom({
             ...input(readsOf([room]), events),
             platforms,

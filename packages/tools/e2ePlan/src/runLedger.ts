@@ -427,7 +427,10 @@ export interface Pairing {
  * on that merge base commit on the same platform.
  *
  * @param run - The PR run.
- * @param baseRuns - Runs at the merge base, of any kind and whether complete or not, from any ledger.
+ * @param baseRuns - Runs at the merge base, of any kind and whether complete or not. A flow line is written only after
+ *   its flow ends, so it is a whole observation even when its run is not complete. The caller reads only the door's
+ *   own ledger files: the door refuses a dirty working copy and a story writer does not, so a dirty tree cannot record
+ *   a false failure on main.
  * @param mergeBase - The merge base commit of the PR head with the fetched base.
  * @returns The failed flows of the run, split into paired and unpaired.
  */

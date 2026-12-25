@@ -601,11 +601,22 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         expect(pairFailures(self, [self], MB).unpaired).toEqual(['a']);
     });
 
-    it('never pairs a machine failure with an app failure of the same step and text', () => {
-        // mutant: the failure class is not compared
-        const machine = baseRun([failed('a', { failureClass: 'machine' })]);
-        expect(pairFailures(sum(failedRun), [machine], MB).unpaired).toEqual(['a']);
-    });
+    it.each(['app', 'flow', 'main', 'machine', 'unknown'])(
+        'pairs whatever the class of either side: a base %s failure pairs with an unknown one',
+        (failureClass) => {
+            // mutant: any class comparison put back. A class is a person's step at triage, and pairing is how they
+            // learn that a failure is main's (po, under staff A1-22).
+            const run = sum([
+                start(),
+                failed('a', { failureClass: 'unknown' }),
+                flow('b'),
+                end({ passed: 1, failed: 1 }),
+            ]);
+            const base = baseRun([failed('a', { failureClass })]);
+
+            expect(pairFailures(run, [base], MB).paired).toEqual(['a']);
+        },
+    );
 
     it('refuses an empty failed step or error text at the schema, so an empty string never counts as known', () => {
         expect(() => encodeLedgerLine(failed('a', { firstFailedStep: '' }))).toThrow();
@@ -651,26 +662,43 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         expect(pairFailures(sum(failedRun), storyRun === undefined ? [] : [storyRun], MB).unpaired).toEqual(['a']);
     });
 
-    it('never pairs an unknown failure, on either side', () => {
-        // mutant: unknown counted as a match
-        const unknown = (id: string) =>
-            failed(id, { firstFailedStep: undefined, errorText: undefined, failureClass: 'unknown' });
-        const run = sum([start(), unknown('a'), flow('b'), end({ passed: 1, failed: 1 })]);
-        expect(pairFailures(run, [baseRun([unknown('a')])], MB).unpaired).toEqual(['a']);
+    it.each(['firstFailedStep', 'errorText'])('never pairs a failure that has no %s, even on both sides', (key) => {
+        // mutant: the step or the text check dropped, so that `undefined === undefined` pairs
+        const bare = (id: string) => failed(id, { [key]: undefined });
+        const run = sum([start(), bare('a'), flow('b'), end({ passed: 1, failed: 1 })]);
+
+        expect(pairFailures(run, [baseRun([bare('a')])], MB).unpaired).toEqual(['a']);
         expect(pairFailures(run, [baseRun([failed('a')])], MB).unpaired).toEqual(['a']);
-        expect(pairFailures(sum(failedRun), [baseRun([unknown('a')])], MB).unpaired).toEqual(['a']);
+        expect(pairFailures(sum(failedRun), [baseRun([bare('a')])], MB).unpaired).toEqual(['a']);
     });
 
-    it.each(['firstFailedStep', 'errorText'])(
-        'never pairs a known-class failure that has no %s, even on both sides',
-        (key) => {
-            // mutant: the step or the text check dropped from `known`
-            const bare = (id: string) => failed(id, { [key]: undefined });
-            const run = sum([start(), bare('a'), flow('b'), end({ passed: 1, failed: 1 })]);
+    it.each([
+        ['differs only in case', 'Element not found', 'element not found'],
+        ['differs only in surrounding whitespace', 'Element not found', ' Element not found\n'],
+        ['differs only in a digit', 'Timed out after 30 s', 'Timed out after 31 s'],
+        ['is a prefix of the other', 'Element not found', 'Element not found: Home'],
+        ['has the base as its prefix', 'Element not found: Home', 'Element not found'],
+    ])('does not pair an error text that %s', (_name, head, base) => {
+        // mutants: a trimmed, lowercased or prefix compare (po: exact stored text)
+        const run = sum([start(), failed('a', { errorText: head }), flow('b'), end({ passed: 1, failed: 1 })]);
 
-            expect(pairFailures(run, [baseRun([bare('a')])], MB).unpaired).toEqual(['a']);
-        },
-    );
+        expect(pairFailures(run, [baseRun([failed('a', { errorText: base })])], MB).unpaired).toEqual(['a']);
+    });
+
+    it('pairs two error texts that are equal up to the byte cut, because both are stored cut alike', () => {
+        // mutant: the cut applied to one side only
+        const stored = (tail: string): LedgerEvent => {
+            const line = encodeLedgerLine(failed('a', { errorText: `${'x'.repeat(2000)}${tail}` }));
+            const event = parseLedger(line).events[0];
+
+            expect(event).toBeDefined();
+
+            return event ?? failed('a');
+        };
+        const run = sum([start(), stored('head'), flow('b'), end({ passed: 1, failed: 1 })]);
+
+        expect(pairFailures(run, [baseRun([stored('base')])], MB).paired).toEqual(['a']);
+    });
 
     it('keeps the events of a base run that also has an unreadable line, so its failures still pair', () => {
         // mutant: an unreadable line wipes the events its run already has
@@ -686,17 +714,13 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         expect(pairFailures(run, read === undefined ? [] : [read], MB).paired).toEqual(['a']);
     });
 
-    it('never pairs a failure whose class is unknown, even with a matching step and text', () => {
-        // mutant: unknown class paired when step and text are present
-        const unk = (id: string) => failed(id, { failureClass: 'unknown' });
-        const run = sum([start(), unk('a'), flow('b'), end({ passed: 1, failed: 1 })]);
-        expect(pairFailures(run, [baseRun([failed('a')])], MB).unpaired).toEqual(['a']);
-        expect(pairFailures(sum(failedRun), [baseRun([unk('a')])], MB).unpaired).toEqual(['a']);
-    });
-
     it('is no whether some or all failures pair', () => {
         const two = sum([start(), failed('a'), failed('b'), end({ passed: 0, failed: 2 })]);
-        expect(evidenceVerdict(two, ctx)).toBe('no');
+        const bothMain = [baseRun([failed('a'), failed('b')])];
+        const oneMain = [baseRun([failed('a')])];
+
+        expect(pairFailures(two, bothMain, MB).paired).toEqual(['a', 'b']);
+        expect(pairFailures(two, oneMain, MB).unpaired).toEqual(['b']);
         expect(evidenceVerdict(two, ctx)).toBe('no');
     });
 

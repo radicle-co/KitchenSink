@@ -176,7 +176,7 @@ const flowCommon = {
     phases,
 };
 
-/** An absent step or error text means unknown, and an unknown failure never pairs with a base failure. */
+/** An absent step or error text means unknown, and such a failure never pairs with a base failure. */
 const FlowEvent = z.discriminatedUnion('outcome', [
     z.object({ ...flowCommon, outcome: z.literal('passed') }),
     z.object({ ...flowCommon, outcome: z.literal('skipped') }),
@@ -423,8 +423,9 @@ export interface Pairing {
 
 /**
  * Which failed flows of a run also fail in a base run at the SAME merge base: the same flow, the same failed step and
- * the same error text. A failure with no step or no text is unknown and never pairs. A base run counts only when it ran
- * on that merge base commit on the same platform.
+ * the same error text, byte for byte as the ledger stores it. A failure with no step or no text is unknown and never
+ * pairs. A base run counts only when it ran on that merge base commit on the same platform. The failure class is not
+ * compared: a person sets it at triage, and a pair is how they learn that a failure is main's.
  *
  * @param run - The PR run.
  * @param baseRuns - Runs at the merge base, of any kind and whether complete or not. A flow line is written only after
@@ -452,14 +453,11 @@ export function pairFailures(run: RunSummary, baseRuns: readonly RunSummary[], m
             continue;
         }
 
-        const known =
-            flow.failureClass !== 'unknown' && flow.firstFailedStep !== undefined && flow.errorText !== undefined;
+        const known = flow.firstFailedStep !== undefined && flow.errorText !== undefined;
         const matches =
             known &&
             baseFailures.some(
                 (other) =>
-                    other.failureClass === flow.failureClass &&
-                    other.failureClass !== 'unknown' &&
                     other.flow === flow.flow &&
                     other.firstFailedStep === flow.firstFailedStep &&
                     other.errorText === flow.errorText,

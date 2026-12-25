@@ -6,7 +6,6 @@
  * `mergeBase` base only when its commit is the merge base with the fetched base.
  */
 import type { BaseJson, GreenStamp } from '@kitchensink/e2e-plan/runPlan';
-import type { StampStart } from '@kitchensink/e2e-plan/stampRun';
 import type { LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 
 /** What a `start` event says its selection was measured from. */
@@ -28,14 +27,3 @@ export function ledgerBaseOf(base: BaseJson, previous: GreenStamp | null): Ledge
         ? { kind: 'none', reason: base.reason }
         : { kind: 'none', reason: `measured from the ref ${base.ref}, not from a merge base the door computed` };
 }
-
-/**
- * What a run keeps for its pass record: nothing for a diagnosis run, which never writes one whatever it earned (it is
- * for finding a cause, not for proof). Pure.
- *
- * @param verdict - The ready gate's verdict kind for this run.
- * @param start - The start the planner gave, if any.
- * @returns The start to settle with, or `undefined` for no pass record.
- */
-export const stampStartOf = (verdict: 'ready' | 'diagnosis', start: StampStart | undefined): StampStart | undefined =>
-    verdict === 'diagnosis' ? undefined : start;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ledgerBaseOf, stampStartOf } from '../ledgerBase.js';
+import { ledgerBaseOf } from '../ledgerBase.js';
 
 const HEAD = 'c'.repeat(40);
 const stamp = {
@@ -43,21 +43,5 @@ describe('ledgerBaseOf', () => {
         expect(ledgerBaseOf({ kind: 'stamp', tree: 't', owed: [] }, { ...stamp, head: 'abc' })).toMatchObject({
             kind: 'none',
         });
-    });
-});
-
-describe('stampStartOf', () => {
-    const start = { planTree: 't', previous: undefined };
-
-    it('keeps the start of an ordinary run, so its green run moves the pass record', () => {
-        expect(stampStartOf('ready', start)).toBe(start);
-    });
-
-    it('drops the start of a diagnosis run, which never writes a pass record (D4)', () => {
-        expect(stampStartOf('diagnosis', start)).toBeUndefined();
-    });
-
-    it('passes no start through as none', () => {
-        expect(stampStartOf('ready', undefined)).toBeUndefined();
     });
 });

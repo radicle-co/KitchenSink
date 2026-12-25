@@ -26,22 +26,22 @@ const admit = (over: { tree?: TreeNow; room?: Awaited<ReturnType<Parameters<type
     };
 };
 
-describe('admitAfterLock (A1-8: after a lock wait the run proves nothing moved, then books room)', () => {
+describe('admitAfterLock (A1-8: after the lock, book room, then prove nothing moved while the run waited)', () => {
     it('says go when HEAD and the tree are as the run started and there is room', async () => {
         const run = admit({});
 
         await expect(run.answer).resolves.toEqual({ kind: 'go' });
-        expect(run.calls).toEqual(['tree', 'book']);
+        expect(run.calls).toEqual(['book', 'tree']);
     });
 
-    it('refuses when HEAD moved while the run waited, and books no room', async () => {
+    it('refuses when HEAD moved while the run waited', async () => {
         const run = admit({ tree: { kind: 'ok', head: 'b'.repeat(40), dirty: false } });
 
         await expect(run.answer).resolves.toMatchObject({
             kind: 'refused',
             cause: expect.stringMatching(/HEAD moved/u),
         });
-        expect(run.calls).toEqual(['tree']);
+        expect(run.calls).toEqual(['book', 'tree']);
     });
 
     it('refuses when the working tree has uncommitted changes now', async () => {
@@ -51,13 +51,29 @@ describe('admitAfterLock (A1-8: after a lock wait the run proves nothing moved, 
             kind: 'refused',
             cause: expect.stringMatching(/uncommitted/u),
         });
-        expect(run.calls).toEqual(['tree']);
+        expect(run.calls).toEqual(['book', 'tree']);
     });
 
     it('refuses when git cannot be read, never a pass', async () => {
         const run = admit({ tree: { kind: 'error' } });
 
         await expect(run.answer).resolves.toMatchObject({ kind: 'refused', cause: expect.stringMatching(/git/u) });
+    });
+
+    it('refuses a HEAD that moved during the wait for room, not only during the wait for the lock', async () => {
+        // mutant: the tree read before the room is booked
+        let head = HEAD;
+        const answer = admitAfterLock({
+            head: HEAD,
+            readTree: () => Promise.resolve({ kind: 'ok', head, dirty: false }),
+            book: () => {
+                head = 'b'.repeat(40);
+
+                return Promise.resolve(ROOM);
+            },
+        });
+
+        await expect(answer).resolves.toMatchObject({ kind: 'refused', cause: expect.stringMatching(/HEAD moved/u) });
     });
 
     it('refuses when no room came, and says how long it waited', async () => {

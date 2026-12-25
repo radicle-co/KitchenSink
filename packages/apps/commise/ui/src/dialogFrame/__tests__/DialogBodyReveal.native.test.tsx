@@ -110,7 +110,11 @@ function ListProbeField(): React.JSX.Element {
 function renderBody(withField: boolean): void {
     render(
         <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
-            <DialogBody>{withField ? <ProbeField /> : null}</DialogBody>
+            <DialogBody>
+                {/* The modal's focus trap focuses the first control when it opens: this one takes it, not the probe. */}
+                <TextInput accessibilityLabel="First control" />
+                {withField ? <ProbeField /> : null}
+            </DialogBody>
         </DialogFrame>,
     );
 }
@@ -149,6 +153,7 @@ describe('DialogBody — the reveal space', () => {
         render(
             <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
                 <DialogBody>
+                    <TextInput accessibilityLabel="First control" />
                     <ListProbeField />
                 </DialogBody>
             </DialogFrame>,
@@ -165,10 +170,13 @@ describe('DialogBody — the reveal space', () => {
         await settle();
 
         const space = spacer();
-        const stack = screen.getByRole('heading', { name: 'Erase your account?' }).parentElement as HTMLElement;
-        expect(space).not.toBeNull();
+        const stack = screen.getByRole('heading', { name: 'Erase your account?' }).parentElement;
+        if (space === null || stack === null) {
+            throw new Error('The space or the padded stack is not on screen.');
+        }
+
         expect(stack.contains(space)).toBe(false);
-        expect(stack.compareDocumentPosition(space as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(stack.compareDocumentPosition(space) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 });
 
@@ -207,7 +215,6 @@ describe('DialogBody — the field reveal host', () => {
             fireEvent.blur(field());
             await Promise.resolve();
         });
-        await settle();
         const measuredBefore = seam.measured;
 
         await layOutBody(300);

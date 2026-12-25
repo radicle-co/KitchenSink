@@ -88,6 +88,20 @@ appId: ${APP_ID}
       env:
           FIELD: 'Website name or address'
           TEXT: 'Sams Subscription Kitchen'
+
+# The keyboard is up and, at the largest text, covers the sheet's Publish, which Maestro still counts as visible (a tap on
+# it typed the keyboard's "g" key). So scroll the body to its end by fixed swipes that start on the body, not in the
+# field (a swipe in the field moves the caret), and settle after each. At a page end the swipes move nothing. The shot
+# is the evidence that Publish is above the keyboard before the tap (653-K21).
+- repeat:
+      times: 3
+      commands:
+          - swipe:
+                start: 50%, 38%
+                end: 50%, 12%
+                duration: 500
+          - runFlow: common/settleAfterScroll.yaml
+- takeScreenshot: paidSitePublishBeforeTap
 - tapOn:
       text: 'Publish'
       below: 'Where is this recipe from?'

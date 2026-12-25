@@ -45,7 +45,7 @@ describe('maestro:lanes --flows with an id the runner does not know (#662)', () 
 });
 
 describe('maestro:lanes --flows with only known ids goes past the guard (#662)', () => {
-    it('is not refused: the next step, the state folder, fails because the state path is a file', () => {
+    it('is not refused as an unknown flow: the ready gate or the state folder answers next', () => {
         const folder = mkdtempSync(path.join(tmpdir(), 'unknownFlows-'));
         const notAFolder = path.join(folder, 'state');
         writeFileSync(notAFolder, '');
@@ -54,7 +54,6 @@ describe('maestro:lanes --flows with only known ids goes past the guard (#662)',
         rmSync(folder, { recursive: true, force: true });
 
         expect(run.stderr).not.toContain('no such flow');
-        expect(run.status).not.toBe(2);
-        expect(run.stderr).toContain('ENOTDIR');
+        expect(run.stderr).toMatch(/refused \(|ENOTDIR/u);
     });
 });

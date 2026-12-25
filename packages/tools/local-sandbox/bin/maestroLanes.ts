@@ -485,20 +485,21 @@ async function main(argv: readonly string[]): Promise<number> {
 
     const args = parseLaneArgs(argv, process.env);
 
-    // The ready gate comes first, before the state folder, the settings or the Clerk key read: a refusal does nothing.
-    const verdict = await readyVerdictFor(args);
-
-    if (verdict.kind === 'refused') {
-        return 2;
-    }
-
     // The runner fails open on a flow id it does not know and would run the whole tier, so a named id it has no row for
-    // is refused here, before the state folder, the device lock or the room check (#662).
+    // is refused first of all, before the ready gate asks GitHub anything and before the state folder, the device lock or
+    // the room check (#662).
     const refusal = refusalForUnknownFlows(args.selection, () => plannedFlows(REPO_ROOT));
 
     if (refusal !== undefined) {
         process.stderr.write(`${refusal}\n`);
 
+        return 2;
+    }
+
+    // The ready gate comes first, before the state folder, the settings or the Clerk key read: a refusal does nothing.
+    const verdict = await readyVerdictFor(args);
+
+    if (verdict.kind === 'refused') {
         return 2;
     }
 

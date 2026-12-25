@@ -1,0 +1,174 @@
+/**
+ * `DialogBody` (native) as a field reveal host (`docs/design/uiOverhaul/specSharedSystem.md` §16.3). A dialog whose
+ * body holds a text field had its phrase field's bottom edge cut by the pinned footer once the keyboard rose (the
+ * erase dialog, designer's finding on #694, iOS and Android, default and largest text). The body is the card's one
+ * scroller, so it hosts the reveal: a field that asks while focused is held `REVEAL_GAP_DP` clear of the body's bottom
+ * edge, checked again each time the body gets shorter, and let go on blur. A body with no field never scrolls.
+ *
+ * ⚠️ The Adapter (`measureField.native.ts`) is the seam: react-native-web has no native layout, so the field's measured
+ * place is scripted here and the scroll is recorded. `isRevealScroller` is mocked true for the same reason: the web
+ * scroll view has no `getNativeScrollRef`, and the device run (`accountDangerZone`, keyboard up) proves that Tamagui's
+ * ref is a reveal scroller on a phone. The mock factory names the module with a relative path: `DialogBody` imports the
+ * host relatively, and a mock of the package name would never be hit.
+ */
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { createElement, type ComponentProps } from 'react';
+import { TextInput } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { REVEAL_GAP_DP } from '../../fieldReveal/fieldReveal.js';
+import type { FieldMeasure } from '../../fieldReveal/measureField.native.js';
+import { useRevealedField } from '../../fieldReveal/useRevealedField.native.js';
+import type { HasScrollView } from '../../testing/markedScrollView.native.js';
+import { render } from '../../testing/tamaguiTesting.native.js';
+import { DialogBody } from '../DialogBody.native.js';
+import { DialogFrame } from '../DialogFrame.native.js';
+
+const seam = vi.hoisted(() => ({
+    measures: [] as (FieldMeasure | null)[],
+    measured: 0,
+    scrolls: [] as { readonly y: number; readonly animated: boolean }[],
+    // The body's `onLayout`, recorded from the scroll view's latest render: react-native-web reports no layout in jsdom.
+    // Whether the body's scroll view may be scrolled past its current height (iOS clamps a scrollTo without it).
+    overflow: undefined as boolean | undefined,
+    onLayout: undefined as
+        ((event: { readonly nativeEvent: { readonly layout: { readonly height: number } } }) => void) | undefined,
+}));
+
+vi.mock('../../fieldReveal/measureField.native.js', () => ({
+    isRevealScroller: (): boolean => true,
+    measureField: (): Promise<FieldMeasure | null> => {
+        seam.measured += 1;
+
+        return Promise.resolve(seam.measures.shift() ?? null);
+    },
+    scrollContentTo: (_scroller: unknown, y: number, animated: boolean): void => {
+        seam.scrolls.push({ y, animated });
+    },
+}));
+vi.mock('tamagui', async (importOriginal) => {
+    const { withMarkedScrollView } = await import('../../testing/markedScrollView.native.js');
+    const marked = withMarkedScrollView(await importOriginal<HasScrollView>());
+    const Marked = marked.ScrollView;
+
+    return {
+        ...marked,
+        ScrollView: (
+            props: ComponentProps<typeof Marked> & {
+                readonly onLayout?: typeof seam.onLayout;
+                readonly scrollToOverflowEnabled?: boolean;
+            },
+        ) => {
+            seam.onLayout = props.onLayout;
+            seam.overflow = props.scrollToOverflowEnabled;
+
+            return createElement(Marked, props);
+        },
+    };
+});
+vi.mock('react-native-safe-area-context', () => ({
+    useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => false }));
+
+beforeEach(() => {
+    seam.measures = [];
+    seam.measured = 0;
+    seam.scrolls = [];
+    seam.onLayout = undefined;
+    seam.overflow = undefined;
+});
+
+afterEach(() => {
+    cleanup();
+});
+
+/** A text field that asks the reveal host to hold it in view while it has focus, as the erase dialog's does. */
+function ProbeField(): React.JSX.Element {
+    return <TextInput accessibilityLabel="Confirmation phrase" {...useRevealedField()} />;
+}
+
+function renderBody(withField: boolean): void {
+    render(
+        <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
+            <DialogBody>{withField ? <ProbeField /> : null}</DialogBody>
+        </DialogFrame>,
+    );
+}
+
+/** Report the body's visible height, as a layout pass does. */
+async function layOutBody(height: number): Promise<void> {
+    await act(async () => {
+        seam.onLayout?.({ nativeEvent: { layout: { height } } });
+        await Promise.resolve();
+    });
+}
+
+const field = (): HTMLElement => screen.getByRole('textbox', { name: 'Confirmation phrase' });
+
+async function focusField(): Promise<void> {
+    await act(async () => {
+        fireEvent.focus(field());
+        await Promise.resolve();
+    });
+}
+
+describe('DialogBody — the field reveal host', () => {
+    it('scrolls a focused field one gap clear of the body bottom, the smallest scroll that does it', async () => {
+        renderBody(true);
+        await layOutBody(300);
+        // The field's bottom at 328 dp: 28 dp past the 300 dp bottom edge, and the gap on top of that.
+        seam.measures = [{ top: 280, height: 48, offset: 0 }];
+
+        await focusField();
+
+        expect(seam.scrolls).toEqual([{ y: 328 + REVEAL_GAP_DP - 300, animated: true }]);
+    });
+
+    it('checks again when the body gets shorter, as the keyboard and then the pinned footer take room', async () => {
+        renderBody(true);
+        await layOutBody(400);
+        seam.measures = [{ top: 280, height: 48, offset: 0 }];
+        await focusField();
+        expect(seam.scrolls).toEqual([]);
+
+        // The visible area shrinks to 300 dp: the field's bottom (328 dp) and the gap now fall past it.
+        seam.measures = [{ top: 280, height: 48, offset: 0 }];
+        await layOutBody(300);
+
+        expect(seam.scrolls).toEqual([{ y: 328 + REVEAL_GAP_DP - 300, animated: true }]);
+    });
+
+    it('lets go on blur: a later shorter body measures nothing', async () => {
+        renderBody(true);
+        await layOutBody(400);
+        seam.measures = [{ top: 280, height: 48, offset: 0 }];
+        await focusField();
+        await act(async () => {
+            fireEvent.blur(field());
+            await Promise.resolve();
+        });
+        const measuredBefore = seam.measured;
+
+        await layOutBody(300);
+
+        expect(seam.measured).toBe(measuredBefore);
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('never scrolls a body that has no field, however short it gets', async () => {
+        renderBody(false);
+
+        await layOutBody(400);
+        await layOutBody(300);
+
+        expect(seam.measured).toBe(0);
+        expect(seam.scrolls).toEqual([]);
+    });
+
+    it('lets the scroll go past the body height, because iOS cuts a reveal short while the keyboard shrinks the body', () => {
+        renderBody(true);
+
+        expect(seam.overflow).toBe(true);
+    });
+});

@@ -25,6 +25,7 @@ import { Icon } from '@commise/ui/icon';
 import { LiveRegion } from '@commise/ui/live-region';
 import { nativeTokens } from '@commise/ui/native';
 import { Text as DesignText } from '@commise/ui/text';
+import { useRevealedField } from '@commise/ui/field-reveal';
 import { TextInput } from '@commise/ui/text-input';
 import { useTheme } from '@commise/ui/theme';
 import type { FC } from 'react';
@@ -47,6 +48,37 @@ const NOTICE_MESSAGE = {
     error: 'recipesError',
     empty: 'donateEmpty',
 } as const satisfies Record<RecipeNotice, string>;
+
+/** Props for {@link PhraseField}. */
+interface PhraseFieldProps {
+    readonly phrase: string;
+    readonly onPhraseChange: (phrase: string) => void;
+}
+
+/**
+ * The confirmation phrase field, held in view while it has focus. It is its own component, rendered under
+ * `DialogBody`, because the reveal request goes to the nearest host above the caller of `useRevealedField`: called in
+ * the dialog itself, it would read the context ABOVE the body's host, where nothing is listening.
+ *
+ * @componentKind render
+ */
+const PhraseField: FC<PhraseFieldProps> = ({ phrase, onPhraseChange }) => {
+    const { erase } = useMessages(accountDangerMessages);
+    // Colour from the theme at render (D15), as the web twin's role utilities.
+    const { colors } = useTheme();
+
+    return (
+        <TextInput
+            accessibilityLabel={erase.phraseLabel}
+            value={phrase}
+            onChangeText={onPhraseChange}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            style={[styles.input, { color: colors.ink, borderColor: colors.lineControl }]}
+            {...useRevealedField()}
+        />
+    );
+};
 
 /**
  * Which notice replaces the recipe list, or none when the list shows. Pure.
@@ -92,8 +124,6 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     const canConfirm = confirmsErasurePhrase(phrase) && !submitting;
     const notice = recipeNoticeOf({ recipesLoading, recipesError, empty: donatableRecipes.length === 0 });
     const selected = new Set(selectedRecipeIds);
-    // Colour from the theme at render (D15), as the web twin's role utilities.
-    const { colors } = useTheme();
 
     return (
         // ⛔ No dismissal while `submitting`, as on web: the caller's erasure is still in flight, and dismissing
@@ -155,14 +185,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                 <DesignText typeRole="meta" color="$inkMuted">
                     {erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}
                 </DesignText>
-                <TextInput
-                    accessibilityLabel={erase.phraseLabel}
-                    value={phrase}
-                    onChangeText={onPhraseChange}
-                    autoCapitalize="characters"
-                    autoCorrect={false}
-                    style={[styles.input, { color: colors.ink, borderColor: colors.lineControl }]}
-                />
+                <PhraseField phrase={phrase} onPhraseChange={onPhraseChange} />
             </DialogBody>
             <DialogFooter>
                 {submitting ? (

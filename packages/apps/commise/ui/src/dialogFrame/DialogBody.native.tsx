@@ -5,11 +5,19 @@
  * tap on
  * an action must press it, not only close the keyboard.
  *
+ * It also hosts the field reveal for its one scroller: a text field inside it that asks while focused is held clear of
+ * the body's bottom edge, which the pinned footer and the keyboard shorten. A body with no such field never scrolls.
+ *
  * @pattern Compound Components — the frame's scrolling part, reading the frame's title through context
+ * @pattern Context Object — the field reveal host's revealer, handed to the fields in the body
  */
-import type { FC, ReactNode } from 'react';
+import { useState, type FC, type ReactNode } from 'react';
 import { ScrollView, YStack } from 'tamagui';
 
+import { FieldRevealContext } from '../fieldReveal/fieldRevealContext.js';
+import { isRevealScroller } from '../fieldReveal/measureField.native.js';
+import { RevealSpacer } from '../fieldReveal/RevealSpacer.native.js';
+import { useFieldRevealHost } from '../fieldReveal/useFieldRevealHost.native.js';
 import { Text } from '../text/Text.native.js';
 import { useDialogFrame } from './dialogFrameContext.native.js';
 
@@ -19,23 +27,40 @@ export interface DialogBodyProps {
 }
 
 /**
- * The dialog card's scrolling body. A render component: the title and its focus ref come from the frame it sits in.
+ * The dialog card's scrolling body. The title and its focus ref come from the frame it sits in, and the reveal host
+ * wraps the content.
  *
- * @componentKind render
+ * @sideEffect Scrolls its scroller when a field in it asks to be held in view.
+ * @componentKind orchestration
  */
 export const DialogBody: FC<DialogBodyProps> = ({ children }) => {
     const { title, titleRef } = useDialogFrame();
+    // The scroller is held as state, not a ref: the reveal host reads it inside effects and event handlers only.
+    const [scroller, setScroller] = useState<object | null>(null);
+    const reveal = useFieldRevealHost({ current: scroller !== null && isRevealScroller(scroller) ? scroller : null });
 
     return (
         // `flexGrow` 0: the card is as tall as its content until the avoided box caps it, and then the body scrolls.
         // `flexShrink` 1: the pinned footer keeps its height and the body gives way.
-        <ScrollView keyboardShouldPersistTaps="handled" flexGrow={0} flexShrink={1}>
-            <YStack padding="$5" gap="$3">
-                <Text ref={titleRef} role="heading" typeRole="sectionTitle">
-                    {title}
-                </Text>
-                {children}
-            </YStack>
+        <ScrollView
+            ref={setScroller}
+            keyboardShouldPersistTaps="handled"
+            // iOS cuts a `scrollTo` to the scroller's current height, and the keyboard shrinks the body with an
+            // animation. The phrase field is last in the body, so without this the reveal can end short or do nothing.
+            scrollToOverflowEnabled
+            flexGrow={0}
+            flexShrink={1}
+            onLayout={reveal.onViewportLayout}
+        >
+            <FieldRevealContext.Provider value={reveal.revealer}>
+                <YStack padding="$5" gap="$3">
+                    <Text ref={titleRef} role="heading" typeRole="sectionTitle">
+                        {title}
+                    </Text>
+                    {children}
+                </YStack>
+            </FieldRevealContext.Provider>
+            {reveal.spacer === null ? null : <RevealSpacer {...reveal.spacer} />}
         </ScrollView>
     );
 };

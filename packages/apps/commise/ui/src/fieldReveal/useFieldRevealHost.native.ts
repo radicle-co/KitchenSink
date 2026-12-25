@@ -61,7 +61,7 @@ export interface FieldRevealHost {
     /** For `FieldRevealContext`. Its identity never changes. */
     readonly revealer: FieldRevealer;
     /** For the scroller's `onLayout`: the visible area. */
-    readonly onViewportLayout: (event: LayoutChangeEvent) => void;
+    readonly onViewportLayout: (event: Pick<LayoutChangeEvent, 'nativeEvent'>) => void;
     /** For the `RevealSpacer` after the scroller's other children; `null` while no reveal needs it. */
     readonly spacer: RevealSpacerProps | null;
 }

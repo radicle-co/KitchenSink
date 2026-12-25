@@ -127,8 +127,10 @@ describe('readyVerdict, a normal run', () => {
     it('refuses githubUnreadable when GitHub was not asked, so the pull request is unknown', () => {
         const verdict = readyVerdict(normal({ kind: 'notAsked' }));
 
-        expect(refusalsOf(normal({ kind: 'notAsked' }))).toEqual(['githubUnreadable']);
-        expect(JSON.stringify(verdict)).toContain('was not asked');
+        expect(verdict.kind === 'refused' && verdict.refusals.map((refusal) => refusal.id)).toEqual([
+            'githubUnreadable',
+        ]);
+        expect(verdict.kind === 'refused' && verdict.refusals[0]?.cause).toMatch(/GitHub was not asked/u);
     });
 
     it('refuses ciUnreadable when the CI verdict cannot be read', () => {

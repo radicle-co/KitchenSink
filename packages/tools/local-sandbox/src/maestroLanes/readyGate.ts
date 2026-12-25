@@ -17,6 +17,9 @@ export type PrFact =
           readonly state: 'OPEN' | 'CLOSED' | 'MERGED';
           readonly isDraft: boolean;
           readonly headRefOid: string;
+          readonly number: number;
+          /** The pull request's base commit, which the merge base is taken from. */
+          readonly baseRefOid: string;
           /**
            * The latest `ci / CI verdict` run at the PR head decides; `unreadable` when the checks could not be read,
            * `unordered` when the runs could not be ordered by start time.
@@ -105,8 +108,9 @@ export interface Refusal {
 }
 
 export type ReadyVerdict =
-    | { readonly kind: 'ready' }
-    | { readonly kind: 'diagnosis'; readonly reason: string }
+    /** `head`, `pr` and `baseRefOid` are what the gate judged, so nothing later reads them a second time. */
+    | { readonly kind: 'ready'; readonly head: string; readonly pr: number; readonly baseRefOid: string }
+    | { readonly kind: 'diagnosis'; readonly head: string; readonly reason: string }
     | { readonly kind: 'refused'; readonly refusals: readonly Refusal[] };
 
 const refuse = (id: RefusalId, cause: string): Refusal => ({ id, cause, next: REFUSAL_NEXT[id] });
@@ -233,5 +237,14 @@ export function readyVerdict(facts: ReadyFacts): ReadyVerdict {
         return { kind: 'refused', refusals: once };
     }
 
-    return facts.run === 'diagnosis' ? { kind: 'diagnosis', reason: facts.reason.trim() } : { kind: 'ready' };
+    // With no refusal, git was read and a normal run found its pull request; the guards below only tell the compiler.
+    if (facts.git.kind === 'ok' && facts.run === 'diagnosis') {
+        return { kind: 'diagnosis', head: facts.git.head, reason: facts.reason.trim() };
+    }
+
+    if (facts.git.kind === 'ok' && facts.run === 'normal' && facts.pr.kind === 'found') {
+        return { kind: 'ready', head: facts.git.head, pr: facts.pr.number, baseRefOid: facts.pr.baseRefOid };
+    }
+
+    return { kind: 'refused', refusals: [refuse('gitUnreadable', 'the gate could not say what it judged')] };
 }

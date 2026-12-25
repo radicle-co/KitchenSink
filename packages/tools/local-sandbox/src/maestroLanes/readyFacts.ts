@@ -33,6 +33,7 @@ const CI_VERDICT_CHECK = 'ci / CI verdict';
 const PrJson = z.object({
     state: z.enum(['OPEN', 'CLOSED', 'MERGED']),
     isDraft: z.boolean(),
+    number: z.number().int().positive(),
     headRefOid: z.string().min(1),
     baseRefOid: z.string().min(1),
     statusCheckRollup: z
@@ -97,7 +98,7 @@ async function readPr(input: ReadyFactsInput): Promise<PrRead> {
         'pr',
         'view',
         '--json',
-        'state,isDraft,headRefOid,baseRefOid,statusCheckRollup',
+        'number,state,isDraft,headRefOid,baseRefOid,statusCheckRollup',
     ]);
 
     if (result.code !== 0) {
@@ -234,7 +235,9 @@ export async function collectReadyFacts(input: ReadyFactsInput): Promise<ReadyFa
             kind: 'found',
             state: json.state,
             isDraft: json.isDraft,
+            number: json.number,
             headRefOid: json.headRefOid,
+            baseRefOid: json.baseRefOid,
             ci: ciOf(json),
             fetch: fetched.code === 0 ? 'ok' : 'failed',
             namedFlowFile: namedFlow === undefined ? undefined : input.flowFileOf(namedFlow),

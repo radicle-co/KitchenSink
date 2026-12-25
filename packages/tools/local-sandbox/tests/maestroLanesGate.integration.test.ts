@@ -87,6 +87,7 @@ function door(argv: readonly string[], pr: Pr, env: Readonly<Record<string, stri
 
 const pull = (over: Record<string, unknown>): Pr => ({
     json: JSON.stringify({
+        number: 692,
         state: 'OPEN',
         isDraft: false,
         headRefOid: HEAD,

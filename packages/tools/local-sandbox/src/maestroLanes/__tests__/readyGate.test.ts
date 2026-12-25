@@ -22,12 +22,17 @@ const found = (over: Partial<Found> = {}): Found => ({
     state: 'OPEN',
     isDraft: false,
     headRefOid: HEAD,
+    number: 692,
+    baseRefOid: 'cccc',
     ci: 'success',
     fetch: 'ok',
     namedFlowFile: undefined,
     changedFiles: 'notNeeded',
     ...over,
 });
+
+/** What a ready verdict hands on: the commit, the pull request and the base the gate judged. */
+const READY = { kind: 'ready', head: HEAD, pr: 692, baseRefOid: 'cccc' };
 
 interface CommonOver {
     readonly inCi?: boolean;
@@ -68,7 +73,7 @@ const refusalsOf = (facts: ReadyFacts): readonly RefusalId[] => {
 
 describe('readyVerdict, a normal run', () => {
     it('is ready for an open, non-draft PR at its head, clean, with the CI verdict passed', () => {
-        expect(readyVerdict(normal())).toEqual({ kind: 'ready' });
+        expect(readyVerdict(normal())).toEqual(READY);
     });
 
     it('refuses noPullRequest when there is no PR, naming the next step', () => {
@@ -88,7 +93,7 @@ describe('readyVerdict, a normal run', () => {
             namedFlowFile: '.maestro/a.yaml',
             changedFiles: ['x.ts', '.maestro/a.yaml'],
         });
-        expect(readyVerdict(normal(draft))).toEqual({ kind: 'ready' });
+        expect(readyVerdict(normal(draft))).toEqual(READY);
     });
 
     it('never lets a PR that is not a draft skip the CI check, even for a named flow whose file changed', () => {
@@ -197,12 +202,14 @@ describe('readyVerdict, a normal run', () => {
 
 describe('readyVerdict, a diagnosis run', () => {
     it('passes on a commit on the fetched origin/main with no PR facts at all, and carries its reason', () => {
-        expect(readyVerdict(diagnosis())).toEqual({ kind: 'diagnosis', reason: 'bisect the main failure' });
+        // No pull request and no base: a diagnosis run has neither to claim.
+        expect(readyVerdict(diagnosis())).toEqual({ kind: 'diagnosis', head: HEAD, reason: 'bisect the main failure' });
     });
 
     it('carries the reason trimmed, so a padded reason is kept clean', () => {
         expect(readyVerdict(diagnosis({ reason: '  bisect the main failure  ' }))).toEqual({
             kind: 'diagnosis',
+            head: HEAD,
             reason: 'bisect the main failure',
         });
     });
@@ -241,10 +248,10 @@ describe('readyVerdict, the explicit base (E1 and E3)', () => {
     });
 
     it('E3: honours it in CI (the variable is CI-only today)', () => {
-        expect(readyVerdict(normal(found(), { inCi: true, turboScmBase: 'origin/main' }))).toEqual({ kind: 'ready' });
+        expect(readyVerdict(normal(found(), { inCi: true, turboScmBase: 'origin/main' }))).toEqual(READY);
     });
 
     it('treats an empty TURBO_SCM_BASE as not set', () => {
-        expect(readyVerdict(normal(found(), { turboScmBase: '' }))).toEqual({ kind: 'ready' });
+        expect(readyVerdict(normal(found(), { turboScmBase: '' }))).toEqual(READY);
     });
 });

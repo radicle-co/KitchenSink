@@ -872,6 +872,14 @@ when the pull request is ready. ADR-0111 holds the full reasoning.
   only flows that fail the same way at the merge base. The same way means the same failure class, flow, first failed
   step and error text. A failure with an unknown class, no step or no text never pairs. A flow that did not run is
   reported as "not run", never as "passed", and a skipped flow stops a run from being evidence.
+- **Flows only the sandbox can run.** The runner's local filter (`MAESTRO_SANDBOX_ONLY_FLOWS` in `runMaestroFlows.sh`)
+  leaves these flows out of a local run. They are not selected, not in the run's counts and not in its digest. The tier
+  digest comes from the same filter, so a whole local run can still be evidence. The report names them "not run on this
+  host". A local run gives no device evidence for them. They run only against the sandbox Clerk instance.
+- **A failure that also fails on main.** The report prints it as "fails on main too", never as passed. It still counts
+  as a failure, and it still blocks a merge. Owner ruling 2026-12-14: always fix in the PR. A failure already on main,
+  on a run a PR requires at its final head, is fixed in that PR. Pairing only tells a reader that the PR did not cause
+  it. Only the door's own ledger files give base runs, because the door refuses a dirty working copy.
 
 #### The test-change record
 

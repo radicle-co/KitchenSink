@@ -94,7 +94,13 @@ const text = (lines: readonly string[]): string => lines.join('\n');
 describe('reportLines', () => {
     it('says evidence yes for a complete tier run that passed every flow', () => {
         const lines = reportLines([
-            { platform: 'android', run: run('android', { a: 'passed', b: 'passed' }), evidence: 'yes' },
+            {
+                platform: 'android',
+                run: run('android', { a: 'passed', b: 'passed' }),
+                evidence: 'yes',
+                owed: [],
+                pairedWithMain: [],
+            },
         ]);
         expect(text(lines)).toMatch(/android: 2 of 2 passed/u);
         expect(text(lines)).toMatch(/android: evidence yes/u);
@@ -102,26 +108,98 @@ describe('reportLines', () => {
 
     it('calls a skipped flow not run, never passed, and never counts it as passed', () => {
         const lines = text(
-            reportLines([{ platform: 'ios', run: run('ios', { a: 'passed', b: 'skipped' }), evidence: 'no' }]),
+            reportLines([
+                {
+                    platform: 'ios',
+                    run: run('ios', { a: 'passed', b: 'skipped' }),
+                    evidence: 'no',
+                    owed: [],
+                    pairedWithMain: [],
+                },
+            ]),
         );
         expect(lines).toMatch(/ios: 1 of 2 passed, 1 not run/u);
         expect(lines).toMatch(/not run: b/u);
         expect(lines).toMatch(/ios: evidence no/u);
     });
 
+    it('names a flow this host leaves out as not run on this host, never as passed or skipped', () => {
+        const lines = text(
+            reportLines([
+                {
+                    platform: 'ios',
+                    run: run('ios', { a: 'passed', b: 'passed' }),
+                    evidence: 'yes',
+                    owed: ['sandbox1'],
+                    pairedWithMain: [],
+                },
+            ]),
+        );
+
+        expect(lines).toMatch(/ios: not run on this host: sandbox1/u);
+        expect(lines).toMatch(/ios: 2 of 2 passed$/mu);
+        expect(lines).not.toMatch(/not run: sandbox1/u);
+    });
+
     it('names each failed flow with its failure class', () => {
         const lines = text(
-            reportLines([{ platform: 'android', run: run('android', { a: 'failed', b: 'passed' }), evidence: 'no' }]),
+            reportLines([
+                {
+                    platform: 'android',
+                    run: run('android', { a: 'failed', b: 'passed' }),
+                    evidence: 'no',
+                    owed: [],
+                    pairedWithMain: [],
+                },
+            ]),
         );
         expect(lines).toMatch(/failed: a \(class unknown\)/u);
     });
 
+    it('says a failure that also fails on main fails on main too, and never calls it passed', () => {
+        const lines = text(
+            reportLines([
+                {
+                    platform: 'android',
+                    run: run('android', { a: 'failed', b: 'failed' }),
+                    evidence: 'yes',
+                    owed: [],
+                    pairedWithMain: ['a'],
+                },
+            ]),
+        );
+
+        expect(lines).toMatch(/failed: a \(class unknown\), fails on main too/u);
+        expect(lines).toMatch(/failed: b \(class unknown\)$/mu);
+        expect(lines).toMatch(/android: 0 of 2 passed, 2 failed/u);
+    });
+
     it('gives the reason a one-off or diagnosis run is never evidence', () => {
         expect(
-            text(reportLines([{ platform: 'ios', run: run('ios', { a: 'passed' }, 'oneOff'), evidence: 'no' }])),
+            text(
+                reportLines([
+                    {
+                        platform: 'ios',
+                        run: run('ios', { a: 'passed' }, 'oneOff'),
+                        evidence: 'no',
+                        owed: [],
+                        pairedWithMain: [],
+                    },
+                ]),
+            ),
         ).toMatch(/evidence no \(a one-off run is never evidence\)/u);
         expect(
-            text(reportLines([{ platform: 'ios', run: run('ios', { a: 'passed' }, 'diagnosis'), evidence: 'no' }])),
+            text(
+                reportLines([
+                    {
+                        platform: 'ios',
+                        run: run('ios', { a: 'passed' }, 'diagnosis'),
+                        evidence: 'no',
+                        owed: [],
+                        pairedWithMain: [],
+                    },
+                ]),
+            ),
         ).toMatch(/evidence no \(a diagnosis run is never evidence\)/u);
     });
 
@@ -132,6 +210,8 @@ describe('reportLines', () => {
                     platform: 'android',
                     run: { start: undefined, end: undefined, flows: new Map(), duplicated: false, complete: false },
                     evidence: 'no',
+                    owed: [],
+                    pairedWithMain: [],
                 },
             ]),
         );

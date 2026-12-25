@@ -11,6 +11,10 @@ export interface PlatformReport {
     readonly run: RunSummary;
     /** The verdict of `evidenceVerdict` for this run. */
     readonly evidence: 'yes' | 'no';
+    /** The flows this host leaves out (sandbox-only): never selected, so never in the run's counts. */
+    readonly owed: readonly string[];
+    /** The failed flows that fail the same way at the merge base (`pairFailures`). They are still failures. */
+    readonly pairedWithMain: readonly string[];
 }
 
 const notRunOf = (run: RunSummary): string[] =>
@@ -35,7 +39,7 @@ function evidenceReason(run: RunSummary): string {
  * @returns The lines to print. Pure.
  */
 export function reportLines(reports: readonly PlatformReport[]): string[] {
-    return reports.flatMap(({ platform, run, evidence }) => {
+    return reports.flatMap(({ platform, run, evidence, owed, pairedWithMain }) => {
         const { start, end } = run;
 
         if (start === undefined || end === undefined) {
@@ -47,8 +51,12 @@ export function reportLines(reports: readonly PlatformReport[]): string[] {
 
         return [
             `${platform}: ${end.passed} of ${end.selected} passed${failedEvents.length > 0 ? `, ${failedEvents.length} failed` : ''}${notRun.length > 0 ? `, ${notRun.length} not run` : ''}`,
-            ...failedEvents.map((event) => `${platform}: failed: ${event.flow} (class ${event.failureClass})`),
+            ...failedEvents.map(
+                (event) =>
+                    `${platform}: failed: ${event.flow} (class ${event.failureClass})${pairedWithMain.includes(event.flow) ? ', fails on main too' : ''}`,
+            ),
             ...(notRun.length > 0 ? [`${platform}: not run: ${notRun.join(', ')}`] : []),
+            ...(owed.length > 0 ? [`${platform}: not run on this host: ${owed.join(', ')}`] : []),
             `${platform}: evidence ${evidence}${evidence === 'no' ? evidenceReason(run) : ''}`,
         ];
     });

@@ -124,6 +124,13 @@ describe('readyVerdict, a normal run', () => {
         expect(refusalsOf(normal({ kind: 'error', detail: 'HTTP 502' }))).toEqual(['githubUnreadable']);
     });
 
+    it('refuses githubUnreadable when GitHub was not asked, so the pull request is unknown', () => {
+        const verdict = readyVerdict(normal({ kind: 'notAsked' }));
+
+        expect(refusalsOf(normal({ kind: 'notAsked' }))).toEqual(['githubUnreadable']);
+        expect(JSON.stringify(verdict)).toContain('was not asked');
+    });
+
     it('refuses ciUnreadable when the CI verdict cannot be read', () => {
         for (const ci of ['unreadable', 'unordered'] as const) {
             expect(refusalsOf(normal(found({ ci })))).toEqual(['ciUnreadable']);
@@ -189,6 +196,13 @@ describe('readyVerdict, a normal run', () => {
 describe('readyVerdict, a diagnosis run', () => {
     it('passes on a commit on the fetched origin/main with no PR facts at all, and carries its reason', () => {
         expect(readyVerdict(diagnosis())).toEqual({ kind: 'diagnosis', reason: 'bisect the main failure' });
+    });
+
+    it('carries the reason trimmed, so a padded reason is kept clean', () => {
+        expect(readyVerdict(diagnosis({ reason: '  bisect the main failure  ' }))).toEqual({
+            kind: 'diagnosis',
+            reason: 'bisect the main failure',
+        });
     });
 
     it('D1: refuses a commit that is not on origin/main (a PR branch commit)', () => {

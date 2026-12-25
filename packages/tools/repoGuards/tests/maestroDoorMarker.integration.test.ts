@@ -111,6 +111,7 @@ describe('the runner starts a device run only through the door', () => {
 
     it('calls maestro once the door marker is set, and in CI', () => {
         const envs: Record<string, string>[] = [{ MAESTRO_DOOR_RUN: '1' }, { GITHUB_ACTIONS: 'true' }];
+
         for (const env of envs) {
             rmSync(log, { force: true });
             const result = callTestFlow(env);

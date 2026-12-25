@@ -695,7 +695,7 @@ describe('the shared step lifts the target clear of the tab bar', () => {
      * (above 20%) and above the bottom edge (under 95%).
      */
     const liftOf = (mode: 'default' | 'tall') => {
-        const commands = blockFor(mode)[0]?.['commands'];
+        const commands: unknown = blockFor(mode)[0]?.['commands'];
         const swipe = Array.isArray(commands)
             ? commands.find((command) => isRecord(command) && 'swipe' in command)
             : undefined;
@@ -805,84 +805,110 @@ const ALL_HEADER_RULES = [
     'final-assert-names-target-and-scroller',
 ] as const;
 
-/** The rule names the step breaks for the pinned header, empty when it holds them all. Pure. */
-function headerProblems(source: string): readonly string[] {
-    const blocks = topLevelBlocks(source);
-    const header = blocks.filter((block) => JSON.stringify(block['when'] ?? {}).includes(HEADER_ID));
-    const block = header[0];
-    const problems: string[] = [];
+/** What the header rules read from the step's one pinned-header block. */
+interface HeaderView {
+    readonly blocks: readonly Record<string, unknown>[];
+    readonly block: Record<string, unknown>;
+    readonly when: Record<string, unknown>;
+    readonly visible: Record<string, unknown>;
+    readonly notVisible: Record<string, unknown>;
+    readonly below: Record<string, unknown>;
+    readonly commands: readonly unknown[];
+    readonly swipes: readonly unknown[];
+    readonly ys: { readonly start: number; readonly end: number } | undefined;
+    readonly assertion: Record<string, unknown> | undefined;
+    readonly assertionBelow: Record<string, unknown>;
+    readonly label: string;
+}
 
-    if (header.length !== 1 || block === undefined) {
-        return ALL_HEADER_RULES;
-    }
+/** A record's property as a record, or an empty one. Pure. */
+const recordAt = (parent: Record<string, unknown> | undefined, key: string): Record<string, unknown> => {
+    const value = parent?.[key];
 
-    const when = isRecord(block['when']) ? block['when'] : {};
-    const visible = isRecord(when['visible']) ? when['visible'] : {};
-    const notVisible = isRecord(when['notVisible']) ? when['notVisible'] : {};
-    const below = isRecord(notVisible['below']) ? notVisible['below'] : {};
-    const commands = Array.isArray(block['commands']) ? (block['commands'] as unknown[]) : [];
+    return isRecord(value) ? value : {};
+};
+
+/** The view of one header block. Pure. */
+function headerViewOf(blocks: readonly Record<string, unknown>[], block: Record<string, unknown>): HeaderView {
+    const when = recordAt(block, 'when');
+    const notVisible = recordAt(when, 'notVisible');
+    const rawCommands = block['commands'];
+    const commands: readonly unknown[] = Array.isArray(rawCommands) ? rawCommands : [];
     const swipes = commands.filter((command) => isRecord(command) && 'swipe' in command);
-    const ys = swipeYs(isRecord(swipes[0]) ? swipes[0]['swipe'] : undefined);
+    const firstSwipe = swipes[0];
     const last = commands.at(-1);
     const assertion = isRecord(last) && isRecord(last['assertVisible']) ? last['assertVisible'] : undefined;
-    const assertionBelow = isRecord(assertion?.['below']) ? assertion['below'] : {};
-    const label = typeof assertion?.['label'] === 'string' ? assertion['label'] : '';
+    const label = assertion?.['label'];
 
-    if (blocks.at(-1) !== block) {
-        problems.push('header-block-last');
-    }
+    return {
+        blocks,
+        block,
+        when,
+        visible: recordAt(when, 'visible'),
+        notVisible,
+        below: recordAt(notVisible, 'below'),
+        commands,
+        swipes,
+        ys: swipeYs(isRecord(firstSwipe) ? firstSwipe['swipe'] : undefined),
+        assertion,
+        assertionBelow: recordAt(assertion, 'below'),
+        label: typeof label === 'string' ? label : '',
+    };
+}
 
-    if (visible['id'] !== HEADER_ID) {
-        problems.push('when-visible-scroller');
-    }
-
-    if (notVisible['text'] !== '${TARGET}' || below['id'] !== HEADER_ID) {
-        problems.push('when-not-below-scroller');
-    }
-
-    for (const direction of ['UP', 'DOWN'] as const) {
-        if (!gateOpens(when, direction)) {
-            problems.push(`closed-for-${direction}`);
-        }
-    }
-
-    const nestedInTargetBranch = blocks.some((other) => {
-        const otherWhen = isRecord(other['when']) ? other['when'] : {};
-        const gated = isRecord(otherWhen['notVisible']) ? otherWhen['notVisible'] : {};
+/** Whether another block, gated on the target not being visible, itself holds the header id: a nested header block. */
+const isNestedInTargetBranch = (view: HeaderView): boolean =>
+    view.blocks.some((other) => {
+        const gated = recordAt(recordAt(other, 'when'), 'notVisible');
 
         return (
-            other !== block &&
+            other !== view.block &&
             typeof gated['text'] === 'string' &&
             gated['below'] === undefined &&
             JSON.stringify(other['commands']).includes(HEADER_ID)
         );
     });
 
-    if (
-        nestedInTargetBranch ||
-        JSON.stringify(commands.filter((c) => isRecord(c) && 'runFlow' in c)).includes(HEADER_ID)
-    ) {
-        problems.push('not-inside-a-target-branch');
+/** Whether the final assert names both the target and the scroller, and says so in its label. Pure. */
+const finalAssertNamesBoth = (view: HeaderView): boolean =>
+    view.assertion !== undefined &&
+    view.assertion['optional'] !== true &&
+    view.assertion['text'] === '${TARGET}' &&
+    view.assertionBelow['id'] === HEADER_ID &&
+    view.label.includes('${TARGET}') &&
+    view.label.includes(HEADER_ID);
+
+/** Each header rule, with whether the view BREAKS it. Order is the order problems are reported in. */
+const HEADER_RULE_BREAKS: ReadonlyArray<readonly [string, (view: HeaderView) => boolean]> = [
+    ['header-block-last', (view) => view.blocks.at(-1) !== view.block],
+    ['when-visible-scroller', (view) => view.visible['id'] !== HEADER_ID],
+    ['when-not-below-scroller', (view) => view.notVisible['text'] !== '${TARGET}' || view.below['id'] !== HEADER_ID],
+    ['closed-for-UP', (view) => !gateOpens(view.when, 'UP')],
+    ['closed-for-DOWN', (view) => !gateOpens(view.when, 'DOWN')],
+    [
+        'not-inside-a-target-branch',
+        (view) =>
+            isNestedInTargetBranch(view) ||
+            JSON.stringify(view.commands.filter((c) => isRecord(c) && 'runFlow' in c)).includes(HEADER_ID),
+    ],
+    ['one-swipe', (view) => view.swipes.length !== 1],
+    ['swipe-moves-down', (view) => view.swipes.length === 1 && (view.ys === undefined || view.ys.end <= view.ys.start)],
+    ['final-assert-names-target-and-scroller', (view) => !finalAssertNamesBoth(view)],
+];
+
+/** The rule names the step breaks for the pinned header, empty when it holds them all. Pure. */
+function headerProblems(source: string): readonly string[] {
+    const blocks = topLevelBlocks(source);
+    const header = blocks.filter((candidate) => JSON.stringify(candidate['when'] ?? {}).includes(HEADER_ID));
+    const block = header.at(0);
+
+    if (header.length !== 1 || block === undefined) {
+        return ALL_HEADER_RULES;
     }
 
-    if (swipes.length !== 1) {
-        problems.push('one-swipe');
-    } else if (ys === undefined || ys.end <= ys.start) {
-        problems.push('swipe-moves-down');
-    }
+    const view = headerViewOf(blocks, block);
 
-    if (
-        assertion === undefined ||
-        assertion['optional'] === true ||
-        assertion['text'] !== '${TARGET}' ||
-        assertionBelow['id'] !== HEADER_ID ||
-        !label.includes('${TARGET}') ||
-        !label.includes(HEADER_ID)
-    ) {
-        problems.push('final-assert-names-target-and-scroller');
-    }
-
-    return problems;
+    return HEADER_RULE_BREAKS.filter(([, breaks]) => breaks(view)).map(([rule]) => rule);
 }
 
 /** Every `id:` selector the step uses, in any command. Pure. */
@@ -908,12 +934,15 @@ function selectedIds(source: string): readonly string[] {
     return [...new Set(ids)];
 }
 
+/** Git by absolute path, so a writable directory on PATH cannot stand in for it (Linux and macOS both ship it here). */
+const GIT = '/usr/bin/git';
+
 /**
  * Whether app source (not a test) declares a testID, as `testID="id"`. Reads the index, so an untracked file cannot
  * satisfy it.
  */
 function declaredInAppSource(id: string): boolean {
-    const found = spawnSync('git', ['grep', '-l', '-F', `testID="${id}"`, '--', 'packages/apps/commise'], {
+    const found = spawnSync(GIT, ['grep', '-l', '-F', `testID="${id}"`, '--', 'packages/apps/commise'], {
         cwd: REPO_ROOT,
         encoding: 'utf8',
     });
@@ -1323,7 +1352,7 @@ function scrollPinProblems(
 ): readonly string[] {
     const found = footerAssertIn(file, source, target, chrome);
     const before = found === undefined ? [] : found.commands.slice(0, found.index);
-    const previous = before.reverse().find((step) => !callsSettleStep(file, step));
+    const previous = before.findLast((step) => !callsSettleStep(file, step));
     const scroll = isRecord(previous) ? previous['scrollUntilVisible'] : undefined;
 
     return [

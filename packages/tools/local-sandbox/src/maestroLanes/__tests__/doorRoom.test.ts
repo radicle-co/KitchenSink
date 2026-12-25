@@ -2,7 +2,14 @@ import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 import type { LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 import { describe, expect, it } from 'vitest';
 
-import { bookDoorRoom, laneNeed } from '../doorRoom.js';
+import {
+    bookDoorRoom,
+    bookTurnRoom,
+    laneNeed,
+    MAC_ROOM_TIMEOUT_MS,
+    ROOM_MAX_WAIT_SECONDS,
+    ROOM_POLL_SECONDS,
+} from '../doorRoom.js';
 
 const GIB = 1024 ** 3;
 
@@ -75,5 +82,73 @@ describe('bookDoorRoom', () => {
         expect(answer).toEqual({ kind: 'noRoom', waitedSeconds: 60 });
         expect(events).toHaveLength(1);
         expect(events[0]).toMatchObject({ ev: 'loadWait', seconds: 60 });
+    });
+});
+
+describe('bookTurnRoom', () => {
+    const turn = (
+        platforms: readonly ('android' | 'ios')[],
+        androidHost: 'wsl' | 'mac',
+        readers: { local?: () => typeof room; mac?: () => typeof room },
+        events: LedgerEvent[] = [],
+    ) => {
+        const asked: string[] = [];
+        const reader = (name: string, read: (() => typeof room) | undefined) => () => {
+            asked.push(name);
+
+            return (read ?? (() => room))();
+        };
+        const answer = bookTurnRoom({
+            ...input(readsOf([room]), events),
+            platforms,
+            androidHost,
+            iosDevice: 'iphone',
+            readers: { local: reader('local', readers.local), mac: reader('mac', readers.mac) },
+        });
+
+        return { asked, answer };
+    };
+
+    it.each([
+        [['android'], 'wsl', ['local']],
+        [['android'], 'mac', ['mac']],
+        [['ios'], 'wsl', ['mac']],
+        [['ios'], 'mac', ['mac']],
+        // mutant: one machine read for a turn that spans two
+        [['android', 'ios'], 'wsl', ['local', 'mac']],
+    ] as const)('%j with Android on %s reads %j', async (platforms, androidHost, machines) => {
+        const { asked, answer } = turn(platforms, androidHost, {});
+
+        expect((await answer).kind).toBe('room');
+        expect(asked).toEqual(machines);
+    });
+
+    it('refuses when the second machine of a turn cannot be read', async () => {
+        const { answer } = turn(['android', 'ios'], 'wsl', {
+            mac: () => {
+                throw new Error('no answer');
+            },
+        });
+
+        expect(await answer).toEqual({ kind: 'unreadable', waitedSeconds: 0, reason: 'no answer' });
+    });
+
+    it('reads no machine when no platform of the turn has anything to run', async () => {
+        const { asked, answer } = turn([], 'mac', {});
+
+        expect(await answer).toEqual({ kind: 'room', waitedSeconds: 0 });
+        expect(asked).toEqual([]);
+    });
+
+    it('books an iPad lane at the iPad cost', () => {
+        expect(laneNeed(['ios'], 'wsl', 'ipad')).toEqual(laneCosts.ipad);
+    });
+});
+
+describe('the door room settings', () => {
+    it('gives the Mac longer than ssh takes to give up on connecting, and less than one poll', () => {
+        expect(MAC_ROOM_TIMEOUT_MS).toBeGreaterThan(20_000);
+        expect(MAC_ROOM_TIMEOUT_MS).toBeLessThan(ROOM_POLL_SECONDS * 1000);
+        expect(ROOM_MAX_WAIT_SECONDS).toBeGreaterThan(ROOM_POLL_SECONDS);
     });
 });

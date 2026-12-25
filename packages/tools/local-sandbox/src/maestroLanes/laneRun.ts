@@ -81,6 +81,11 @@ interface PlannedFlows {
     readonly flows: readonly string[];
 }
 
+/** One platform's flows as the ledger's `start` names them, with the state folders of the lanes that run them. */
+export interface StartedFlows extends PlannedFlows {
+    readonly laneDirs: readonly string[];
+}
+
 /** How one planned flow ended on a lane that ran. */
 interface FlowOutcome {
     readonly platform: LanePlatform;
@@ -102,7 +107,7 @@ export interface FlowEnding {
  * whatever happens after: the screen check's results, a lost lane (all failed) or a stop (all skipped).
  */
 export interface RunLedgerPort {
-    start(plans: readonly PlannedFlows[]): void;
+    start(plans: readonly StartedFlows[]): void;
     end(endings: readonly FlowEnding[]): void;
 }
 
@@ -561,7 +566,13 @@ async function runPlanned(
     };
 
     ledger((port) => {
-        port.start(plans.map((plan) => ({ platform: plan.adapter.platform, flows: plan.flows })));
+        port.start(
+            plans.map((plan) => ({
+                platform: plan.adapter.platform,
+                flows: plan.flows,
+                laneDirs: plan.lanes.map((lane) => lane.stateDir),
+            })),
+        );
     });
     const started: LaneSpec[] = [];
     const prepared: DeviceAdapter[] = [];

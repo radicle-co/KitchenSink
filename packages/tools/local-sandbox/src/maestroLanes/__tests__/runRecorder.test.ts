@@ -59,8 +59,8 @@ describe('createRunRecorder', () => {
                     : { kind: 'none', reason: 'no green run is recorded' },
         });
         recorder.start([
-            { platform: 'android', flows: ['b', 'a', 'a'] },
-            { platform: 'ios', flows: ['a'] },
+            { platform: 'android', flows: ['b', 'a', 'a'], laneDirs: [] },
+            { platform: 'ios', flows: ['a'], laneDirs: [] },
         ]);
 
         expect(written).toEqual([
@@ -81,7 +81,7 @@ describe('createRunRecorder', () => {
 
     it('writes a flow event for each planned flow and then an end whose counts agree with them', () => {
         const { written, recorder } = make();
-        recorder.start([{ platform: 'android', flows: ['a', 'b', 'c'] }]);
+        recorder.start([{ platform: 'android', flows: ['a', 'b', 'c'], laneDirs: [] }]);
         recorder.end([
             { platform: 'android', flow: 'a', outcome: 'passed' },
             { platform: 'android', flow: 'b', outcome: 'failed' },
@@ -96,7 +96,7 @@ describe('createRunRecorder', () => {
 
     it('records a failed flow with class unknown and no step or text unless the details say more', () => {
         const { written, recorder } = make();
-        recorder.start([{ platform: 'android', flows: ['a'] }]);
+        recorder.start([{ platform: 'android', flows: ['a'], laneDirs: [] }]);
         recorder.end([{ platform: 'android', flow: 'a', outcome: 'failed' }]);
         const failed = written.find((event) => event.ev === 'flow');
         expect(failed).toMatchObject({ outcome: 'failed', failureClass: 'unknown' });
@@ -106,12 +106,12 @@ describe('createRunRecorder', () => {
 
     it('carries the runner detail of a flow: its time, its phases and, when it failed, the step and text', () => {
         const { written, recorder } = make({
-            detailOf: (_platform, flow): FlowDetail =>
+            detailOf: (_laneDirs, flow): FlowDetail =>
                 flow === 'a'
                     ? { seconds: 61, phases: { run: 40 } }
                     : { seconds: 20, phases: {}, firstFailedStep: 'tapOn: Save', errorText: 'Element not found' },
         });
-        recorder.start([{ platform: 'android', flows: ['a', 'b'] }]);
+        recorder.start([{ platform: 'android', flows: ['a', 'b'], laneDirs: [] }]);
         recorder.end([
             { platform: 'android', flow: 'a', outcome: 'passed' },
             { platform: 'android', flow: 'b', outcome: 'failed' },
@@ -131,8 +131,8 @@ describe('createRunRecorder', () => {
     it('writes each platform as its own complete run when both ran', () => {
         const { written, recorder } = make();
         recorder.start([
-            { platform: 'android', flows: ['a'] },
-            { platform: 'ios', flows: ['a'] },
+            { platform: 'android', flows: ['a'], laneDirs: [] },
+            { platform: 'ios', flows: ['a'], laneDirs: [] },
         ]);
         recorder.end([
             { platform: 'android', flow: 'a', outcome: 'passed' },
@@ -150,24 +150,24 @@ describe('createRunRecorder', () => {
             diagnosisReason: 'bisect main',
             reasonsOf: () => ['x'],
         });
-        recorder.start([{ platform: 'android', flows: ['a'] }]);
+        recorder.start([{ platform: 'android', flows: ['a'], laneDirs: [] }]);
         expect(written[0]).toMatchObject({ runKind: 'diagnosis', diagnosisReason: 'bisect main', reasons: ['x'] });
     });
 
     it('names the pull request on the start line when the door knows it, and leaves the field out when it does not', () => {
         const named = make({ pr: 692 });
-        named.recorder.start([{ platform: 'android', flows: ['a'] }]);
+        named.recorder.start([{ platform: 'android', flows: ['a'], laneDirs: [] }]);
         expect(named.written[0]).toMatchObject({ ev: 'start', pr: 692 });
 
         const unnamed = make();
-        unnamed.recorder.start([{ platform: 'android', flows: ['a'] }]);
+        unnamed.recorder.start([{ platform: 'android', flows: ['a'], laneDirs: [] }]);
         expect(unnamed.written[0]).not.toHaveProperty('pr');
     });
 
     it('keeps every line under 4 KB for an 87-flow tier, however long the reasons are', () => {
         const flows = Array.from({ length: 87 }, (_, i) => `recipes/flow${i}`);
         const { written, recorder } = make({ reasonsOf: () => ['a'.repeat(300)] });
-        recorder.start([{ platform: 'android', flows }]);
+        recorder.start([{ platform: 'android', flows, laneDirs: [] }]);
         recorder.end(flows.map((flow) => ({ platform: 'android' as const, flow, outcome: 'passed' as const })));
         expect(written).toHaveLength(89);
         expect(() => written.forEach(encodeLedgerLine)).not.toThrow();
@@ -177,7 +177,7 @@ describe('createRunRecorder', () => {
         const { written, recorder } = make({
             reasonsOf: () => Array.from({ length: 300 }, (_, i) => `reason ${String(i)}`.repeat(5)),
         });
-        recorder.start([{ platform: 'android', flows: ['a'] }]);
+        recorder.start([{ platform: 'android', flows: ['a'], laneDirs: [] }]);
         const start = written[0];
         const read = parseLedger(encodeLedgerLine(start as LedgerEvent)).events[0];
 

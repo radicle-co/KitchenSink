@@ -35,7 +35,8 @@ export interface RunRecorderFacts {
     readonly diagnosisReason?: string;
     baseOf(platform: LanePlatform): LedgerBase;
     reasonsOf(platform: LanePlatform): readonly string[];
-    detailOf(platform: LanePlatform, flow: string): FlowDetail | undefined;
+    /** What the runner recorded about a flow, read from the lanes that ran it. */
+    detailOf(laneDirs: readonly string[], flow: string): FlowDetail | undefined;
 }
 
 const runIdOf = (facts: RunRecorderFacts, platform: LanePlatform): string => `${facts.runId}.${platform}`;
@@ -63,8 +64,8 @@ function startEvent(facts: RunRecorderFacts, platform: LanePlatform, flows: read
         : { ...common, runKind: facts.runKind };
 }
 
-function flowEvent(facts: RunRecorderFacts, ending: FlowEnding): LedgerEvent {
-    const detail = facts.detailOf(ending.platform, ending.flow);
+function flowEvent(facts: RunRecorderFacts, ending: FlowEnding, laneDirs: readonly string[]): LedgerEvent {
+    const detail = facts.detailOf(laneDirs, ending.flow);
     const common = {
         v: 1 as const,
         ev: 'flow' as const,
@@ -96,23 +97,23 @@ function flowEvent(facts: RunRecorderFacts, ending: FlowEnding): LedgerEvent {
  * @returns The ledger port.
  */
 export function createRunRecorder(facts: RunRecorderFacts): RunLedgerPort {
-    const started = new Set<LanePlatform>();
+    const started = new Map<LanePlatform, readonly string[]>();
 
     return {
         start: (plans) => {
             for (const plan of plans) {
-                started.add(plan.platform);
+                started.set(plan.platform, plan.laneDirs);
                 facts.append(startEvent(facts, plan.platform, plan.flows));
             }
         },
         end: (endings) => {
-            for (const platform of started) {
+            for (const [platform, laneDirs] of started) {
                 const own = endings.filter((ending) => ending.platform === platform);
                 const count = (outcome: FlowEnding['outcome']): number =>
                     own.filter((ending) => ending.outcome === outcome).length;
 
                 for (const ending of own) {
-                    facts.append(flowEvent(facts, ending));
+                    facts.append(flowEvent(facts, ending, laneDirs));
                 }
 
                 facts.append({

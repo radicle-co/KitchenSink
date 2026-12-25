@@ -1717,9 +1717,10 @@ maestro_screen_record_start() {
 }
 
 # The phase file (the local lane orchestrator sets MAESTRO_PHASE_RECORD to a file; CI and a bare run leave it unset and
-# nothing is written). One row per timed phase: `timing<TAB><flow><TAB><phase><TAB><milliseconds>`. It is not the screen
-# record, because `parseScreenRecords` throws on any row it does not know. Time is whole seconds times 1000, because the
-# system `date` on macOS has no milliseconds.
+# nothing is written). One row per timed phase: `timing<TAB><flow><TAB><phase><TAB><milliseconds>`, and for a failed
+# flow `step<TAB><flow><TAB><command>` and `error<TAB><flow><TAB><text>`. It is not the screen record, because
+# `parseScreenRecords` throws on any row it does not know. Time is whole seconds times 1000, because the system `date`
+# on macOS has no milliseconds.
 #
 # maestro_phase_record <flow> <phase> <milliseconds>
 #
@@ -1727,6 +1728,39 @@ maestro_screen_record_start() {
 maestro_phase_record() {
     [ -n "${MAESTRO_PHASE_RECORD:-}" ] || return 0
     printf 'timing\t%s\t%s\t%s\n' "$1" "$2" "$3" >>"$MAESTRO_PHASE_RECORD"
+}
+
+# maestro_phase_record_begin
+#
+# Empties the phase file before a run, so a row left by an earlier run never counts for this one.
+#
+# @sideEffect Truncates MAESTRO_PHASE_RECORD.
+maestro_phase_record_begin() {
+    [ -n "${MAESTRO_PHASE_RECORD:-}" ] || return 0
+    : >"$MAESTRO_PHASE_RECORD"
+}
+
+# maestro_phase_failure <flow> <flow log>
+#
+# The first command the flow's output marks FAILED, and the error paragraph that follows the next blank line. A nested
+# flow prints its own FAILED line after the inner one, so those lines are passed over. With no failed command nothing
+# is written, and a failure with no step or no text never pairs with one on main.
+#
+# @sideEffect Appends `step` and `error` rows to MAESTRO_PHASE_RECORD.
+maestro_phase_failure() {
+    [ -n "${MAESTRO_PHASE_RECORD:-}" ] || return 0
+    awk -v flow="$1" '
+        { gsub(/\t/, " "); sub(/\r$/, "") }
+        step == "" && /\.\.\. FAILED$/ { sub(/^ */, ""); sub(/\.\.\. FAILED$/, ""); step = $0; next }
+        step != "" && !blank && /^ *$/ { blank = 1; next }
+        blank && /^ *$/ { if (text != "") exit; next }
+        blank && /^(====|Possible causes:)/ { exit }
+        blank { sub(/^ */, ""); text = (text == "" ? $0 : text " " $0) }
+        END {
+            if (step != "") printf "step\t%s\t%s\n", flow, step
+            if (text != "") printf "error\t%s\t%s\n", flow, text
+        }
+    ' "$2" >>"$MAESTRO_PHASE_RECORD"
 }
 
 # maestro_screen_record_result <flow> passed|failed|skipped
@@ -1954,6 +1988,7 @@ maestro_run_flows() {
 
     maestro_require_door || return 1
     maestro_screen_record_begin
+    maestro_phase_record_begin
     if ! platform=$(maestro_platform); then
         echo "::error::unknown MAESTRO_PLATFORM '${MAESTRO_PLATFORM:-}' — refusing to guess which device to drive"
 
@@ -2301,10 +2336,11 @@ maestro_run_flow_list() {
             maestro_reset_driver
             maestro_scope_device_log
             : >"$flow_log"
-            maestro_test_flow ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml"
-            flow_rc=$?
+            maestro_test_flow ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
+            flow_rc=${PIPESTATUS[0]}
         fi
         maestro_phase_record "$f" flow $((($(date +%s) - flow_started) * 1000))
+        [ "$flow_rc" -eq 0 ] || maestro_phase_failure "$f" "$flow_log"
         maestro_screen_record_stop "$f" "$flow_rc"
         if [ -n "$role_lock_fd" ]; then
             flock -u "$role_lock_fd"

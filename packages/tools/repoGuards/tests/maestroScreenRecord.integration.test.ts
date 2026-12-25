@@ -75,7 +75,7 @@ fi
 exit 0`,
     );
     stub('xcrun', `${log}\n${printAll(IOS_LINES)}`);
-    stub('maestro', `${log}\nexit "\${STUB_MAESTRO_EXIT:-0}"`);
+    stub('maestro', `${log}\nprintf '%b' "\${STUB_MAESTRO_OUTPUT:-}"\nexit "\${STUB_MAESTRO_EXIT:-0}"`);
 
     for (const name of ['node', 'npx']) {
         stub(name, `${log}\nexit 0`);
@@ -284,5 +284,24 @@ describe('run mode with the recorder on', () => {
 
         expect(status).not.toBe(0);
         expect(recordOf(f).at(-1)).toBe('result\trecipes/edit\tfailed');
+    });
+
+    it('writes the failed step and error text of this run alone into the phase file', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'maestro-phase-record-'));
+        scratch.push(dir);
+        const phase = join(dir, 'phaseRecord.tsv');
+        writeFileSync(phase, 'step\trecipes/old\tstale\n');
+
+        const { status } = runMode('1', undefined, {
+            MAESTRO_PHASE_RECORD: phase,
+            STUB_MAESTRO_OUTPUT: 'Tap on "Save"... FAILED\\n\\nElement not found\\n\\n',
+        });
+        const rows = readFileSync(phase, 'utf8').split('\n').filter(Boolean);
+
+        expect(status).not.toBe(0);
+        expect(rows.filter((row) => !row.startsWith('timing\t'))).toEqual([
+            'step\trecipes/edit\tTap on "Save"',
+            'error\trecipes/edit\tElement not found',
+        ]);
     });
 });

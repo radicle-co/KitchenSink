@@ -1,6 +1,5 @@
 /**
- * The door's gate wiring, through the real `bin/maestroLanes.ts` with `gh` and `git` replaced by scripts on `PATH`
- * (901-A1-2). The gate runs first and fails closed: a refusal exits 2 before the state folder exists, and the
+ * The door's gate wiring, through the real `bin/maestroLanes.ts` with `gh` and `git` replaced by scripts on `PATH`. The gate runs first and fails closed: a refusal exits 2 before the state folder exists, and the
  * `ready-gate` subcommand carries the draft waiver for one named flow whose own file the branch changed.
  *
  * Nothing here touches a device, a network or AWS: the stubs answer every `gh` and `git` call, and no run starts.
@@ -136,5 +135,6 @@ describe('bin/maestroLanes.ts: the ready gate comes first and fails closed', () 
         const run = door(['ready-gate', '--flows', 'recipes/other'], pull({ isDraft: true }));
 
         expect(run.status).toBe(2);
+        expect(run.stderr).toMatch(/refused \(draftPullRequest\)/u);
     });
 });

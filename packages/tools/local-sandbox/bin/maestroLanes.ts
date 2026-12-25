@@ -656,7 +656,6 @@ async function main(argv: readonly string[]): Promise<number> {
             settleStamp({
                 repo: REPO_ROOT,
                 platform: settlement.platform,
-                // A diagnosis run writes no pass record, whatever it earned.
                 start: stampStartOf(verdict.kind, choices.get(settlement.platform)?.start),
                 outcomes: flowOutcomes(settlement.flows, settlement.results),
                 owed: settlement.owed,

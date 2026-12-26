@@ -89,7 +89,8 @@ appId: ${APP_ID}
 - assertVisible: 'Search your recipes'
 # Three steps back on both platforms, a fourth only on Android, then one short step. The way back must stay SHORT of the way
 # down plus one card, or the list reaches the top and the header shows whether or not the place was kept. The platforms
-# differ: iOS carries a swipe further than Android (momentum), so its way down plus one card is reached with fewer steps.
+# differ: on iOS the list runs under the status bar, and Maestro still counts a header there as visible, so the list must
+# stop further down than on Android, and its way back has one step less.
 # A list that kept its place ends well below the header, with the header off the screen; a list that did not (the draft not
 # joined, the keep-place off, or a jump to the top) ends NEAR the top, with the header on the screen.
 - repeat:

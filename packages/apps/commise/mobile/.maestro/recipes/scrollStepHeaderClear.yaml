@@ -9,7 +9,7 @@ appId: ${APP_ID}
 # The page is the one `pasteMatchChoose` builds: two pasted lines whose first open line shows its options. The flow does
 # not trust a fixed swipe size: a size that puts the row under the header on one lane left it clear on another (the
 # 13% swipe left the row's top at 569 px, with the scroller's top at 317, on the Android lane phone). It swipes in small
-# steps, each followed by `settleAfterScroll`, for as long as the row is still below the scroller's top, up to a limit.
+# steps, each followed by `settleAfterScroll`, for as long as the row is still below the scroller's top, up to 16 steps.
 # The precondition below stays as the check that the row really is under the header before the step runs.
 - runFlow: ../auth/signin.yaml
 
@@ -58,7 +58,7 @@ appId: ${APP_ID}
 # The scroll: the finger moves UP by 5% of the screen per step, and the row slides up until its top is no longer below
 # the scroller's top, so it is under the pinned header.
 - repeat:
-      times: 10
+      times: 16
       while:
           visible:
               text: '2 cups milk'

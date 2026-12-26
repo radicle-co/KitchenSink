@@ -279,6 +279,51 @@ describe('CookingAlarm (native)', () => {
             expect(before(line, stop())).toBe(short);
         });
 
+        it.each([
+            ['a zoomed small phone at 200% text', { width: 320, height: 568, fontScale: 2 }],
+            ['a 390x844 phone at 200% text', { width: 390, height: 844, fontScale: 2 }],
+            ['landscape', { width: 844, height: 390, fontScale: 1 }],
+        ])(
+            'short (%s): headline, timer name, body, range note, rang part, inside the one named group',
+            (_name, size) => {
+                Object.assign(windowSize, size);
+                render(<CookingAlarm {...props({ rangeNote: 'Check it now.', groupLabel: GROUP })} />);
+
+                const group = screen.getByLabelText(GROUP);
+                const drawn = [
+                    '25 min timer done',
+                    'Pasta timer',
+                    'Step 2: Roast 25 minutes.',
+                    'Check it now.',
+                    'rang just now',
+                ].map((text) => screen.getByText(text));
+
+                for (const [index, element] of drawn.entries()) {
+                    expect(group.contains(element)).toBe(true);
+                    expect(index === 0 || before(drawn[index - 1] as HTMLElement, element)).toBe(true);
+                }
+
+                expect(screen.queryByText('Pasta timer · rang just now')).toBeNull();
+                // One title block: the headline and the name are closer together than the words around them.
+                const title = drawn[0]?.parentElement;
+
+                expect(title).toBe(drawn[1]?.parentElement);
+                expect(title).not.toBe(group);
+                expect(getComputedStyle(title as HTMLElement).gap).toBe('var(--t-space-2)');
+                expect(screen.getByLabelText('25 min timer done. Pasta timer · rang just now')).toBeTruthy();
+            },
+        );
+
+        it('not short (390x844 at the default text size): the whole overline is first, and neither part is drawn', () => {
+            render(<CookingAlarm {...props({ groupLabel: GROUP })} />);
+
+            expect(before(screen.getByText('Pasta timer · rang just now'), screen.getByText('25 min timer done'))).toBe(
+                true,
+            );
+            expect(screen.queryByText('Pasta timer')).toBeNull();
+            expect(screen.queryByText('rang just now')).toBeNull();
+        });
+
         it('a square window is one column, not two: only a window wider than tall splits', () => {
             Object.assign(windowSize, { width: 600, height: 600 });
             render(<CookingAlarm {...props({ groupLabel: 'group' })} />);

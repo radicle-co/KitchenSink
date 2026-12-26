@@ -206,6 +206,61 @@ describe('CookingAlarm (web)', () => {
         );
     });
 
+    describe('the short order (D128): classes only, so the CSS that reads them is proven in the browser', () => {
+        const full = {
+            body: 'Step 2: Roast 25 minutes.',
+            rangeNote: 'The recipe says 20 min to 25 min. Check it now.',
+        };
+        const tokens = (element: Element): string[] => element.className.split(/\s+/u);
+        const orderOf = (element: Element): number =>
+            Number(
+                tokens(element)
+                    .find((token) => token.startsWith('alarm-short:order-'))
+                    ?.split('-')
+                    .at(-1) ?? 0,
+            );
+        const wordsChildren = () => [...screen.getByRole('region').children];
+
+        it('draws the headline, then the timer name, the words, the rang part and "Not yet?" when short', () => {
+            render(<CookingAlarm {...props(full)} />);
+
+            const drawn = wordsChildren()
+                .filter((child) => !tokens(child).includes('alarm-short:hidden'))
+                .sort((a, b) => orderOf(a) - orderOf(b));
+
+            expect(drawn.map((child) => child.textContent)).toEqual([
+                '25 min timer done',
+                'Pasta timer',
+                full.body,
+                full.rangeNote,
+                'rang just now',
+                'Not yet? Add time. The oven sets the pace.',
+            ]);
+        });
+
+        it('draws the whole overline above the headline when not short, and neither part', () => {
+            render(<CookingAlarm {...props(full)} />);
+
+            const drawn = wordsChildren().filter((child) => !tokens(child).includes('hidden'));
+
+            expect(drawn.map((child) => child.textContent)).toEqual([
+                'Pasta timer · rang just now',
+                '25 min timer done',
+                full.body,
+                full.rangeNote,
+            ]);
+        });
+
+        it('keeps the gaps a fixed 16 px when short, and 8 px between the headline and the timer name', () => {
+            render(<CookingAlarm {...props(full)} />);
+
+            expect(tokens(screen.getByRole('region'))).toEqual(
+                expect.arrayContaining(['gap-4', 'alarm-short:gap-[16px]']),
+            );
+            expect(tokens(screen.getByText('Pasta timer'))).toContain('alarm-short:-mt-[8px]');
+        });
+    });
+
     it('draws above an open sheet, on the inverse surface, as a fixed box', () => {
         render(<CookingAlarm {...props()} />);
 
@@ -225,8 +280,12 @@ describe('CookingAlarm (web)', () => {
 
         const words = screen.getByText('25 min timer done').closest('.overflow-y-auto');
 
-        // The overline, the headline and the short-window "Not yet?" line (display: none until the window is short).
-        expect(words?.children).toHaveLength(3);
+        // The overline; the short window's timer name and rang part (display: none until short); the headline; and the
+        // short window's "Not yet?" line.
+        expect(words?.children).toHaveLength(5);
+        expect([...(words?.children ?? [])].map((child) => child.textContent).filter((text) => text === '')).toEqual(
+            [],
+        );
         expect(words?.lastElementChild?.className).toContain('alarm-short:block');
     });
 

@@ -9,6 +9,8 @@
  * - Short and wide, it is two columns: the words scroll on the start side; Stop is first in the actions column on the
  *   end side, and the add-time region scrolls below it (D114).
  * - It is named by its headline, then its overline, and described by its body (D109).
+ * - Short (`alarm-short`), the words are drawn headline, timer name, body, range note, rang part, "Not yet?" (D128).
+ *   Only the CSS order moves them: the DOM, and so the reading order, is the same in both states.
  * - It takes no focus itself: the host moves it to Stop through the screen's focus store when it opens. When it closes,
  *   focus goes back to the control the cook was on; if that control is gone, the host is told (D109).
  * - The alert dialog role says the first ring once, when it opens. When the dialog stays up for the NEXT ringing timer,
@@ -55,7 +57,8 @@ const CONTENT_CLASS = [
  * that holds the add buttons needs none, because its buttons are focusable.
  */
 const WORDS_CLASS = [
-    'flex min-h-0 flex-col gap-4 overflow-y-auto alarm-two-column:flex-1 alarm-two-column:min-w-0',
+    'flex min-h-0 flex-col gap-4 alarm-short:gap-[16px] overflow-y-auto alarm-two-column:flex-1',
+    'alarm-two-column:min-w-0',
     FOCUS_RING_CLASS.inset,
 ].join(' ');
 
@@ -86,6 +89,9 @@ const MORE_CLASS = 'flex min-h-[calc(2.75rem+8px)] -m-[4px] flex-col gap-4 overf
  */
 const NOT_YET_CLASS = 'text-meta text-inverse-ink';
 
+/** A line drawn only in the short window: the timer's name under the headline, and when it rang after the words. */
+const SHORT_ONLY_CLASS = 'hidden text-meta text-inverse-ink alarm-short:block';
+
 /**
  * The web alarm dialog.
  *
@@ -95,6 +101,8 @@ const NOT_YET_CLASS = 'text-meta text-inverse-ink';
  */
 export const CookingAlarm: FC<CookingAlarmProps> = ({
     overline,
+    timerName,
+    rang,
     headline,
     body,
     rangeNote,
@@ -149,19 +157,27 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                         {announcement}
                     </LiveRegion>
                     <div role="region" aria-labelledby={headlineId} tabIndex={0} className={WORDS_CLASS}>
-                        <p id={overlineId} className="text-meta text-inverse-ink">
+                        {/* Named by it in both states: a referenced element is read into the name even when hidden. */}
+                        <p id={overlineId} className="text-meta text-inverse-ink alarm-short:hidden">
                             {overline}
                         </p>
-                        <AlertDialog.Title id={headlineId} className="text-section-title text-inverse-ink">
+                        <p className={`${SHORT_ONLY_CLASS} alarm-short:order-2 alarm-short:-mt-[8px]`}>{timerName}</p>
+                        <p className={`${SHORT_ONLY_CLASS} alarm-short:order-4`}>{rang}</p>
+                        <AlertDialog.Title
+                            id={headlineId}
+                            className="text-section-title text-inverse-ink alarm-short:order-1"
+                        >
                             {headline}
                         </AlertDialog.Title>
                         {body === undefined ? null : (
-                            <AlertDialog.Description className="whitespace-pre-wrap text-body text-inverse-ink">
+                            <AlertDialog.Description className="whitespace-pre-wrap text-body text-inverse-ink alarm-short:order-3">
                                 {body}
                             </AlertDialog.Description>
                         )}
-                        {rangeNote === undefined ? null : <p className="text-body text-inverse-ink">{rangeNote}</p>}
-                        <p className={`${NOT_YET_CLASS} hidden alarm-short:block`}>{notYet}</p>
+                        {rangeNote === undefined ? null : (
+                            <p className="text-body text-inverse-ink alarm-short:order-3">{rangeNote}</p>
+                        )}
+                        <p className={`${NOT_YET_CLASS} hidden alarm-short:order-5 alarm-short:block`}>{notYet}</p>
                     </div>
                     <div className={ACTIONS_CLASS}>
                         <Button

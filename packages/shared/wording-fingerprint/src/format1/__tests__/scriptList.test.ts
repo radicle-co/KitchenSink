@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { loadUnicodeData } from '../../../scripts/loadUnicodeData.js';
+import { codePointsOf } from '../../unicode17/renderTables.js';
 import { comparisonWords } from '../comparisonWords.js';
 
 const DATA = await loadUnicodeData();
@@ -33,10 +34,7 @@ const SPACED = [
     'Thaana',
 ];
 
-/** The code points of each letter, in order. */
-const LETTERS = DATA.letter.flatMap(([first, last]) =>
-    Array.from({ length: last - first + 1 }, (_, offset) => first + offset),
-);
+const LETTERS = codePointsOf(DATA.letter);
 
 const SCRIPTS_OF = new Map<number, string[]>();
 

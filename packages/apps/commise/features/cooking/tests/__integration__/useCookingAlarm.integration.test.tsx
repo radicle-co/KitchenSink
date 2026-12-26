@@ -152,7 +152,8 @@ describe('useCookingAlarm over the real timer store', () => {
         ring(view);
 
         expect(view.result.current.alarm?.body).toBe(`From the step: \u201c${sentence}\u201d`);
-        expect(view.result.current.alarm?.groupLabel).toContain(sentence);
+        expect(view.result.current.alarm?.groupLabel.startsWith('20 min timer done. ')).toBe(true);
+        expect(view.result.current.alarm?.groupLabel).toContain(`From the step: \u201c${sentence}\u201d`);
     });
 
     it('moves the overline on from "just now" as the ring ages, with no other event', () => {

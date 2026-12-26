@@ -114,7 +114,7 @@ describe('CookingScreen: the timer dock', () => {
         expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Pause / }));
     });
 
-    it('a ring shows a Done row with Stop, and Stop takes the row away', () => {
+    it('a ring opens the alarm, and Stop alarm takes the timer away', () => {
         const { store } = setup();
         const disconnect = store.connect();
         goToRoast();
@@ -123,9 +123,11 @@ describe('CookingScreen: the timer dock', () => {
             vi.advanceTimersByTime(21 * MINUTE);
         });
 
+        // The ring opens the alarm dialog, which holds the Stop that takes the timer away (the dock row sits behind it).
+        expect(screen.getByRole('alertdialog')).toBeTruthy();
         expect(screen.getByText('Done')).toBeTruthy();
 
-        press(/^Stop /);
+        press(/^Stop alarm/);
 
         expect(store.getSnapshot().timers).toEqual([]);
         disconnect();
@@ -148,18 +150,18 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
         return disconnect;
     };
 
-    it('puts focus on Stop when the timer ends while its Pause holds focus', () => {
+    it('puts focus on Stop alarm when the timer ends while its Pause holds focus', () => {
         const disconnect = start();
 
         expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Pause / }));
 
         ring();
 
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Stop / }));
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Stop alarm/ }));
         disconnect();
     });
 
-    it('puts focus on Stop when the timer ends while its Cancel holds focus', () => {
+    it('puts focus on Stop alarm when the timer ends while its Cancel holds focus', () => {
         const disconnect = start();
         act(() => {
             screen.getByRole('button', { name: /^Cancel / }).focus();
@@ -167,11 +169,11 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
 
         ring();
 
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Stop / }));
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Stop alarm/ }));
         disconnect();
     });
 
-    it('after Cancel, Undo and a ring, leaves focus where the cook moved it', () => {
+    it('after Cancel, Undo and a ring, the alarm takes focus whatever the cook had focused', () => {
         const disconnect = start();
         act(() => {
             screen.getByRole('button', { name: /^Cancel / }).focus();
@@ -184,11 +186,11 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
 
         ring();
 
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Back/ }));
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Stop alarm/ }));
         disconnect();
     });
 
-    it('moves nothing when focus is on another control', () => {
+    it('puts focus on Stop alarm even when focus was on another control', () => {
         const disconnect = start();
         act(() => {
             screen.getByRole('button', { name: /^Back/ }).focus();
@@ -196,7 +198,7 @@ describe('CookingScreen: a timer that ends on its own (decisions/0138 section 10
 
         ring();
 
-        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Back/ }));
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Stop alarm/ }));
         disconnect();
     });
 });
@@ -211,10 +213,14 @@ describe('CookingScreen: Stop on a step', () => {
             vi.advanceTimersByTime(21 * MINUTE);
         });
         act(() => {
-            screen.getByRole('button', { name: /^Stop / }).focus();
+            screen.getByRole('button', { name: /^Stop alarm/ }).focus();
         });
 
-        press(/^Stop /);
+        press(/^Stop alarm/);
+        // Radix hands focus back one timer tick after the dialog unmounts.
+        act(() => {
+            vi.advanceTimersByTime(1);
+        });
 
         expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Time 20 min' }));
         disconnect();
@@ -249,9 +255,12 @@ describe('CookingScreen: focus on Done', () => {
         act(() => {
             vi.advanceTimersByTime(21 * MINUTE);
         });
-        screen.getByRole('button', { name: /^Stop / }).focus();
+        screen.getByRole('button', { name: /^Stop alarm/ }).focus();
 
-        press(/^Stop /);
+        press(/^Stop alarm/);
+        act(() => {
+            vi.advanceTimersByTime(1);
+        });
 
         expect(document.activeElement).toBe(title());
         disconnect();

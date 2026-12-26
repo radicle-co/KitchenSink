@@ -607,7 +607,7 @@ function deriveCookingRecipe(runKey: string): FixtureRecipe {
                     'Slice the lemon and crush the garlic. Spread both over the tray and roast for 20 minutes.',
                 timerSeconds: undefined,
             }),
-            Object.freeze({ instruction: 'Rest the tray for 5 minutes before serving.', timerSeconds: undefined }),
+            Object.freeze({ instruction: 'Rest the tray for 5 minutes before serving.', timerSeconds: 300 }),
         ]),
     } as const);
 }

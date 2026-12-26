@@ -16,6 +16,8 @@ const wrapper = ({ children }: { readonly children: ReactNode }): ReactNode => (
     <AlarmSoundContext value={sound}>{children}</AlarmSoundContext>
 );
 
+const RINGING: { ring: string | undefined } = { ring: 'a:1' };
+
 beforeEach(() => {
     sound.prime.mockClear();
     sound.play.mockClear();
@@ -30,10 +32,10 @@ afterEach(() => {
 describe('useAlarmSoundDriver', () => {
     it('does nothing while nothing rings', () => {
         renderHook(
-            ({ ringing }) => {
-                useAlarmSoundDriver(ringing);
+            ({ ring }: { ring: string | undefined }) => {
+                useAlarmSoundDriver(ring);
             },
-            { wrapper, initialProps: { ringing: false } },
+            { wrapper, initialProps: { ring: undefined } },
         );
         focusManager.setFocused(false);
         focusManager.setFocused(true);
@@ -44,26 +46,26 @@ describe('useAlarmSoundDriver', () => {
 
     it('plays once when ringing starts, and not again on a re-render', () => {
         const view = renderHook(
-            ({ ringing }) => {
-                useAlarmSoundDriver(ringing);
+            ({ ring }: { ring: string | undefined }) => {
+                useAlarmSoundDriver(ring);
             },
             {
                 wrapper,
-                initialProps: { ringing: true },
+                initialProps: RINGING,
             },
         );
 
-        view.rerender({ ringing: true });
+        view.rerender({ ring: 'a:1' });
 
         expect(sound.play).toHaveBeenCalledTimes(1);
     });
 
     it('plays again when the app comes back to the front, and not when it goes away', () => {
         renderHook(
-            ({ ringing }) => {
-                useAlarmSoundDriver(ringing);
+            ({ ring }: { ring: string | undefined }) => {
+                useAlarmSoundDriver(ring);
             },
-            { wrapper, initialProps: { ringing: true } },
+            { wrapper, initialProps: RINGING },
         );
 
         focusManager.setFocused(false);
@@ -77,16 +79,16 @@ describe('useAlarmSoundDriver', () => {
 
     it('stops when ringing ends, and a later focus event does not play', () => {
         const view = renderHook(
-            ({ ringing }) => {
-                useAlarmSoundDriver(ringing);
+            ({ ring }: { ring: string | undefined }) => {
+                useAlarmSoundDriver(ring);
             },
             {
                 wrapper,
-                initialProps: { ringing: true },
+                initialProps: RINGING,
             },
         );
 
-        view.rerender({ ringing: false });
+        view.rerender({ ring: undefined });
 
         expect(sound.stop).toHaveBeenCalledTimes(1);
 
@@ -98,12 +100,12 @@ describe('useAlarmSoundDriver', () => {
 
     it('stops on unmount while ringing, and a later focus event does not play', () => {
         const view = renderHook(
-            ({ ringing }) => {
-                useAlarmSoundDriver(ringing);
+            ({ ring }: { ring: string | undefined }) => {
+                useAlarmSoundDriver(ring);
             },
             {
                 wrapper,
-                initialProps: { ringing: true },
+                initialProps: RINGING,
             },
         );
 
@@ -119,19 +121,61 @@ describe('useAlarmSoundDriver', () => {
 
     it('rings again after it stopped and started again', () => {
         const view = renderHook(
-            ({ ringing }) => {
-                useAlarmSoundDriver(ringing);
+            ({ ring }: { ring: string | undefined }) => {
+                useAlarmSoundDriver(ring);
             },
             {
                 wrapper,
-                initialProps: { ringing: true },
+                initialProps: RINGING,
             },
         );
 
-        view.rerender({ ringing: false });
-        view.rerender({ ringing: true });
+        view.rerender({ ring: undefined });
+        view.rerender({ ring: 'a:1' });
 
         expect(sound.play).toHaveBeenCalledTimes(2);
         expect(sound.stop).toHaveBeenCalledTimes(1);
+    });
+
+    const mountKeyed = (ring: string | undefined) =>
+        renderHook(
+            ({ ring: key }: { ring: string | undefined }) => {
+                useAlarmSoundDriver(key);
+            },
+            { wrapper, initialProps: { ring } },
+        );
+
+    it('stops the old ring and plays once for a new one when the key changes (a second timer rings)', () => {
+        const view = mountKeyed('a:1');
+
+        view.rerender({ ring: 'b:1' });
+
+        expect(sound.stop).toHaveBeenCalledTimes(1);
+        expect(sound.play).toHaveBeenCalledTimes(2);
+    });
+
+    it('plays again for the same timer under a new run', () => {
+        const view = mountKeyed('a:1');
+
+        view.rerender({ ring: 'a:2' });
+
+        expect(sound.play).toHaveBeenCalledTimes(2);
+    });
+
+    it('plays again when the same ring comes back after nothing rang', () => {
+        const view = mountKeyed('a:1');
+
+        view.rerender({ ring: undefined });
+        view.rerender({ ring: 'a:1' });
+
+        expect(sound.play).toHaveBeenCalledTimes(2);
+    });
+
+    it('plays once when the same key renders again', () => {
+        const view = mountKeyed('a:1');
+
+        view.rerender({ ring: 'a:1' });
+
+        expect(sound.play).toHaveBeenCalledTimes(1);
     });
 });

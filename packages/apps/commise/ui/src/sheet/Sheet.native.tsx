@@ -67,6 +67,7 @@ export const Sheet: FC<SheetProps> = ({
     onDismissed,
     onShown,
     title,
+    titleFocusId,
     closeLabel,
     size,
     presentation = 'sheet',
@@ -157,6 +158,7 @@ export const Sheet: FC<SheetProps> = ({
             <BottomSheetPanel
                 key={panelKey}
                 title={title}
+                titleFocusId={titleFocusId}
                 closeLabel={closeLabel}
                 size={size}
                 presentation={shape}

@@ -74,7 +74,7 @@ export function showsLeadingGlyph(textScale: number): boolean {
 }
 
 /** The root font size at the default text size, in px: what web text scales from. */
-const ROOT_FONT_PX = 16;
+export const ROOT_FONT_PX = 16;
 
 /** The widest a leading glyph's box is: 24 px, the glyph's own size. */
 const GLYPH_BOX_MAX = '1.5rem';

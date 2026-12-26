@@ -243,6 +243,7 @@ recipes:recipes/detailCooking
 cooking:cooking/cookingModeFlow
 cooking:cooking/cookingSystemBack
 cooking:cooking/cookingIngredients
+cooking:cooking/cookingAlarm
 recipes:recipes/detailLineTicks
 recipes:recipes/detailBack
 recipes:recipes/deferredCalories
@@ -661,7 +662,7 @@ LONG_LIBRARY_FLOWS=" recipes/headerScrollsAway recipes/pinnedIngredients "
 # The flows whose reset adds the signer's multi-sentence cooking recipe (`reset.ts --mode cooking`, plan 0002 S1,
 # decisions/0019), and the recipe with two identical lines that `recipes/detailLineTicks` ticks (ADR-0096). Only
 # these hold them, so every other flow's `^4 recipes$` count stays true.
-COOKING_FLOWS=" cooking/cookingModeFlow cooking/cookingSystemBack cooking/cookingIngredients recipes/detailLineTicks "
+COOKING_FLOWS=" cooking/cookingModeFlow cooking/cookingSystemBack cooking/cookingIngredients cooking/cookingAlarm recipes/detailLineTicks "
 
 # Where `e2e-seed provision` writes this run's fixture MANIFEST, and how it reaches the flows.
 #
@@ -1701,6 +1702,63 @@ maestro_screen_record_begin() {
     : >"$MAESTRO_SCREEN_RECORD"
 }
 
+# The flow whose alarm must play on the media stream.
+MAESTRO_ALARM_CHECK_FLOW='cooking/cookingAlarm'
+MAESTRO_ALARM_CHECK_SCRIPT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/androidAlarmAudioCheck.sh"
+
+# maestro_alarm_stream_check_start <flow>
+#
+# Android AE8: for the alarm flow, ARMS the check and records the lane's emulator (the one ANDROID_SERIAL names, else
+# the one adb finds) and its clock, which is the cutoff before which `androidAlarmAudioCheck.sh` counts no audio event. Any
+# other flow, and iOS, arm nothing. An armed check that could not read the clock fails the flow in finish: a check that
+# skipped itself would be a pass with no proof.
+#
+# @sideEffect Sets MAESTRO_ALARM_CHECK_ARMED, _SERIAL and _SINCE; reads the emulator's clock.
+maestro_alarm_stream_check_start() {
+    MAESTRO_ALARM_CHECK_ARMED=''
+    MAESTRO_ALARM_CHECK_SERIAL=''
+    MAESTRO_ALARM_CHECK_SINCE=''
+    [ "${1-}" = "$MAESTRO_ALARM_CHECK_FLOW" ] || return 0
+    [ "$(maestro_platform 2>/dev/null)" = 'android' ] || return 0
+    MAESTRO_ALARM_CHECK_ARMED=1
+    MAESTRO_ALARM_CHECK_SERIAL="${ANDROID_SERIAL:-}"
+    if [ -z "$MAESTRO_ALARM_CHECK_SERIAL" ]; then
+        MAESTRO_ALARM_CHECK_SERIAL="$(adb get-serialno 2>/dev/null | tr -d '\r' || true)"
+    fi
+    [ -n "$MAESTRO_ALARM_CHECK_SERIAL" ] || return 0
+    MAESTRO_ALARM_CHECK_SINCE="$(
+        adb -s "$MAESTRO_ALARM_CHECK_SERIAL" shell date '+%m-%d %H:%M:%S' 2>/dev/null | tr -d '\r' || true
+    )"
+}
+
+# maestro_alarm_stream_check_finish <flow exit status>
+#
+# Ends the check `maestro_alarm_stream_check_start` began, once the flow is over: the audio history is read once. A flow
+# that passed gets the check's verdict, printed, and its failure fails the flow (returns 1), as does an armed check with
+# no cutoff. A flow that failed already has its own result, so the history is not read. A failed check keeps the whole
+# dump in the flow's evidence folder.
+#
+# @sideEffect Runs the check on the emulator and writes the dump into the evidence folder when it fails.
+maestro_alarm_stream_check_finish() {
+    local flow_rc="${1:-1}" check_rc=0 kept=''
+    [ -n "${MAESTRO_ALARM_CHECK_ARMED:-}" ] || return 0
+    MAESTRO_ALARM_CHECK_ARMED=''
+    [ "$flow_rc" -eq 0 ] || return 0
+    if [ -z "${MAESTRO_ALARM_CHECK_SINCE:-}" ]; then
+        echo "FAIL: could not read the emulator clock, so the alarm check could not run"
+        check_rc=1
+    else
+        kept="$(maestro_evidence_path "$MAESTRO_ALARM_CHECK_FLOW")"
+        bash "$MAESTRO_ALARM_CHECK_SCRIPT" "$MAESTRO_ALARM_CHECK_SERIAL" "$MAESTRO_ANDROID_APP_ID" \
+            "$MAESTRO_ALARM_CHECK_SINCE" ${kept:+"${kept}/audioDump.txt"} || check_rc=$?
+    fi
+    if [ "$check_rc" -ne 0 ]; then
+        echo "ALARM STREAM CHECK FAILED: ${MAESTRO_ALARM_CHECK_FLOW} (exit ${check_rc})"
+    fi
+
+    [ "$check_rc" -eq 0 ] || return 1
+}
+
 # maestro_screen_record_start
 #
 # @sideEffect Starts `adb logcat` in the background on Android and makes a temp file for it.
@@ -1813,10 +1871,18 @@ maestro_dump_device_log() {
 #
 # @sideEffect Makes the folder.
 maestro_evidence_dir() {
-    local dest="${MAESTRO_EVIDENCE_DIR:-}/${1//\//__}"
+    local dest
+    dest="$(maestro_evidence_path "$1")"
 
-    [ -n "${MAESTRO_EVIDENCE_DIR:-}" ] || return 0
+    [ -n "$dest" ] || return 0
     mkdir -p "$dest" && printf '%s\n' "$dest"
+}
+
+# The folder `maestro_evidence_dir` would make for a flow, printed and NOT made; nothing when the run did not ask for
+# evidence.
+maestro_evidence_path() {
+    [ -n "${MAESTRO_EVIDENCE_DIR:-}" ] || return 0
+    printf '%s\n' "${MAESTRO_EVIDENCE_DIR}/${1//\//__}"
 }
 
 # Print the newest time folder under a Maestro `tests` folder that holds a folder named `$2`. The folders are named by
@@ -2279,6 +2345,7 @@ maestro_run_flow_list() {
                 ;;
         esac
         maestro_screen_record_start
+        maestro_alarm_stream_check_start "$f"
         maestro_test_flow ${driver_args[@]+"${driver_args[@]}"} ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
         flow_rc=${PIPESTATUS[0]}
         # ⛔ iOS ONLY, ONCE: a driver that never started ran no step, so the flow is retried on a freshly reset driver. The
@@ -2291,6 +2358,8 @@ maestro_run_flow_list() {
             maestro_test_flow ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml"
             flow_rc=$?
         fi
+        # The alarm check's verdict counts BEFORE the record is written, so the record never vouches for a failed flow.
+        maestro_alarm_stream_check_finish "$flow_rc" || flow_rc=1
         maestro_screen_record_stop "$f" "$flow_rc"
         if [ -n "$role_lock_fd" ]; then
             flock -u "$role_lock_fd"

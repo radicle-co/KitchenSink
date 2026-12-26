@@ -2,7 +2,8 @@
  * @module quoteLanguage — the language the alarm may quote a cook's step line in: the language of the words around the
  * quote, so the quote and its frame are never in two languages.
  *
- * @pattern Specification — one pure rule answers "may this locale's alarm quote, and in which language?"
+ * @pattern Parser — narrows the served copy's tag to a `CatalogLanguage` with no cast, over the `servedLocaleOf`
+ * fallback Policy of `@commise/i18n`
  */
 import { CATALOG_LANGUAGES, servedLocaleOf } from '@commise/i18n';
 import type { Locale, LocalizedMessages } from '@commise/i18n';

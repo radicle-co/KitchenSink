@@ -145,6 +145,18 @@ describe('alarmView', () => {
             expect(viewOf(offered(JUICES, { recipeId: 'other' }), timed(JUICES, 2_400)).body).toBeUndefined();
         });
 
+        it('quotes when a stored line index agrees with the derived line', () => {
+            const view = viewOf(ringing(JUICES, { origin: { kind: 'offer', lineIndex: 0 } }), timed(JUICES, 2_400));
+
+            expect(view.body).toBe(QUOTE);
+        });
+
+        it('says no body, and no cue, for a step edited since the timer started', () => {
+            const edited = 'Roast for 40 minutes, until golden.';
+
+            expect(viewOf(offered(JUICES), timed(edited, 2_400)).body).toBeUndefined();
+        });
+
         it("says today's body when the served copy is in no catalog language", () => {
             const view = alarmView({
                 timer: offered(JUICES),
@@ -192,6 +204,12 @@ describe('alarmView', () => {
             expect(viewOf(offered(text), timed(text, 1_200)).rangeNote).toBeUndefined();
         });
 
+        it('is absent when a stored line index disagrees with the derived line', () => {
+            const timer = offered(RANGE, { origin: { kind: 'offer', lineIndex: 1 } });
+
+            expect(viewOf(timer, timed(RANGE, 1_200)).rangeNote).toBeUndefined();
+        });
+
         it('is absent for a single time', () => {
             expect(viewOf(offered('Roast 25 minutes.'), timed('Roast 25 minutes.', 1_500)).rangeNote).toBeUndefined();
         });
@@ -229,7 +247,7 @@ describe('spokenLine', () => {
         );
     });
 
-    it('strips only the full stop that ends a part, never one inside it', () => {
+    it('leaves a full stop inside a part alone and adds none after one that ends it', () => {
         expect(spokenLine(['Bake 2.5 h.', 'Next'])).toBe('Bake 2.5 h. Next');
     });
 
@@ -243,5 +261,16 @@ describe('spokenLine', () => {
 
     it('adds a full stop after a part that ends in a quote with no end punctuation', () => {
         expect(spokenLine(['\u201cGolden\u201d', 'Range'])).toBe('\u201cGolden\u201d. Range');
+    });
+
+    it('adds a full stop after a part that has a full stop only inside it', () => {
+        expect(spokenLine(['Bake 2.5 h', 'Next'])).toBe('Bake 2.5 h. Next');
+    });
+
+    it.each([
+        ['a question mark', 'Is it done?'],
+        ['a straight quote', '"Golden."'],
+    ])('adds no full stop after a part that ends in %s', (_case, part) => {
+        expect(spokenLine([part, 'Next'])).toBe(`${part} Next`);
     });
 });

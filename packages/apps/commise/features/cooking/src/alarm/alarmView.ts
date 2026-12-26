@@ -18,7 +18,7 @@ import { timerStepOf } from '../timer/timerStep.js';
 export interface AlarmView {
     /** "{label} timer · rang {elapsed} ago". */
     readonly overline: string;
-    /** "{duration} timer done": the fallback, because no check text is read yet. */
+    /** "{duration} timer done": the headline stays the length (D3); the check text goes in the body. */
     readonly headline: string;
     /**
      * The cook's own doneness sentence, quoted, else "Step {n}: {first line}"; `undefined` when the step is not the

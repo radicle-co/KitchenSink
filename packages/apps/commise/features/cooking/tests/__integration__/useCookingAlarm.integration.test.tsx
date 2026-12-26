@@ -136,7 +136,7 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(playedWithNoAlarm).toEqual([]);
     });
 
-    it('quotes the doneness sentence of the step that started the timer, in the words of the served locale', () => {
+    it('quotes the doneness sentence of the step that started the timer', () => {
         const sentence = 'Roast for 20 minutes, until golden.';
         const view = mount(
             false,

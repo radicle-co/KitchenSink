@@ -1,6 +1,7 @@
 /**
  * The mixed-script rule of UTS #39 on each word: a word is flagged when no one script holds all its characters. The
- * expected words are literal.
+ * expected words are literal. No row can reach the set of Han with Bopomofo: the segmenter cuts a Han letter from a
+ * Bopomofo one.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -14,6 +15,7 @@ describe('mixedScriptWords', () => {
     it.each([
         ['Korean after a Latin word', 'Bibimbap (비빔밥)'],
         ['Han with Hiragana', '食べる'],
+        ['Han with Katakana', '歯ブラシ'],
         ['digits and a unit', '350°F'],
         ['a fraction', '½'],
         ['Latin beside Hangul', 'LA갈비'],

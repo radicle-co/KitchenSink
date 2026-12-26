@@ -4,8 +4,6 @@
  *
  * @pattern Specification
  */
-import { isInRanges } from './codePointRanges.js';
-import { UNASSIGNED } from './unicode17/classes.generated.js';
 import { scriptsOf } from './unicode17/scriptsOf.js';
 
 /** The augmented sets of UTS #39: a writing system that uses Han with other scripts counts as one script. */
@@ -17,13 +15,12 @@ const AUGMENTED: Readonly<Record<string, readonly string[]>> = {
     Hangul: ['Korean'],
 };
 
-/** The one script of every code point that 17.0.0 does not assign. */
-const UNKNOWN_SCRIPT = 'Unknown';
-
-/** The scripts that can write a character, or `undefined` when every script can. */
+/**
+ * The scripts that can write a character, or `undefined` when every script can. A code point that 17.0.0 does not assign
+ * has one script, `Unknown`.
+ */
 function scriptSetOf(character: string): ReadonlySet<string> | undefined {
-    const codePoint = character.codePointAt(0) ?? 0;
-    const scripts = isInRanges(UNASSIGNED, codePoint) ? [UNKNOWN_SCRIPT] : scriptsOf(codePoint);
+    const scripts = scriptsOf(character.codePointAt(0) ?? 0);
 
     if (scripts.includes('Common') || scripts.includes('Inherited')) {
         return undefined;

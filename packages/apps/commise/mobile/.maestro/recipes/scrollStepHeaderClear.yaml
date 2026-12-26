@@ -6,12 +6,11 @@ appId: ${APP_ID}
 # fix and after it. It also holds a page-start row: the step must leave that one alone (its commands log shows the header
 # block skipped, which is half of AE4's evidence).
 #
-# The page is the one `pasteMatchChoose` builds: two pasted lines whose first open line shows its options. The fixed swipe
-# below is sized from that page at the largest text (iOS 402 x 874 pt: the row "2 cups milk" at [16,203][386,289], the
-# scroller's top at 171, content moving about 0.87 pt per gesture pt): 13% of the screen is about 99 pt, which leaves the
-# row's top at about 104 and 18 pt of it below the header, covered and still counted visible by iOS. THE SIZE IS A
-# WRITTEN ESTIMATE until a device run calibrates it for each platform and text size; the precondition below is what makes a
-# wrong estimate fail by name instead of passing.
+# The page is the one `pasteMatchChoose` builds: two pasted lines whose first open line shows its options. The flow does
+# not trust a fixed swipe size: a size that puts the row under the header on one lane left it clear on another (the
+# 13% swipe left the row's top at 569 px, with the scroller's top at 317, on the Android lane phone). It swipes in small
+# steps, each followed by `settleAfterScroll`, for as long as the row is still below the scroller's top, up to a limit.
+# The precondition below stays as the check that the row really is under the header before the step runs.
 - runFlow: ../auth/signin.yaml
 
 - assertVisible: 'My recipes'
@@ -56,13 +55,22 @@ appId: ${APP_ID}
           id: pinnedHeaderScroller
       label: '2 cups milk is below pinnedHeaderScroller at the page start'
 
-# The fixed scroll: the finger moves UP by 13% of the screen, so the row slides under the pinned header.
-- swipe:
-      start: 50%,60%
-      end: 50%,47%
-      duration: 500
-- runFlow: common/settleAfterScroll.yaml
-# The precondition. A row that is clear after the fixed scroll proves nothing, so the fixture asserts it is NOT below the
+# The scroll: the finger moves UP by 5% of the screen per step, and the row slides up until its top is no longer below
+# the scroller's top, so it is under the pinned header.
+- repeat:
+      times: 10
+      while:
+          visible:
+              text: '2 cups milk'
+              below:
+                  id: pinnedHeaderScroller
+      commands:
+          - swipe:
+                start: 50%,60%
+                end: 50%,55%
+                duration: 500
+          - runFlow: common/settleAfterScroll.yaml
+# The precondition. A row that is clear after the scroll proves nothing, so the fixture asserts it is NOT below the
 # scroller's top before it calls the step.
 - assertNotVisible:
       text: '2 cups milk'

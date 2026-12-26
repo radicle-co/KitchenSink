@@ -298,8 +298,9 @@ describe('createAlarmSound (native)', () => {
 
         expect(stubPlayers).toHaveLength(2);
         expect(stubPlayers.some((player) => player.playing)).toBe(false);
-        // Each failed attempt is reported with its operation, and each broken player is let go.
-        expect(onFailure.mock.calls.filter(([, context]) => context?.['alarmSound'] === 'play')).toHaveLength(2);
+        // Changed on purpose in U5b PR 2 (staff decision 24, qse addendum 3): PR 1 reported the attempt and its retry
+        // (2); a ring now reports a play failure once. Each broken player is still let go.
+        expect(onFailure.mock.calls.filter(([, context]) => context?.['alarmSound'] === 'play')).toHaveLength(1);
         expect(expoAudioCalls.filter((call) => call === 'remove')).toHaveLength(2);
 
         playFailsEverywhere.on = false;
@@ -308,6 +309,30 @@ describe('createAlarmSound (native)', () => {
 
         expect(stubPlayers).toHaveLength(3);
         expect(stubPlayers.at(-1)?.playing).toBe(true);
+    });
+
+    it('reports a failing play once per ring, not once per attempt, and again for the next ring', async () => {
+        const sound = createAlarmSound(7, onFailure);
+        const playFailures = () => onFailure.mock.calls.filter(([, context]) => context?.['alarmSound'] === 'play');
+
+        playFailsEverywhere.on = true;
+        sound.play();
+        await settle();
+
+        // The first attempt and its one retry fail: one report for the ring.
+        expect(playFailures()).toHaveLength(1);
+
+        // A later return to the app tries again in the same ring and fails again: still the one report.
+        sound.play();
+        await settle();
+
+        expect(playFailures()).toHaveLength(1);
+
+        sound.stop();
+        sound.play();
+        await settle();
+
+        expect(playFailures()).toHaveLength(2);
     });
 
     it('reports a seek refused on stop, with the stop operation, and does not throw', async () => {

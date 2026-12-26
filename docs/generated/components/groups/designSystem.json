@@ -6,11 +6,11 @@
     "coverage": {
         "components": 112,
         "implementations": 176,
-        "props": 1649,
+        "props": 1652,
         "documentedComponents": 112,
         "implementationsWithModuleDoc": 176,
         "implementationsWithComponentDoc": 162,
-        "documentedProps": 1305,
+        "documentedProps": 1308,
         "implementationsWithKind": 144,
         "componentsWithPatternTag": 111,
         "crossPlatformComponents": 64
@@ -616,6 +616,7 @@
             "patterns": [
                 "Adapter over the DOM focus API — a level-triggered focus request, acknowledged once taken, whether a host\n    raises it (`focusRequested`) or the screen's focus-request store does (`focusId`, through `useFocusTarget`). It\n    is the one reason this leaf holds a ref: `.focus()` has no declarative form.",
                 "Adapter over the screen-reader focus API — a level-triggered focus request (a host's\n    `focusRequested`, or the screen's store by `focusId`) moves the cursor to the\n    `Pressable` through `PressScale`'s handle (`AccessibilityInfo.sendAccessibilityEvent` has no declarative form).",
+                "Ambient Context — consumer of the surface tone, and for a pill with a fill of its own the provider of the\n    fill's tone to its label (`ToneScope`).",
                 "Discriminated union (`ButtonProps`) rendered with a `StyleSheet`, composing `PressScale` — which owns the\n    `Pressable`, so the accessible button is ONE element rather than a nested pair.",
                 "Discriminated union (`ButtonProps`, illegal tier/glyph/tone combinations unrepresentable) rendered\n    through the `buttonSurfaceClass` style recipe, composed with the `PressScale` Decorator."
             ],
@@ -924,7 +925,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/button/Button.native.tsx",
                     "dir": "packages/apps/commise/ui/src/button",
-                    "moduleDoc": "@commise/ui/button — the native design-system {@link Button} (React Native).\n\nMirrors the web leaf's contract and states with a RN `StyleSheet` (`docs/design/uiOverhaul/buildSpec.md` §1.10): the\nRegistry glyph for its meaning beside its label, on the surface its tier and size select. The accessible button is\nthe {@link PressScale} `Pressable` this leaf composes — one accessibility element (`accessibilityRole=\"button\"` + a\nlabel-derived name) that also gives the pill its motion-safe press-scale, which is the native pressed state (§1.9).\nThe glyph sits in a hidden slot, so the label alone is the name; it is drawn in the label's colour except where the\nglyph role table or the `action` glyph tone parts the two.\n\n- **Sizes** (§1.6): 52, 44 and 36 visual points, each rounded to HALF its height (E2 I2: a wrapped label stays\n  inside the curve). On Android every 44 is 48 dp: `md` grows to 48, and `sm`'s hit area does. `sm` is hit at 44\n  (48) by a transparent frame around the 36 pt pill, so the target is measurable rather than a `hitSlop`.\n- **Inline padding** is web's base step, 12 points on every tier and size, so three actions fit a 320 pt row.\n- **Type**: the label is the `cardTitle` role (16/20/600, owner ruling B1) — one registered Inter face per weight and never a `fontWeight` (§1.5),\n  which on Android resolves to a synthesised or system bold instead of the face.\n- **Press**: the pill scales to 0.98 (`PressScale`, skipped under reduce-motion) AND paints its press fill\n  (`buttonSurfacePaint`: the press of the surface it sits on, `actionPressed` on primary). The paint is not\n  gated by reduce-motion, so a quiet or ghost button always answers the touch.\n- **Busy** swaps the glyph slot for an `ActivityIndicator` in place and disables the control; **disabled** dims to\n  40%.\n\nEvery tier is ONE flat surface (the owner removed the primary gradient): the `action` fill, neutral secondary,\nsurface-less ghost and quiet (an `actionText` label; an `ink` label with an `actionText` glyph), and destructive's danger label (filled\n`danger` only in its `confirm` tone). Each colour comes\nfrom `useTheme()` at render, so the button repaints in the dark scheme; the static sheet holds layout only (D15).",
+                    "moduleDoc": "@commise/ui/button — the native design-system {@link Button} (React Native).\n\nMirrors the web leaf's contract and states with a RN `StyleSheet` (`docs/design/uiOverhaul/buildSpec.md` §1.10): the\nRegistry glyph for its meaning beside its label, on the surface its tier and size select. The accessible button is\nthe {@link PressScale} `Pressable` this leaf composes — one accessibility element (`accessibilityRole=\"button\"` + a\nlabel-derived name) that also gives the pill its motion-safe press-scale, which is the native pressed state (§1.9).\nThe glyph sits in a hidden slot, so the label alone is the name; it is drawn in the label's colour except where the\nglyph role table or the `action` glyph tone parts the two.\n\n- **Sizes** (§1.6): 52, 44 and 36 visual points, each rounded to HALF its height (E2 I2: a wrapped label stays\n  inside the curve). On Android every 44 is 48 dp: `md` grows to 48, and `sm`'s hit area does. `sm` is hit at 44\n  (48) by a transparent frame around the 36 pt pill, so the target is measurable rather than a `hitSlop`.\n- **Inline padding** is web's base step, 12 points on every tier and size, so three actions fit a 320 pt row.\n- **Type**: the label is the `cardTitle` role (16/20/600, owner ruling B1) — one registered Inter face per weight and never a `fontWeight` (§1.5),\n  which on Android resolves to a synthesised or system bold instead of the face.\n- **Press**: the pill scales to 0.98 (`PressScale`, skipped under reduce-motion) AND paints its press fill\n  (`buttonSurfacePaint`: the press of the surface it sits on, `actionPressed` on primary). A pill that paints a paper\n  fill of its own presses to the paper wash where the surface's ink is not the page's, and its label takes that fill's\n  ink (`pillToneOf`, `componentFixes.md` §10c); the glyph and spinner read the scheme theme and do not follow the tone.\n  The paint is not gated by reduce-motion, so a quiet or ghost button always answers the touch.\n- **Busy** swaps the glyph slot for an `ActivityIndicator` in place and disables the control; **disabled** dims to\n  40%.\n\nEvery tier is ONE flat surface (the owner removed the primary gradient): the `action` fill, neutral secondary,\nsurface-less ghost and quiet (an `actionText` label; an `ink` label with an `actionText` glyph), and destructive's danger label (filled\n`danger` only in its `confirm` tone). Each colour comes\nfrom `useTheme()` at render, so the button repaints in the dark scheme; the static sheet holds layout only (D15).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -933,6 +934,10 @@
                         {
                             "name": "pattern",
                             "text": "Discriminated union (`ButtonProps`) rendered with a `StyleSheet`, composing `PressScale` — which owns the\n    `Pressable`, so the accessible button is ONE element rather than a nested pair."
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "Ambient Context — consumer of the surface tone, and for a pill with a fill of its own the provider of the\n    fill's tone to its label (`ToneScope`)."
                         },
                         {
                             "name": "pattern",
@@ -21305,6 +21310,15 @@
                             "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
                         },
                         {
+                            "name": "titleFocusId",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The focus-request id the title answers to (`@commise/ui/focus-request`): a host that requests it moves the reading\nfocus (web) or the reading cursor (phone) onto the title, for example once an alarm that closed over the sheet\nleaves. A request made while the sheet is closed does nothing.",
+                            "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
+                        },
+                        {
                             "name": "toolbar",
                             "type": "SheetToolbar",
                             "typeDetail": null,
@@ -21606,6 +21620,15 @@
                             "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
                         },
                         {
+                            "name": "titleFocusId",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The focus-request id the title answers to (`@commise/ui/focus-request`): a host that requests it moves the reading\nfocus (web) or the reading cursor (phone) onto the title, for example once an alarm that closed over the sheet\nleaves. A request made while the sheet is closed does nothing.",
+                            "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
+                        },
+                        {
                             "name": "toolbar",
                             "type": "SheetToolbar",
                             "typeDetail": null,
@@ -21788,6 +21811,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The heading: the dialog's title (`h2` on web, header role on native).",
+                            "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
+                        },
+                        {
+                            "name": "titleFocusId",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The focus-request id the title answers to (`@commise/ui/focus-request`): a host that requests it moves the reading\nfocus (web) or the reading cursor (phone) onto the title, for example once an alarm that closed over the sheet\nleaves. A request made while the sheet is closed does nothing.",
                             "declaredIn": "packages/apps/commise/ui/src/sheet/props.ts"
                         },
                         {

@@ -1,0 +1,235 @@
+# Signed-out recipe page: SPECIFY (web and mobile)
+
+**What this is.** The build spec for the page that a person without an account sees when they open a shared recipe, and
+for what they see right after they sign in from it. It covers feature 003A (`specs/003A-signed-out-reading/`), stories
+US1 to US6. The boards are on the two recipe detail canvases, `docs/design/canvases/recipeDetailWeb` and
+`docs/design/canvases/recipeDetailMobile`, and every board name starts with `RecipeSignedOut`.
+
+**Rests on.** 003A FR-008, FR-012 and FR-018 to FR-027. 021 FR-011, FR-014, FR-017, FR-019, FR-024, FR-036 and FR-050 to
+FR-052. The owner's screen decisions in `docs/design/uiRefreshWorkshop5/ownerFeedback.md`. `docs/design/modalUsage.md`.
+
+**Standing.** Every judgement here about what a person prefers is expert opinion, not tested with users. The owner
+chose the look and the logo on 2026-12-26. This is a design document. No component or key that it calls "new" exists yet.
+
+## 1. Purpose
+
+A friend taps a shared link, has no account, and wants to read the recipe and cook from it. The page gives them the
+recipe first. It asks for an account second, and only twice: in the quiet header and in the card at the end.
+
+## 2. Decisions
+
+| #   | Decision                                                                                                                                                                                                                                                                                                              | Why                                                                                                               |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| S1  | No app shell: no sidebar and no tab bar. The web page has one header row. Native has a close control.                                                                                                                                                                                                                 | The destinations need an account (US2 scenario 1).                                                                |
+| S2  | The header has "Sign in" and "Create account". Both are quiet. The page's only filled button is "Create account" in the end card.                                                                                                                                                                                     | 021-FR-050 allows two prompts. At the top, the recipe is the loudest thing.                                       |
+| S3  | The words are "Create account", not "Sign up".                                                                                                                                                                                                                                                                        | The phone app's button says "Create account".                                                                     |
+| S4  | The actions are "Save", "Save a copy" and "Rate" (accessible name "Rate this recipe"). A recipe written by Commise also has "Report a problem". There is no Start cooking, Add to plan or Follow.                                                                                                                     | FR-020. The short "Rate" keeps all three on one row at 390 px.                                                    |
+| S5  | Signed out, rating is a button and not tappable stars. The total and the count show above the title when there is a rating.                                                                                                                                                                                           | The way back from sign-in carries only "rate", so a tapped star would lose its value.                             |
+| S6  | The photo sits in a box with a fixed size that crops. On a phone it is 432 px high at full width and runs under the header. From 640 px it sits beside the title and runs to the right edge of the window.                                                                                                            | The answer gives no size, so a fixed box stops the text from jumping. The photo leads the page.                   |
+| S7  | The cook's name shows only when the answer has an author. An erased cook shows "Former member" in its place, with no link. With no author, there is no line and no gap.                                                                                                                                               | US3 scenario 5. The answer omits the author until creator profiles ship (012).                                    |
+| S8  | The credit always uses `credit.writtenNoCook`.                                                                                                                                                                                                                                                                        | A signed-out reader never gets the name of the cook who checked the steps.                                        |
+| S9  | Not available, unavailable, paused and offline share one layout: a white sheet with a heading, at most one line, and "Try again" where trying again can help. Behind it is a quiet drawing of the sea, with one weather for each message.                                                                             | They differ in words, not in shape. The drawing carries no meaning of its own and is hidden from a screen reader. |
+| S10 | On web from 640 px, the sheet is a popover that opens under the pressed button. Below 640 px and on every native size it is a bottom sheet. It is never a centred dialog.                                                                                                                                             | `modalUsage.md` section 4.                                                                                        |
+| S11 | After sign-in, the person lands on the app's own recipe screen. One card under the title offers the action once. Nothing opens or happens by itself, except that "Report a problem" opens its form.                                                                                                                   | FR-020 and 021-FR-052. The report form is its own confirmation.                                                   |
+| S12 | On the public page, a tap by a signed-in person on any action opens the recipe in the app with that action offered. This is the same path as after sign-up. The sheet does not open when the browser holds a session. If the session has expired, the app address sends the person to sign-in and keeps the way back. | It works from the first moment and needs no saving or rating code on the public page.                             |
+
+## 3. Look
+
+- **Ground.** The page colour goes from storm mist at the top to warm sand at the end. White surfaces carry what a person
+  uses: nutrition, the plan, the ingredients and the end card. The steps hang on one line.
+- **Phone.** The photo runs to the top edge with the header on it. A white sheet with round corners rises over the photo.
+- **From 640 px.** The title stands on the mist ground beside the photo. The header lies across both halves.
+- **No photo.** The mist ground, with no placeholder. On desktop a very faint sea stands at the right.
+- **Scrolled.** The header takes a quiet mist ground, and "Create account" becomes plain text like "Sign in". Its place
+  and its touch area do not change. The ingredients bar floats under the header.
+- **Buttons.** Save, Save a copy, Rate, and both buttons of the sheet use a soft tinted fill. "Try again" and "Go to Home"
+  have an icon and no fill.
+- **Bold in the steps.** Only an amount ("3 tbsp") is bold. Times and temperatures are not.
+- **Dark theme.** Its own ground, cards one step lighter, and a thin light-blue edge on what floats.
+
+### The logo
+
+The logo file `packages/apps/commise/web/public/images/logo.png` keeps its shape. No shortened or redrawn version is allowed. Only its colour changes. The app
+icon, the start screen and the browser icon do not change.
+
+| Where               | Height                  |
+| ------------------- | ----------------------- |
+| 320 px wide         | 40 px, the least height |
+| Phone               | 42 px                   |
+| From 640 px         | 50 px                   |
+| Beside text at 200% | 62 px                   |
+
+| Ground                   | Colour    |
+| ------------------------ | --------- |
+| Light                    | `#325C7F` |
+| Dark                     | `#96BCDE` |
+| Over a photo, on a phone | `#C6DEF2` |
+
+## 4. Layout by width
+
+| Width                                                       | Layout                                                                                                                                    |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Phone (web below 640, iPhone 390, Android 384)              | One column: header, photo, rating, title, credit, facts, actions, description, nutrition, before you start, ingredients, steps, end card. |
+| Tablet portrait (web 768, iPad 820)                         | Photo beside the title, then one column on the same left edge.                                                                            |
+| Tablet landscape and desktop (web 1024 and 1280, iPad 1194) | Two columns under the title: ingredients beside the steps. The end card spans both.                                                       |
+
+At 320 px and 200% text, the two header controls stand one above the other under the logo, and the actions stack. No label
+is cut, and the page never scrolls sideways.
+
+## 5. Web and native
+
+| Element           | Web                                                                    | Native                                                |
+| ----------------- | ---------------------------------------------------------------------- | ----------------------------------------------------- |
+| Way out           | Browser back. The logo and name go to the front door, which is sign-in | Close goes to sign-in. Android Back does the same     |
+| Loading           | None: the page arrives whole                                           | A skeleton with a loading label                       |
+| Offline           | The browser's own page                                                 | The offline message                                   |
+| Too many requests | The host's own response. We draw no page for it                        | The paused message, with the time                     |
+| "Open in the app" | A text link under the actions, below 640 px                            | None                                                  |
+| Signed-in extras  | They appear after the page loads                                       | None: a signed-in person gets the app's recipe screen |
+| The sheet         | A popover from 640 px, else a bottom sheet                             | A bottom sheet on every size, iPad included           |
+
+## 6. States
+
+"All sizes" means every size that the canvas draws for that state. Every board draws in the light and in the dark theme.
+Board names with `Dark` always show the dark theme.
+
+| State                                            | What shows                                                                                                                                                                                                                                                    | Boards                                                                                                           |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Full recipe                                      | Section 4. A signed-out reader can tick ingredients. The ticks are lost on reload (FR-024), and no text says so                                                                                                                                               | `RecipeSignedOut`, `RecipeSignedOutScrolled`                                                                     |
+| No photo                                         | The title takes the full width                                                                                                                                                                                                                                | `RecipeSignedOutNoPhoto`                                                                                         |
+| Written by Commise                               | The same page with "Written by Commise", its "About this recipe" details, and "Report a problem" once the report form exists (016)                                                                                                                            | `RecipeSignedOutCommiseWritten`, `RecipeSignedOutAboutOpen`                                                      |
+| Erased cook, no rating, nutrition partly missing | "Former member". No rating line. A line inside Nutrition and never a banner. Missing for all: no numbers. A recipe with no ingredients has no Nutrition section                                                                                               | `RecipeSignedOutStates`                                                                                          |
+| Loading (native)                                 | A skeleton under a working Close                                                                                                                                                                                                                              | `RecipeSignedOutLoading`                                                                                         |
+| Not available                                    | One layout for private, deleted, hidden, malformed and unknown. The header stays. No button and no end card                                                                                                                                                   | `RecipeSignedOutNotAvailable`                                                                                    |
+| Unavailable                                      | Any failed call. The page never says which recipe it is, so a stranger learns nothing                                                                                                                                                                         | `RecipeSignedOutUnavailable`                                                                                     |
+| Offline (native)                                 | Only when the phone itself reports no connection. If the phone goes offline while the recipe shows, the recipe stays                                                                                                                                          | `RecipeSignedOutOffline`                                                                                         |
+| Paused (native)                                  | Any 429. `Retry-After` seconds become minutes, rounded up, at least 1. The number does not count down. "Try again" asks at once and shows the new time                                                                                                        | `RecipeSignedOutPaused`                                                                                          |
+| The owner's own recipe (web)                     | After the page loads, a strip at the bottom edge. It moves nothing and never covers the control that has focus. Close hides it until the next load. The owner sees "Save" only                                                                                | `RecipeSignedOutOwnerNote`                                                                                       |
+| Signed-in visitor (web)                          | The header shows their avatar and keeps its height. The end card goes. The actions follow S12                                                                                                                                                                 | `RecipeSignedOutSignedIn`                                                                                        |
+| The sheet                                        | The dish as a small picture, the title, one line, and two equal buttons                                                                                                                                                                                       | `RecipeSignedOutSheetSave`, `RecipeSignedOutSheetCopy`, `RecipeSignedOutSheetRate`, `RecipeSignedOutSheetReport` |
+| Back from sign-in                                | One card under the title. The address loses the action when the card shows, so a reload never shows it again. "Not now" or the action removes it. No card when the action does not fit: the owner for Rate and Save a copy, or a recipe that is already rated | `RecipeSignedOutReturnSave`, `RecipeSignedOutReturnCopy`, `RecipeSignedOutReturnRate`                            |
+| Back from sign-in, recipe gone                   | The message layout inside the app's own navigation                                                                                                                                                                                                            | `RecipeSignedOutReturnGone`                                                                                      |
+| Text at 200%                                     | Everything wraps and nothing is cut. In the sheet the text scrolls and both buttons stay in view                                                                                                                                                              | Each name with `LargeText`                                                                                       |
+
+"Try again" on web is a plain page load. A failed page can stay for up to 5 minutes, so the words say that it can take a few
+minutes.
+
+## 7. Words and keys
+
+`RecipeSignedOutWords` draws the same table on each canvas. "New" means that the build adds the key. "Public version copy"
+means that the design in `docs/design/publicVersion/` owns the words, and the feature that ships first adds the key.
+
+### Header
+
+| Where                       | Platform | Words            | Key                          | Key today |
+| --------------------------- | -------- | ---------------- | ---------------------------- | --------- |
+| Every state                 | both     | "Sign in"        | `publicRecipe.signIn`        | new       |
+| Every state                 | both     | "Create account" | `publicRecipe.createAccount` | new       |
+| Way out, name of the button | native   | "Close"          | `publicRecipe.close`         | new       |
+
+### Recipe page
+
+| Where                                                  | Platform | Words                                                                                                      | Key                                      | Key today               |
+| ------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------------------- |
+| Actions                                                | both     | "Save"                                                                                                     | `publicRecipe.action.save`               | new                     |
+| Actions                                                | both     | "Save a copy"                                                                                              | `detailActions.saveCopy`                 | actions/messages.ts     |
+| Actions. Its accessible name is “Rate this recipe”     | both     | "Rate"                                                                                                     | `publicRecipe.action.rate`               | new                     |
+| Written by Commise only, once the report form exists   | both     | "Report a problem"                                                                                         | `REPORT_ACTION`                          | recipeState/messages.ts |
+| Below 640 px                                           | web      | "Open in the app"                                                                                          | `publicRecipe.openInApp`                 | new                     |
+| The cook erased their account                          | both     | "Former member"                                                                                            | `formerMemberStandalone`                 | byline/messages.ts      |
+| Nutrition closed, all known                            | both     | "{calories} cal per serving"                                                                               | `nutritionSummary`                       | recipes/messages.ts     |
+| Nutrition open, 1 missing                              | both     | "Nutrition is missing for 1 ingredient."                                                                   | `publicRecipe.nutrition.missing` (one)   | new                     |
+| Nutrition open, 2 or more missing                      | both     | "Nutrition is missing for {count} ingredients."                                                            | `publicRecipe.nutrition.missing` (other) | new                     |
+| Nutrition missing for all                              | both     | "Nutrition isn’t available."                                                                               | `publicRecipe.nutrition.none`            | new                     |
+| End card, title                                        | both     | "Keep this recipe"                                                                                         | `publicRecipe.endCard.title`             | new                     |
+| End card, and the sheet for Save, Save a copy and Rate | both     | "With a free account you can save recipes to collections, make your own copy to change, and rate recipes." | `publicRecipe.endCard.body`              | new                     |
+
+### Written by Commise
+
+| Where                                                      | Platform | Words                                                                                           | Key                        | Key today               |
+| ---------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------- | -------------------------- | ----------------------- |
+| Under the title                                            | both     | "Written by Commise"                                                                            | `ORIGIN_COMMISE_WRITTEN`   | recipeState/messages.ts |
+| Title of the details, and name of the question mark button | both     | "About this recipe"                                                                             | `publicRecipe.about.title` | new                     |
+| Name of the button that closes the details                 | both     | "Close about this recipe"                                                                       | `publicRecipe.about.close` | new                     |
+| First line of the details                                  | both     | "Steps written by Commise with AI, checked by a cook."                                          | `credit.writtenNoCook`     | public version copy     |
+| Free site only                                             | both     | "Based on a recipe at {site}. Not affiliated."                                                  | `credit.basedOn`           | public version copy     |
+| Last line of the details                                   | both     | "It’s shared under {licenceName}, credited to Commise and contributors, and so are your edits." | the licence line           | public version copy     |
+
+### Sheet
+
+| Where                            | Platform | Words                                                                           | Key                              | Key today |
+| -------------------------------- | -------- | ------------------------------------------------------------------------------- | -------------------------------- | --------- |
+| After Save                       | both     | "Save this recipe"                                                              | `publicRecipe.sheet.saveTitle`   | new       |
+| After Save a copy                | both     | "Save a copy"                                                                   | `publicRecipe.sheet.copyTitle`   | new       |
+| After Rate                       | both     | "Rate this recipe"                                                              | `publicRecipe.sheet.rateTitle`   | new       |
+| After Report a problem           | both     | "Report a problem"                                                              | `publicRecipe.sheet.reportTitle` | new       |
+| After Report a problem, the line | both     | "A report hides this recipe until we check it, so we need to know who sent it." | `publicRecipe.sheet.reportBody`  | new       |
+
+### Messages
+
+| Where                                        | Platform | Words                                                                                   | Key                                     | Key today                 |
+| -------------------------------------------- | -------- | --------------------------------------------------------------------------------------- | --------------------------------------- | ------------------------- |
+| Loading, for a screen reader                 | native   | "Loading recipe…"                                                                       | `loadingLabel`                          | detail/messages.ts        |
+| Not available                                | both     | "This recipe isn’t available."                                                          | `recipeUnavailable`                     | core/common/messages.ts   |
+| Could not load, heading                      | both     | "We couldn’t load this recipe."                                                         | `errorTitle`                            | detail/messages.ts        |
+| Could not load, line                         | both     | "The problem is on our side. It can take a few minutes to clear."                       | `publicRecipe.unavailable.body`         | new                       |
+| Offline, heading                             | native   | "You’re offline"                                                                        | `offlineTitle`                          | core/offline/messages.ts  |
+| Offline, line                                | native   | "Connect to the internet to read this recipe."                                          | `publicRecipe.offline.body`             | new                       |
+| Paused, heading                              | native   | "This page is paused for a moment."                                                     | `publicRecipe.rateLimited.title`        | new                       |
+| Paused, 1 minute                             | native   | "Many pages were opened from your network. You can open it again in 1 minute."          | `publicRecipe.rateLimited.body` (one)   | new                       |
+| Paused, 2 or more minutes                    | native   | "Many pages were opened from your network. You can open it again in {minutes} minutes." | `publicRecipe.rateLimited.body` (other) | new                       |
+| Paused, time not known                       | native   | "Many pages were opened from your network. You can open it again in a few minutes."     | `publicRecipe.rateLimited.bodyNoTime`   | new                       |
+| Could not load; offline and paused on native | both     | "Try again"                                                                             | `retry`                                 | core/boundary/messages.ts |
+
+### Owner’s note
+
+| Where                             | Platform | Words                                 | Key                           | Key today |
+| --------------------------------- | -------- | ------------------------------------- | ----------------------------- | --------- |
+| The strip at the bottom           | web      | "This is how others see your recipe." | `publicRecipe.ownerNote.text` | new       |
+| Its link                          | web      | "Edit recipe"                         | `publicRecipe.ownerNote.edit` | new       |
+| Name of the button that closes it | web      | "Hide this note"                      | `publicRecipe.ownerNote.hide` | new       |
+
+### Back from sign-in
+
+| Where                               | Platform | Words                         | Key                          | Key today |
+| ----------------------------------- | -------- | ----------------------------- | ---------------------------- | --------- |
+| Save offered                        | both     | "Save this recipe?"           | `publicRecipe.offer.save`    | new       |
+| Save a copy offered                 | both     | "Save a copy of this recipe?" | `publicRecipe.offer.copy`    | new       |
+| Rate offered                        | both     | "Rate this recipe?"           | `publicRecipe.offer.rate`    | new       |
+| Every offer                         | both     | "Not now"                     | `publicRecipe.offer.notNow`  | new       |
+| The recipe is not available, line   | both     | "You’re signed in."           | `publicRecipe.gone.signedIn` | new       |
+| The recipe is not available, button | both     | "Go to Home"                  | `publicRecipe.gone.home`     | new       |
+
+No nutrition numbers are missing: no line. All are missing, also when the only ingredient is the missing one: "Nutrition
+isn’t available." wins.
+
+## 8. Accessibility
+
+- The recipe title or the message heading is the page's one H1. On native, focus goes to it when the view opens.
+- The owner's strip and the signed-in changes load late. They never move focus, and no text above the end card moves after
+  the first paint.
+- The sheet has its title as its name. In the bottom sheet, focus goes to the title. In the popover, focus goes to the first
+  control. Escape and Close shut it, and focus returns to the pressed button.
+- The card after sign-in is announced once, politely.
+- Native: "Try again" keeps focus while it works, and a repeated failure is announced. Web: focus starts at the top, as on
+  any page load.
+- Each target is at least 44 pt on iOS and on web, and at least 48 dp on Android. The Android boards draw 44, and the build
+  uses 48.
+- Text grows to 200% on web and to the largest system size on native.
+- The header change on scroll is a short fade. It is instant for a person who asks for less motion. There is no other motion.
+- Contrast: button labels 6.7:1 or better, grey text 4.57:1 or better, icons 3.9:1 or better, in both themes. The middle
+  part of the bar in "Before you start" is lighter, and the words under it carry the meaning.
+
+## 9. Design system changes
+
+- `Popover` on web opens from an existing button, given as a child, and uses `Sheet` below 640 px.
+- A soft tinted button.
+- The page ground from mist to sand, with a light and a dark value.
+- A public header with three looks: on a photo, on the ground, and scrolled.
+
+## 10. Not in this design
+
+- Comments, creator pages, store prompts, the preview image, the licence panel and the report form.
+- A larger photo. Today a public photo has at most 400 px on its long side (FR-026), and it is soft in this layout. The
+  design needs a clean copy about 1,400 px wide before the feature opens.
+- Not checked: hover, pressed and focus looks, right-to-left text, long names in other languages, and a real device.

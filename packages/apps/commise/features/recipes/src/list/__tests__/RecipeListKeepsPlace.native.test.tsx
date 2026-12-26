@@ -4,12 +4,12 @@
  *
  * FlashList 2.3.2 turns `maintainVisibleContentPosition` on by default, and its default keeps the OLD first row where it
  * was, so a new first row (the draft) pushes the view down by about one card. The designer's ruling: a list at the top
- * stays at the top with the newest draft first, and a scrolled list keeps its first visible row within 4 dp and never
- * jumps to the top. The library's own prop does both: `autoscrollToTopThreshold` snaps a list that sits within the
+ * stays at the top with the newest draft first, and a scrolled list keeps its first visible row and never
+ * jumps to the top (the designer's 4 dp is how far a scrolled list may drift). The library's own prop does both: `autoscrollToTopThreshold` snaps a list that sits within the
  * threshold of the top, and leaves a scrolled list where it is.
  *
  * jsdom has no Fabric and no layout, and the FlashList stub renders every row, so this test cannot see an offset. It pins
- * what the stub can observe: the prop the list gives FlashList, by name and by the designer's 4 dp. The offset itself is
+ * what the stub can observe: the prop the list gives FlashList, by name and by the value 4 (raw pixels on Android, points on iOS, far less than a card). The offset itself is
  * proved by the device leg that backs out of the editor from a scrolled list.
  */
 import { LocaleProvider } from '@commise/i18n/react';
@@ -56,7 +56,7 @@ const props: RecipeListResultsProps = {
 
 describe('RecipeListResults (native): the list keeps the cook’s place when a draft joins at the top', () => {
     it.each(['row', 'grid'] as const)(
-        'the %s list leaves the library’s keep-place on and snaps within 4 dp of the top',
+        'the %s list leaves the library’s keep-place on and snaps a list within 4 of the top',
         (variant) => {
             render(
                 <LocaleProvider locale="en">

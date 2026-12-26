@@ -304,8 +304,8 @@ const SETTLED: RecipeListReading = { kind: 'settled' };
  * pushed the view down by about one card. `autoscrollToTopThreshold` is the library's prop for this: a list within the
  * threshold of the top stays at the top with the newest row first, and a scrolled list keeps its first visible row.
  * React Native compares the number with the scroll offset in raw pixels on Android and in points on iOS, so 4 is a few
- * pixels or points, not 4 dp. It is the designer's "stays at the top" tolerance (board draftsMobile,
- * DraftLibraryAndroid384), and it is far less than a card.
+ * pixels or points, not 4 dp. It is far less than a card. The designer's 4 dp (board draftsMobile, DraftLibraryAndroid384)
+ * is how far a scrolled list may drift, which is not what "at the top" means.
  */
 const KEEP_PLACE = { autoscrollToTopThreshold: 4 } as const;
 

@@ -59,6 +59,11 @@ appId: ${APP_ID}
 - assertVisible:
       text: 'My recipes'
       label: 'half A: the list is still at the top after the draft joined it'
+# 'My recipes' is on screen until the draft joins the list, so the draft itself is asserted, then the header again.
+- assertVisible:
+      text: 'Header Place Draft A.*'
+      label: 'half A: the draft is in the list'
+- assertVisible: 'My recipes'
 
 # ── Half B: scrolled to the middle, the list keeps its first visible row. ──
 # Centre filler 3, then swipe in small steps until ONE of the pair 3 and 4 has left the screen: that one is the row just above
@@ -71,7 +76,7 @@ appId: ${APP_ID}
 - runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'Long Library Filler 4.*'
 - repeat:
-      times: 12
+      times: 20
       while:
           visible: 'Long Library Filler 3.*'
       commands:
@@ -84,14 +89,17 @@ appId: ${APP_ID}
                           end: 50%,55%
                           duration: 500
                     - runFlow: common/settleAfterScroll.yaml
+# Each value is set only when the OTHER row is on screen, so "both gone" sets nothing and the assert below refuses it.
 - runFlow:
       when:
           notVisible: 'Long Library Filler 3.*'
+          visible: 'Long Library Filler 4.*'
       commands:
           - evalScript: ${output.upperRow = '3'}
 - runFlow:
       when:
           notVisible: 'Long Library Filler 4.*'
+          visible: 'Long Library Filler 3.*'
       commands:
           - evalScript: ${output.upperRow = '4'}
 - assertTrue:
@@ -109,29 +117,29 @@ appId: ${APP_ID}
 - extendedWaitUntil:
       notVisible: 'Close editor'
       timeout: 20000
-# The positive check comes with the negative one, so the step cannot pass on a wrong screen.
+# The positive check goes FIRST: while the editor is still closing and the list is not drawn, a negative check passes at once.
 - runFlow:
       when:
           true: ${output.upperRow === '3'}
       commands:
+          - assertVisible: 'Long Library Filler 4.*'
           - assertNotVisible:
                 text: 'Long Library Filler 3.*'
                 label: 'half B: the row above the screen is still above it after the draft joined the list'
-          - assertVisible: 'Long Library Filler 4.*'
 - runFlow:
       when:
           true: ${output.upperRow === '4'}
       commands:
+          - assertVisible: 'Long Library Filler 3.*'
           - assertNotVisible:
                 text: 'Long Library Filler 4.*'
                 label: 'half B: the row above the screen is still above it after the draft joined the list'
-          - assertVisible: 'Long Library Filler 3.*'
 
-# The second draft is in the list, at the top.
+# The second draft is in the list, at the top: back up to the header first, so the discard below finds 'My recipes'.
 - scrollUntilVisible:
-      element: 'Header Place Draft B.*'
+      element: 'My recipes'
       direction: UP
-      timeout: 20000
+      timeout: 40000
 - runFlow: common/settleAfterScroll.yaml
 - assertVisible: 'Header Place Draft B.*'
 

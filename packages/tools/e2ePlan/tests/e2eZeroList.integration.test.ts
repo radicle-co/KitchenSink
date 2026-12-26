@@ -4,10 +4,10 @@
  * 1. No file that ships imports a test file. A path the selector zero-lists (a vitest test, a `__tests__` folder, a
  *    vitest config) is a path that cannot change what a screen does; one import from a shipped file breaks that.
  * 2. No source of the end-to-end suites reads a file the zero list names. A Playwright spec once screenshotted
- *    `docs/mockups/screens/*.html`; `docs/` is therefore not on the list, and markdown or the repo guards must not
- *    become inputs of a spec or a flow without this test failing.
+ *    `docs/mockups/screens/*.html`; `docs/` as a whole is therefore not on the list. No path the list does name, under
+ *    `docs/` or elsewhere, may become an input of a spec or a flow without a test here failing.
  */
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { globSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -22,6 +22,35 @@ import { isTestSupportCandidate, testingDirs } from '../src/testSupport.js';
 import { readWorkspaces } from '../src/workspaces.js';
 
 const repo = resolve(import.meta.dirname, '../../../..');
+
+/**
+ * What git prints for a command in the repo. Exit 1 is `git grep`'s "no match"; any other failure is a broken search,
+ * which must not read as "no reader".
+ *
+ * @sideEffect Runs git.
+ */
+const git = (args: readonly string[]): string => {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH in a developer shell and in CI
+    const run = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+
+    if (run.status !== 0 && run.status !== 1) {
+        throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
+    }
+
+    return run.stdout;
+};
+
+/**
+ * The tracked files whose content matches `pattern`, markdown and vitest tests left out. A Playwright spec is not a
+ * vitest test, so it stays in. An untracked file is not seen, which is right for CI and for a commit.
+ *
+ * @sideEffect Runs git.
+ */
+const filesNaming = (pattern: string, pathspecs: readonly string[]): readonly string[] =>
+    git(['grep', '-lE', pattern, '--', ...pathspecs, ':!*.md'])
+        .split('\n')
+        .filter((file) => file !== '' && !isTestFile(file))
+        .sort((a, b) => a.localeCompare(b));
 
 describe('the zero list, over the real tree', () => {
     it.each([WEB_PROFILE, MOBILE_PROFILE])('no file that ships imports a test file: $name', async (profile) => {
@@ -122,6 +151,51 @@ describe('the zero list, over the real tree', () => {
             .sort();
 
         expect(namers).toEqual(['packages/tools/e2ePlan/src/impactPolicy.ts']);
+    });
+
+    it('only the docs tools and the policy name the generated component or design docs', () => {
+        // The folders are zero-listed because no screen and no suite reads them. Each new reader must fail here. The two
+        // tools left out WRITE them or render them as documentation, and no suite runs them.
+        // A quote, a slash or a comma sits between the two words, so prose ("the generated components") is not a reader.
+        const namers = filesNaming(`generated['"]?[/,] *['"]?(components|design)`, [
+            '.',
+            ':!docs/generated',
+            ':!packages/tools/docgen-components',
+            ':!packages/tools/docs-site',
+            ':!packages/tools/repoGuards',
+        ]);
+
+        expect(namers).toEqual([
+            '.gitattributes',
+            '.prettierignore',
+            'packages/tools/designArtifact/src/cards/cardComponents.ts',
+            'packages/tools/e2ePlan/src/impactPolicy.ts',
+        ]);
+    });
+
+    it('no app, flow or suite helper reaches the generated docs, by path or through a docs tool', () => {
+        // A path can be spelled in segments, and a docs tool exports the folder's name, so neither needs the whole path.
+        const pattern = `['"]generated['"]|docs/generated|@kitchensink/(docgen-components|design-artifact|docs-site)`;
+        const roots = [
+            'packages/apps',
+            'packages/tools/e2e-fixtures',
+            'packages/tools/e2e-seed',
+            'packages/tools/e2ePlan',
+            'packages/tools/local-sandbox',
+            'packages/tools/service-test-harness',
+        ];
+        const readers = filesNaming(pattern, [...roots, ':!packages/tools/e2ePlan/src/impactPolicy.ts']);
+
+        // The expected answer is empty, so prove each spelling still matches, and each root still holds tracked files.
+        for (const sample of ["join(docs, 'generated')", 'docs/generated/x.json', '@kitchensink/docs-site']) {
+            expect(new RegExp(pattern, 'u').test(sample), sample).toBe(true);
+        }
+
+        for (const root of roots) {
+            expect(git(['ls-files', '--', root]), root).not.toBe('');
+        }
+
+        expect(readers).toEqual([]);
     });
 
     it('no Maestro flow or script names a markdown file or the repo guards', () => {

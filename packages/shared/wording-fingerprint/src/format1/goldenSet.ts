@@ -4,6 +4,8 @@
  * fingerprints and new ones no longer agree.
  */
 
+import { comparisonWords } from './comparisonWords.js';
+
 /** A text and its words. */
 export type GoldenText = readonly [text: string, words: readonly string[]];
 
@@ -40,6 +42,11 @@ export const GOLDEN_SET: readonly GoldenText[] = [
  * @param goldenSet - The texts to compute.
  * @returns One line per mismatch.
  */
-export function goldenMismatches(_goldenSet: readonly GoldenText[] = GOLDEN_SET): string[] {
-    return [];
+export function goldenMismatches(goldenSet: readonly GoldenText[] = GOLDEN_SET): string[] {
+    return goldenSet.flatMap(([text, words]) => {
+        const expected = JSON.stringify(words);
+        const got = JSON.stringify(comparisonWords(text));
+
+        return got === expected ? [] : [`${JSON.stringify(text)}: expected ${expected}, got ${got}`];
+    });
 }

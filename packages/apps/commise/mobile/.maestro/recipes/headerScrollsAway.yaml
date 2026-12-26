@@ -21,6 +21,8 @@ appId: ${APP_ID}
 # one card longer above the cook and the header is NOT back on screen; a list that did not keep its place is near the top,
 # and the header is.
 # It leaves with "Close editor", never the system back key, so it runs on both platforms.
+# WHAT IT COVERS, in plain words: only a draft that joins the list when the list is back on screen. A cook who waits for
+# "Saved" and then closes the editor is NOT covered: on Android the list is one card lower then (issue #710, its own fix).
 - runFlow: ../auth/signin.yaml
 
 # 'My recipes' is drawn only on the Recipes root (audit 2026-10-19, A1.15).

@@ -1,18 +1,39 @@
 // @vitest-environment node
 /**
- * How far format 1 reaches over every letter of Unicode. These tests read Unicode's own file and the engine's classes,
- * never the generated look-alike table, so a letter that the table lost or that the file omits shows here.
+ * How far format 1 reaches over every letter of Unicode. These tests read Unicode's own file and the classes of the
+ * pinned package, never the generated look-alike table, so a letter that the table lost or that the file omits shows here.
  */
 import { readFileSync } from 'node:fs';
 
 import { parseConfusables } from '@kitchensink/difference-check/parse-confusables';
-import index from '@unicode/unicode-17.0.0';
 import { describe, expect, it } from 'vitest';
 
 import { loadUnicodeData } from '../../../scripts/loadUnicodeData.js';
+import type { Range } from '../../unicode17/renderTables.js';
 import { comparisonWords } from '../comparisonWords.js';
 
 const CONFUSABLES = parseConfusables(readFileSync(new URL('../../unicode17/confusables.txt', import.meta.url), 'utf8'));
+
+const DATA = await loadUnicodeData();
+
+/** Whether a character is in one of the package's inclusive ranges. */
+function classOf(ranges: readonly Range[] | undefined): (character: string) => boolean {
+    const members = new Set<number>();
+
+    for (const [first, last] of ranges ?? []) {
+        for (let codePoint = first; codePoint <= last; codePoint += 1) {
+            members.add(codePoint);
+        }
+    }
+
+    return (character) => members.has(character.codePointAt(0) ?? 0);
+}
+
+const isLetter = classOf(DATA.letter);
+const isMark = classOf(DATA.mark);
+const isNumber = classOf(DATA.number);
+const isDigit = classOf(DATA.decimalNumber);
+const isLatin = classOf(DATA.script.get('Latin'));
 
 const EVERY_CHARACTER: readonly string[] = Array.from({ length: 0x110000 }, (_, codePoint) =>
     codePoint >= 0xd800 && codePoint <= 0xdfff ? '' : String.fromCodePoint(codePoint),
@@ -30,19 +51,23 @@ function targetOf(character: string): string | undefined {
         return undefined;
     }
 
-    const isLatin = /\p{sc=Latin}/u.test(character);
-    const bare = isLatin ? target.normalize('NFD').replace(/\p{M}/gu, '') : target;
+    const latin = isLatin(character);
+    const bare = latin
+        ? Array.from(target.normalize('NFD'))
+              .filter((part) => !isMark(part))
+              .join('')
+        : target;
 
     if (bare === 'rn') {
         return 'm';
     }
 
-    return (isLatin ? /^[A-Za-z]+$/ : /^[A-Za-z]$/).test(bare) ? bare : undefined;
+    return (latin ? /^[A-Za-z]+$/ : /^[A-Za-z]$/).test(bare) ? bare : undefined;
 }
 
 describe('the letters that the file says look Latin', () => {
     const letters = EVERY_CHARACTER.filter(
-        (character) => !isAscii(character) && /\p{L}/u.test(character) && targetOf(character) !== undefined,
+        (character) => !isAscii(character) && isLetter(character) && targetOf(character) !== undefined,
     );
     const missed = letters.filter((letter) => formOf(letter) !== formOf(targetOf(letter) ?? ''));
 
@@ -75,8 +100,8 @@ describe('every small Latin letter outside ASCII that NFKD leaves alone', () => 
     const letters = EVERY_CHARACTER.filter(
         (character) =>
             !isAscii(character) &&
-            /\p{L}/u.test(character) &&
-            /\p{sc=Latin}/u.test(character) &&
+            isLetter(character) &&
+            isLatin(character) &&
             character.normalize('NFKD') === character &&
             character.toLowerCase() === character,
     );
@@ -93,11 +118,10 @@ describe('every digit', () => {
     const NAMES_OF_VALUES = ['ZERO', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE', 'SIX', 'SEVEN', 'EIGHT', 'NINE'];
     const FOLDED = ['o', 'l', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-    it('compares by the value in its name', async () => {
-        const { names } = await loadUnicodeData();
-        const digits = EVERY_CHARACTER.filter((character) => /\p{Nd}/u.test(character));
+    it('compares by the value in its name', () => {
+        const digits = EVERY_CHARACTER.filter(isDigit);
         const wrong = digits.filter((digit) => {
-            const name = names.get(digit.codePointAt(0) ?? 0) ?? '';
+            const name = DATA.names.get(digit.codePointAt(0) ?? 0) ?? '';
             const value = NAMES_OF_VALUES.findIndex((word) => name.endsWith(`DIGIT ${word}`));
 
             return value === -1 || formOf(digit) !== FOLDED[value];
@@ -118,15 +142,15 @@ describe('a word in the look-alikes of one script', () => {
         ['Lisu soup', '\ua4e2\ua4f3\ua4f4\ua4d1', 'soup'],
         ['Lisu bake', '\ua4d0\ua4ee\ua4d7\ua4f0', 'bake'],
     ])('reads %s as the word', (_name, written, word) => {
-        expect(formOf(written)).toBe(formOf(word));
+        expect(formOf(written)).toBe(word);
     });
 
-    // Known misses: a letter that looks right and keeps no row, so the words differ.
+    // Known misses: a letter that looks right and keeps no row, so it stays as it is.
     it.each([
-        ['Cyrillic the with shha', '\u0422\u04bb\u0435', 'the'],
-        ['Cyrillic hot with shha', '\u04bb\u043e\u0442', 'hot'],
-    ])('misses %s', (_name, written, word) => {
-        expect(formOf(written)).not.toBe(formOf(word));
+        ['Cyrillic the with shha', '\u0422\u04bb\u0435', 't\u04bbe'],
+        ['Cyrillic hot with shha', '\u04bb\u043e\u0442', '\u04bbot'],
+    ])('misses %s', (_name, written, form) => {
+        expect(formOf(written)).toBe(form);
     });
 });
 
@@ -134,17 +158,19 @@ describe('no merge that we did not choose', () => {
     /** Letters and numbers that lower-casing and NFKD leave alone, the digits apart. */
     const settled = EVERY_CHARACTER.filter(
         (character) =>
-            /[\p{L}\p{N}]/u.test(character) &&
-            !/[\p{Nd}\p{sc=Latin}]/u.test(character) &&
+            (isLetter(character) || isNumber(character)) &&
+            !isDigit(character) &&
+            !isLatin(character) &&
             character.normalize('NFKD') === character &&
             character.toLowerCase() === character,
     );
 
     it('gives no two letters of one script the same form, but the pinned pairs', () => {
+        const scripts = Array.from(DATA.script, ([name, ranges]) => [name, classOf(ranges)] as const);
         const byScriptAndForm = new Map<string, string[]>();
 
         for (const character of settled) {
-            const script = SCRIPT_PATTERNS.find(([, pattern]) => pattern.test(character))?.[0] ?? 'Unknown';
+            const script = scripts.find(([, holds]) => holds(character))?.[0] ?? 'Unknown';
             const key = `${script}:${formOf(character)}`;
             byScriptAndForm.set(key, [...(byScriptAndForm.get(key) ?? []), character]);
         }
@@ -156,28 +182,22 @@ describe('no merge that we did not choose', () => {
         expect(merged.sort()).toEqual(MERGED);
     }, 60_000);
 
-    it('gives a capital and its small letter the same form, for every case pair', async () => {
-        const { lowercase } = await loadUnicodeData();
-        const differ = Array.from(lowercase).filter(
+    it('gives a capital and its small letter the same form, for every case pair', () => {
+        const differ = Array.from(DATA.lowercase).filter(
             ([capital, small]) => formOf(String.fromCodePoint(capital)) !== formOf(String.fromCodePoint(small)),
         );
 
-        expect(lowercase.size).toBeGreaterThan(1_400);
+        expect(DATA.lowercase.size).toBeGreaterThan(1_400);
         expect(differ).toEqual([]);
     }, 60_000);
 
     it('gives no letter an empty form, but the pinned ones', () => {
-        const empty = EVERY_CHARACTER.filter((character) => /\p{L}/u.test(character) && formOf(character) === '');
+        const empty = EVERY_CHARACTER.filter((character) => isLetter(character) && formOf(character) === '');
 
         expect(empty.join('')).toBe(EMPTY);
     }, 60_000);
 });
 
-/** The engine's pattern of each script, with the names from the package. */
-const SCRIPT_PATTERNS: readonly (readonly [string, RegExp])[] = index.Script.map((name) => [
-    name,
-    new RegExp(`\\p{sc=${name}}`, 'u'),
-]);
 /** Read by a person: each is a letter that looks Latin and does not read as it. */
 const MISSED = 'ſͺΝΥσϒϭϲϸϹϺЬшѡҮүһҽӀӏզռןھہەၚᎽᏀᏂᏏᏒᏔᏕᏞᏧᕽᖯᗞᗪᗷⳎⳏⳐꓓꓲꙇꮁﮦﮧ' + 'ﮨﮩﮪﮫﮬﮭ𑜎𑜏𑢤𑢮𑢲𑢼𑣄𑣈𑣗𖼨𝚴𝚼𝛔𝛮𝛶𝜎𝜨𝜰𝝈𝝢𝝪𝞂𝞜𝞤𝞼';
 

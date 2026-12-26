@@ -5,7 +5,11 @@ import uppercase from '@unicode/unicode-17.0.0/Simple_Case_Mapping/Uppercase/cod
 
 import type { Range, UnicodeData } from '../src/unicode17/renderTables.js';
 
-/** The ranges of one data module. The package ends a range one past its last code point. */
+/**
+ * The ranges of one data module. The package ends a range one past its last code point.
+ *
+ * @sideEffect Imports a data module.
+ */
 async function rangesOf(folder: string): Promise<Range[]> {
     const module: { readonly default: readonly { readonly begin: number; readonly end: number }[] } = await import(
         `@unicode/unicode-17.0.0/${folder}/ranges.mjs`
@@ -14,6 +18,11 @@ async function rangesOf(folder: string): Promise<Range[]> {
     return module.default.map(({ begin, end }): Range => [begin, end - 1]);
 }
 
+/**
+ * The ranges of each value of a script property.
+ *
+ * @sideEffect Imports the data modules.
+ */
 async function rangesByName(property: 'Script' | 'Script_Extensions'): Promise<Map<string, Range[]>> {
     const entries = await Promise.all(
         index[property].map(async (name): Promise<[string, Range[]]> => [name, await rangesOf(`${property}/${name}`)]),

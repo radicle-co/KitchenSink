@@ -29,8 +29,13 @@ function isInvisible(codePoint: number): boolean {
     );
 }
 
+/** A surrogate that has no partner: a character removed between two of them must not join them into one. */
+function isLoneSurrogate(codePoint: number): boolean {
+    return codePoint >= 0xd800 && codePoint <= 0xdfff;
+}
+
 /**
- * Steps 1, 3 and 4: a gap sign becomes a space, invisible characters go, and a mark that repeats in one run of marks
+ * Steps 1, 3 and 4: a gap sign or a lone surrogate becomes a space, invisible characters go, and a mark that repeats in one run of marks
  * goes. The last one also bounds the time that NFKD and NFC can take.
  */
 function prepare(text: string): string {
@@ -38,7 +43,8 @@ function prepare(text: string): string {
     let run = new Set<string>();
 
     for (const written of text) {
-        const character = GAPS.has(written) ? ' ' : written;
+        const isGap = GAPS.has(written) || isLoneSurrogate(written.codePointAt(0) ?? 0);
+        const character = isGap ? ' ' : written;
         const codePoint = character.codePointAt(0) ?? 0;
 
         if (isInvisible(codePoint)) {

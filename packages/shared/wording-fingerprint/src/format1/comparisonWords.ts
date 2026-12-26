@@ -1,6 +1,7 @@
 /**
  * Format 1 of the wording comparison: two texts that a reader sees as the same wording give the same words. The rules
- * are fixed with the first stored fingerprint, and a change to them is a new format beside this one.
+ * are fixed with the first stored fingerprint, and a change to them is a new format beside this one. ADR-0112 holds
+ * the rules.
  *
  * @pattern Pipeline
  */
@@ -47,7 +48,8 @@ export function comparisonWords(text: string): string[] {
 }
 
 /**
- * The words of a text joined by one space.
+ * The words of a text joined by one space. The result must not be folded or cut again: a second pass can give other
+ * words.
  *
  * @param text - Any string.
  * @returns The form.

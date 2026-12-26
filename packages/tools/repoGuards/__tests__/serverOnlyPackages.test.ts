@@ -8,8 +8,8 @@
  * - `@kitchensink/difference-check` carries Unicode's confusables map (200 kB of data) and the v1 measure. Its answer is
  *   also what earns the "Adapted by you" fact, so a copy that ran in the browser would let a client tell itself the check
  *   passed, and would ship the map to every visitor.
- * - `@kitchensink/wording-fingerprint` carries the Unicode 17 tables of the wording comparison. The phone has no
- *   segmenter, and no client may run the comparison.
+ * - `@kitchensink/wording-fingerprint` carries the Unicode 17 tables of the wording comparison. No client may run the
+ *   comparison.
  *
  * Both live in their own packages, not in `recipe-core`, because both apps bundle `recipe-core`. Nothing in the toolchain
  * stops a feature package from importing a shared package, so a guard does.

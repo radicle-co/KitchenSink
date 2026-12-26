@@ -57,7 +57,7 @@ vi.mock('tamagui', async (importOriginal) => {
         ...marked,
         ScrollView: (
             props: ComponentProps<typeof Marked> & {
-                readonly onLayout?: typeof seam.onLayout;
+                readonly onLayout: typeof seam.onLayout;
                 readonly scrollToOverflowEnabled?: boolean;
             },
         ) => {

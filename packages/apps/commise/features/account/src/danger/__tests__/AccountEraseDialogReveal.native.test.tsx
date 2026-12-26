@@ -72,8 +72,8 @@ describe('AccountEraseDialog (native) — the phrase field asks the reveal host'
 
         expect(spy.revealer).toHaveBeenCalledTimes(1);
         const request = spy.revealer.mock.calls[0]?.[0];
-        expect(request?.kind).toBe('focus');
-        expect(request?.field).toBe(phraseField());
+        expect(request.kind).toBe('focus');
+        expect(request.field).toBe(phraseField());
     });
 
     it('lets go when the field blurs', () => {

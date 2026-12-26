@@ -151,7 +151,8 @@ describe('the zero list, over the real tree', () => {
     it('only the docs tools and the policy name the generated component docs', () => {
         // The folder is zero-listed because no screen and no suite reads it. Each new reader must fail here. The two
         // tools left out WRITE the folder or render it as documentation, and no suite runs them.
-        const namers = filesNaming(`generated['"]?[,/ ]+['"]?components`, [
+        // A quote, a slash or a comma sits between the two words, so prose ("the generated components") is not a reader.
+        const namers = filesNaming(`generated['"]?[/,] *['"]?components`, [
             '.',
             ':!docs/generated',
             ':!packages/tools/docgen-components',
@@ -169,14 +170,24 @@ describe('the zero list, over the real tree', () => {
 
     it('no app, flow or suite helper reaches the generated docs, by path or through a docs tool', () => {
         // A path can be spelled in segments, and a docs tool exports the folder's name, so neither needs the whole path.
-        const roots = ['packages/apps', 'packages/tools/e2e-fixtures', 'packages/tools/e2e-seed'];
-        const readers = filesNaming(
-            `['"]generated['"]|docs/generated|@kitchensink/(docgen-components|design-artifact|docs-site)`,
-            roots,
-        );
+        const pattern = `['"]generated['"]|docs/generated|@kitchensink/(docgen-components|design-artifact|docs-site)`;
+        const roots = [
+            'packages/apps',
+            'packages/tools/e2e-fixtures',
+            'packages/tools/e2e-seed',
+            'packages/tools/e2ePlan',
+            'packages/tools/local-sandbox',
+            'packages/tools/service-test-harness',
+        ];
+        const readers = filesNaming(pattern, [...roots, ':!packages/tools/e2ePlan/src/impactPolicy.ts']);
+
+        // The expected answer is empty, so prove each spelling still matches, and each root still holds tracked files.
+        for (const sample of ["join(docs, 'generated')", 'docs/generated/x.json', '@kitchensink/docs-site']) {
+            expect(new RegExp(pattern, 'u').test(sample), sample).toBe(true);
+        }
 
         for (const root of roots) {
-            expect(globSync(`${root}/*`, { cwd: repo }).length, `${root} moved`).toBeGreaterThan(0);
+            expect(execFileSync('git', ['ls-files', '--', root], { cwd: repo, encoding: 'utf8' }), root).not.toBe('');
         }
 
         expect(readers).toEqual([]);

@@ -35,7 +35,7 @@ export type FileImpact =
 
 /**
  * A file that is a test of the code and not part of it. The zero list below holds these ONLY because a guard
- * (`tests/e2eImpactClassification`) cruises the graphs with tests included and fails if any non-test file imports one.
+ * (`tests/e2eZeroList`) cruises the graphs with tests included and fails if any non-test file imports one.
  */
 const TEST_FILE = picomatch(['**/__tests__/**', '**/*.test.*', '**/vitest*.config.*'], { dot: true });
 

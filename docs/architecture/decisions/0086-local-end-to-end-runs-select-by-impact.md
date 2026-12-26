@@ -72,7 +72,7 @@ Only these changes select zero tests: markdown (`**/*.md`, ADRs included), the v
 configuration (`**/__tests__/**`, `**/*.test.*`, `**/vitest*.config.*`), `packages/tools/repoGuards/**`, the two
 timing tables the lane packers read, `web/tests/e2e/testDurations.json` and `mobile/tests/e2e/maestroFlowSeconds.tsv`, the recipe state model's value file, `docs/architecture/recipeStateModel.json`, and the generated component docs, `docs/generated/components/**`. This differs
 from the first brief, which also listed `docs/**` and `specs/**`. A Playwright spec screenshots `docs/mockups/screens/*.html`,
-so a file under `docs/` can feed a test. The value file is safe because it is named by path and not by a glob, only the repo guards, vitest tests and the selector's own policy name it, and no spec screenshots it. The component docs are a folder, safe because a generator writes all of it from the component sources, so a change a screen can see is a source change that selects its own tests. Only that folder is listed, not `docs/generated/`. These guards hold the list. One cruises both graphs with tests included, and
+so a file under `docs/` can feed a test. The value file is safe because it is named by path and not by a glob, only the repo guards, vitest tests and the selector's own policy name it, and no spec screenshots it. The component docs are a folder, safe to list because no suite and no screen reads it, which the guards check. A generator rewrites it beside a component change, and that source change selects its own tests. Only that folder is listed, not `docs/generated/`. These guards hold the list. One cruises both graphs with tests included, and
 fails if any shipped file imports a test. One fails if a source of the end-to-end suites names a markdown file or the
 repo guards. One fails if any file names a timing table, except the lane packers (`web/scripts/e2ePaths.ts` and
 `mobile/tests/e2e/runMaestroFlows.sh`), their tests and the selector's own policy and tests. A spec, fixture, seed or
@@ -156,3 +156,5 @@ and the iOS door. The root door `e2e:plan` prints the selection and the reason f
   recorded.
 - The mobile rows are coarse. They over-select within a vertical until a flow has been observed.
 - A dynamic `import(variable)` or `require(variable)` is invisible to every resolver.
+- The guards on the component docs search text. A path built in steps from variables or constants, or reached through a
+  tsconfig alias, is invisible to them.

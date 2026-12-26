@@ -67,6 +67,29 @@ describe('the impact of a change, over the real tree', () => {
         expect(result.mobile).toEqual({ kind: 'some', picks: [] });
     });
 
+    it('a regenerated component doc selects zero', async () => {
+        const result = await plan(['docs/generated/components/groups/featuresCooking.json']);
+
+        expect(result.web).toEqual({ kind: 'some', picks: [] });
+        expect(result.mobile).toEqual({ kind: 'some', picks: [] });
+    });
+
+    it('a regenerated component doc adds nothing to what an app file beside it selects', async () => {
+        const app = `${WEB}/src/app/[locale]/legal/sources/SourcesContent.tsx`;
+        const alone = await plan([app]);
+        const both = await plan([app, 'docs/generated/components/groups/featuresCooking.json']);
+
+        expect(picked(alone.web).length).toBeGreaterThan(0);
+        expect(both).toEqual(alone);
+    });
+
+    it('another generated JSON file under docs still selects the full suite', async () => {
+        const result = await plan(['docs/generated/design/tokens.json']);
+
+        expect(result.web.kind).toBe('all');
+        expect(result.mobile.kind).toBe('all');
+    });
+
     it('a service file selects the full suite', async () => {
         const result = await plan(['packages/services/identity/src/app.module.ts']);
 

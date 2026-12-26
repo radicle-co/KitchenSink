@@ -12,14 +12,14 @@ appId: ${APP_ID}
 # (`e2e-seed reset --mode library`, `LONG_LIBRARY_FLOWS` in `runMaestroFlows.sh`); every other flow's library stays at three.
 #
 # It ends with the list's keep-place leg (M566, `maintainVisibleContentPosition` on the recipes list): a cook who leaves the
-# editor lands where the cook was. Half A: at the top, the list stays at the top with the newest draft first (iOS has no
-# other flow for it). Half B: a list scrolled to the middle keeps its first visible row. The editor's exit checkpoint adds
-# the draft at the TOP of the list; the library's default keeps the old first row where it was, which shifts a list that is
-# at the top by one card, and the prop snaps it back. A list with the keep-place switched off shifts a scrolled list by one
-# card too: the row that sat just above the screen comes into view. The leg names that row as whichever of two neighbouring
-# filler rows leaves the screen first, so it does not assume the order the seed gave them.
-# "Saved" comes before "Close editor" in both halves: if the draft has not joined the list yet, half B's asserts pass and
-# prove nothing. It leaves with "Close editor", never the system back key, so it runs on both platforms.
+# editor lands where the cook was. The editor's exit checkpoint adds the draft at the TOP of the list, and the library's
+# default keeps the old first row where it was, which pushed a list that sat at the top down by one card. Half A: at the
+# top, the list stays at the top with the newest draft first (iOS has no other flow for it). Half B: a list scrolled
+# down keeps its place. Both halves close the editor WITHOUT waiting for "Saved", as a cook who backs out does: the draft
+# then joins the list when the list is back on screen. No text on a scrolled list shows the join, so half B reads the
+# place by swiping back the same distance: if the draft joined above and the place was kept, the list is one card longer
+# above the cook and the header is NOT back on screen; a list that did not keep its place is at the top, and the header is.
+# It leaves with "Close editor", never the system back key, so it runs on both platforms.
 - runFlow: ../auth/signin.yaml
 
 # 'My recipes' is drawn only on the Recipes root (audit 2026-10-19, A1.15).
@@ -48,92 +48,62 @@ appId: ${APP_ID}
 - tapOn: 'Title'
 - inputText: 'Header Place Draft A'
 - runFlow: common/dismissKeyboardIntro.yaml
-- extendedWaitUntil:
-      visible: 'Saved'
-      timeout: 30000
 - tapOn: 'Close editor'
 - extendedWaitUntil:
       notVisible: 'Close editor'
       timeout: 20000
-# No scroll: 'My recipes' is drawn only at the top of the list, so a list that moved fails here by name.
+# The draft is in the list, so the header is read AFTER it joined. No scroll: a list that moved fails here by name.
+- extendedWaitUntil:
+      visible: 'Header Place Draft A.*'
+      timeout: 30000
 - assertVisible:
       text: 'My recipes'
       label: 'half A: the list is still at the top after the draft joined it'
-# 'My recipes' is on screen until the draft joins the list, so the draft itself is asserted, then the header again.
-- assertVisible:
-      text: 'Header Place Draft A.*'
-      label: 'half A: the draft is in the list'
-- assertVisible: 'My recipes'
 
-# ── Half B: scrolled to the middle, the list keeps its first visible row. ──
-# Centre filler 3, then swipe in small steps until ONE of the pair 3 and 4 has left the screen: that one is the row just above
-# the first visible row, the other is the first visible row.
-- scrollUntilVisible:
-      element: 'Long Library Filler 3.*'
-      direction: DOWN
-      timeout: 20000
-      centerElement: true
-- runFlow: common/settleAfterScroll.yaml
-- assertVisible: 'Long Library Filler 4.*'
+# ── Half B: scrolled down, the list keeps its place. ──
+# Five equal steps down the list take the header and the first card off the screen. Each step is settled, so the swipes back
+# cover the same distance.
 - repeat:
-      times: 20
-      while:
-          visible: 'Long Library Filler 3.*'
+      times: 5
       commands:
-          - runFlow:
-                when:
-                    visible: 'Long Library Filler 4.*'
-                commands:
-                    - swipe:
-                          start: 50%,60%
-                          end: 50%,55%
-                          duration: 500
-                    - runFlow: common/settleAfterScroll.yaml
-# Each value is set only when the OTHER row is on screen, so "both gone" sets nothing and the assert below refuses it.
-- runFlow:
-      when:
-          notVisible: 'Long Library Filler 3.*'
-          visible: 'Long Library Filler 4.*'
-      commands:
-          - evalScript: ${output.upperRow = '3'}
-- runFlow:
-      when:
-          notVisible: 'Long Library Filler 4.*'
-          visible: 'Long Library Filler 3.*'
-      commands:
-          - evalScript: ${output.upperRow = '4'}
-- assertTrue:
-      condition: ${output.upperRow === '3' || output.upperRow === '4'}
-      label: 'half B: exactly one of fillers 3 and 4 is above the screen before the draft is added'
+          - swipe:
+                start: 50%,70%
+                end: 50%,60%
+                duration: 500
+          - runFlow: common/settleAfterScroll.yaml
+- assertNotVisible:
+      text: 'My recipes'
+      label: 'half B: the list is scrolled down before the editor opens'
 - tapOn: 'New recipe'
 - assertVisible: 'Close editor'
 - tapOn: 'Title'
 - inputText: 'Header Place Draft B'
 - runFlow: common/dismissKeyboardIntro.yaml
-- extendedWaitUntil:
-      visible: 'Saved'
-      timeout: 30000
 - tapOn: 'Close editor'
 - extendedWaitUntil:
       notVisible: 'Close editor'
       timeout: 20000
-# The positive check goes FIRST: while the editor is still closing and the list is not drawn, a negative check passes at once.
-- runFlow:
-      when:
-          true: ${output.upperRow === '3'}
+- assertVisible: 'Search your recipes'
+# The same five steps back, plus one short step. A list that kept its place is one card longer above the cook, so it stops
+# short of the top; a list that did not (the draft not joined, the keep-place off, or a jump to the top) reaches the top.
+- repeat:
+      times: 5
       commands:
-          - assertVisible: 'Long Library Filler 4.*'
-          - assertNotVisible:
-                text: 'Long Library Filler 3.*'
-                label: 'half B: the row above the screen is still above it after the draft joined the list'
-- runFlow:
-      when:
-          true: ${output.upperRow === '4'}
-      commands:
-          - assertVisible: 'Long Library Filler 3.*'
-          - assertNotVisible:
-                text: 'Long Library Filler 4.*'
-                label: 'half B: the row above the screen is still above it after the draft joined the list'
+          - swipe:
+                start: 50%,60%
+                end: 50%,70%
+                duration: 500
+          - runFlow: common/settleAfterScroll.yaml
+- swipe:
+      start: 50%,60%
+      end: 50%,65%
+      duration: 500
+- runFlow: common/settleAfterScroll.yaml
+# THE GATE: the pinned search field shows the screen is the list, then the header must be absent.
+- assertVisible: 'Search your recipes'
+- assertNotVisible:
+      text: 'My recipes'
+      label: 'half B: the draft joined above and the list kept its place'
 
 # The second draft is in the list, at the top: back up to the header first, so the discard below finds 'My recipes'.
 - scrollUntilVisible:

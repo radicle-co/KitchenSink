@@ -35,7 +35,8 @@ function isLoneSurrogate(codePoint: number): boolean {
 }
 
 /**
- * Steps 1, 3 and 4: a gap sign or a lone surrogate becomes a space, invisible characters go, and a mark that repeats in one run of marks
+ * Steps 1, 3 and 4: a gap sign or a lone surrogate becomes a space, invisible characters go, and a mark that
+ * repeats in one run of marks
  * goes. The last one also bounds the time that NFKD and NFC can take.
  */
 function prepare(text: string): string {
@@ -74,7 +75,8 @@ function lowerCaseOf(character: string): string {
 }
 
 /**
- * Clean a text. NFKD can make the characters that the first pass removes, split a letter into a letter and its mark, and
+ * Clean a text. NFKD can make the characters that the first pass removes, split a letter into a letter and its
+ * mark, and
  * join two runs of marks, so the pass runs again after it.
  *
  * @param text - A text with no unassigned code point, default-ignorables apart.

@@ -97,16 +97,25 @@ export function alarmView(input: AlarmViewInput): AlarmView {
     };
 }
 
+/** A sentence's own end mark, with only closing quote marks and spaces after it. */
+const ENDS_A_SENTENCE = /[.!?][\s\p{Pf}"']*$/u;
+
 /**
- * Words said one after another as one spoken line: each part but the last loses a closing full stop, so a part that ends
- * in one is not followed by two.
+ * Words said one after another as one spoken line. A part that already ends a sentence, inside closing quote marks or
+ * not, gets no second full stop; nothing is taken from inside a quote, so the cook's own words stay as they are.
  *
  * @param parts - The parts in the order they are said; `undefined` ones are left out.
- * @returns The parts joined with ". ". Pure.
+ * @returns The parts in one line. Pure.
  */
 export function spokenLine(parts: readonly (string | undefined)[]): string {
     return parts
         .filter((part): part is string => part !== undefined)
-        .map((part, index, said) => (index === said.length - 1 ? part : part.replace(/\.$/u, '')))
-        .join('. ');
+        .map((part, index, said) => {
+            if (index === said.length - 1) {
+                return part;
+            }
+
+            return ENDS_A_SENTENCE.test(part) ? `${part} ` : `${part}. `;
+        })
+        .join('');
 }

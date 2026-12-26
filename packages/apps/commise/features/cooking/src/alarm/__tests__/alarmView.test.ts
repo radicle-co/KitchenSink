@@ -232,4 +232,16 @@ describe('spokenLine', () => {
     it('strips only the full stop that ends a part, never one inside it', () => {
         expect(spokenLine(['Bake 2.5 h.', 'Next'])).toBe('Bake 2.5 h. Next');
     });
+
+    it.each([
+        ['curly quotes', 'From the step: \u201cRoast until golden.\u201d'],
+        ['guillemets with spaces inside', '\u00ab\u00a0Roast until golden.\u00a0\u00bb'],
+        ['an exclamation mark', 'Do not open the oven!'],
+    ])("adds no full stop after a sentence that ends inside %s, and keeps the cook's own", (_case, part) => {
+        expect(spokenLine(['Headline', part, 'Range'])).toBe(`Headline. ${part} Range`);
+    });
+
+    it('adds a full stop after a part that ends in a quote with no end punctuation', () => {
+        expect(spokenLine(['\u201cGolden\u201d', 'Range'])).toBe('\u201cGolden\u201d. Range');
+    });
 });

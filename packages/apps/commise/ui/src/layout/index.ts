@@ -15,6 +15,8 @@ export { PinnedFooterScrollRegion } from './PinnedFooterScrollRegion.native.js';
 export { isAlarmShort, isAlarmTwoColumn } from './alarmTwoColumn.js';
 export { largePrimaryButtonHeight } from '../button/largePrimaryButtonHeight.native.js';
 export { mediumSecondaryButtonHeight } from '../button/mediumSecondaryButtonHeight.native.js';
+export { NATIVE_DIALOG_ACTION_GAP } from '../dialogActions/dialogActionsGap.js';
+export { isSideBySide } from '../dialogActions/isSideBySide.js';
 export { touchFloor } from './touchFloor.native.js';
 export { useCompactHeight } from './useCompactHeight.native.js';
 export { useContainerClass } from './useContainerClass.native.js';

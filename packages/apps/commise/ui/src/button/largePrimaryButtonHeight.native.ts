@@ -1,5 +1,5 @@
 /**
- * @module @commise/ui/button — the height a large native primary `Button` has at a text scale, so arithmetic about a
+ * @module largePrimaryButtonHeight (exported by @commise/ui/layout) — the height a large native primary `Button` has at a text scale, so arithmetic about a
  * screen that holds one (the alarm's Stop) reads the Button's own geometry. A primary draws no outline.
  */
 import { labelledPillHeight } from './labelledPillHeight.native.js';

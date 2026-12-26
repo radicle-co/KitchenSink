@@ -6,5 +6,4 @@
 export { DialogActions } from './DialogActions.js';
 export { DialogActionsWidthContext, useDialogActionsWidthMemento } from './dialogActionsWidth.js';
 export { dialogActionRowOnlyClass, dialogActionSlotClass } from './dialogActionsClass.js';
-export { NATIVE_DIALOG_ACTION_GAP } from './dialogActionsGap.js';
 export type { DialogActionsProps, DialogActionsShares, DialogActionsSideBySideFrom } from './props.js';

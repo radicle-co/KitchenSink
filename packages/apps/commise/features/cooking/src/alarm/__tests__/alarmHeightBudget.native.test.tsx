@@ -13,19 +13,22 @@ vi.mock('react-native', async (importOriginal) => {
     return { ...actual, Platform: { ...actual.Platform, OS: 'ios' } };
 });
 
-import { NATIVE_DIALOG_ACTION_GAP } from '@commise/ui/dialog-actions';
 import { FONT_SCALE_CAP } from '@commise/ui/font-scale-cap';
 import { SHEET_PADDING } from '@commise/ui/full-screen-sheet';
 import {
     isAlarmShort,
     isAlarmTwoColumn,
+    isSideBySide,
     largePrimaryButtonHeight,
     mediumSecondaryButtonHeight,
+    NATIVE_DIALOG_ACTION_GAP,
 } from '@commise/ui/layout';
 import { scaledTypeSize } from '@commise/ui/scaled-type';
 import { nativeTokens } from '@commise/ui/native';
 
 const LARGEST = FONT_SCALE_CAP;
+/** The `sideBySideFrom` the alarm gives its add buttons. */
+const ADD_ROW_FROM = 400;
 /** `$4` and `$2`, the gaps `CookingAlarm.native` sets. */
 const GAP = nativeTokens.spacing[4];
 const TITLE_GAP = nativeTokens.spacing[2];
@@ -75,6 +78,12 @@ describe('the alarm height budget at the largest text (arithmetic guard)', () =>
         ],
     ])('%s is short and keeps two quote lines under a one-line timer name', (_name, window) => {
         expect(isAlarmShort(window.height, LARGEST)).toBe(true);
+
+        // The one-column arithmetic stacks the two add buttons: the sheet's content is too narrow for a row.
+        if (!isAlarmTwoColumn(window.width, window.height, LARGEST)) {
+            expect(isSideBySide(window.width - 2 * SHEET_PADDING, ADD_ROW_FROM, LARGEST)).toBe(false);
+        }
+
         expect(quoteLines(window, 1)).toBeGreaterThanOrEqual(2);
     });
 

@@ -12,8 +12,13 @@ const MARKS = Array.from({ length: 0x110000 }, (_, codePoint) =>
     codePoint >= 0xd800 && codePoint <= 0xdfff ? '' : String.fromCodePoint(codePoint),
 ).filter((character) => /\p{M}/u.test(character) && !/\p{DI}/u.test(character));
 
-/** Fifteen marks and a sign that NFKD turns into a tatweel and a mark: two short runs that join. */
-const FIFTEEN_MARKS_AND_A_TATWEEL = `${'\u0301\u0323'.repeat(8).slice(0, 15)}\ufe71`;
+/**
+ * Fifteen different marks, above and below in turn, then a sign that NFKD turns into a tatweel and a mark. The marks
+ * differ so that the first pass keeps them all: when the tatweel goes, every run joins the next.
+ */
+const FIFTEEN_MARKS_AND_A_TATWEEL = `${Array.from({ length: 15 }, (_, index) =>
+    String.fromCodePoint(index % 2 === 0 ? 0x300 + index / 2 : 0x316 + (index - 1) / 2),
+).join('')}\ufe71`;
 
 describe('the cost of the slowest texts', () => {
     it.each([

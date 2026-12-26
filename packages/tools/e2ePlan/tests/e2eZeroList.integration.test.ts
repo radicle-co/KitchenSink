@@ -24,27 +24,33 @@ import { readWorkspaces } from '../src/workspaces.js';
 const repo = resolve(import.meta.dirname, '../../../..');
 
 /**
+ * What git prints for a command in the repo. Exit 1 is `git grep`'s "no match"; any other failure is a broken search,
+ * which must not read as "no reader".
+ *
+ * @sideEffect Runs git.
+ */
+const git = (args: readonly string[]): string => {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH in a developer shell and in CI
+    const run = spawnSync('git', args, { cwd: repo, encoding: 'utf8' });
+
+    if (run.status !== 0 && run.status !== 1) {
+        throw new Error(`git ${args.join(' ')} failed: ${run.stderr}`);
+    }
+
+    return run.stdout;
+};
+
+/**
  * The tracked files whose content matches `pattern`, markdown and vitest tests left out. A Playwright spec is not a
  * vitest test, so it stays in. An untracked file is not seen, which is right for CI and for a commit.
  *
- * @sideEffect Runs `git grep`.
+ * @sideEffect Runs git.
  */
-const filesNaming = (pattern: string, pathspecs: readonly string[]): readonly string[] => {
-    const run = spawnSync('git', ['grep', '-lE', pattern, '--', ...pathspecs, ':!*.md'], {
-        cwd: repo,
-        encoding: 'utf8',
-    });
-
-    // 1 is "no match". Anything else is a broken search, which must not read as "no reader".
-    if (run.status !== 0 && run.status !== 1) {
-        throw new Error(`git grep failed: ${run.stderr}`);
-    }
-
-    return run.stdout
+const filesNaming = (pattern: string, pathspecs: readonly string[]): readonly string[] =>
+    git(['grep', '-lE', pattern, '--', ...pathspecs, ':!*.md'])
         .split('\n')
         .filter((file) => file !== '' && !isTestFile(file))
-        .sort();
-};
+        .sort((a, b) => a.localeCompare(b));
 
 describe('the zero list, over the real tree', () => {
     it.each([WEB_PROFILE, MOBILE_PROFILE])('no file that ships imports a test file: $name', async (profile) => {
@@ -186,7 +192,7 @@ describe('the zero list, over the real tree', () => {
         }
 
         for (const root of roots) {
-            expect(execFileSync('git', ['ls-files', '--', root], { cwd: repo, encoding: 'utf8' }), root).not.toBe('');
+            expect(git(['ls-files', '--', root]), root).not.toBe('');
         }
 
         expect(readers).toEqual([]);

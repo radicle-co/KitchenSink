@@ -2162,6 +2162,13 @@ jobs:
             - name: Run wording-fingerprint integration tests
               if: ${{ contains(fromJSON(steps.scope.outputs.packages), '@kitchensink/wording-fingerprint') }}
               run: npm run test:integration --workspace=@kitchensink/wording-fingerprint
+            # The golden set of the built package on the engines that run it: the service image's base and AWS's Lambda
+            # image. A stored fingerprint cannot be made again, so the two must give the same words.
+            - name: Run the wording-fingerprint golden set in the service and Lambda images
+              if: ${{ contains(fromJSON(steps.scope.outputs.packages), '@kitchensink/wording-fingerprint') }}
+              run: |
+                  npm run build --workspace=@kitchensink/wording-fingerprint
+                  npm run test:images --workspace=@kitchensink/wording-fingerprint
             # The i18n chain through `@commise/i18n`'s public surface: the real locale matcher, `Intl` plural rules and
             # pseudo-locale expansion, with nothing mocked. No Docker, no network.
             - name: Run i18n integration tests

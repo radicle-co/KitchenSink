@@ -14,6 +14,7 @@
         "generate:unicode": "tsx scripts/generateUnicodeTables.ts",
         "test": "vitest run",
         "test:integration": "vitest run --config vitest.integration.config.ts",
+        "test:images": "node scripts/runGoldenInImages.mjs",
         "lint": "eslint .",
         "typecheck": "tsc --noEmit",
         "format": "prettier --write .",

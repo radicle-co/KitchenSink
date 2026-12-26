@@ -67,24 +67,31 @@ describe('the impact of a change, over the real tree', () => {
         expect(result.mobile).toEqual({ kind: 'some', picks: [] });
     });
 
-    it('a regenerated component doc selects zero', async () => {
-        const result = await plan(['docs/generated/components/groups/featuresCooking.json']);
+    const COMPONENT_DOC = 'docs/generated/components/groups/featuresCooking.json';
+    const DESIGN_DOC = 'docs/generated/design/tokens.json';
+
+    it.each([COMPONENT_DOC, DESIGN_DOC])('a regenerated doc selects zero: %s', async (doc) => {
+        const result = await plan([doc]);
 
         expect(result.web).toEqual({ kind: 'some', picks: [] });
         expect(result.mobile).toEqual({ kind: 'some', picks: [] });
     });
 
-    it('a regenerated component doc adds nothing to what an app file beside it selects', async () => {
-        const app = `${WEB}/src/app/[locale]/legal/sources/SourcesContent.tsx`;
+    // One app file per tier, so neither tier's comparison is between two empty answers.
+    it.each([
+        ['web', `${WEB}/src/app/[locale]/legal/sources/SourcesContent.tsx`],
+        ['mobile', 'packages/apps/commise/mobile/src/screens/CollectionsScreen.tsx'],
+    ] as const)('regenerated docs add nothing to what a %s app file beside them selects', async (tier, app) => {
         const alone = await plan([app]);
-        const both = await plan([app, 'docs/generated/components/groups/featuresCooking.json']);
+        const both = await plan([app, COMPONENT_DOC, DESIGN_DOC]);
 
-        expect(picked(alone.web).length).toBeGreaterThan(0);
+        expect(alone[tier].kind).toBe('some');
+        expect(picked(alone[tier]).length).toBeGreaterThan(0);
         expect(both).toEqual(alone);
     });
 
-    it('another generated JSON file under docs still selects the full suite', async () => {
-        const result = await plan(['docs/generated/design/tokens.json']);
+    it('the generated infrastructure docs still select the full suite', async () => {
+        const result = await plan(['docs/generated/infrastructure/manifest.json']);
 
         expect(result.web.kind).toBe('all');
         expect(result.mobile.kind).toBe('all');

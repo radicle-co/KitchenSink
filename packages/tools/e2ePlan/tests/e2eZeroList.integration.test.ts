@@ -153,11 +153,11 @@ describe('the zero list, over the real tree', () => {
         expect(namers).toEqual(['packages/tools/e2ePlan/src/impactPolicy.ts']);
     });
 
-    it('only the docs tools and the policy name the generated component docs', () => {
+    it('only the docs tools and the policy name the generated component or design docs', () => {
         // The folder is zero-listed because no screen and no suite reads it. Each new reader must fail here. The two
         // tools left out WRITE the folder or render it as documentation, and no suite runs them.
         // A quote, a slash or a comma sits between the two words, so prose ("the generated components") is not a reader.
-        const namers = filesNaming(`generated['"]?[/,] *['"]?components`, [
+        const namers = filesNaming(`generated['"]?[/,] *['"]?(components|design)`, [
             '.',
             ':!docs/generated',
             ':!packages/tools/docgen-components',

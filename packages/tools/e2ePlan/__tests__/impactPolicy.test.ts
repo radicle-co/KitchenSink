@@ -20,6 +20,8 @@ describe('classifyPath', () => {
         'docs/architecture/recipeStateModel.json',
         'docs/generated/components/index.json',
         'docs/generated/components/groups/featuresCooking.json',
+        'docs/generated/design/index.json',
+        'docs/generated/design/tokens.json',
     ])('says %s cannot change a test result', (path) => {
         expect(classifyPath(path)).toEqual({ kind: 'irrelevant' });
     });
@@ -49,9 +51,9 @@ describe('classifyPath', () => {
         'docs/mockups/screens/screenHome.html',
         'docs/plans/x.png',
         'specs/001-commise-recipe-app/mockup.json',
-        'docs/generated/design/tokens.json',
         'docs/generated/infrastructure/manifest.json',
         'docs/generated/componentsOther.json',
+        'docs/generated/designOther.json',
         'packages/tools/e2ePlan/src/planChange.ts',
         'packages/tools/e2e-fixtures/__fixtures__/make.ts',
         'packages/apps/commise/ui/src/testing/tamaguiTesting.native.tsx',

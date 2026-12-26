@@ -9,6 +9,10 @@
         ".": {
             "types": "./dist/differenceCheckV1.d.ts",
             "default": "./dist/differenceCheckV1.js"
+        },
+        "./parse-confusables": {
+            "types": "./dist/confusables/parseConfusables.d.ts",
+            "default": "./dist/confusables/parseConfusables.js"
         }
     },
     "dependencies": {

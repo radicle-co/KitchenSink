@@ -1,5 +1,5 @@
 /**
- * An ARITHMETIC guard for the phone alarm's height budget at the largest text (CL-707): the words region left by the
+ * An ARITHMETIC guard for the height budget of `CookingAlarm.native` at the largest text (CL-707): the words region left by the
  * buttons must hold the headline, the timer's name and two quote lines. It reads the Buttons' and the type scale's own
  * geometry, so a taller button or a larger line reddens it. It is not proof of the layout: no layout engine runs here,
  * and the safe-area and padding inputs are named by hand.
@@ -13,19 +13,22 @@ vi.mock('react-native', async (importOriginal) => {
     return { ...actual, Platform: { ...actual.Platform, OS: 'ios' } };
 });
 
-import { mediumSecondaryButtonHeight } from '../../button/mediumSecondaryButtonHeight.native.js';
-import { BUTTON_LABEL_ROLE } from '../../button/props.js';
-import { BUTTON_PILL_PADDING_VERTICAL } from '../../button/surfacePaint.native.js';
-import { visualHeightOf } from '../../button/visualHeight.native.js';
-import { scaledTypeSize } from '../../text/scaledType.js';
-import { nativeTokens } from '../../tokens/native.js';
-import { isAlarmShort, isAlarmTwoColumn } from '../alarmTwoColumn.js';
+import { NATIVE_DIALOG_ACTION_GAP } from '@commise/ui/dialog-actions';
+import { FONT_SCALE_CAP } from '@commise/ui/font-scale-cap';
+import { SHEET_PADDING } from '@commise/ui/full-screen-sheet';
+import {
+    isAlarmShort,
+    isAlarmTwoColumn,
+    largePrimaryButtonHeight,
+    mediumSecondaryButtonHeight,
+} from '@commise/ui/layout';
+import { scaledTypeSize } from '@commise/ui/scaled-type';
+import { nativeTokens } from '@commise/ui/native';
 
-const LARGEST = 2;
+const LARGEST = FONT_SCALE_CAP;
+/** `$4` and `$2`, the gaps `CookingAlarm.native` sets. */
 const GAP = nativeTokens.spacing[4];
 const TITLE_GAP = nativeTokens.spacing[2];
-/** The full-screen sheet's own padding, top and bottom together. */
-const SHEET_PADDING = 2 * GAP;
 
 interface Window {
     readonly width: number;
@@ -39,17 +42,13 @@ const ZOOMED_SE: Window = { width: 320, height: 568, safeTop: 20, safeBottom: 0,
 
 /** The words region, and the quote lines it shows on open under the headline and the name. */
 function quoteLines(window: Window, labelLines: number): number {
-    const usable = window.height - window.safeTop - window.safeBottom - SHEET_PADDING;
-    // The primary Stop draws no outline: its height is its visual height, or its padded label line when taller.
-    const stop = Math.max(
-        visualHeightOf('lg'),
-        2 * BUTTON_PILL_PADDING_VERTICAL + scaledTypeSize(BUTTON_LABEL_ROLE, LARGEST).lineHeight,
-    );
+    const usable = window.height - window.safeTop - window.safeBottom - 2 * SHEET_PADDING;
+    const stop = largePrimaryButtonHeight(LARGEST);
     const add = mediumSecondaryButtonHeight(LARGEST);
-    // One column: Stop and both add buttons stay fixed under the words. Two columns: the words have their own.
+    // One column: Stop and both stacked add buttons stay fixed under the words. Two columns: the words have their own.
     const words = isAlarmTwoColumn(window.width, window.height, LARGEST)
         ? usable
-        : usable - stop - GAP - add - GAP - add - GAP;
+        : usable - GAP - stop - GAP - (add + NATIVE_DIALOG_ACTION_GAP + add);
     const headline = window.headlineLines * scaledTypeSize('sectionTitle', LARGEST).lineHeight;
     const label = labelLines * scaledTypeSize('meta', LARGEST).lineHeight;
 

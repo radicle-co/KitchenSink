@@ -3,11 +3,8 @@
  * hold one button reads the Button's own geometry and not a number of its own: the label's snapped line, two pill
  * paddings and two outline widths, and never below the size's visual height.
  */
-import { PixelRatio } from 'react-native';
-
-import { scaledTypeSize } from '../text/scaledType.js';
-import { BUTTON_LABEL_ROLE } from './props.js';
-import { BUTTON_OUTLINE_WIDTH, BUTTON_PILL_PADDING_VERTICAL } from './surfacePaint.native.js';
+import { labelledPillHeight } from './labelledPillHeight.native.js';
+import { BUTTON_OUTLINE_WIDTH } from './surfacePaint.native.js';
 import { visualHeightOf } from './visualHeight.native.js';
 
 /**
@@ -19,10 +16,5 @@ import { visualHeightOf } from './visualHeight.native.js';
  * @sideEffect Reads the platform and the pixel ratio.
  */
 export function mediumSecondaryButtonHeight(fontScale: number): number {
-    const label = scaledTypeSize(BUTTON_LABEL_ROLE, fontScale).lineHeight;
-
-    const height = Math.max(visualHeightOf('md'), 2 * BUTTON_PILL_PADDING_VERTICAL + label + 2 * BUTTON_OUTLINE_WIDTH);
-    const pixels = PixelRatio.get();
-
-    return Math.ceil(height * pixels) / pixels;
+    return labelledPillHeight(visualHeightOf('md'), BUTTON_OUTLINE_WIDTH, fontScale);
 }

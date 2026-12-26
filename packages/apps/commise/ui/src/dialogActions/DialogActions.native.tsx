@@ -22,8 +22,8 @@ import { Children, isValidElement, useContext, useState, type FC } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useTextScale } from '../text/useTextScale.native.js';
-import { nativeTokens } from '../tokens/native.js';
 import { DialogActionsWidthContext } from './dialogActionsWidth.js';
+import { NATIVE_DIALOG_ACTION_GAP } from './dialogActionsGap.js';
 import { EqualShare } from './EqualShare.native.js';
 import { isSideBySide } from './isSideBySide.js';
 import type { DialogActionsProps } from './props.js';
@@ -63,6 +63,6 @@ export const DialogActions: FC<DialogActionsProps> = ({ sideBySideFrom, shares =
 };
 
 const styles = StyleSheet.create({
-    stacked: { flexDirection: 'column-reverse', alignItems: 'stretch', gap: nativeTokens.spacing[3] },
-    row: { flexDirection: 'row', justifyContent: 'flex-end', gap: nativeTokens.spacing[3] },
+    stacked: { flexDirection: 'column-reverse', alignItems: 'stretch', gap: NATIVE_DIALOG_ACTION_GAP },
+    row: { flexDirection: 'row', justifyContent: 'flex-end', gap: NATIVE_DIALOG_ACTION_GAP },
 });

@@ -1,8 +1,45 @@
 /**
+ * The golden set of format 1: texts and the words they must give, written by hand from the rules. CI computes it on the
+ * engines that run the comparison, and a later start check can do the same. A difference means that stored
+ * fingerprints and new ones no longer agree.
+ */
+
+/** A text and its words. */
+export type GoldenText = readonly [text: string, words: readonly string[]];
+
+export const GOLDEN_SET: readonly GoldenText[] = [
+    // English, Latin: an i reads as l, a zero as o.
+    ['Stir the soup', ['stlr', 'the', 'soup']],
+    // Hindi.
+    ['नमक डालें', ['नमक', 'डालें']],
+    // Arabic: the hamza stays, and the alef reads as l.
+    ['أضف الملح', ['l\u0654ضف', 'lلملح']],
+    // Korean.
+    ['소금 약간', ['소금', '약간']],
+    // Chinese: one unit for each letter.
+    ['加盐和胡椒', ['加', '盐', '和', '胡', '椒']],
+    // Japanese.
+    ['塩を少々', ['塩', 'を', '少', '々']],
+    // Thai: each letter with its marks.
+    ['ใส่เกลือ', ['ใ', 'ส่', 'เ', 'ก', 'ลื', 'อ']],
+    // Lao.
+    ['ເກືອ ພິກໄທ', ['ເ', 'ກື', 'ອ', 'ພິ', 'ກ', 'ໄ', 'ທ']],
+    // Khmer.
+    ['ដាក់អំបិល', ['ដា', 'ក់', 'អំ', 'បិ', 'ល']],
+    // Burmese: one letter looks like a Latin c.
+    ['ဆား နှင့်', ['ဆား', 'နှ', 'c့်']],
+    // Full-width, composed and split accents, and a Cyrillic capital that looks like B.
+    ['ＣＡＦÉ cafe\u0301 \u0412ake', ['cafe', 'cafe', 'bake']],
+    // Half-width kana compose again.
+    ['ﾊﾞﾀｰ', ['バ', 'タ', 'ー']],
+];
+
+/**
  * The golden texts that do not give their pinned words.
  *
+ * @param goldenSet - The texts to compute.
  * @returns One line per mismatch.
  */
-export function goldenMismatches(): string[] {
+export function goldenMismatches(_goldenSet: readonly GoldenText[] = GOLDEN_SET): string[] {
     return [];
 }

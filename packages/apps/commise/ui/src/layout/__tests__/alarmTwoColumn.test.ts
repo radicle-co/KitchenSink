@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    ALARM_SHORT_BAND_NARROWER_THAN_REM,
+    ALARM_NARROW_BELOW_REM,
+    ALARM_NARROW_SHORT_BELOW_REM,
     ALARM_SHORT_BELOW_REM,
     ALARM_TWO_COLUMN_BELOW_REM,
     ALARM_TWO_COLUMN_MIN_WIDTH_PX,
@@ -11,9 +12,10 @@ import {
 
 describe('isAlarmTwoColumn', () => {
     it('names the two alarm thresholds, in rem', () => {
-        expect(ALARM_SHORT_BELOW_REM).toBe(30);
+        expect(ALARM_SHORT_BELOW_REM).toBe(26);
+        expect(ALARM_NARROW_SHORT_BELOW_REM).toBe(30);
+        expect(ALARM_NARROW_BELOW_REM).toBe(40);
         expect(ALARM_TWO_COLUMN_BELOW_REM).toBe(26);
-        expect(ALARM_SHORT_BAND_NARROWER_THAN_REM).toBe(40);
     });
 
     it('is true for a phone held sideways at the default text size', () => {
@@ -65,6 +67,8 @@ describe('isAlarmShort', () => {
         ['a 1280x450 desktop window at the default text size', 1280, 450, 1, false],
         ['a 390x844 phone at 200%', 390, 844, 2, true],
         ['a wide window below 26rem', 1400, 800, 2, true],
+        ['a wide window just under 26rem', 1400, 831, 2, true],
+        ['a wide window at 26rem', 1400, 832, 2, false],
     ] as const)('%s', (_name, width, height, fontScale, short) => {
         expect(isAlarmShort(width, height, fontScale)).toBe(short);
     });

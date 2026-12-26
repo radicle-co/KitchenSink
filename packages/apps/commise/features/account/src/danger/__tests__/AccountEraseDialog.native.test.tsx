@@ -183,6 +183,16 @@ describe('AccountEraseDialog (native) — phrase gate', () => {
         expect(screen.getByRole('button', { name: 'Erase my data' }).getAttribute('aria-disabled')).not.toBe('true');
     });
 
+    it('shows what was typed and asks the keyboard for capitals without correcting them', () => {
+        renderDialog({ phrase: 'ERASE M' });
+
+        const field = screen.getByLabelText('Confirmation phrase');
+
+        expect(screen.getByDisplayValue('ERASE M')).toBe(field);
+        expect(field.getAttribute('autocapitalize')).toBe('characters');
+        expect(field.getAttribute('autocorrect')).toBe('off');
+    });
+
     it('reports typing into the confirmation field', () => {
         const onPhraseChange = vi.fn();
         renderDialog({ onPhraseChange });

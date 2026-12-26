@@ -1050,6 +1050,72 @@ describe('the pinned-header rules, on a good step and on one mutant per rule', (
             ),
             'final-assert-names-target-and-scroller',
         ],
+        [
+            'another runFlow block after the header block',
+            `${GOOD_STEP}- runFlow:\n      when:\n          visible:\n              id: other\n      commands:\n          - tapOn: x\n`,
+            'header-block-last',
+        ],
+        [
+            'the notVisible text another target',
+            mutate(
+                '          notVisible:\n              text: ${TARGET}\n              below',
+                '          notVisible:\n              text: ${OTHER}\n              below',
+            ),
+            'when-not-below-scroller',
+        ],
+        [
+            'a gate the rule cannot read, as closed for DOWN',
+            mutate(
+                '          visible:\n              id: pinnedHeaderScroller\n',
+                "          true: ${DIRECTION != 'DOWN'}\n          visible:\n              id: pinnedHeaderScroller\n",
+            ),
+            'closed-for-DOWN',
+        ],
+        [
+            'a nested runFlow on the scroller inside the block, before the swipe',
+            mutate(
+                '      commands:\n          - swipe:',
+                '      commands:\n          - runFlow:\n                when:\n                    visible:\n                        id: pinnedHeaderScroller\n                commands:\n                    - tapOn: x\n          - swipe:',
+            ),
+            'not-inside-a-target-branch',
+        ],
+        ['a level swipe', mutate('end: 50%, 45%', 'end: 50%, 30%'), 'swipe-moves-down'],
+        [
+            'the swipe written as a direction',
+            mutate('start: 50%, 30%\n                end: 50%, 45%', 'direction: DOWN'),
+            'swipe-moves-down',
+        ],
+        ['only the swipe start in points', mutate('end: 50%, 45%', 'end: 200, 300'), 'swipe-moves-down'],
+        ['only the swipe end in points', mutate('start: 50%, 30%', 'start: 100, 200'), 'swipe-moves-down'],
+        [
+            'the final assert removed',
+            GOOD_STEP.slice(0, GOOD_STEP.indexOf('          - assertVisible:')),
+            'final-assert-names-target-and-scroller',
+        ],
+        [
+            'the final assert on another target',
+            mutate(
+                '                text: ${TARGET}\n                below',
+                '                text: ${OTHER}\n                below',
+            ),
+            'final-assert-names-target-and-scroller',
+        ],
+        [
+            'the final assert below another id',
+            mutate(
+                '                below:\n                    id: pinnedHeaderScroller\n',
+                '                below:\n                    id: otherScroller\n',
+            ),
+            'final-assert-names-target-and-scroller',
+        ],
+        [
+            'the final assert label without the target',
+            mutate(
+                "label: 'scrollIntoTapView: ${TARGET} is under the pinned header (pinnedHeaderScroller)'",
+                "label: 'under the pinned header (pinnedHeaderScroller)'",
+            ),
+            'final-assert-names-target-and-scroller',
+        ],
     ];
 
     it('accepts the good step', () => {
@@ -1058,6 +1124,21 @@ describe('the pinned-header rules, on a good step and on one mutant per rule', (
 
     it.each(MUTANTS)('refuses %s', (_name, mutant, rule) => {
         expect(headerProblems(mutant)).toEqual([rule]);
+    });
+
+    it('refuses a header block written twice, with every rule', () => {
+        const block = GOOD_STEP.slice(GOOD_STEP.indexOf('- runFlow:\n      when:\n          visible'));
+
+        expect(headerProblems(GOOD_STEP + block)).toEqual(ALL_HEADER_RULES);
+    });
+
+    it('refuses a gate the rule cannot read, as closed for both directions', () => {
+        const unreadable = mutate(
+            '          visible:\n              id: pinnedHeaderScroller\n',
+            '          true: ${SOMETHING}\n          visible:\n              id: pinnedHeaderScroller\n',
+        );
+
+        expect(headerProblems(unreadable)).toEqual(['closed-for-UP', 'closed-for-DOWN']);
     });
 
     it('refuses a header block nested in a "target not visible" branch', () => {
@@ -1129,8 +1210,9 @@ describe('the shared step clears the editor’s pinned header', () => {
 /** The `above` of a selector, a text or an id, or undefined. Pure. */
 const aboveOf = (selector: unknown): string | undefined => {
     const above = isRecord(selector) ? selector['above'] : undefined;
+    const id = isRecord(above) ? above['id'] : undefined;
 
-    return textOf(above) ?? (isRecord(above) && typeof above['id'] === 'string' ? above['id'] : undefined);
+    return typeof id === 'string' ? id : textOf(above);
 };
 
 /** The steps that read the screen and change nothing, so a scroll before them still governs an assert after them. */
@@ -1221,6 +1303,12 @@ describe('a scroll before an assert above an element names that element', () => 
 
     it('accepts a scroll whose selector carries the same above', () => {
         expect(unclearedScrolls('a.yaml', flow(scrollTo(named) + asserted))).toEqual([]);
+    });
+
+    it('ends the walk at a tap: a bare scroll, a tap, then the assert reports nothing', () => {
+        const bare = "- scrollUntilVisible:\n    element: 'Field'\n    direction: DOWN\n";
+
+        expect(unclearedScrolls('a.yaml', flow(bare + "- tapOn: 'x'\n" + asserted))).toEqual([]);
     });
 
     it('refuses a bare scroll before the assert', () => {
@@ -1353,14 +1441,16 @@ function footerAssertIn(
 }
 
 /**
- * One pin per flow: the step directly before the flow's footer assert is a scroll whose selector carries the assert's
- * `above` (and `centerElement: true` where the target has nothing below it to scroll to). A flow that loses its scroll,
- * its `above` or its centring is refused. Pure.
+ * One pin per flow: the step directly before the flow's footer assert is a scroll that looks for `scrollTo` and whose
+ * selector carries the assert's `above` (and `centerElement: true` where the target has nothing below it to scroll
+ * to). A flow that loses its scroll, scrolls to another text, loses its `above` or loses its centring is refused.
+ * Pure.
  */
 function scrollPinProblems(
     file: string,
     source: string,
     target: string,
+    scrollTo: string,
     chrome: string,
     centred: boolean,
 ): readonly string[] {
@@ -1371,20 +1461,45 @@ function scrollPinProblems(
 
     return [
         ...(isRecord(scroll) ? [] : ['scroll-before-assert']),
+        ...(isRecord(scroll) && textOf(scroll['element']) === scrollTo ? [] : ['scroll-target']),
         ...(isRecord(scroll) && aboveOf(scroll['element']) === chrome ? [] : ['scroll-above']),
         ...(!centred || (isRecord(scroll) && scroll['centerElement'] === true) ? [] : ['centered']),
     ];
 }
 
 describe.each([
-    { name: 'accountDangerZone.yaml', target: 'Confirmation phrase', chrome: 'Cancel', centred: true },
-    { name: 'accountErasure.yaml', target: 'Confirmation phrase', chrome: 'Cancel', centred: true },
-    { name: 'recipes/pasteMatchChoose.yaml', target: 'Paste a list', chrome: 'Preview', centred: false },
-    { name: 'recipes/decimalInput.yaml', target: 'Add a range', chrome: 'ingredientSheetFooter', centred: false },
-])('$name pins the scroll before its footer assert', ({ name, target, chrome, centred }) => {
+    {
+        name: 'accountDangerZone.yaml',
+        target: 'Confirmation phrase',
+        scrollTo: 'Confirmation phrase',
+        chrome: 'Cancel',
+        centred: true,
+    },
+    {
+        name: 'accountErasure.yaml',
+        target: 'Confirmation phrase',
+        scrollTo: 'Confirmation phrase',
+        chrome: 'Cancel',
+        centred: true,
+    },
+    {
+        name: 'recipes/pasteMatchChoose.yaml',
+        target: 'Paste a list',
+        scrollTo: 'Add a group',
+        chrome: 'Preview',
+        centred: false,
+    },
+    {
+        name: 'recipes/decimalInput.yaml',
+        target: 'Add a range',
+        scrollTo: 'Add a range',
+        chrome: 'ingredientSheetFooter',
+        centred: false,
+    },
+])('$name pins the scroll before its footer assert', ({ name, target, scrollTo, chrome, centred }) => {
     const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
     const problems = (text: string): readonly string[] =>
-        scrollPinProblems(`${FLOW_ROOT}/${name}`, text, target, chrome, centred);
+        scrollPinProblems(`${FLOW_ROOT}/${name}`, text, target, scrollTo, chrome, centred);
     /** The scroll block directly above the assert, as written in the flow. */
     const scrollBlock =
         /- scrollUntilVisible:\n(?: {6}.*\n)+?- runFlow: \S*settleAfterScroll\.yaml\n(?=- assertVisible:\n {6}text: ')/u;
@@ -1400,6 +1515,15 @@ describe.each([
         expect(problems(deleted)).toContain('scroll-above');
     });
 
+    it('fails when the scroll looks for another text', () => {
+        const other = source.replace(scrollBlock, (block) =>
+            block.replace(`text: '${scrollTo}'`, "text: 'Another text'"),
+        );
+
+        expect(other).not.toBe(source);
+        expect(problems(other)).toEqual(['scroll-target']);
+    });
+
     it('fails when the above is dropped from the scroll', () => {
         const dropped = source.replace(
             /(- scrollUntilVisible:\n(?: {6}.*\n)*? {10}text: '[^']+'\n) {10}above:\n {14}(?:text|id): '[^']+'\n/u,
@@ -1408,6 +1532,42 @@ describe.each([
 
         expect(dropped).not.toBe(source);
         expect(problems(dropped)).toEqual(['scroll-above']);
+    });
+});
+
+describe('scrollPinProblems judges the assert that belongs to the pin', () => {
+    const scrolled =
+        "- scrollUntilVisible:\n      element:\n          text: 'Confirmation phrase'\n          above:\n              text: 'Cancel'\n      direction: DOWN\n";
+    const real = "- assertVisible:\n      text: 'Confirmation phrase'\n      above:\n          text: 'Cancel'\n";
+    const problems = (source: string): readonly string[] =>
+        scrollPinProblems(AT, flow(source), 'Confirmation phrase', 'Confirmation phrase', 'Cancel', false);
+
+    it.each([
+        [
+            'another text above the same chrome',
+            "- assertVisible:\n      text: 'Other'\n      above:\n          text: 'Cancel'\n",
+        ],
+        ['the target with no above', "- assertVisible:\n      text: 'Confirmation phrase'\n"],
+        [
+            'the target above another chrome',
+            "- assertVisible:\n      text: 'Confirmation phrase'\n      above:\n          text: 'Preview'\n",
+        ],
+    ])('does not take %s for the pin, when the real assert has no scroll before it', (_name, first) => {
+        expect(problems(scrolled + first + "- tapOn: 'x'\n" + real)).toEqual([
+            'scroll-before-assert',
+            'scroll-target',
+            'scroll-above',
+        ]);
+    });
+
+    it('finds the scroll and the assert inside a nested list that follows a list without them', () => {
+        const nested = `- runFlow:\n    commands:\n      - tapOn: 'x'\n- runFlow:\n    commands:\n${(scrolled + real)
+            .split('\n')
+            .filter((line) => line !== '')
+            .map((line) => `      ${line}`)
+            .join('\n')}\n`;
+
+        expect(problems(nested)).toEqual([]);
     });
 });
 
@@ -1420,9 +1580,16 @@ describe.each(['accountDangerZone.yaml', 'accountErasure.yaml'])('%s centres the
         );
 
         expect(dropped).not.toBe(source);
-        expect(scrollPinProblems(`${FLOW_ROOT}/${name}`, dropped, 'Confirmation phrase', 'Cancel', true)).toEqual([
-            'centered',
-        ]);
+        expect(
+            scrollPinProblems(
+                `${FLOW_ROOT}/${name}`,
+                dropped,
+                'Confirmation phrase',
+                'Confirmation phrase',
+                'Cancel',
+                true,
+            ),
+        ).toEqual(['centered']);
     });
 });
 

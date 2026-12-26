@@ -53,12 +53,13 @@ describe('the letters that the file says look Latin', () => {
     });
 
     it('misses the ones that matter, which a reader of this list must know', () => {
-        // Capital Greek nu and upsilon, soft sign, shha, straight u, palochka, sha, sigma and long s.
+        // Capital Greek nu and upsilon, soft sign, shha, straight u, palochka, sha, sigma and long s. The file gives the
+        // soft sign's look to its capital only, and the capital reads as the small one.
         expect(missed).toEqual(
             expect.arrayContaining([
                 '\u039d',
                 '\u03a5',
-                '\u044c',
+                '\u042c',
                 '\u04bb',
                 '\u04af',
                 '\u04cf',
@@ -155,19 +156,14 @@ describe('no merge that we did not choose', () => {
         expect(merged.sort()).toEqual(MERGED);
     }, 60_000);
 
-    it('gives a capital and its small letter the same form, but the pinned ones', () => {
-        const differ = EVERY_CHARACTER.filter((character) => {
-            const capital = character.toUpperCase();
+    it('gives a capital and its small letter the same form, for every case pair', async () => {
+        const { lowercase } = await loadUnicodeData();
+        const differ = Array.from(lowercase).filter(
+            ([capital, small]) => formOf(String.fromCodePoint(capital)) !== formOf(String.fromCodePoint(small)),
+        );
 
-            return (
-                capital !== character &&
-                [...capital].length === 1 &&
-                capital.toLowerCase() === character &&
-                formOf(capital) !== formOf(character)
-            );
-        });
-
-        expect(differ.join('')).toBe(CASE_DIFFERS);
+        expect(lowercase.size).toBeGreaterThan(1_400);
+        expect(differ).toEqual([]);
     }, 60_000);
 
     it('gives no letter an empty form, but the pinned ones', () => {
@@ -182,8 +178,31 @@ const SCRIPT_PATTERNS: readonly (readonly [string, RegExp])[] = index.Script.map
     name,
     new RegExp(`\\p{sc=${name}}`, 'u'),
 ]);
-const MISSED = '';
-const NO_ROW = '';
-const MERGED: readonly string[] = [];
-const CASE_DIFFERS = '';
-const EMPTY = '';
+/** Read by a person: each is a letter that looks Latin and does not read as it. */
+const MISSED = 'ſͺΝΥσϒϭϲϸϹϺЬшѡҮүһҽӀӏզռןھہەၚᎽᏀᏂᏏᏒᏔᏕᏞᏧᕽᖯᗞᗪᗷⳎⳏⳐꓓꓲꙇꮁﮦﮧ' + 'ﮨﮩﮪﮫﮬﮭ𑜎𑜏𑢤𑢮𑢲𑢼𑣄𑣈𑣗𖼨𝚴𝚼𝛔𝛮𝛶𝜎𝜨𝜰𝝈𝝢𝝪𝞂𝞜𝞤𝞼';
+
+/** Read by a person: turned, joined and small-capital letters, the sharp s and others that look like no Latin letter. */
+const NO_ROW =
+    'ßĸƕƛƣƨƪƹƺƻƾǂǃǝȝȣȸȹɂɐɒɔɘəɚɛɜɝɞɢɤɥɧɮɰɴɶɷɸɹɺɻɿʁʃʅʆʇʊʌ' +
+    'ʍʎʒʓʔʕʖʗʘʙʚʛʜʞʟʡʢʤʥʧʨʬʭʮʯᴀᴁᴂᴃᴅᴆᴇᴈᴉᴊᴋᴌᴍᴎᴐᴒᴓᴔᴕᴖᴗᴘᴙᴚᴛ' +
+    'ᴝᴞᴟᴣᴤᴥᴯᴻᵎᵷᵹᵺᵿᶋᶐᶓᶔᶕᶗᶘᶚẟỻỽⅎↄⱶⱷⱹⱻꜣꜥꜧꜩꜫꜭꜯꜰꜿꝇꝛꝝꝣꝥꝧꝩꝫꝭꝯꝱ' +
+    'ꝲꝳꝴꝵꝶꝸꝺꝼꝿꞁꞃꞅꞇꞌꞏꞛꞝꞯꞷꞻꞽꞿꟁꟃ꟏ꟑꟓꟕꟗꟙꟛꟶꟷꟺꟻꟼꟽꟾꟿꬰꬱꬳꬶꬼꬿꭀꭁꭂꭃꭄ' +
+    'ꭅꭆꭊꭋꭌꭍꭏꭐꭑꭔꭕꭠꭡꭢꭤꭦꭧꭨ𐞀𝼀𝼁𝼂𝼃𝼄𝼅𝼆𝼇𝼈𝼊𝼋𝼌𝼍𝼎𝼏𝼐𝼒𝼔𝼕𝼗𝼘𝼙𝼜';
+
+/**
+ * The letters of one script that give the same form: the two Arabic pairs that honest keyboards type for each other, the
+ * final sigma, the Hangul fillers, and the apostrophe signs and the tatweel, which all give no word.
+ */
+const MERGED: readonly string[] = [
+    '\u0041\u0072\u0061\u0062\u0069\u0063\u0020\u0643\u06a9',
+    '\u0041\u0072\u0061\u0062\u0069\u0063\u0020\u064a\u06cc',
+    '\u0043\u006f\u006d\u006d\u006f\u006e\u0020\u02b9\u02bb\u02bc\u02bd\u02be\u02c8\u02ca\u02cb\u0640',
+    '\u0047\u0072\u0065\u0065\u006b\u0020\u03c2\u03c3',
+    '\u0048\u0061\u006e\u0067\u0075\u006c\u0020\u115f\u1160',
+];
+
+/** Letters that give no word: the signs that count as a space, and forms that NFKD turns into a space and marks. */
+const EMPTY =
+    '\u02b9\u02bb\u02bc\u02bd\u02be\u02c8\u02ca\u02cb\u0374\u037a\u0640\u115f\u1160\u3164' +
+    '\ua78b\ua78c\ufc5e\ufc5f\ufc60\ufc61\ufc62\ufc63\ufcf2\ufcf3\ufcf4\ufe70\ufe71\ufe72' +
+    '\ufe74\ufe76\ufe77\ufe78\ufe79\ufe7a\ufe7b\ufe7c\ufe7d\ufe7e\ufe7f\uff9e\uff9f\uffa0';

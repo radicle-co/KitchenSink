@@ -65,6 +65,8 @@ interface OpenOptions {
     readonly largeText?: boolean;
     /** The `en-XA` pseudo-locale: every label is about 35% longer, accented. */
     readonly pseudo?: boolean;
+    /** Step 2's text, when a case needs a long quote; it keeps step 2's 20 minute timer. */
+    readonly stepTwo?: string;
 }
 
 /** Sets the browser's default (standard) font size before navigation, which media-query rem and `html` rem both follow. */
@@ -132,7 +134,18 @@ async function openCooking(page: Page, options: OpenOptions = {}): Promise<void>
     const viewerId = await readViewerAppId(page);
     await mockRecipeApi(page, {
         viewerId,
-        recipes: [makeRecipeDetail({ id: RECIPE_ID, ownerId: viewerId, title: 'Roast', steps: STEPS })],
+        recipes: [
+            makeRecipeDetail({
+                id: RECIPE_ID,
+                ownerId: viewerId,
+                title: 'Roast',
+                steps: STEPS.map((step) =>
+                    step.stepNumber === 2 && options.stepTwo !== undefined
+                        ? { ...step, instruction: options.stepTwo }
+                        : step,
+                ),
+            }),
+        ],
     });
     await page.clock.install();
 
@@ -161,6 +174,50 @@ const alarmPaused = (page: Page): Promise<boolean | undefined> =>
         const made: unknown = Reflect.get(window, '__alarmAudio');
 
         return Array.isArray(made) && made[0] instanceof HTMLAudioElement ? made[0].paused : undefined;
+    });
+
+/** A 160 grapheme doneness sentence that states a range, so the alarm quotes it and adds the range note. */
+const LONG_STEP =
+    'Roast it for 20 to 25 min, until the onion is deeply golden at the edges, soft all the way through and sweet, ' +
+    'stirring once halfway, so that nothing catches on.';
+
+/** How far the box of `element` sits outside `container`, in px: 0 when it is inside it. */
+async function overflowOf(element: Locator, container: Locator): Promise<number> {
+    const inner = await element.boundingBox();
+    const outer = await container.boundingBox();
+
+    if (inner === null || outer === null) {
+        return Number.POSITIVE_INFINITY;
+    }
+
+    return Math.max(
+        outer.y - inner.y,
+        inner.y + inner.height - (outer.y + outer.height),
+        outer.x - inner.x,
+        inner.x + inner.width - (outer.x + outer.width),
+        0,
+    );
+}
+
+/** How many of the quote's first two line boxes lie inside the words region, on open. */
+const quoteLinesInView = (words: Locator): Promise<number> =>
+    words.getByText(/From the step:/u).evaluate((quote) => {
+        const range = document.createRange();
+
+        range.selectNodeContents(quote);
+
+        const tops = new Map<number, number>();
+
+        for (const rect of range.getClientRects()) {
+            tops.set(Math.round(rect.top), Math.max(rect.bottom, tops.get(Math.round(rect.top)) ?? 0));
+        }
+
+        const clip = quote.closest('[role="region"]')?.getBoundingClientRect();
+
+        return [...tops.entries()]
+            .sort(([a], [b]) => a - b)
+            .slice(0, 2)
+            .filter(([top, bottom]) => top >= (clip?.top ?? 0) - 1 && bottom <= (clip?.bottom ?? 0) + 1).length;
     });
 
 test.describe('the cooking alarm', () => {
@@ -523,6 +580,71 @@ test.describe('the cooking alarm', () => {
         expect(await words.evaluate((element) => element.scrollHeight > element.clientHeight)).toBe(true);
         await page.keyboard.press('ArrowDown');
         await expect.poll(() => words.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    });
+
+    for (const size of [
+        { width: 320, height: 568 },
+        { width: 390, height: 844 },
+        { width: 568, height: 320 },
+    ]) {
+        for (const scheme of ['light', 'dark'] as const) {
+            test(`opens with Stop, an add button, the headline, the name and two quote lines on ${String(size.width)} by ${String(size.height)} at 200% text, ${scheme} (CL-707)`, async ({
+                page,
+            }) => {
+                await page.emulateMedia({ colorScheme: scheme });
+                await page.setViewportSize(size);
+                await openCooking(page, { largeText: true, stepTwo: LONG_STEP });
+                await page.clock.fastForward(21 * MINUTE_MS);
+
+                // The name is the headline then the whole overline, though the short window draws it in two parts.
+                const dialog = page.getByRole('alertdialog', {
+                    name: '20 min timer done Step\u00a02 timer \u00b7 rang just now',
+                    exact: true,
+                });
+                const words = dialog.getByRole('region');
+                const stop = dialog.getByRole('button', { name: /^Stop alarm/u });
+                const ten = dialog.getByRole('button', { name: /^\+ 10 min/u });
+
+                await expect(dialog).toBeVisible();
+                await expect(stop).toBeInViewport({ ratio: 1 });
+                await expect(ten).toBeInViewport({ ratio: 1 });
+                expect(
+                    await overflowOf(ten, ten.locator('xpath=ancestor::div[contains(@class,"overflow-y-auto")][1]')),
+                ).toBeLessThanOrEqual(1);
+                expect(await overflowOf(dialog.getByRole('heading'), words)).toBeLessThanOrEqual(1);
+                expect(await overflowOf(words.getByText('Step 2 timer', { exact: true }), words)).toBeLessThanOrEqual(
+                    1,
+                );
+                expect(await quoteLinesInView(words)).toBe(2);
+
+                // Everything left is one scroll away, the rang part and "Not yet?" among it.
+                await words.evaluate((element) => {
+                    element.scrollTop = element.scrollHeight;
+                });
+                expect(await overflowOf(words.getByText('rang just now', { exact: true }), words)).toBeLessThanOrEqual(
+                    1,
+                );
+                await expect(words.getByText('Not yet?', { exact: false })).toBeInViewport({ ratio: 1 });
+            });
+        }
+    }
+
+    test('draws the whole overline above the headline on a window that is not short (CL-707)', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await openCooking(page, { stepTwo: LONG_STEP });
+        await page.clock.fastForward(21 * MINUTE_MS);
+
+        const dialog = page.getByRole('alertdialog', {
+            name: '20 min timer done Step\u00a02 timer \u00b7 rang just now',
+            exact: true,
+        });
+        const overline = dialog.getByRole('region').getByText('Step 2 timer \u00b7 rang just now', { exact: true });
+        const heading = dialog.getByRole('heading');
+
+        await expect(overline).toBeVisible();
+        await expect(dialog.getByText('Step 2 timer', { exact: true })).toBeHidden();
+        await expect(dialog.getByText('rang just now', { exact: true })).toBeHidden();
+        expect((await overline.boundingBox())?.y).toBeLessThan((await heading.boundingBox())?.y ?? 0);
     });
 
     test('takes a click at its centre over the open Ingredients sheet, and the sheet stays', async ({ page }) => {

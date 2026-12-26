@@ -182,6 +182,20 @@ describe('rangLine', () => {
     });
 });
 
+describe('rangLine, spelled out in English (the joined overline must not change)', () => {
+    it.each([
+        [0, 'Roast timer \u00b7 rang just now'],
+        [-5, 'Roast timer \u00b7 rang just now'],
+        [59_999, 'Roast timer \u00b7 rang just now'],
+        [MIN, 'Roast timer \u00b7 rang 1 min ago'],
+        [5 * MIN + 59_000, 'Roast timer \u00b7 rang 5 min ago'],
+        [HOUR + 5 * MIN, 'Roast timer \u00b7 rang 1 h 5 min ago'],
+        [2 * HOUR, 'Roast timer \u00b7 rang 2 h ago'],
+    ])('%i ms after the end reads "%s"', (elapsedMs, shown) => {
+        expect(rangLine('Roast', elapsedMs, en)).toBe(shown);
+    });
+});
+
 describe('the alarm fallbacks', () => {
     it('says "{duration} timer done" with the shown duration', () => {
         expect(alarmHeadlineFallback(90 * MIN, en)).toBe(

@@ -1,7 +1,6 @@
 /**
  * The mixed-script rule of UTS #39 on each word: a word is flagged when no one script holds all its characters. The
- * expected words are literal. No row can reach the set of Han with Bopomofo: the segmenter cuts a Han letter from a
- * Bopomofo one.
+ * expected words are literal.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -23,6 +22,10 @@ describe('mixedScriptWords', () => {
         ['a Cyrillic word', 'борщ'],
         // The segmenter keeps a Han letter and a Hangul tone mark together: one Korean word.
         ['Han with a Hangul tone mark', '中\u302e'],
+        // The segmenter keeps the masu mark and a Bopomofo letter together.
+        ['a Japanese sign with a Bopomofo letter', '\u303c\u3105'],
+        ['digits after a letter', 'B12'],
+        ['a joiner between two Latin letters', 'a\u200db'],
     ])('passes %s', (_name, text) => {
         expect(mixedScriptWords(text)).toEqual([]);
     });
@@ -32,6 +35,7 @@ describe('mixedScriptWords', () => {
         ['a Greek mu in a unit', '10\u03bcg'],
         ['a Thai word joined to Latin', 'น้ำตาลDHA'],
         ['a Persian digit before a unit', '\u06f1kg'],
+        ['a Korean tone mark and a Japanese voicing mark', '中\u302e\u3099'],
     ])('flags %s', (_name, word) => {
         expect(mixedScriptWords(`salt ${word} oil`)).toEqual([word]);
     });

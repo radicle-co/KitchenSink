@@ -31,6 +31,10 @@ export const GOLDEN_SET: readonly GoldenText[] = [
     ['ဆား နှင့်', ['ဆား', 'နှ', 'c့်']],
     // Full-width, composed and split accents, and a Cyrillic capital that looks like B.
     ['ＣＡＦÉ cafe\u0301 \u0412ake', ['cafe', 'cafe', 'bake']],
+    // U+A7F1 decomposes to S only from Unicode 17.0, so an older engine gives another word.
+    ['\ua7f1oup', ['soup']],
+    // U+1ACF has a combining class only from Unicode 17.0, so an older engine leaves the two marks in this order.
+    ['\u092c\u1acf\u0323', ['\u092c\u0323\u1acf']],
     // Half-width kana compose again.
     ['ﾊﾞﾀｰ', ['バ', 'タ', 'ー']],
 ];

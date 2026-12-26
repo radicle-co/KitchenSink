@@ -42,6 +42,8 @@ describe('step 2: an unassigned code point is a unit of its own', () => {
         ['between two letters', 'a\u0378b', ['a', '\u0378', 'b']],
         ['a noncharacter', 'a\uffffb', ['a', '\uffff', 'b']],
         ['not one that is default-ignorable', 'a\ufff0b', ['ab']],
+        ['two lone surrogates that a removed character parts', 'x\ud835\u00ad\udc00y', ['x', 'y']],
+        ['two that would join into an unassigned character', 'x\ud833\u00ad\udcfdy', ['x', 'y']],
     ]);
 });
 
@@ -51,6 +53,8 @@ describe('step 3: invisible characters are removed', () => {
         ['a control character', 'si\u0001m', ['slm']],
         ['a tatweel', '\u0645\u0640\u0644', ['\u0645\u0644']],
         ['an annotation anchor', 'a\ufff9b', ['ab']],
+        ['the last annotation character', 'a\ufffbb', ['ab']],
+        ['not the object replacement character, which is a gap', 'a\ufffcb', ['a', 'b']],
         ['not a control character that is white space', 'a\u0085b', ['a', 'b']],
     ]);
 });
@@ -101,6 +105,8 @@ describe('step 8: words and units', () => {
         ['a whole word in one look-alike script', '\ua4d0\ua4ee\ua4d7\ua4f0', ['bake']],
         ['two Burmese letters that look Latin are one unit', 'ဝင', ['oc']],
         ['a digit joins the run', 'ข้าว ๒0', ['ข้', 'า', 'ว', '2o']],
+        ['a letter that names no script joins', 'a\u02bfb', ['a\u02bfb']],
+        ['a number of one spaced and one other script joins', '\u0b95\u0bf0', ['\u0b95\u0bf0']],
         ['a listed script beside an unlisted one', 'кот\ua9b2\ua9a4', ['kot', '\ua9b2', '\ua9a4']],
     ]);
 
@@ -149,6 +155,10 @@ describe('step 9: marks', () => {
         ['a stress mark goes from another Cyrillic letter', 'до\u0301ма дома', ['дoma', 'дoma']],
         ['a mark that composes with it stays', 'куќа кука', ['ky\u1e31a', 'kyka']],
         ['short i stays apart from i', '\u0439 \u0438', ['\u0439', '\u0438']],
+        ['a stress mark goes after a mark that stays', '\u0439\u0301', ['\u0439']],
+        ['and after the mark of yi', '\u0457\u0301 \u0457', ['l\u0308', 'l\u0308']],
+        ['alef with madda stays apart from alef', '\u0622 \u0627', ['l\u0653', 'l']],
+        ['an Arabic mark past the optional ones stays', '\u0628\u0656 \u0628\u065f', ['\u0628\u0656', '\u0628\u065f']],
         ['yi stays apart from the Cyrillic i', '\u0457 \u0456', ['l\u0308', 'l']],
         ['short u stays apart from u', '\u045e \u0443', ['y\u0306', 'y']],
         ['Chuvash a with breve', '\u04d1 \u0430', ['\u0103', 'a']],

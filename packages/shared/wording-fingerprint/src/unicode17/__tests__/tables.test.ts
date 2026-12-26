@@ -16,6 +16,7 @@ import {
     DECIMAL_NUMBER,
     DEFAULT_IGNORABLE,
     LETTER,
+    LOWERCASE,
     MARK,
     NUMBER,
     REMOVED_CONTROL,
@@ -75,6 +76,16 @@ describe('the vendored confusables file', () => {
     });
 });
 
+describe('the generator', () => {
+    it('refuses a range of digits that is not whole blocks of ten', async () => {
+        const data = await loadUnicodeData();
+
+        expect(() => renderTables({ ...data, decimalNumber: [[0x30, 0x38]] }, fileOf('confusables.txt'))).toThrow(
+            'The digits from 30 are not whole blocks of ten.',
+        );
+    }, 60_000);
+});
+
 describe('the generated modules', () => {
     it('name the version of the data package that is installed', () => {
         const { devDependencies } = JSON.parse(
@@ -129,6 +140,22 @@ describe.skipIf(!onUnicode17 && !inCi)("each generated class equals the engine's
         ['Cyrillic', CYRILLIC, /\p{sc=Cyrillic}/gu],
     ])('%s', (_name, ranges, pattern) => {
         expect(heldBy(ranges)).toEqual(matchedBy(pattern));
+    });
+
+    it('LOWERCASE, but the capital I with a dot, which the engine lowers to two code points', () => {
+        const pairs = new Map<number, number>();
+
+        for (let index = 0; index < LOWERCASE.length; index += 2) {
+            pairs.set(LOWERCASE[index] ?? 0, LOWERCASE[index + 1] ?? 0);
+        }
+
+        const differ = Array.from(EVERY_CHARACTER, (character) => character.codePointAt(0) ?? 0).filter(
+            (codePoint) =>
+                String.fromCodePoint(codePoint).toLowerCase() !==
+                String.fromCodePoint(pairs.get(codePoint) ?? codePoint),
+        );
+
+        expect(differ).toEqual([0x130]);
     });
 
     it('Script_Extensions, for every script', () => {

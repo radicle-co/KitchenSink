@@ -68,7 +68,9 @@ describe('the letters that the file says look Latin', () => {
     const letters = EVERY_CHARACTER.filter(
         (character) => !isAscii(character) && isLetter(character) && targetOf(character) !== undefined,
     );
-    const missed = letters.filter((letter) => formOf(letter) !== formOf(targetOf(letter) ?? ''));
+    // The fold of an ASCII target, written out here so that the function under test does not make its own answer.
+    const foldOf = (target: string): string => target.toLowerCase().replace(/[i1]/g, 'l').replace(/0/g, 'o');
+    const missed = letters.filter((letter) => formOf(letter) !== foldOf(targetOf(letter) ?? ''));
 
     it('are all compared with their look, but the pinned ones', () => {
         expect(letters).toHaveLength(1349);
@@ -77,8 +79,8 @@ describe('the letters that the file says look Latin', () => {
     });
 
     it('misses the ones that matter, which a reader of this list must know', () => {
-        // Capital Greek nu and upsilon, soft sign, shha, straight u, palochka, sha, sigma and long s. The file gives the
-        // soft sign's look to its capital only, and the capital reads as the small one.
+        // Capital Greek nu and upsilon, soft sign, shha, straight u, palochka, sha, sigma and long s. The small soft sign
+        // takes its capital's look and then loses the row to the Cyrillic ve, which looks like the same Latin letter.
         expect(missed).toEqual(
             expect.arrayContaining([
                 '\u039d',
@@ -213,11 +215,11 @@ const NO_ROW =
  * final sigma, the Hangul fillers, and the apostrophe signs and the tatweel, which all give no word.
  */
 const MERGED: readonly string[] = [
-    '\u0041\u0072\u0061\u0062\u0069\u0063\u0020\u0643\u06a9',
-    '\u0041\u0072\u0061\u0062\u0069\u0063\u0020\u064a\u06cc',
-    '\u0043\u006f\u006d\u006d\u006f\u006e\u0020\u02b9\u02bb\u02bc\u02bd\u02be\u02c8\u02ca\u02cb\u0640',
-    '\u0047\u0072\u0065\u0065\u006b\u0020\u03c2\u03c3',
-    '\u0048\u0061\u006e\u0067\u0075\u006c\u0020\u115f\u1160',
+    'Arabic \u0643\u06a9',
+    'Arabic \u064a\u06cc',
+    'Common \u02b9\u02bb\u02bc\u02bd\u02be\u02c8\u02ca\u02cb\u0640',
+    'Greek \u03c2\u03c3',
+    'Hangul \u115f\u1160',
 ];
 
 /** Letters that give no word: the signs that count as a space, and forms that NFKD turns into a space and marks. */

@@ -28,6 +28,7 @@ describe('the cost of the slowest texts', () => {
         ['every mark there is, 80 times', `\u092c${MARKS.join('').repeat(80)}`],
         ['every mark there is after a letter, 80 times', `\u092c${MARKS.join('')}`.repeat(80)],
         ['half-width voicing marks', `\u092c${'\u0301\uff9e'.repeat(100_000)}`],
+        ['half-width semi-voicing marks', `\u092c${'\u0301\uff9f'.repeat(100_000)}`],
     ])('takes under a second for %s', (_name, text) => {
         const start = performance.now();
 

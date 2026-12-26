@@ -5,10 +5,10 @@
  *
  * Its words are ONE reading group the cursor lands on (D113), and Stop alarm is the next element, except in a short
  * window, where the "Not yet?" line ends the words and comes between them (D123). In portrait the words scroll above
- * Stop and the add buttons; wider than tall, short and at least 560 wide, they take the start side and the actions
- * the end side (D114, D123).
+ * Stop and the add buttons; in two columns (`isAlarmTwoColumn`) they take the start side and the actions the end side
+ * (D114, D123).
  * Short, the words read headline, timer name, body, range note, rang part (D128); not short, the whole overline comes
- * first. The group's label is the host's in both.
+ * first.
  * The layout is a state of the window, read here. It tells its host when a ring is on screen so the cursor can move to
  * the group. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is
  * no snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.
@@ -90,7 +90,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     // the window, read here: no prop selects the layout (D114).
     const { width, height, fontScale } = useWindowDimensions();
     const twoColumn = isAlarmTwoColumn(width, height, fontScale);
-    // Short, the words take the short order (D128) and the "Not yet?" line ends them and scrolls with them (D123).
+    // Short, the "Not yet?" line ends the words and scrolls with them, so the add region opens on a button (D123).
     const short = isAlarmShort(height, fontScale);
     const notYetLine = <Text typeRole="meta">{notYet}</Text>;
     const group = (

@@ -6,7 +6,7 @@
  *
  * - Escape is Stop: `onOpenChange(false)` maps to `onStop`, with no mode prop (designer D104). A press outside does
  *   nothing, and the browser's Back is untouched (D103).
- * - Short and wide, it is two columns: the words scroll on the start side; Stop is first in the actions column on the
+ * - In two columns (`alarm-two-column`), the words scroll on the start side; Stop is first in the actions column on the
  *   end side, and the add-time region scrolls below it (D114).
  * - It is named by its headline, then its overline, and described by its body (D109).
  * - Short (`alarm-short`), the words are drawn headline, timer name, body, range note, rang part, "Not yet?" (D128).
@@ -38,10 +38,9 @@ import type { CookingAlarmProps } from './cookingAlarmProps.js';
  * the buttons (a label never wraps, designer 0153) and the words, and an outer margin would cost 32 px more. From
  * 448 px it keeps a 16 px gutter and the rem side padding.
  *
- * The `alarm-two-column` variant (D123; one rule with native, generated from the constants in `tokens/themeCss.ts`)
- * is a window wider than tall, at least 560 px wide and short. There the dialog is two columns, the words on the start
- * side and the actions on the end side (D114), with px padding, because at 200% text on a 320 px tall window the rem
- * ones leave no room for Stop and one button.
+ * In the `alarm-two-column` variant (D123; one rule with native, from `@commise/ui`'s `alarmTwoColumn` thresholds)
+ * the dialog is two columns, the words on the start side and the actions on the end side (D114), with px padding,
+ * because at 200% text on a 320 px tall window the rem ones leave no room for Stop and one button.
  */
 const CONTENT_CLASS = [
     'fixed left-1/2 top-1/2 z-[60] flex w-full min-[448px]:w-[calc(100%-32px)] max-w-md alarm-two-column:max-w-2xl',
@@ -89,7 +88,7 @@ const MORE_CLASS = 'flex min-h-[calc(2.75rem+8px)] -m-[4px] flex-col gap-4 overf
  */
 const NOT_YET_CLASS = 'text-meta text-inverse-ink';
 
-/** A line drawn only in the short window: the timer's name under the headline, and when it rang after the words. */
+/** A line drawn only in the short window: the timer's name, when it rang, and "Not yet?". */
 const SHORT_ONLY_CLASS = 'hidden text-meta text-inverse-ink alarm-short:block';
 
 /**
@@ -177,7 +176,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                         {rangeNote === undefined ? null : (
                             <p className="text-body text-inverse-ink alarm-short:order-3">{rangeNote}</p>
                         )}
-                        <p className={`${NOT_YET_CLASS} hidden alarm-short:order-5 alarm-short:block`}>{notYet}</p>
+                        <p className={`${SHORT_ONLY_CLASS} alarm-short:order-5`}>{notYet}</p>
                     </div>
                     <div className={ACTIONS_CLASS}>
                         <Button

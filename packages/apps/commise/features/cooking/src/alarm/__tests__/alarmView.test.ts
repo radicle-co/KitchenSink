@@ -314,6 +314,8 @@ describe('alarmView: the overline in two parts (the short alarm draws them apart
     });
 
     it('lists a locale for every one the catalogue holds', () => {
-        expect(Object.keys(OVERLINE).sort()).toEqual(Object.keys(cookingMessages).sort());
+        expect(Object.keys(OVERLINE).sort((a, b) => a.localeCompare(b))).toEqual(
+            Object.keys(cookingMessages).sort((a, b) => a.localeCompare(b)),
+        );
     });
 });

@@ -300,7 +300,7 @@ describe('CookingAlarm (native)', () => {
 
                 for (const [index, element] of drawn.entries()) {
                     expect(group.contains(element)).toBe(true);
-                    expect(index === 0 || before(drawn[index - 1] as HTMLElement, element)).toBe(true);
+                    expect(index === 0 || before(drawn[index - 1], element)).toBe(true);
                 }
 
                 expect(screen.queryByText('Pasta timer · rang just now')).toBeNull();

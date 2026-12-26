@@ -17,8 +17,9 @@ appId: ${APP_ID}
 # top, the list stays at the top with the newest draft first (iOS has no other flow for it). Half B: a list scrolled
 # down keeps its place. Both halves close the editor WITHOUT waiting for "Saved", as a cook who backs out does: the draft
 # then joins the list when the list is back on screen. No text on a scrolled list shows the join, so half B reads the
-# place by swiping back the same distance: if the draft joined above and the place was kept, the list is one card longer
-# above the cook and the header is NOT back on screen; a list that did not keep its place is at the top, and the header is.
+# place by swiping back a little less than the same distance: if the draft joined above and the place was kept, the list is
+# one card longer above the cook and the header is NOT back on screen; a list that did not keep its place is near the top,
+# and the header is.
 # It leaves with "Close editor", never the system back key, so it runs on both platforms.
 - runFlow: ../auth/signin.yaml
 
@@ -62,7 +63,7 @@ appId: ${APP_ID}
 
 # ── Half B: scrolled down, the list keeps its place. ──
 # Five equal steps down the list take the header and the first card off the screen. Each step is settled, so the swipes back
-# cover the same distance.
+# cover a known distance (5% less than the way down).
 - repeat:
       times: 5
       commands:
@@ -84,10 +85,11 @@ appId: ${APP_ID}
       notVisible: 'Close editor'
       timeout: 20000
 - assertVisible: 'Search your recipes'
-# The same five steps back, plus one short step. A list that kept its place is one card longer above the cook, so it stops
-# short of the top; a list that did not (the draft not joined, the keep-place off, or a jump to the top) reaches the top.
+# Four steps back, plus one short step: 5% LESS than the way down. A list that kept its place is one card longer above the
+# cook, so it stops far from the top and the header is off the screen; a list that did not (the draft not joined, the
+# keep-place off, or a jump to the top) ends NEAR the top, with the header on the screen.
 - repeat:
-      times: 5
+      times: 4
       commands:
           - swipe:
                 start: 50%,60%

@@ -1277,6 +1277,20 @@
       "h": 844,
       "title": "Recipe, signed out, about this recipe open (mobile, iPhone 390)"
     },
+    "RecipeSignedOutCommiseWrittenIpad820.dc.html": {
+      "x": 6788,
+      "y": 62402,
+      "w": 820,
+      "h": 1180,
+      "title": "Recipe, signed out, written by Commise (mobile, iPad 820)"
+    },
+    "RecipeSignedOutAboutOpenIpad820.dc.html": {
+      "x": 7688,
+      "y": 62402,
+      "w": 820,
+      "h": 1180,
+      "title": "Recipe, signed out, about this recipe open (mobile, iPad 820)"
+    },
     "RecipeSignedOutSheetSaveIphone390.dc.html": {
       "x": 0,
       "y": 65432,
@@ -1512,7 +1526,7 @@
       "x": 0,
       "y": 79742,
       "w": 1194,
-      "h": 3548,
+      "h": 4510,
       "title": "Recipe, signed out, words and keys (mobile)"
     }
   },
@@ -1698,6 +1712,8 @@
     "RecipeSignedOutNoPhotoIpad820.dc.html",
     "RecipeSignedOutCommiseWrittenIphone390.dc.html",
     "RecipeSignedOutAboutOpenIphone390.dc.html",
+    "RecipeSignedOutCommiseWrittenIpad820.dc.html",
+    "RecipeSignedOutAboutOpenIpad820.dc.html",
     "RecipeSignedOutSheetSaveIphone390.dc.html",
     "RecipeSignedOutSheetSaveAndroid384.dc.html",
     "RecipeSignedOutSheetSaveIpad820.dc.html",

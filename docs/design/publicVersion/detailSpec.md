@@ -42,7 +42,7 @@ the block.
 2. `credit.basedOn`, free site only: "Based on a recipe at {site}. Not affiliated." `{site}` is a link to the source
    page. Web: a new tab, `rel="noopener noreferrer"`, with "opens in a new tab" in its accessible name. Mobile: the
    in-app browser. A paid site shows no line 2 (spec.md V7).
-3. `review.licence`: "Shared under {licenceName}. Credit: Commise and contributors. Your edits are shared the same way."
+3. `review.licence`: "It’s shared under {licenceName}, credited to Commise and contributors, and so are your edits."
    `{licenceName}` links to the licence terms page (003B FR-062).
 4. Owner, Both path: `done.linkPrivate` "See my copy", a text link. It pushes the private copy.
 5. Reader, signed in or out: `publicPage.report` "Report a problem", a text link with the `flag` glyph (16) before it
@@ -286,9 +286,9 @@ Sample values: spec.md S14 (public title "Baked chicken and vegetable pie", cook
 
 On `reportsRulesAndYourRightsWeb` and `reportsRulesAndYourRightsMobile`, one board each:
 
-| Board id           | States shown                                                                         | Sizes                                              |
-| ------------------ | ------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| RightsReportStates | Stacked: signed out (email empty), sending, error, offline. Target: a public version | Web1280, Web390 (web). Iphone390, Ipad820 (mobile) |
+| Board id           | States shown                                                                                                                                                           | Sizes                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| RightsReportStates | Stacked: signed out (email empty), sending, error, offline. Target: a public version. The signed-out part is out of date: a report on a recipe needs an account (§4.3) | Web1280, Web390 (web). Iphone390, Ipad820 (mobile) |
 
 Sizes left off a board show the same layout as a drawn size (P5): Android
 384 matches iPhone 390 except the menu sheet, which is drawn at both on the boards where it appears.

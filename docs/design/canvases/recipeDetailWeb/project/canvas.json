@@ -948,6 +948,20 @@
       "h": 844,
       "title": "Recipe, signed out, about this recipe open (web, 390)"
     },
+    "RecipeSignedOutCommiseWrittenWeb1280.dc.html": {
+      "x": 8270,
+      "y": 57009,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe, signed out, written by Commise (web, 1280)"
+    },
+    "RecipeSignedOutAboutOpenWeb1280.dc.html": {
+      "x": 9630,
+      "y": 57009,
+      "w": 1280,
+      "h": 800,
+      "title": "Recipe, signed out, about this recipe open (web, 1280)"
+    },
     "RecipeSignedOutSheetSaveWeb390.dc.html": {
       "x": 0,
       "y": 60211,
@@ -1190,7 +1204,7 @@
       "x": 0,
       "y": 75346,
       "w": 1280,
-      "h": 3344,
+      "h": 4282,
       "title": "Recipe, signed out, words and keys (web, 1280)"
     }
   },
@@ -1329,6 +1343,8 @@
     "RecipeSignedOutNoPhotoWeb1280.dc.html",
     "RecipeSignedOutCommiseWrittenWeb390.dc.html",
     "RecipeSignedOutAboutOpenWeb390.dc.html",
+    "RecipeSignedOutCommiseWrittenWeb1280.dc.html",
+    "RecipeSignedOutAboutOpenWeb1280.dc.html",
     "RecipeSignedOutSheetSaveWeb390.dc.html",
     "RecipeSignedOutSheetSaveWeb768.dc.html",
     "RecipeSignedOutSheetSaveWeb1280.dc.html",

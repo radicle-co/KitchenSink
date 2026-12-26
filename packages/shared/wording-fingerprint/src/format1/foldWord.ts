@@ -3,7 +3,7 @@
  */
 import { isInRanges, rangeIndexOf } from '../codePointRanges.js';
 import { DECIMAL_NUMBER, MARK, NUMBER } from '../unicode17/classes.generated.js';
-import { LOOK_ALIKES } from '../unicode17/lookAlikes.generated.js';
+import { LOOK_ALIKES } from './lookAlikes.generated.js';
 import { CYRILLIC, GREEK, LATIN } from '../unicode17/scripts.generated.js';
 import { oneSpellingOf } from './spellingRules.js';
 

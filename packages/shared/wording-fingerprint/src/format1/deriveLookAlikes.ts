@@ -1,6 +1,6 @@
 import type { ConfusablesMap } from '@kitchensink/difference-check/parse-confusables';
 
-import { lowerCodePointOf, oneSpellingOf } from '../format1/spellingRules.js';
+import { lowerCodePointOf, oneSpellingOf } from './spellingRules.js';
 
 /** The facts about Unicode 17.0.0 that the look-alike rules read. */
 export interface LookAlikeSource {

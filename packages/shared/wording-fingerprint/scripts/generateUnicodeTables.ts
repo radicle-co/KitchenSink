@@ -1,17 +1,23 @@
 /**
- * Write the generated modules in `src/unicode17/` from `confusables.txt` and the pinned Unicode package. Run it with
+ * Write the generated modules from `confusables.txt` and the pinned Unicode package. Run it with
  * `npm run generate:unicode`.
  *
- * @sideEffect Reads the data file and writes the generated modules beside it.
+ * @sideEffect Reads the data file and writes the generated modules.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 
+import { renderLookAlikes } from '../src/format1/renderLookAlikes.js';
 import { renderTables } from '../src/unicode17/renderTables.js';
 import { loadUnicodeData } from './loadUnicodeData.js';
 
-const fileOf = (name: string): URL => new URL(`../src/unicode17/${name}`, import.meta.url);
-const rendered = renderTables(await loadUnicodeData(), readFileSync(fileOf('confusables.txt'), 'utf8'));
+const fileOf = (name: string): URL => new URL(`../src/${name}`, import.meta.url);
+const data = await loadUnicodeData();
 
-for (const [name, source] of Object.entries(rendered)) {
-    writeFileSync(fileOf(name), source);
+for (const [name, source] of Object.entries(renderTables(data))) {
+    writeFileSync(fileOf(`unicode17/${name}`), source);
 }
+
+writeFileSync(
+    fileOf('format1/lookAlikes.generated.ts'),
+    renderLookAlikes(data, readFileSync(fileOf('unicode17/confusables.txt'), 'utf8')),
+);

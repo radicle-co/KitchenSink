@@ -3,7 +3,7 @@
  */
 import { isInRanges } from '../codePointRanges.js';
 import { DEFAULT_IGNORABLE, LOWERCASE, MARK, REMOVED_CONTROL } from '../unicode17/classes.generated.js';
-import { GAP_SIGNS } from '../unicode17/lookAlikes.generated.js';
+import { GAP_SIGNS } from './lookAlikes.generated.js';
 import { lowerCodePointOf } from './spellingRules.js';
 
 const GAPS: ReadonlySet<string> = new Set(GAP_SIGNS);

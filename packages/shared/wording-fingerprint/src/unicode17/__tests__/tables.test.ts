@@ -7,7 +7,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
-import { parseConfusables } from '@kitchensink/difference-check/parse-confusables';
 import { describe, expect, it } from 'vitest';
 
 import { loadUnicodeData } from '../../../scripts/loadUnicodeData.js';
@@ -22,16 +21,12 @@ import {
     REMOVED_CONTROL,
     UNASSIGNED,
 } from '../classes.generated.js';
-import { deriveLookAlikes } from '../deriveLookAlikes.js';
-import { lookAlikeSourceOf, renderTables } from '../renderTables.js';
+import { renderTables } from '../renderTables.js';
 import { CYRILLIC, GREEK, LATIN, SCRIPT_SET_OF_RANGE, SCRIPT_SET_RANGES, SCRIPT_SETS } from '../scripts.generated.js';
 
 const CONFUSABLES_SHA256 = '091c7f82fc39ef208faf8f94d29c244de99254675e09de163160c810d13ef22a';
 
 const fileOf = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
-
-/** The letters that lose their row because another letter of their script keeps the same target. */
-const DROPPED = 'ϻσϸϭьᲀҽһᲂᲃᲄᲅүшѡӏꙇզռןھہەၚꮐꮟᗞᗪᖯᗷᕽⳑⳏꓓꓲꮷꮢꮁꮮꮍꮤꮒꮥ𑜎𑜏𑣒𑣄𑣎𑣈𑣗𖼨';
 
 /** A test of the engine itself needs the engine to hold the same Unicode version. */
 const onUnicode17 = process.versions.unicode?.startsWith('17.') === true;
@@ -80,7 +75,7 @@ describe('the generator', () => {
     it('refuses a range of digits that is not whole blocks of ten', async () => {
         const data = await loadUnicodeData();
 
-        expect(() => renderTables({ ...data, decimalNumber: [[0x30, 0x38]] }, fileOf('confusables.txt'))).toThrow(
+        expect(() => renderTables({ ...data, decimalNumber: [[0x30, 0x38]] })).toThrow(
             'The digits from 30 are not whole blocks of ten.',
         );
     }, 60_000);
@@ -98,27 +93,13 @@ describe('the generated modules', () => {
     });
 
     it('are what the generator renders from the file and the pinned package', async () => {
-        const rendered = renderTables(await loadUnicodeData(), fileOf('confusables.txt'));
+        const rendered = renderTables(await loadUnicodeData());
 
-        expect(Object.keys(rendered).sort()).toEqual([
-            'classes.generated.ts',
-            'lookAlikes.generated.ts',
-            'scripts.generated.ts',
-        ]);
+        expect(Object.keys(rendered).sort()).toEqual(['classes.generated.ts', 'scripts.generated.ts']);
 
         for (const [name, source] of Object.entries(rendered)) {
             expect(fileOf(name), name).toBe(source);
         }
-    }, 60_000);
-});
-
-describe('the look-alike derivation over Unicode 17.0.0', () => {
-    it('drops exactly the pinned letters, one row for each target in a script other than Latin', async () => {
-        const source = lookAlikeSourceOf(await loadUnicodeData(), parseConfusables(fileOf('confusables.txt')));
-        const { dropped } = deriveLookAlikes(source);
-
-        expect(dropped).toHaveLength(51);
-        expect(dropped.join('')).toBe(DROPPED);
     }, 60_000);
 });
 

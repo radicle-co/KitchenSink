@@ -81,3 +81,4 @@ packages/shared/difference-check/src/confusables/confusablesV1.generated.ts
 
 # The generator owns these bytes, so `lint-staged`'s `prettier --write` must not reflow them.
 packages/shared/wording-fingerprint/src/unicode17/*.generated.ts
+packages/shared/wording-fingerprint/src/format1/*.generated.ts

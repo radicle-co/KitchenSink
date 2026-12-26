@@ -8,7 +8,8 @@
         "dist",
         "src/**/__tests__",
         "src/**/*.test.ts",
-        "src/unicode17/deriveLookAlikes.ts",
+        "src/format1/deriveLookAlikes.ts",
+        "src/format1/renderLookAlikes.ts",
         "src/unicode17/renderTables.ts"
     ]
 }

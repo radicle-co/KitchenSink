@@ -2,8 +2,8 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-26
-- **Narrows:** [ADR-0102](0102-public-versions-of-imported-recipes.md)
-  decision 6: a "word 5-shingle" and a "word 2-shingle" are runs of the words defined here.
+- **Amends:** [ADR-0102](0102-public-versions-of-imported-recipes.md) decision 6. A "word 5-shingle" and a "word
+  2-shingle" are runs of the words defined here, and the "normalised title" is `comparisonForm(title)`.
 - **Code:** `packages/shared/wording-fingerprint` (server only).
 
 ## Context
@@ -20,9 +20,11 @@ AWS updates.
 
 `comparisonWords(text)` gives the words. `comparisonForm(text)` is those words joined by one space, and no caller cuts it
 again. "Letter", "mark", "number", "digit" (Nd), "unassigned" and "default-ignorable" are Unicode's classes at 17.0.0.
-Every class and case pair comes from the pinned package `@unicode/unicode-17.0.0`. The engine gives only NFKD and NFC.
+Every class and case pair comes from the pinned package `@unicode/unicode-17.0.0`. The engine gives only NFKD and NFC, so it must hold Unicode 17.0 or later: an older engine gives other words for some
+texts. "Latin", "Greek" and "Cyrillic" letters are those of the Script property, not of Script_Extensions. "Capital"
+and "small letter" are the pairs of the pinned Simple_Case_Mapping.
 
-1. Each gap sign becomes a space. The gap signs are the Hangul fillers U+115F, U+1160, U+3164 and U+FFA0, and the
+1. Each gap sign becomes a space, and so does each surrogate with no partner. The gap signs are the Hangul fillers U+115F, U+1160, U+3164 and U+FFA0, and the
    apostrophe signs. An apostrophe sign is one of these:
     - the apostrophe itself;
     - a Common, Inherited, Latin or Greek character whose confusables target is the apostrophe;
@@ -53,6 +55,7 @@ letter by letter, so a script that nobody listed gets the stricter cut.
 **The look-alike table** has one row for each letter outside ASCII that steps 7 and 5 leave unchanged and that looks like
 Latin letters.
 
+- In every target, i, l and 1 are one letter, and o and 0 are one letter.
 - A letter's own look is its confusables target, with `rn` read as m. If the target is not one ASCII letter, the letter
   has no look of its own. For a Latin letter the marks of the target are dropped first, and the target can be several
   letters.
@@ -76,7 +79,14 @@ alone.
 
 - A letter with a Latin look whose confusables target is not ASCII, such as ɛ, is missed. So are turned, joined and
   small-capital letters and ß, which have no row. Tests pin both lists.
-- The soft sign ь is missed: the file gives its look to the capital Ь only, and the capital reads as the small letter.
+- The soft sign ь is missed: it takes its capital's look, and then loses the row to в, which looks like the same letter.
+- A blank or invisible character that is not in the lists above can split or keep a word apart. A source pasted with a
+  hair space inside a word is stored as two words.
+- A letter that looks like punctuation, such as "ǃ", stays a letter. A symbol that looks like a letter, such as "℮", is
+  a gap. A small capital, such as "ᴀ", stays as it is.
+- "º" typed for a degree sign is a letter: "180ºC" gives one word, and "180°C" gives two.
+- A letter that looks like a digit, such as "З" for 3, is missed.
+- Plain words can be equal: "ail" and "all", "salé" and "sale".
 - Cyrillic look-alikes such as һ that lost their row, and a word written with them in one script, read as themselves.
 - Two plain letters that look like one stay different: "vv" for w and "rn" for m.
 - A letter with one mark twice equals the letter with it once. Four rare characters hold a mark twice by themselves, so
@@ -87,7 +97,6 @@ alone.
   that differ only by marks are equal, and so are Yiddish words that differ by points. In a title one such pair is enough.
 - A sign that is no letter but looks like one (such as "|" for l), and a mathematical Greek letter inside a Latin word,
   are missed by the format and pass the mixed-script check, because their script is Common.
-- A source pasted with a hair space inside a word is stored as two words.
 - A word with an apostrophe differs from the same word without it. So do "200g" and "200 g", and two spellings of one
   look outside Latin.
 - The function has no size limit. Its callers sit behind the request body limit.

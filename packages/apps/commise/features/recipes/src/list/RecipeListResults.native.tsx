@@ -308,7 +308,7 @@ const SETTLED: RecipeListReading = { kind: 'settled' };
  * pixels or points, not 4 dp. It is far less than a card. The designer's 4 dp (board draftsMobile, DraftLibraryAndroid384)
  * is how far a scrolled list may drift, which is not what "at the top" means.
  */
-const KEEP_PLACE = { autoscrollToTopThreshold: 4 } as const;
+const KEEP_PLACE = { disabled: true } as const;
 
 const RowSeparator: FC = () => <View style={styles.rowSeparator} />;
 const GridSeparator: FC = () => <View style={styles.gridSeparator} />;

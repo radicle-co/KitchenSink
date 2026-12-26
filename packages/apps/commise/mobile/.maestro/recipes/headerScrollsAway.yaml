@@ -10,7 +10,16 @@ appId: ${APP_ID}
 #
 # It needs a library of at least a screenful of recipes, so its reset seeds the signer's filler recipes
 # (`e2e-seed reset --mode library`, `LONG_LIBRARY_FLOWS` in `runMaestroFlows.sh`); every other flow's library stays at three.
-# It only reads (it types nothing).
+#
+# It ends with the list's keep-place leg (M566, `maintainVisibleContentPosition` on the recipes list): a cook who leaves the
+# editor lands where the cook was. Half A: at the top, the list stays at the top with the newest draft first (iOS has no
+# other flow for it). Half B: a list scrolled to the middle keeps its first visible row. The editor's exit checkpoint adds
+# the draft at the TOP of the list; the library's default keeps the old first row where it was, which shifts a list that is
+# at the top by one card, and the prop snaps it back. A list with the keep-place switched off shifts a scrolled list by one
+# card too: the row that sat just above the screen comes into view. The leg names that row as whichever of two neighbouring
+# filler rows leaves the screen first, so it does not assume the order the seed gave them.
+# "Saved" comes before "Close editor" in both halves: if the draft has not joined the list yet, half B's asserts pass and
+# prove nothing. It leaves with "Close editor", never the system back key, so it runs on both platforms.
 - runFlow: ../auth/signin.yaml
 
 # 'My recipes' is drawn only on the Recipes root (audit 2026-10-19, A1.15).
@@ -31,4 +40,121 @@ appId: ${APP_ID}
       direction: UP
       timeout: 20000
 - runFlow: common/settleAfterScroll.yaml
+- assertVisible: 'My recipes'
+
+# ── KEEP-PLACE LEG, half A: at the top, the list stays at the top with the newest draft first. ──
+- tapOn: 'New recipe'
+- assertVisible: 'Close editor'
+- tapOn: 'Title'
+- inputText: 'Header Place Draft A'
+- runFlow: common/dismissKeyboardIntro.yaml
+- extendedWaitUntil:
+      visible: 'Saved'
+      timeout: 30000
+- tapOn: 'Close editor'
+- extendedWaitUntil:
+      notVisible: 'Close editor'
+      timeout: 20000
+# No scroll: 'My recipes' is drawn only at the top of the list, so a list that moved fails here by name.
+- assertVisible:
+      text: 'My recipes'
+      label: 'half A: the list is still at the top after the draft joined it'
+
+# ── Half B: scrolled to the middle, the list keeps its first visible row. ──
+# Centre filler 3, then swipe in small steps until ONE of the pair 3 and 4 has left the screen: that one is the row just above
+# the first visible row, the other is the first visible row.
+- scrollUntilVisible:
+      element: 'Long Library Filler 3.*'
+      direction: DOWN
+      timeout: 20000
+      centerElement: true
+- runFlow: common/settleAfterScroll.yaml
+- assertVisible: 'Long Library Filler 4.*'
+- repeat:
+      times: 12
+      while:
+          visible: 'Long Library Filler 3.*'
+      commands:
+          - runFlow:
+                when:
+                    visible: 'Long Library Filler 4.*'
+                commands:
+                    - swipe:
+                          start: 50%,60%
+                          end: 50%,55%
+                          duration: 500
+                    - runFlow: common/settleAfterScroll.yaml
+- runFlow:
+      when:
+          notVisible: 'Long Library Filler 3.*'
+      commands:
+          - evalScript: ${output.upperRow = '3'}
+- runFlow:
+      when:
+          notVisible: 'Long Library Filler 4.*'
+      commands:
+          - evalScript: ${output.upperRow = '4'}
+- assertTrue:
+      condition: ${output.upperRow === '3' || output.upperRow === '4'}
+      label: 'half B: exactly one of fillers 3 and 4 is above the screen before the draft is added'
+- tapOn: 'New recipe'
+- assertVisible: 'Close editor'
+- tapOn: 'Title'
+- inputText: 'Header Place Draft B'
+- runFlow: common/dismissKeyboardIntro.yaml
+- extendedWaitUntil:
+      visible: 'Saved'
+      timeout: 30000
+- tapOn: 'Close editor'
+- extendedWaitUntil:
+      notVisible: 'Close editor'
+      timeout: 20000
+# The positive check comes with the negative one, so the step cannot pass on a wrong screen.
+- runFlow:
+      when:
+          true: ${output.upperRow === '3'}
+      commands:
+          - assertNotVisible:
+                text: 'Long Library Filler 3.*'
+                label: 'half B: the row above the screen is still above it after the draft joined the list'
+          - assertVisible: 'Long Library Filler 4.*'
+- runFlow:
+      when:
+          true: ${output.upperRow === '4'}
+      commands:
+          - assertNotVisible:
+                text: 'Long Library Filler 4.*'
+                label: 'half B: the row above the screen is still above it after the draft joined the list'
+          - assertVisible: 'Long Library Filler 3.*'
+
+# The second draft is in the list, at the top.
+- scrollUntilVisible:
+      element: 'Header Place Draft B.*'
+      direction: UP
+      timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
+- assertVisible: 'Header Place Draft B.*'
+
+# Leave the library as found: open each draft and discard it through the editor's own header menu.
+- tapOn: 'Header Place Draft B.*'
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Edit recipe'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
+- tapOn: 'Edit recipe'
+- assertVisible: 'Close editor'
+- runFlow: common/discardDraft.yaml
+- assertVisible: 'My recipes'
+- tapOn: 'Header Place Draft A.*'
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Edit recipe'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
+- tapOn: 'Edit recipe'
+- assertVisible: 'Close editor'
+- runFlow: common/discardDraft.yaml
 - assertVisible: 'My recipes'

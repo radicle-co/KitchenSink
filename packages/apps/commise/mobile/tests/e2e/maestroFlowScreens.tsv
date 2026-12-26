@@ -38,7 +38,7 @@ cooking/cookingAlarm	CookingModeScreen, HomeScreen, RecipeDetailScreen, RecipeLi
 home	HomeScreen, RecipeListScreen
 recipes/rating	HomeScreen, RecipeDetailScreen, RecipeDiscoveryScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
 recipes/listDetail	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen
-recipes/headerScrollsAway	HomeScreen, RecipeListScreen
+recipes/headerScrollsAway	HomeScreen, RecipeDetailScreen, RecipeEditorScreen, RecipeListScreen
 recipes/viewSetting	HomeScreen, RecipeListScreen
 shell/tabBar	CompleteSignUpScreen, HomeScreen, RecipeDetailScreen, RecipeDiscoveryScreen, RecipeListScreen, login, profile, signup
 recipes/landscape	HomeScreen, RecipeDetailScreen, RecipeDiscoveryScreen, RecipeEditorScreen, RecipeListScreen, RecipeVersionsScreen

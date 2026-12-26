@@ -156,7 +156,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                             {headline}
                         </AlertDialog.Title>
                         {body === undefined ? null : (
-                            <AlertDialog.Description className="text-body text-inverse-ink">
+                            <AlertDialog.Description className="whitespace-pre-wrap text-body text-inverse-ink">
                                 {body}
                             </AlertDialog.Description>
                         )}

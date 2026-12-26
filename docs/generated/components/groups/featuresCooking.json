@@ -102,7 +102,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "\"Step {n}: {first line}\", or `undefined` when the step is not the open recipe's (the S18 case is out).",
+                            "description": "The cook's own doneness sentence, quoted, else \"Step {n}: {first line}\"; `undefined` when the step is not the\nopen recipe's (the S18 case is out).",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         },
                         {
@@ -120,7 +120,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "\"{duration} timer done\": the fallback, because no check text is read yet.",
+                            "description": "\"{duration} timer done\": the headline stays the length (D3); the check text goes in the body.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         },
                         {
@@ -201,7 +201,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "\"The recipe says {low} to {high}. Check it now.\", only when the step states exactly one range.",
+                            "description": "\"The recipe says {low} to {high}. Check it now.\", only when the timer's own step line states a range.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         },
                         {
@@ -285,7 +285,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "\"Step {n}: {first line}\", or `undefined` when the step is not the open recipe's (the S18 case is out).",
+                            "description": "The cook's own doneness sentence, quoted, else \"Step {n}: {first line}\"; `undefined` when the step is not the\nopen recipe's (the S18 case is out).",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         },
                         {
@@ -303,7 +303,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "\"{duration} timer done\": the fallback, because no check text is read yet.",
+                            "description": "\"{duration} timer done\": the headline stays the length (D3); the check text goes in the body.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         },
                         {
@@ -384,7 +384,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "\"The recipe says {low} to {high}. Check it now.\", only when the step states exactly one range.",
+                            "description": "\"The recipe says {low} to {high}. Check it now.\", only when the timer's own step line states a range.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         },
                         {

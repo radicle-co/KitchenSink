@@ -303,7 +303,7 @@ describe('useCookingAlarm over the real timer store', () => {
             const next = view.result.current.alarm;
 
             expect(next?.announcement).toBe(
-                `${next?.headline}. ${next?.overline}. From the step: \u201c${sentence}\u201d`,
+                [next?.headline, next?.overline, `From the step: \u201c${sentence}\u201d`].join('. '),
             );
         });
 

@@ -18,5 +18,21 @@ import { ROOT_FONT_PX } from '../text/scaledType.js';
  * @returns `true` when `heightDp` is strictly below `belowRem` root font sizes at that scale.
  */
 export function isShortWindow(heightDp: number, fontScale: number, belowRem: number): boolean {
-    return heightDp < belowRem * ROOT_FONT_PX * cappedFontScale(fontScale);
+    return isBelowRem(heightDp, fontScale, belowRem);
+}
+
+/**
+ * Whether a window is narrower than `belowRem` of text. Pure.
+ *
+ * @param widthDp - The window width, in dp (px on web).
+ * @param fontScale - The system text scale, capped as in {@link isShortWindow}.
+ * @param belowRem - The caller's threshold, in rem.
+ * @returns `true` when `widthDp` is strictly below `belowRem` root font sizes at that scale.
+ */
+export function isNarrowWindow(widthDp: number, fontScale: number, belowRem: number): boolean {
+    return isBelowRem(widthDp, fontScale, belowRem);
+}
+
+function isBelowRem(lengthDp: number, fontScale: number, belowRem: number): boolean {
+    return lengthDp < belowRem * ROOT_FONT_PX * cappedFontScale(fontScale);
 }

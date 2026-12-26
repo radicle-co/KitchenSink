@@ -39,6 +39,7 @@ import {
     FAB_RESERVED_BOTTOM_PX,
 } from '../createFab/createFabPolicy.js';
 import {
+    ALARM_SHORT_BAND_NARROWER_THAN_REM,
     ALARM_SHORT_BELOW_REM,
     ALARM_TWO_COLUMN_BELOW_REM,
     ALARM_TWO_COLUMN_MIN_WIDTH_PX,
@@ -323,7 +324,8 @@ export function themeCss(): string {
         ...fabShortViewportRules(),
         '',
         `@custom-variant alarm-two-column (@media (orientation: landscape) and (height < ${String(ALARM_TWO_COLUMN_BELOW_REM)}rem) and (min-width: ${String(ALARM_TWO_COLUMN_MIN_WIDTH_PX)}px));`,
-        `@custom-variant alarm-short (@media (height < ${String(ALARM_SHORT_BELOW_REM)}rem));`,
+        // `or`, never a comma: Tailwind splits this shorthand at commas and reads the second half as a selector.
+        `@custom-variant alarm-short (@media (height < ${String(ALARM_TWO_COLUMN_BELOW_REM)}rem) or ((height < ${String(ALARM_SHORT_BELOW_REM)}rem) and (width < ${String(ALARM_SHORT_BAND_NARROWER_THAN_REM)}rem)));`,
         '',
         ...motionKeyframes(),
         ...darkThemeLines(),

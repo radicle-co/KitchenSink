@@ -629,23 +629,34 @@ test.describe('the cooking alarm', () => {
         }
     }
 
-    test('draws the whole overline above the headline on a window that is not short (CL-707)', async ({ page }) => {
-        await page.setViewportSize({ width: 390, height: 844 });
-        await openCooking(page, { stepTwo: LONG_STEP });
-        await page.clock.fastForward(21 * MINUTE_MS);
+    // The last two are under 30rem tall but at least 40rem wide: a phone held sideways and a low desktop window.
+    for (const size of [
+        { width: 390, height: 844 },
+        { width: 932, height: 430 },
+        { width: 1280, height: 450 },
+    ]) {
+        test(`draws the whole overline above the headline on ${String(size.width)} by ${String(size.height)}, which is not short (CL-707)`, async ({
+            page,
+        }) => {
+            await page.setViewportSize(size);
+            await openCooking(page, { stepTwo: LONG_STEP });
+            await page.clock.fastForward(21 * MINUTE_MS);
 
-        const dialog = page.getByRole('alertdialog', {
-            name: '20 min timer done Step\u00a02 timer \u00b7 rang 1 min ago',
-            exact: true,
+            const dialog = page.getByRole('alertdialog', {
+                name: '20 min timer done Step\u00a02 timer \u00b7 rang 1 min ago',
+                exact: true,
+            });
+            const overline = dialog
+                .getByRole('region')
+                .getByText('Step 2 timer \u00b7 rang 1 min ago', { exact: true });
+            const heading = dialog.getByRole('heading');
+
+            await expect(overline).toBeVisible();
+            await expect(dialog.getByText('Step 2 timer', { exact: true })).toBeHidden();
+            await expect(dialog.getByText('rang 1 min ago', { exact: true })).toBeHidden();
+            expect((await overline.boundingBox())?.y).toBeLessThan((await heading.boundingBox())?.y ?? 0);
         });
-        const overline = dialog.getByRole('region').getByText('Step 2 timer \u00b7 rang 1 min ago', { exact: true });
-        const heading = dialog.getByRole('heading');
-
-        await expect(overline).toBeVisible();
-        await expect(dialog.getByText('Step 2 timer', { exact: true })).toBeHidden();
-        await expect(dialog.getByText('rang 1 min ago', { exact: true })).toBeHidden();
-        expect((await overline.boundingBox())?.y).toBeLessThan((await heading.boundingBox())?.y ?? 0);
-    });
+    }
 
     test('takes a click at its centre over the open Ingredients sheet, and the sheet stays', async ({ page }) => {
         await openCooking(page);

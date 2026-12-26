@@ -15,6 +15,8 @@ describe('the alarm-two-column variant', () => {
     it('also names the alarm-short variant: any orientation, its own threshold (the "Not yet?" line moves when short)', () => {
         const css = themeCss().replace(/\s+/gu, ' ');
 
-        expect(css).toContain('@custom-variant alarm-short (@media (height < 30rem));');
+        expect(css).toContain(
+            '@custom-variant alarm-short (@media (height < 26rem) or ((height < 30rem) and (width < 40rem)));',
+        );
     });
 });

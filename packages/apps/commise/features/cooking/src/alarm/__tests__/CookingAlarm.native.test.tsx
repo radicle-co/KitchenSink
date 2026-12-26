@@ -266,6 +266,11 @@ describe('CookingAlarm (native)', () => {
             ['portrait at the default text size', { width: 390, height: 844, fontScale: 1 }, false],
             ['portrait at 200% text on a small phone', { width: 320, height: 568, fontScale: 2 }, true],
             ['landscape', { width: 844, height: 390, fontScale: 1 }, true],
+            [
+                'a large phone held sideways, under 30rem tall but 40rem wide',
+                { width: 932, height: 430, fontScale: 1 },
+                false,
+            ],
         ])('%s: "Not yet?" is inside the words scroll only when short (D123)', (_name, size, short) => {
             Object.assign(windowSize, size);
             render(<CookingAlarm {...props({ groupLabel: 'group' })} />);

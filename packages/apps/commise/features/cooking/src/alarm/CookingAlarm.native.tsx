@@ -91,7 +91,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     const { width, height, fontScale } = useWindowDimensions();
     const twoColumn = isAlarmTwoColumn(width, height, fontScale);
     // Short, the "Not yet?" line ends the words and scrolls with them, so the add region opens on a button (D123).
-    const short = isAlarmShort(height, fontScale);
+    const short = isAlarmShort(width, height, fontScale);
     const notYetLine = <Text typeRole="meta">{notYet}</Text>;
     const group = (
         <YStack ref={groupRef} accessible aria-label={groupLabel} gap="$4">

@@ -77,7 +77,7 @@ describe('the alarm height budget at the largest text (arithmetic guard)', () =>
             { width: 640, height: 360, safeTop: 24, safeBottom: 0, headlineLines: 2 },
         ],
     ])('%s is short and keeps two quote lines under a one-line timer name', (_name, window) => {
-        expect(isAlarmShort(window.height, LARGEST)).toBe(true);
+        expect(isAlarmShort(window.width, window.height, LARGEST)).toBe(true);
 
         // The one-column arithmetic stacks the two add buttons: the sheet's content is too narrow for a row.
         if (!isAlarmTwoColumn(window.width, window.height, LARGEST)) {

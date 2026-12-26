@@ -18,14 +18,15 @@ AWS updates.
 
 ## Decision
 
-`comparisonWords(text)` gives the words. `comparisonForm(text)` is those words joined by one space, and no caller cuts it
-again. "Letter", "mark", "number", "digit" (Nd), "unassigned" and "default-ignorable" are Unicode's classes at 17.0.0.
-Every class and case pair comes from the pinned package `@unicode/unicode-17.0.0`. The engine gives only NFKD and NFC, so it must hold Unicode 17.0 or later: an older engine gives other words for some
-texts. "Latin", "Greek" and "Cyrillic" letters are those of the Script property, not of Script_Extensions. "Capital"
-and "small letter" are the pairs of the pinned Simple_Case_Mapping.
+`comparisonWords(text)` gives the words. `comparisonForm(text)` is those words joined by one space, and no caller cuts
+it again. "Letter", "mark", "number", "digit" (Nd), "unassigned" and "default-ignorable" are Unicode's classes at
+17.0.0. Every class and case pair comes from the pinned package `@unicode/unicode-17.0.0`. The engine gives only NFKD
+and NFC, so it must hold Unicode 17.0 or later: an older engine gives other words for some texts. "Latin", "Greek" and
+"Cyrillic" letters are those of the Script property, not of Script_Extensions. "Capital" and "small letter" are the
+pairs of the pinned Simple_Case_Mapping.
 
-1. Each gap sign becomes a space, and so does each surrogate with no partner. The gap signs are the Hangul fillers U+115F, U+1160, U+3164 and U+FFA0, and the
-   apostrophe signs. An apostrophe sign is one of these:
+1. Each gap sign becomes a space, and so does each surrogate with no partner. The gap signs are the Hangul fillers
+   U+115F, U+1160, U+3164 and U+FFA0, and the apostrophe signs. An apostrophe sign is one of these:
     - the apostrophe itself;
     - a Common, Inherited, Latin or Greek character whose confusables target is the apostrophe;
     - a capital whose small letter is such a sign.
@@ -36,32 +37,33 @@ and "small letter" are the pairs of the pinned Simple_Case_Mapping.
 5. NFKD.
 6. Steps 1, 3 and 4 again, because NFKD can make their characters and join two runs of marks.
 7. Lower case by the pinned Simple_Case_Mapping, then the final sigma becomes sigma.
-8. The cut. Letters, marks and numbers make words, and every other character is a gap. A letter or number is a unit of its
-   own when its Script_Extensions name at least one script (Common and Inherited do not count) and none of them is on the
-   spaced list. A digit, and a letter with a row in the look-alike table, always join the run. A mark stays with the letter
-   or number before it, and a mark with none before it is dropped.
-9. Marks. On a Latin or Greek letter, on Cyrillic е and on a number, every mark goes. On another Cyrillic letter, only when
-   NFC joins a mark with its base into one character, the mark stays. On any letter, the optional Arabic and Hebrew points go
-   (U+064B to U+0652, U+0670, U+0591 to U+05BD, U+05BF, U+05C1, U+05C2, U+05C4, U+05C5 and U+05C7). No other mark is
-   optional.
+8. The cut. Letters, marks and numbers make words, and every other character is a gap. A letter or number is a unit of
+   its own when its Script_Extensions name at least one script (Common and Inherited do not count) and none of them is
+   on the spaced list. A digit, and a letter with a row in the look-alike table, always join the run. A mark stays with
+   the letter or number before it, and a mark with none before it is dropped.
+9. Marks. On a Latin or Greek letter, on Cyrillic е and on a number, every mark goes. On another Cyrillic letter, only
+   when NFC joins a mark with its base into one character, the mark stays. On any letter, the optional Arabic and Hebrew
+   points go (U+064B to U+0652, U+0670, U+0591 to U+05BD, U+05BF, U+05C1, U+05C2, U+05C4, U+05C5 and U+05C7). No other
+   mark is optional. Each mark is tested alone against the bare letter, whatever other marks the letter has. For
+   example, U+0438 U+0306 U+0300 gives U+0439 U+0300.
 10. Each digit becomes its value, the Persian yeh and kaf become the Arabic ones, and a letter maps by the look-alike
     table. Then 0 becomes o, and 1 and i become l. Then NFC.
 
 **The spaced list** is Arabic, Armenian, Bengali, Cyrillic, Devanagari, Ethiopic, Georgian, Greek, Gujarati, Gurmukhi,
 Hangul, Hebrew, Kannada, Latin, Malayalam, Oriya, Sinhala, Tamil, Telugu and Thaana. It is written by hand from CLDR 49
-`scriptMetadata` (recommended for identifiers, no line break between letters), without Tibetan. Every other script is cut
-letter by letter, so a script that nobody listed gets the stricter cut.
+`scriptMetadata` (recommended for identifiers, no line break between letters), without Tibetan. Every other script is
+cut letter by letter, so a script that nobody listed gets the stricter cut.
 
-**The look-alike table** has one row for each letter outside ASCII that steps 7 and 5 leave unchanged and that looks like
-Latin letters.
+**The look-alike table** has one row for each letter outside ASCII that steps 7 and 5 leave unchanged and that looks
+like Latin letters.
 
-- In every target, i, l and 1 are one letter, and o and 0 are one letter.
+- Every target is put in lower case first. In it, i, l and 1 are one letter, and o and 0 are one letter.
 - A letter's own look is its confusables target, with `rn` read as m. If the target is not one ASCII letter, the letter
   has no look of its own. For a Latin letter the marks of the target are dropped first, and the target can be several
   letters.
 - A letter with no look of its own takes its capital's.
 - A Latin letter with neither, named `LATIN SMALL LETTER X` or `LATIN SMALL LETTER X WITH ...` (with or without
-  `DOTLESS` or `LONG`), maps to X.
+  `DOTLESS` or `LONG`), maps to X. X is one letter, A to Z.
 - In one script other than Latin, one letter keeps each target: first one whose own look and capital's look agree, then
   one with only its capital's look, then any other, the lower code point first.
 
@@ -93,8 +95,9 @@ alone.
   they lose one. A Cyrillic letter whose mark has no composed form loses it.
 - A Cyrillic letter whose extra mark composes differs from the plain letter. Outside Cyrillic, Latin and Greek, a stray
   mark makes a word differ.
-- Look-alikes with several letters, strokes or hooks can make honest words equal, such as "đo" and "do". Vietnamese words
-  that differ only by marks are equal, and so are Yiddish words that differ by points. In a title one such pair is enough.
+- Look-alikes with several letters, strokes or hooks can make honest words equal, such as "đo" and "do". Vietnamese
+  words that differ only by marks are equal, and so are Yiddish words that differ by points. In a title one such pair is
+  enough.
 - A sign that is no letter but looks like one (such as "|" for l), and a mathematical Greek letter inside a Latin word,
   are missed by the format and pass the mixed-script check, because their script is Common.
 - A word with an apostrophe differs from the same word without it. So do "200g" and "200 g", and two spellings of one
@@ -105,4 +108,5 @@ alone.
 
 - Texts in scripts with no spaces are compared letter by letter, so honest texts overlap more. That is measured, with
   titles and Vietnamese, before the first fingerprint is stored.
-- The words of the wording check live in their own package. A guard keeps it, and its tables, out of every client bundle.
+- The words of the wording check live in their own package. A guard keeps it, and its tables, out of every client
+  bundle.

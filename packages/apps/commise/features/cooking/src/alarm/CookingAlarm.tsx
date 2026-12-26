@@ -29,7 +29,7 @@ import * as AlertDialog from '@radix-ui/react-alert-dialog';
 import { useId, type FC } from 'react';
 
 import { ALARM_FOCUS_ID } from '../cookingFocusIds.js';
-import type { CookingAlarmProps } from './cookingAlarmProps.js';
+import { ALARM_ADD_ROW_FROM, type CookingAlarmProps } from './cookingAlarmProps.js';
 
 /**
  * The dialog's box, in pieces so no line runs past 120 characters. `z-[60]`, not the house `z-50`: the alarm draws
@@ -191,7 +191,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
                         </Button>
                         <div className={MORE_CLASS}>
                             <p className={`${NOT_YET_CLASS} w-0 min-w-full alarm-short:hidden`}>{notYet}</p>
-                            <DialogActions sideBySideFrom={400} shares="equal">
+                            <DialogActions sideBySideFrom={ALARM_ADD_ROW_FROM} shares="equal">
                                 <Button variant="secondary" width="fill" onPress={onAddFive}>
                                     {add5Label}
                                 </Button>

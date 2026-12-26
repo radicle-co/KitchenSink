@@ -28,7 +28,7 @@ import { useWindowDimensions } from 'react-native';
 import { ScrollView, XStack, YStack } from 'tamagui';
 
 import { ALARM_FOCUS_ID } from '../cookingFocusIds.js';
-import type { CookingAlarmProps } from './cookingAlarmProps.js';
+import { ALARM_ADD_ROW_FROM, type CookingAlarmProps } from './cookingAlarmProps.js';
 
 /**
  * The sheet's one exit is closed on purpose: a dismiss does nothing, so Back, the VoiceOver escape and a swipe cannot
@@ -119,7 +119,7 @@ export const CookingAlarm: FC<CookingAlarmProps> = ({
     const more = (
         <YStack gap="$4">
             {short ? null : notYetLine}
-            <DialogActions sideBySideFrom={400} shares="equal">
+            <DialogActions sideBySideFrom={ALARM_ADD_ROW_FROM} shares="equal">
                 <Button variant="secondary" width="fill" onPress={onAddFive}>
                     {add5Label}
                 </Button>

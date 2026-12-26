@@ -186,8 +186,8 @@ export function rangPart(elapsedMs: number, copy: CookingMessages): string {
 }
 
 /**
- * The overline of a ringing timer: its name and how long ago it ended, joined by one localized message, so the parts the
- * alarm draws apart and the line a screen reader hears cannot drift.
+ * The overline of a ringing timer: its name and how long ago it ended, joined by one localized message, so the parts
+ * the alarm draws apart and the line a screen reader hears cannot drift.
  *
  * @param label - The timer's name, from `timerLabel`.
  * @param elapsedMs - Ms since the end. Negative reads as just now.

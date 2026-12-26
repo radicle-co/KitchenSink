@@ -2,7 +2,12 @@
  * @module cookingAlarmProps — what the alarm dialog's two leaves (web and phone) are given: the words (`AlarmView`)
  * and the events. Events and data only, so no leaf decides anything.
  */
+import type { DialogActionsSideBySideFrom } from '@commise/ui/dialog-actions';
+
 import type { AlarmView } from './alarmView.js';
+
+/** The content width, in dp at text scale 1, from which the alarm's two add buttons sit side by side. */
+export const ALARM_ADD_ROW_FROM: DialogActionsSideBySideFrom = 400;
 
 /** The alarm's words and what each control does. */
 export interface CookingAlarmProps extends AlarmView {

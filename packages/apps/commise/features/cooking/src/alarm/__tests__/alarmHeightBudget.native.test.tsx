@@ -1,8 +1,8 @@
 /**
- * An ARITHMETIC guard for the height budget of `CookingAlarm.native` at the largest text (CL-707): the words region left by the
- * buttons must hold the headline, the timer's name and two quote lines. It reads the Buttons' and the type scale's own
- * geometry, so a taller button or a larger line reddens it. It is not proof of the layout: no layout engine runs here,
- * and the safe-area and padding inputs are named by hand.
+ * An ARITHMETIC guard for the height budget of `CookingAlarm.native` at the largest text (CL-707): the words region
+ * left by the buttons must hold the headline, the timer's name and two quote lines. It reads the Buttons' and the type
+ * scale's own geometry, so a taller button or a larger line reddens it. It is not proof of the layout: no layout engine
+ * runs here, and the safe-area and padding inputs are named by hand.
  */
 import { PixelRatio } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,9 +26,9 @@ import {
 import { scaledTypeSize } from '@commise/ui/scaled-type';
 import { nativeTokens } from '@commise/ui/native';
 
+import { ALARM_ADD_ROW_FROM } from '../cookingAlarmProps.js';
+
 const LARGEST = FONT_SCALE_CAP;
-/** The `sideBySideFrom` the alarm gives its add buttons. */
-const ADD_ROW_FROM = 400;
 /** `$4` and `$2`, the gaps `CookingAlarm.native` sets. */
 const GAP = nativeTokens.spacing[4];
 const TITLE_GAP = nativeTokens.spacing[2];
@@ -81,7 +81,7 @@ describe('the alarm height budget at the largest text (arithmetic guard)', () =>
 
         // The one-column arithmetic stacks the two add buttons: the sheet's content is too narrow for a row.
         if (!isAlarmTwoColumn(window.width, window.height, LARGEST)) {
-            expect(isSideBySide(window.width - 2 * SHEET_PADDING, ADD_ROW_FROM, LARGEST)).toBe(false);
+            expect(isSideBySide(window.width - 2 * SHEET_PADDING, ALARM_ADD_ROW_FROM, LARGEST)).toBe(false);
         }
 
         expect(quoteLines(window, 1)).toBeGreaterThanOrEqual(2);

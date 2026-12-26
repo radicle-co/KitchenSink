@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/layout — when a window is short or narrow: its height or width, in text units, is below a
- * threshold the CALLER names. Keyed on rem, not on px, so the same window can have room at the default text size and run
- * out of it at 200%. Each caller names its own threshold constant; this module owns only the arithmetic, so two
+ * threshold the CALLER names. Keyed on rem, not on px, so the same window can have room at the default text size and
+ * run out of it at 200%. Each caller names its own threshold constant; this module owns only the arithmetic, so two
  * decisions cannot be mistaken for one.
  *
  * @pattern Specification — pure predicates over a window length and the text scale.

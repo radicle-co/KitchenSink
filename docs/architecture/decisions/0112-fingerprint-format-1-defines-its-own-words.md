@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-26
-- **Narrows:** [ADR-0102](0102-a-public-version-has-its-own-provenance-credit-source-record-and-fingerprint.md)
+- **Narrows:** [ADR-0102](0102-public-versions-of-imported-recipes.md)
   decision 6: a "word 5-shingle" and a "word 2-shingle" are runs of the words defined here.
 - **Code:** `packages/shared/wording-fingerprint` (server only).
 

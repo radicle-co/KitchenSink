@@ -1,9 +1,3 @@
-/**
- * Read the pinned Unicode package into {@link UnicodeData}. For the generator and its test; nothing at runtime reads
- * the package.
- *
- * @sideEffect Imports the data modules of `@unicode/unicode-17.0.0`.
- */
 import index from '@unicode/unicode-17.0.0';
 import names from '@unicode/unicode-17.0.0/Names/index.mjs';
 import lowercase from '@unicode/unicode-17.0.0/Simple_Case_Mapping/Lowercase/code-points.mjs';
@@ -28,6 +22,12 @@ async function rangesByName(property: 'Script' | 'Script_Extensions'): Promise<M
     return new Map(entries);
 }
 
+/**
+ * Read the pinned Unicode package into {@link UnicodeData}. For the generator and its test; nothing at runtime reads
+ * the package.
+ *
+ * @sideEffect Imports the data modules of `@unicode/unicode-17.0.0`.
+ */
 export async function loadUnicodeData(): Promise<UnicodeData> {
     return {
         letter: await rangesOf('General_Category/Letter'),

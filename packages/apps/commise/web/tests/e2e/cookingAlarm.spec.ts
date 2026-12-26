@@ -178,8 +178,8 @@ const alarmPaused = (page: Page): Promise<boolean | undefined> =>
 
 /** A 160 grapheme doneness sentence that states a range, so the alarm quotes it and adds the range note. */
 const LONG_STEP =
-    'Roast it for 20 to 25 min, until the onion is deeply golden at the edges, soft all the way through and sweet, ' +
-    'stirring once halfway, so that nothing catches on.';
+    'Roast the seasoned lamb chops with the garlic and oregano and lemons in hot oven on a wide and very heavy tray ' +
+    'for 20 to 25 minutes, until the juices run clear.';
 
 /** How far the box of `element` sits outside `container`, in px: 0 when it is inside it. */
 async function overflowOf(element: Locator, container: Locator): Promise<number> {
@@ -598,7 +598,7 @@ test.describe('the cooking alarm', () => {
 
                 // The name is the headline then the whole overline, though the short window draws it in two parts.
                 const dialog = page.getByRole('alertdialog', {
-                    name: '20 min timer done Step\u00a02 timer \u00b7 rang just now',
+                    name: '20 min timer done Step\u00a02 timer \u00b7 rang 1 min ago',
                     exact: true,
                 });
                 const words = dialog.getByRole('region');
@@ -621,7 +621,7 @@ test.describe('the cooking alarm', () => {
                 await words.evaluate((element) => {
                     element.scrollTop = element.scrollHeight;
                 });
-                expect(await overflowOf(words.getByText('rang just now', { exact: true }), words)).toBeLessThanOrEqual(
+                expect(await overflowOf(words.getByText('rang 1 min ago', { exact: true }), words)).toBeLessThanOrEqual(
                     1,
                 );
                 await expect(words.getByText('Not yet?', { exact: false })).toBeInViewport({ ratio: 1 });
@@ -635,15 +635,15 @@ test.describe('the cooking alarm', () => {
         await page.clock.fastForward(21 * MINUTE_MS);
 
         const dialog = page.getByRole('alertdialog', {
-            name: '20 min timer done Step\u00a02 timer \u00b7 rang just now',
+            name: '20 min timer done Step\u00a02 timer \u00b7 rang 1 min ago',
             exact: true,
         });
-        const overline = dialog.getByRole('region').getByText('Step 2 timer \u00b7 rang just now', { exact: true });
+        const overline = dialog.getByRole('region').getByText('Step 2 timer \u00b7 rang 1 min ago', { exact: true });
         const heading = dialog.getByRole('heading');
 
         await expect(overline).toBeVisible();
         await expect(dialog.getByText('Step 2 timer', { exact: true })).toBeHidden();
-        await expect(dialog.getByText('rang just now', { exact: true })).toBeHidden();
+        await expect(dialog.getByText('rang 1 min ago', { exact: true })).toBeHidden();
         expect((await overline.boundingBox())?.y).toBeLessThan((await heading.boundingBox())?.y ?? 0);
     });
 

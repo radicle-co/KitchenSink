@@ -302,7 +302,8 @@ const SETTLED: RecipeListReading = { kind: 'settled' };
  * The list keeps the cook's place when a row joins above it (the editor's exit checkpoint adds the draft at the top).
  * FlashList's own `maintainVisibleContentPosition` is on by default and keeps the OLD first row where it was, which
  * pushed the view down by about one card. `autoscrollToTopThreshold` is the library's prop for this: a list within the
- * threshold of the top stays at the top with the newest row first, and a scrolled list keeps its first visible row.
+ * threshold of the top stays at the top with the newest row first, and a scrolled list that is on screen keeps its first
+ * visible row. A list the editor covers is off the window on Android, and the library's helper is stopped then.
  * React Native compares the number with the scroll offset in raw pixels on Android and in points on iOS, so 4 is a few
  * pixels or points, not 4 dp. It is far less than a card. The designer's 4 dp (board draftsMobile, DraftLibraryAndroid384)
  * is how far a scrolled list may drift, which is not what "at the top" means.

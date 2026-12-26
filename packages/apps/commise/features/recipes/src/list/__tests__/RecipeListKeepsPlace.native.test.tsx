@@ -4,13 +4,15 @@
  *
  * FlashList 2.3.2 turns `maintainVisibleContentPosition` on by default, and its default keeps the OLD first row where it
  * was, so a new first row (the draft) pushes the view down by about one card. The designer's ruling: a list at the top
- * stays at the top with the newest draft first, and a scrolled list keeps its first visible row and never
- * jumps to the top (the designer's 4 dp is how far a scrolled list may drift). The library's own prop does both: `autoscrollToTopThreshold` snaps a list that sits within the
- * threshold of the top, and leaves a scrolled list where it is.
+ * stays at the top with the newest draft first, and a scrolled list that is on screen keeps its first visible row and
+ * never jumps to the top (the designer's 4 dp is how far a scrolled list may drift). The library's own prop does both:
+ * `autoscrollToTopThreshold` snaps a list that sits within the threshold of the top, and leaves a scrolled list where it
+ * is.
  *
- * jsdom has no Fabric and no layout, and the FlashList stub renders every row, so this test cannot see an offset. It pins
- * what the stub can observe: the prop the list gives FlashList, by name and by the value 4 (raw pixels on Android, points on iOS, far less than a card). The offset itself is
- * proved by the device leg that backs out of the editor from a scrolled list.
+ * jsdom has no Fabric and no layout, and the FlashList stub renders every row, so this test cannot see an offset. It
+ * pins what the stub can observe: the prop the list gives FlashList, by name and by the value 4 (raw pixels on Android,
+ * points on iOS, far less than a card). The offset itself is proved by the device leg that backs out of the editor from
+ * a scrolled list.
  */
 import { LocaleProvider } from '@commise/i18n/react';
 import { render } from '@commise/ui/testing/tamagui';

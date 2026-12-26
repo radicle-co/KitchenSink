@@ -148,18 +148,28 @@ export function spokenDuration(durationMs: number, copy: CookingDurationMessages
 }
 
 /**
- * The overline of a ringing timer: how long ago it ended (R15). Under a minute it is its own string.
+ * The name of a ringing timer as the alarm says it.
  *
  * @param label - The timer's name, from `timerLabel`.
+ * @param copy - The cooking copy.
+ * @returns "{label} timer". Pure.
+ */
+export function timerName(label: string, copy: CookingMessages): string {
+    return fillTemplate(copy.alarm.timerNamed, { label });
+}
+
+/**
+ * How long ago a ringing timer ended (R15). Under a minute it is its own string.
+ *
  * @param elapsedMs - Ms since the end. Negative reads as just now.
  * @param copy - The cooking copy.
- * @returns "{label} timer · rang just now", or "... rang 5 min ago", "1 h 5 min" or "2 h". Pure.
+ * @returns "rang just now", or "rang 5 min ago", "1 h 5 min" or "2 h". Pure.
  */
-export function rangLine(label: string, elapsedMs: number, copy: CookingMessages): string {
+export function rangPart(elapsedMs: number, copy: CookingMessages): string {
     const ago = elapsedParts(elapsedMs);
 
     if (ago.kind === 'justNow') {
-        return fillTemplate(copy.alarm.rangJustNow, { label });
+        return copy.alarm.rangJustNow;
     }
 
     let elapsed: string;
@@ -172,7 +182,23 @@ export function rangLine(label: string, elapsedMs: number, copy: CookingMessages
         elapsed = fillTemplate(copy.duration.hoursMinutesAgo, { h: ago.hours, m: ago.minutes });
     }
 
-    return fillTemplate(copy.alarm.rangAgo, { label, elapsed });
+    return fillTemplate(copy.alarm.rangAgo, { elapsed });
+}
+
+/**
+ * The overline of a ringing timer: its name and how long ago it ended, joined by one localized message, so the parts the
+ * alarm draws apart and the line a screen reader hears cannot drift.
+ *
+ * @param label - The timer's name, from `timerLabel`.
+ * @param elapsedMs - Ms since the end. Negative reads as just now.
+ * @param copy - The cooking copy.
+ * @returns "{label} timer · rang just now", or "... rang 5 min ago". Pure.
+ */
+export function rangLine(label: string, elapsedMs: number, copy: CookingMessages): string {
+    return fillTemplate(copy.alarm.overline, {
+        timer: timerName(label, copy),
+        rang: rangPart(elapsedMs, copy),
+    });
 }
 
 /**

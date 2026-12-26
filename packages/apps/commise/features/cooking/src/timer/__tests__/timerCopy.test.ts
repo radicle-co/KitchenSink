@@ -12,6 +12,8 @@ import {
     alarmHeadlineFallback,
     countdownFigure,
     rangLine,
+    rangPart,
+    timerName,
     shownDuration,
     spokenDuration,
     timerLabel,
@@ -151,33 +153,41 @@ describe('spokenDuration', () => {
     });
 });
 
-describe('rangLine', () => {
-    const label = 'Roast';
-    const line = (elapsedMs: number) => rangLine(label, elapsedMs, en);
+describe('rangPart', () => {
+    const part = (elapsedMs: number) => rangPart(elapsedMs, en);
+    const ago = (elapsed: string) => fillTemplate(en.alarm.rangAgo, { elapsed });
 
     it('says "just now" under a minute, in its own string', () => {
-        expect(line(59_999)).toBe(fillTemplate(en.alarm.rangJustNow, { label }));
-        expect(line(-5)).toBe(fillTemplate(en.alarm.rangJustNow, { label }));
+        expect(part(59_999)).toBe(en.alarm.rangJustNow);
+        expect(part(-5)).toBe(en.alarm.rangJustNow);
     });
 
     it('says whole minutes from one minute, floored', () => {
-        expect(line(MIN)).toBe(
-            fillTemplate(en.alarm.rangAgo, { label, elapsed: fillTemplate(en.duration.minutesOnly, { m: 1 }) }),
-        );
-        expect(line(5 * MIN + 59_000)).toBe(
-            fillTemplate(en.alarm.rangAgo, { label, elapsed: fillTemplate(en.duration.minutesOnly, { m: 5 }) }),
-        );
+        expect(part(MIN)).toBe(ago(fillTemplate(en.duration.minutesOnly, { m: 1 })));
+        expect(part(5 * MIN + 59_000)).toBe(ago(fillTemplate(en.duration.minutesOnly, { m: 5 })));
     });
 
     it('says hours and minutes with "min" from one hour, and hours alone when the minutes are 0', () => {
-        expect(line(HOUR + 5 * MIN)).toBe(
-            fillTemplate(en.alarm.rangAgo, {
-                label,
-                elapsed: fillTemplate(en.duration.hoursMinutesAgo, { h: 1, m: 5 }),
-            }),
-        );
-        expect(line(2 * HOUR)).toBe(
-            fillTemplate(en.alarm.rangAgo, { label, elapsed: fillTemplate(en.duration.hoursOnly, { h: 2 }) }),
+        expect(part(HOUR + 5 * MIN)).toBe(ago(fillTemplate(en.duration.hoursMinutesAgo, { h: 1, m: 5 })));
+        expect(part(2 * HOUR)).toBe(ago(fillTemplate(en.duration.hoursOnly, { h: 2 })));
+    });
+
+    it('reads "rang 1 min ago" in English', () => {
+        expect(part(MIN)).toBe('rang 1 min ago');
+    });
+});
+
+describe('timerName', () => {
+    it('reads "{label} timer" in English, the label untouched', () => {
+        expect(timerName('Roast', en)).toBe('Roast timer');
+        expect(timerName('{rang} sauce', en)).toBe('{rang} sauce timer');
+    });
+});
+
+describe('rangLine', () => {
+    it('is the timer name and the rang part joined by one localized message', () => {
+        expect(rangLine('Roast', MIN, en)).toBe(
+            fillTemplate(en.alarm.overline, { timer: timerName('Roast', en), rang: rangPart(MIN, en) }),
         );
     });
 });

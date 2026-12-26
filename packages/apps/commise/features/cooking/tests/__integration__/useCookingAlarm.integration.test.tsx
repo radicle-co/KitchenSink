@@ -169,6 +169,11 @@ describe('useCookingAlarm over the real timer store', () => {
 
         expect(first).toContain('just now');
         expect(view.result.current.alarm?.overline).toContain('rang 1 min ago');
+        expect(view.result.current.alarm?.rang).toBe('rang 1 min ago');
+        // The parts the short alarm draws apart are the ones the whole line is joined from.
+        expect(view.result.current.alarm?.overline).toBe(
+            `${view.result.current.alarm?.timerName ?? ''} \u00b7 rang 1 min ago`,
+        );
     });
 
     it('Stop ends the ring and the sound, and itself asks for no focus (the dialog closing does)', () => {

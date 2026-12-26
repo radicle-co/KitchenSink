@@ -10,14 +10,26 @@ import type { CatalogLanguage, RingingTimer } from '@kitchensink/cooking-core';
 
 import type { CookingRecipe } from '../cookingViewProps.js';
 import type { CookingMessages } from '../messages.js';
-import { alarmBodyFallback, alarmHeadlineFallback, rangLine, shownDuration, timerLabel } from '../timer/timerCopy.js';
+import {
+    alarmBodyFallback,
+    alarmHeadlineFallback,
+    rangLine,
+    rangPart,
+    shownDuration,
+    timerLabel,
+    timerName,
+} from '../timer/timerCopy.js';
 import type { TimerStep } from '../timer/timerCopy.js';
 import { timerStepOf } from '../timer/timerStep.js';
 
 /** What the alarm draws. */
 export interface AlarmView {
-    /** "{label} timer · rang {elapsed} ago". */
+    /** "{label} timer · rang {elapsed} ago": the whole line, and the words a screen reader hears. */
     readonly overline: string;
+    /** "{label} timer", the first part of {@link overline}, drawn under the headline when the alarm is short. */
+    readonly timerName: string;
+    /** "rang {elapsed} ago", the second part of {@link overline}, drawn after the words when the alarm is short. */
+    readonly rang: string;
     /** "{duration} timer done": the headline stays the length (D3); the check text goes in the body. */
     readonly headline: string;
     /**
@@ -84,9 +96,13 @@ export function alarmView(input: AlarmViewInput): AlarmView {
     const { timer, recipe, nowMs, copy } = input;
     const step = timerStepOf(timer, recipe);
     const first = step.lines.at(0);
+    const label = timerLabel(timer, step, copy.timer);
+    const elapsedMs = nowMs - timer.endedAt;
 
     return {
-        overline: rangLine(timerLabel(timer, step, copy.timer), nowMs - timer.endedAt, copy),
+        overline: rangLine(label, elapsedMs, copy),
+        timerName: timerName(label, copy),
+        rang: rangPart(elapsedMs, copy),
         headline: alarmHeadlineFallback(timer.durationMs, copy),
         body: cueBodyOf(input, step) ?? (first === undefined ? undefined : alarmBodyFallback(step.number, first, copy)),
         rangeNote: rangeNoteOf(input, step),

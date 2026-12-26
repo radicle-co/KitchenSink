@@ -205,10 +205,14 @@ export interface CookingDurationMessages {
 
 /** The alarm that rings when a timer ends. */
 interface CookingAlarmMessages {
-    /** Under a minute since the end (contains `{label}`). */
+    /** The timer's name as the alarm says it (contains `{label}`). */
+    readonly timerNamed: string;
+    /** How long ago the timer rang, under a minute. */
     readonly rangJustNow: string;
-    /** From a minute since the end (contains `{label}`, `{elapsed}`). */
+    /** How long ago the timer rang, from a minute (contains `{elapsed}`). */
     readonly rangAgo: string;
+    /** The overline: the timer's name and when it rang, joined (contains `{timer}`, `{rang}`). */
+    readonly overline: string;
     /** The headline when the line gives no check text (contains `{duration}`). */
     readonly headlineFallback: string;
     /** The body when the line gives none (contains `{n}`, joined to "Step" with a no-break space, and `{line}`). */
@@ -389,8 +393,10 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             seconds: { one: '{count} second', other: '{count} seconds' },
         },
         alarm: {
-            rangJustNow: '{label} timer \u00b7 rang just now',
-            rangAgo: '{label} timer \u00b7 rang {elapsed} ago',
+            timerNamed: '{label} timer',
+            rangJustNow: 'rang just now',
+            rangAgo: 'rang {elapsed} ago',
+            overline: '{timer} \u00b7 {rang}',
             headlineFallback: '{duration} timer done',
             bodyFallback: 'Step\u00a0{n}: {line}',
             cueFromStep: 'From the step: \u201c{line}\u201d',

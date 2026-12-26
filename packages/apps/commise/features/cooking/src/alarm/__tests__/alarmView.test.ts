@@ -5,6 +5,7 @@
  */
 import { stepDigestsOf } from '@kitchensink/cooking-core';
 import type { RingingTimer } from '@kitchensink/cooking-core';
+import { resolveMessages } from '@commise/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { makeCookingRecipe } from '../../__fixtures__/makeCookingRecipe.js';
@@ -281,5 +282,38 @@ describe('spokenLine', () => {
         ['a straight quote', '"Golden."'],
     ])('adds no full stop after a part that ends in %s', (_case, part) => {
         expect(spokenLine([part, 'Next'])).toBe(`${part} Next`);
+    });
+});
+
+describe('alarmView: the overline in two parts (the short alarm draws them apart)', () => {
+    const timer = ringing('Roast 25 minutes.', { origin: { kind: 'added' } });
+
+    // One pinned line per locale: a locale added without its own line here fails.
+    const OVERLINE: Readonly<Record<keyof typeof cookingMessages, string>> = {
+        en: 'Step\u00a01 timer \u00b7 rang 1 min ago',
+    };
+
+    it.each(Object.entries(OVERLINE))('joins the name and the rang part into the %s overline', (locale, expected) => {
+        const localeCopy = resolveMessages(cookingMessages, locale);
+        const view = alarmView({
+            timer,
+            recipe: recipeOf('Roast 25 minutes.'),
+            nowMs: ENDED + 60_000,
+            copy: localeCopy,
+            language: 'en',
+        });
+
+        expect(view.overline).toBe(expected);
+    });
+
+    it('gives the timer name and when it rang as their own words', () => {
+        const view = viewOf(timer, undefined, ENDED + 60_000);
+
+        expect(view.timerName).toBe('Step\u00a01 timer');
+        expect(view.rang).toBe('rang 1 min ago');
+    });
+
+    it('lists a locale for every one the catalogue holds', () => {
+        expect(Object.keys(OVERLINE).sort()).toEqual(Object.keys(cookingMessages).sort());
     });
 });

@@ -36,6 +36,8 @@ afterEach(() => {
 
 const props = (over: Partial<CookingAlarmProps> = {}): CookingAlarmProps => ({
     overline: 'Pasta timer · rang just now',
+    timerName: 'Pasta timer',
+    rang: 'rang just now',
     headline: '25 min timer done',
     body: 'Step 2: Roast 25 minutes.',
     rangeNote: undefined,

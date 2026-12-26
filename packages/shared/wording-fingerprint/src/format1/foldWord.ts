@@ -5,6 +5,7 @@ import { isInRanges, rangeIndexOf } from '../codePointRanges.js';
 import { DECIMAL_NUMBER, MARK, NUMBER } from '../unicode17/classes.generated.js';
 import { LOOK_ALIKES } from '../unicode17/lookAlikes.generated.js';
 import { CYRILLIC, GREEK, LATIN } from '../unicode17/scripts.generated.js';
+import { oneSpellingOf } from './spellingRules.js';
 
 const ROWS: ReadonlyMap<string, string> = new Map(Object.entries(LOOK_ALIKES));
 
@@ -26,7 +27,6 @@ export function hasLookAlike(character: string): boolean {
     return ROWS.has(character);
 }
 
-/** Whether a mark stays on the letter or number before it. */
 function keepsMark(base: string, mark: string): boolean {
     if (isInRanges(OPTIONAL_POINTS, mark.codePointAt(0) ?? 0)) {
         return false;
@@ -78,10 +78,9 @@ function digitOf(character: string): string | undefined {
  * @returns The word as it is compared.
  */
 export function foldWord(word: string): string {
-    return stripMarks(word)
+    const mapped = stripMarks(word)
         .map((character) => digitOf(character) ?? PERSIAN.get(character) ?? ROWS.get(character) ?? character)
-        .join('')
-        .replace(/[i1]/g, 'l')
-        .replace(/0/g, 'o')
-        .normalize('NFC');
+        .join('');
+
+    return oneSpellingOf(mapped).normalize('NFC');
 }

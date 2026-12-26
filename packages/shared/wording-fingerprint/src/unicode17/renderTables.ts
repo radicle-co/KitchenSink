@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-import { parseConfusables, type ConfusablesMap } from '@kitchensink/difference-check/parse-confusables';
+import { literalOf, parseConfusables, type ConfusablesMap } from '@kitchensink/difference-check/parse-confusables';
 
 import { rangeIndexOf } from '../codePointRanges.js';
 import { deriveGapSigns, deriveLookAlikes, type LookAlikeSource } from './deriveLookAlikes.js';
@@ -29,24 +29,12 @@ export interface UnicodeData {
     readonly names: ReadonlyMap<number, string>;
 }
 
-/** The package that every class and case pair comes from, at the version the lock file pins. */
 const DATA_PACKAGE = '@unicode/unicode-17.0.0 2.1.1';
-
-/** Every code point of a text as a `\u{...}` escape, so a generated file holds no invisible or look-alike character. */
-function literalOf(text: string): string {
-    const escapes = Array.from(
-        text,
-        (character) => `\\u{${(character.codePointAt(0) ?? 0).toString(16).padStart(4, '0')}}`,
-    );
-
-    return `'${escapes.join('')}'`;
-}
 
 function flatten(ranges: readonly Range[]): number[] {
     return ranges.flatMap(([first, last]) => [first, last]);
 }
 
-/** A list of numbers, eight to a line. */
 function renderNumbers(name: string, numbers: readonly number[]): string {
     const lines: string[] = [];
 
@@ -57,6 +45,10 @@ function renderNumbers(name: string, numbers: readonly number[]): string {
     }
 
     return [`export const ${name}: readonly number[] = [`, ...lines, '];', ''].join('\n');
+}
+
+function codePointsOf(ranges: readonly Range[]): number[] {
+    return ranges.flatMap(([first, last]) => Array.from({ length: last - first + 1 }, (_, offset) => first + offset));
 }
 
 function headerOf(source: string): string {
@@ -87,8 +79,7 @@ function renderClasses(data: UnicodeData): string {
     assertBlocksOfTen(data.decimalNumber);
 
     const whiteSpace = flatten(data.whiteSpace);
-    const removedControl = data.control
-        .flatMap(([first, last]) => Array.from({ length: last - first + 1 }, (_, offset) => first + offset))
+    const removedControl = codePointsOf(data.control)
         .filter((codePoint) => rangeIndexOf(whiteSpace, codePoint) === -1)
         .map((codePoint): Range => [codePoint, codePoint]);
     const lowercase = Array.from(data.lowercase)
@@ -186,9 +177,7 @@ function renderScripts(data: UnicodeData): string {
 /** The facts the look-alike rules read, from the loaded data. */
 export function lookAlikeSourceOf(data: UnicodeData, confusables: ConfusablesMap): LookAlikeSource {
     const mark = flatten(data.mark);
-    const letters = data.letter.flatMap(([first, last]) =>
-        Array.from({ length: last - first + 1 }, (_, offset) => first + offset),
-    );
+    const letters = codePointsOf(data.letter);
     const scripts = Array.from(data.script, ([name, ranges]) => ({ name, ranges: flatten(ranges) }));
 
     return {

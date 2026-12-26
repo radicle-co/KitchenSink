@@ -34,7 +34,7 @@ const DROPPED = 'ϻσϸϭьᲀҽһᲂᲃᲄᲅүшѡӏꙇզռןھہەၚꮐꮟ�
 
 /** A test of the engine itself needs the engine to hold the same Unicode version. */
 const onUnicode17 = process.versions.unicode?.startsWith('17.') === true;
-/** CI must run the check: it is the one independent check of the class tables. */
+/** CI must run the check. */
 const inCi = process.env['CI'] !== undefined;
 
 if (!onUnicode17 && !inCi) {
@@ -76,6 +76,16 @@ describe('the vendored confusables file', () => {
 });
 
 describe('the generated modules', () => {
+    it('name the version of the data package that is installed', () => {
+        const { devDependencies } = JSON.parse(
+            readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
+        ) as { devDependencies: Record<string, string> };
+
+        expect(fileOf('classes.generated.ts')).toContain(
+            `@unicode/unicode-17.0.0 ${devDependencies['@unicode/unicode-17.0.0']}.`,
+        );
+    });
+
     it('are what the generator renders from the file and the pinned package', async () => {
         const rendered = renderTables(await loadUnicodeData(), fileOf('confusables.txt'));
 

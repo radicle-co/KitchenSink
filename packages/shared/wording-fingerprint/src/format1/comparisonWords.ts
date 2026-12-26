@@ -18,7 +18,7 @@ function isUnknown(character: string): boolean {
 }
 
 function wordsOfKnown(text: string): string[] {
-    return cutWords(cleanText(text)).map(foldWord);
+    return text === '' ? [] : cutWords(cleanText(text)).map(foldWord);
 }
 
 /**
@@ -47,8 +47,7 @@ export function comparisonWords(text: string): string[] {
 }
 
 /**
- * The words of a text joined by one space. A caller that needs words calls {@link comparisonWords}, and never cuts this
- * again.
+ * The words of a text joined by one space.
  *
  * @param text - Any string.
  * @returns The form.

@@ -4,6 +4,7 @@
 import { isInRanges } from '../codePointRanges.js';
 import { DEFAULT_IGNORABLE, LOWERCASE, MARK, REMOVED_CONTROL } from '../unicode17/classes.generated.js';
 import { GAP_SIGNS } from '../unicode17/lookAlikes.generated.js';
+import { lowerCodePointOf } from './spellingRules.js';
 
 const GAPS: ReadonlySet<string> = new Set(GAP_SIGNS);
 
@@ -60,11 +61,10 @@ function prepare(text: string): string {
     return kept.join('');
 }
 
-/** The pinned simple lower case, and the final sigma as the sigma: the simple mapping leaves it alone. */
 function lowerCaseOf(character: string): string {
     const codePoint = character.codePointAt(0) ?? 0;
 
-    return String.fromCodePoint(codePoint === 0x3c2 ? 0x3c3 : (LOWER.get(codePoint) ?? codePoint));
+    return String.fromCodePoint(lowerCodePointOf(LOWER, codePoint));
 }
 
 /**

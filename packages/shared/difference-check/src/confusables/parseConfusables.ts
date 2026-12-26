@@ -54,7 +54,7 @@ export function parseConfusables(text: string): ConfusablesMap {
  * @param text - Any string.
  * @returns A quoted string literal.
  */
-function literalOf(text: string): string {
+export function literalOf(text: string): string {
     const escapes = Array.from(
         text,
         (character) => `\\u{${(character.codePointAt(0) ?? 0).toString(16).padStart(4, '0')}}`,

@@ -1,5 +1,7 @@
 import type { ConfusablesMap } from '@kitchensink/difference-check/parse-confusables';
 
+import { lowerCodePointOf, oneSpellingOf } from '../format1/spellingRules.js';
+
 /** The facts about Unicode 17.0.0 that the look-alike rules read. */
 export interface LookAlikeSource {
     /** Every code point of General_Category Letter. */
@@ -35,16 +37,6 @@ const APOSTROPHE_SCRIPTS: ReadonlySet<string> = new Set(['Common', 'Inherited', 
  */
 const NAMED_LETTER = /^LATIN SMALL LETTER (?:DOTLESS |LONG )?([A-Z])(?: WITH |$)/;
 
-/** A digit, a lower-case L or a capital I can each look like another: one spelling for each pair. */
-function looksClass(text: string): string {
-    return text.toLowerCase().replace(/[i1]/g, 'l').replace(/0/g, 'o');
-}
-
-/** Lower case as the comparison reads it: the simple mapping, and the final sigma as the sigma. */
-function lowerOf(source: LookAlikeSource, codePoint: number): number {
-    return codePoint === 0x3c2 ? 0x3c3 : (source.lowercase.get(codePoint) ?? codePoint);
-}
-
 /**
  * The Latin letters that a letter looks like by the confusables file alone.
  *
@@ -69,7 +61,7 @@ function ownLookOf(source: LookAlikeSource, letters: ReadonlySet<number>, codePo
         return 'm';
     }
 
-    return (isLatin ? /^[A-Za-z]+$/ : /^[A-Za-z]$/).test(bare) ? looksClass(bare) : undefined;
+    return (isLatin ? /^[A-Za-z]+$/ : /^[A-Za-z]$/).test(bare) ? oneSpellingOf(bare.toLowerCase()) : undefined;
 }
 
 function namedLookOf(source: LookAlikeSource, codePoint: number): string | undefined {
@@ -79,7 +71,7 @@ function namedLookOf(source: LookAlikeSource, codePoint: number): string | undef
 
     const letter = NAMED_LETTER.exec(source.nameOf(codePoint) ?? '')?.[1];
 
-    return letter === undefined ? undefined : looksClass(letter);
+    return letter === undefined ? undefined : oneSpellingOf(letter.toLowerCase());
 }
 
 interface Candidate {
@@ -104,7 +96,11 @@ export function deriveLookAlikes(source: LookAlikeSource): LookAlikes {
     for (const codePoint of letters) {
         const character = String.fromCodePoint(codePoint);
 
-        if (codePoint < 0x80 || lowerOf(source, codePoint) !== codePoint || character.normalize('NFKD') !== character) {
+        if (
+            codePoint < 0x80 ||
+            lowerCodePointOf(source.lowercase, codePoint) !== codePoint ||
+            character.normalize('NFKD') !== character
+        ) {
             continue;
         }
 

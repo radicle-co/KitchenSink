@@ -1,14 +1,18 @@
 // @vitest-environment node
 /**
- * Repo-wide guard (board P4a, plan paidSiteAdaptedUnlock KTD-1, qse F-6): `@kitchensink/difference-check` is SERVER ONLY.
- * No workspace that reaches a client bundle declares it in `package.json` or imports it from source.
+ * Repo-wide guard: each package in {@link SERVER_ONLY} is SERVER ONLY. No workspace that reaches a client bundle
+ * declares it in `package.json` or imports it from source.
  *
  * ## The failure this catches
  *
- * The package carries Unicode's confusables map (200 kB of data) and the v1 measure. Its answer is also what earns the
- * "Adapted by you" fact, so a copy that ran in the browser would let a client tell itself the check passed, and would ship
- * the map to every visitor. It lives in its own package, not in `recipe-core`, because both apps bundle `recipe-core`.
- * Nothing in the toolchain stops a feature package from importing a shared package, so a guard does.
+ * - `@kitchensink/difference-check` carries Unicode's confusables map (200 kB of data) and the v1 measure. Its answer is
+ *   also what earns the "Adapted by you" fact, so a copy that ran in the browser would let a client tell itself the check
+ *   passed, and would ship the map to every visitor.
+ * - `@kitchensink/wording-fingerprint` carries the Unicode 17 tables of the wording comparison. The phone has no
+ *   segmenter, and no client may run the comparison.
+ *
+ * Both live in their own packages, not in `recipe-core`, because both apps bundle `recipe-core`. Nothing in the toolchain
+ * stops a feature package from importing a shared package, so a guard does.
  *
  * ## What "reaches a client bundle" means here
  *
@@ -20,15 +24,15 @@
  *
  * ## What it does not prove
  *
- * A path built at runtime and passed to `import()`, and a server package that re-exports the check to a client by a
+ * A path built at runtime and passed to `import()`, and a server package that re-exports one of these to a client by a
  * route this guard does not follow (a wire type is the only such route, and it carries no code).
  *
- * ## Mutation evidence
+ * ## Mutation evidence, once per package
  *
- *   1. `import '@kitchensink/difference-check'` added to a source in `packages/apps/commise/features/recipes/src` ->
- *      'no workspace that reaches a client bundle imports the check' reports it (run seen red, then removed).
- *   2. `"@kitchensink/difference-check": "*"` added to `packages/apps/commise/ui/package.json` -> 'no workspace that
- *      reaches a client bundle declares the check' reports it.
+ *   1. An import added to a client source, direct or in a second module that another one imports ->
+ *      'no workspace that reaches a client bundle imports it' reports it (run seen red, then removed).
+ *   2. A `"*"` entry added to a client package's `package.json` -> 'no workspace that reaches a client bundle declares
+ *      it' reports it.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -40,8 +44,8 @@ import { describe, expect, it } from 'vitest';
 import { repoRoot } from './serviceSources.js';
 import { isSource, moduleSpecifiers, trackedPackageFiles } from './workspaceSourceScan.js';
 
-/** The package that must stay on the server. */
-const CHECK = '@kitchensink/difference-check';
+/** The packages that must stay on the server. */
+const SERVER_ONLY = ['@kitchensink/difference-check', '@kitchensink/wording-fingerprint'] as const;
 
 /** The apps whose bundles reach a person's device. */
 const CLIENT_ROOTS = ['@commise/web', '@commise/mobile'] as const;
@@ -125,7 +129,7 @@ const MANIFESTS = new Map<string, Manifest>(
 );
 const CLIENT_REACHING = closureOf(CLIENT_ROOTS, MANIFESTS);
 
-describe('@kitchensink/difference-check is server only', () => {
+describe('the client closure', () => {
     it('scans the closure it claims to: both apps, the design system and the shared recipe package are in it', () => {
         for (const expected of [...CLIENT_ROOTS, '@commise/ui', '@kitchensink/recipe-core']) {
             expect(CLIENT_REACHING.has(expected)).toBe(true);
@@ -133,21 +137,23 @@ describe('@kitchensink/difference-check is server only', () => {
 
         expect(CLIENT_REACHING.size).toBeGreaterThan(15);
     });
+});
 
+describe.each(SERVER_ONLY)('%s is server only', (serverOnly) => {
     it('exists as a workspace, outside the client closure itself', () => {
-        expect(MANIFESTS.has(CHECK)).toBe(true);
-        expect(CLIENT_REACHING.has(CHECK)).toBe(false);
+        expect(MANIFESTS.has(serverOnly)).toBe(true);
+        expect(CLIENT_REACHING.has(serverOnly)).toBe(false);
     });
 
-    it('no workspace that reaches a client bundle declares the check', () => {
+    it('no workspace that reaches a client bundle declares it', () => {
         const declarers = [...CLIENT_REACHING].filter((name) =>
-            DEPENDENCY_FIELDS.some((field) => MANIFESTS.get(name)?.[field]?.[CHECK] !== undefined),
+            DEPENDENCY_FIELDS.some((field) => MANIFESTS.get(name)?.[field]?.[serverOnly] !== undefined),
         );
 
         expect(sorted(declarers)).toEqual([]);
     });
 
-    it('no workspace that reaches a client bundle imports the check', () => {
+    it('no workspace that reaches a client bundle imports it', () => {
         const importers = new Set<string>();
 
         for (const file of trackedPackageFiles().filter(isSource)) {
@@ -159,7 +165,7 @@ describe('@kitchensink/difference-check is server only', () => {
 
             if (
                 moduleSpecifiers(file, readFileSync(join(repoRoot, file), 'utf8')).some(
-                    (name) => name === CHECK || name.startsWith(`${CHECK}/`),
+                    (name) => name === serverOnly || name.startsWith(`${serverOnly}/`),
                 )
             ) {
                 importers.add(`${file} (${owner})`);

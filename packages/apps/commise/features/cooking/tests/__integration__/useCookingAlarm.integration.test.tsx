@@ -65,12 +65,12 @@ const wrapper = ({ children }: { readonly children: ReactNode }) => (
     </LocaleProvider>
 );
 
-const mount = (sheetOpen = false) =>
+const mount = (sheetOpen = false, recipe = RECIPE) =>
     renderHook(
         ({ open }: { open: boolean }) => {
-            const dock = useCookingSessionDock({ recipe: RECIPE, position: 2, finished: false });
+            const dock = useCookingSessionDock({ recipe, position: 2, finished: false });
             const alarm = useCookingAlarm({
-                recipe: RECIPE,
+                recipe,
                 sheetOpen: open,
                 focus: dock.focusStore,
                 focusAfterGone: dock.timerDock.focusAfterGone,
@@ -134,6 +134,25 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(view.result.current.alarm?.headline).toBe('20 min timer done');
         expect(play).toHaveBeenCalledTimes(1);
         expect(playedWithNoAlarm).toEqual([]);
+    });
+
+    it('quotes the doneness sentence of the step that started the timer, in the words of the served locale', () => {
+        const sentence = 'Roast for 20 minutes, until golden.';
+        const view = mount(
+            false,
+            makeCookingRecipe({
+                id: 'rec_1',
+                steps: [
+                    { stepNumber: 1, instruction: 'Chop the onion.' },
+                    { stepNumber: 2, instruction: sentence, timerSeconds: 1200 },
+                ],
+            }),
+        );
+
+        ring(view);
+
+        expect(view.result.current.alarm?.body).toBe(`From the step: \u201c${sentence}\u201d`);
+        expect(view.result.current.alarm?.groupLabel).toContain(sentence);
     });
 
     it('moves the overline on from "just now" as the ring ages, with no other event', () => {

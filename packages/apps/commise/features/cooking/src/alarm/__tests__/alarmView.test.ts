@@ -32,7 +32,13 @@ const ringing = (instruction: string, over: Partial<RingingTimer> = {}): Ringing
 });
 
 const viewOf = (timer: RingingTimer, recipe = recipeOf('Roast 25 minutes.'), nowMs = ENDED) =>
-    alarmView({ timer, recipe, nowMs, copy });
+    alarmView({ timer, recipe, nowMs, copy, language: 'en' });
+/** A one-step recipe whose step stores its own timer length, as every offered timer's step does. */
+const timed = (instruction: string, timerSeconds: number) =>
+    makeCookingRecipe({ steps: [{ stepNumber: 1, instruction, timerSeconds }] });
+/** An offer as the dock starts one: no stored line. */
+const offered = (instruction: string, over: Partial<RingingTimer> = {}): RingingTimer =>
+    ringing(instruction, { origin: { kind: 'offer', lineIndex: null }, ...over });
 
 describe('alarmView', () => {
     it('says the fallback headline from the length the timer ran, never the typed label', () => {
@@ -65,7 +71,8 @@ describe('alarmView', () => {
         expect(viewOf(ringing('Roast 25 minutes.', { recipeId: 'other' })).body).toBeUndefined();
         expect(viewOf(ringing('Roast 25 minutes.'), recipeOf('Roast longer.')).body).toBeUndefined();
         expect(
-            alarmView({ timer: ringing('Roast 25 minutes.'), recipe: undefined, nowMs: ENDED, copy }).body,
+            alarmView({ timer: ringing('Roast 25 minutes.'), recipe: undefined, nowMs: ENDED, copy, language: 'en' })
+                .body,
         ).toBeUndefined();
     });
 
@@ -78,42 +85,160 @@ describe('alarmView', () => {
         expect(view.notYet).toBe('Not yet? Add time. The oven sets the pace.');
     });
 
-    describe('range note', () => {
-        it('shows for an offered timer whose step states one range', () => {
-            const view = viewOf(ringing('Roast 20 to 25 minutes.'), recipeOf('Roast 20 to 25 minutes.'));
+    describe('the quoted cue', () => {
+        const JUICES = 'Roast for 40 minutes, until the juices run clear.';
+        const QUOTE = `From the step: “${JUICES}”`;
 
+        it('quotes the line an offered timer came from', () => {
+            const view = viewOf(offered(JUICES), timed(JUICES, 2_400));
+
+            expect(view.body).toBe(QUOTE);
+        });
+
+        it('quotes the line that states the time, not the first line of the step', () => {
+            const sentence = 'Bake for 20 to 25 minutes, until golden.';
+            const text = `Heat the oven.\n${sentence}`;
+            const view = viewOf(offered(text), timed(text, 1_200));
+
+            expect(view.body).toBe(`From the step: \u201c${sentence}\u201d`);
             expect(view.rangeNote).toBe('The recipe says 20 min to 25 min. Check it now.');
         });
 
-        it('is absent for a single time', () => {
-            expect(viewOf(ringing('Roast 25 minutes.')).rangeNote).toBeUndefined();
+        it('takes the quote marks from the message, not from code', () => {
+            const view = alarmView({
+                timer: offered(JUICES),
+                recipe: timed(JUICES, 2_400),
+                nowMs: ENDED,
+                language: 'en',
+                copy: { ...copy, alarm: { ...copy.alarm, cueFromStep: '« {line} »' } },
+            });
+
+            expect(view.body).toBe(`« ${JUICES} »`);
         });
 
-        it('is absent for a timer the cook added', () => {
-            const view = viewOf(
-                ringing('Roast 20 to 25 minutes.', { origin: { kind: 'added' } }),
-                recipeOf('Roast 20 to 25 minutes.'),
-            );
+        it('keeps the quote on the next ring after adding time', () => {
+            const view = viewOf(offered(JUICES, { run: 2, durationMs: 300_000 }), timed(JUICES, 2_400));
 
-            expect(view.rangeNote).toBeUndefined();
+            expect(view.headline).toBe('5 min timer done');
+            expect(view.body).toBe(QUOTE);
         });
 
-        it('is absent when the step has two waits, because the range may not be this timer', () => {
+        it.each([
+            ['a process phrase, not a cue', 'Simmer for 10 minutes until combined.', 600],
+            ['a cue before the time', 'Bake until golden, about 25 minutes.', 1_500],
+            ['a line in another language', "Cuire 40 minutes, jusqu'à ce que le jus soit clair.", 2_400],
+        ])("says today's body for %s", (_case, text, seconds) => {
+            expect(viewOf(offered(text), timed(text, seconds)).body).toBe(`Step\u00a01: ${text}`);
+        });
+
+        it("says today's body when two lines read the stored length", () => {
+            const text = 'Roast 20 minutes. Rest 20 minutes, until the juices run clear.';
+
+            expect(viewOf(offered(text), timed(text, 1_200)).body).toBe('Step\u00a01: Roast 20 minutes.');
+        });
+
+        it("says today's body when a stored line index disagrees with the derived line", () => {
+            const view = viewOf(ringing(JUICES, { origin: { kind: 'offer', lineIndex: 1 } }), timed(JUICES, 2_400));
+
+            expect(view.body).toBe(`Step\u00a01: ${JUICES}`);
+        });
+
+        it.each([
+            ['a timer the cook added', { origin: { kind: 'added' } }],
+            ['a timer the cook typed', { origin: { kind: 'added' }, label: { kind: 'typed', text: 'Pasta' } }],
+        ] as const)("says today's body for %s", (_case, over) => {
+            expect(viewOf(offered(JUICES, over), timed(JUICES, 2_400)).body).toBe(`Step\u00a01: ${JUICES}`);
+        });
+
+        it('says no body for a timer of another recipe', () => {
+            expect(viewOf(offered(JUICES, { recipeId: 'other' }), timed(JUICES, 2_400)).body).toBeUndefined();
+        });
+
+        it('quotes when a stored line index agrees with the derived line', () => {
+            const view = viewOf(ringing(JUICES, { origin: { kind: 'offer', lineIndex: 0 } }), timed(JUICES, 2_400));
+
+            expect(view.body).toBe(QUOTE);
+        });
+
+        it('says no body, and no cue, for a step edited since the timer started', () => {
+            const edited = 'Roast for 40 minutes, until golden.';
+
+            expect(viewOf(offered(JUICES), timed(edited, 2_400)).body).toBeUndefined();
+        });
+
+        it("says today's body when the served copy is in no catalog language", () => {
+            const view = alarmView({
+                timer: offered(JUICES),
+                recipe: timed(JUICES, 2_400),
+                nowMs: ENDED,
+                copy,
+                language: undefined,
+            });
+
+            expect(view.body).toBe(`Step\u00a01: ${JUICES}`);
+        });
+    });
+
+    describe('range note', () => {
+        const NOTE = 'The recipe says 20 min to 25 min. Check it now.';
+        const RANGE = 'Roast 20 to 25 minutes.';
+
+        it('shows for an offered timer whose step states one range', () => {
+            expect(viewOf(ringing(RANGE), timed(RANGE, 1_200)).rangeNote).toBe(NOTE);
+        });
+
+        it('shows beside the quoted cue', () => {
+            const text = 'Bake for 20 to 25 minutes, until golden.';
+            const view = viewOf(offered(text), timed(text, 1_200));
+
+            expect(view.body).toBe(`From the step: “${text}”`);
+            expect(view.rangeNote).toBe(NOTE);
+        });
+
+        it('stays on the next ring after adding time', () => {
+            const view = viewOf(offered(RANGE, { run: 2, durationMs: 300_000 }), timed(RANGE, 1_200));
+
+            expect(view.rangeNote).toBe(NOTE);
+        });
+
+        it('shows the range of the line the stored length matches, among other waits', () => {
             const text = 'Roast 20 to 25 minutes.\nRest 10 minutes.';
 
-            expect(viewOf(ringing(text), recipeOf(text)).rangeNote).toBeUndefined();
+            expect(viewOf(offered(text), timed(text, 1_200)).rangeNote).toBe(NOTE);
         });
 
-        it('is absent for another recipe, and when the step stores its own timer length', () => {
-            const text = 'Roast 20 to 25 minutes.';
+        it('is absent when two lines read the stored length, because either may be the source', () => {
+            const text = 'Roast 20 to 25 minutes.\nRest 20 minutes.';
 
-            expect(viewOf(ringing(text, { recipeId: 'other' }), recipeOf(text)).rangeNote).toBeUndefined();
-            expect(
-                viewOf(
-                    ringing(text),
-                    makeCookingRecipe({ steps: [{ stepNumber: 1, instruction: text, timerSeconds: 1_380 }] }),
-                ).rangeNote,
-            ).toBeUndefined();
+            expect(viewOf(offered(text), timed(text, 1_200)).rangeNote).toBeUndefined();
+        });
+
+        it('is absent when a stored line index disagrees with the derived line', () => {
+            const timer = offered(RANGE, { origin: { kind: 'offer', lineIndex: 1 } });
+
+            expect(viewOf(timer, timed(RANGE, 1_200)).rangeNote).toBeUndefined();
+        });
+
+        it('is absent for a single time', () => {
+            expect(viewOf(offered('Roast 25 minutes.'), timed('Roast 25 minutes.', 1_500)).rangeNote).toBeUndefined();
+        });
+
+        it('is absent for a range that is for each repeat', () => {
+            const text = 'Fry for 3 to 4 minutes per side.';
+
+            expect(viewOf(offered(text), timed(text, 180)).rangeNote).toBeUndefined();
+        });
+
+        it.each([
+            ['the cook added', { origin: { kind: 'added' } }],
+            ['the cook typed', { origin: { kind: 'added' }, label: { kind: 'typed', text: 'Pasta' } }],
+        ] as const)('is absent for a timer %s', (_case, over) => {
+            expect(viewOf(offered(RANGE, over), timed(RANGE, 1_200)).rangeNote).toBeUndefined();
+        });
+
+        it('is absent for another recipe, and when no line reads the stored length', () => {
+            expect(viewOf(offered(RANGE, { recipeId: 'other' }), timed(RANGE, 1_200)).rangeNote).toBeUndefined();
+            expect(viewOf(offered(RANGE), timed(RANGE, 1_380)).rangeNote).toBeUndefined();
         });
     });
 });
@@ -131,7 +256,30 @@ describe('spokenLine', () => {
         );
     });
 
-    it('strips only the full stop that ends a part, never one inside it', () => {
+    it('leaves a full stop inside a part alone and adds none after one that ends it', () => {
         expect(spokenLine(['Bake 2.5 h.', 'Next'])).toBe('Bake 2.5 h. Next');
+    });
+
+    it.each([
+        ['curly quotes', 'From the step: \u201cRoast until golden.\u201d'],
+        ['guillemets with spaces inside', '\u00ab\u00a0Roast until golden.\u00a0\u00bb'],
+        ['an exclamation mark', 'Do not open the oven!'],
+    ])("adds no full stop after a sentence that ends inside %s, and keeps the cook's own", (_case, part) => {
+        expect(spokenLine(['Headline', part, 'Range'])).toBe(`Headline. ${part} Range`);
+    });
+
+    it('adds a full stop after a part that ends in a quote with no end punctuation', () => {
+        expect(spokenLine(['\u201cGolden\u201d', 'Range'])).toBe('\u201cGolden\u201d. Range');
+    });
+
+    it('adds a full stop after a part that has a full stop only inside it', () => {
+        expect(spokenLine(['Bake 2.5 h', 'Next'])).toBe('Bake 2.5 h. Next');
+    });
+
+    it.each([
+        ['a question mark', 'Is it done?'],
+        ['a straight quote', '"Golden."'],
+    ])('adds no full stop after a part that ends in %s', (_case, part) => {
+        expect(spokenLine([part, 'Next'])).toBe(`${part} Next`);
     });
 });

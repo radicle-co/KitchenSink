@@ -53,6 +53,18 @@ describe('CookingAlarm (web)', () => {
         );
     });
 
+    it('describes itself with a quoted line exactly as the cook wrote it, double space kept on screen', () => {
+        const quote = 'From the step: \u201cRoast  until golden.\u201d';
+        render(<CookingAlarm {...props({ body: quote })} />);
+
+        const dialog = screen.getByRole('alertdialog', { name: '25 min timer done Pasta timer · rang just now' });
+        const description = document.getElementById(dialog.getAttribute('aria-describedby') ?? '');
+
+        expect(description?.textContent).toBe(quote);
+        // jsdom draws no text, so the class is what keeps the browser from collapsing the two spaces.
+        expect(description?.className.split(' ')).toContain('whitespace-pre-wrap');
+    });
+
     it('caps its height and scrolls the words and the add-time block, so Stop stays in view on a short window', () => {
         render(<CookingAlarm {...props({ rangeNote: 'It rang for 3 minutes.' })} />);
 

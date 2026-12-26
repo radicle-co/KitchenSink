@@ -145,6 +145,13 @@ describe('CookingAlarm (native)', () => {
         expect(screen.getByRole('button', { name: 'Stop alarm' })).toBeTruthy();
     });
 
+    it('shows a quoted line exactly as the cook wrote it, inside the reading group, double space kept', () => {
+        const quote = 'From the step: \u201cRoast  until golden.\u201d';
+        render(<CookingAlarm {...props({ body: quote, groupLabel: GROUP })} />);
+
+        expect(screen.getByLabelText(GROUP).textContent).toContain(quote);
+    });
+
     it('moves the reading cursor onto the group once for each next ring, and not for a re-render of the same one', () => {
         const onShown = vi.fn();
         const view = render(<CookingAlarm {...props({ onShown, groupLabel: GROUP })} />);

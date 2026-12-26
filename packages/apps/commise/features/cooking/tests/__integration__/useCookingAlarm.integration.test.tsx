@@ -5,6 +5,7 @@
  * row here.
  */
 import { stepDigestsOf } from '@kitchensink/cooking-core';
+import type { RingingTimer } from '@kitchensink/cooking-core';
 import { LocaleProvider } from '@commise/i18n/react';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import { act, cleanup, render, renderHook } from '@testing-library/react';
@@ -65,12 +66,12 @@ const wrapper = ({ children }: { readonly children: ReactNode }) => (
     </LocaleProvider>
 );
 
-const mount = (sheetOpen = false) =>
+const mount = (sheetOpen = false, recipe = RECIPE) =>
     renderHook(
         ({ open }: { open: boolean }) => {
-            const dock = useCookingSessionDock({ recipe: RECIPE, position: 2, finished: false });
+            const dock = useCookingSessionDock({ recipe, position: 2, finished: false });
             const alarm = useCookingAlarm({
-                recipe: RECIPE,
+                recipe,
                 sheetOpen: open,
                 focus: dock.focusStore,
                 focusAfterGone: dock.timerDock.focusAfterGone,
@@ -136,6 +137,26 @@ describe('useCookingAlarm over the real timer store', () => {
         expect(playedWithNoAlarm).toEqual([]);
     });
 
+    it('quotes the doneness sentence of the step that started the timer', () => {
+        const sentence = 'Roast for 20 minutes, until golden.';
+        const view = mount(
+            false,
+            makeCookingRecipe({
+                id: 'rec_1',
+                steps: [
+                    { stepNumber: 1, instruction: 'Chop the onion.' },
+                    { stepNumber: 2, instruction: sentence, timerSeconds: 1200 },
+                ],
+            }),
+        );
+
+        ring(view);
+
+        expect(view.result.current.alarm?.body).toBe(`From the step: \u201c${sentence}\u201d`);
+        expect(view.result.current.alarm?.groupLabel.startsWith('20 min timer done. ')).toBe(true);
+        expect(view.result.current.alarm?.groupLabel).toContain(`From the step: \u201c${sentence}\u201d`);
+    });
+
     it('moves the overline on from "just now" as the ring ages, with no other event', () => {
         const view = mount();
 
@@ -181,7 +202,7 @@ describe('useCookingAlarm over the real timer store', () => {
                 endedAt,
             }) as const;
 
-        const mountTwo = (second = ringing('b', 2)) => {
+        const mountTwo = (second: RingingTimer = ringing('b', 2), recipe = RECIPE) => {
             const store = createTimerStore({ timers: [ringing('a', 1), second], undo: undefined });
             const twoWrapper = ({ children }: { readonly children: ReactNode }) => (
                 <LocaleProvider locale="en">
@@ -195,9 +216,9 @@ describe('useCookingAlarm over the real timer store', () => {
 
             return renderHook(
                 () => {
-                    const dock = useCookingSessionDock({ recipe: RECIPE, position: 2, finished: false });
+                    const dock = useCookingSessionDock({ recipe, position: 2, finished: false });
                     const alarm = useCookingAlarm({
-                        recipe: RECIPE,
+                        recipe,
                         sheetOpen: false,
                         focus: dock.focusStore,
                         focusAfterGone: dock.timerDock.focusAfterGone,
@@ -258,6 +279,32 @@ describe('useCookingAlarm over the real timer store', () => {
 
             expect(next?.body).toBeDefined();
             expect(next?.announcement).toBe([next?.headline, next?.overline, next?.body].join('. '));
+        });
+
+        it("says the next ring's quoted sentence in its announcement", () => {
+            const sentence = 'Roast for 20 minutes, until golden.';
+            const recipe = makeCookingRecipe({
+                id: 'rec_1',
+                steps: [
+                    { stepNumber: 1, instruction: 'Chop the onion.' },
+                    { stepNumber: 2, instruction: sentence, timerSeconds: 1200 },
+                ],
+            });
+            const second = {
+                ...ringing('b', 2, stepDigestsOf(recipe.steps)[1]),
+                origin: { kind: 'offer', lineIndex: null },
+            } as const;
+            const view = mountTwo(second, recipe);
+
+            act(() => {
+                view.result.current.alarm?.onStop();
+            });
+
+            const next = view.result.current.alarm;
+
+            expect(next?.announcement).toBe(
+                [next?.headline, next?.overline, `From the step: \u201c${sentence}\u201d`].join('. '),
+            );
         });
 
         it('asks for no focus while another timer still rings', () => {

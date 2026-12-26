@@ -112,6 +112,7 @@ describe('guard 3: no message lookup takes the format tag', () => {
         'resolveMessages(messages, useLocale());',
         'const l = useLocale(); getDictionary(l);',
         'const l = useLocale(); servedLocaleOf(messages, l);',
+        'const l = useLocale(); quoteLanguageOf(messages, l);',
     ];
     const passed = [
         'const r = useRouteLocale(); resolveMessages(messages, r);',

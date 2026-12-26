@@ -95,6 +95,15 @@ describe('alarmView', () => {
             expect(view.body).toBe(QUOTE);
         });
 
+        it('quotes the line that states the time, not the first line of the step', () => {
+            const sentence = 'Bake for 20 to 25 minutes, until golden.';
+            const text = `Heat the oven.\n${sentence}`;
+            const view = viewOf(offered(text), timed(text, 1_200));
+
+            expect(view.body).toBe(`From the step: \u201c${sentence}\u201d`);
+            expect(view.rangeNote).toBe('The recipe says 20 min to 25 min. Check it now.');
+        });
+
         it('takes the quote marks from the message, not from code', () => {
             const view = alarmView({
                 timer: offered(JUICES),

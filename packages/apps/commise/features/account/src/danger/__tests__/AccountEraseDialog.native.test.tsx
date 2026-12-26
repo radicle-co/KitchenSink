@@ -359,10 +359,11 @@ describe('AccountEraseDialog (native) — the footer is announced', () => {
 });
 
 /**
- * D15: the dialog paints from colour roles at render, as the web twin does. A failure is `dangerText`, body copy AND the
- * warning `inkMuted` as in the Close dialog (W-24: the warning is no longer all red; its `dangerText` glyph is the colour
- * cue, beside words that already say "permanently" and "cannot be undone"), a heading and a recipe `ink`, the phrase field `ink` inside a `lineControl` edge, and Erase the
- * `danger` fill under its `onAction` label (4.66:1 in both themes).
+ * D15: the dialog paints from colour roles at render, as the web twin does. A failure is `dangerText`, body copy AND
+ * the warning `inkMuted` as in the Close dialog (W-24: the warning is no longer all red; its `dangerText` glyph is the
+ * colour cue, beside words that already say "permanently" and "cannot be undone"), a heading and a recipe `ink`, the
+ * phrase field `ink` inside a `lineControl` edge, and Erase the `danger` fill under its `onAction` label (4.66:1 in
+ * both themes).
  */
 describe.each(['light', 'dark'] as const satisfies readonly NonNullable<ColorSchemeName>[])(
     'AccountEraseDialog (native) — the %s scheme',

@@ -1,6 +1,6 @@
 /**
- * @module @commise/ui/testing/modal-close-event — the events React Native hands a Modal's `onRequestClose` and `onShow`,
- * for a suite that raises Android Back or the window's show itself (react-native-web raises neither).
+ * @module @commise/ui/testing/modal-close-event — the events React Native hands a Modal's `onRequestClose` and
+ * `onShow`, for a suite that raises Android Back or the window's show itself (react-native-web raises neither).
  *
  * It lacks only `target` and `currentTarget`, which are native element handles no test can make; the design system's
  * hosts read neither.

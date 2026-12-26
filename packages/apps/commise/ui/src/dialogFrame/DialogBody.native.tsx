@@ -47,7 +47,10 @@ export const DialogBody: FC<DialogBodyProps> = ({ children }) => {
             ref={setScroller}
             keyboardShouldPersistTaps="handled"
             // iOS cuts a `scrollTo` to the scroller's current height, and the keyboard shrinks the body with an
-            // animation. The phrase field is last in the body, so without this the reveal can end short or do nothing.
+            // animation. A field at the end of the body then gets a reveal that ends short or does nothing, so the
+            // scroll may go past the height. Limit: with this prop iOS no longer stops a scroll at the content's end,
+            // and the `target` and `start` requests rely on that stop (`centreReveal.ts`). A dialog that sends one
+            // needs a bound first. No dialog sends one today.
             scrollToOverflowEnabled
             flexGrow={0}
             flexShrink={1}

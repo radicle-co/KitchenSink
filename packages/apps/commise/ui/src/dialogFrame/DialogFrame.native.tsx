@@ -15,8 +15,8 @@
  * - It renders nothing while closed, the house `Modal` shape.
  * - It fades in only when reduce motion is known to be off, the Sheet's rule (`dialogAnimationType`).
  *
- * A render component: controlled by `open`, it fetches nothing and holds no domain state; its one state is the
- * count of shows that moves the reading cursor.
+ * An orchestration: controlled by `open`, it fetches nothing and holds no domain state; its one state is the
+ * count of shows that moves the reading cursor, and it provides the frame's context to the parts.
  *
  * @pattern Template Method — the fixed chrome (window, scrim, insets, keyboard, card), with the host's body and
  *     footer parts as the step

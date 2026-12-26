@@ -6,10 +6,10 @@
  * field by itself. The space a list request needs is the scroller's last child, outside the padded stack.
  *
  * ⚠️ The Adapter (`measureField.native.ts`) is the seam: react-native-web has no native layout, so the field's measured
- * place is scripted here and the scroll is recorded. `revealScrollerOf` passes the node through for the same reason: the web
- * scroll view has no `getNativeScrollRef`, and the device run (`accountDangerZone`, keyboard up) proves that Tamagui's
- * ref is a reveal scroller on a phone. The mock factory names the module with a relative path: `DialogBody` imports the
- * host relatively, and a mock of the package name would never be hit.
+ * place is scripted here and the scroll is recorded. Everything else in that module is real, including
+ * `revealScrollerOf`: Tamagui's web scroll view has `getNativeScrollRef`, so the body's own ref reaches the host. That
+ * the ref is a reveal scroller on a phone is proven only on a device. The mock names the module by a relative path:
+ * `DialogBody` imports the host relatively, and a mock of the package name would never be hit.
  */
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { createElement, useContext, useRef, type ComponentProps } from 'react';
@@ -31,13 +31,14 @@ const seam = vi.hoisted(() => ({
     scrolls: [] as { readonly y: number; readonly animated: boolean }[],
     // Whether the body's scroll view may be scrolled past its current height (iOS clamps a scrollTo without it).
     overflow: undefined as boolean | undefined,
-    // The body's `onLayout`, recorded from the scroll view's latest render: react-native-web reports no layout in jsdom.
+    // The body's `onLayout`, recorded from the scroll view's latest render: react-native-web reports no layout in
+    // jsdom.
     onLayout: undefined as
         ((event: { readonly nativeEvent: { readonly layout: { readonly height: number } } }) => void) | undefined,
 }));
 
-vi.mock('../../fieldReveal/measureField.native.js', () => ({
-    revealScrollerOf: <T,>(node: T): T => node,
+vi.mock('../../fieldReveal/measureField.native.js', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../../fieldReveal/measureField.native.js')>()),
     measureField: (): Promise<FieldMeasure | null> => {
         seam.measured += 1;
 
@@ -111,7 +112,7 @@ function renderBody(withField: boolean): void {
     render(
         <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
             <DialogBody>
-                {/* The modal's focus trap focuses the first control when it opens: this one takes it, not the probe. */}
+                {/* The modal's focus trap focuses the first control when it opens: this one takes it. */}
                 <TextInput accessibilityLabel="First control" />
                 {withField ? <ProbeField /> : null}
             </DialogBody>

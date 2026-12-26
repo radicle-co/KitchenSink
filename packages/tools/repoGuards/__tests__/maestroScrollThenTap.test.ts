@@ -487,74 +487,6 @@ describe('every scroll-then-tap in the Maestro suite is centred', () => {
     });
 });
 
-/**
- * Whether a flow scrolls to a target that clears a pinned element before it taps the target. Pure.
- *
- * `above` compares top edges only, so the scroll itself must name the pinned element in its selector; a bare scroll
- * stops as soon as the target counts as visible, which on iOS is under the footer. The shared step cannot carry this
- * (its TARGET is a text), so the flow writes the scroll by hand and this rule holds it there.
- *
- * @param file - The flow's path, for the report.
- * @param source - The flow's YAML.
- * @param text - The target's text.
- * @param pinnedId - The resource id of the pinned element the target must clear.
- * @returns True when a `scrollUntilVisible` to the target with `above: { id: pinnedId }` comes before a tap on it.
- */
-export function scrollsClearOfBeforeTap(file: string, source: string, text: string, pinnedId: string): boolean {
-    return parseFlow(file, source).some((document) =>
-        [...commandLists(document)].some((commands) => {
-            const tapAt = commands.findIndex((command) => isRecord(command) && textOf(command['tapOn']) === text);
-
-            const clearing = (command: unknown): boolean => {
-                const scroll = isRecord(command) ? command['scrollUntilVisible'] : undefined;
-                const element = isRecord(scroll) ? scroll['element'] : undefined;
-                const above = isRecord(element) ? element['above'] : undefined;
-
-                return isRecord(element) && textOf(element) === text && isRecord(above) && above['id'] === pinnedId;
-            };
-
-            return tapAt !== -1 && commands.slice(0, tapAt).some(clearing);
-        }),
-    );
-}
-
-describe('decimalInput scrolls "Add a range" clear of the pinned footer before it taps it', () => {
-    const FOOTER = 'ingredientSheetFooter';
-    const DECIMAL_INPUT = `${FLOW_ROOT}/recipes/decimalInput.yaml`;
-    const scroll = (above: string): string =>
-        `- scrollUntilVisible:\n    element:\n      text: 'Add a range'\n${above}    direction: DOWN\n`;
-    const WITH_ABOVE = `      above:\n        id: '${FOOTER}'\n`;
-    const TAP = "- tapOn: 'Add a range'\n";
-
-    it('holds in the committed flow', () => {
-        const source = readFileSync(join(REPO_ROOT, DECIMAL_INPUT), 'utf8');
-
-        expect(scrollsClearOfBeforeTap(DECIMAL_INPUT, source, 'Add a range', FOOTER)).toBe(true);
-    });
-
-    it('accepts the scroll with its above before the tap', () => {
-        expect(scrollsClearOfBeforeTap(AT, flow(scroll(WITH_ABOVE) + TAP), 'Add a range', FOOTER)).toBe(true);
-    });
-
-    it('refuses a flow whose scroll was deleted', () => {
-        expect(scrollsClearOfBeforeTap(AT, flow(TAP), 'Add a range', FOOTER)).toBe(false);
-    });
-
-    it('refuses a scroll whose above was deleted', () => {
-        expect(scrollsClearOfBeforeTap(AT, flow(scroll('') + TAP), 'Add a range', FOOTER)).toBe(false);
-    });
-
-    it('refuses a scroll that clears a different element', () => {
-        const other = `      above:\n        id: 'sheetTitleRow'\n`;
-
-        expect(scrollsClearOfBeforeTap(AT, flow(scroll(other) + TAP), 'Add a range', FOOTER)).toBe(false);
-    });
-
-    it('refuses a scroll that comes after the tap', () => {
-        expect(scrollsClearOfBeforeTap(AT, flow(TAP + scroll(WITH_ABOVE)), 'Add a range', FOOTER)).toBe(false);
-    });
-});
-
 describe('every scroll in the Maestro suite settles before the next command', () => {
     it('calls the settle step only straight after a scrollUntilVisible or a swipe', () => {
         const refused = committedFlowFiles().flatMap((file) =>
@@ -1194,8 +1126,12 @@ describe('the shared step clears the editor’s pinned header', () => {
  * whose selector must carry the assert's `above`.
  */
 
-/** The `above` text of a selector, or undefined. Pure. */
-const aboveOf = (selector: unknown): string | undefined => (isRecord(selector) ? textOf(selector['above']) : undefined);
+/** The `above` of a selector, a text or an id, or undefined. Pure. */
+const aboveOf = (selector: unknown): string | undefined => {
+    const above = isRecord(selector) ? selector['above'] : undefined;
+
+    return textOf(above) ?? (isRecord(above) && typeof above['id'] === 'string' ? above['id'] : undefined);
+};
 
 /** The steps that read the screen and change nothing, so a scroll before them still governs an assert after them. */
 const READ_ONLY_STEPS = ['assertVisible', 'assertNotVisible', 'takeScreenshot', 'extendedWaitUntil'] as const;
@@ -1444,6 +1380,7 @@ describe.each([
     { name: 'accountDangerZone.yaml', target: 'Confirmation phrase', chrome: 'Cancel', centred: true },
     { name: 'accountErasure.yaml', target: 'Confirmation phrase', chrome: 'Cancel', centred: true },
     { name: 'recipes/pasteMatchChoose.yaml', target: 'Paste a list', chrome: 'Preview', centred: false },
+    { name: 'recipes/decimalInput.yaml', target: 'Add a range', chrome: 'ingredientSheetFooter', centred: false },
 ])('$name pins the scroll before its footer assert', ({ name, target, chrome, centred }) => {
     const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
     const problems = (text: string): readonly string[] =>
@@ -1465,7 +1402,7 @@ describe.each([
 
     it('fails when the above is dropped from the scroll', () => {
         const dropped = source.replace(
-            /(- scrollUntilVisible:\n(?: {6}.*\n)*? {10}text: '[^']+'\n) {10}above:\n {14}text: '[^']+'\n/u,
+            /(- scrollUntilVisible:\n(?: {6}.*\n)*? {10}text: '[^']+'\n) {10}above:\n {14}(?:text|id): '[^']+'\n/u,
             '$1',
         );
 

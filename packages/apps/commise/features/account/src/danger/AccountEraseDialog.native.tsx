@@ -135,8 +135,8 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
             role="dialog"
         >
             <DialogBody>
-                {/* As the Close dialog's body: `inkMuted`, with the danger colour on a glyph and not on the whole sentence, so
-                colour is not the only cue (W-24; `buildSpec.md` §10). */}
+                {/* As the Close dialog's body: `inkMuted`, with the danger colour on a glyph and not on the whole
+                sentence, so colour is not the only cue (W-24; `buildSpec.md` §10). */}
                 <View style={styles.warningRow}>
                     <Icon name="triangleAlert" size={20} tone="dangerText" />
                     <DesignText typeRole="body" color="$inkMuted" flex={1}>

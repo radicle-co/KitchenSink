@@ -572,9 +572,9 @@ describe('the native editor', () => {
     });
 
     /**
-     * The Maestro scroll step (`scrollIntoTapView.yaml`) finds the scroller that sits under the pinned header by this id and
-     * checks a target is not under the header. A screen opts in by carrying it, and the id is only a test hook: it changes
-     * nothing a person sees or hears.
+     * The Maestro scroll step (`scrollIntoTapView.yaml`) finds the scroller that sits under the pinned header by this
+     * id and checks a target is not under the header. A screen opts in by carrying it, and the id is only a test hook:
+     * it changes nothing a person sees or hears.
      */
     it('names its one scroller `pinnedHeaderScroller` for the Maestro scroll step', () => {
         render(view(makeEditorResult()));

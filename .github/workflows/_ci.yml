@@ -2157,8 +2157,6 @@ jobs:
             - name: Run difference-check integration tests
               if: ${{ contains(fromJSON(steps.scope.outputs.packages), '@kitchensink/difference-check') }}
               run: npm run test:integration --workspace=@kitchensink/difference-check
-            # The wording comparison through its package name: the three `exports` entries and the generated Unicode tables,
-            # with nothing mocked. No Docker, no network.
             - name: Run wording-fingerprint integration tests
               if: ${{ contains(fromJSON(steps.scope.outputs.packages), '@kitchensink/wording-fingerprint') }}
               run: npm run test:integration --workspace=@kitchensink/wording-fingerprint

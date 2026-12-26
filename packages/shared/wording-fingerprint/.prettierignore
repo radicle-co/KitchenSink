@@ -3,5 +3,5 @@
 dist
 
 # DERIVED from Unicode's files by `scripts/generateUnicodeTables.ts` and held byte-equal to its output by a unit test:
-# the generator owns these bytes (the root `.prettierignore` names them too).
+# the generator owns these bytes.
 src/unicode17/*.generated.ts

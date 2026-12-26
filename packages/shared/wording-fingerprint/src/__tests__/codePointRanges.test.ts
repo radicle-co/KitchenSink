@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { rangeIndexOf } from '../codePointRanges.js';
 
-/** Three ranges: 2 to 4, one point at 9, and 20 to 30. */
 const RANGES = [2, 4, 9, 9, 20, 30];
 
 describe('rangeIndexOf', () => {

@@ -23,8 +23,7 @@ async function rangesByName(property: 'Script' | 'Script_Extensions'): Promise<M
 }
 
 /**
- * Read the pinned Unicode package into {@link UnicodeData}. For the generator and its test; nothing at runtime reads
- * the package.
+ * Read the pinned Unicode package into {@link UnicodeData}.
  *
  * @sideEffect Imports the data modules of `@unicode/unicode-17.0.0`.
  */

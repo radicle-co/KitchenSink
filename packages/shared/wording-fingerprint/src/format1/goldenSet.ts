@@ -1,7 +1,6 @@
 /**
- * The golden set of format 1: texts and the words they must give, written by hand from the rules. CI computes it on the
- * engines that run the comparison, and a later start check can do the same. A difference means that stored
- * fingerprints and new ones no longer agree.
+ * The golden set of format 1: texts and the words they must give, written by hand from the rules. A difference means
+ * that stored fingerprints and new ones no longer agree.
  */
 
 import { comparisonWords } from './comparisonWords.js';

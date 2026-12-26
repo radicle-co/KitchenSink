@@ -19,7 +19,6 @@ const SPLIT = EVERY_CHARACTER.map((character) => [...character.normalize('NFD')]
 const BASES = [...new Set(SPLIT.map(([base]) => base ?? ''))];
 const MARKS = [...new Set(SPLIT.flatMap((parts) => parts.slice(1)))];
 
-/** The texts whose forms differ in their composed or split spelling. */
 function unequal(texts: Iterable<string>): string[] {
     const found: string[] = [];
 

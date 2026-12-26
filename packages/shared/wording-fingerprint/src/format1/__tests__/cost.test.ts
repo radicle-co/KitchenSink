@@ -1,6 +1,5 @@
 /**
- * No text is slow. The rows are longer than any body the service accepts on purpose: at 100 kB the slow form of the
- * rules also passes the limit, and the test would prove nothing.
+ * No text is slow. The rows are long on purpose: on a short row the slow form of the rules also passes the limit.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -13,7 +12,7 @@ const MARKS = Array.from({ length: 0x110000 }, (_, codePoint) =>
 ).filter((character) => /\p{M}/u.test(character) && !/\p{DI}/u.test(character));
 
 /**
- * Fifteen different marks, above and below in turn, then a sign that NFKD turns into a tatweel and a mark. The marks
+ * Marks above and below in turn, then a sign that NFKD turns into a tatweel and a mark. The marks
  * differ so that the first pass keeps them all: when the tatweel goes, every run joins the next.
  */
 const FIFTEEN_MARKS_AND_A_TATWEEL = `${Array.from({ length: 15 }, (_, index) =>

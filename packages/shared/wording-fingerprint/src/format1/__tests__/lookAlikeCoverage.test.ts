@@ -16,7 +16,6 @@ const CONFUSABLES = parseConfusables(readFileSync(new URL('../../unicode17/confu
 
 const DATA = await loadUnicodeData();
 
-/** Whether a character is in one of the package's inclusive ranges. */
 function classOf(ranges: readonly Range[] | undefined): (character: string) => boolean {
     const members = new Set<number>();
 

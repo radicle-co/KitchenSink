@@ -68,7 +68,6 @@ const IRRELEVANT = picomatch(
         'packages/apps/commise/mobile/tests/e2e/maestroFlowSeconds.tsv',
         // Named file, not a docs JSON rule. Its readers are guarded in tests/e2eZeroList.integration.test.ts.
         'docs/architecture/recipeStateModel.json',
-        // One generator-owned folder. Its readers are guarded in tests/e2eZeroList.integration.test.ts.
         'docs/generated/components/**',
     ],
     { dot: true },

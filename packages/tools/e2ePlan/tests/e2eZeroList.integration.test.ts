@@ -4,9 +4,8 @@
  * 1. No file that ships imports a test file. A path the selector zero-lists (a vitest test, a `__tests__` folder, a
  *    vitest config) is a path that cannot change what a screen does; one import from a shipped file breaks that.
  * 2. No source of the end-to-end suites reads a file the zero list names. A Playwright spec once screenshotted
- *    `docs/mockups/screens/*.html`; `docs/` as a whole is therefore not on the list. The few paths under it that the
- *    list does name, like markdown and the repo guards, must not become inputs of a spec or a flow without a test
- *    here failing.
+ *    `docs/mockups/screens/*.html`; `docs/` as a whole is therefore not on the list. No path the list does name, under
+ *    `docs/` or elsewhere, may become an input of a spec or a flow without a test here failing.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { globSync, readFileSync } from 'node:fs';

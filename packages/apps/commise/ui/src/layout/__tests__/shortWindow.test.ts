@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isShortWindow } from '../shortWindow.js';
+import { isNarrowWindow, isShortWindow } from '../shortWindow.js';
 
 describe('isShortWindow', () => {
     it('compares the height with the threshold in rem at the text scale', () => {
@@ -18,5 +18,17 @@ describe('isShortWindow', () => {
     it('stops growing with the text at the 2x cap', () => {
         expect(isShortWindow(800, 3, 26)).toBe(true);
         expect(isShortWindow(840, 3, 26)).toBe(false);
+    });
+});
+
+describe('isNarrowWindow', () => {
+    it.each([
+        [1279, 2, true],
+        [1280, 2, false],
+        [1281, 2, false],
+        [1279, 3, true],
+        [1280, 3, false],
+    ])('a %i wide window at text scale %i is narrower than 40rem: %s', (width, fontScale, narrow) => {
+        expect(isNarrowWindow(width, fontScale, 40)).toBe(narrow);
     });
 });

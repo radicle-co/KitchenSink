@@ -52,8 +52,8 @@ export const isTestFile = (path: string): boolean => TEST_FILE(path);
  *
  * Markdown is prose. The two lane-packing timing tables are data for the runner, not for a screen. The recipe state
  * model's value file is read only by the repo guards and vitest tests (guarded in tests/e2eZeroList). The generated
- * component docs are regenerated beside a component change and read by no screen and no suite (guarded in the same
- * file); only that folder, not the rest of `docs/generated/`. A vitest test
+ * component and design docs are regenerated beside a source change and read by no screen and no suite (guarded in the
+ * same file); only those two folders, not the rest of `docs/generated/`. A vitest test
  * or its config cannot change what a Playwright spec or a Maestro flow does. The repo-wide guards read files and run no
  * screen. Everything else, `docs/` and `specs/` included, can feed a test (a mockup HTML a spec screenshots against, a
  * fixture JSON), so it is not here.
@@ -69,6 +69,7 @@ const IRRELEVANT = picomatch(
         // Named file, not a docs JSON rule. Its readers are guarded in tests/e2eZeroList.integration.test.ts.
         'docs/architecture/recipeStateModel.json',
         'docs/generated/components/**',
+        'docs/generated/design/**',
     ],
     { dot: true },
 );

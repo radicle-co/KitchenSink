@@ -2,14 +2,16 @@ import { describe, expect, it } from 'vitest';
 
 import {
     ALARM_SHORT_BELOW_REM,
+    ALARM_TWO_COLUMN_BELOW_REM,
     ALARM_TWO_COLUMN_MIN_WIDTH_PX,
     isAlarmShort,
     isAlarmTwoColumn,
 } from '../alarmTwoColumn.js';
 
 describe('isAlarmTwoColumn', () => {
-    it('names the alarm threshold, in rem', () => {
-        expect(ALARM_SHORT_BELOW_REM).toBe(26);
+    it('names the two alarm thresholds, in rem', () => {
+        expect(ALARM_SHORT_BELOW_REM).toBe(30);
+        expect(ALARM_TWO_COLUMN_BELOW_REM).toBe(26);
     });
 
     it('is true for a phone held sideways at the default text size', () => {
@@ -48,7 +50,25 @@ describe('isAlarmShort', () => {
     it('is the alarm height rule in either orientation', () => {
         expect(isAlarmShort(568, 2)).toBe(true);
         expect(isAlarmShort(568, 1)).toBe(false);
-        expect(isAlarmShort(415, 1)).toBe(true);
-        expect(isAlarmShort(416, 1)).toBe(false);
+        expect(isAlarmShort(479, 1)).toBe(true);
+        expect(isAlarmShort(480, 1)).toBe(false);
+    });
+});
+
+describe('two columns are always short (D123)', () => {
+    it('keeps the two-column threshold at or below the short one', () => {
+        expect(ALARM_TWO_COLUMN_BELOW_REM).toBeLessThanOrEqual(ALARM_SHORT_BELOW_REM);
+    });
+
+    // 20rem to 32rem in half-rem steps at 200% text, either side of the width floor.
+    it.each([559, 560, 1400])('never makes two columns in a %i wide window that is not short', (width) => {
+        const heights = Array.from({ length: 25 }, (_, step) => (20 + step / 2) * 32);
+
+        expect(heights.filter((h) => isAlarmTwoColumn(width, h, 2) && !isAlarmShort(h, 2))).toEqual([]);
+    });
+
+    it('is short but one column in the band between the two thresholds (an iPad held sideways at 200%)', () => {
+        expect(isAlarmShort(834, 2)).toBe(true);
+        expect(isAlarmTwoColumn(1194, 834, 2)).toBe(false);
     });
 });

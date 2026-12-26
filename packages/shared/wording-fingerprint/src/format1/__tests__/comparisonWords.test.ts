@@ -156,6 +156,7 @@ describe('step 9: marks', () => {
         ['a mark that composes with it stays', 'куќа кука', ['ky\u1e31a', 'kyka']],
         ['short i stays apart from i', '\u0439 \u0438', ['\u0439', '\u0438']],
         ['a stress mark goes after a mark that stays', '\u0439\u0301', ['\u0439']],
+        ['a second mark is tried alone on the bare letter', '\u0438\u0306\u0300', ['\u0439\u0300']],
         ['and after the mark of yi', '\u0457\u0301 \u0457', ['l\u0308', 'l\u0308']],
         ['alef with madda stays apart from alef', '\u0622 \u0627', ['l\u0653', 'l']],
         ['an Arabic mark past the optional ones stays', '\u0628\u0656 \u0628\u065f', ['\u0628\u0656', '\u0628\u065f']],

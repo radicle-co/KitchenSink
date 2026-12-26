@@ -35,6 +35,8 @@ export const GOLDEN_SET: readonly GoldenText[] = [
     ['\ua7f1oup', ['soup']],
     // U+1ACF has a combining class only from Unicode 17.0, so an older engine leaves the two marks in this order.
     ['\u092c\u1acf\u0323', ['\u092c\u0323\u1acf']],
+    // Each mark is tried alone on the bare letter, so a second mark that composes with it stays too.
+    ['\u0438\u0306\u0300', ['\u0439\u0300']],
     // Half-width kana compose again.
     ['ﾊﾞﾀｰ', ['バ', 'タ', 'ー']],
 ];

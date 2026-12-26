@@ -36,6 +36,7 @@ describe('mixedScriptWords', () => {
         ['a Thai word joined to Latin', 'น้ำตาลDHA'],
         ['a Persian digit before a unit', '\u06f1kg'],
         ['a Korean tone mark and a Japanese voicing mark', '中\u302e\u3099'],
+        ['the same with a Chinese tone mark between them', '中\u302e\u302a\u3099'],
     ])('flags %s', (_name, word) => {
         expect(mixedScriptWords(`salt ${word} oil`)).toEqual([word]);
     });

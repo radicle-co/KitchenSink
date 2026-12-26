@@ -9,7 +9,7 @@
  *     of them
  * @pattern Specification — `alarmQueue` already says which timers ring and in what order; no second "is ringing" exists
  */
-import { useMessages } from '@commise/i18n/react';
+import { useMessages, useRouteLocale } from '@commise/i18n/react';
 import type { FocusRequestStore } from '@commise/ui/focus-request';
 import { useState } from 'react';
 
@@ -23,6 +23,7 @@ import { useTimerStore } from '../timer/useTimerStore.js';
 import { alarmCloseFocusTarget } from './alarmCloseFocus.js';
 import { alarmView, spokenLine } from './alarmView.js';
 import type { CookingAlarmProps } from './cookingAlarmProps.js';
+import { quoteLanguageOf } from './quoteLanguage.js';
 import { useAlarmSoundDriver } from './useAlarmSoundDriver.js';
 
 const MINUTE_MS = 60_000;
@@ -52,6 +53,8 @@ export function useCookingAlarm({
     focusAfterGone,
 }: CookingAlarmInput): CookingAlarmProps | undefined {
     const copy = useMessages(cookingMessages);
+    // The locale `useMessages` reads the copy in, so the quote and the words around it are one language.
+    const locale = useRouteLocale();
     const store = useTimerStore();
     const sound = useAlarmSound();
     const { alarmQueue, command } = useCookingTimers();
@@ -87,7 +90,8 @@ export function useCookingAlarm({
         command({ kind: 'addTime', id, run, addMs });
     };
 
-    const view = alarmView({ timer: head, recipe, nowMs, copy });
+    const language = quoteLanguageOf(cookingMessages, locale);
+    const view = alarmView({ timer: head, recipe, nowMs, copy, language });
     const moved = rings.key === ringKey ? rings.moved : 0;
 
     return {

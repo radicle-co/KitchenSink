@@ -17,7 +17,7 @@ appId: ${APP_ID}
 # top, the list stays at the top with the newest draft first (iOS has no other flow for it). Half B: a list scrolled
 # down keeps its place. Both halves close the editor WITHOUT waiting for "Saved", as a cook who backs out does: the draft
 # then joins the list when the list is back on screen. No text on a scrolled list shows the join, so half B reads the
-# place by swiping back a little less than the same distance: if the draft joined above and the place was kept, the list is
+# place by swiping back a little less than the way down: if the draft joined above and the place was kept, the list is
 # one card longer above the cook and the header is NOT back on screen; a list that did not keep its place is near the top,
 # and the header is.
 # It leaves with "Close editor", never the system back key, so it runs on both platforms.
@@ -65,7 +65,7 @@ appId: ${APP_ID}
 
 # ── Half B: scrolled down, the list keeps its place. ──
 # Five equal steps down the list take the header and the first card off the screen. Each step is settled, so the swipes back
-# cover a known distance (5% less than the way down).
+# cover a known distance.
 - repeat:
       times: 5
       commands:
@@ -87,11 +87,22 @@ appId: ${APP_ID}
       notVisible: 'Close editor'
       timeout: 20000
 - assertVisible: 'Search your recipes'
-# Four steps back, plus one short step: 5% LESS than the way down. A list that kept its place is one card longer above the
-# cook, so it stops far from the top and the header is off the screen; a list that did not (the draft not joined, the
-# keep-place off, or a jump to the top) ends NEAR the top, with the header on the screen.
+# Three steps back on both platforms, a fourth only on Android, then one short step. The way back must stay SHORT of the way
+# down plus one card, or the list reaches the top and the header shows whether or not the place was kept. The platforms
+# differ: iOS carries a swipe further than Android (momentum), so its way down plus one card is reached with fewer steps.
+# A list that kept its place ends well below the header, with the header off the screen; a list that did not (the draft not
+# joined, the keep-place off, or a jump to the top) ends NEAR the top, with the header on the screen.
 - repeat:
-      times: 4
+      times: 3
+      commands:
+          - swipe:
+                start: 50%,60%
+                end: 50%,70%
+                duration: 500
+          - runFlow: common/settleAfterScroll.yaml
+- runFlow:
+      when:
+          platform: Android
       commands:
           - swipe:
                 start: 50%,60%

@@ -6,11 +6,11 @@
     "coverage": {
         "components": 23,
         "implementations": 42,
-        "props": 176,
+        "props": 180,
         "documentedComponents": 23,
         "implementationsWithModuleDoc": 42,
         "implementationsWithComponentDoc": 42,
-        "documentedProps": 155,
+        "documentedProps": 159,
         "implementationsWithKind": 42,
         "componentsWithPatternTag": 11,
         "crossPlatformComponents": 20
@@ -40,7 +40,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/alarm",
-                    "moduleDoc": "CookingAlarm — the web alarm dialog: a Radix `AlertDialog` on the inverse surface, open for as long as it is\nrendered. Its host renders it only while a timer rings, so the dialog is the whole of \"the alarm is showing\".\n\n- Escape is Stop: `onOpenChange(false)` maps to `onStop`, with no mode prop (designer D104). A press outside does\n  nothing, and the browser's Back is untouched (D103).\n- Short and wide, it is two columns: the words scroll on the start side; Stop is first in the actions column on the\n  end side, and the add-time region scrolls below it (D114).\n- It is named by its headline, then its overline, and described by its body (D109).\n- It takes no focus itself: the host moves it to Stop through the screen's focus store when it opens. When it closes,\n  focus goes back to the control the cook was on; if that control is gone, the host is told (D109).\n- The alert dialog role says the first ring once, when it opens. When the dialog stays up for the NEXT ringing timer,\n  focus stays on Stop and the house `LiveRegion` says that timer's words. It sits inside the dialog, because\n  `aria-modal` hides regions outside it from some screen readers, and it is empty for the first ring (D113).",
+                    "moduleDoc": "CookingAlarm — the web alarm dialog: a Radix `AlertDialog` on the inverse surface, open for as long as it is\nrendered. Its host renders it only while a timer rings, so the dialog is the whole of \"the alarm is showing\".\n\n- Escape is Stop: `onOpenChange(false)` maps to `onStop`, with no mode prop (designer D104). A press outside does\n  nothing, and the browser's Back is untouched (D103).\n- In two columns (`alarm-two-column`), the words scroll on the start side; Stop is first in the actions column on the\n  end side, and the add-time region scrolls below it (D114).\n- It is named by its headline, then its overline, and described by its body (D109).\n- Short (`alarm-short`), the words are drawn headline, timer name, body, range note, rang part, \"Not yet?\" (D128).\n  Only the CSS order moves them: the DOM, and so the reading order, is the same in both states.\n- It takes no focus itself: the host moves it to Stop through the screen's focus store when it opens. When it closes,\n  focus goes back to the control the cook was on; if that control is gone, the host is told (D109).\n- The alert dialog role says the first ring once, when it opens. When the dialog stays up for the NEXT ringing timer,\n  focus stays on Stop and the house `LiveRegion` says that timer's words. It sits inside the dialog, because\n  `aria-modal` hides regions outside it from some screen readers, and it is empty for the first ring (D113).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -192,7 +192,16 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "\"{label} timer · rang {elapsed} ago\".",
+                            "description": "\"{label} timer · rang {elapsed} ago\": the whole line, and the words a screen reader hears.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "rang",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"rang {elapsed} ago\", the second part of {@link overline}, drawn after the words when the alarm is short.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         },
                         {
@@ -212,6 +221,15 @@
                             "defaultValue": null,
                             "description": "",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "timerName",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{label} timer\", the first part of {@link overline}, drawn under the headline when the alarm is short.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -223,7 +241,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/cooking/src/alarm/CookingAlarm.native.tsx",
                     "dir": "packages/apps/commise/features/cooking/src/alarm",
-                    "moduleDoc": "CookingAlarm.native — the phone alarm dialog: a full-screen inverse sheet that only the Stop and + time\nbuttons close. Android Back, the VoiceOver escape and every swipe do nothing (designer D104): a ring is not\nsomething the cook may dismiss without choosing what happens to the timer.\n\nIts words are ONE reading group the cursor lands on (D113), and Stop alarm is the next element, except in a short\nwindow, where the \"Not yet?\" line ends the words and comes between them (D123). In portrait the words scroll above\nStop and the add buttons; wider than tall, short and at least 560 wide, they take the start side and the actions\nthe end side (D114, D123).\nThe layout is a state of the window, read here. It tells its host when a ring is on screen so the cursor can move to\nthe group. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is\nno snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.",
+                    "moduleDoc": "CookingAlarm.native — the phone alarm dialog: a full-screen inverse sheet that only the Stop and + time\nbuttons close. Android Back, the VoiceOver escape and every swipe do nothing (designer D104): a ring is not\nsomething the cook may dismiss without choosing what happens to the timer.\n\nIts words are ONE reading group the cursor lands on (D113), and Stop alarm is the next element, except in a short\nwindow, where the \"Not yet?\" line ends the words and comes between them (D123). In portrait the words scroll above\nStop and the add buttons; in two columns (`isAlarmTwoColumn`) they take the start side and the actions the end side\n(D114, D123).\nShort, the words read headline, timer name, body, range note, rang part (D128); not short, the whole overline comes\nfirst.\nThe layout is a state of the window, read here. It tells its host when a ring is on screen so the cursor can move to\nthe group. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is\nno snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -375,7 +393,16 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "\"{label} timer · rang {elapsed} ago\".",
+                            "description": "\"{label} timer · rang {elapsed} ago\": the whole line, and the words a screen reader hears.",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "rang",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"rang {elapsed} ago\", the second part of {@link overline}, drawn after the words when the alarm is short.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         },
                         {
@@ -394,6 +421,15 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "",
+                            "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
+                        },
+                        {
+                            "name": "timerName",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "\"{label} timer\", the first part of {@link overline}, drawn under the headline when the alarm is short.",
                             "declaredIn": "packages/apps/commise/features/cooking/src/alarm/alarmView.ts"
                         }
                     ],

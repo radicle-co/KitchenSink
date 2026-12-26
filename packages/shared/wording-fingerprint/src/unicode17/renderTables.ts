@@ -26,6 +26,7 @@ export interface UnicodeData {
 
 export const DATA_PACKAGE = '@unicode/unicode-17.0.0 2.1.1';
 
+/** Ranges as one flat list: first, last, first, last. */
 export function flatten(ranges: readonly Range[]): number[] {
     return ranges.flatMap(([first, last]) => [first, last]);
 }
@@ -42,6 +43,7 @@ function renderNumbers(name: string, numbers: readonly number[]): string {
     return [`export const ${name}: readonly number[] = [`, ...lines, '];', ''].join('\n');
 }
 
+/** Every code point of the ranges, in order. */
 export function codePointsOf(ranges: readonly Range[]): number[] {
     return ranges.flatMap(([first, last]) => Array.from({ length: last - first + 1 }, (_, offset) => first + offset));
 }

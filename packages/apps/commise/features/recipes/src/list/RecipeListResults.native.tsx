@@ -284,6 +284,7 @@ export const RecipeListResults: FC<RecipeListResultsProps> = ({
             style={styles.cardsScroll}
             contentContainerStyle={{ paddingBottom: fabRoom }}
             keyboardShouldPersistTaps="handled"
+            maintainVisibleContentPosition={KEEP_PLACE}
             // Always mounted: adding a RefreshControl to a live list can reset its offset on iOS. A pull re-reads the
             // library in every state, and from the failed state it shows the same loading as Try again.
             refreshControl={
@@ -296,6 +297,15 @@ export const RecipeListResults: FC<RecipeListResultsProps> = ({
 };
 
 const SETTLED: RecipeListReading = { kind: 'settled' };
+
+/**
+ * The list keeps the cook's place when a row joins above it (the editor's exit checkpoint adds the draft at the top).
+ * FlashList's own `maintainVisibleContentPosition` is on by default and keeps the OLD first row where it was, which
+ * pushed the view down by about one card. `autoscrollToTopThreshold` is the library's prop for this: a list within 4 dp
+ * of the top stays at the top with the newest row first, and a scrolled list keeps its first visible row. 4 dp is the
+ * designer's tolerance for "the same place" (board draftsMobile, DraftLibraryAndroid384).
+ */
+const KEEP_PLACE = { autoscrollToTopThreshold: 4 } as const;
 
 const RowSeparator: FC = () => <View style={styles.rowSeparator} />;
 const GridSeparator: FC = () => <View style={styles.gridSeparator} />;

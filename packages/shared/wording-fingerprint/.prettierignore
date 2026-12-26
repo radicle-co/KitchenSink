@@ -1,0 +1,7 @@
+# Build output is not source. Prettier resolves .prettierignore from its CWD, and turbo runs each
+# package's `format:check` with CWD = the package, so the ROOT .prettierignore does not apply here.
+dist
+
+# DERIVED from Unicode's files by `scripts/generateUnicodeTables.ts` and held byte-equal to its output by a unit test:
+# the generator owns these bytes (the root `.prettierignore` names them too).
+src/unicode17/*.generated.ts

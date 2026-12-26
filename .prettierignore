@@ -78,3 +78,7 @@ docs/design/canvases/*/
 # byte-equal to what the generator renders by `confusables.test.ts`. The generator owns these bytes, so `lint-staged`'s
 # `prettier --write` must not reflow them.
 packages/shared/difference-check/src/confusables/confusablesV1.generated.ts
+
+# The wording fingerprint's Unicode tables: DERIVED by `generateUnicodeTables.ts` and held byte-equal to what it renders.
+# The generator owns these bytes, so `lint-staged`'s `prettier --write` must not reflow them.
+packages/shared/wording-fingerprint/src/unicode17/*.generated.ts

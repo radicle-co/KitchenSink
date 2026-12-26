@@ -110,12 +110,6 @@ const ENDS_A_SENTENCE = /[.!?][\s\p{Pf}"']*$/u;
 export function spokenLine(parts: readonly (string | undefined)[]): string {
     return parts
         .filter((part): part is string => part !== undefined)
-        .map((part, index, said) => {
-            if (index === said.length - 1) {
-                return part;
-            }
-
-            return ENDS_A_SENTENCE.test(part) ? `${part} ` : `${part}. `;
-        })
-        .join('');
+        .map((part, index, said) => (index === said.length - 1 || ENDS_A_SENTENCE.test(part) ? part : `${part}.`))
+        .join(' ');
 }

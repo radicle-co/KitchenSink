@@ -122,6 +122,7 @@ appId: ${APP_ID}
       env:
           TARGET: 'Erase my data'
           DIRECTION: DOWN
+          TALL_LIFT: true
 
 - assertVisible: 'Erase my data'
 - tapOn: 'Erase my data'
@@ -131,7 +132,13 @@ appId: ${APP_ID}
 # fixture may hold no owner-only recipes) — what matters to this story is that the section is presented
 # before anything is destroyed.
 - assertVisible: '.*cannot be undone.*'
-- assertVisible: 'Choose recipes to keep public'
+# At the largest text the dialog's body is taller than the card and scrolls under the pinned actions, so the election
+# heading and the phrase field are scrolled to; the scroll is the check, and it fails when its target never appears.
+- scrollUntilVisible:
+      element: 'Choose recipes to keep public'
+      direction: DOWN
+      timeout: 20000
+- runFlow: recipes/common/settleAfterScroll.yaml
 
 # The gate is CLOSED until the exact phrase is typed. Asserted as state, not by tapping a control that must
 # not fire: a tap that wrongly succeeded here would erase the account and then be indistinguishable from the
@@ -140,11 +147,27 @@ appId: ${APP_ID}
       text: 'Erase my data'
       enabled: false
 
+# A plain scroll, not `scrollIntoTapView`: that step's lifts are for page chrome, and a tab bar behind the dialog would
+# make it swipe the dialog. The field must end above the pinned Cancel, which is what keeps it out from under the footer.
+- scrollUntilVisible:
+      element:
+          text: 'Confirmation phrase'
+          above:
+              text: 'Cancel'
+      direction: DOWN
+      timeout: 20000
+      centerElement: true
+- runFlow: recipes/common/settleAfterScroll.yaml
+- assertVisible:
+      text: 'Confirmation phrase'
+      above:
+          text: 'Cancel'
 - tapOn: 'Confirmation phrase'
 - inputText: 'ERASE MY DATA'
-# Close the keyboard first: on iOS the dialog's actions sit behind it, still counted as visible, and the confirm tap
-# typed an `I` into the phrase instead (run 38433716728). The field has no submit, so its return key only blurs it.
-- pressKey: Enter
+# The keyboard stays up: the dialog pins "Erase my data" under its scrolling body, in view above the keyboard. The footer
+# is outside the scroller, so no scroll view can swallow the first tap. Maestro does not retry a tap by default
+# (`retryIfNoChange: false` in the run's commands.json), so a first tap that only closed the keyboard fails here, at the
+# tap, instead of passing on a second try.
 
 # Confirm — the irreversible action. See the selector note above for why this is position-qualified.
 - tapOn:

@@ -27,10 +27,33 @@ appId: ${APP_ID}
 # ⛔ WHY A LAST SWIPE LIFTS THE TARGET CLEAR OF THE TAB BAR. XCUITest counts an element visible while the TAB BAR covers
 # it. Maestro's `above` compares a target's TOP edge, so no `above` anchor can say "its bottom is inside the bar" (QA
 # Private at the cap: "Edit recipe" at [16,752][232,808], bar at [0,774][402,874], 752 < 774), and `centerElement` never
-# runs for a target that is already on screen (the rule above). So when the tab bar (`appTabBar`) is on screen, a
-# downward step ends with ONE fixed short swipe up, and the target must still be visible afterwards. At a page end the
-# swipe moves nothing. No tab bar (the editor, a keyboard) means no swipe, so the rule above still holds there. Downward
-# only: the bar is at the bottom.
+# runs for a target that is already on screen (the rule above). So when the tab bar (`appTabBar`) is on screen, a downward
+# step ends with ONE fixed swipe up. The DEFAULT is 10% of the screen height (70% to 60%, main's lift, which the 85
+# callers were proven with). The step cannot see where its target sits, so a larger default pushed a target that was
+# already high on the page into the status bar (Home's "See all recipes", iOS default text, run of 2026-12-13: it moved
+# to [329,30][386,78] and the tap missed). A caller that knows its own geometry passes `TALL_LIFT` (any value) to get a
+# second swipe block, because Maestro reads a swipe's points before it evaluates any `${}`, so the end cannot be a
+# variable: accountErasure passes it and gets an 18% swipe (70% to 52%: 157 pt, which moves the content about 137 pt),
+# because its "Erase my data" row was left 46 pt under the bar by the 10% lift (iOS lane device, 402 x 874, bar top 776,
+# run of 2026-12-11) and needs 122 pt of move plus a margin. `maestroScrollThenTap.test.ts` lists the flows allowed to
+# pass it. Downward only: the bar is at the bottom. `TALL_LIFT` opts in by being passed at all, even as `false` (the
+# gate reads `typeof`). No tab bar (the editor, a keyboard) means no swipe, so the rule above still holds there.
+# The `assertVisible` after that swipe proves ONLY that the target still exists. On iOS it cannot see the tab bar over
+# the target, so it can never fail for a covered one: the tab-bar side has no failure by name, and the proof that a tap
+# landed is the caller's own outcome assert (accountErasure: the erase dialog).
+#
+# ⛔ WHY A HEADER BLOCK COMES LAST. The editor's sticky header covers the top of its scroller, and iOS counts a covered
+# target as visible, so the scroll above can stop with the target under the header. A screen opts in by giving its
+# scroller the testID `pinnedHeaderScroller`. The last block runs when that scroller is on screen and the target's TOP is
+# not below the scroller's top (strict, so a clipped Android node, whose top equals the scroller's top, is moved too). It
+# has no DIRECTION gate and no "not on screen" gate, because the case it exists for is a target that IS on screen. It makes
+# ONE swipe with the finger moving DOWN, which moves the content down and away from the header, then asserts the target
+# is `below` the scroller, with a label that names it, so a swipe that cannot clear the target fails by name. It runs
+# last, so a lift that pushed a target under the header fails there too. The first row of a page sits 16 pt below the
+# scroller's top because of the content padding, so a target at the page start reads as below and nothing moves.
+# The swipe goes from 40% to 60% of the screen height (175 pt, which moves the content about 152 pt): both points lie in
+# the scroller's band (171 to 667 of 874 pt on the iOS lane device, run of 2026-12-12), and the move clears a covered
+# target of up to that height without taking it under the keyboard. The scroller stays the anchor, never the header.
 #
 # ⛔ WHY EVERY SCROLL GESTURE, THE SWIPE INCLUDED, IS FOLLOWED BY A CALL TO `settleAfterScroll.yaml`. iOS keeps
 # decelerating after a scroll and Maestro's own wait does not cover it, so a tap straight after the scroll is spent
@@ -79,7 +102,7 @@ appId: ${APP_ID}
           - runFlow: settleAfterScroll.yaml
 - runFlow:
       when:
-          true: ${DIRECTION != 'UP'}
+          true: ${DIRECTION != 'UP' && typeof TALL_LIFT === 'undefined'}
           visible:
               id: appTabBar
       commands:
@@ -90,3 +113,35 @@ appId: ${APP_ID}
           - runFlow: settleAfterScroll.yaml
           - assertVisible:
                 text: ${TARGET}
+- runFlow:
+      when:
+          true: ${DIRECTION != 'UP' && typeof TALL_LIFT !== 'undefined'}
+          visible:
+              id: appTabBar
+      commands:
+          - swipe:
+                start: 50%, 70%
+                end: 50%, 52%
+                duration: 500
+          - runFlow: settleAfterScroll.yaml
+          - assertVisible:
+                text: ${TARGET}
+- runFlow:
+      when:
+          visible:
+              id: pinnedHeaderScroller
+          notVisible:
+              text: ${TARGET}
+              below:
+                  id: pinnedHeaderScroller
+      commands:
+          - swipe:
+                start: 50%, 40%
+                end: 50%, 60%
+                duration: 500
+          - runFlow: settleAfterScroll.yaml
+          - assertVisible:
+                label: 'scrollIntoTapView: ${TARGET} is under the pinned header (pinnedHeaderScroller)'
+                text: ${TARGET}
+                below:
+                    id: pinnedHeaderScroller

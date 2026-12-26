@@ -19,6 +19,7 @@ import {
     expectProbeInside,
     expectProbeUndoReachable,
     showProbe,
+    snackbarRegionOf,
     SnackbarProbe,
 } from '@commise/ui/testing/window-snackbar';
 
@@ -234,6 +235,12 @@ describe('AccountEraseDialog (web) — submitting / error (B17: no silent stop)'
 
         expect(screen.queryByRole('alert')).toBeNull();
     });
+
+    it('shows no error when nothing has failed', () => {
+        renderDialog({ phrase: PHRASE });
+
+        expect(screen.queryByRole('alert')).toBeNull();
+    });
 });
 
 /**
@@ -334,6 +341,40 @@ describe('AccountEraseDialog (web) — recipes that hold a private food (private
     });
 });
 
+/**
+ * The actions stay on screen (owner ruling 2026-12-13): at 200% text on a 320 px window the body outgrows the card, and
+ * Cancel and "Erase my data" sat inside the scrolling box, below its edge. The box scrolls the body; the actions and
+ * the status lines that answer a press sit under it, in a footer that never scrolls.
+ */
+describe('AccountEraseDialog (web) — the pinned footer', () => {
+    const scroller = (element: HTMLElement): Element | null => element.closest('.overflow-y-auto');
+
+    it('scrolls the phrase field with the body', () => {
+        renderDialog();
+
+        expect(scroller(screen.getByLabelText('Confirmation phrase'))).not.toBeNull();
+    });
+
+    it('keeps Cancel and Erase outside the scrolling box', () => {
+        renderDialog({ phrase: 'ERASE MY DATA' });
+
+        expect(scroller(screen.getByRole('button', { name: 'Cancel' }))).toBeNull();
+        expect(scroller(screen.getByRole('button', { name: 'Erase my data' }))).toBeNull();
+    });
+
+    it('keeps the busy line outside the scrolling box', () => {
+        renderDialog({ phrase: 'ERASE MY DATA', submitting: true });
+
+        expect(scroller(screen.getByText('Erasing…'))).toBeNull();
+    });
+
+    it('keeps the error outside the scrolling box', () => {
+        renderDialog({ phrase: 'ERASE MY DATA', submitError: true });
+
+        expect(scroller(screen.getByRole('alert'))).toBeNull();
+    });
+});
+
 describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
     function WithHost({ open }: { readonly open: boolean }) {
         return (
@@ -359,6 +400,28 @@ describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
 
         expectProbeInside(screen.getByRole('dialog'));
         await expectProbeUndoReachable(screen.getByRole('dialog'));
+    });
+
+    it('sits the snackbar 16 above the pinned foot, so it never covers Cancel or Erase', () => {
+        // Only the footer holds the buttons without the title, so only it reports a height; the dialog itself
+        // reports none.
+        const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+            this: Element,
+        ) {
+            const holdsButtons =
+                this.querySelector('[data-dialog-actions]') !== null || this.hasAttribute('data-dialog-actions');
+
+            return new DOMRect(0, 0, 320, holdsButtons && this.querySelector('h2') === null ? 96 : 0);
+        });
+
+        try {
+            render(<WithHost open />);
+
+            // Kills: no footHeight (the snackbar covers the buttons), and measuring the whole dialog.
+            expect(snackbarRegionOf(screen.getByRole('dialog')).style.bottom).toBe('calc(96px + 1rem)');
+        } finally {
+            measure.mockRestore();
+        }
     });
 
     it('hands the same snackbar back when it closes', () => {

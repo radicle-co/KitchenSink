@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, within } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import { createElement, type ComponentProps, type ComponentType } from 'react';
-import type { KeyboardAvoidingView as KeyboardAvoidingViewType } from 'react-native';
+import type { ColorSchemeName, KeyboardAvoidingView as KeyboardAvoidingViewType } from 'react-native';
 import { role, roleDark } from '@commise/ui/colors';
 import { describeNativeFooter } from '@commise/ui/testing/dialog-actions-footer-native';
 import { pillOf } from '@commise/ui/testing/button-pill';
@@ -183,6 +183,16 @@ describe('AccountEraseDialog (native) — phrase gate', () => {
         expect(screen.getByRole('button', { name: 'Erase my data' }).getAttribute('aria-disabled')).not.toBe('true');
     });
 
+    it('shows what was typed and asks the keyboard for capitals without correcting them', () => {
+        renderDialog({ phrase: 'ERASE M' });
+
+        const field = screen.getByLabelText('Confirmation phrase');
+
+        expect(screen.getByDisplayValue('ERASE M')).toBe(field);
+        expect(field.getAttribute('autocapitalize')).toBe('characters');
+        expect(field.getAttribute('autocorrect')).toBe('off');
+    });
+
     it('reports typing into the confirmation field', () => {
         const onPhraseChange = vi.fn();
         renderDialog({ onPhraseChange });
@@ -257,21 +267,32 @@ describe('AccountEraseDialog (native) — submitting / error (B17: no silent sto
 
         expect(screen.queryByText(/couldn’t start erasing/i)).toBeNull();
     });
+
+    it('shows no error when nothing has failed', () => {
+        renderDialog({ phrase: PHRASE });
+
+        expect(screen.queryByText(/couldn’t start erasing/i)).toBeNull();
+    });
 });
 
 // `docs/design/compactHeightLayout.md` §9 (A7): sideways, the keyboard covered the phrase field and both actions, and
 // nothing moved them. The dialog now sits on the design system's `DialogFrame`.
 describe('AccountEraseDialog (native) — the keyboard', () => {
-    it('keeps the phrase field and both actions in the keyboard avoider, in a region whose first tap lands', () => {
+    // REWRITTEN (qse TEST-CHANGE, owner ruling 2026-12-13): the actions no longer sit in the scroll region, they are
+    // pinned under it (the pinned-footer rows below prove that). This row keeps the phrase field in a region whose
+    // first tap lands, and both actions in the keyboard avoider. That the first tap on Erase presses it with the
+    // keyboard up is now proved on the device (accountErasure: Maestro does not retry a tap by default), not by this
+    // row.
+    it('keeps the phrase field in the keyboard avoider, in a region whose first tap lands, and both actions in the avoider', () => {
         renderDialog({ phrase: PHRASE });
 
-        for (const control of [
-            screen.getByLabelText('Confirmation phrase'),
-            screen.getByRole('button', { name: 'Erase my data' }),
-            screen.getByRole('button', { name: 'Cancel' }),
-        ]) {
-            expect(control.closest('[data-keyboard-avoider]')).not.toBeNull();
-            expect(control.closest('[data-scroll-region]')?.getAttribute('data-scroll-region')).toBe('handled');
+        const field = screen.getByLabelText('Confirmation phrase');
+
+        expect(field.closest('[data-keyboard-avoider]')).not.toBeNull();
+        expect(field.closest('[data-scroll-region]')?.getAttribute('data-scroll-region')).toBe('handled');
+
+        for (const name of ['Erase my data', 'Cancel']) {
+            expect(screen.getByRole('button', { name }).closest('[data-keyboard-avoider]')).not.toBeNull();
         }
     });
 
@@ -292,63 +313,128 @@ describe('AccountEraseDialog (native) — the keyboard', () => {
 });
 
 /**
- * D15: the dialog paints from colour roles at render, as the web twin does. A failure is `dangerText`, body copy AND the
- * warning `inkMuted` as in the Close dialog (W-24: the warning is no longer all red; its `dangerText` glyph is the colour
- * cue, beside words that already say "permanently" and "cannot be undone"), a heading and a recipe `ink`, the phrase field `ink` inside a `lineControl` edge, and Erase the
- * `danger` fill under its `onAction` label (4.66:1 in both themes).
+ * The actions stay on screen (owner ruling 2026-12-13): at the largest text the dialog's body outgrows the card, and
+ * Cancel and "Erase my data" sat inside the scrolling body, below the screen edge, where a cook could not reach them.
+ * They, and the busy line and the error that answer a press, sit under the scroller; the phrase field stays in it.
  */
-describe.each(['light', 'dark'] as const)('AccountEraseDialog (native) — the %s scheme', (scheme) => {
-    const colours = scheme === 'dark' ? roleDark : role;
-    const e = accountDangerMessages.en.erase;
-    const style = (element: Element): CSSStyleDeclaration => getComputedStyle(element);
+describe('AccountEraseDialog (native) — the pinned footer', () => {
+    const scrollRegionOf = (element: HTMLElement): Element | null => element.closest('[data-scroll-region]');
 
-    it('paints the warning and the body in inkMuted and the donate heading in ink — not all red (W-24)', () => {
-        systemScheme.current = scheme;
+    it('keeps the phrase field in the scrolling body', () => {
         renderDialog();
 
-        expect(style(screen.getByText(e.warning)).color).toBe(rgb(colours.inkMuted));
-        expect(style(screen.getByText(e.distinction)).color).toBe(rgb(colours.inkMuted));
-        expect(style(screen.getByRole('heading', { name: e.donateHeading })).color).toBe(rgb(colours.ink));
+        expect(scrollRegionOf(screen.getByLabelText('Confirmation phrase'))).not.toBeNull();
     });
 
-    it('pairs the warning with a warning glyph in dangerText, so colour is not the only cue (W-24)', () => {
-        systemScheme.current = scheme;
-        renderDialog();
-
-        const glyph = document.querySelector('[data-icon-name="triangle-alert"]');
-
-        expect(glyph).not.toBeNull();
-        expect(glyph?.getAttribute('data-icon-color')?.toLowerCase()).toBe(colours.dangerText.toLowerCase());
-    });
-
-    it('draws the phrase field ink inside a lineControl edge, and Erase on the danger fill', () => {
-        systemScheme.current = scheme;
+    it('keeps Cancel and Erase outside the scrolling body, in the keyboard avoider', () => {
         renderDialog({ phrase: PHRASE });
-        const field = screen.getByLabelText(e.phraseLabel);
-        const erase = screen.getByRole('button', { name: e.confirm });
 
-        expect(style(field).color).toBe(rgb(colours.ink));
-        expect(style(field).borderTopColor).toBe(rgb(colours.lineControl));
-        // Rewritten for C2 (TEST-CHANGE, qse): Erase is the design-system Button now, so its fill is on the painted
-        // pill.
-        expect(style(pillOf(erase)).backgroundColor).toBe(rgb(colours.danger));
-        expect(resolvedColour(within(erase).getByText(e.confirm), 'color')).toBe(rgb(colours.onAction));
-        // Cancel is the design-system secondary Button now: its label is `ink`, where the hand-built one was
-        // `inkMuted`.
-        expect(
-            resolvedColour(within(screen.getByRole('button', { name: e.cancel })).getByText(e.cancel), 'color'),
-        ).toBe(rgb(colours.ink));
+        for (const name of ['Erase my data', 'Cancel']) {
+            const control = screen.getByRole('button', { name });
+
+            expect(scrollRegionOf(control)).toBeNull();
+            expect(control.closest('[data-keyboard-avoider]')).not.toBeNull();
+        }
     });
 
-    it('lists a donatable recipe in ink, and a failed erase in dangerText', () => {
-        systemScheme.current = scheme;
-        renderDialog({ donatableRecipes: [makeDonatableRecipe({ id: 'r1', title: 'Soup' })], submitError: true });
+    it('keeps the busy line outside the scrolling body', () => {
+        renderDialog({ phrase: PHRASE, submitting: true });
 
-        // The title is the house Text now, which paints its colour through a theme variable, so it is resolved.
-        expect(resolvedColour(screen.getByText('Soup'), 'color')).toBe(rgb(colours.ink));
-        expect(style(screen.getByText(e.error)).color).toBe(rgb(colours.dangerText));
+        expect(scrollRegionOf(screen.getByText('Erasing…'))).toBeNull();
+    });
+
+    it('keeps the error outside the scrolling body', () => {
+        renderDialog({ phrase: PHRASE, submitError: true });
+
+        expect(scrollRegionOf(screen.getByText(/couldn’t start erasing/i))).toBeNull();
     });
 });
+
+/**
+ * A screen reader hears what answers a press (staff review 2026-12-13): the busy line is a polite live region, as
+ * ConfirmDialog's is, and the error is an alert. Both sit in the pinned footer, so they are not under the scroller.
+ */
+describe('AccountEraseDialog (native) — the footer is announced', () => {
+    it('says the busy line politely', () => {
+        renderDialog({ phrase: PHRASE, submitting: true });
+
+        expect(screen.getByText('Erasing…').closest('[aria-live]')?.getAttribute('aria-live')).toBe('polite');
+    });
+
+    it('says the error as an alert', () => {
+        renderDialog({ phrase: PHRASE, submitError: true });
+
+        expect(within(screen.getByRole('alert')).getByText(accountDangerMessages.en.erase.error)).toBeTruthy();
+    });
+});
+
+/**
+ * D15: the dialog paints from colour roles at render, as the web twin does. A failure is `dangerText`, body copy AND
+ * the warning `inkMuted` as in the Close dialog (W-24: the warning is no longer all red; its `dangerText` glyph is the
+ * colour cue, beside words that already say "permanently" and "cannot be undone"), a heading and a recipe `ink`, the
+ * phrase field `ink` inside a `lineControl` edge, and Erase the `danger` fill under its `onAction` label (4.66:1 in
+ * both themes).
+ */
+describe.each(['light', 'dark'] as const satisfies readonly NonNullable<ColorSchemeName>[])(
+    'AccountEraseDialog (native) — the %s scheme',
+    (scheme) => {
+        const colours = scheme === 'dark' ? roleDark : role;
+        const e = accountDangerMessages.en.erase;
+        const style = (element: Element): CSSStyleDeclaration => getComputedStyle(element);
+
+        // REWRITTEN (qse TEST-CHANGE, owner ruling 2026-12-13): the text is the house Text now, which paints colour
+        // through a theme variable, so it is read with `resolvedColour`. The expected colours are unchanged.
+        it('paints the warning and the body in inkMuted and the donate heading in ink — not all red (W-24)', () => {
+            systemScheme.current = scheme;
+            renderDialog();
+
+            expect(resolvedColour(screen.getByText(e.warning), 'color')).toBe(rgb(colours.inkMuted));
+            expect(resolvedColour(screen.getByText(e.distinction), 'color')).toBe(rgb(colours.inkMuted));
+            expect(resolvedColour(screen.getByRole('heading', { name: e.donateHeading }), 'color')).toBe(
+                rgb(colours.ink),
+            );
+        });
+
+        it('pairs the warning with a warning glyph in dangerText, so colour is not the only cue (W-24)', () => {
+            systemScheme.current = scheme;
+            renderDialog();
+
+            const glyph = document.querySelector('[data-icon-name="triangle-alert"]');
+
+            expect(glyph).not.toBeNull();
+            expect(glyph?.getAttribute('data-icon-color')?.toLowerCase()).toBe(colours.dangerText.toLowerCase());
+        });
+
+        it('draws the phrase field ink inside a lineControl edge, and Erase on the danger fill', () => {
+            systemScheme.current = scheme;
+            renderDialog({ phrase: PHRASE });
+            const field = screen.getByLabelText(e.phraseLabel);
+            const erase = screen.getByRole('button', { name: e.confirm });
+
+            expect(style(field).color).toBe(rgb(colours.ink));
+            expect(style(field).borderTopColor).toBe(rgb(colours.lineControl));
+            // Rewritten for C2 (TEST-CHANGE, qse): Erase is the design-system Button now, so its fill is on the painted
+            // pill.
+            expect(style(pillOf(erase)).backgroundColor).toBe(rgb(colours.danger));
+            expect(resolvedColour(within(erase).getByText(e.confirm), 'color')).toBe(rgb(colours.onAction));
+            // Cancel is the design-system secondary Button now: its label is `ink`, where the hand-built one was
+            // `inkMuted`.
+            expect(
+                resolvedColour(within(screen.getByRole('button', { name: e.cancel })).getByText(e.cancel), 'color'),
+            ).toBe(rgb(colours.ink));
+        });
+
+        it('lists a donatable recipe in ink, and a failed erase in dangerText', () => {
+            systemScheme.current = scheme;
+            renderDialog({ donatableRecipes: [makeDonatableRecipe({ id: 'r1', title: 'Soup' })], submitError: true });
+
+            // The title and the error are the house Text, which paints colour through a theme variable, so both are
+            // resolved.
+            expect(resolvedColour(screen.getByText('Soup'), 'color')).toBe(rgb(colours.ink));
+            expect(resolvedColour(screen.getByText(e.error), 'color')).toBe(rgb(colours.dangerText));
+        });
+    },
+);
 
 describe('AccountEraseDialog (native) — recipes that hold a private food (private foods spec section 8)', () => {
     it('lists them under "These will be deleted" with no control to keep them', () => {

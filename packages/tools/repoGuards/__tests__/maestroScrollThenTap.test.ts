@@ -27,7 +27,8 @@
  * edit of the flows gets before Maestro loads them.
  */
 
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -49,6 +50,12 @@ import {
 const SHARED_STEP = 'common/scrollIntoTapView.yaml';
 const SHARED_STEP_FILE = `${FLOW_ROOT}/recipes/${SHARED_STEP}`;
 const SHARED_STEP_NAME = 'scrollIntoTapView.yaml';
+
+/** The default tab-bar lift, in percent of the screen height: main's value, which every caller was proven with. */
+const MAIN_LIFT_PERCENT = 10;
+
+/** The flows (paths under the flow root) that may pass `TALL_LIFT`. Closed: a new caller is a reviewed change. */
+const TALL_LIFT_CALLERS = ['accountErasure.yaml'] as const;
 
 /** Whether a path names the shared step, by file name (`namesFlow`). Pure. */
 const isSharedStep = (path: string): boolean => namesFlow(path, SHARED_STEP_NAME);
@@ -535,6 +542,62 @@ describe('the shared step leaves an on-screen target where it is', () => {
 });
 
 /**
+ * Every swipe in the shared step, in any block, not followed straight away by a call to the settle step. Pure.
+ *
+ * Main's repo-wide rule leaves swipes alone, so the shared step's own swipes (the default lift, the tall lift and the
+ * pinned-header swipe) are checked here, each one: a tap after an unsettled swipe is spent stopping it (the #640 step-4
+ * finding).
+ *
+ * @param file - The step's path, for the report and for resolving the settle call.
+ * @param source - The step's YAML.
+ * @returns One message per unsettled swipe.
+ */
+export function unsettledSwipes(file: string, source: string): readonly string[] {
+    return parseFlow(file, source).flatMap((document) =>
+        [...commandLists(document)].flatMap((commands) =>
+            commands.flatMap((command, index): string[] =>
+                isRecord(command) && isRecord(command['swipe']) && !callsSettleStep(file, commands[index + 1])
+                    ? [
+                          `${file}: a swipe (${JSON.stringify(command['swipe']['start'])}) is not followed by the settle step`,
+                      ]
+                    : [],
+            ),
+        ),
+    );
+}
+
+describe('every swipe in the shared step settles before the next command', () => {
+    const source = readFileSync(join(REPO_ROOT, SHARED_STEP_FILE), 'utf8');
+
+    /** The step's source with the settle call that follows the swipe from `start` to `end` removed. */
+    const withoutSettleAfter = (start: string, end: string): string => {
+        const lines = source.split('\n');
+        const swipeAt = lines.findIndex(
+            (line, at) => line.includes(`start: ${start}`) && (lines[at + 1] ?? '').includes(`end: ${end}`),
+        );
+        const settleAt = lines.findIndex((line, at) => at > swipeAt && line.includes('settleAfterScroll.yaml'));
+
+        return swipeAt === -1 || settleAt === -1 ? source : lines.filter((_, at) => at !== settleAt).join('\n');
+    };
+
+    it('holds on the real step, in all three blocks', () => {
+        expect(source.match(/- swipe:/gu)).toHaveLength(3);
+        expect(unsettledSwipes(SHARED_STEP_FILE, source)).toEqual([]);
+    });
+
+    it.each([
+        ['the default lift', '50%, 70%', '50%, 60%'],
+        ['the tall lift', '50%, 70%', '50%, 52%'],
+        ['the pinned-header swipe', '50%, 40%', '50%, 60%'],
+    ])('refuses the step with the settle removed after %s', (_name, start, end) => {
+        const mutant = withoutSettleAfter(start, end);
+
+        expect(mutant).not.toBe(source);
+        expect(unsettledSwipes(SHARED_STEP_FILE, mutant)).toHaveLength(1);
+    });
+});
+
+/**
  * Scrolling DOWN also lifts the target clear of the tab bar. XCUITest counts an element visible while the tab bar covers
  * it, and Maestro's `above` compares a target's TOP edge, so no `above` anchor can say "its bottom is inside the bar"
  * (device check at 1cc473ed3, QA Private at the cap: the button at [16,752][232,808] against a bar at [0,774][402,874],
@@ -548,22 +611,60 @@ describe('the shared step lifts the target clear of the tab bar', () => {
     const clearance = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
         const run = isRecord(step) ? step['runFlow'] : undefined;
 
-        return isRecord(run) && JSON.stringify(run).includes('"swipe"') ? [run] : [];
+        const when = isRecord(run) ? run['when'] : undefined;
+        const visible = isRecord(when) ? when['visible'] : undefined;
+
+        return isRecord(run) && isRecord(visible) && visible['id'] === 'appTabBar' ? [run] : [];
     });
 
-    it('has one swipe block, for a downward step with the tab bar on screen', () => {
-        expect(clearance).toHaveLength(1);
-        expect(clearance[0]?.['when']).toMatchObject({ visible: { id: 'appTabBar' } });
-        expect(JSON.stringify(clearance[0]?.['when'])).toContain("DIRECTION != 'UP'");
+    /** The tab-bar block for a mode: the default (no `TALL_LIFT` passed) or the tall one (a caller passed it). */
+    const blockFor = (mode: 'default' | 'tall') =>
+        clearance.filter((block) =>
+            JSON.stringify(block['when']).includes(
+                mode === 'default' ? "typeof TALL_LIFT === 'undefined'" : "typeof TALL_LIFT !== 'undefined'",
+            ),
+        );
+
+    it('has one swipe block per mode, each for a downward step with the tab bar on screen', () => {
+        expect(clearance).toHaveLength(2);
+        expect(blockFor('default')).toHaveLength(1);
+        expect(blockFor('tall')).toHaveLength(1);
+
+        for (const block of clearance) {
+            expect(block['when']).toMatchObject({ visible: { id: 'appTabBar' } });
+            expect(JSON.stringify(block['when'])).toContain("DIRECTION != 'UP'");
+        }
     });
 
-    it('swipes once, never in a loop, and asserts the target is still visible afterwards', () => {
-        const commands = JSON.stringify(clearance[0]?.['commands']);
+    /**
+     * Which blocks open for a call, as a truth table over the two gates. `passed` is whether the caller passed
+     * `TALL_LIFT` at all: Maestro's `typeof` sees a variable that is defined even when its value is false.
+     */
+    const opened = (direction: 'UP' | 'DOWN', passed: boolean): string[] =>
+        (['default', 'tall'] as const).filter((mode) => {
+            const when = blockFor(mode)[0]?.['when'];
+            const gate = isRecord(when) && typeof when['true'] === 'string' ? when['true'] : '';
+            const parsed = /^\$\{DIRECTION != 'UP' && typeof TALL_LIFT (===|!==) 'undefined'\}$/u.exec(gate);
 
-        expect(commands).not.toContain('repeat');
-        expect(commands.match(/"swipe"/gu)).toHaveLength(1);
-        expect(commands).toContain('assertVisible');
-        expect(commands).toContain('${TARGET}');
+            return parsed !== null && direction !== 'UP' && (parsed[1] === '===' ? !passed : passed);
+        });
+
+    it('opens exactly one block for a downward call and none for an upward one, by whether TALL_LIFT is passed', () => {
+        expect(opened('DOWN', false)).toEqual(['default']);
+        expect(opened('DOWN', true)).toEqual(['tall']);
+        expect(opened('UP', false)).toEqual([]);
+        expect(opened('UP', true)).toEqual([]);
+    });
+
+    it('swipes once in each block, never in a loop, and asserts the target is still visible afterwards', () => {
+        for (const block of clearance) {
+            const commands = JSON.stringify(block['commands']);
+
+            expect(commands).not.toContain('repeat');
+            expect(commands.match(/"swipe"/gu)).toHaveLength(1);
+            expect(commands).toContain('assertVisible');
+            expect(commands).toContain('${TARGET}');
+        }
     });
 
     it('settles straight after the swipe, so the tap that follows is not spent stopping it', () => {
@@ -576,6 +677,958 @@ describe('the shared step lifts the target clear of the tab bar', () => {
     });
 
     it('anchors nothing to a position, which a top-edge comparison cannot read', () => {
-        expect(JSON.stringify(clearance[0])).not.toContain('above');
+        for (const block of clearance) {
+            expect(JSON.stringify(block)).not.toContain('above');
+        }
+    });
+
+    /**
+     * The size of the lift, in two modes. The step cannot see where its target sits, so a lift that is too large pushes
+     * a target that is already high on the page into the status bar (Home's "See all recipes", iOS default text, run of
+     * 2026-12-13: the 18% lift put it at [329,30][386,78] and the tap missed). So the DEFAULT is main's 10% lift, which
+     * the 85 callers were proven with, and a caller that knows its own geometry asks for more by passing `TALL_LIFT`.
+     * The two modes are two literal blocks, because Maestro reads a swipe's points before it evaluates any `${}` (a
+     * templated end fails to parse: Android accountErasure, run of 2026-12-13). On the iOS lane device (402 x 874 pt)
+     * the 10% lift (87 pt, which moved the row 76 pt) left accountErasure's "Erase my data" row 46 pt under the bar
+     * (run of 2026-12-11), so that caller needs at least 122 pt of move plus a margin: a swipe of at least 18% of the
+     * screen height. Both lifts go up (the start lies below the end), and both ends lie below the pinned header band
+     * (above 20%) and above the bottom edge (under 95%).
+     */
+    const liftOf = (mode: 'default' | 'tall') => {
+        const raw: unknown = blockFor(mode)[0]?.['commands'];
+        const commands: readonly unknown[] = Array.isArray(raw) ? raw : [];
+        const swipe = commands.find((command) => isRecord(command) && 'swipe' in command);
+
+        return swipeYs(isRecord(swipe) ? swipe['swipe'] : undefined);
+    };
+
+    it('lifts by exactly 10% of the screen height by default, upward, inside the screen', () => {
+        const lift = liftOf('default');
+
+        expect(lift).toBeDefined();
+        expect((lift?.start ?? 0) - (lift?.end ?? 0)).toBe(MAIN_LIFT_PERCENT);
+        expect(lift?.end ?? 0).toBeGreaterThan(20);
+        expect(lift?.start ?? 100).toBeLessThan(95);
+    });
+
+    it('lifts by at least 18% of the screen height in the tall block, upward, inside the screen', () => {
+        const lift = liftOf('tall');
+
+        expect(lift).toBeDefined();
+        expect((lift?.start ?? 0) - (lift?.end ?? 0)).toBeGreaterThanOrEqual(18);
+        expect(lift?.end ?? 0).toBeGreaterThan(20);
+        expect(lift?.start ?? 100).toBeLessThan(95);
+    });
+
+    it('is asked for the tall lift only by the flows on the allow list', () => {
+        const callers = readdirSync(join(REPO_ROOT, FLOW_ROOT), { recursive: true, encoding: 'utf8' })
+            .filter((file) => file.endsWith('.yaml') && !file.endsWith(SHARED_STEP))
+            .filter((file) => readFileSync(join(REPO_ROOT, FLOW_ROOT, file), 'utf8').includes('TALL_LIFT'));
+
+        expect(callers).toEqual([...TALL_LIFT_CALLERS]);
+    });
+});
+
+/**
+ * The shared step also clears the editor's PINNED HEADER. iOS counts a target covered by the header as visible, and
+ * Android clips its bounds to the scroller, so a target can be "on screen" and under the header. The editor's scroller
+ * carries the testID `pinnedHeaderScroller`; a screen opts in by carrying it, and the step never needs to change for
+ * another screen. The LAST block of the step runs when the scroller is on screen and the target's top is NOT below the
+ * scroller's top. It makes one swipe with the finger moving DOWN (which moves the content down, away from the header),
+ * then asserts the target is below the scroller, with a label that names the target and the scroller, so a failure
+ * says what happened. It has no direction gate and no "target not visible" gate: a target that is already on screen but
+ * covered is the case it exists for.
+ *
+ * Each rule is a pure function over the step's source, so the rules are proven on a good fixture and on one mutant per
+ * rule, and then applied to the real step.
+ */
+const HEADER_ID = 'pinnedHeaderScroller';
+
+type Direction = 'UP' | 'DOWN';
+
+const topLevelBlocks = (source: string): ReadonlyArray<Record<string, unknown>> => {
+    const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
+
+    return (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
+        const run = isRecord(step) ? step['runFlow'] : undefined;
+
+        return isRecord(run) ? [run] : [];
+    });
+};
+
+/**
+ * Whether a block's `when` lets the block run for a direction. Reads `${DIRECTION == 'X'}` and `${DIRECTION !=
+ * 'X'}`. Pure.
+ */
+function gateOpens(when: Record<string, unknown>, direction: Direction): boolean {
+    const gate = when['true'];
+
+    if (typeof gate !== 'string') {
+        return true;
+    }
+
+    const parsed = /DIRECTION\s*(==|!=)\s*'(UP|DOWN)'/u.exec(gate);
+
+    if (parsed === null) {
+        return false;
+    }
+
+    return (parsed[1] === '==') === (parsed[2] === direction);
+}
+
+/** The `y` percentages of a swipe's start and end, or undefined when it is not written as percentages. Pure. */
+function swipeYs(swipe: unknown): { readonly start: number; readonly end: number } | undefined {
+    const read = (point: unknown): number | undefined => {
+        const parsed = typeof point === 'string' ? /^\s*\d+%\s*,\s*(\d+)%\s*$/u.exec(point) : null;
+
+        return parsed?.[1] === undefined ? undefined : Number(parsed[1]);
+    };
+
+    const start = isRecord(swipe) ? read(swipe['start']) : undefined;
+    const end = isRecord(swipe) ? read(swipe['end']) : undefined;
+
+    return start === undefined || end === undefined ? undefined : { start, end };
+}
+
+/** Every rule name. A step with no header block breaks all of them, so no row can pass on an absent block. */
+const ALL_HEADER_RULES = [
+    'one-header-block',
+    'header-block-last',
+    'when-visible-scroller',
+    'when-not-below-scroller',
+    'closed-for-UP',
+    'closed-for-DOWN',
+    'not-inside-a-target-branch',
+    'one-swipe',
+    'swipe-moves-down',
+    'final-assert-names-target-and-scroller',
+] as const;
+
+/** What the header rules read from the step's one pinned-header block. */
+interface HeaderView {
+    readonly blocks: readonly Record<string, unknown>[];
+    readonly block: Record<string, unknown>;
+    readonly when: Record<string, unknown>;
+    readonly visible: Record<string, unknown>;
+    readonly notVisible: Record<string, unknown>;
+    readonly below: Record<string, unknown>;
+    readonly commands: readonly unknown[];
+    readonly swipes: readonly unknown[];
+    readonly ys: { readonly start: number; readonly end: number } | undefined;
+    readonly assertion: Record<string, unknown> | undefined;
+    readonly assertionBelow: Record<string, unknown>;
+    readonly label: string;
+}
+
+/** A record's property as a record, or an empty one. Pure. */
+const recordAt = (parent: Record<string, unknown> | undefined, key: string): Record<string, unknown> => {
+    const value = parent?.[key];
+
+    return isRecord(value) ? value : {};
+};
+
+/** The view of one header block. Pure. */
+function headerViewOf(blocks: readonly Record<string, unknown>[], block: Record<string, unknown>): HeaderView {
+    const when = recordAt(block, 'when');
+    const notVisible = recordAt(when, 'notVisible');
+    const rawCommands = block['commands'];
+    const commands: readonly unknown[] = Array.isArray(rawCommands) ? rawCommands : [];
+    const swipes = commands.filter((command) => isRecord(command) && 'swipe' in command);
+    const firstSwipe = swipes[0];
+    const last = commands.at(-1);
+    const assertion = isRecord(last) && isRecord(last['assertVisible']) ? last['assertVisible'] : undefined;
+    const label = assertion?.['label'];
+
+    return {
+        blocks,
+        block,
+        when,
+        visible: recordAt(when, 'visible'),
+        notVisible,
+        below: recordAt(notVisible, 'below'),
+        commands,
+        swipes,
+        ys: swipeYs(isRecord(firstSwipe) ? firstSwipe['swipe'] : undefined),
+        assertion,
+        assertionBelow: recordAt(assertion, 'below'),
+        label: typeof label === 'string' ? label : '',
+    };
+}
+
+/** Whether another block, gated on the target not being visible, itself holds the header id: a nested header block. */
+const isNestedInTargetBranch = (view: HeaderView): boolean =>
+    view.blocks.some((other) => {
+        const gated = recordAt(recordAt(other, 'when'), 'notVisible');
+
+        return (
+            other !== view.block &&
+            typeof gated['text'] === 'string' &&
+            gated['below'] === undefined &&
+            JSON.stringify(other['commands']).includes(HEADER_ID)
+        );
+    });
+
+/** Whether the final assert names both the target and the scroller, and says so in its label. Pure. */
+const finalAssertNamesBoth = (view: HeaderView): boolean =>
+    view.assertion !== undefined &&
+    view.assertion['optional'] !== true &&
+    view.assertion['text'] === '${TARGET}' &&
+    view.assertionBelow['id'] === HEADER_ID &&
+    view.label.includes('${TARGET}') &&
+    view.label.includes(HEADER_ID);
+
+/** Each header rule, with whether the view BREAKS it. Order is the order problems are reported in. */
+const HEADER_RULE_BREAKS: ReadonlyArray<readonly [string, (view: HeaderView) => boolean]> = [
+    ['header-block-last', (view) => view.blocks.at(-1) !== view.block],
+    ['when-visible-scroller', (view) => view.visible['id'] !== HEADER_ID],
+    ['when-not-below-scroller', (view) => view.notVisible['text'] !== '${TARGET}' || view.below['id'] !== HEADER_ID],
+    ['closed-for-UP', (view) => !gateOpens(view.when, 'UP')],
+    ['closed-for-DOWN', (view) => !gateOpens(view.when, 'DOWN')],
+    [
+        'not-inside-a-target-branch',
+        (view) =>
+            isNestedInTargetBranch(view) ||
+            JSON.stringify(view.commands.filter((c) => isRecord(c) && 'runFlow' in c)).includes(HEADER_ID),
+    ],
+    ['one-swipe', (view) => view.swipes.length !== 1],
+    ['swipe-moves-down', (view) => view.swipes.length === 1 && (view.ys === undefined || view.ys.end <= view.ys.start)],
+    ['final-assert-names-target-and-scroller', (view) => !finalAssertNamesBoth(view)],
+];
+
+/** The rule names the step breaks for the pinned header, empty when it holds them all. Pure. */
+function headerProblems(source: string): readonly string[] {
+    const blocks = topLevelBlocks(source);
+    const header = blocks.filter((candidate) => JSON.stringify(candidate['when'] ?? {}).includes(HEADER_ID));
+    const block = header.at(0);
+
+    if (header.length !== 1 || block === undefined) {
+        return ALL_HEADER_RULES;
+    }
+
+    const view = headerViewOf(blocks, block);
+
+    return HEADER_RULE_BREAKS.filter(([, breaks]) => breaks(view)).map(([rule]) => rule);
+}
+
+/** Every `id:` selector the step uses, in any command. Pure. */
+function selectedIds(source: string): readonly string[] {
+    const ids: string[] = [];
+
+    const walk = (value: unknown): void => {
+        if (Array.isArray(value)) {
+            value.forEach(walk);
+        } else if (isRecord(value)) {
+            for (const [key, item] of Object.entries(value)) {
+                if (key === 'id' && typeof item === 'string') {
+                    ids.push(item);
+                }
+
+                walk(item);
+            }
+        }
+    };
+
+    walk(parseAllDocuments(source).at(-1)?.toJS());
+
+    return [...new Set(ids)];
+}
+
+/** Git by absolute path, so a writable directory on PATH cannot stand in for it (Linux and macOS both ship it here). */
+const GIT = '/usr/bin/git';
+
+/**
+ * Whether app source (not a test) declares a testID, as `testID="id"`. Reads the index, so an untracked file cannot
+ * satisfy it.
+ */
+function declaredInAppSource(id: string): boolean {
+    const found = spawnSync(GIT, ['grep', '-l', '-F', `testID="${id}"`, '--', 'packages/apps/commise'], {
+        cwd: REPO_ROOT,
+        encoding: 'utf8',
+    });
+
+    return found.stdout.split('\n').some((path) => path !== '' && !/__tests__|\.test\./u.test(path));
+}
+
+const GOOD_STEP = `appId: x
+---
+- runFlow:
+      when:
+          true: \${DIRECTION == 'UP'}
+          notVisible:
+              text: \${TARGET}
+      commands:
+          - scrollUntilVisible:
+                element:
+                    text: \${TARGET}
+                direction: UP
+- runFlow:
+      when:
+          visible:
+              id: pinnedHeaderScroller
+          notVisible:
+              text: \${TARGET}
+              below:
+                  id: pinnedHeaderScroller
+      commands:
+          - swipe:
+                start: 50%, 30%
+                end: 50%, 45%
+                duration: 500
+          - assertVisible:
+                label: 'scrollIntoTapView: \${TARGET} is under the pinned header (pinnedHeaderScroller)'
+                text: \${TARGET}
+                below:
+                    id: pinnedHeaderScroller
+`;
+
+/** The good step with one text replaced; fails if the text is not there, so a mutant cannot be a no-op. Pure. */
+function mutate(from: string, to: string): string {
+    if (!GOOD_STEP.includes(from)) {
+        throw new Error(`the good step has no "${from}" to mutate`);
+    }
+
+    return GOOD_STEP.replace(from, to);
+}
+
+describe('the pinned-header rules, on a good step and on one mutant per rule', () => {
+    const MUTANTS: ReadonlyArray<readonly [string, string, string]> = [
+        [
+            'the `below` relation removed',
+            mutate(
+                '              below:\n                  id: pinnedHeaderScroller\n      commands',
+                '      commands',
+            ),
+            'when-not-below-scroller',
+        ],
+        [
+            'the scroller condition removed',
+            mutate('          visible:\n              id: pinnedHeaderScroller\n', ''),
+            'when-visible-scroller',
+        ],
+        [
+            'gated to a DOWN step only',
+            mutate(
+                '          visible:\n              id: pinnedHeaderScroller\n',
+                "          true: ${DIRECTION != 'UP'}\n          visible:\n              id: pinnedHeaderScroller\n",
+            ),
+            'closed-for-UP',
+        ],
+        [
+            'gated to an UP step only',
+            mutate(
+                '          visible:\n              id: pinnedHeaderScroller\n',
+                "          true: ${DIRECTION == 'UP'}\n          visible:\n              id: pinnedHeaderScroller\n",
+            ),
+            'closed-for-DOWN',
+        ],
+        [
+            'the swipe direction flipped',
+            mutate('start: 50%, 30%\n                end: 50%, 45%', 'start: 50%, 45%\n                end: 50%, 30%'),
+            'swipe-moves-down',
+        ],
+        [
+            'a second swipe added',
+            mutate(
+                '          - assertVisible:\n                label',
+                '          - swipe:\n                start: 50%, 30%\n                end: 50%, 45%\n          - assertVisible:\n                label',
+            ),
+            'one-swipe',
+        ],
+        [
+            'the final assert optional',
+            mutate(
+                '                text: ${TARGET}\n                below',
+                '                optional: true\n                text: ${TARGET}\n                below',
+            ),
+            'final-assert-names-target-and-scroller',
+        ],
+        [
+            'the final assert label dropped',
+            mutate(
+                "                label: 'scrollIntoTapView: ${TARGET} is under the pinned header (pinnedHeaderScroller)'\n",
+                '',
+            ),
+            'final-assert-names-target-and-scroller',
+        ],
+        [
+            'another runFlow block after the header block',
+            `${GOOD_STEP}- runFlow:\n      when:\n          visible:\n              id: other\n      commands:\n          - tapOn: x\n`,
+            'header-block-last',
+        ],
+        [
+            'the notVisible text another target',
+            mutate(
+                '          notVisible:\n              text: ${TARGET}\n              below',
+                '          notVisible:\n              text: ${OTHER}\n              below',
+            ),
+            'when-not-below-scroller',
+        ],
+        [
+            'a gate the rule cannot read, as closed for DOWN',
+            mutate(
+                '          visible:\n              id: pinnedHeaderScroller\n',
+                "          true: ${DIRECTION != 'DOWN'}\n          visible:\n              id: pinnedHeaderScroller\n",
+            ),
+            'closed-for-DOWN',
+        ],
+        [
+            'a nested runFlow on the scroller inside the block, before the swipe',
+            mutate(
+                '      commands:\n          - swipe:',
+                '      commands:\n          - runFlow:\n                when:\n                    visible:\n                        id: pinnedHeaderScroller\n                commands:\n                    - tapOn: x\n          - swipe:',
+            ),
+            'not-inside-a-target-branch',
+        ],
+        ['a level swipe', mutate('end: 50%, 45%', 'end: 50%, 30%'), 'swipe-moves-down'],
+        [
+            'the swipe written as a direction',
+            mutate('start: 50%, 30%\n                end: 50%, 45%', 'direction: DOWN'),
+            'swipe-moves-down',
+        ],
+        ['only the swipe start in points', mutate('end: 50%, 45%', 'end: 200, 300'), 'swipe-moves-down'],
+        ['only the swipe end in points', mutate('start: 50%, 30%', 'start: 100, 200'), 'swipe-moves-down'],
+        [
+            'the final assert removed',
+            GOOD_STEP.slice(0, GOOD_STEP.indexOf('          - assertVisible:')),
+            'final-assert-names-target-and-scroller',
+        ],
+        [
+            'the final assert on another target',
+            mutate(
+                '                text: ${TARGET}\n                below',
+                '                text: ${OTHER}\n                below',
+            ),
+            'final-assert-names-target-and-scroller',
+        ],
+        [
+            'the final assert below another id',
+            mutate(
+                '                below:\n                    id: pinnedHeaderScroller\n',
+                '                below:\n                    id: otherScroller\n',
+            ),
+            'final-assert-names-target-and-scroller',
+        ],
+        [
+            'the final assert label without the target',
+            mutate(
+                "label: 'scrollIntoTapView: ${TARGET} is under the pinned header (pinnedHeaderScroller)'",
+                "label: 'under the pinned header (pinnedHeaderScroller)'",
+            ),
+            'final-assert-names-target-and-scroller',
+        ],
+    ];
+
+    it('accepts the good step', () => {
+        expect(headerProblems(GOOD_STEP)).toEqual([]);
+    });
+
+    it.each(MUTANTS)('refuses %s', (_name, mutant, rule) => {
+        expect(headerProblems(mutant)).toEqual([rule]);
+    });
+
+    it('refuses a header block written twice, with every rule', () => {
+        const block = GOOD_STEP.slice(GOOD_STEP.indexOf('- runFlow:\n      when:\n          visible'));
+
+        expect(headerProblems(GOOD_STEP + block)).toEqual(ALL_HEADER_RULES);
+    });
+
+    it('refuses a gate the rule cannot read, as closed for both directions', () => {
+        const unreadable = mutate(
+            '          visible:\n              id: pinnedHeaderScroller\n',
+            '          true: ${SOMETHING}\n          visible:\n              id: pinnedHeaderScroller\n',
+        );
+
+        expect(headerProblems(unreadable)).toEqual(['closed-for-UP', 'closed-for-DOWN']);
+    });
+
+    it('refuses a header block nested in a "target not visible" branch', () => {
+        const nested = GOOD_STEP.replace(
+            '- runFlow:\n      when:\n          visible:',
+            '- runFlow:\n      when:\n          notVisible:\n              text: ${TARGET}\n      commands:\n          - runFlow:\n                when:\n                    visible:\n                        id: pinnedHeaderScroller\n                commands:\n                    - tapOn: x\n- runFlow:\n      when:\n          visible:',
+        );
+
+        expect(headerProblems(nested)).toEqual(['not-inside-a-target-branch']);
+    });
+
+    it('refuses a step with no header block, which is the step on main', () => {
+        expect(
+            headerProblems(GOOD_STEP.slice(0, GOOD_STEP.indexOf('- runFlow:\n      when:\n          visible'))),
+        ).toEqual(ALL_HEADER_RULES);
+    });
+
+    it('refuses an id that no app source declares', () => {
+        expect(selectedIds(GOOD_STEP)).toEqual(['pinnedHeaderScroller']);
+        expect(selectedIds(mutate('id: pinnedHeaderScroller\n      commands', 'id: ghost\n      commands'))).toContain(
+            'ghost',
+        );
+        expect(declaredInAppSource('ghostScrollerIdNobodyDeclares')).toBe(false);
+    });
+});
+
+describe('the shared step clears the editor’s pinned header', () => {
+    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', SHARED_STEP), 'utf8');
+    const problems = headerProblems(source);
+
+    it.each([
+        'one-header-block',
+        'header-block-last',
+        'when-visible-scroller',
+        'when-not-below-scroller',
+        'not-inside-a-target-branch',
+        'one-swipe',
+        'swipe-moves-down',
+        'final-assert-names-target-and-scroller',
+    ])('holds the rule %s', (rule) => {
+        expect(problems).not.toContain(rule);
+    });
+
+    it('runs for an UP caller', () => {
+        expect(problems).not.toContain('closed-for-UP');
+    });
+
+    it('runs for a DOWN caller', () => {
+        expect(problems).not.toContain('closed-for-DOWN');
+    });
+
+    it('selects only ids that app source declares as a testID', () => {
+        expect(selectedIds(source).filter((id) => !declaredInAppSource(id))).toEqual([]);
+    });
+});
+
+/**
+ * A scroll that must clear pinned chrome names that chrome in its own selector (AE3 and the erase dialog, iOS
+ * 2026-12-13 and 2026-12-14). `scrollUntilVisible` stops when the element first counts as visible, and iOS counts one
+ * drawn under the pinned footer as visible, so a bare scroll leaves the target under the chrome and the assert that
+ * follows fails.
+ * Maestro's `above` compares TOP edges, so a flow that asserts a target `above` a footer scrolls to an element whose
+ * `above` names the same footer: the scroll then keeps going until that element clears it.
+ *
+ * Pure, over the flow source. A scroll run is the scrolls directly before an assert, and the last of them is the one
+ * whose selector must carry the assert's `above`.
+ */
+
+/** The `above` of a selector, a text or an id, or undefined. Pure. */
+const aboveOf = (selector: unknown): string | undefined => {
+    const above = isRecord(selector) ? selector['above'] : undefined;
+    const id = isRecord(above) ? above['id'] : undefined;
+
+    return typeof id === 'string' ? id : textOf(above);
+};
+
+/** The steps that read the screen and change nothing, so a scroll before them still governs an assert after them. */
+const READ_ONLY_STEPS = ['assertVisible', 'assertNotVisible', 'takeScreenshot', 'extendedWaitUntil'] as const;
+
+/** Whether a step only reads the screen, or only waits (the settle step after a scroll). Pure. */
+const isReadOnly = (file: string, step: unknown): boolean =>
+    callsSettleStep(file, step) || (isRecord(step) && READ_ONLY_STEPS.some((name) => name in step));
+
+/** Whether a step moves the scroller without being the scroll itself: a swipe or a gated `runFlow`. Pure. */
+const movesScroller = (step: unknown): boolean =>
+    isRecord(step) && ('swipe' in step || (isRecord(step['runFlow']) && 'when' in step['runFlow']));
+
+/** The scroll that governs an assert, and whether a swipe or gated `runFlow` came between them. */
+interface GoverningScroll {
+    readonly scroll: Record<string, unknown>;
+    readonly disturbed: boolean;
+}
+
+/**
+ * The first `scrollUntilVisible` met walking back from the step at `index` over steps that only read the screen, a
+ * swipe or a gated `runFlow`, or undefined when another step ends the walk first. Pure.
+ */
+function governingScrollOf(file: string, commands: readonly unknown[], index: number): GoverningScroll | undefined {
+    let disturbed = false;
+
+    for (let back = index - 1; back >= 0; back -= 1) {
+        const step = commands[back];
+        const scroll = isRecord(step) ? step['scrollUntilVisible'] : undefined;
+
+        if (isRecord(scroll)) {
+            return { scroll, disturbed };
+        }
+
+        if (movesScroller(step)) {
+            disturbed = true;
+        } else if (!isReadOnly(file, step)) {
+            return undefined;
+        }
+    }
+
+    return undefined;
+}
+
+/**
+ * Every `assertVisible` that carries `above:` and whose governing scroll does not name the same element in its own
+ * `above`. Pure.
+ *
+ * The governing scroll is the first `scrollUntilVisible` met walking back from the assert over steps that only read the
+ * screen, a swipe or a gated `runFlow`. Any other step (a tap, typing, a key, an ungated `runFlow`) ends the walk with
+ * no rule, because the screen is then driven by that step and not by a scroll. A swipe or a gated `runFlow` between the
+ * scroll and the assert fails the rule: the scroll's stop point is no longer what the assert sees.
+ *
+ * @param file - The flow's path, for the report.
+ * @param source - The flow's YAML.
+ * @returns One message per assert whose scroll leaves the target free to stop under the chrome.
+ */
+export function unclearedScrolls(file: string, source: string): readonly string[] {
+    return parseFlow(file, source).flatMap((document) =>
+        [...commandLists(document)].flatMap((commands) =>
+            commands.flatMap((command, index): string[] => {
+                const assert = isRecord(command) ? command['assertVisible'] : undefined;
+                const chrome = aboveOf(assert);
+                const governing = chrome === undefined ? undefined : governingScrollOf(file, commands, index);
+                const direction = governing?.scroll['direction'];
+                // Chrome pinned below the scroller is met by a DOWN scroll. An UP scroll moves toward the header.
+                const upward = typeof direction === 'string' && direction.toUpperCase() !== 'DOWN';
+
+                if (chrome === undefined || governing === undefined || upward) {
+                    return [];
+                }
+
+                return !governing.disturbed && aboveOf(governing.scroll['element']) === chrome
+                    ? []
+                    : [
+                          `${file}: asserts ${JSON.stringify(textOf(assert))} above ${JSON.stringify(chrome)} after a scroll that does not name it${governing.disturbed ? ' directly' : ''}`,
+                      ];
+            }),
+        ),
+    );
+}
+
+describe('a scroll before an assert above an element names that element', () => {
+    const asserted = "- assertVisible:\n    text: 'Field'\n    above:\n        text: 'Cancel'\n";
+    const scrollTo = (element: string): string =>
+        `- scrollUntilVisible:\n    element:\n${element}\n    direction: DOWN\n`;
+    const named = "        text: 'Field'\n        above:\n            text: 'Cancel'";
+
+    it('accepts a scroll whose selector carries the same above', () => {
+        expect(unclearedScrolls('a.yaml', flow(scrollTo(named) + asserted))).toEqual([]);
+    });
+
+    it('ends the walk at a tap: a bare scroll, a tap, then the assert reports nothing', () => {
+        const bare = "- scrollUntilVisible:\n    element: 'Field'\n    direction: DOWN\n";
+
+        expect(unclearedScrolls('a.yaml', flow(bare + "- tapOn: 'x'\n" + asserted))).toEqual([]);
+    });
+
+    it('refuses a bare scroll before the assert', () => {
+        expect(
+            unclearedScrolls(
+                'a.yaml',
+                flow("- scrollUntilVisible:\n    element: 'Field'\n    direction: DOWN\n" + asserted),
+            ),
+        ).toHaveLength(1);
+    });
+
+    it('refuses a scroll that names other chrome', () => {
+        const other = named.replace('Cancel', 'Preview');
+
+        expect(unclearedScrolls('a.yaml', flow(scrollTo(other) + asserted))).toHaveLength(1);
+    });
+
+    it('accepts a scroll to the element below the target, which names the chrome', () => {
+        const below = "        text: 'Add a group'\n        above:\n            text: 'Cancel'";
+
+        expect(unclearedScrolls('a.yaml', flow(scrollTo(below) + asserted))).toEqual([]);
+    });
+
+    it('ignores an assert that is not directly after a scroll, and an assert with no above', () => {
+        expect(unclearedScrolls('a.yaml', flow("- tapOn: 'x'\n" + asserted))).toEqual([]);
+        expect(
+            unclearedScrolls('a.yaml', flow("- scrollUntilVisible:\n    element: 'Field'\n- assertVisible: 'Field'\n")),
+        ).toEqual([]);
+    });
+
+    it.each(['accountDangerZone.yaml', 'accountErasure.yaml'])(
+        'refuses %s with the above removed from its scroll to the phrase field',
+        (name) => {
+            const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
+            const bare = source.replace(
+                "          text: 'Confirmation phrase'\n          above:\n              text: 'Cancel'\n",
+                "          text: 'Confirmation phrase'\n",
+            );
+
+            expect(bare).not.toBe(source);
+            expect(unclearedScrolls(`${FLOW_ROOT}/${name}`, bare)).toHaveLength(1);
+            expect(unclearedScrolls(`${FLOW_ROOT}/${name}`, source)).toEqual([]);
+        },
+    );
+
+    it('refuses pasteMatchChoose with the above removed from its scroll to the control below the paste button', () => {
+        const name = 'recipes/pasteMatchChoose.yaml';
+        const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
+        const bare = source.replace(
+            "          text: 'Add a group'\n          above:\n              text: 'Preview'\n",
+            "          text: 'Add a group'\n",
+        );
+
+        expect(bare).not.toBe(source);
+        expect(unclearedScrolls(`${FLOW_ROOT}/${name}`, bare)).toHaveLength(1);
+        expect(unclearedScrolls(`${FLOW_ROOT}/${name}`, source)).toEqual([]);
+    });
+
+    it('refuses the old pasteMatchChoose shape: a bare scroll, a gated swipe, then the assert', () => {
+        const old =
+            "- scrollUntilVisible:\n    element: 'Paste a list'\n    direction: DOWN\n" +
+            "- runFlow:\n    when:\n      notVisible: 'x'\n    commands:\n      - swipe:\n          start: 50%,70%\n          end: 50%,58%\n" +
+            "- assertVisible:\n    text: 'Paste a list'\n    above:\n        text: 'Preview'\n";
+
+        expect(unclearedScrolls('a.yaml', flow(old))).toHaveLength(1);
+    });
+
+    it('refuses a bare scroll with only a screenshot between it and the assert', () => {
+        const bare = "- scrollUntilVisible:\n    element: 'Field'\n    direction: DOWN\n- takeScreenshot: s\n";
+
+        expect(unclearedScrolls('a.yaml', flow(bare + asserted))).toHaveLength(1);
+    });
+
+    it('walks over the settle step: a bare scroll, the settle, then the assert is refused', () => {
+        const settle = `- runFlow: ${posix.relative(posix.dirname(AT), SETTLE_STEP)}\n`;
+        const bare = "- scrollUntilVisible:\n    element: 'Field'\n    direction: DOWN\n";
+
+        expect(unclearedScrolls(AT, flow(bare + settle + asserted))).toHaveLength(1);
+        expect(unclearedScrolls(AT, flow(scrollTo(named) + settle + asserted))).toEqual([]);
+    });
+
+    it('refuses a correct scroll followed by a swipe before the assert', () => {
+        const swiped = scrollTo(named) + '- swipe:\n    start: 50%,70%\n    end: 50%,58%\n';
+
+        expect(unclearedScrolls('a.yaml', flow(swiped + asserted))).toHaveLength(1);
+    });
+
+    it('does not check an assert that follows a tap, or an UP scroll', () => {
+        expect(unclearedScrolls('a.yaml', flow(scrollTo(named) + "- tapOn: 'x'\n" + asserted))).toEqual([]);
+        expect(
+            unclearedScrolls(
+                'a.yaml',
+                flow("- scrollUntilVisible:\n    element: 'Field'\n    direction: UP\n" + asserted),
+            ),
+        ).toEqual([]);
+    });
+
+    it('holds for every committed flow', () => {
+        const refused = committedFlowFiles().flatMap((file) =>
+            unclearedScrolls(file, readFileSync(join(REPO_ROOT, file), 'utf8')),
+        );
+
+        expect(refused).toEqual([]);
+    });
+});
+
+/** The commands list that holds the footer assert, and the assert's index in it. Pure. */
+function footerAssertIn(
+    file: string,
+    source: string,
+    target: string,
+    chrome: string,
+): { readonly commands: readonly unknown[]; readonly index: number } | undefined {
+    for (const document of parseFlow(file, source)) {
+        for (const commands of commandLists(document)) {
+            const index = commands.findIndex(
+                (step) =>
+                    isRecord(step) &&
+                    textOf(step['assertVisible']) === target &&
+                    aboveOf(step['assertVisible']) === chrome,
+            );
+
+            if (index !== -1) {
+                return { commands, index };
+            }
+        }
+    }
+
+    return undefined;
+}
+
+/**
+ * One pin per flow: the step directly before the flow's footer assert is a scroll that looks for `scrollTo` and whose
+ * selector carries the assert's `above` (and `centerElement: true` where the target has nothing below it to scroll
+ * to). A flow that loses its scroll, scrolls to another text, loses its `above` or loses its centring is refused.
+ * Pure.
+ */
+function scrollPinProblems(
+    file: string,
+    source: string,
+    target: string,
+    scrollTo: string,
+    chrome: string,
+    centred: boolean,
+): readonly string[] {
+    const found = footerAssertIn(file, source, target, chrome);
+    const before = found === undefined ? [] : found.commands.slice(0, found.index);
+    const previous = before.findLast((step) => !callsSettleStep(file, step));
+    const scroll = isRecord(previous) ? previous['scrollUntilVisible'] : undefined;
+
+    return [
+        ...(isRecord(scroll) ? [] : ['scroll-before-assert']),
+        ...(isRecord(scroll) && textOf(scroll['element']) === scrollTo ? [] : ['scroll-target']),
+        ...(isRecord(scroll) && aboveOf(scroll['element']) === chrome ? [] : ['scroll-above']),
+        ...(!centred || (isRecord(scroll) && scroll['centerElement'] === true) ? [] : ['centered']),
+    ];
+}
+
+describe.each([
+    {
+        name: 'accountDangerZone.yaml',
+        target: 'Confirmation phrase',
+        scrollTo: 'Confirmation phrase',
+        chrome: 'Cancel',
+        centred: true,
+    },
+    {
+        name: 'accountErasure.yaml',
+        target: 'Confirmation phrase',
+        scrollTo: 'Confirmation phrase',
+        chrome: 'Cancel',
+        centred: true,
+    },
+    {
+        name: 'recipes/pasteMatchChoose.yaml',
+        target: 'Paste a list',
+        scrollTo: 'Add a group',
+        chrome: 'Preview',
+        centred: false,
+    },
+    {
+        name: 'recipes/decimalInput.yaml',
+        target: 'Add a range',
+        scrollTo: 'Add a range',
+        chrome: 'ingredientSheetFooter',
+        centred: false,
+    },
+])('$name pins the scroll before its footer assert', ({ name, target, scrollTo, chrome, centred }) => {
+    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
+    const problems = (text: string): readonly string[] =>
+        scrollPinProblems(`${FLOW_ROOT}/${name}`, text, target, scrollTo, chrome, centred);
+    /** The scroll block directly above the assert, as written in the flow. */
+    const scrollBlock =
+        /- scrollUntilVisible:\n(?: {6}.*\n)+?- runFlow: \S*settleAfterScroll\.yaml\n(?=- assertVisible:\n {6}text: ')/u;
+
+    it('holds on the real flow', () => {
+        expect(problems(source)).toEqual([]);
+    });
+
+    it('fails when the scroll is deleted', () => {
+        const deleted = source.replace(scrollBlock, '');
+
+        expect(deleted).not.toBe(source);
+        expect(problems(deleted)).toContain('scroll-above');
+    });
+
+    it('fails when the scroll looks for another text', () => {
+        const other = source.replace(scrollBlock, (block) =>
+            block.replace(`text: '${scrollTo}'`, "text: 'Another text'"),
+        );
+
+        expect(other).not.toBe(source);
+        expect(problems(other)).toEqual(['scroll-target']);
+    });
+
+    it('fails when the above is dropped from the scroll', () => {
+        const dropped = source.replace(
+            /(- scrollUntilVisible:\n(?: {6}.*\n)*? {10}text: '[^']+'\n) {10}above:\n {14}(?:text|id): '[^']+'\n/u,
+            '$1',
+        );
+
+        expect(dropped).not.toBe(source);
+        expect(problems(dropped)).toEqual(['scroll-above']);
+    });
+});
+
+describe('scrollPinProblems judges the assert that belongs to the pin', () => {
+    const scrolled =
+        "- scrollUntilVisible:\n      element:\n          text: 'Confirmation phrase'\n          above:\n              text: 'Cancel'\n      direction: DOWN\n";
+    const real = "- assertVisible:\n      text: 'Confirmation phrase'\n      above:\n          text: 'Cancel'\n";
+    const problems = (source: string): readonly string[] =>
+        scrollPinProblems(AT, flow(source), 'Confirmation phrase', 'Confirmation phrase', 'Cancel', false);
+
+    it.each([
+        [
+            'another text above the same chrome',
+            "- assertVisible:\n      text: 'Other'\n      above:\n          text: 'Cancel'\n",
+        ],
+        ['the target with no above', "- assertVisible:\n      text: 'Confirmation phrase'\n"],
+        [
+            'the target above another chrome',
+            "- assertVisible:\n      text: 'Confirmation phrase'\n      above:\n          text: 'Preview'\n",
+        ],
+    ])('does not take %s for the pin, when the real assert has no scroll before it', (_name, first) => {
+        expect(problems(scrolled + first + "- tapOn: 'x'\n" + real)).toEqual([
+            'scroll-before-assert',
+            'scroll-target',
+            'scroll-above',
+        ]);
+    });
+
+    it('finds the scroll and the assert inside a nested list that follows a list without them', () => {
+        const nested = `- runFlow:\n    commands:\n      - tapOn: 'x'\n- runFlow:\n    commands:\n${(scrolled + real)
+            .split('\n')
+            .filter((line) => line !== '')
+            .map((line) => `      ${line}`)
+            .join('\n')}\n`;
+
+        expect(problems(nested)).toEqual([]);
+    });
+});
+
+describe.each(['accountDangerZone.yaml', 'accountErasure.yaml'])('%s centres the phrase field', (name) => {
+    it('fails when centerElement is dropped from the scroll', () => {
+        const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
+        const dropped = source.replace(
+            /(text: 'Cancel'\n {6}direction: DOWN\n {6}timeout: 20000\n) {6}centerElement: true\n/u,
+            '$1',
+        );
+
+        expect(dropped).not.toBe(source);
+        expect(
+            scrollPinProblems(
+                `${FLOW_ROOT}/${name}`,
+                dropped,
+                'Confirmation phrase',
+                'Confirmation phrase',
+                'Cancel',
+                true,
+            ),
+        ).toEqual(['centered']);
+    });
+});
+
+/**
+ * The paste control's proof, kept after the swipe rules went (qse record "dd274f819 read", item 1): the assert is
+ * two-sided (above Preview AND below the pinned header's scroller) and sits directly before the tap on the control.
+ */
+function pasteProofProblems(source: string): readonly string[] {
+    const found = footerAssertIn('recipes/pasteMatchChoose.yaml', source, 'Paste a list', 'Preview');
+    const selector =
+        found === undefined ? undefined : (found.commands[found.index] as Record<string, unknown>)['assertVisible'];
+    const below = isRecord(selector) && isRecord(selector['below']) ? selector['below']['id'] : undefined;
+    const next = found?.commands[found.index + 1];
+
+    return [
+        ...(found === undefined ? ['assert-above-Preview'] : []),
+        ...(below === 'pinnedHeaderScroller' ? [] : ['assert-below-header']),
+        ...(isRecord(next) && next['tapOn'] === 'Paste a list' ? [] : ['assert-directly-before-tap']),
+    ];
+}
+
+describe('iOS pasteMatchChoose keeps its two-sided assert directly before the tap', () => {
+    const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, 'recipes', 'pasteMatchChoose.yaml'), 'utf8');
+
+    it('holds all three parts on the real flow', () => {
+        expect(pasteProofProblems(source)).toEqual([]);
+    });
+
+    it('fails when the below side is dropped', () => {
+        const dropped = source.replace('      below:\n          id: pinnedHeaderScroller\n', '');
+
+        expect(dropped).not.toBe(source);
+        expect(pasteProofProblems(dropped)).toEqual(['assert-below-header']);
+    });
+
+    it('fails when a step sits between the assert and the tap', () => {
+        const gap = source.replace("- tapOn: 'Paste a list'", "- takeScreenshot: s\n- tapOn: 'Paste a list'");
+
+        expect(gap).not.toBe(source);
+        expect(pasteProofProblems(gap)).toEqual(['assert-directly-before-tap']);
     });
 });

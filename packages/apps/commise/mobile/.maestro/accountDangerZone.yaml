@@ -67,13 +67,27 @@ appId: ${APP_ID}
 # ERASE reads as irreversible and explicitly distinct from closing, and is phrase-gated.
 - tapOn: 'Erase my data'
 - assertVisible: '.*cannot be undone.*'
-- assertVisible: '.*not the same as closing your account.*'
-- assertVisible: 'Confirmation phrase'
-# Stop here — do NOT confirm the irreversible erasure. Dismiss the flow. The dialog is taller than a phone screen and
-# its footer stacks there, so Cancel sits below the fold until the body is scrolled (SF19).
-- runFlow:
-      file: recipes/common/scrollIntoTapView.yaml
-      env:
-          TARGET: 'Cancel'
-          DIRECTION: DOWN
+# At the largest text the line is below the card's edge, in the body that scrolls under the pinned actions.
+- scrollUntilVisible:
+      element: '.*not the same as closing your account.*'
+      direction: DOWN
+      timeout: 20000
+- runFlow: recipes/common/settleAfterScroll.yaml
+# The body scrolls under the pinned actions (a phone's card is shorter than its body), so scroll to the phrase field.
+- scrollUntilVisible:
+      element:
+          text: 'Confirmation phrase'
+          above:
+              text: 'Cancel'
+      direction: DOWN
+      timeout: 20000
+      centerElement: true
+- runFlow: recipes/common/settleAfterScroll.yaml
+- assertVisible:
+      text: 'Confirmation phrase'
+      above:
+          text: 'Cancel'
+# Stop here — do NOT confirm the irreversible erasure. Dismiss the flow. Cancel is pinned under the body and always in
+# view (it used to sit below the fold until the body was scrolled, SF19), so it is tapped directly: the shared scroll
+# step's lifts are for page chrome, never for a target inside an open dialog.
 - tapOn: 'Cancel'

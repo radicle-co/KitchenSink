@@ -1,11 +1,11 @@
 {
     "schemaVersion": 2,
     "counts": {
-        "boolean-prop-selects-subtree": 10,
+        "boolean-prop-selects-subtree": 9,
         "cross-platform-props-diverge": 33,
         "missing-component-doc": 165,
         "missing-module-doc": 24,
-        "platform-singleton": 119,
+        "platform-singleton": 121,
         "ref-api": 24,
         "undeclared-kind": 177,
         "undocumented-prop": 247
@@ -508,6 +508,16 @@
             ]
         },
         {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/dialogFrame/DialogBody",
+            "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogBody.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
             "rule": "missing-component-doc",
             "severity": "gap",
             "component": "designSystem/dialogFrame/DialogEngine",
@@ -520,6 +530,16 @@
             "severity": "review",
             "component": "designSystem/dialogFrame/DialogEngine",
             "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogEngine.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/dialogFrame/DialogFooter",
+            "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogFooter.native.tsx",
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"
@@ -6426,17 +6446,6 @@
             "message": "props carry no JSDoc description",
             "evidence": [
                 "recipesPromise"
-            ]
-        },
-        {
-            "rule": "boolean-prop-selects-subtree",
-            "severity": "review",
-            "component": "featuresAccount/danger/AccountEraseDialog",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx",
-            "message": "a boolean prop selects between two rendered subtrees — behaviour switch, or display derivation?",
-            "evidence": [
-                "recipesError",
-                "recipesLoading"
             ]
         },
         {

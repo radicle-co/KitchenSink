@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MODAL_CLOSE_EVENT } from '../../testing/modalCloseEvent.native.js';
 import { rgb, rolesFor } from '../../testing/systemColorScheme.js';
 import { renderWithTamagui, resolvedColour } from '../../testing/tamaguiTesting.native.js';
+import { DialogBody } from '../DialogBody.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
 import type { DialogFrameProps } from '../props.js';
 
@@ -83,7 +84,11 @@ const propsFor = (overrides: Partial<DialogFrameProps> = {}): DialogFrameProps =
     onRequestClose: vi.fn(),
     title: 'Delete this recipe?',
     role: 'alert',
-    children: <Text>Body</Text>,
+    children: (
+        <DialogBody>
+            <Text>Body</Text>
+        </DialogBody>
+    ),
     ...overrides,
 });
 
@@ -96,13 +101,16 @@ describe('the props the frame hands Tamagui’s Dialog', () => {
         expect(state.engine?.open).toBe(true);
     });
 
-    it.each(['alert', 'dialog'] as const)('names the card with the %s role the host asked for', (role) => {
-        renderWithTamagui(<DialogFrame {...propsFor({ role })} />, 'light');
+    it.each(['alert', 'dialog'] as const satisfies readonly DialogFrameProps['role'][])(
+        'names the card with the %s role the host asked for',
+        (role) => {
+            renderWithTamagui(<DialogFrame {...propsFor({ role })} />, 'light');
 
-        expect(state.content?.['role']).toBe(role);
-        // REWRITTEN for S90 (qse record 0073): the prop is absent; `OverlayHost`'s window is the modal view.
-        expect(state.content?.['aria-modal']).toBeUndefined();
-    });
+            expect(state.content?.['role']).toBe(role);
+            // REWRITTEN for S90 (qse record 0073): the prop is absent; `OverlayHost`'s window is the modal view.
+            expect(state.content?.['aria-modal']).toBeUndefined();
+        },
+    );
 
     it('names the dialog by a heading', () => {
         renderWithTamagui(<DialogFrame {...propsFor()} />, 'light');
@@ -170,11 +178,14 @@ describe('the close routes', () => {
 });
 
 describe('the card’s tone', () => {
-    it.each(['light', 'dark'] as const)('paints the paperOverlay fill in the %s scheme', (scheme) => {
-        renderWithTamagui(<DialogFrame {...propsFor()} />, scheme);
+    it.each(['light', 'dark'] as const satisfies readonly Parameters<typeof rolesFor>[0][])(
+        'paints the paperOverlay fill in the %s scheme',
+        (scheme) => {
+            renderWithTamagui(<DialogFrame {...propsFor()} />, scheme);
 
-        const card = screen.getByRole(propsFor().role).closest('[role]') ?? screen.getByRole(propsFor().role);
+            const card = screen.getByRole(propsFor().role).closest('[role]') ?? screen.getByRole(propsFor().role);
 
-        expect(resolvedColour(card, 'backgroundColor')).toBe(rgb(rolesFor(scheme).paperOverlay));
-    });
+            expect(resolvedColour(card, 'backgroundColor')).toBe(rgb(rolesFor(scheme).paperOverlay));
+        },
+    );
 });

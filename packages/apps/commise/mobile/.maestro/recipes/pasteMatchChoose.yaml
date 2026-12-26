@@ -16,9 +16,29 @@ appId: ${APP_ID}
       file: common/jumpToSection.yaml
       env:
           SECTION: 'Ingredients'
-- extendedWaitUntil:
-      visible: 'Paste a list'
+# At the largest text the empty-ingredients message fills the screen, so "Paste a list" sits below it, behind the
+# editor's pinned Preview/Publish footer. `scrollUntilVisible` stops the first time its element counts as visible, and
+# iOS counts one drawn under the footer as visible, so the scroll names the footer in its own selector and keeps going
+# until it clears. It scrolls to "+ Add a group", which the section lays out directly below the control, and not to
+# the control: `above` compares top edges, so a control only partly behind the footer would read as clear, but the
+# button's top is the control's bottom plus a gap, so "Add a group is above Preview" means the whole control is. At the
+# default size the condition already holds and nothing scrolls. The assert below is the floor, and the proof that the
+# tap landed is the paste sheet opening after it.
+- scrollUntilVisible:
+      element:
+          text: 'Add a group'
+          above:
+              text: 'Preview'
+      direction: DOWN
       timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
+- assertVisible:
+      text: 'Paste a list'
+      above:
+          text: 'Preview'
+      below:
+          id: pinnedHeaderScroller
+      label: 'Paste a list is above the footer Preview and below pinnedHeaderScroller'
 - tapOn: 'Paste a list'
 - assertVisible: 'Ingredient lines'
 - tapOn: 'Ingredient lines'
@@ -38,10 +58,26 @@ appId: ${APP_ID}
           TARGET: 'Choose the milk you use'
           DIRECTION: DOWN
           TIMEOUT: 240000
+# The heading can be on screen with its options still below the fold (iOS run of 2026-12-12 at the largest text: the
+# heading
+# sat at the footer's edge, so the step above stopped, and the options were not in the tree), so scroll to the options
+# too.
 # iOS merges the default's tag into the row's name ("whole milk, Default"); Android draws the tag alone.
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: '.*Default.*'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
 - assertVisible: '.*Default.*'
 - assertNotVisible:
       text: '.*your choice.*'
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Search for a food for 2 cups milk'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
 - assertVisible: 'Search for a food for 2 cups milk'
 # The other open line is a collapsed row that names what it needs. The first line's options fill a phone's screen, so
 # the row sits below them (Android device pass, 2026-11-06: the list ran to the action bar, and the row was off screen).
@@ -65,9 +101,16 @@ appId: ${APP_ID}
       visible:
           text: '.*your choice.*'
       timeout: 40000
-- extendedWaitUntil:
-      visible: 'Search for a food for 1 tsp salt'
-      timeout: 20000
+# The next open line opens below the chosen one, which at the largest text fills the scroller (iOS run of 2026-12-12:
+# the
+# wrapped milk row left the salt line's search field below the fold), so scroll to it before asserting it.
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Search for a food for 1 tsp salt'
+          DIRECTION: DOWN
+          TIMEOUT: 20000
+- assertVisible: 'Search for a food for 1 tsp salt'
 
 - runFlow:
       file: common/discardDraft.yaml

@@ -19,14 +19,16 @@ import {
 } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { MODAL_CLOSE_EVENT, MODAL_SHOW_EVENT } from '../../testing/modalCloseEvent.native.js';
 import { render, renderWithTamagui, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
 import { expectWindowIsTheModal } from '../../testing/windowModal.native.js';
 import { role } from '../../tokens/colors.js';
 import { nativeTokens } from '../../tokens/native.js';
 import { bodyFontFace, radius } from '../../tokens/scale.js';
 import { scaledTypeSize } from '../../text/scaledType.js';
+import { DialogBody } from '../DialogBody.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
-import { DIALOG_CARD_MAX_WIDTH_DP } from '../dialogFrameLayout.js';
+import { DIALOG_CARD_MAX_WIDTH_DP, dialogAnimationType } from '../dialogFrameLayout.js';
 import type { DialogFrameProps } from '../props.js';
 
 const state = vi.hoisted(() => ({
@@ -110,7 +112,9 @@ function renderFrame(overrides: Partial<DialogFrameProps> = {}): { readonly onRe
 
     render(
         <DialogFrame open onRequestClose={onRequestClose} title="Erase your account?" role="dialog" {...overrides}>
-            <Text>Everything goes.</Text>
+            <DialogBody>
+                <Text>Everything goes.</Text>
+            </DialogBody>
         </DialogFrame>,
     );
 
@@ -189,7 +193,9 @@ describe('DialogFrame (native)', () => {
 
         renderWithTamagui(
             <DialogFrame open onRequestClose={vi.fn()} title={long} role="dialog">
-                <Text>Everything goes.</Text>
+                <DialogBody>
+                    <Text>Everything goes.</Text>
+                </DialogBody>
             </DialogFrame>,
             'light',
             3.1,
@@ -205,7 +211,9 @@ describe('DialogFrame (native)', () => {
     it('draws the title at the scaled sectionTitle size at the largest text scale', () => {
         renderWithTamagui(
             <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
-                <Text>Everything goes.</Text>
+                <DialogBody>
+                    <Text>Everything goes.</Text>
+                </DialogBody>
             </DialogFrame>,
             'light',
             3.1,
@@ -239,7 +247,7 @@ describe('DialogFrame (native)', () => {
         });
         // The Modal adapter wraps the close request (a Back with the keyboard open closes the keyboard only), so the
         // frame's own callback is what a close request with the keyboard closed reaches.
-        state.modal?.onRequestClose?.({} as never);
+        state.modal?.onRequestClose?.(MODAL_CLOSE_EVENT);
         expect(onRequestClose).toHaveBeenCalledTimes(1);
     });
 
@@ -249,7 +257,10 @@ describe('DialogFrame (native)', () => {
         [false, 'fade'],
         [true, 'none'],
         [undefined, 'none'],
-    ] as const)('with reduce motion %s, opens with animation %s', (reduceMotion, animationType) => {
+    ] as const satisfies readonly (readonly [
+        Parameters<typeof dialogAnimationType>[0],
+        ReturnType<typeof dialogAnimationType>,
+    ])[])('with reduce motion %s, opens with animation %s', (reduceMotion, animationType) => {
         state.reduceMotion = reduceMotion;
         renderFrame();
 
@@ -294,7 +305,7 @@ describe('DialogFrame (native)', () => {
 
         expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalled();
 
-        act(() => state.modal?.onShow?.({} as never));
+        act(() => state.modal?.onShow?.(MODAL_SHOW_EVENT));
 
         expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(
             screen.getByRole('heading', { name: 'Erase your account?' }),
@@ -309,7 +320,7 @@ describe('DialogFrame (native)', () => {
  * checked.
  */
 describe('DialogFrame (native) — N1: the dialog’s name is said once, by its title header', () => {
-    it.each(['dialog', 'alert'] as const)(
+    it.each(['dialog', 'alert'] as const satisfies readonly DialogFrameProps['role'][])(
         'in the %s role, says the title through one header inside it, and no node is labelled with it',
         (role) => {
             renderFrame({ role });

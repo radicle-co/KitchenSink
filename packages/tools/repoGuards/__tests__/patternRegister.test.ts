@@ -434,7 +434,6 @@ const TRIGGER4_PENDING: readonly string[] = [
     'packages/apps/commise/mobile/src/components/auth/AuthSwitchLink.tsx#AuthSwitchLink',
     'packages/apps/commise/ui/src/button/Button.tsx#Button',
     'packages/apps/commise/ui/src/chip/ChipRow.tsx#ChipRow',
-    'packages/apps/commise/ui/src/dialogFrame/DialogFrame.native.tsx#DialogFrame',
     'packages/apps/commise/ui/src/iconButton/IconButton.native.tsx#IconButton',
     'packages/apps/commise/ui/src/iconButton/IconButton.tsx#IconButton',
     'packages/apps/commise/ui/src/largeTitleHeader/CondensedTitleBar.tsx#CondensedTitleBar',

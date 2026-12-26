@@ -70,13 +70,13 @@ widens every screen change to the whole app. The walk does not stop there for a 
 
 Only these changes select zero tests: markdown (`**/*.md`, ADRs included), the vitest test files and their
 configuration (`**/__tests__/**`, `**/*.test.*`, `**/vitest*.config.*`), `packages/tools/repoGuards/**`, the two
-timing tables the lane packers read, `web/tests/e2e/testDurations.json` and `mobile/tests/e2e/maestroFlowSeconds.tsv`, and the recipe state model's value file, `docs/architecture/recipeStateModel.json`. This differs
+timing tables the lane packers read, `web/tests/e2e/testDurations.json` and `mobile/tests/e2e/maestroFlowSeconds.tsv`, the recipe state model's value file, `docs/architecture/recipeStateModel.json`, and the generated component docs, `docs/generated/components/**`. This differs
 from the first brief, which also listed `docs/**` and `specs/**`. A Playwright spec screenshots `docs/mockups/screens/*.html`,
-so a file under `docs/` can feed a test. The value file is safe because it is named by path and not by a glob, only the repo guards, vitest tests and the selector's own policy name it, and no spec screenshots it. Four guards hold the list. One cruises both graphs with tests included, and
+so a file under `docs/` can feed a test. The value file is safe because it is named by path and not by a glob, only the repo guards, vitest tests and the selector's own policy name it, and no spec screenshots it. The component docs are a folder, safe because a generator writes all of it from the component sources, so a change a screen can see is a source change that selects its own tests. Only that folder is listed, not `docs/generated/`. These guards hold the list. One cruises both graphs with tests included, and
 fails if any shipped file imports a test. One fails if a source of the end-to-end suites names a markdown file or the
 repo guards. One fails if any file names a timing table, except the lane packers (`web/scripts/e2ePaths.ts` and
 `mobile/tests/e2e/runMaestroFlows.sh`), their tests and the selector's own policy and tests. A spec, fixture, seed or
-flow that read a table would fail it. One fails if any file names the value file, except the repo guards, vitest tests and the selector's own policy.
+flow that read a table would fail it. One fails if any file names the value file, except the repo guards, vitest tests and the selector's own policy. One fails if any file names the component docs folder, except the tools that write or render it, the repo guards, vitest tests, the selector's own policy and a short list of files that name it without reading it for a screen. One fails if an app, a flow or a suite helper reaches the generated docs, by path or through a docs tool.
 
 These changes select every test. Service sources, wire schemas and service clients. Every package that a service or a
 test tool depends on, read from the workspace manifests at plan time and never from a list. A web spec runs against the

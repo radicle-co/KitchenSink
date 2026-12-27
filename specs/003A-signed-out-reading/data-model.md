@@ -8,12 +8,13 @@ other features will produce. Nothing is stored about a signed-out reader.
 
 ## Reading
 
-One input to the open-to-web rule. A discriminated union, so a new kind is a compile error in every switch.
+The readings are the inputs of the open-to-web rule beyond the recipe row: `ContentReadings` has `hold`, `rightsLabel`,
+`licence` and `restriction`. `hold`, `rightsLabel` and `licence` are `'open'` | `'closed'` | `'unknown'`, and `unknown`
+reads as closed (`020-FR-059`, FR-002). `restriction` is `'none'` | `'decision'` | `'hide'` | `'unknown'`, and only
+`none` is open.
 
-| Field    | Type                                  | Notes                                            |
-| -------- | ------------------------------------- | ------------------------------------------------ |
-| `status` | `'open'` \| `'closed'` \| `'unknown'` | `unknown` reads as closed (`020-FR-059`, FR-002) |
-| `source` | the producer's name                   | For logs and tests only. Never on the wire       |
+There are two holds, and both are needed. `heldFromReaders` on the row is today's hold (ADR-0105). `hold` is 020's answer,
+which does not exist yet and is never filled from `heldFromReaders`.
 
 The rule's inputs, each a required field of `OpenToWebInput`:
 
@@ -27,7 +28,7 @@ The rule's inputs, each a required field of `OpenToWebInput`:
 | `licence`     | rule 6 (`021-FR-040`)  | 016's licence acceptance                                           | `unknown`                      |
 | `restriction` | rule 8                 | 016's notice and action decisions and its recipe hide record (§16) | fixed `none` (see below)       |
 
-The rule is `contentOpen` over the row and the content readings. Rule 7 (author standing) is withdrawn (owner ruling 2026-11-21, spec FR-012), so the rule reads no account. A closed recipe never causes a call to food. While the feature ships dark, `contentOpen` always closes.
+The rule is one function, `openToWeb`, over the row and the content readings; `contentOpen` in older text is this function. Rule 7 (author standing) is withdrawn (owner ruling 2026-11-21, spec FR-012), so the rule reads no account. A closed recipe never causes a call to food. While the feature ships dark, `contentOpen` always closes.
 
 **The one fixed reading.** `restriction` is fixed at `none` until 016's notice and action decisions or its recipe hide record (`016` data-model §16) ships, because recipe-service has no takedown or
 restriction table today. `016` L121-01 makes it real, and that task blocks 016's takedown, the closure plan's U4b, and turning this feature on. The real reading is also read by `isRecipeViewableBy` and its SQL twins for non-owners (`016` data-model §16). That is the only case FR-002 allows while the closed state cannot happen yet.
@@ -35,12 +36,12 @@ Rule 8 reads both producers, and the reading becomes real when either of them sh
 
 ## Public form
 
-What the rule decides. A discriminated union on `form`.
+What the rule decides: `'full'` | `'notAvailable'`.
 
-| Form          | When                                                                          | Fields                                          |
-| ------------- | ----------------------------------------------------------------------------- | ----------------------------------------------- |
-| `full`        | every input open, and the rights label is one of `021-FR-002` rule 5's labels | the full projection                             |
-| not available | anything else                                                                 | one fixed `404` body, not a member of the union |
+| Form           | When                                                                          | Fields               |
+| -------------- | ----------------------------------------------------------------------------- | -------------------- |
+| `full`         | every input open, and the rights label is one of `021-FR-002` rule 5's labels | the full projection  |
+| `notAvailable` | anything else                                                                 | one fixed `404` body |
 
 State changes: only a change of an input changes the form. Each such change is an exit event (`021-FR-007`) and shows within
 the 5-minute cache life (FR-013).

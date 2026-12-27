@@ -75,7 +75,7 @@ Each is argued in [research.md](research.md), with the rejected alternatives and
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | --------------------------------------------- |
 | D1  | Public endpoint, always `no-store`. The web page is the one cache: `Vercel-CDN-Cache-Control` (`s-maxage`) at the CDN with no ISR and no `Vary: Accept-Language`, forgotten within 300 s (owner 2026-11-20)                                                                                                                     | R1, R5   | No                                            |
 | D2  | recipe-signed EdDSA token. Two food internal routes that copy their public twins. No hold                                                                                                                                                                                                                                       | R2, R13  | Yes: issuer, audience, key                    |
-| D3  | `openToWeb` = `contentOpen` over required readings; rule 7 withdrawn. Ship dark until 016 and 020 ship (owner, Q1). SQL form deferred                                                                                                                                                                                           | R3       | No                                            |
+| D3  | `openToWeb` over the row and required readings; rule 7 withdrawn. Ship dark until 016 and 020 ship (owner, Q1). SQL form deferred                                                                                                                                                                                               | R3       | No                                            |
 | D4  | Withdrawn 2026-11-21: no author standing is read (spec FR-012)                                                                                                                                                                                                                                                                  | R4       | No                                            |
 | D5  | Per-address limits at Vercel and at a WAF on the recipe distribution. `@SkipThrottle` at the origin                                                                                                                                                                                                                             | R6       | No                                            |
 | D6  | No browser calls the endpoint. CORS unchanged                                                                                                                                                                                                                                                                                   | R7       | No                                            |
@@ -114,9 +114,9 @@ the removal of).
 
 ## Pattern Register
 
-- **Specification**: `openToWeb`, a composite AND over required readings (`contentOpen`). Pure. It takes the hold reading as
-  a required input. `isRecipeViewableBy(recipe, viewer: Viewer)`, where `Viewer = { kind: 'anonymous' } | { kind:
-'user'; id }`, so every call site must say which it is.
+- **Specification**: `openToWeb`, one AND over `isRecipeViewableBy` for an anonymous viewer, the row's `deletedAt` and
+  the required readings. Pure. `isRecipeViewableBy(recipe, viewer: RecipeViewer)`, where `RecipeViewer =
+{ kind: 'anonymous' } | { kind: 'user'; id }`, so every call site must say which it is.
 - **Value Object**: the readings (`HoldReading`, `RightsLabelReading`, `LicenceReading`, `ModerationReading`), the route-locale set and `CATALOG_LANGUAGES` (U12, ADR-0107), and `PublicRecipePath` with its one parser, shared by web and native.
 - **Null Object**: `ModerationReading` only, fixed at `none` until 016's notice and action decisions or its recipe hide record (`016` data-model §16) ships. `016` L121-01 makes it real and blocks 016's takedown, closure plan U4b, and turning this feature on. 016 replaces it with a real reading when it ships, and that reading also closes a recipe hidden while an `author_request` is handled (`016-FR-016`). Every other unbuilt reading is `unknown`, never a Null Object.
 - **Projection / DTO**: `publicRecipeProjection`, one per form. The Specification decides the form, and the projection
@@ -162,7 +162,7 @@ New (N) and changed (C) files, by package. Names are checked against `docs/CODIN
 ```text
 packages/services/recipe-service/
   src/publicRead/domain/openToWebInputs.ts            N  reading types
-  src/publicRead/domain/openToWebSpecification.ts     N  contentOpen, openToWeb
+  src/publicRead/domain/openToWebSpecification.ts     N  openToWeb
   src/publicRead/domain/pendingReadings.ts            N  dark-build producers: unknown, and moderation fixed at none
   src/publicRead/domain/publicRecipeProjection.ts     N  pure projection per form
   src/publicRead/publicReaderToken.signer.ts          N

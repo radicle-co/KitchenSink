@@ -74,7 +74,8 @@ appId: ${APP_ID}
 # ⛔ THE KEYPAD STAYS UP, and the cook swipes the sheet. With it up the range control is below the sheet's visible part, and
 # a swipe reaches it (owner ruling 2026-12-26). Never `hideKeyboard` here: it would mask a sheet that cannot scroll. Not
 # `scrollIntoTapView.yaml` either: iOS calls the control visible while Done covers it, so that step would not move, and the
-# tap would close the editor. So the check names the footer, and the proof is what the tap did: the second amount appears.
+# tap would close the editor. The check on the footer compares TOP edges only, so on iOS a control that starts just above
+# the footer and is mostly covered still passes it. The proof is what the tap did: the second amount appears.
 - swipe:
       from: 'Amount'
       direction: UP
@@ -84,7 +85,7 @@ appId: ${APP_ID}
       text: 'Add a range'
       above:
           id: 'ingredientSheetFooter'
-      label: 'Add a range is above the pinned footer, not under it'
+      label: 'Add a range starts above the pinned footer'
 - tapOn: 'Add a range'
 - assertVisible: 'Amount, up to'
 - tapOn: 'Amount, up to'
@@ -185,7 +186,7 @@ appId: ${APP_ID}
       text: 'Remove range'
       above:
           id: 'ingredientSheetFooter'
-      label: 'Remove range is above the pinned footer, not under it'
+      label: 'Remove range starts above the pinned footer'
 - tapOn: 'Remove range'
 - assertVisible: 'Add a range'
 - assertNotVisible: 'Amount, up to'

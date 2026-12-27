@@ -1406,7 +1406,8 @@ phone 390                                        768 (@regular)                 
   pinned `ActionBar`, measured, so a fix line or a failure alert that makes the bar taller lifts the snackbar too.
   While the bar scrolls with the form (keyboard up, or very large text), the snackbar sits 16 above the keyboard, or
   above the screen's foot with no keyboard. The form's end padding then grows by the snackbar's height + 16, so the
-  cook can scroll the bar clear of it.
+  cook can scroll the bar clear of it. A field that takes focus while a snackbar shows scrolls to 8 above it. A
+  field that does not fit there uses the whole form instead.
 
 ### 7.2 `SectionIndex` (`ui/src/sectionIndex/`)
 

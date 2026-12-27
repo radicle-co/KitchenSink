@@ -34,6 +34,8 @@ const { keyboard, win, reveal } = vi.hoisted(() => ({
     // The scroller the editor hands the field reveal on its latest render.
     reveal: {
         scroller: undefined as { readonly current: unknown } | undefined,
+        // How much of the visible area's foot the editor says is covered.
+        footCover: undefined as number | undefined,
         // The reveal host the editor drew with on its latest render: the test reports the visible area through it.
         host: undefined as { readonly onViewportLayout: (event: LayoutChangeEvent) => void } | undefined,
     },
@@ -46,8 +48,9 @@ vi.mock('@commise/ui/field-reveal', async (importOriginal) => {
 
     return {
         ...actual,
-        useFieldRevealHost: (scroller: Parameters<typeof actual.useFieldRevealHost>[0]) => {
+        useFieldRevealHost: (...[scroller, footCover]: Parameters<typeof actual.useFieldRevealHost>) => {
             reveal.scroller = scroller;
+            reveal.footCover = footCover;
             // react-native-web's scroller never answers a native measure, so the host is handed one that has nothing to
             // measure: a target is then shown at once, which is what these cases are about.
             const host = actual.useFieldRevealHost({
@@ -87,6 +90,7 @@ afterEach(() => {
     keyboard.shown = false;
     win.width = undefined;
     reveal.scroller = undefined;
+    reveal.footCover = undefined;
     reveal.host = undefined;
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
@@ -1055,5 +1059,17 @@ describe('the end of the form under a snackbar', () => {
         keyboard.shown = keyboardUp;
 
         expect(endPadding(clearance)).toBe(`${String(expected)}px`);
+    });
+
+    // The snackbar draws over the form's foot whether the bar is pinned or scrolls, so the field reveal counts it in both.
+    it.each([
+        ['the bar scrolls and a snackbar shows', true, 64, 64 + 16],
+        ['the bar is pinned and a snackbar shows', false, 64, 64 + 16],
+        ['none shows', true, 0, 0],
+    ])('tells the field reveal what the snackbar covers: %s', (_case, keyboardUp, clearance, expected) => {
+        keyboard.shown = keyboardUp;
+        render(<SnackbarClearanceContext value={clearance}>{view(makeEditorResult())}</SnackbarClearanceContext>);
+
+        expect(reveal.footCover).toBe(expected);
     });
 });

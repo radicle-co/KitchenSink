@@ -120,9 +120,11 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
     // form as its last item, so the keys leave the form every pixel they can. Beside the rail (wide) the form is tall.
     const unpinned = pinning.unpinned || (keyboardShown && !wide);
     const foot = useEditorFoot(!unpinned);
-    // A bar that scrolls with the form has nothing to hold a snackbar up, so the form scrolls it clear instead.
     const snackbarHeight = useContext(SnackbarClearanceContext);
-    const snackbarRoom = unpinned && snackbarHeight > 0 ? snackbarHeight + SNACKBAR_GAP : 0;
+    // What a showing snackbar covers of the form's foot, wherever the bar is: a focused field scrolls clear of it.
+    const snackbarCover = snackbarHeight > 0 ? snackbarHeight + SNACKBAR_GAP : 0;
+    // A bar that scrolls with the form has nothing to hold a snackbar up, so the form scrolls it clear instead.
+    const snackbarRoom = unpinned ? snackbarCover : 0;
 
     const onFrameLayout = (event: LayoutChangeEvent): void => {
         pinning.onFrameLayout(event);
@@ -137,7 +139,7 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
     // The field reveal reads the host's ONE scroller rather than holding a second handle to it (blueprint A7), as this
     // render's `handle` holds it (`ScrollHostApi.handle`).
     const scroller = host.handle.current;
-    const reveal = useFieldRevealHost({ current: revealScrollerOf(scroller) });
+    const reveal = useFieldRevealHost({ current: revealScrollerOf(scroller) }, snackbarCover);
     // The cook's drag on the page: it releases a section jump's hold (the host's), and closes an open food list unless
     // it began on that list (`ScrollerDragContext`).
     const drag = useScrollerDragHost();

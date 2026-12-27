@@ -1,7 +1,8 @@
 /**
- * No text is slow. A limit in milliseconds cannot tell a slow rule from a busy runner, so each text is timed against a
- * plain text of its own length, back to back, and the fastest of three runs counts. Each row names the slow form of the
- * rules that turns it red.
+ * No rule makes the time grow faster than the length of the text. A character that NFKD makes longer costs more than a
+ * plain one, in proportion. A limit in milliseconds cannot tell a slow rule from a busy runner, so each text is timed
+ * against a plain text of its own length, back to back, and the fastest of three runs counts. Each row names the slow
+ * form of the rules that turns it red.
  */
 import { describe, expect, it } from 'vitest';
 

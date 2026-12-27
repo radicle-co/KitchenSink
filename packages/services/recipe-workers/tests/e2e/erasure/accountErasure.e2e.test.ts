@@ -479,7 +479,7 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
         const resumeClaim = await claimErasureJob(db, OWNER_JOB);
         expect(resumeClaim?.id).toBe(jobId);
 
-        await markErasureJobCompleted(db, jobId);
+        await markErasureJobCompleted(db, jobId, [], OWNER_JOB);
         const completed = await db.execute<{ status: string; last_error: string | null }>(
             sql`SELECT status, last_error FROM account_erasure_jobs WHERE id = ${jobId}`,
         );

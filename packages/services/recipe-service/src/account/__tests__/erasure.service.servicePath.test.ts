@@ -42,6 +42,7 @@ function makeDal(): DalMock {
         hasCompletedJob: vi.fn().mockResolvedValue(false),
         insertQueuedJob: vi.fn().mockResolvedValue(NEW_JOB_ID),
         findActiveJob: vi.fn().mockResolvedValue(undefined),
+        replaceChoiceOnWaitingJob: vi.fn().mockResolvedValue(undefined),
     };
 }
 
@@ -144,6 +145,8 @@ describe('idempotency (R9)', () => {
 
         expect(result).toEqual({ jobId: EXISTING_JOB_ID, status: 'running', triggerSource: 'service' });
         expect(queue.enqueue).not.toHaveBeenCalled();
+        // A service holds no choice, so it never writes over the cook's.
+        expect(dal.replaceChoiceOnWaitingJob).not.toHaveBeenCalled();
     });
 
     it('treats an already-erased account as an idempotent no-op success — NOT a 410', async () => {

@@ -213,6 +213,11 @@ interface CookingAlarmMessages {
     readonly headlineFallback: string;
     /** The body when the line gives none (contains `{n}`, joined to "Step" with a no-break space, and `{line}`). */
     readonly bodyFallback: string;
+    /**
+     * The body when the step line says how to tell the food is done. `{line}` is the cook's own sentence, verbatim: do
+     * not translate it, and use this language's own quote marks around it.
+     */
+    readonly cueFromStep: string;
     /** The Stop button's name. */
     readonly stop: string;
     /** The "add five minutes" button. */
@@ -388,6 +393,7 @@ export const cookingMessages: LocalizedMessages<CookingMessages> = {
             rangAgo: '{label} timer \u00b7 rang {elapsed} ago',
             headlineFallback: '{duration} timer done',
             bodyFallback: 'Step\u00a0{n}: {line}',
+            cueFromStep: 'From the step: \u201c{line}\u201d',
             stop: 'Stop alarm',
             add5: '+ 5 min',
             add10: '+ 10 min',

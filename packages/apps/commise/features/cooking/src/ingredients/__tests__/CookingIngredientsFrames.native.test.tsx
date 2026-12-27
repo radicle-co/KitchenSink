@@ -80,6 +80,26 @@ describe('CookingIngredientsSheet (native)', () => {
         expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     });
 
+    it('sets its window aside while hidden, stays open, and comes back when no longer hidden', () => {
+        const handlers = { ...commands(), onClose: vi.fn() };
+        const view = viewOf([]);
+        const sheet = (hidden: boolean) => (
+            <CookingIngredientsSheet view={view} copy={copy.ingredients} open hidden={hidden} {...handlers} />
+        );
+        const mounted = render(sheet(false), { wrapper: Wrapper });
+
+        expect(screen.getByRole('heading')).toBeTruthy();
+
+        mounted.rerender(sheet(true));
+
+        expect(screen.queryByRole('heading')).toBeNull();
+        expect(handlers.onClose).not.toHaveBeenCalled();
+
+        mounted.rerender(sheet(false));
+
+        expect(screen.getByRole('heading')).toBeTruthy();
+    });
+
     it('closes through the one close named for the ingredients, and draws no Done', async () => {
         const { onClose } = mount();
 

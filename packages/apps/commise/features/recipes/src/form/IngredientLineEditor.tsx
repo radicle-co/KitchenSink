@@ -1,11 +1,12 @@
 'use client';
 
 /**
- * @module @commise/features-recipes/form — `IngredientLineEditor` (web): the row editor's fields (build spec §7.5.2),
- * drawn inside either frame, the phone sheet or the inline panel. Top to bottom: "Counted as" and the food as one line with Change, the cook's own words and the note, then
- * Amount (with "+ Add a range"), Unit and Preparation, then Food details. The fields wrap by width: from 600 px they
- * share one line, and in the phone sheet Amount and Unit take line 1 and Preparation line 2. No group field: groups are
- * set at the section level.
+ * @module @commise/features-recipes/form — `IngredientLineEditor` (web): the row editor's fields (build spec
+ * §7.5.2), drawn inside either frame, the phone sheet or the inline panel. Top to bottom: "Counted as" and the food
+ * as one line with Change, the cook's own words and the note, then Amount (with "+ Add a range"), Unit, the amount
+ * note when the amount cannot be read, and Preparation, then Food details. Amount and Unit share one line with the
+ * amount note under them, as one group. Preparation sits beside that group where there is room, and wraps below it
+ * in the phone sheet. No group field: groups are set at the section level.
  *
  * `props → JSX` over the row editor's view (`RowLineEditorView`); every edit is the view's.
  *
@@ -164,56 +165,65 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                 />
             </div>
         </div>
-        <div className="flex flex-wrap items-end gap-x-3 gap-y-4">
+        <div className="flex flex-wrap items-start gap-x-3 gap-y-4">
             <div className="flex flex-col gap-1">
-                <FieldLabel forId={view.ids.amount} label={m.rowAmountLabel} />
-                <div className="flex items-center gap-2">
-                    <AmountField
-                        id={view.ids.amount}
-                        value={view.amountLow}
-                        invalid={view.amountInvalid}
-                        describedBy={view.describedBy.quantity}
-                        onChange={view.onAmountLow}
-                        onBlur={view.onAmountLowBlur}
-                        focus={view.amountFocus}
-                    />
-                    {view.rangeShown && (
-                        <>
-                            {/* The visible "to" names the second bound; its accessible name contains it (2.5.3). */}
-                            <span aria-hidden="true" className="text-body-md text-ink-muted">
-                                {m.rowAmountTo}
-                            </span>
+                <div className="flex flex-wrap items-end gap-x-3 gap-y-4">
+                    <div className="flex flex-col gap-1">
+                        <FieldLabel forId={view.ids.amount} label={m.rowAmountLabel} />
+                        <div className="flex items-center gap-2">
                             <AmountField
-                                id={view.ids.amountHigh}
-                                value={view.amountHigh}
+                                id={view.ids.amount}
+                                value={view.amountLow}
                                 invalid={view.amountInvalid}
-                                describedBy={view.describedBy.quantityHigh}
-                                onChange={view.onAmountHigh}
-                                onBlur={view.onAmountHighBlur}
-                                focus={view.amountHighFocus}
-                                accessibleName={m.rowAmountHighLabel}
+                                describedBy={view.describedBy.quantity}
+                                onChange={view.onAmountLow}
+                                onBlur={view.onAmountLowBlur}
+                                focus={view.amountFocus}
                             />
-                        </>
-                    )}
+                            {view.rangeShown ? (
+                                <>
+                                    {/* The visible "to" names the second bound; its accessible name contains it (2.5.3). */}
+                                    <span aria-hidden="true" className="text-body-md text-ink-muted">
+                                        {m.rowAmountTo}
+                                    </span>
+                                    <AmountField
+                                        id={view.ids.amountHigh}
+                                        value={view.amountHigh}
+                                        invalid={view.amountInvalid}
+                                        describedBy={view.describedBy.quantityHigh}
+                                        onChange={view.onAmountHigh}
+                                        onBlur={view.onAmountHighBlur}
+                                        focus={view.amountHighFocus}
+                                        accessibleName={m.rowAmountHighLabel}
+                                    />
+                                </>
+                            ) : null}
+                        </div>
+                    </div>
+                    <div className="w-32">
+                        <Combobox
+                            id={view.ids.unit}
+                            label={m.rowUnitLabel}
+                            listLabel={m.rowUnitListLabel}
+                            value={view.unit}
+                            onValueChange={view.onUnit}
+                            groups={[
+                                {
+                                    key: 'units',
+                                    options: view.unitSuggestions.map((unit) => ({ key: unit, label: unit })),
+                                },
+                            ]}
+                            onSelect={view.onUnit}
+                            countAnnouncement=""
+                            {...(view.describedBy.unit === undefined ? {} : { describedBy: view.describedBy.unit })}
+                        />
+                    </div>
                 </div>
-            </div>
-            <div className="w-32">
-                <Combobox
-                    id={view.ids.unit}
-                    label={m.rowUnitLabel}
-                    listLabel={m.rowUnitListLabel}
-                    value={view.unit}
-                    onValueChange={view.onUnit}
-                    groups={[
-                        {
-                            key: 'units',
-                            options: view.unitSuggestions.map((unit) => ({ key: unit, label: unit })),
-                        },
-                    ]}
-                    onSelect={view.onUnit}
-                    countAnnouncement=""
-                    {...(view.describedBy.unit === undefined ? {} : { describedBy: view.describedBy.unit })}
-                />
+                {view.amountNote !== undefined && (
+                    <p id={view.amountNote.id} className={errorText}>
+                        {view.amountNote.text}
+                    </p>
+                )}
             </div>
             <div className="flex min-w-40 flex-1 flex-col gap-1">
                 <FieldLabel forId={view.ids.prep} label={m.rowPrepLabel} />
@@ -221,7 +231,9 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                     id={view.ids.prep}
                     type="text"
                     value={view.prep}
-                    onChange={(event) => view.onPrep(event.target.value)}
+                    onChange={(event) => {
+                        view.onPrep(event.target.value);
+                    }}
                     className={`block w-full text-ink ${FIELD_CLASS}`}
                 />
             </div>
@@ -237,11 +249,6 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                 </Button>
             )}
         </div>
-        {view.amountNote !== undefined && (
-            <p id={view.amountNote.id} className={errorText}>
-                {view.amountNote.text}
-            </p>
-        )}
         {view.unitNote !== undefined && (
             <p id={ingredientUnitNoteId(index)} className="text-caption text-ink-muted">
                 {view.unitNote}

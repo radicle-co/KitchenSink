@@ -701,6 +701,14 @@ describe('the surface tone, compiled', () => {
         expect(await compileAppCss()).toMatch(/@property --tw-ring-offset-color\s*\{[^}]*inherits:\s*false/u);
     });
 
+    it('presses a paper pill on hover and active to --cm-paper-press, falling back to the canvas row (§10c)', async () => {
+        const css = squashed(await compileAppCss());
+        const fill = 'background-color:var(--cm-paper-press,var(--color-press-canvas))';
+
+        expect(css).toMatch(new RegExp(`:hover\\{[^}]*${fill.replace(/[\\()]/gu, '\\$&')}`, 'u'));
+        expect(css).toMatch(new RegExp(`:active\\{[^}]*${fill.replace(/[\\()]/gu, '\\$&')}`, 'u'));
+    });
+
     it('presses a hover, an active and a highlighted item to --cm-press, falling back to the canvas row', async () => {
         const css = squashed(await compileAppCss());
         const fill = 'background-color:var(--cm-press,var(--color-press-canvas))';
@@ -751,7 +759,7 @@ describe('the surface tone, compiled', () => {
         expect(declared(css.slice(darkStart))).not.toBe(roleDark.paperRaised.toLowerCase());
     });
 
-    it('paints each tone and sets its four properties to the roles of the table', async () => {
+    it('paints each tone and sets its tone properties to the roles of the table', async () => {
         const css = squashed(await compileAppCss());
 
         for (const [fillRole, tone] of [
@@ -764,6 +772,12 @@ describe('the surface tone, compiled', () => {
         ] as const) {
             expect(css, `${tone} fill`).toContain(`--cm-surface:var(--color-${fillRole})`);
             expect(css, `${tone} press`).toContain(`--cm-press:var(--color-press-${tone})`);
+            // Tailwind emits each arbitrary property as its own rule, so a tone's value cannot be scoped to its rule here
+            // (the inverse row's `press-paper` is the paper row's too). This proves EMISSION only, not the inverse value:
+            // `surfaceToneClass.test` holds each tone's row.
+            expect(css, `${tone} paper press`).toContain(
+                `--cm-paper-press:var(--color-press-${tone === 'inverse' ? 'paper' : tone})`,
+            );
             expect(css, `${tone} chip fill`).toContain(`--cm-chip-fill:var(--color-chip-fill-${tone})`);
             expect(css, `${tone} chip press`).toContain(`--cm-chip-press:var(--color-chip-press-${tone})`);
         }
@@ -776,13 +790,21 @@ describe('the surface tone, compiled', () => {
 
         expect(at('width>=480px', '--cm-surface:var(--color-paper)')).toBe(true);
         expect(at('width>=480px', '--cm-press:var(--color-press-paper)')).toBe(true);
+        expect(at('width>=480px', '--cm-paper-press:var(--color-press-paper)')).toBe(true);
         expect(at('width>=64rem', '--cm-surface:var(--color-canvas)')).toBe(true);
+        expect(at('width>=64rem', '--cm-paper-press:var(--color-press-canvas)')).toBe(true);
     });
 
     it('registers none of the tone properties, so they inherit down the tree', async () => {
         const css = await compileAppCss();
 
-        for (const property of ['--cm-surface', '--cm-press', '--cm-chip-fill', '--cm-chip-press']) {
+        for (const property of [
+            '--cm-surface',
+            '--cm-press',
+            '--cm-paper-press',
+            '--cm-chip-fill',
+            '--cm-chip-press',
+        ]) {
             expect(css, property).not.toMatch(new RegExp(`@property\\s+${property}`, 'u'));
         }
     });

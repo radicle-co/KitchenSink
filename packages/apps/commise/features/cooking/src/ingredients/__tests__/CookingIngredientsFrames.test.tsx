@@ -72,6 +72,17 @@ describe('CookingIngredientsSheet (web)', () => {
         expect(screen.getAllByRole('checkbox')).toHaveLength(2);
     });
 
+    it('keeps drawing while the host sets it aside: the web sheet has no one-window limit, so hidden changes nothing', () => {
+        const handlers = { ...commands(), onClose: vi.fn() };
+
+        render(<CookingIngredientsSheet view={viewOf()} copy={copy.ingredients} open hidden {...handlers} />, {
+            wrapper: Wrapper,
+        });
+
+        expect(screen.getByRole('heading')).toBeTruthy();
+        expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+    });
+
     it('draws nothing while it is closed', () => {
         mount(false);
 

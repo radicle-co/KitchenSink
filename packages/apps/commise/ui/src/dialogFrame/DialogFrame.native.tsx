@@ -3,8 +3,10 @@
  *
  * The fixed chrome every centred dialog needs, owned once: a modal window in every orientation, a dimmed scrim padded
  * into the safe area, the keyboard kept off the card, a card capped by what the keyboard leaves, its content scrolling
- * inside it, and the title first. The host composes `DialogBody` (the scroller, the title first) and optionally
- * `DialogFooter` (pinned under it) as plain children. Three dialogs hand-rolled this
+ * inside it, and the title first. The host composes `DialogBody` (the scroller) holding `DialogContent` (the title
+ * first, then the children) and optionally `DialogFooter` as plain children: the footer is pinned under the body while
+ * the card has room, and the last item of the scroller when it is taller than half of a card that does not show
+ * everything (`dialogFooterScrolls`, `useDialogFooterScrolls`). Three dialogs hand-rolled this
  * (`ConfirmDialog`, `RecipeDeleteDialog`, `AccountEraseDialog`) and had drifted on width, height cap, radius, padding
  * and scrim; none avoided the keyboard and none cleared the safe area.
  *
@@ -20,19 +22,17 @@
  *
  * @pattern Template Method — the fixed chrome (window, scrim, insets, keyboard, card), with the host's body and
  *     footer parts as the step
- * @pattern Compound Components — `DialogBody` and `DialogFooter` as plain children, reading the title and its focus
- *     ref through a context the frame provides
+ * @pattern Compound Components — `DialogBody`, `DialogContent` and `DialogFooter` as plain children, reading the title
+ *     and the footer's measures through a context the card provides (`DialogCard`)
  */
 import { useState, type FC } from 'react';
 import { StyleSheet } from 'react-native';
-import type { TamaguiTextElement } from 'tamagui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OverlayHost } from '../overlay/OverlayHost.native.js';
 import { OverlayView } from '../overlay/OverlayView.native.js';
 import { KeyboardAvoider } from '../keyboardAvoider/KeyboardAvoider.native.js';
 import { useReduceMotion } from '../motion/useReduceMotion.native.js';
-import { useScreenReaderFocusOnSignal } from '../screenReaderFocus/useScreenReaderFocusOnSignal.native.js';
 import { ToneScope } from '../surfaceTone/ToneScope.native.js';
 import { useTheme } from '../theme/useTheme.native.js';
 import { DialogCard } from './DialogCard.native.js';
@@ -47,7 +47,6 @@ import type { DialogFrameProps } from './props.js';
 export const DialogFrame: FC<DialogFrameProps> = ({ open, onRequestClose, title, role, children }) => {
     const insets = useSafeAreaInsets();
     const [shown, setShown] = useState(0);
-    const titleRef = useScreenReaderFocusOnSignal<TamaguiTextElement>(shown);
     const { colors } = useTheme();
     const reduceMotion = useReduceMotion();
 
@@ -79,7 +78,7 @@ export const DialogFrame: FC<DialogFrameProps> = ({ open, onRequestClose, title,
             >
                 <KeyboardAvoider style={styles.avoider}>
                     <ToneScope tone="paperOverlay">
-                        <DialogCard title={title} titleRef={titleRef} role={role} onEngineClose={onRequestClose}>
+                        <DialogCard title={title} shown={shown} role={role} onEngineClose={onRequestClose}>
                             {children}
                         </DialogCard>
                     </ToneScope>

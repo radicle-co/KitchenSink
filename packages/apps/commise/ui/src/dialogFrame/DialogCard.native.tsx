@@ -12,16 +12,22 @@ import { useState, type FC, type ReactNode } from 'react';
 import type { TamaguiTextElement } from 'tamagui';
 
 import { useDialogActionsWidthMemento } from '../dialogActions/dialogActionsWidth.js';
+import { useScreenReaderFocusOnSignal } from '../screenReaderFocus/useScreenReaderFocusOnSignal.native.js';
 import { DialogEngine } from './DialogEngine.native.js';
 import { dialogFooterScrolls, type DialogFooterMeasure } from './dialogFooterRule.js';
 import { DialogFrameProvider, type LayoutReport } from './dialogFrameContext.native.js';
 
 /** Props for {@link DialogCard}. */
 export interface DialogCardProps {
+    /** The visible heading and the dialog's name. */
     readonly title: string;
-    readonly titleRef: React.Ref<TamaguiTextElement>;
+    /** How many times the window has shown: each one moves the reading cursor onto the title. */
+    readonly shown: number;
+    /** `alert` for a confirmation that interrupts; `dialog` otherwise. */
     readonly role: 'alert' | 'dialog';
+    /** The engine closed itself. */
     readonly onEngineClose: () => void;
+    /** The host's parts: `DialogBody` and, optionally, `DialogFooter`. */
     readonly children: ReactNode;
 }
 
@@ -33,7 +39,8 @@ const UNMEASURED: DialogFooterMeasure = { card: 0, content: 0, footer: 0 };
  *
  * @componentKind orchestration
  */
-export const DialogCard: FC<DialogCardProps> = ({ title, titleRef, role, onEngineClose, children }) => {
+export const DialogCard: FC<DialogCardProps> = ({ title, shown, role, onEngineClose, children }) => {
+    const titleRef = useScreenReaderFocusOnSignal<TamaguiTextElement>(shown);
     const [measure, setMeasure] = useState(UNMEASURED);
     const actionsWidth = useDialogActionsWidthMemento();
 

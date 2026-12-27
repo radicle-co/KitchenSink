@@ -5,7 +5,7 @@
         "cross-platform-props-diverge": 33,
         "missing-component-doc": 165,
         "missing-module-doc": 24,
-        "platform-singleton": 121,
+        "platform-singleton": 123,
         "ref-api": 24,
         "undeclared-kind": 177,
         "undocumented-prop": 247
@@ -512,6 +512,26 @@
             "severity": "review",
             "component": "designSystem/dialogFrame/DialogBody",
             "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogBody.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/dialogFrame/DialogCard",
+            "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogCard.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
+        },
+        {
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "designSystem/dialogFrame/DialogContent",
+            "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogContent.native.tsx",
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"

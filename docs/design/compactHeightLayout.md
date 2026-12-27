@@ -582,9 +582,27 @@ export interface DialogFrameProps {
 `behavior="padding"` on both platforms (§3.3, E2 I6). The Sheet and `DialogFrame` both use it. It is not a package
 export.
 
-**No pinned footer in dialogs.** In all three dialogs, the actions come after what they act on. In the erase dialog
-they come after the phrase the cook must type. Reaching them by scrolling follows the task's order. B's rule is not
-needed here.
+**The footer follows the card (A7, designer ruling 2026-12-27).** The actions come after what they act on, and
+`DialogFooter` pins them under the scroller while the card has room. The footer is the last item of the scroller
+instead when it is taller than half the card AND the card does not show everything (content plus footer taller than
+the card): the house rule of §3.1 with nothing pinned above the scroller, because the title scrolls. Sideways, with the
+keyboard up, a pinned footer used to take the whole card and hide the phrase field. A short confirm dialog is as tall as
+its content, so its footer is over half of its own card, and it stays where it is: moving it would change nothing a
+person sees and would destroy the button that holds the screen-reader cursor. A card that fits is always 2 dp above the
+sum of its content and footer (its height counts two 1 dp borders), so the decision cannot flip back once it has moved.
+
+- **Parts.** `DialogCard` holds the heights of the card, the content and the footer for one opening and provides them
+  with the decision. `DialogContent` draws the title and the children and reports its height. `DialogBody` is the
+  scroller in `PinnedFooterScrollRegion`. `DialogFooter` reports its height from either place and holds the actions'
+  width memento, so its height is the same in both places (§3.1). A host composes ONE footer element and places it
+  with `useDialogFooterScrolls()`: after the content inside `DialogBody` when `true`, under the body when `false`.
+- **The pass before the move.** Pinned, a card at its floor reports a body that the move is about to change.
+  `isBodyHeightBeforeMove` keeps that height from the field reveal host: a pinned body below the content's height and
+  more than 3 dp below the footer's. The host then checks a held field once, at the height after the move.
+- **Answer lines.** The erase dialog's busy line and error line sit at the END OF THE CONTENT, under the phrase
+  field, so the footer holds only the two buttons and never changes height when an erase is refused. The error line
+  shows itself once when it mounts, and only after a press in this opening was refused; a dialog that opens with an old
+  error stays at its title.
 
 ### 9.3 Adoption
 

@@ -31,7 +31,7 @@ import { Text as DesignText } from '@commise/ui/text';
 import { useRevealedField } from '@commise/ui/field-reveal';
 import { TextInput } from '@commise/ui/text-input';
 import { useTheme } from '@commise/ui/theme';
-import { useRef, useState, type FC } from 'react';
+import { useState, type FC } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE, confirmsErasurePhrase } from '../erasure.js';
@@ -126,9 +126,7 @@ const ErrorLine: FC = () => {
  * @componentKind orchestration
  */
 const RevealedErrorLine: FC = () => {
-    const node = useRef<View>(null);
-
-    useNearestOnMount(node);
+    const node = useNearestOnMount();
 
     return (
         <View ref={node}>

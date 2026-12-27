@@ -9,19 +9,23 @@
  *
  * @pattern Command — the `nearest` request, issued from an effect and undone by its release
  */
-import { FieldRevealContext, type RevealTarget } from '@commise/ui/field-reveal';
-import { useContext, useEffect, useEffectEvent, type RefObject } from 'react';
+import { FieldRevealContext } from '@commise/ui/field-reveal';
+import { useContext, useEffect, useEffectEvent, useRef, type RefObject } from 'react';
+import type { View } from 'react-native';
 
 /** Releases nothing: what an element with no node to measure hands back. */
 const RELEASE_NOTHING = (): void => undefined;
 
 /**
- * Ask the field reveal host to show this element once, when it mounts, if it is hidden.
+ * Ask the field reveal host to show an element once, when it mounts, if it is hidden. The host measures the element's
+ * native node, which has no declarative form, so the hook keeps the node the element hands back (the
+ * `useRevealedField` shape).
  *
- * @param node - The element's node, read when it mounts.
+ * @returns The `ref` to put on the element's `View`.
  * @sideEffect Sends a request to the host's revealer, and releases it.
  */
-export function useNearestOnMount(node: RefObject<RevealTarget | null>): void {
+export function useNearestOnMount(): RefObject<View | null> {
+    const node = useRef<View>(null);
     const reveal = useContext(FieldRevealContext);
     // Reads the node and the host's revealer as they are on mount; only the mount sends a request.
     const request = useEffectEvent((): (() => void) =>
@@ -29,4 +33,6 @@ export function useNearestOnMount(node: RefObject<RevealTarget | null>): void {
     );
 
     useEffect(() => request(), []);
+
+    return node;
 }

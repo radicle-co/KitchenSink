@@ -222,6 +222,43 @@ describe('SessionSubjectChangedError', () => {
     });
 });
 
+describe('subjectBoundToken — a mint that yields no token', () => {
+    // An empty text carries no right, so it is handed back for the caller's own "not signed in" path.
+    it('hands an empty token back when the session ended before it was minted', async () => {
+        const token = subjectBoundToken(
+            'user_A',
+            identity(null),
+            vi.fn(async () => ''),
+        );
+
+        await expect(token(false)).resolves.toBe('');
+    });
+
+    it('hands an empty token back when the session ended while it was being made', async () => {
+        const client = identity('user_A');
+        const mint = vi.fn(async () => {
+            client.session = null;
+
+            return '';
+        });
+
+        await expect(subjectBoundToken('user_A', client, mint)(false)).resolves.toBe('');
+    });
+
+    it('still refuses a real token when another cook is live after the mint', async () => {
+        const client = identity(null);
+        const mint = vi.fn(async () => {
+            client.session = { user: { id: 'user_B' } };
+
+            return 'tok-B';
+        });
+
+        await expect(subjectBoundToken('user_A', client, mint)(false)).rejects.toBeInstanceOf(
+            SessionSubjectChangedError,
+        );
+    });
+});
+
 describe('TokenMintFailedError', () => {
     it('is an Error with its own name and guard, carries the cause, and names no user', () => {
         const cause = new Error('offline');

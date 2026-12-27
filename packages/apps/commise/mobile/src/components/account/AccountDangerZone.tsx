@@ -32,6 +32,7 @@
  * @pattern Orchestration half of the orchestration/render split for both danger actions — it owns the recipe fetch
  *     and the close and erasure Commands, and hands each to the shared cross-platform render half.
  */
+import { useAuth } from '@clerk/expo';
 import { useMessages } from '@commise/i18n/react';
 import { type ErasureSteps } from '@commise/features-account';
 import {
@@ -125,7 +126,9 @@ export function AccountDangerZone(): JSX.Element {
     const [closeOpen, setCloseOpen] = useState(false);
     // The erasure was accepted but the exit failed: the shared control dismisses the now-dead dialog and shows the
     // alert + its recovery instead.
-    const eraseControl = useAccountEraseControl();
+    const { userId } = useAuth();
+    const cook = userId ?? undefined;
+    const eraseControl = useAccountEraseControl(cook);
 
     return (
         <View style={styles.container}>
@@ -172,8 +175,13 @@ export function AccountDangerZone(): JSX.Element {
                 onKeep={() => setCloseOpen(false)}
             />
 
-            {eraseControl.open && (
-                <AccountEraseFlow onClose={eraseControl.closeDialog} onExitFailed={eraseControl.onExitFailed} />
+            {/* One flow per cook (ADR-0054): a flow that stayed mounted would take the next cook's clients. */}
+            {eraseControl.open && cook !== undefined && (
+                <AccountEraseFlow
+                    key={cook}
+                    onClose={eraseControl.closeDialog}
+                    onExitFailed={eraseControl.onExitFailed}
+                />
             )}
 
             {/* The erasure SUCCEEDED; only leaving failed. The copy says exactly that, and the recovery is the

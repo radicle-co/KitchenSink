@@ -56,6 +56,7 @@ export function useSignOutAndVerify(): SignOutAndVerify {
     return {
         signOutAndVerify: () =>
             signOutAndVerify(clerk, signOut, {
+                cook: userId ?? undefined,
                 isOnline: () => onlineManager.isOnline(),
                 endDeviceSession: () => endDeviceSession(userId ?? undefined),
             }),

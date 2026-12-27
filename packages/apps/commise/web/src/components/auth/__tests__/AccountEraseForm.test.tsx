@@ -23,7 +23,7 @@ const { signOut, clerkState } = vi.hoisted(() => ({
     clerkState: {
         loaded: true,
         status: 'ready' as 'degraded' | 'error' | 'loading' | 'ready',
-        session: null as { id: string } | null | undefined,
+        session: null as { id: string; user: { id: string } } | null | undefined,
     },
 }));
 // `useAuth().signOut` is Clerk's LOAD-SAFE wrapper — the one the sign-out command must use (B23). `useClerk()`
@@ -40,7 +40,7 @@ vi.mock('@clerk/nextjs', () => ({
             return clerkState.session;
         },
     }),
-    useAuth: () => ({ signOut }),
+    useAuth: () => ({ signOut, userId: 'user_cook' }),
 }));
 
 const { navigateTo } = vi.hoisted(() => ({ navigateTo: vi.fn() }));
@@ -89,7 +89,7 @@ beforeEach(() => {
     recipesState.current = { recipes: [], isLoading: false, isError: false };
     clerkState.loaded = true;
     clerkState.status = 'ready';
-    clerkState.session = { id: 'sess_live' };
+    clerkState.session = { id: 'sess_live', user: { id: 'user_cook' } };
 });
 
 afterEach(cleanup);

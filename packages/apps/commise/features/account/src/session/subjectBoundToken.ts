@@ -83,7 +83,7 @@ async function mintTranslated(
  * @param subject - The cook the client is built for (Clerk `userId`), or `undefined` when nobody was signed in.
  * @param identity - The identity client, read for its live session on every call (pass `useClerk()`).
  * @param mint - The platform's token mint; `forceRefresh` asks it to skip its cache.
- * @returns The bound mint. It rejects with {@link SessionSubjectChangedError} when the live session is not the cook's,
+ * @returns The bound mint. With nobody signed in, an empty token is returned as it is, for the caller to read as "not signed in". It rejects with {@link SessionSubjectChangedError} when the live session is not the cook's,
  *   before or after minting, and with {@link TokenMintFailedError} (the failure as its `cause`) when `mint` itself
  *   rejects.
  */
@@ -104,6 +104,12 @@ export function subjectBoundToken(
         }
 
         const token = await mintTranslated(mint, forceRefresh);
+
+        // Signed out, with no token: an empty text carries no right, and the checks below would name the wrong failure.
+        if (token === '' && identity.session === null) {
+            return token;
+        }
+
         const after = liveSubjectOf(identity);
 
         if (before !== undefined && after !== before) {

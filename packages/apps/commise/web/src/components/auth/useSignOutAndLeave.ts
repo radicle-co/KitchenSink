@@ -91,6 +91,7 @@ export function useSignOutAndLeave(): SignOutAndLeave {
         // ADR-0057: the cook's editor drafts and outbox end with the session, once it is proven ended. ADR-0068: offline,
         // the command refuses before Clerk is asked, reading the app's one connection signal.
         await signOutAndVerify(clerk, signOut, {
+            cook: userId ?? undefined,
             isOnline: () => onlineManager.isOnline(),
             endDeviceSession: () => endDeviceSession(userId ?? undefined),
         });

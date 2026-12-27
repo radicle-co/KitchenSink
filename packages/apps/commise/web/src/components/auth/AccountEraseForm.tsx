@@ -35,6 +35,7 @@
  * @pattern Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure
  *     Command, and hands both to the pure cross-platform `AccountEraseDialog`, which owns the phrase gate.
  */
+import { useAuth } from '@clerk/nextjs';
 import { useMessages } from '@commise/i18n/react';
 import { ProfileRow } from '@commise/features-account/profile';
 import { type ErasureSteps } from '@commise/features-account';
@@ -105,12 +106,17 @@ function AccountEraseFlow({
  */
 export function AccountEraseForm() {
     const { erase } = useMessages(accountDangerMessages);
-    const control = useAccountEraseControl();
+    const { userId } = useAuth();
+    const cook = userId ?? undefined;
+    const control = useAccountEraseControl(cook);
 
     return (
         <>
             <ProfileRow label={erase.trigger} hint={erase.rowHint} tone="danger" chevron onPress={control.openDialog} />
-            {control.open && <AccountEraseFlow onClose={control.closeDialog} onExitFailed={control.onExitFailed} />}
+            {/* One flow per cook (ADR-0054): a flow that stayed mounted would take the next cook's clients. */}
+            {control.open && cook !== undefined && (
+                <AccountEraseFlow key={cook} onClose={control.closeDialog} onExitFailed={control.onExitFailed} />
+            )}
             {control.exitFailed && (
                 <>
                     <p role="alert" className="px-4 pb-3 text-meta text-danger-text">

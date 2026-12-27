@@ -7,6 +7,7 @@ import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ProfileServiceClient, TokenSource } from '../../index.js';
+import { isSessionSubjectChangedError } from '../subjectBoundToken.js';
 import { useProfileServiceClient } from '../useProfileServiceClient.js';
 
 /** A `build` double that records the token source it was handed and answers a distinct client per call. */
@@ -21,12 +22,15 @@ function recordingBuild() {
     return { build, sources };
 }
 
+/** A session in which one cook stays signed in. */
+const COOK = { subject: 'user_A', identity: { session: { user: { id: 'user_A' } } } } as const;
+
 describe('useProfileServiceClient', () => {
     it('builds the client over a token source that mints through the session and forwards forceRefresh', async () => {
         const getToken = vi.fn(async () => 'tok');
         const { build, sources } = recordingBuild();
 
-        renderHook(() => useProfileServiceClient({ getToken, build, template: 'commise-native' }));
+        renderHook(() => useProfileServiceClient({ ...COOK, getToken, build, template: 'commise-native' }));
         const source = sources[0] as Exclude<TokenSource, string>;
 
         await expect(source({ forceRefresh: true })).resolves.toBe('tok');
@@ -37,7 +41,7 @@ describe('useProfileServiceClient', () => {
         const getToken = vi.fn(async () => 'tok');
         const { build } = recordingBuild();
 
-        const { result, rerender } = renderHook(() => useProfileServiceClient({ getToken, build }));
+        const { result, rerender } = renderHook(() => useProfileServiceClient({ ...COOK, getToken, build }));
         const first = result.current;
         rerender();
 
@@ -48,10 +52,36 @@ describe('useProfileServiceClient', () => {
     it('builds a new client when the session’s getToken changes', () => {
         const { build } = recordingBuild();
 
-        const { rerender } = renderHook(({ getToken }) => useProfileServiceClient({ getToken, build }), {
+        const { rerender } = renderHook(({ getToken }) => useProfileServiceClient({ ...COOK, getToken, build }), {
             initialProps: { getToken: vi.fn(async () => 'a') },
         });
         rerender({ getToken: vi.fn(async () => 'b') });
+
+        expect(build).toHaveBeenCalledTimes(2);
+    });
+
+    it('mints no token for a cook other than the one the client was built for', async () => {
+        const identity = { session: { user: { id: 'user_A' } } };
+        const getToken = vi.fn(async () => 'tok-B');
+        const { build, sources } = recordingBuild();
+
+        renderHook(() => useProfileServiceClient({ getToken, build, subject: 'user_A', identity }));
+        identity.session = { user: { id: 'user_B' } };
+        const source = sources[0] as Exclude<TokenSource, string>;
+
+        await expect(source()).rejects.toSatisfy(isSessionSubjectChangedError);
+        expect(getToken).not.toHaveBeenCalled();
+    });
+
+    it('builds a new client for another cook', () => {
+        const getToken = vi.fn(async () => 'tok');
+        const { build } = recordingBuild();
+
+        const { rerender } = renderHook(
+            ({ subject }) => useProfileServiceClient({ getToken, build, subject, identity: COOK.identity }),
+            { initialProps: { subject: 'user_A' } },
+        );
+        rerender({ subject: 'user_B' });
 
         expect(build).toHaveBeenCalledTimes(2);
     });

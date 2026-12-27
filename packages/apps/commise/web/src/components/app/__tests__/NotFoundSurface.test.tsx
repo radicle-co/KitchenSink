@@ -13,7 +13,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const authState = vi.hoisted(() => ({ isLoaded: true, isSignedIn: false }));
 
-vi.mock('@clerk/nextjs', () => ({ useAuth: () => authState }));
+const clerk = vi.hoisted(() => ({ session: null }));
+vi.mock('@clerk/nextjs', () => ({ useAuth: () => authState, useClerk: () => clerk }));
 vi.mock('next/navigation', async (importOriginal) => ({
     ...(await importOriginal<typeof import('next/navigation')>()),
     useParams: () => ({ locale: 'en' }),

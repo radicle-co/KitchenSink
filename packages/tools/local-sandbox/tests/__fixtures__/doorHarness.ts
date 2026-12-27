@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PACKAGE_ROOT = fileURLToPath(new URL('../..', import.meta.url));
-export const HEAD = 'a'.repeat(40);
+const HEAD = 'a'.repeat(40);
 const BASE = 'b'.repeat(40);
 const TREE = 'c'.repeat(40);
 const dirs: string[] = [];

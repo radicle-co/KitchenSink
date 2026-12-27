@@ -94,7 +94,7 @@ interface PlannedFlows {
 }
 
 /** One platform's flows as the ledger's `start` names them, with the state folders of the lanes that run them. */
-export interface StartedFlows extends PlannedFlows {
+interface StartedFlows extends PlannedFlows {
     readonly laneDirs: readonly string[];
 }
 

@@ -12,7 +12,7 @@ import type { TreeNow } from './readyFacts.js';
 import { REFUSAL_NEXT, type RefusalId } from './readyGate.js';
 
 /** How the tree differs from the one the run was admitted on, or `undefined` when it does not. Pure. */
-export function treeChange(head: string, tree: TreeNow): 'unreadable' | 'moved' | 'dirty' | undefined {
+function treeChange(head: string, tree: TreeNow): 'unreadable' | 'moved' | 'dirty' | undefined {
     if (tree.kind === 'error') {
         return 'unreadable';
     }

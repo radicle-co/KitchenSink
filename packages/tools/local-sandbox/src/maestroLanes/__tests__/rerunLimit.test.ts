@@ -64,6 +64,17 @@ describe('rerunKey', () => {
             rerunKey({ ...KEY, platform: 'android', device: 'iphone' }),
         );
     });
+
+    it('keys a sized Android class apart, and the default phone as before the classes', () => {
+        const android = { ...KEY, platform: 'android', device: undefined } as const;
+        const before = rerunKey(android);
+
+        expect(rerunKey({ ...android, androidDevice: 'phone' })).toBe(before);
+        expect(rerunKey({ ...android, androidDevice: 'phone-320x568' })).not.toBe(before);
+        expect(rerunKey({ ...KEY, platform: 'ios', androidDevice: 'phone-320x568' })).toBe(
+            rerunKey({ ...KEY, platform: 'ios' }),
+        );
+    });
 });
 
 describe('rerunDecision', () => {

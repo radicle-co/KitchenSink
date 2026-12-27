@@ -8,7 +8,8 @@ import { parseArgs } from 'node:util';
 
 import { maestroSlotForShard } from '@kitchensink/e2e-fixtures/testPool';
 
-import { isIosDevice, type IosDevice } from './iosLane.js';
+import { ANDROID_DEVICES, isAndroidDevice, type AndroidDevice } from './androidDevice.js';
+import { IOS_DEVICES, isIosDevice, type IosDevice } from './iosLane.js';
 import type { LanePlatform, LaneSpec } from './laneTypes.js';
 import { DEVICE_LOCALES, isDeviceLocale, type DeviceLocale } from './localeValues.js';
 import { isTextSize, type TextSize } from './textSizeValues.js';
@@ -131,8 +132,10 @@ export interface LaneArgs {
     readonly selection: 'all' | 'changed' | readonly string[];
     /** Seconds between lane starts, so the lanes' first sign-ins do not meet Clerk's per-IP limit at once. */
     readonly staggerSeconds: number;
-    /** The class of the iOS lanes of this run: the iPhone default, or an iPad for the 820 pt layouts. */
+    /** The class of the iOS lanes of this run: the iPhone default, or another whole device. */
     readonly iosDevice: IosDevice;
+    /** The class of the Android lanes of this run: the shared lane AVD by default, or a sized one. */
+    readonly androidDevice: AndroidDevice;
     /**
      * Flow files that are not committed (`--one-off <path.yaml>`, repeatable). A run with one runs only these: no
      * selector and no committed flow is involved. Absent when none is named.
@@ -159,15 +162,17 @@ export const flowsAllowedUnder = (locale: DeviceLocale): readonly string[] | und
 
 /**
  * Read `--platform android|ios|both [--lanes <n>] [--flows <f...> | --one-off <path>...]
- * [--ios-device iphone|ipad] [--text-size default|largest | --locale default|en-GB|en-DE]`. `FULL_SUITE=1` runs everything, `MAESTRO_LANE_STAGGER_SECONDS` (whole seconds,
- * default 20) spaces the lane starts, and the flag beats
- * `E2E_IOS_DEVICE`, which beats the iPhone default. Pure.
+ * [--ios-device <class>] [--android-device <class>] [--text-size default|largest | --locale default|en-GB|en-DE]`.
+ * The classes are `IOS_DEVICES` and `ANDROID_DEVICES`. `FULL_SUITE=1` runs everything, `MAESTRO_LANE_STAGGER_SECONDS`
+ * (whole seconds, default 20) spaces the lane starts. Each device flag beats its variable (`E2E_IOS_DEVICE`,
+ * `E2E_ANDROID_DEVICE`), which beats the default (`iphone`, `phone`). Pure.
  *
  * @throws On an unknown `--locale`, a text size beside a locale, or `--locale en-DE` with anything but its one flow named
  *   after `--flows` (no selection, another flow, a one-off, or `FULL_SUITE=1`). Also on a missing or unknown platform,
  *   a lane count that is not a positive integer, `--flows` naming nothing,
- *   flow named without `--flows`, any other argument, a stagger that is not a whole number of seconds, a device that is
- *   not `iphone` or `ipad` (the flag and the variable are named together), an iPad without an iOS platform, a blank
+ *   flow named without `--flows`, any other argument, a stagger that is not a whole number of seconds, a device class that
+ *   is not in its list (the flag and the variable are named together), a class other than the default without its
+ *   platform, a blank
  *   `--one-off`, or `--one-off` beside `--flows` or `FULL_SUITE=1`.
  */
 export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<string, string | undefined>>): LaneArgs {
@@ -183,6 +188,7 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
                 lanes: { type: 'string' },
                 flows: { type: 'boolean' },
                 'ios-device': { type: 'string' },
+                'android-device': { type: 'string' },
                 'one-off': { type: 'string', multiple: true },
                 'text-size': { type: 'string' },
                 locale: { type: 'string' },
@@ -266,13 +272,24 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
 
     const iosDevice = iosDeviceOf(parsed.values['ios-device'] ?? env['E2E_IOS_DEVICE'] ?? 'iphone');
 
-    if (iosDevice === 'ipad' && !chosen.includes('ios')) {
-        throw new Error('maestro:lanes: --ios-device/E2E_IOS_DEVICE ipad is iOS only: add --platform ios or both');
+    if (iosDevice !== 'iphone' && !chosen.includes('ios')) {
+        throw new Error(
+            `maestro:lanes: --ios-device/E2E_IOS_DEVICE ${iosDevice} is iOS only: add --platform ios or both`,
+        );
+    }
+
+    const androidDevice = androidDeviceOf(parsed.values['android-device'] ?? env['E2E_ANDROID_DEVICE'] ?? 'phone');
+
+    if (androidDevice !== 'phone' && !chosen.includes('android')) {
+        throw new Error(
+            `maestro:lanes: --android-device/E2E_ANDROID_DEVICE ${androidDevice} is Android only: add --platform android or both`,
+        );
     }
 
     return {
         platforms: chosen,
         iosDevice,
+        androidDevice,
         ...(lanes === undefined ? {} : { requested: Number(lanes) }),
         selection: env['FULL_SUITE'] === '1' ? 'all' : flows === true ? parsed.positionals : 'changed',
         staggerSeconds: stagger === undefined ? DEFAULT_STAGGER_SECONDS : Number(stagger),
@@ -283,10 +300,20 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
     };
 }
 
-/** Parse the device class once, at the edge: anything but `iphone` or `ipad` (an empty value too) is refused. */
+/** Parse the device class once, at the edge: a word outside the list (an empty value too) is refused. */
 function iosDeviceOf(raw: string): IosDevice {
     if (!isIosDevice(raw)) {
-        throw new Error(`maestro:lanes: --ios-device/E2E_IOS_DEVICE '${raw}' is not iphone|ipad`);
+        throw new Error(`maestro:lanes: --ios-device/E2E_IOS_DEVICE '${raw}' is not ${IOS_DEVICES.join('|')}`);
+    }
+
+    return raw;
+}
+
+function androidDeviceOf(raw: string): AndroidDevice {
+    if (!isAndroidDevice(raw)) {
+        throw new Error(
+            `maestro:lanes: --android-device/E2E_ANDROID_DEVICE '${raw}' is not ${ANDROID_DEVICES.join('|')}`,
+        );
     }
 
     return raw;
@@ -294,6 +321,16 @@ function iosDeviceOf(raw: string): IosDevice {
 
 /** Where Android emulators run. The Mac is the default: nested emulators on WSL crashed Windows twice. */
 export type AndroidHost = 'mac' | 'wsl';
+
+/**
+ * Why a run at this Android class cannot use this host, or `undefined` when it can. A sized class is made and deleted by
+ * the Mac lane scripts only: the WSL path is a second copy in bash, and nested emulators crash Windows. Pure.
+ */
+export function refusalForAndroidDevice(device: AndroidDevice, androidHost: AndroidHost): string | undefined {
+    return device === 'phone' || androidHost === 'mac'
+        ? undefined
+        : `maestro:lanes: --android-device/E2E_ANDROID_DEVICE ${device} runs on the Mac: unset LOCAL_MAESTRO_ANDROID_ON`;
+}
 
 /**
  * The runs `--platform` makes, in order. The Mac cannot host two platforms at once (two tunnels on the same Mac ports, and

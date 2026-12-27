@@ -37,6 +37,7 @@ function door(overrides: Partial<RerunDoorPorts> = {}): Door {
         head: HEAD,
         digestOf: (flow) => `digest-of-${flow}`,
         iosDevice: 'iphone',
+        androidDevice: 'phone',
         now: () => '2026-11-27T10:00:00.000Z',
         report: (line) => reports.push(line),
         ...overrides,
@@ -160,6 +161,7 @@ describe('the rerun door', () => {
             head: HEAD,
             digestOf: (flow) => `digest-of-${flow}`,
             iosDevice: 'iphone',
+            androidDevice: 'phone',
             now: () => '2026-11-27T10:00:00.000Z',
             report: () => undefined,
         });
@@ -197,5 +199,18 @@ describe('the rerun door', () => {
 
         expect(door().check(['recipes/home'])).toHaveLength(1);
         expect(door().check(['recipes/other'])).toEqual([]);
+    });
+});
+
+describe('the rerun limit of a sized Android class', () => {
+    it('counts under its own key, and leaves the default phone free to run', () => {
+        const sized = { androidDevice: 'phone-320x568' };
+        failedRun('recipes/home', sized, 'android');
+        failedRun('recipes/home', sized, 'android');
+
+        expect(door(sized).check(['recipes/home'], 'android')).toEqual([
+            expect.stringContaining('recipes/home (android phone-320x568)'),
+        ]);
+        expect(door().check(['recipes/home'], 'android')).toEqual([]);
     });
 });

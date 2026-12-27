@@ -538,6 +538,7 @@ async function main(argv: readonly string[]): Promise<number> {
             return existsSync(file) ? createHash('sha256').update(readFileSync(file)).digest('hex') : 'no-file';
         },
         iosDevice: args.iosDevice,
+        androidDevice: args.androidDevice,
         ...(reference === '' ? {} : { reference }),
         now: () => new Date().toISOString(),
         report: (line) => process.stderr.write(`${line}\n`),

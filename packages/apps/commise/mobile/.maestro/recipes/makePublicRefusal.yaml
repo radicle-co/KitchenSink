@@ -51,7 +51,28 @@ appId: ${APP_ID}
       visible: 'Where is this recipe from?'
       timeout: 20000
 # Publish privately is a choice, and Publish is the button: no answer is picked until the cook picks one.
+# It is the last answer. On an iPhone its centre starts under the sheet's pinned footer, where a tap checks nothing
+# (#566), so move the answers up first. Where they already fit, the swipe moves nothing.
+- swipe:
+      start: 50%, 60%
+      end: 50%, 30%
+      duration: 500
+- runFlow: common/settleAfterScroll.yaml
 - tapOn: 'Publish privately'
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - assertVisible:
+                text: 'Publish privately'
+                checked: true
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - assertVisible:
+                text: 'radio button, checked'
+                below: 'From another person'
 - tapOn:
       text: 'Publish'
       below: 'Where is this recipe from?'
@@ -88,6 +109,20 @@ appId: ${APP_ID}
       visible: 'Where is this recipe from?'
       timeout: 20000
 - tapOn: 'From a web page'
+- runFlow:
+      when:
+          platform: Android
+      commands:
+          - assertVisible:
+                text: 'From a web page'
+                checked: true
+- runFlow:
+      when:
+          platform: iOS
+      commands:
+          - assertVisible:
+                text: 'radio button, checked'
+                above: 'From a paid website'
 - tapOn: 'Link to the page'
 - inputText: 'https://www.allrecipes.com/recipe/1/soup/'
 # The keyboard is closed with a tap on the sheet's own heading: closeEditorKeyboard.yaml is for the editor page.

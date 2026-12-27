@@ -714,7 +714,7 @@ function ledgerEnds() {
     const record: RunLedgerPort = {
         start: () => undefined,
         end: (endings, proved) => {
-            ends.push({ endings, proved: [...proved].sort() });
+            ends.push({ endings, proved: [...proved].sort((a, b) => a.localeCompare(b)) });
         },
     };
 

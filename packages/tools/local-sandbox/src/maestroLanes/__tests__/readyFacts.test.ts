@@ -230,7 +230,8 @@ describe('collectReadyFacts, a normal run', () => {
                 ...input(normalRules({ [rule]: fail('fatal: not a git repository') })),
                 exec: recordCalls(seen, normalRules({ [rule]: fail('fatal: not a git repository') })),
             });
-            expect(facts.git).toMatchObject({ kind: 'error', detail: expect.stringContaining('not a git repository') });
+            expect(facts.git).toHaveProperty('kind', 'error');
+            expect(facts.git).toHaveProperty('detail', expect.stringContaining('not a git repository'));
             expect(facts).toMatchObject({ pr: { kind: 'notAsked' } });
             expect(seen.some((line) => line.startsWith('gh '))).toBe(false);
         }

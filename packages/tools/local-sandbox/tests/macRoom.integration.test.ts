@@ -62,7 +62,9 @@ describe('readMacRoom over a real ssh child', () => {
         const waiting = new AbortController();
         const read = readMacRoom((signal) => mac.facts(signal), 25_000, waiting.signal);
 
-        setTimeout(() => waiting.abort(), 100);
+        setTimeout(() => {
+            waiting.abort();
+        }, 100);
 
         await expect(read).rejects.not.toThrow(/did not answer/u);
     }, 10_000);
@@ -84,6 +86,8 @@ describe('readMacRoom over a real ssh child', () => {
 
         expect(pid).toBeGreaterThan(0);
         // The kill lands a moment after the rejection.
-        await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow(/ESRCH/u));
+        await vi.waitFor(() => {
+            expect(() => process.kill(pid, 0)).toThrow(/ESRCH/u);
+        });
     });
 });

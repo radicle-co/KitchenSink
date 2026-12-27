@@ -38,7 +38,9 @@ describe('ledgerSink', () => {
             (line) => lines.push(line),
         );
 
-        expect(() => sink(EVENT)).not.toThrow();
+        expect(() => {
+            sink(EVENT);
+        }).not.toThrow();
         expect(lines).toEqual(['the run ledger was not written: disk full']);
     });
 });

@@ -19,7 +19,7 @@ const writesIn = (contents: string): number => doorLedgerWrites(parse({ file: 'a
 
 /** Every tracked program source that is not a test and that names the ledger module. */
 const sources = (): string[] =>
-    execFileSync('git', ['ls-files', '-z', 'packages'], { cwd: REPO_ROOT, encoding: 'utf8' })
+    execFileSync('/usr/bin/git', ['ls-files', '-z', 'packages'], { cwd: REPO_ROOT, encoding: 'utf8' })
         .split('\0')
         .filter((file) => /\.[cm]?[jt]sx?$/u.test(file) && !/(?:__tests__|\/tests)\//u.test(file));
 

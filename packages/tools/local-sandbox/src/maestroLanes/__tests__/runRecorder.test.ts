@@ -203,7 +203,7 @@ describe('createRunRecorder', () => {
     });
 
     it('keeps every line under 4 KB for an 87-flow tier, however long the reasons are', () => {
-        const flows = Array.from({ length: 87 }, (_, i) => `recipes/flow${i}`);
+        const flows = Array.from({ length: 87 }, (_, i) => `recipes/flow${String(i)}`);
         const { written, recorder } = make({ reasonsOf: () => ['a'.repeat(300)] });
         recorder.start([{ platform: 'android', flows, laneDirs: [] }]);
         recorder.end(
@@ -211,7 +211,9 @@ describe('createRunRecorder', () => {
             PROVED,
         );
         expect(written).toHaveLength(89);
-        expect(() => written.forEach(encodeLedgerLine)).not.toThrow();
+        expect(() => {
+            written.forEach(encodeLedgerLine);
+        }).not.toThrow();
     });
 
     it('hands every reason on; the encoder keeps eight and flags the cut, so a long list cannot fail a run', () => {
@@ -220,7 +222,7 @@ describe('createRunRecorder', () => {
         });
         recorder.start([{ platform: 'android', flows: ['a'], laneDirs: [] }]);
         const start = written[0];
-        const read = parseLedger(encodeLedgerLine(start as LedgerEvent)).events[0];
+        const read = parseLedger(encodeLedgerLine(start)).events.at(0);
 
         expect(read?.ev === 'start' && read.reasons).toHaveLength(8);
         expect(read?.ev === 'start' && read.reasonsTruncated).toBe(true);

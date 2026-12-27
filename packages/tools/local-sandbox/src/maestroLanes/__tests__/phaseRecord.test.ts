@@ -40,7 +40,7 @@ describe('parsePhaseRecord', () => {
         );
 
         expect([...detail.keys()]).toEqual(['cut']);
-        expect(detail.get('cut')?.seconds).toBe(0.012);
+        expect(detail.get('cut')).toMatchObject({ seconds: 0.012 });
     });
 
     it('reads an empty file as no flows', () => {
@@ -149,7 +149,7 @@ describe('the runner writes the grammar the door reads', () => {
             'maestro_phase_record recipes/zzz flow 1',
         ].join('\n');
 
-        const result = spawnSync('bash', ['-c', body], {
+        const result = spawnSync('/bin/bash', ['-c', body], {
             env: { ...process.env, MAESTRO_PHASE_RECORD: file },
             encoding: 'utf8',
         });
@@ -172,7 +172,7 @@ describe('the runner writes the grammar the door reads', () => {
         writeFileSync(logFile, log);
         writeFileSync(file, before);
         const result = spawnSync(
-            'bash',
+            '/bin/bash',
             [
                 '-c',
                 [

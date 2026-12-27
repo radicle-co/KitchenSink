@@ -288,7 +288,7 @@ describe('readyVerdict: every refusal says why', () => {
         const causes = verdict.kind === 'refused' ? verdict.refusals.map((refusal) => refusal.cause) : [];
 
         expect(causes.length).toBeGreaterThan(0);
-        expect(causes.every((cause) => /\S+ \S+/u.test(cause))).toBe(true);
+        expect(causes.every((cause) => /\S \S/u.test(cause))).toBe(true);
     });
 
     it('adds the diagnosis refusals to an unreadable git', () => {

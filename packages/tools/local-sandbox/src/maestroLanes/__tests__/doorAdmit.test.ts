@@ -27,6 +27,17 @@ const admit = (over: { tree?: TreeNow; room?: Awaited<ReturnType<Parameters<type
     };
 };
 
+/** The cause of a refusal; any other answer fails the test. */
+const causeOf = async (answer: ReturnType<typeof admitAfterLock>): Promise<string> => {
+    const got = await answer;
+
+    if (got.kind !== 'refused') {
+        throw new Error(`expected a refusal, got ${got.kind}`);
+    }
+
+    return got.cause;
+};
+
 describe('admitAfterLock (A1-8: after the lock, book room, then prove nothing moved while the run waited)', () => {
     it('says go when HEAD and the tree are as the run started and there is room', async () => {
         const run = admit({});
@@ -38,27 +49,21 @@ describe('admitAfterLock (A1-8: after the lock, book room, then prove nothing mo
     it('refuses when HEAD moved while the run waited', async () => {
         const run = admit({ tree: { kind: 'ok', head: 'b'.repeat(40), dirty: false } });
 
-        await expect(run.answer).resolves.toMatchObject({
-            kind: 'refused',
-            cause: expect.stringMatching(/HEAD moved/u),
-        });
+        await expect(causeOf(run.answer)).resolves.toMatch(/HEAD moved/u);
         expect(run.calls).toEqual(['book', 'tree']);
     });
 
     it('refuses when the working tree has uncommitted changes now', async () => {
         const run = admit({ tree: { kind: 'ok', head: HEAD, dirty: true } });
 
-        await expect(run.answer).resolves.toMatchObject({
-            kind: 'refused',
-            cause: expect.stringMatching(/uncommitted/u),
-        });
+        await expect(causeOf(run.answer)).resolves.toMatch(/uncommitted/u);
         expect(run.calls).toEqual(['book', 'tree']);
     });
 
     it('refuses when git cannot be read, never a pass', async () => {
         const run = admit({ tree: { kind: 'error', detail: 'rev-parse HEAD: fatal' } });
 
-        await expect(run.answer).resolves.toMatchObject({ kind: 'refused', cause: expect.stringMatching(/git/u) });
+        await expect(causeOf(run.answer)).resolves.toMatch(/git/u);
     });
 
     it('refuses a HEAD that moved during the wait for room, not only during the wait for the lock', async () => {
@@ -74,22 +79,19 @@ describe('admitAfterLock (A1-8: after the lock, book room, then prove nothing mo
             },
         });
 
-        await expect(answer).resolves.toMatchObject({ kind: 'refused', cause: expect.stringMatching(/HEAD moved/u) });
+        await expect(causeOf(answer)).resolves.toMatch(/HEAD moved/u);
     });
 
     it('refuses when no room came, and says how long it waited', async () => {
         const run = admit({ room: { kind: 'noRoom', waitedSeconds: 1800 } });
 
-        await expect(run.answer).resolves.toMatchObject({ kind: 'refused', cause: expect.stringMatching(/1800 s/u) });
+        await expect(causeOf(run.answer)).resolves.toMatch(/1800 s/u);
     });
 
     it('refuses when the machine cannot be read', async () => {
         const run = admit({ room: { kind: 'unreadable', waitedSeconds: 0, reason: 'no memory figure' } });
 
-        await expect(run.answer).resolves.toMatchObject({
-            kind: 'refused',
-            cause: expect.stringMatching(/no memory figure/u),
-        });
+        await expect(causeOf(run.answer)).resolves.toMatch(/no memory figure/u);
     });
 });
 

@@ -49,7 +49,7 @@ const run = (
             reasons: [],
             base: { kind: 'none', reason: 'no base' },
             ...(runKind === 'diagnosis' ? { runKind, diagnosisReason: 'why' } : { runKind }),
-        } as LedgerEvent,
+        },
         ...ids.map((flow): LedgerEvent =>
             flows[flow] === 'failed'
                 ? {
@@ -71,7 +71,7 @@ const run = (
                       flow,
                       seconds: 1,
                       phases: {},
-                      outcome: flows[flow] as 'passed' | 'skipped',
+                      outcome: flows[flow],
                   },
         ),
         {
@@ -258,7 +258,7 @@ describe('runsOf', () => {
             .map(line)
             .join('');
         const runs = runsOf(content, 'r1');
-        expect([...runs.keys()].sort()).toEqual(['android', 'ios']);
+        expect([...runs.keys()].sort((a, b) => a.localeCompare(b))).toEqual(['android', 'ios']);
         expect(runs.get('android')?.start?.runId).toBe('r1.android');
     });
 

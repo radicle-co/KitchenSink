@@ -29,7 +29,7 @@ export function doorLedgerWrites(file: ts.SourceFile): readonly ts.CallExpressio
             ts.isIdentifier(callee.expression) &&
             bindings.namespaces.has(callee.expression.text) &&
             callee.name.text === 'ledgerFile';
-        const writer = node.arguments[3];
+        const writer = node.arguments.at(3);
 
         if (
             (named || member) &&

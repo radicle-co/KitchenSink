@@ -46,7 +46,7 @@ const readsOf = (list: { freeCpus: number; freeBytes: number }[]) => {
     let i = 0;
 
     return {
-        read: () => list[Math.min(i++, list.length - 1)] as { freeCpus: number; freeBytes: number },
+        read: () => list[Math.min(i++, list.length - 1)],
     };
 };
 

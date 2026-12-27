@@ -57,19 +57,20 @@ function run(input: {
     return events.map(encodeLedgerLine).join('');
 }
 
-const ports = (files: Readonly<Record<string, string>>, mergeBase: string | null = MERGE_BASE): DoorEvidencePorts => ({
-    readFile: (file) => {
-        const text = files[file];
+const ports = (files: Readonly<Partial<Record<string, string>>>, mergeBase: string | null = MERGE_BASE) =>
+    ({
+        readFile: (file) => {
+            const text = files[file];
 
-        if (text === undefined) {
-            throw new Error(`no ${file}`);
-        }
+            if (text === undefined) {
+                throw new Error(`no ${file}`);
+            }
 
-        return text;
-    },
-    listLedgerFiles: () => Object.keys(files),
-    mergeBase: vi.fn(() => Promise.resolve(mergeBase ?? undefined)),
-});
+            return text;
+        },
+        listLedgerFiles: () => Object.keys(files),
+        mergeBase: vi.fn(() => Promise.resolve(mergeBase ?? undefined)),
+    }) satisfies DoorEvidencePorts;
 
 const context = (over: Partial<DoorEvidenceContext> = {}): DoorEvidenceContext => ({
     runId: 'now-1',

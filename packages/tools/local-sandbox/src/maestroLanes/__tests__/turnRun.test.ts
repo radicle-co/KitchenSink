@@ -34,7 +34,9 @@ const run = (over: Partial<TurnRun> = {}) => {
         turns: TWO_TURNS,
         recorderFor: () =>
             createRunRecorder({
-                append: (event) => appendLedger(file, event),
+                append: (event) => {
+                    appendLedger(file, event);
+                },
                 now: () => '2026-12-25T10:00:00.000Z',
                 runId: 'r-1',
                 host: 'h',

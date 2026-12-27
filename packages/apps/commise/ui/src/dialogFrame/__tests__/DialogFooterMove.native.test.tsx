@@ -17,7 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialogActions } from '../../dialogActions/DialogActions.native.js';
 import { touchFloor } from '../../layout/touchFloor.native.js';
 import type { HasScrollView } from '../../testing/markedScrollView.native.js';
-import { reportHeightOf } from '../../testing/layoutReport.native.js';
+import { dialogBoxHeightOf, reportHeightOf } from '../../testing/layoutReport.native.js';
 import { reportResize } from '../../testing/resizeObserver.js';
 import { render, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
@@ -39,22 +39,6 @@ vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () =
 /** The height each box has. A test sets it before it renders, or before it reports a change. */
 const laid = { card: 0, content: 0, footer: 0 };
 
-/**
- * The height of the box a node is: the card (the dialog), the content (the box that holds the heading) or the footer
- * (a box with buttons and no heading, no field and no scroller in it). Every other node has none.
- */
-function laidHeightOf(node: Element): number {
-    if (node.getAttribute('role') === 'dialog') {
-        return laid.card;
-    }
-
-    if (node.querySelector('[role="heading"]') !== null) {
-        return node.querySelector(':scope > [role="heading"]') === null ? 0 : laid.content;
-    }
-
-    return node.querySelector('button') !== null && node.querySelector('input') === null ? laid.footer : 0;
-}
-
 beforeEach(() => {
     vi.useFakeTimers();
     laid.card = 0;
@@ -62,7 +46,7 @@ beforeEach(() => {
     laid.footer = 0;
     renders.length = 0;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function boxOf(this: Element) {
-        return new DOMRect(0, 0, 0, laidHeightOf(this));
+        return new DOMRect(0, 0, 0, dialogBoxHeightOf(laid, this));
     });
 });
 

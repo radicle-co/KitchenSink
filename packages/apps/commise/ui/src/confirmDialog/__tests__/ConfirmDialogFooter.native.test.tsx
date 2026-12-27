@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { nearestAncestorHolding } from '../../testing/ancestorHolding.js';
 import type { HasScrollView } from '../../testing/markedScrollView.native.js';
-import { reportHeightOf } from '../../testing/layoutReport.native.js';
+import { dialogBoxHeightOf, reportHeightOf } from '../../testing/layoutReport.native.js';
 import { render } from '../../testing/tamaguiTesting.native.js';
 import { ConfirmDialog } from '../ConfirmDialog.js';
 import type { ConfirmDialogProps } from '../props.js';
@@ -31,25 +31,12 @@ vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () =
 /** The height each box has: set before the dialog renders, or before a changed height is reported. */
 const laid = { card: 0, content: 0, footer: 0 };
 
-/** The card, the box that holds the heading (the content) or the footer (buttons, no heading). */
-function laidHeightOf(node: Element): number {
-    if (node.getAttribute('role') === 'alert' && node.getAttribute('aria-modal') !== 'true') {
-        return laid.card;
-    }
-
-    if (node.querySelector('[role="heading"]') !== null) {
-        return node.querySelector(':scope > [role="heading"]') === null ? 0 : laid.content;
-    }
-
-    return node.querySelector('button') !== null ? laid.footer : 0;
-}
-
 beforeEach(() => {
     laid.card = 0;
     laid.content = 0;
     laid.footer = 0;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function boxOf(this: Element) {
-        return new DOMRect(0, 0, 0, laidHeightOf(this));
+        return new DOMRect(0, 0, 0, dialogBoxHeightOf(laid, this));
     });
 });
 

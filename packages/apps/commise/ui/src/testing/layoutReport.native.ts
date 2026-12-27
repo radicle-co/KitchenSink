@@ -53,3 +53,33 @@ function layoutHandlerAbove(node: Element): (event: unknown) => unknown {
 export function reportHeightOf(node: Element, height: number): void {
     layoutHandlerAbove(node)({ nativeEvent: { layout: { x: 0, y: 0, width: 0, height } } });
 }
+
+/** The heights a dialog's three measured boxes have. */
+export interface DialogBoxHeights {
+    readonly card: number;
+    readonly content: number;
+    readonly footer: number;
+}
+
+/**
+ * The height a dialog box has, for a test that serves `getBoundingClientRect`: the card (the dialog or alert, not the
+ * window around it), the content (the box that holds the heading as its child) or the footer (a box with buttons and
+ * no heading and no field). Every other node has none. Pure.
+ *
+ * @param laid - The height each box has.
+ * @param node - The node whose rectangle is asked for.
+ * @returns The node's height in dp.
+ */
+export function dialogBoxHeightOf(laid: DialogBoxHeights, node: Element): number {
+    const role = node.getAttribute('role');
+
+    if ((role === 'dialog' || role === 'alert') && node.getAttribute('aria-modal') !== 'true') {
+        return laid.card;
+    }
+
+    if (node.querySelector('[role="heading"]') !== null) {
+        return node.querySelector(':scope > [role="heading"]') === null ? 0 : laid.content;
+    }
+
+    return node.querySelector('button') !== null && node.querySelector('input') === null ? laid.footer : 0;
+}

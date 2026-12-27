@@ -13,7 +13,10 @@ appId: ${APP_ID}
 # each section, so one branch drives both. Its selectors stay inside that container, because the section's own heading on
 # the page has the same text.
 #
-# `when:` reads the screen at once and does not wait, so the flow first waits for either form of the index.
+# The flow first waits for either form of the index. A `when: visible` that does not match costs about 7 s (iPhone run of
+# 2026-12-27), and two of them that both miss would pass the step with no jump. So only the phone branch looks at the
+# screen, and the tablet branch is its "else", by a flag that is reset here because a flow calls this step many times.
+- evalScript: ${output.jumpedFromBar = false}
 - extendedWaitUntil:
       visible: 'Sections\. Current: .*|Recipe sections'
       timeout: 20000
@@ -32,9 +35,10 @@ appId: ${APP_ID}
                 timeout: 20000
           # A dropped tap leaves the page somewhere else; the section index names the section the page is on.
           - assertVisible: 'Sections\. Current: ${SECTION}\..*'
+          - evalScript: ${output.jumpedFromBar = true}
 - runFlow:
       when:
-          visible: 'Recipe sections'
+          true: ${!output.jumpedFromBar}
       commands:
           - tapOn:
                 text: ${SECTION}

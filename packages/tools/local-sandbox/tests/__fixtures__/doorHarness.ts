@@ -3,7 +3,7 @@
  * test reaches the door's own wiring without a device, a network or AWS.
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,16 +21,19 @@ export function removeDoorRuns(): void {
     }
 }
 
-const PULL = JSON.stringify({
-    number: 692,
-    state: 'OPEN',
-    isDraft: false,
-    headRefOid: HEAD,
-    baseRefOid: BASE,
-    statusCheckRollup: [
-        { name: 'ci / CI verdict', status: 'COMPLETED', conclusion: 'SUCCESS', startedAt: '2026-12-14T10:00:00Z' },
-    ],
-});
+/** The `gh pr view` answer of a ready pull request, with `over` laid on it. */
+const pullJson = (over: Readonly<Record<string, unknown>>): string =>
+    JSON.stringify({
+        number: 692,
+        state: 'OPEN',
+        isDraft: false,
+        headRefOid: HEAD,
+        baseRefOid: BASE,
+        statusCheckRollup: [
+            { name: 'ci / CI verdict', status: 'COMPLETED', conclusion: 'SUCCESS', startedAt: '2026-12-14T10:00:00Z' },
+        ],
+        ...over,
+    });
 
 /** The impact selector's answer when no change touches a screen a flow covers. */
 const EMPTY_PLAN = JSON.stringify({
@@ -46,10 +49,12 @@ export interface DoorOptions {
     /** What `git rev-parse HEAD` answers after its first call, to move HEAD under a run. */
     readonly laterHead?: string;
     readonly env?: Readonly<Record<string, string>>;
+    /** Fields laid over the ready pull request, or `none` when the branch has no pull request. */
+    readonly pr?: 'none' | Readonly<Record<string, unknown>>;
 }
 
 /**
- * Runs the door over a ready pull request. Every stub fails on a call it does not expect.
+ * Runs the door over a pull request (a ready one unless `pr` says otherwise). Every stub fails on a call it does not expect.
  *
  * @sideEffect Spawns the door and writes under the OS temp directory.
  */
@@ -62,7 +67,10 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
     mkdirSync(bin);
 
     const scripts: Readonly<Record<string, string>> = {
-        gh: `#!/bin/bash\ncat <<'JSON'\n${PULL}\nJSON\n`,
+        gh:
+            options.pr === 'none'
+                ? '#!/bin/bash\necho "no pull requests found for branch" >&2\nexit 1\n'
+                : `#!/bin/bash\ncat <<'JSON'\n${pullJson(options.pr ?? {})}\nJSON\n`,
         git: [
             '#!/bin/bash',
             'case "$*" in',
@@ -75,6 +83,8 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
             `  "rev-parse --path-format=absolute --git-common-dir") echo ${root}/common ;;`,
             `  "write-tree") echo ${TREE} ;;`,
             `  "merge-base ${BASE} HEAD") echo ${BASE} ;;`,
+            // The one flow file the branch changed, which the draft waiver asks for.
+            '  "diff --name-only"*) echo packages/apps/commise/mobile/.maestro/recipes/a.yaml ;;',
             '  *) ;;',
             'esac',
             'exit 0',
@@ -131,6 +141,8 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
         status: result.status,
         stdout: result.stdout,
         stderr: result.stderr,
+        passRecordFolderMade: existsSync(path.join(state, 'kitchensink', 'e2eGreen')),
+        stateFolderMade: existsSync(path.join(state, 'kitchensink', 'localMaestro')),
         ledgerFiles: (): string[] =>
             readdirSync(ledgerRoot, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.jsonl')),
     };

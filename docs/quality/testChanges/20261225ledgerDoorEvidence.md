@@ -12,8 +12,10 @@ TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/readyGate.
 
 TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/readyFacts.test.ts`
 
+TEST-CHANGE: `packages/tools/local-sandbox/tests/maestroLanesGate.integration.test.ts`
+
 - kind: assertionEdit
-- reason: Four changes. First, owner ruling 2026-12-14, "Always fix in the PR": a failed flow that pairs with the same
+- reason: Six changes. First, owner ruling 2026-12-14, "Always fix in the PR": a failed flow that pairs with the same
   failure at the merge base used to give `evidenceVerdict` the answer `yes`, and now gives `no`. The paired-run test and
   the "some failures pair" test assert `no`, and the verdict no longer takes base runs. Second, pairing no longer reads
   the failure class, because a person sets it at triage and pairing is how they learn that a failure is main's. The
@@ -26,6 +28,8 @@ TEST-CHANGE: `packages/tools/local-sandbox/src/maestroLanes/__tests__/readyFacts
   bin case runs on both platforms. Fifth, a ready verdict now carries the head, pull request number and base commit the
   gate judged, and a diagnosis verdict carries its head, so the expected verdicts name them. The facts row and the pull
   request fixtures gain the number and the base commit. No expectation was loosened.
+  Sixth, the gate's bin test drops its own stub setup and uses the shared door harness, so one file fakes `gh`, `git`,
+  `npx` and the shell for every bin test. Its cases and assertions are unchanged.
 - coverage: the same test files. A changed refusal line or a guard that skips a platform fails them. A verdict that
   counts a paired failure as evidence, a class comparison put back, a trimmed or prefix compare of the error text, or a
   missing story row fails them. A verdict that drops or swaps one of the judged values, or a pull request number that

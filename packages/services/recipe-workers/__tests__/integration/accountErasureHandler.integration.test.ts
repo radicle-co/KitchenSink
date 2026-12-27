@@ -1,6 +1,6 @@
 /**
- * The account-erasure `handler` over a REAL drizzle session on a recording pool double (mocked database, DD12): every
- * statement drizzle sends, `begin` and `commit` included, in order with the storage and CDN calls. Only the connection,
+ * The account-erasure `handler` over a REAL drizzle session on a recording pool double (mocked database, DD12): each
+ * statement that `TRACED` names, `begin` and `commit` included, in order with the storage and CDN calls. Only the connection,
  * S3 and the CDN are replaced. What the database does with a row is the LOCAL e2e tier's.
  */
 import type { SQSEvent } from 'aws-lambda';

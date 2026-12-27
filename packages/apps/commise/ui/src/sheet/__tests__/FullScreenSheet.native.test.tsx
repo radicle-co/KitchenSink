@@ -297,6 +297,39 @@ describe('FullScreenSheet — reporting that it has gone', () => {
         expect(onDismissed).toHaveBeenCalled();
     });
 
+    it('⛔ on iOS one close is reported once: the wait for a lost report ends when the report comes', () => {
+        vi.useFakeTimers();
+        Platform.OS = 'ios';
+        const onDismissed = vi.fn();
+        const view = render(sheet(true, onDismissed));
+
+        view.rerender(sheet(false, onDismissed));
+        act(() => {
+            recorded.modal?.onDismiss?.();
+        });
+        act(() => {
+            vi.advanceTimersByTime(SHEET_EXIT_FALLBACK_MS);
+        });
+
+        expect(onDismissed).toHaveBeenCalledTimes(1);
+    });
+
+    // React Native drops the next report after one that arrives while the window is up (`useWindowDismissal`).
+    it('⛔ on iOS a close that a late report stranded is told at once', () => {
+        Platform.OS = 'ios';
+        const onDismissed = vi.fn();
+        const view = render(sheet(true, onDismissed));
+
+        act(() => {
+            recorded.modal?.onDismiss?.();
+        });
+        expect(onDismissed).not.toHaveBeenCalled();
+
+        view.rerender(sheet(false, onDismissed));
+
+        expect(onDismissed).toHaveBeenCalledTimes(1);
+    });
+
     it('⛔ a sheet that has never been open reports nothing', () => {
         Platform.OS = 'android';
         const onDismissed = vi.fn();

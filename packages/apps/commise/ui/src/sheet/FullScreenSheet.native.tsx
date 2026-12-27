@@ -20,8 +20,8 @@
  * @pattern Decorator over the design-system `OverlayHost` — it adds the window insets and the reduce-motion rule, nothing
  *     else
  */
-import { useEffect, useEffectEvent, type FC, type ReactNode, useState } from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import type { FC, ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OverlayHost } from '../overlay/OverlayHost.native.js';
@@ -31,8 +31,8 @@ import { surfaceFill } from '../surfaceTone/surfaceFill.js';
 import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import { ToneScope } from '../surfaceTone/ToneScope.native.js';
 import { useTheme } from '../theme/useTheme.native.js';
-import { SHEET_EXIT_FALLBACK_MS } from './sheetEngineLifecycle.js';
 import { sheetAnimationType } from './sheetPresentation.js';
+import { useWindowDismissal } from './useWindowDismissal.native.js';
 
 /**
  * The sheet's base edge padding, in dp, BEFORE the device's window insets are added. Exported so a test can
@@ -46,8 +46,7 @@ export interface FullScreenSheetProps {
     /** Whether the sheet is up. Defaults to `true`, for a host that mounts it to open it. */
     readonly open?: boolean;
     /**
-     * Called when the sheet is off the screen after `open` turned `false`: the moment a host can open another window. It
-     * can be called again for the same close, so the host treats it as a fact, not as an event to count.
+     * Called once for each close, when the sheet is off the screen: the moment a host can open another window.
      */
     readonly onDismissed?: () => void;
     /**
@@ -91,38 +90,12 @@ export const FullScreenSheet: FC<FullScreenSheetProps> = ({
     const insets = useSafeAreaInsets();
     const reduceMotion = useReduceMotion();
     const theme = useTheme();
-    const reportDismissed = useEffectEvent(() => onDismissed?.());
-    // Derived during render: a sheet that has never been open has no window to report gone.
-    const [everOpen, setEverOpen] = useState(open);
-
-    if (open && !everOpen) {
-        setEverOpen(true);
-    }
-
-    // @sideEffect Tells the host the window has gone. iOS reports that itself (`onDismiss` below); a report React Native loses
-    // must not strand the host, so the longest exit stands in for it. Elsewhere the window leaves in the closing commit.
-    useEffect(() => {
-        if (open || !everOpen) {
-            return undefined;
-        }
-
-        if (Platform.OS !== 'ios') {
-            reportDismissed();
-
-            return undefined;
-        }
-
-        const timer = setTimeout(reportDismissed, SHEET_EXIT_FALLBACK_MS);
-
-        return () => {
-            clearTimeout(timer);
-        };
-    }, [open, everOpen]);
+    const onDismiss = useWindowDismissal({ visible: open, onDismissed });
 
     return (
         <OverlayHost
             visible={open}
-            onDismiss={() => onDismissed?.()}
+            onDismiss={onDismiss}
             onDismissRequest={() => onRequestClose()}
             onShow={onShow}
             animationType={sheetAnimationType(reduceMotion)}

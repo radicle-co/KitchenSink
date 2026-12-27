@@ -581,10 +581,12 @@ describe('GithubActionsAccessStack: the non-prod role reaches only what CI tears
         ]);
     });
 
-    it('teardownSandboxPr.sh sweeps the path the scheduler writes its saved task counts under', () => {
+    it('the teardown and the reaper read the path the scheduler writes its saved task counts under', () => {
         const script = readFileSync(path.join(repoRoot, '.github/scripts/teardownSandboxPr.sh'), 'utf8');
+        const reaper = readFileSync(path.join(repoRoot, '.github/workflows/sandboxReapClosed.yml'), 'utf8');
 
         expect(/^PRIOR_COUNT_PATH='([^']+)'$/mu.exec(script)?.[1]).toBe(PRIOR_COUNT_PATH);
+        expect(reaper).toContain(`--path ${PRIOR_COUNT_PATH} --recursive`);
     });
 });
 

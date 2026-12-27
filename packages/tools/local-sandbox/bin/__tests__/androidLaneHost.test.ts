@@ -311,6 +311,32 @@ describe('reap', () => {
         expect(existsSync(path.join(rig.home, 'ksAndroid/lanes/emulator-5566.pid'))).toBe(false);
     });
 
+    it('kills an emulator of every name one call lists, because a second call would find no pid file', async () => {
+        const rig = makeRig();
+        const lean = fakeEmulator('ks_lane_lean', '5568');
+        const sized = fakeEmulator('ks_size_320x568', '5570');
+        mkdirSync(path.join(rig.home, 'ksAndroid/lanes'), { recursive: true });
+        writeFileSync(path.join(rig.home, 'ksAndroid/lanes/emulator-5568.pid'), `${String(lean.pid)}\n`);
+        writeFileSync(path.join(rig.home, 'ksAndroid/lanes/emulator-5570.pid'), `${String(sized.pid)}\n`);
+
+        const result = host(rig, ['reap', 'ks_lane_lean', 'ks_size_320x568']);
+
+        expect(result.status, result.stderr).toBe(0);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        expect(alive(lean.pid)).toBe(false);
+        expect(alive(sized.pid)).toBe(false);
+    });
+
+    it('kills nothing when one of the names is not allowed', async () => {
+        const rig = makeRig();
+        const lean = fakeEmulator('ks_lane_lean', '5572');
+        mkdirSync(path.join(rig.home, 'ksAndroid/lanes'), { recursive: true });
+        writeFileSync(path.join(rig.home, 'ksAndroid/lanes/emulator-5572.pid'), `${String(lean.pid)}\n`);
+
+        expect(host(rig, ['reap', 'ks_lane_lean', 'a b']).status).not.toBe(0);
+        expect(alive(lean.pid)).toBe(true);
+    });
+
     it('succeeds with nothing to reap', () => {
         expect(host(makeRig(), ['reap', 'ks_lane_lean']).status).toBe(0);
     });
@@ -338,4 +364,39 @@ describe('install', () => {
         expect(host(rig, ['install', serial, '/x/app.apk']).status).not.toBe(0);
         expect(logged(rig)).not.toContain('install');
     });
+});
+
+describe('delete-avd', () => {
+    const make = (rig: Rig, name: string): void => {
+        expect(host(rig, ['ensure-avd', name, IMAGE]).status).toBe(0);
+    };
+
+    it('deletes a sized AVD through avdmanager', () => {
+        const rig = makeRig();
+        make(rig, 'ks_size_320x568');
+
+        const result = host(rig, ['delete-avd', 'ks_size_320x568']);
+
+        expect(result.status, result.stderr).toBe(0);
+        expect(logged(rig)).toContain('avdmanager delete avd -n ks_size_320x568');
+    });
+
+    it('succeeds, and calls nothing, when the AVD was never made', () => {
+        const rig = makeRig();
+
+        expect(host(rig, ['delete-avd', 'ks_size_320x568']).status).toBe(0);
+        expect(logged(rig)).not.toContain('delete avd');
+    });
+
+    it.each(['ks_lane_lean', 'ks_size_320x568x', 'ks_size_', 'x ks_size_1x1', 'ks_size_1x1;id', ''])(
+        'refuses %j: the shared lane AVD can never be deleted',
+        (name) => {
+            const rig = makeRig();
+            make(rig, 'ks_lane_lean');
+
+            expect(host(rig, ['delete-avd', name]).status).not.toBe(0);
+            expect(logged(rig)).not.toContain('delete avd');
+            expect(existsSync(path.join(rig.avdHome, 'ks_lane_lean.avd/config.ini'))).toBe(true);
+        },
+    );
 });

@@ -39,6 +39,23 @@ describe('a hard-coded database name', () => {
             "const ALL = ['a_db', 'b_db'] as const;\nfor (const name of ALL) { q(`CREATE DATABASE ${name}`); }",
             ['a_db', 'b_db'],
         ],
+        [
+            'a member of a map',
+            "const DB = { a: 'a_db', b: runUniqueName('b') } as const;\nq(`CREATE DATABASE ${DB.a}`);\nq(`CREATE DATABASE ${DB.b}`);",
+            ['a_db'],
+        ],
+        [
+            'a loop over a map',
+            "const DB = { a: 'a_db', b: runUniqueName('b') };\nfor (const n of Object.values(DB)) { q(`CREATE DATABASE ${n}`); }",
+            ['a_db'],
+        ],
+        ['a template with no token', 'const N = 3;\nrun({ database: `food_${N}_test` });', ['`food_${N}_test`']],
+        ['a fallback', "run({ database: runDatabaseName('a') ?? 'b_test' });", ['b_test']],
+        ['an argument that is only quoted', "q(`CREATE DATABASE ${pg.escapeIdentifier('a_db')}`);", ['a_db']],
+        ['a joined statement', "const DB = 'a_db';\nq('CREATE DATABASE ' + DB);", ['a_db']],
+        ['a parameter with no caller to follow', 'const f = ({ make }, database) => run({ database });', ['database']],
+        ['a destructured name', "const NAMES = { a: 'a_db' };\nconst { a } = NAMES;\nrun({ database: a });", ['a']],
+        ['a value the guard cannot follow', "run({ database: process.env['DB'] });", ["process.env['DB']"]],
     ])('is found as %s', (_case, text, expected) => {
         expect(namesIn({ 'a.ts': text })).toEqual(expected);
     });
@@ -56,6 +73,9 @@ describe('a hard-coded database name', () => {
     it.each<[string, string]>([
         ['a run-unique name', "const DB = runDatabaseName('food_migrate');\nprovision({ database: DB });"],
         ['a run-unique name in a statement', "const DB = runUniqueName('ksb');\nq(`CREATE DATABASE ${DB}`);"],
+        ['a template with the token', 'const RUN = runToken();\nrun({ database: `kitchensink_food_pr_${RUN}1` });'],
+        ['the database of a handle', 'run({ database: foodDb().database });'],
+        ['the destructured database of a handle', 'migrate(({ database: target }) => run({ database: target }));'],
         ['a constant production code exports', "import { BASE } from '../src/x.js';\nensure({ databaseName: BASE });"],
         ['the maintenance database', "connect({ database: 'postgres' });"],
         ['prose', "it('needs CREATE DATABASE', () => {});"],

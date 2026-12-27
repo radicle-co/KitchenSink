@@ -42,7 +42,6 @@ describe('migration 0087 over a recipe that already states a source', () => {
             createDatabase: false,
         });
         master = new pg.Pool({ connectionString: provisioned.masterUrl, max: 1 });
-        await master.query(`DROP DATABASE IF EXISTS "${TEST_DATABASE}" WITH (FORCE)`);
         maintenancePool = new pg.Pool({ connectionString: provisioned.migratorMaintenanceUrl, max: 1 });
         await ensureDatabaseExists({ maintenancePool, databaseName: TEST_DATABASE });
         pool = poolForDroppableDatabase(provisioned.urlFor(DATABASE_ROLES.recipe.migrator, TEST_DATABASE));

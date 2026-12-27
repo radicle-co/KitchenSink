@@ -164,7 +164,6 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
     }
 
     beforeAll(async () => {
-        await cleanUp();
         await provisionStandInMaster(admin, MASTER, PASSWORD);
         session = await connectAsMaster('postgres');
     });

@@ -98,6 +98,43 @@ describe('withRunDatabases', () => {
         expect(await carrying(OWN_TOKEN)).toContain(provisioned.database);
     });
 
+    it('drops the rest when one drop is refused, and fails the run', async () => {
+        const run = await start(createSome);
+        const stuck = `harness_run_pr_${run.token}`;
+        const superuser = new pg.Pool({ connectionString: process.env['DATABASE_ADMIN_URL'], max: 1 });
+        const exitCode = process.exitCode;
+
+        try {
+            // PostgreSQL refuses to drop a template database, FORCE or not.
+            await superuser.query(`ALTER DATABASE "${stuck}" IS_TEMPLATE true`);
+
+            await expect(run.teardown()).rejects.toThrow(/cannot drop a template database/u);
+
+            expect(process.exitCode).toBe(1);
+            expect(await carrying(run.token)).toEqual([stuck, `harness_run_owner_${run.token}`].sort());
+        } finally {
+            process.exitCode = exitCode;
+            await superuser.query(`ALTER DATABASE "${stuck}" IS_TEMPLATE false`);
+            await run.teardown();
+            await superuser.end();
+        }
+
+        expect(await carrying(run.token)).toEqual([]);
+    });
+
+    it('drops them from a process of its own when the run exits before its teardown', async () => {
+        const before = process.listeners('exit');
+        const run = await start(createSome);
+        const onExit = process.listeners('exit').filter((listener) => !before.includes(listener));
+
+        expect(onExit).toHaveLength(1);
+        onExit.forEach((listener) => listener(143));
+
+        await expect.poll(async () => carrying(run.token), { timeout: 20_000, interval: 200 }).toEqual([]);
+        await run.teardown();
+        expect(process.listeners('exit')).toEqual(before);
+    });
+
     it('drops what a failed setup created, and still reports the setup’s own error', async () => {
         let token = '';
 

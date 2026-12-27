@@ -12,8 +12,8 @@
  *  - **that `WITH (FORCE)` defeats a live session.** A torn-down preview leaves sessions behind, and without
  *    FORCE PostgreSQL answers `55006 object_in_use` and the database survives every future sweep. This is the
  *    single most load-bearing clause in the statement and only a real server can answer it;
- *  - **that the NEIGHBOURING PR survives** a reap, and that the pattern matches no BASE database. The scope predicate is asserted
- *    exhaustively in isolation; this asserts the whole path end to end, against the catalogue itself;
+ *  - **that the NEIGHBOURING PR survives** a reap, and that the pattern matches no BASE database. The scope predicate is
+ *    asserted exhaustively in isolation; this asserts the whole path end to end, against the catalogue itself;
  *  - **that the `LIKE … ESCAPE` narrowing finds the per-PR databases and not `kitchensink_identity`** —
  *    `_` is a single-character wildcard in `LIKE`, so the obvious pattern matches names it has no business
  *    claiming, and the escaping is only observable against a real catalogue;
@@ -24,10 +24,10 @@
  *
  * `DATABASE_ADMIN_URL` must point at the MAINTENANCE database of a throwaway PostgreSQL as a superuser — the
  * reaper connects to `postgres` because `DROP DATABASE` cannot run from inside the database being dropped.
- * CI supplies one as a service container; locally:
+ * It runs only on a developer's machine:
  *
  *     docker run --rm -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres --name reaper-it-pg postgres:18
- *     DATABASE_ADMIN_URL=postgres://postgres:postgres@localhost:5432/postgres npm run test:integration \
+ *     DATABASE_ADMIN_URL=postgres://postgres:postgres@localhost:5432/postgres npm run test:e2e \
  *         --workspace=@kitchensink/infra-global
  *
  * ⛔ It CREATES and DROPS databases, so it must never be pointed at anything that matters. The names it
@@ -374,7 +374,6 @@ describe('per-PR database reaper as a NOSUPERUSER master, under the role split',
     }
 
     beforeAll(async () => {
-        await cleanUp();
         await ensureStandInIamRole(admin);
         await admin.query(`CREATE ROLE ${MASTER} LOGIN NOSUPERUSER CREATEROLE CREATEDB PASSWORD '${PASSWORD}'`);
         await admin.query(`GRANT rds_iam TO ${MASTER} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);

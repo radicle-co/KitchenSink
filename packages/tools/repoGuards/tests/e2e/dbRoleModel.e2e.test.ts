@@ -86,7 +86,6 @@ describe('the role split against real PostgreSQL', () => {
         }
 
         beforeAll(async () => {
-            await dropAll();
             await admin.query(`CREATE ROLE ${ROLES.owner} NOLOGIN`);
             await admin.query(`CREATE ROLE ${ROLES.migrator} LOGIN PASSWORD 'pw'`);
             await admin.query(`CREATE ROLE ${ROLES.app} LOGIN PASSWORD 'pw'`);
@@ -204,7 +203,6 @@ describe('the role split against real PostgreSQL', () => {
         }
 
         beforeAll(async () => {
-            await reset();
             await ensureStandInIamRole(superuser);
             await superuser.query(`CREATE ROLE ${MASTER} LOGIN PASSWORD 'pw' NOSUPERUSER CREATEROLE CREATEDB`);
             await superuser.query(`GRANT rds_iam TO ${MASTER} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
@@ -308,12 +306,6 @@ describe('the role split against real PostgreSQL', () => {
             });
 
         beforeAll(async () => {
-            await superuser.query(`DROP DATABASE IF EXISTS ${DB_NAME} WITH (FORCE)`);
-
-            for (const role of Object.values(R)) {
-                await superuser.query(`DROP ROLE IF EXISTS ${role}`);
-            }
-
             await superuser.query(`CREATE ROLE ${R.owner} NOLOGIN`);
             await superuser.query(`CREATE ROLE ${R.migrator} LOGIN PASSWORD 'pw'`);
             await superuser.query(`CREATE ROLE ${R.app} LOGIN PASSWORD 'pw'`);

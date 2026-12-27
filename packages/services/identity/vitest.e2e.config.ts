@@ -12,8 +12,6 @@ export default defineConfig({
         include: ['tests/e2e/**/*.test.ts'],
         // Provisions the tier's database once per run; with no admin server it throws, so the tier never skips.
         globalSetup: ['./tests/e2e/globalSetup.ts'],
-        // Dropping a run's databases can take longer than vitest's 10 s, after which it exits and leaves them.
-        teardownTimeout: 60_000,
         typecheck: { enabled: false },
         passWithNoTests: false,
         // The real-database specs share that one database (bootServiceApp's strategy 2 contract).

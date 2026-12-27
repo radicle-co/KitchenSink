@@ -51,6 +51,7 @@ import path from 'node:path';
 import ts from 'typescript';
 
 import { lineOf } from './appSources.js';
+import { collect } from './serviceSources.js';
 
 /** One source file's path (repo-relative, for messages) and its text. */
 export interface ConsumerSource {
@@ -164,33 +165,6 @@ function parseSource(source: ConsumerSource): ts.SourceFile {
         true,
         source.path.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
     );
-}
-
-/**
- * Every descendant of `node` (inclusive) satisfying `predicate`.
- *
- * Overloaded so a TYPE-GUARD predicate narrows the result. The alternative was the call site casting
- * `ts.Node[]` to the type it had just filtered for, and that cast was UNSOUND — `tsc` rejected
- * `as readonly ts.SignatureDeclaration[]` outright (TS2352, "neither type sufficiently overlaps") the moment
- * this file entered a typecheck project. A cast the compiler refuses is a claim nothing verifies; the guard
- * carries the same information and is checked.
- */
-function collect<T extends ts.Node>(node: ts.Node, predicate: (candidate: ts.Node) => candidate is T): T[];
-function collect(node: ts.Node, predicate: (candidate: ts.Node) => boolean): ts.Node[];
-function collect(node: ts.Node, predicate: (candidate: ts.Node) => boolean): ts.Node[] {
-    const hits: ts.Node[] = [];
-
-    const visit = (candidate: ts.Node): void => {
-        if (predicate(candidate)) {
-            hits.push(candidate);
-        }
-
-        ts.forEachChild(candidate, visit);
-    };
-
-    visit(node);
-
-    return hits;
 }
 
 /**

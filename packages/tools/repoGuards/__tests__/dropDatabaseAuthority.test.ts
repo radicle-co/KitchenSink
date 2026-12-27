@@ -25,7 +25,7 @@ const DROP_AUTHORITY: readonly string[] = [
     'packages/infra/global/src/db-reaper/handler.ts',
     // The LOCAL e2e teardown: only names that carry the token its own run minted, and only on the server that
     // `adminServerUrl` accepts, which is loopback. No deployable bundles it.
-    'packages/tools/service-test-harness/src/runDatabases.ts',
+    'packages/tools/service-test-harness/src/dropRunDatabases.ts',
 ];
 
 /** The keywords, in any case — SQL does not care, so neither may the guard. */

@@ -89,9 +89,6 @@ async function openStage(database: string): Promise<Stage> {
         createDatabase: false,
     });
     const master = new pg.Pool({ connectionString: provisioned.masterUrl, max: 1 });
-
-    await master.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
-
     const maintenancePool = new pg.Pool({ connectionString: provisioned.migratorMaintenanceUrl, max: 1 });
 
     await ensureDatabaseExists({ maintenancePool, databaseName: database });

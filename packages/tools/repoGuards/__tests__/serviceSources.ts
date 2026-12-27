@@ -210,6 +210,30 @@ export function visit(root: ts.Node, callback: (node: ts.Node) => void): void {
 }
 
 /**
+ * Every descendant of `node` (inclusive) satisfying `predicate`.
+ *
+ * Overloaded so a TYPE-GUARD predicate narrows the result. The alternative was the call site casting
+ * `ts.Node[]` to the type it had just filtered for, and that cast was UNSOUND — `tsc` rejected
+ * `as readonly ts.SignatureDeclaration[]` outright (TS2352, "neither type sufficiently overlaps") the moment
+ * this file entered a typecheck project. A cast the compiler refuses is a claim nothing verifies; the guard
+ * carries the same information and is checked.
+ */
+export function collect<T extends ts.Node>(node: ts.Node, predicate: (candidate: ts.Node) => candidate is T): T[];
+export function collect(node: ts.Node, predicate: (candidate: ts.Node) => boolean): ts.Node[];
+
+export function collect(node: ts.Node, predicate: (candidate: ts.Node) => boolean): ts.Node[] {
+    const hits: ts.Node[] = [];
+
+    visit(node, (candidate) => {
+        if (predicate(candidate)) {
+            hits.push(candidate);
+        }
+    });
+
+    return hits;
+}
+
+/**
  * Parse one file.
  *
  * `ScriptKind.TS` regardless of extension: the only non-TypeScript files any gate parses are the `esbuild.mjs`

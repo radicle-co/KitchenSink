@@ -110,8 +110,8 @@ async function connectAsMaster(database: string): Promise<pg.Client> {
 }
 
 /**
- * Resolve once a session of this suite's master waits for an advisory lock, or throw after `timeoutMs`. Another run on the
- * server can wait for the same lock, so its sessions do not count.
+ * Resolve once a session of this suite's master waits for an advisory lock, or throw after `timeoutMs`. Another
+ * run on the server can wait for the same lock, so its sessions do not count.
  *
  * @param observer - A connection to watch from; it must not be the waiter.
  * @param timeoutMs - How long to wait for the waiter to appear.
@@ -218,7 +218,6 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
     }
 
     beforeAll(async () => {
-        await cleanUp();
         await provisionStandInMaster(admin, MASTER, PASSWORD);
         session = await connectAsMaster('postgres');
     });

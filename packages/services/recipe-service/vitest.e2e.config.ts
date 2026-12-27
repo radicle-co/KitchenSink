@@ -25,8 +25,6 @@ export default defineConfig({
         include: ['tests/e2e/**/*.e2e.test.ts'],
         exclude: ['node_modules', 'dist'],
         globalSetup: ['./tests/e2e/globalSetup.ts'],
-        // Dropping a run's databases can take longer than vitest's 10 s, after which it exits and leaves them.
-        teardownTimeout: 60_000,
         typecheck: { enabled: false },
         passWithNoTests: false,
         // Real DB + Nest bootstrap per file; keep them isolated and unhurried.

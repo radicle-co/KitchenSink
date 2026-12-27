@@ -176,7 +176,6 @@ describe('recipe migration runner (ADR-0022, ADR-0006)', () => {
             createDatabase: false,
         });
         master = new pg.Pool({ connectionString: provisioned.masterUrl, max: 1 });
-        await master.query(`DROP DATABASE IF EXISTS "${TEST_DATABASE}" WITH (FORCE)`);
         maintenancePool = new pg.Pool({ connectionString: provisioned.migratorMaintenanceUrl, max: 1 });
         await ensureDatabaseExists({ maintenancePool, databaseName: TEST_DATABASE });
         pool = poolForDroppableDatabase(migratorUrl());

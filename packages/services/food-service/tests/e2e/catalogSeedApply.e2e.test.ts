@@ -56,7 +56,8 @@ const DATA_DIR = fileURLToPath(new URL('../../src/foods/seed/data/', import.meta
 /**
  * This suite's own throwaway database, provisioned and migrated by food's own runner like the tier's.
  *
- * ⚠️ Not the database the tier's other suites share: a case here commits a whole seed twice and reads the ledger between.
+ * ⚠️ Not the database the tier's other suites share: a case here commits a whole seed twice and reads the ledger
+ * between.
  */
 const SEED_APPLY_DATABASE = runDatabaseName('food_seedapply');
 

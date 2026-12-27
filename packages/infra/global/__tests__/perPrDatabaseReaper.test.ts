@@ -27,8 +27,8 @@
  * The statements issued ARE the assertion surface — the same reasoning `ecsQuiesce.integration.test.ts` and
  * the teardown suite give for asserting on a call log. A test that checked only the returned object would
  * pass a reaper that dropped the base database and reported success. The real database behaviour (that
- * `DROP DATABASE … WITH (FORCE)` drops, that an absent name is a no-op, that the base survives) is a
- * boundary a fake cannot answer, and lives in `tests/perPrDatabaseReaper.integration.test.ts`.
+ * `DROP DATABASE … WITH (FORCE)` drops, that an absent name is a no-op, that the pattern matches no base)
+ * is a boundary a fake cannot answer, and lives in `tests/e2e/perPrDatabaseReaper.e2e.test.ts`.
  */
 import { describe, expect, it, vi } from 'vitest';
 

@@ -38,12 +38,4 @@ export {
     type RoleDatabase,
     type RoleDatabaseSpec,
 } from './roleDatabase.js';
-export {
-    DISPOSABLE_DATABASE_NAME_SUFFIX,
-    UnownedDatabaseNameError,
-    isUnownedDatabaseNameError,
-    runDatabaseName,
-    runToken,
-    runUniqueName,
-    withRunDatabases,
-} from './runDatabases.js';
+export { runDatabaseName, runToken, runUniqueName, withRunDatabases } from './runDatabases.js';

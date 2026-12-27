@@ -225,9 +225,9 @@ claiming — is reused by the reaper's catalogue read, so that trap is solved in
   agree, and that the denylist still refuses when the derivation is deliberately widened.
 - `packages/infra/global/__tests__/perPrDatabaseReaper.test.ts` — the count default, the refusals, that
   counting issues no statement at all, and that a poisoned plan is refused before the first drop.
-- `packages/infra/global/tests/perPrDatabaseReaper.integration.test.ts` — real PostgreSQL: the drop actually
-  removes the database, `WITH (FORCE)` defeats a live session, the base and the neighbouring PR survive, the
-  `LIKE … ESCAPE` narrowing claims nothing extra, and a second reap is idempotent.
+- `packages/infra/global/tests/e2e/perPrDatabaseReaper.e2e.test.ts` — real PostgreSQL: the drop actually
+  removes the database, `WITH (FORCE)` defeats a live session, the neighbouring PR survives, the
+  `LIKE … ESCAPE` narrowing claims nothing extra and matches no base name, and a second reap is idempotent.
 - `packages/infra/global/__tests__/perPrDatabaseReaperStack.test.ts` — the sandbox-only divergence, both
   directions.
 - `packages/infra/global/__tests__/perPrDatabaseDropDoors.test.ts` — the reaper's base register EQUALS the

@@ -8,25 +8,24 @@
  * ⛔ The token is the whole authority to drop. Nothing here looks for leftovers of another run: a database that looks
  * abandoned can belong to a run that is between two connections.
  *
- * ⚠️ A run killed with SIGKILL drops nothing. Its names start their token with the Unix time in seconds, so a person
- * can see how old they are.
+ * An interrupted run (Ctrl-C, SIGTERM) leaves the drop to a process of its own, `dropRunDatabases.ts`.
+ *
+ * ⚠️ A run killed with SIGKILL drops nothing. The setup prints the token, and that same program drops a leftover by it.
+ * The token starts with the Unix time in seconds, which shows how old a leftover is.
  *
  * DESIGN PATTERN: Bracket (scoped resource) — {@link withRunDatabases} acquires the token and releases what it names.
  */
+import { spawn } from 'node:child_process';
 import { randomInt } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
-import pg from 'pg';
-
-import { adminServerUrl } from './adminServer.js';
+import { dropRunDatabases, RUN_TOKEN } from './dropRunDatabases.js';
 
 /** Where the token lives: the global setup writes it, and vitest's workers inherit it. */
 export const RUN_TOKEN_VARIABLE = 'KITCHENSINK_E2E_RUN_TOKEN';
 
 /** The suffix a disposable database's name must carry. */
 export const DISPOSABLE_DATABASE_NAME_SUFFIX = '_test';
-
-/** Ten digits of Unix seconds and six random ones. Digits only, so a per-PR name built from it is a real one. */
-const RUN_TOKEN = /^[0-9]{16}$/u;
 
 /** PostgreSQL cuts a longer identifier short without an error, which would cut the token off. */
 const MAX_IDENTIFIER_LENGTH = 63;
@@ -126,12 +125,11 @@ function withinLimit(name: string): string {
  *
  * @param database - The name about to be created.
  * @throws {UnownedDatabaseNameError} when it does not carry the token.
+ * @throws {Error} when the run has no token.
  * @sideEffect Reads the environment.
  */
 export function assertRunOwnsDatabase(database: string): void {
-    const token = process.env[RUN_TOKEN_VARIABLE] ?? '';
-
-    if (!RUN_TOKEN.test(token) || !database.includes(token)) {
+    if (!database.includes(runToken())) {
         throw new UnownedDatabaseNameError(database);
     }
 }
@@ -143,6 +141,7 @@ export function assertRunOwnsDatabase(database: string): void {
  *
  * @param prepare - What the tier builds before its suites. It may name this run's databases.
  * @returns The global setup. It returns the teardown that vitest runs after the suites, failed ones included.
+ * @sideEffect The setup writes the token to the environment and prints it. The teardown drops databases and roles.
  */
 export function withRunDatabases(
     prepare: () => Promise<void> = async () => undefined,
@@ -151,10 +150,17 @@ export function withRunDatabases(
         const token = mintRunToken();
 
         process.env[RUN_TOKEN_VARIABLE] = token;
+        console.info(`this run's databases and roles carry the token ${token}`);
+
+        const dropInItsOwnProcess = (): void => startDropping(token);
+
+        process.once('exit', dropInItsOwnProcess);
 
         try {
             await prepare();
         } catch (error) {
+            process.off('exit', dropInItsOwnProcess);
+
             // Vitest gets no teardown from a setup that throws. The setup's error is the one to report.
             await dropRunDatabases(token).catch((dropError: unknown) => {
                 console.error(`could not drop the databases of run ${token}:`, dropError);
@@ -163,43 +169,29 @@ export function withRunDatabases(
             throw error;
         }
 
-        return async () => dropRunDatabases(token);
+        return async () => {
+            process.off('exit', dropInItsOwnProcess);
+
+            try {
+                await dropRunDatabases(token);
+            } catch (error) {
+                // Vitest only logs a teardown that throws, so without this a run that leaks would still pass.
+                process.exitCode = 1;
+
+                throw error;
+            }
+        };
     };
 }
 
 /**
- * Drop every database, then every role, whose name carries `token`.
- *
- * `strpos`, not `LIKE`, in which `_` matches any character. The roles go in ONE statement: PostgreSQL then resolves the
- * memberships they granted each other, whatever the order.
+ * Start the drop in a process that outlives this one, which is exiting and can wait for nothing.
  *
  * @param token - The run's token.
- * @sideEffect Drops databases and roles on the admin server.
+ * @sideEffect Starts a detached process.
  */
-async function dropRunDatabases(token: string): Promise<void> {
-    const superuser = new pg.Client({ connectionString: adminServerUrl() });
+function startDropping(token: string): void {
+    const program = fileURLToPath(new URL('./dropRunDatabases.ts', import.meta.url));
 
-    await superuser.connect();
-
-    try {
-        const databases = await superuser.query<{ name: string }>(
-            'SELECT datname AS name FROM pg_database WHERE strpos(datname, $1) > 0',
-            [token],
-        );
-
-        for (const { name } of databases.rows) {
-            await superuser.query(`DROP DATABASE IF EXISTS ${pg.escapeIdentifier(name)} WITH (FORCE)`);
-        }
-
-        const roles = await superuser.query<{ name: string }>(
-            'SELECT rolname AS name FROM pg_roles WHERE strpos(rolname, $1) > 0',
-            [token],
-        );
-
-        if (roles.rows.length > 0) {
-            await superuser.query(`DROP ROLE ${roles.rows.map(({ name }) => pg.escapeIdentifier(name)).join(', ')}`);
-        }
-    } finally {
-        await superuser.end();
-    }
+    spawn(process.execPath, [program, token], { detached: true, stdio: 'ignore' }).unref();
 }

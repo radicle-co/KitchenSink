@@ -10,7 +10,7 @@
  * - the lock is released when the work throws, so the next session takes it at once.
  *
  * Every session is the superuser on the throwaway server (`throwawayServer.ts`). The lock is the catalog seed's class
- * with an object id no caller uses, so this suite never contends with another on the same server.
+ * with an object id no caller uses, taken from this run's token, so two runs on one server do not contend.
  */
 import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -21,13 +21,17 @@ import {
     withSessionAdvisoryLock,
     type SessionLockOptions,
 } from '@kitchensink/db-schema-guard';
+import { runToken } from '@kitchensink/service-test-harness';
 
 import { throwawayServerUrl } from '../common/throwawayServer.js';
 
 const SERVER_URL = throwawayServerUrl(process.env['DATABASE_ADMIN_URL']);
 
-/** A lock no caller takes: a registered class, with an object id outside every caller's range. */
-const LOCK = { classId: ADVISORY_LOCK_CLASSES.foodCatalogSeed, objectId: 1_999_999_001 } as const;
+/** A lock no caller takes: a registered class, with this run's own object id, above every caller's range. */
+const LOCK = {
+    classId: ADVISORY_LOCK_CLASSES.foodCatalogSeed,
+    objectId: 1_000_000_000 + Number(runToken().slice(-9)),
+} as const;
 const OPTIONS: SessionLockOptions = { ...LOCK, waitTimeoutMs: 300 };
 
 /**

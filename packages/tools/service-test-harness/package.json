@@ -12,6 +12,7 @@
         "./integration-aws-pin": "./src/integrationAwsPin.ts"
     },
     "imports": {
+        "#adminServer": "./src/adminServer.ts",
         "#awsPin": "./src/awsPin.ts",
         "#loopbackHost": "./src/loopbackHost.ts"
     },

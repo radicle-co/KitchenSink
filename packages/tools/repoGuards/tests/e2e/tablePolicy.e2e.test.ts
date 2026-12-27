@@ -271,7 +271,6 @@ describe('the table policy, applied by the migration runner, against real Postgr
     }
 
     beforeAll(async () => {
-        await cleanUp();
         await admin.query(`CREATE ROLE ${ROLES.owner} NOLOGIN`);
         await admin.query(`CREATE ROLE ${ROLES.migrator} LOGIN PASSWORD '${PASSWORD}'`);
         await admin.query(`CREATE ROLE ${ROLES.app} LOGIN PASSWORD '${PASSWORD}'`);

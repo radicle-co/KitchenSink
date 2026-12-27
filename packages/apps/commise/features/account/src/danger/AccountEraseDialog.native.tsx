@@ -106,7 +106,11 @@ const recipeNoticeOf = (state: {
     return state.empty ? 'empty' : undefined;
 };
 
-/** The refused-erase line: an alert, in the danger colour. */
+/**
+ * The refused-erase line: an alert, in the danger colour.
+ *
+ * @componentKind render
+ */
 const ErrorLine: FC = () => {
     const { erase } = useMessages(accountDangerMessages);
 
@@ -161,6 +165,7 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
     const { erase } = useMessages(accountDangerMessages);
     const footerScrolls = useDialogFooterScrolls();
     const [asked, setAsked] = useState(false);
+    const answer = asked ? <RevealedErrorLine /> : <ErrorLine />;
     const canConfirm = confirmsErasurePhrase(phrase) && !submitting;
     const notice = recipeNoticeOf({ recipesLoading, recipesError, empty: donatableRecipes.length === 0 });
     const selected = new Set(selectedRecipeIds);
@@ -248,7 +253,7 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
                             {erase.busyLabel}
                         </LiveRegion>
                     ) : null}
-                    {submitError && !submitting ? asked ? <RevealedErrorLine /> : <ErrorLine /> : null}
+                    {submitError && !submitting ? answer : null}
                 </DialogContent>
                 {footerScrolls ? footer : null}
             </DialogBody>

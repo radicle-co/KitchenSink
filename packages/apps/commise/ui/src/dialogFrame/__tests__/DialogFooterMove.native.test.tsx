@@ -55,13 +55,13 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
+/** What `footerScrolls` was at each render of the host, in order. */
+const renders: boolean[] = [];
+
 /**
  * A host, as a dialog writes it: ONE private orchestration inside the frame, with one `footer` element placed by one
  * condition at each of two fixed places, never one ternary around the body.
  */
-/** What `footerScrolls` was at each render of the host, in order. */
-const renders: boolean[] = [];
-
 const Host: FC<{ readonly actions?: boolean }> = ({ actions = false }) => {
     const footerScrolls = useDialogFooterScrolls();
 
@@ -205,7 +205,7 @@ describe('the dialog footer moves into the scroller', () => {
         expect(getComputedStyle(rowOf()).flexDirection).toBe('row');
     });
 
-    it('F7: while the footer is still pinned on a card of 126 dp, the scroller keeps the touch floor as its least height', () => {
+    it('F7: while the footer is still pinned on a card of 400 dp, the scroller keeps the touch floor as its least height', () => {
         render(frame(true));
         layOut({ card: 400, content: 300, footer: 152 });
 

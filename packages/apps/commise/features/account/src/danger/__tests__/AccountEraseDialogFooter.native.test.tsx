@@ -82,8 +82,10 @@ const baseProps = (overrides: Partial<AccountEraseDialogProps> = {}): AccountEra
 
 /**
  * Render the dialog and hand back a way to change its props, as its caller does while an erase runs. A press on Erase
- * makes the caller busy in the same event, as the real caller does, so no render sees the press with the old error and
- * no busy state.
+ * makes the caller busy inside the press event. The real caller is busy a task later (TanStack Query tells React about
+ * `pending` then), so this is the shortest path to the same states and it shows no render with the press, the old error
+ * and no busy state. The real flow mounts the dialog fresh for each opening, so an old error with `asked` false
+ * cannot occur there today.
  */
 function show(overrides: Partial<AccountEraseDialogProps> = {}): (next: Partial<AccountEraseDialogProps>) => void {
     let current: Partial<AccountEraseDialogProps> = {

@@ -344,7 +344,7 @@ describe('AccountEraseDialog (native) — the pinned footer', () => {
  * A screen reader hears what answers a press (staff review 2026-12-13): the busy line is a polite live region, as
  * ConfirmDialog's is, and the error is an alert. Both sit at the end of the content, in the scroller.
  */
-describe('AccountEraseDialog (native) — the footer is announced', () => {
+describe('AccountEraseDialog (native) — the answer lines are announced', () => {
     it('says the busy line politely', () => {
         renderDialog({ phrase: PHRASE, submitting: true });
 

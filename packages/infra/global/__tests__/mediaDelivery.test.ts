@@ -221,12 +221,11 @@ describe('media delivery (shape)', () => {
     });
 
     it('removes the upload time and the version id from every response', () => {
-        const [policy] = resourcesOf(dataTemplate('prod'), 'AWS::CloudFront::ResponseHeadersPolicy');
+        const removed = resourcesOf(dataTemplate('prod'), 'AWS::CloudFront::ResponseHeadersPolicy').map(
+            (policy) => policy.Properties.ResponseHeadersPolicyConfig.RemoveHeadersConfig?.Items,
+        );
 
-        expect(policy?.Properties.ResponseHeadersPolicyConfig.RemoveHeadersConfig?.Items).toEqual([
-            { Header: 'Last-Modified' },
-            { Header: 'x-amz-version-id' },
-        ]);
+        expect(removed).toEqual([[{ Header: 'Last-Modified' }, { Header: 'x-amz-version-id' }]]);
     });
 
     it('serves GET and HEAD only, over HTTPS, HTTP/2+3, TLS 1.2, the cheapest price class, on one behaviour', () => {

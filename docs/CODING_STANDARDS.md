@@ -869,8 +869,8 @@ when the pull request is ready. ADR-0111 holds the full reasoning.
   alone. A run is evidence only when it is a complete tier run on that platform at that head. A one-off run, a `--flows`
   run and a diagnosis run are never evidence. An iPad run is a one-off run, so it is never iOS evidence. A platform's
   run also proves nothing when a lane did not exit 0, the screen check failed, a text size or locale did not hold, or
-  HEAD or the tree moved while it ran: its run is left without an end line. The run must start from a base the rule accepts: the merge base with the
-  fetched base, the branch's own pass record, or no base with the whole tier selected. It must pass every flow: a
+  HEAD or the tree moved while it ran: its run is left without an end line. The run must start from a base the rule
+  accepts: the merge base with the fetched base, the branch's own pass record, or no base with the whole tier selected. It must pass every flow: a
   failed flow is never evidence, even when the same failure is at the merge base. A flow that did not run is reported as
   "not run", never as "passed", and a skipped flow stops a run from being evidence.
 - **Flows only the sandbox can run.** The runner's local filter (`MAESTRO_SANDBOX_ONLY_FLOWS` in `runMaestroFlows.sh`)

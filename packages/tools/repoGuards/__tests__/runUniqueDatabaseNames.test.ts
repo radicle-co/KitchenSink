@@ -55,6 +55,14 @@ describe('a hard-coded database name', () => {
         ['a joined statement', "const DB = 'a_db';\nq('CREATE DATABASE ' + DB);", ['a_db']],
         ['a parameter with no caller to follow', 'const f = ({ make }, database) => run({ database });', ['database']],
         ['a destructured name', "const NAMES = { a: 'a_db' };\nconst { a } = NAMES;\nrun({ database: a });", ['a']],
+        ['a later assignment', "let db = runDatabaseName('a');\ndb = 'a_db';\nrun({ database: db });", ['a_db']],
+        ['a formatted statement', "q(format('CREATE DATABASE %I', 'a_db'));", ['CREATE DATABASE %I']],
+        ['a statement in a list', "q(['CREATE DATABASE', 'a_db'].join(' '));", ['CREATE DATABASE']],
+        [
+            'a parameter nothing visible fills, beside a run-unique variable of the same name',
+            "const db = runDatabaseName('a');\nfunction f(db: string) { run({ database: db }); }\nhelpers.f('a_db');",
+            ['db'],
+        ],
         ['a function that returns it', "const name = () => 'a_db';\nrun({ database: name() });", ['name()']],
         [
             'a map with a member the guard cannot follow',
@@ -71,9 +79,18 @@ describe('a hard-coded database name', () => {
             namesIn({
                 'roleDb.ts': 'export function spec(database: string) { return { database }; }',
                 'names.ts': "export const SHARED = 'shared_test';",
-                'a.e2e.test.ts': "import { spec } from './roleDb.js';\nspec('direct_test');\nspec(SHARED);",
+                'a.e2e.test.ts':
+                    "import { spec } from './roleDb.js';\nimport { SHARED } from './names.js';\nspec('direct_test');\nspec(SHARED);",
             }),
         ).toEqual(['direct_test', 'shared_test']);
+    });
+
+    it.each<[string, string, string]>([
+        ['a renamed import', "export const SHARED = 'shared_test';", "import { SHARED as DB } from './names.js';"],
+        ['an export list', "const DB = 'shared_test';\nexport { DB };", "import { DB } from './names.js';"],
+        ['a renaming export list', "const D = 'shared_test';\nexport { D as DB };", "import { DB } from './names.js';"],
+    ])('is found across files, through %s', (_case, names, importing) => {
+        expect(namesIn({ 'names.ts': names, 'a.ts': `${importing}\nrun({ database: DB });` })).toEqual(['shared_test']);
     });
 
     it.each<[string, string]>([

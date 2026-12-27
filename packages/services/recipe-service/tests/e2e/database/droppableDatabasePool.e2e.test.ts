@@ -53,7 +53,6 @@ describe('a pool whose database will be dropped', () => {
 
         urlFor = (database: string): string => provisioned.urlFor(DATABASE_ROLES.recipe.app, database);
         maintenancePool = new pg.Pool({ connectionString: provisioned.masterUrl });
-        await maintenancePool.query(`DROP DATABASE IF EXISTS "${TEST_DATABASE}" WITH (FORCE)`);
         await maintenancePool.query(`CREATE DATABASE "${TEST_DATABASE}" OWNER "${DATABASE_ROLES.recipe.owner}"`);
     });
 

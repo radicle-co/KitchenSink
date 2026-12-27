@@ -9,7 +9,7 @@
  * the run-name helpers, from an import outside the tier, or from the `database` of a handle, whose own name was checked
  * where the handle was built.
  *
- * ⚠️ Declarations are matched by name, not by scope, so two same-named variables in one file are read as one.
+ * ⚠️ Variables are matched by name, not by scope, so two same-named variables in one file are read as one.
  */
 import ts from 'typescript';
 
@@ -35,7 +35,10 @@ const RUN_NAME_HELPERS: ReadonlySet<string> = new Set(['runDatabaseName', 'runUn
 const PASS_THROUGH = /^(?:pg\.escapeIdentifier|Object\.values)$/u;
 
 /** The statement and, when it is literal, the name. */
-const CREATE_DATABASE = /\bcreate\s+database\s+"?([a-z0-9_]*)/iu;
+const CREATE_DATABASE = /\bcreate\s+database\b\s*"?([a-z0-9_]*)/iu;
+
+/** The statement with a format placeholder for the name. */
+const FORMATTED_NAME = /\bcreate\s+database\s+"?%/iu;
 
 /** Whether a declaration's own statement carries `export`. Pure. */
 const isExported = (node: ts.Declaration): boolean =>
@@ -75,9 +78,53 @@ function argumentsFor(parameter: ts.ParameterDeclaration, files: readonly ts.Sou
         .flatMap((call) => call.arguments[index] ?? []);
 }
 
+/** The import that brings `name` into its file. Pure. */
+const importOf = (name: ts.Identifier): ts.ImportSpecifier | undefined =>
+    collect(name.getSourceFile(), ts.isImportSpecifier).find((each) => each.name.text === name.text);
+
+/**
+ * The variables `name` can stand for: those of its own file, and those of the tier's other files when it is imported,
+ * under the name it was exported by.
+ *
+ * @param name - The identifier.
+ * @param files - The tier's files.
+ * @returns The declarations. Pure.
+ */
+function variablesFor(name: ts.Identifier, files: readonly ts.SourceFile[]): readonly ts.VariableDeclaration[] {
+    const specifier = importOf(name);
+    const exported = (specifier?.propertyName ?? specifier?.name)?.text;
+
+    return files.flatMap((file) => {
+        const local =
+            file === name.getSourceFile()
+                ? [name.text]
+                : [
+                      exported,
+                      ...collect(file, ts.isExportSpecifier)
+                          .filter((each) => each.name.text === exported)
+                          .map((each) => (each.propertyName ?? each.name).text),
+                  ];
+
+        return collect(file, ts.isVariableDeclaration).filter((each) => local.includes(each.name.getText()));
+    });
+}
+
+/** What a variable holds: its initialiser, the list its loop walks, and what its file assigns to it later. Pure. */
+function valuesOfVariable(variable: ts.VariableDeclaration): readonly ts.Expression[] {
+    const loop = variable.parent.parent;
+    const first = ts.isForOfStatement(loop) ? loop.expression : variable.initializer;
+    const later = collect(variable.getSourceFile(), ts.isBinaryExpression)
+        .filter(({ operatorToken }) => operatorToken.kind === ts.SyntaxKind.EqualsToken)
+        .filter(({ left }) => left.getText() === variable.name.getText())
+        .map(({ right }) => right);
+
+    return first === undefined ? later : [first, ...later];
+}
+
 /**
  * The values `name` can hold: none when it is an import from outside the tier or the destructured `database` of a
- * handle, and `undefined` when it has no value this can follow, such as a parameter no visible call fills.
+ * handle, and `undefined` when one of its declarations has no value this can follow, such as a parameter no visible
+ * call fills.
  *
  * @param name - The identifier.
  * @param files - The tier's files.
@@ -85,35 +132,29 @@ function argumentsFor(parameter: ts.ParameterDeclaration, files: readonly ts.Sou
  */
 function valuesOf(name: ts.Identifier, files: readonly ts.SourceFile[]): readonly ts.Expression[] | undefined {
     const own = name.getSourceFile();
-    const variables = files
-        .flatMap((file) => collect(file, ts.isVariableDeclaration))
-        .filter((each) => each.name.getText() === name.text && (each.getSourceFile() === own || isExported(each)));
-    const parameters = collect(own, ts.isParameter).filter((each) => each.name.getText() === name.text);
+    const declared = [
+        ...variablesFor(name, files).map(valuesOfVariable),
+        ...collect(own, ts.isParameter)
+            .filter((each) => each.name.getText() === name.text)
+            .filter(({ parent }) => parent.pos <= name.pos && name.end <= parent.end)
+            .map((each) => [
+                ...(each.initializer === undefined ? [] : [each.initializer]),
+                ...argumentsFor(each, files),
+            ]),
+    ];
+
+    if (declared.length > 0) {
+        return declared.some((values) => values.length === 0) ? undefined : declared.flat();
+    }
 
     const checkedElsewhere =
-        collect(own, ts.isImportSpecifier).some((each) => each.name.text === name.text) ||
+        importOf(name) !== undefined ||
         collect(own, ts.isBindingElement).some(
             (each) =>
                 each.name.getText() === name.text && NAME_PROPERTY.test((each.propertyName ?? each.name).getText()),
         );
 
-    if (variables.length + parameters.length === 0) {
-        return checkedElsewhere ? [] : undefined;
-    }
-
-    const values = [
-        ...variables.flatMap((each) => {
-            const loop = each.parent.parent;
-
-            return (ts.isForOfStatement(loop) ? loop.expression : each.initializer) ?? [];
-        }),
-        ...parameters.flatMap((each) => [
-            ...(each.initializer === undefined ? [] : [each.initializer]),
-            ...argumentsFor(each, files),
-        ]),
-    ];
-
-    return values.length === 0 ? undefined : values;
+    return checkedElsewhere ? [] : undefined;
 }
 
 /** The expressions in `file` that name a database, and the names a statement spells out. Pure. */
@@ -129,7 +170,12 @@ function namesUsedIn(file: ts.SourceFile): readonly (ts.Expression | string)[] {
             return [statement[1]];
         }
 
-        return ts.isBinaryExpression(literal.parent) ? [literal.parent.right] : [];
+        if (ts.isBinaryExpression(literal.parent)) {
+            return [literal.parent.right];
+        }
+
+        // Assembled some other way, so its name cannot be read here. A sentence that only mentions the statement passes.
+        return FORMATTED_NAME.test(literal.text) || ts.isArrayLiteralExpression(literal.parent) ? [literal.text] : [];
     });
     const templates = collect(file, ts.isTemplateExpression).flatMap((template) =>
         template.templateSpans.flatMap((span, index): readonly (ts.Expression | string)[] => {

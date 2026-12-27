@@ -154,15 +154,19 @@ export function withRunDatabases(
 
         const dropInItsOwnProcess = (): void => startDropping(token);
 
+        const drop = async (): Promise<void> => {
+            await dropRunDatabases(token);
+            // Only now: an interrupt during the drop still needs the other process.
+            process.off('exit', dropInItsOwnProcess);
+        };
+
         process.once('exit', dropInItsOwnProcess);
 
         try {
             await prepare();
         } catch (error) {
-            process.off('exit', dropInItsOwnProcess);
-
             // Vitest gets no teardown from a setup that throws. The setup's error is the one to report.
-            await dropRunDatabases(token).catch((dropError: unknown) => {
+            await drop().catch((dropError: unknown) => {
                 console.error(`could not drop the databases of run ${token}:`, dropError);
             });
 
@@ -170,10 +174,8 @@ export function withRunDatabases(
         }
 
         return async () => {
-            process.off('exit', dropInItsOwnProcess);
-
             try {
-                await dropRunDatabases(token);
+                await drop();
             } catch (error) {
                 // Vitest only logs a teardown that throws, so without this a run that leaks would still pass.
                 process.exitCode = 1;

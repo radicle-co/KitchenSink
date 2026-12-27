@@ -657,17 +657,22 @@ describe('runLaneRun — a lane run over fakes', () => {
 });
 
 describe('runLaneRun — what a lane’s earlier run left behind', () => {
-    it.each(['phaseRecord.tsv', 'screenRecord.tsv'])(
-        'removes %s before setup, so a lane that never starts cannot give an earlier run’s answer',
-        async (name) => {
+    it.each([
+        ['android', 'phaseRecord.tsv'],
+        ['android', 'screenRecord.tsv'],
+        ['ios', 'phaseRecord.tsv'],
+        ['ios', 'screenRecord.tsv'],
+    ] as const)(
+        'removes the %s lane’s %s before setup, so a lane that never starts cannot give an earlier run’s answer',
+        async (platform, name) => {
             // mutant: the file left to the runner to empty, which a lane that fails in setup never reaches
             const { state, deps } = harness({ setupLane: () => Promise.reject(new Error('setup broke')) });
-            const file = path.join(state, 'lanes', 'android-1', name);
+            const file = path.join(state, 'lanes', `${platform}-1`, name);
 
             mkdirSync(path.dirname(file), { recursive: true });
             writeFileSync(file, 'result\ta\tpassed\n');
 
-            await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: 'all' }).catch(() => undefined);
+            await runLaneRun(deps, { platforms: [platform], requested: 1, selection: 'all' }).catch(() => undefined);
 
             expect(existsSync(file)).toBe(false);
         },

@@ -29,11 +29,15 @@ passed" was a sentence and not a fact. A run also started with no check that the
    on the platform asked about, from a base the rule accepts: the merge base with the fetched base commit, this
    branch's own pass record at that commit, or no base with exactly the whole tier selected (judged by the digest of its
    flow ids). Every flow passed. A failed flow is never evidence, even when the same failure is in a run at the merge
-   base. A run that selected no flow, a one-off run, a diagnosis run, a story and a skipped flow are never evidence. A
+   base. A run that selected no flow, a one-off run (an iPad run is one), a diagnosis run, a story and a skipped flow are
+   never evidence. A
    failure that pairs with the same failure at the merge base is a fact for the report only. The report prints it as
    "fails on main too", never as passed, and the failure is fixed in the PR.
-3. **Machine room is booked before a lane starts, once per turn and machine.** The room check reads the lane costs (`laneCosts.json`) and the
-   machine, and waits for room for one lane. A wait it causes is recorded as a `loadWait` event. The owner's hook keeps
+3. **A run has an `end` line only when it proved its head.** Every lane of the platform exited 0, the screen check
+   passed, the text size and locale held, and HEAD and the tree are unchanged after the lanes. Without the line the run
+   is incomplete. The `end` line gains no field, because an older reader would drop it and still say yes.
+4. **Machine room is booked before a lane starts, once per turn and machine.** The room check reads the lane costs
+   (`laneCosts.json`) and the machine, and waits for room for one lane. A wait it causes is recorded as a `loadWait` event. The owner's hook keeps
    its own check, and the stricter refusal stands.
 
 ## Consequences

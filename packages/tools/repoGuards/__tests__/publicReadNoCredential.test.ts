@@ -105,6 +105,13 @@ function credentialReads(source: SourceFile): readonly string[] {
             }
         }
 
+        // `req['headers']` reads what `req.headers` reads.
+        const key = ts.isElementAccessExpression(node) ? literalText(node.argumentExpression) : undefined;
+
+        if (key !== undefined && NAMES.has(key)) {
+            found.push(key);
+        }
+
         if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
             if (ANY_CASE.has(node.text.toLowerCase()) || MEMBERS.has(node.text)) {
                 found.push(node.text);
@@ -144,6 +151,8 @@ describe('the detector: one planted breach per form', () => {
         ['the headers decorator', 'class C { f(@Headers() h: unknown) {} }'],
         ['the whole header bag', 'f(req.headers);'],
         ['the raw headers', 'f(req.rawHeaders);'],
+        ['the header bag as a string key', "f(req['headers']);"],
+        ['the raw headers as a string key', "f(req['rawHeaders']['x-api-key']);"],
         ['the service principal', 'const p = req.servicePrincipal;'],
         ['a Clerk token check', "import { verifyToken } from '@clerk/backend';"],
         ['the house Clerk check', "import { verifyClerkToken } from '@kitchensink/clerk-verify';"],

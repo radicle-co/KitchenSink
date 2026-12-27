@@ -14,6 +14,20 @@ import pg from 'pg';
 import type { CatalogReader } from '@kitchensink/db-schema-guard';
 
 /**
+ * Create the stand-in `rds_iam` role when the server has none. Idempotent, and safe when two runs do it at once.
+ *
+ * ⛔ Every run on the server shares this role, so no suite drops it.
+ *
+ * @param superuser - A superuser connection to the server.
+ * @sideEffect May create a role.
+ */
+export async function ensureStandInIamRole(superuser: CatalogReader): Promise<void> {
+    await superuser.query(
+        'DO $$ BEGIN CREATE ROLE rds_iam NOLOGIN; EXCEPTION WHEN duplicate_object OR unique_violation THEN NULL; END $$',
+    );
+}
+
+/**
  * Create or re-assert the stand-in master and the `rds_iam` role it holds ADMIN on. Idempotent.
  *
  * @param superuser - A superuser connection to the server.
@@ -28,9 +42,7 @@ export async function provisionStandInMaster(
 ): Promise<void> {
     const name = pg.escapeIdentifier(master);
 
-    await superuser.query(
-        "DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rds_iam') THEN CREATE ROLE rds_iam NOLOGIN; END IF; END $$",
-    );
+    await ensureStandInIamRole(superuser);
     await superuser.query(
         `DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = ${pg.escapeLiteral(master)}) THEN CREATE ROLE ${name} LOGIN; END IF; END $$`,
     );

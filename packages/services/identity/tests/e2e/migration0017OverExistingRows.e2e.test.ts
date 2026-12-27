@@ -19,12 +19,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
 import { DATABASE_ROLES, readMigrationManifest } from '@kitchensink/db-schema-guard';
-import { provisionRdsLikeDatabase } from '@kitchensink/service-test-harness';
+import { provisionRdsLikeDatabase, runDatabaseName } from '@kitchensink/service-test-harness';
 
 import { runMigrations } from '../../src/lambdas/migrate/handler.js';
 import { migrationsDir } from '../support/roleDb.js';
 
-const DATABASE = 'identity_migrate_0017_test';
+const DATABASE = runDatabaseName('identity_migrate_0017');
 
 /** The last migration that existed on the sandbox before 0017. */
 const LAST_BEFORE = '0016_profiles_username';

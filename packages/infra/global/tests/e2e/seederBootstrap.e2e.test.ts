@@ -28,7 +28,7 @@ import {
     type DatabaseRoles,
     type MembershipEdge,
 } from '@kitchensink/db-schema-guard';
-import { provisionStandInMaster } from '@kitchensink/service-test-harness';
+import { provisionStandInMaster, runUniqueName } from '@kitchensink/service-test-harness';
 
 import {
     isBootstrapRefusedError,
@@ -44,30 +44,30 @@ import { throwawayServerUrl } from '@kitchensink/repo-guards/throwawayServer';
 const ADMIN_URL = process.env['DATABASE_ADMIN_URL'];
 /** The throwaway server — loopback only; a refused URL fails the run here (see `throwawayServer.ts`). */
 const SERVER_URL = throwawayServerUrl(ADMIN_URL);
-const MASTER = 'kss_master';
+const MASTER = runUniqueName('kss_master');
 const PASSWORD = 'kss-pw';
 
 const SEEDED = {
-    owner: 'kss_food_owner',
-    migrator: 'kss_food_migrator',
-    app: 'kss_food_app',
-    seeder: 'kss_food_seeder',
+    owner: runUniqueName('kss_food_owner'),
+    migrator: runUniqueName('kss_food_migrator'),
+    app: runUniqueName('kss_food_app'),
+    seeder: runUniqueName('kss_food_seeder'),
 } as const satisfies DatabaseRoles;
 const INDIRECT = {
-    owner: 'kss_ind_owner',
-    migrator: 'kss_ind_migrator',
-    app: 'kss_ind_app',
-    seeder: 'kss_ind_seeder',
+    owner: runUniqueName('kss_ind_owner'),
+    migrator: runUniqueName('kss_ind_migrator'),
+    app: runUniqueName('kss_ind_app'),
+    seeder: runUniqueName('kss_ind_seeder'),
 } as const satisfies DatabaseRoles;
 const ABSENT = {
-    owner: 'kss_abs_owner',
-    migrator: 'kss_abs_migrator',
-    app: 'kss_abs_app',
-    seeder: 'kss_abs_seeder',
+    owner: runUniqueName('kss_abs_owner'),
+    migrator: runUniqueName('kss_abs_migrator'),
+    app: runUniqueName('kss_abs_app'),
+    seeder: runUniqueName('kss_abs_seeder'),
 } as const satisfies DatabaseRoles;
-const VIA = 'kss_via';
+const VIA = runUniqueName('kss_via');
 
-const DATABASES = ['kss_food', 'kss_ind', 'kss_abs'] as const;
+const DB = { food: runUniqueName('kss_food'), ind: runUniqueName('kss_ind'), abs: runUniqueName('kss_abs') } as const;
 const ROLES = [...Object.values(SEEDED), ...Object.values(INDIRECT), ...Object.values(ABSENT), VIA];
 
 /** A connection string for `role` on `database`, on the `DATABASE_ADMIN_URL` server. */
@@ -154,7 +154,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
     });
 
     async function cleanUp(): Promise<void> {
-        for (const database of DATABASES) {
+        for (const database of Object.values(DB)) {
             await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
         }
 
@@ -176,7 +176,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
     });
 
     describe('a fresh food-shaped database', () => {
-        const input = pass(SEEDED, 'kss_food');
+        const input = pass(SEEDED, DB.food);
 
         it('creates the seeder as a login with no CREATEDB, in rds_iam, with CONNECT and its own TEMPORARY only', async () => {
             const report = await runBootstrapPass(ports(), input);
@@ -188,10 +188,10 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
             expect(report.disposition).toBe('create');
             expect(role.rows).toStrictEqual([{ rolcanlogin: true, rolcreatedb: false }]);
             expect(await holdsIamRow(SEEDED.seeder)).toBe(true);
-            expect(await explicitGrants(SEEDED.seeder, 'kss_food')).toStrictEqual(['CONNECT', 'TEMPORARY']);
-            expect(await can(SEEDED.seeder, 'CREATE', 'kss_food')).toBe(false);
-            expect(await can('public', 'CONNECT', 'kss_food')).toBe(false);
-            expect(await can('public', 'TEMPORARY', 'kss_food')).toBe(false);
+            expect(await explicitGrants(SEEDED.seeder, DB.food)).toStrictEqual(['CONNECT', 'TEMPORARY']);
+            expect(await can(SEEDED.seeder, 'CREATE', DB.food)).toBe(false);
+            expect(await can('public', 'CONNECT', DB.food)).toBe(false);
+            expect(await can('public', 'TEMPORARY', DB.food)).toBe(false);
         });
 
         it('gives the seeder no membership but rds_iam', async () => {
@@ -236,13 +236,13 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
         });
 
         it('RESETS the seeder’s database rights: a hand-granted CREATE goes, a revoked TEMPORARY comes back', async () => {
-            await admin.query(`GRANT CREATE ON DATABASE kss_food TO ${SEEDED.seeder}`);
-            await admin.query(`REVOKE TEMPORARY ON DATABASE kss_food FROM ${SEEDED.seeder}`);
+            await admin.query(`GRANT CREATE ON DATABASE ${DB.food} TO ${SEEDED.seeder}`);
+            await admin.query(`REVOKE TEMPORARY ON DATABASE ${DB.food} FROM ${SEEDED.seeder}`);
 
             await runBootstrapPass(ports(), input);
 
-            expect(await explicitGrants(SEEDED.seeder, 'kss_food')).toStrictEqual(['CONNECT', 'TEMPORARY']);
-            expect(await can(SEEDED.seeder, 'CREATE', 'kss_food')).toBe(false);
+            expect(await explicitGrants(SEEDED.seeder, DB.food)).toStrictEqual(['CONNECT', 'TEMPORARY']);
+            expect(await can(SEEDED.seeder, 'CREATE', DB.food)).toBe(false);
         });
 
         it('⛔ refuses the deploy when the ACL step leaves the seeder without its TEMPORARY grant', async () => {
@@ -254,7 +254,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
                 );
 
                 expect(isBootstrapRefusedError(error)).toBe(true);
-                expect(String(error)).toContain('kss_food_seeder lacks its explicit TEMPORARY grant on kss_food');
+                expect(String(error)).toContain(`${SEEDED.seeder} lacks its explicit TEMPORARY grant on ${DB.food}`);
             } finally {
                 await runBootstrapPass(ports(), input);
             }
@@ -271,7 +271,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
                 );
 
                 expect(isBootstrapRefusedError(error)).toBe(true);
-                expect(String(error)).toContain('kss_food_seeder holds CREATE on kss_food');
+                expect(String(error)).toContain(`${SEEDED.seeder} holds CREATE on ${DB.food}`);
             } finally {
                 await runBootstrapPass(ports(), input);
             }
@@ -282,7 +282,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
             // broken connection. The error the deploy shows must be the first one, which says what went wrong.
             let aclFailed = false;
             const failing = rewritingSession(session, (sql) => {
-                if (sql.startsWith(`GRANT CONNECT ON DATABASE "kss_food"`)) {
+                if (sql.startsWith(`GRANT CONNECT ON DATABASE "${DB.food}"`)) {
                     aclFailed = true;
 
                     return 'SELECT 1 / 0';
@@ -337,7 +337,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
                         await session.query(`GRANT ${SEEDED.seeder} TO ${MASTER} WITH INHERIT TRUE, SET TRUE`);
                     }
 
-                    throw Object.assign(new Error('password authentication failed for user "kss_master" (injected)'), {
+                    throw Object.assign(new Error(`password authentication failed for user "${MASTER}" (injected)`), {
                         code: '28P01',
                     });
                 }
@@ -378,7 +378,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
         });
 
         it('⛔ refuses before granting rds_iam to any login role, naming the path', async () => {
-            const error = await runBootstrapPass(ports(), pass(INDIRECT, 'kss_ind')).catch((caught: unknown) => caught);
+            const error = await runBootstrapPass(ports(), pass(INDIRECT, DB.ind)).catch((caught: unknown) => caught);
 
             // The converge refuses: it cannot take the master off a path it did not grant.
             expect(isMasterMembershipError(error)).toBe(true);
@@ -398,7 +398,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
             // The bootstrap as it was before the seeder existed: the three original roles and the database.
             await runBootstrapPass(
                 ports(),
-                pass({ owner: ABSENT.owner, migrator: ABSENT.migrator, app: ABSENT.app }, 'kss_abs'),
+                pass({ owner: ABSENT.owner, migrator: ABSENT.migrator, app: ABSENT.app }, DB.abs),
             );
             await admin.query(`ALTER ROLE ${ABSENT.migrator} PASSWORD '${PASSWORD}'`);
         });
@@ -408,7 +408,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
         });
 
         it('⛔ names the missing role, and neither takes the migration lock nor creates the ledger', async () => {
-            const pool = new pg.Pool({ connectionString: urlFor(ABSENT.migrator, 'kss_abs'), max: 1 });
+            const pool = new pg.Pool({ connectionString: urlFor(ABSENT.migrator, DB.abs), max: 1 });
 
             try {
                 const error = await applyMigrations({
@@ -417,7 +417,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
                     label: 'kss',
                     expectedTables: ['marker'],
                     expectManifestSha: readMigrationManifest(migrations).sha,
-                    database: 'kss_abs',
+                    database: DB.abs,
                     roles: ABSENT,
                     // A seeded database's own policy, naming no table: the refusal must come from the missing role.
                     tablePolicy: { catalog: new Set(), serviceReadOnly: new Set(), dictionaries: new Set() },
@@ -438,7 +438,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
                 await pool.end();
             }
 
-            const inside = new pg.Client({ connectionString: SERVER_URL?.replace(/\/[^/]*$/u, '/kss_abs') });
+            const inside = new pg.Client({ connectionString: SERVER_URL?.replace(/\/[^/]*$/u, `/${DB.abs}`) });
 
             await inside.connect();
 

@@ -719,6 +719,12 @@ test". We use his preferred naming.
    installed, its setup throws. That suite also needs `DESIGN_CANVAS_RUNTIME`, the path of the host's canvas
    runtime script (get it with the Artifact tool's read of `artifact-type/dc-runtime.js`), and network access
    to jsDelivr on a cold cache (the React 18 files are then kept); without either its setup throws.
+   **Every run names its own databases.** Several runs share one PostgreSQL server, so a fixed name makes them
+   build, empty and drop the same database. A tier that opens PostgreSQL exports
+   `setup = withRunDatabases(…)` from its global setup, and names each database and suite-owned role with
+   `runDatabaseName` or `runUniqueName` (`@kitchensink/service-test-harness`). The teardown drops exactly this
+   run's names, after a failure too. ⛔ Never clean up a shared server by a name pattern: another run can be
+   using a database that has no connection at that moment. `runUniqueDatabaseNames.test.ts` holds the rule.
 2. **DEPLOYED** — a real deployed origin: this PR's sandbox, or production. It proves the **deploy**: image
    tag, DNS, listener rule, the schema that actually shipped, cross-service wiring, CORS, the origin a
    client really receives. It runs automatically when the PR's sandbox is up, and **SKIPS when it is not**.

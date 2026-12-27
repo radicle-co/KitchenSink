@@ -24,7 +24,7 @@ import { discoverMigrations, runMigrations } from '../../src/lambdas/migrate/han
 // passing it here is not ceremony: it makes these tests exercise the contract the deployed runner enforces
 // rather than a laxer one that only exists in the test.
 import { DATABASE_ROLES, readMigrationManifest } from '@kitchensink/db-schema-guard';
-import { provisionRdsLikeDatabase } from '@kitchensink/service-test-harness';
+import { provisionRdsLikeDatabase, runDatabaseName } from '@kitchensink/service-test-harness';
 
 /** The single source of truth for identity's schema — the directory esbuild copies into the bundle. */
 const sourceMigrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../../src/database/migrations');
@@ -77,7 +77,7 @@ const DECLARED_TABLES = ['users', 'accounts', 'profiles', 'webhook_events', 'lif
  * dedicated database, so the suite never touches the one the other suites share; named
  * `…_test` rather than `kitchensink_…`, which is the shape the per-PR reaper's census counts.
  */
-const MIGRATE_IT_DATABASE = 'identity_migrate_test';
+const MIGRATE_IT_DATABASE = runDatabaseName('identity_migrate');
 
 describe('identity migration runner (integration)', () => {
     let pool: pg.Pool;

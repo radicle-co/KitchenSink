@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
-import { provisionRoleDatabase, roleDatabase } from '@kitchensink/service-test-harness';
+import { provisionRoleDatabase, roleDatabase, runDatabaseName } from '@kitchensink/service-test-harness';
 
 import { migrationsDir } from '../support/roleDb.js';
 
@@ -34,7 +34,7 @@ import { migrationsDir } from '../support/roleDb.js';
 const MIGRATION_PATH = join(migrationsDir, '0005_identity_reset.sql');
 
 /** This suite's own database: it rebuilds the schema from ONE migration and must not disturb the shared one. */
-const DATABASE = 'identity_0005_test';
+const DATABASE = runDatabaseName('identity_0005');
 
 describe('0005_identity_reset migration (integration)', () => {
     // `migrate` is a no-op: `reset()` must leave an EMPTY schema here, because applying 0005 to it is the

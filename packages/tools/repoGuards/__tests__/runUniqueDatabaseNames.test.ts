@@ -1,0 +1,93 @@
+// @vitest-environment node
+/**
+ * Repo-wide guard: **a LOCAL e2e tier never hard-codes the name of a database it uses** (`docs/CODING_STANDARDS.md`
+ * §7.1a).
+ *
+ * ## Why
+ *
+ * Several runs share one PostgreSQL server on a developer's machine. A fixed name makes two of them build, empty and
+ * drop the SAME database, and it makes a cleanup unable to tell a live run's database from a leftover. So every name
+ * comes from `@kitchensink/service-test-harness`, which puts the run's own token in it, and the tier's global setup is
+ * `withRunDatabases`, which drops exactly the names that carry that token.
+ *
+ * ⚠️ The harness refuses to create a database without the token, but a suite can create one with its own statement, or
+ * through the migration runner it tests. This guard covers those.
+ */
+import { describe, expect, it } from 'vitest';
+
+import { fixedDatabaseNames } from './fixedDatabaseNames.js';
+import { configReach, readSource, tierConfigs } from './roleSplitSources.js';
+import { withoutTsComments } from './sourceComments.js';
+
+const namesIn = (files: Readonly<Record<string, string>>): readonly string[] =>
+    fixedDatabaseNames(new Map(Object.entries(files))).map(({ name }) => name);
+
+describe('a hard-coded database name', () => {
+    it.each<[string, string, readonly string[]]>([
+        ['a property', "provision({ database: 'food_test' });", ['food_test']],
+        ['a constant in a property', "const DB = 'food_test';\nprovision({ database: DB });", ['food_test']],
+        ['a shorthand property', "const database = 'food_test';\nprovision({ database });", ['food_test']],
+        ['the runner’s own option', "ensure({ databaseName: 'kitchensink_food_pr_x' });", ['kitchensink_food_pr_x']],
+        ['a default parameter', "const spec = (database = 'a_test') => ({ database });", ['a_test']],
+        ['an argument', "function open(database: string) { run({ database }); }\nopen('a_test');", ['a_test']],
+        ['a statement', "admin.query('CREATE DATABASE ksb_food OWNER x');", ['ksb_food']],
+        ['a quoted statement', 'admin.query(\'create database "ksb_food"\');', ['ksb_food']],
+        ['a name before a placeholder', 'admin.query(`CREATE DATABASE ksb_food OWNER ${o}`);', ['ksb_food']],
+        ['a placeholder', 'const DB = \'ks_db\';\nadmin.query(`CREATE DATABASE "${DB}" OWNER ${o}`);', ['ks_db']],
+        [
+            'a loop over a constant list',
+            "const ALL = ['a_db', 'b_db'] as const;\nfor (const name of ALL) { q(`CREATE DATABASE ${name}`); }",
+            ['a_db', 'b_db'],
+        ],
+    ])('is found as %s', (_case, text, expected) => {
+        expect(namesIn({ 'a.ts': text })).toEqual(expected);
+    });
+
+    it('is found across files, through an exported spec builder and an exported constant', () => {
+        expect(
+            namesIn({
+                'roleDb.ts': 'export function spec(database: string) { return { database }; }',
+                'names.ts': "export const SHARED = 'shared_test';",
+                'a.e2e.test.ts': "import { spec } from './roleDb.js';\nspec('direct_test');\nspec(SHARED);",
+            }),
+        ).toEqual(['direct_test', 'shared_test']);
+    });
+
+    it.each<[string, string]>([
+        ['a run-unique name', "const DB = runDatabaseName('food_migrate');\nprovision({ database: DB });"],
+        ['a run-unique name in a statement', "const DB = runUniqueName('ksb');\nq(`CREATE DATABASE ${DB}`);"],
+        ['a constant production code exports', "import { BASE } from '../src/x.js';\nensure({ databaseName: BASE });"],
+        ['the maintenance database', "connect({ database: 'postgres' });"],
+        ['prose', "it('needs CREATE DATABASE', () => {});"],
+    ])('is not %s', (_case, text) => {
+        expect(namesIn({ 'a.ts': text })).toEqual([]);
+    });
+});
+
+describe('the LOCAL e2e tiers', () => {
+    const tiers = tierConfigs('vitest.e2e.config.ts').map((config) => ({ config, files: configReach(config) }));
+    const read = (path: string): string => withoutTsComments(readSource(path), path);
+
+    /** The tiers that connect to PostgreSQL. */
+    const databaseTiers = tiers.filter(({ files }) => files.some((path) => /from 'pg'/u.test(read(path))));
+
+    it('are discovered, so an empty scan cannot pass the assertions below', () => {
+        expect(databaseTiers.length).toBeGreaterThanOrEqual(8);
+    });
+
+    it('⛔ hard-code no database name', () => {
+        const fixed = tiers.flatMap(({ files }) =>
+            fixedDatabaseNames(new Map(files.map((path) => [path, readSource(path)]))),
+        );
+
+        expect(fixed).toEqual([]);
+    });
+
+    it('⛔ run under `withRunDatabases`, which is what mints the token and drops the databases', () => {
+        const offenders = databaseTiers
+            .filter(({ files }) => !files.some((path) => /\bsetup = withRunDatabases\(/u.test(read(path))))
+            .map(({ config }) => config);
+
+        expect(offenders).toEqual([]);
+    });
+});

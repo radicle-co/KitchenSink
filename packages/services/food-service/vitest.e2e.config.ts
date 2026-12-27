@@ -15,7 +15,7 @@ const awsPin = localE2eAwsPin(process.env);
  * collects no test file must fail rather than report green. With no `DATABASE_ADMIN_URL` the global setup throws,
  * so the tier never skips. It runs on a developer's machine, never in CI (owner ruling 2026-10-03).
  *
- * The tier has its OWN throwaway database (`food_e2e_test`), provisioned once per run under the
+ * The tier has its OWN throwaway database, provisioned once per run under the
  * production role model (ADR-0039) — so the booted app connects as `food_app`, holding exactly the
  * privileges a deployed task holds, and never as a superuser.
  */
@@ -25,6 +25,8 @@ export default defineConfig({
         setupFiles: [...awsPin.setupFiles],
         include: ['tests/e2e/**/*.test.ts'],
         globalSetup: ['./tests/e2e/globalSetup.ts'],
+        // Dropping a run's databases can take longer than vitest's 10 s, after which it exits and leaves them.
+        teardownTimeout: 60_000,
         typecheck: { enabled: false },
         passWithNoTests: false,
         // Real DB migration + Nest bootstrap per file; keep them isolated and unhurried.

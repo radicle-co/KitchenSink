@@ -18,12 +18,13 @@ import { DATABASE_ROLES, NO_TABLE_POLICY, applyMigrations, readMigrationManifest
 import {
     poolForDroppableDatabase,
     provisionRdsLikeDatabase,
+    runUniqueName,
     type RdsLikeDatabase,
 } from '@kitchensink/service-test-harness';
 
 import { ensureDatabaseExists, runMigrations } from '../../../src/lambdas/migrate/handler.js';
 
-const TEST_DATABASE = 'kitchensink_recipes_backfill';
+const TEST_DATABASE = runUniqueName('kitchensink_recipes_backfill');
 const RECIPE_ID = '77777777-7777-4777-8777-000000000e01';
 const sourceMigrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../../../src/database/migrations');
 

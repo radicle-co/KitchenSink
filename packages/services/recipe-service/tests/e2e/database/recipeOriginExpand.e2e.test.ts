@@ -22,6 +22,7 @@ import { DATABASE_ROLES, NO_TABLE_POLICY, applyMigrations, readMigrationManifest
 import {
     poolForDroppableDatabase,
     provisionRdsLikeDatabase,
+    runUniqueName,
     type RdsLikeDatabase,
 } from '@kitchensink/service-test-harness';
 
@@ -227,7 +228,7 @@ describe('migration 0103 over recipes that already exist', () => {
     };
 
     beforeAll(async () => {
-        stage = await openStage('kitchensink_recipes_origin_a');
+        stage = await openStage(runUniqueName('kitchensink_recipes_origin_a'));
         beforeDir = linkMigrationsBefore();
         await applyBefore(stage, beforeDir);
 
@@ -470,7 +471,7 @@ describe('migration 0103 over recipes that already exist', () => {
         });
 
         it('AE12: the migrated database and a fresh one have equal schemas', async () => {
-            const fresh = await openStage('kitchensink_recipes_origin_fresh');
+            const fresh = await openStage(runUniqueName('kitchensink_recipes_origin_fresh'));
 
             try {
                 await applyAll(fresh);
@@ -527,7 +528,7 @@ describe('migration 0103 refuses a legacy recipe row (AE5)', () => {
     let beforeDir: string;
 
     beforeAll(async () => {
-        stage = await openStage('kitchensink_recipes_origin_b');
+        stage = await openStage(runUniqueName('kitchensink_recipes_origin_b'));
         beforeDir = linkMigrationsBefore();
         await applyBefore(stage, beforeDir);
     });
@@ -565,7 +566,7 @@ describe('migration 0103 fails closed on a triple outside KTD1 (AE14)', () => {
     let beforeDir: string;
 
     beforeAll(async () => {
-        stage = await openStage('kitchensink_recipes_origin_c');
+        stage = await openStage(runUniqueName('kitchensink_recipes_origin_c'));
         beforeDir = linkMigrationsBefore();
         await applyBefore(stage, beforeDir);
     });

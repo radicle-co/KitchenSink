@@ -20,7 +20,7 @@ const awsPin = localE2eAwsPin(process.env);
  * they run serially.
  *
  * ⛔ The tier rebuilds `public`, so it needs a THROWAWAY server: `DATABASE_ADMIN_URL` must be loopback (the harness
- * refuses anything else), and the database it creates is its own, `identity_webhooks_test`.
+ * refuses anything else), and the database it creates is this run's own.
  */
 export default defineConfig({
     test: {
@@ -29,6 +29,8 @@ export default defineConfig({
         include: ['tests/e2e/**/*.e2e.test.ts'],
         exclude: ['node_modules', 'dist'],
         globalSetup: ['./tests/e2e/globalSetup.ts'],
+        // Dropping a run's databases can take longer than vitest's 10 s, after which it exits and leaves them.
+        teardownTimeout: 60_000,
         typecheck: { enabled: false },
         fileParallelism: false,
         testTimeout: 30_000,

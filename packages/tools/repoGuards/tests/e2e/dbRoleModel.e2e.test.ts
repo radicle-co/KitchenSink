@@ -32,14 +32,19 @@ import {
     privilegesBeforeApply,
     readMigrationManifest,
 } from '@kitchensink/db-schema-guard';
+import { ensureStandInIamRole, runUniqueName } from '@kitchensink/service-test-harness';
 import { throwawayServerUrl } from '../common/throwawayServer.js';
 
 const ADMIN_URL = process.env['DATABASE_ADMIN_URL'];
 /** The throwaway server — loopback only; a refused URL fails the run here (see `throwawayServer.ts`). */
 const SERVER_URL = throwawayServerUrl(ADMIN_URL);
-const DB = 'ks_rolemodel_db';
-const ROLES = { owner: 'ks_rm_owner', migrator: 'ks_rm_migrator', app: 'ks_rm_app' } as const;
-const OUTSIDER = 'ks_rm_outsider';
+const DB = runUniqueName('ks_rolemodel_db');
+const ROLES = {
+    owner: runUniqueName('ks_rm_owner'),
+    migrator: runUniqueName('ks_rm_migrator'),
+    app: runUniqueName('ks_rm_app'),
+} as const;
+const OUTSIDER = runUniqueName('ks_rm_outsider');
 
 /** A connection string for `role` against `database`, on the same server as `DATABASE_ADMIN_URL`. */
 function urlFor(role: string, database: string): string {
@@ -184,9 +189,12 @@ describe('the role split against real PostgreSQL', () => {
      */
     describe('applyRoleModel / assertRoleModel as a NOSUPERUSER master', () => {
         const superuser = new pg.Pool({ connectionString: SERVER_URL, max: 1 });
-        const MASTER = 'ks_ra_master';
-        const TEST_ROLES = { owner: 'ks_ra_owner', migrator: 'ks_ra_migrator', app: 'ks_ra_app' } as const;
-        let createdIam = false;
+        const MASTER = runUniqueName('ks_ra_master');
+        const TEST_ROLES = {
+            owner: runUniqueName('ks_ra_owner'),
+            migrator: runUniqueName('ks_ra_migrator'),
+            app: runUniqueName('ks_ra_app'),
+        } as const;
         let master: pg.Pool;
 
         async function reset(): Promise<void> {
@@ -197,12 +205,7 @@ describe('the role split against real PostgreSQL', () => {
 
         beforeAll(async () => {
             await reset();
-            createdIam = (await superuser.query("SELECT 1 FROM pg_roles WHERE rolname = 'rds_iam'")).rowCount === 0;
-
-            if (createdIam) {
-                await superuser.query('CREATE ROLE rds_iam NOLOGIN');
-            }
-
+            await ensureStandInIamRole(superuser);
             await superuser.query(`CREATE ROLE ${MASTER} LOGIN PASSWORD 'pw' NOSUPERUSER CREATEROLE CREATEDB`);
             await superuser.query(`GRANT rds_iam TO ${MASTER} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
             master = new pg.Pool({ connectionString: urlFor(MASTER, 'postgres'), max: 1 });
@@ -211,11 +214,6 @@ describe('the role split against real PostgreSQL', () => {
         afterAll(async () => {
             await master.end();
             await reset();
-
-            if (createdIam) {
-                await superuser.query('DROP ROLE IF EXISTS rds_iam');
-            }
-
             await superuser.end();
         });
 
@@ -278,8 +276,12 @@ describe('the role split against real PostgreSQL', () => {
      */
     describe('applyMigrations with roles, against real PostgreSQL', () => {
         const superuser = new pg.Pool({ connectionString: SERVER_URL, max: 1 });
-        const DB_NAME = 'ks_engine_db';
-        const R = { owner: 'ks_en_owner', migrator: 'ks_en_migrator', app: 'ks_en_app' } as const;
+        const DB_NAME = runUniqueName('ks_engine_db');
+        const R = {
+            owner: runUniqueName('ks_en_owner'),
+            migrator: runUniqueName('ks_en_migrator'),
+            app: runUniqueName('ks_en_app'),
+        } as const;
         const dir = mkdtempSync(path.join(tmpdir(), 'engine-roles-'));
 
         writeFileSync(
@@ -358,7 +360,7 @@ describe('the role split against real PostgreSQL', () => {
             try {
                 await owner.query(`SET ROLE ${R.owner}`);
                 await owner.query(`GRANT TRUNCATE ON foods TO ${R.app}`);
-                await expect(run()).rejects.toThrow(/ks_en_app holds TRUNCATE on table foods/u);
+                await expect(run()).rejects.toThrow(`${R.app} holds TRUNCATE on table foods`);
             } finally {
                 await owner.query(`REVOKE TRUNCATE ON foods FROM ${R.app}`);
                 await owner.end();
@@ -373,7 +375,7 @@ describe('the role split against real PostgreSQL', () => {
             try {
                 await owner.query(`SET ROLE ${R.owner}`);
                 await owner.query(`GRANT CREATE ON SCHEMA public TO ${R.app}`);
-                await expect(run()).rejects.toThrow(/ks_en_app can CREATE in schema public/u);
+                await expect(run()).rejects.toThrow(`${R.app} can CREATE in schema public`);
             } finally {
                 await owner.query(`REVOKE CREATE ON SCHEMA public FROM ${R.app}`);
                 await owner.end();
@@ -385,7 +387,7 @@ describe('the role split against real PostgreSQL', () => {
             await migrator.query('CREATE TABLE stray (id int)');
 
             try {
-                await expect(run()).rejects.toThrow(/table stray is owned by ks_en_migrator, not ks_en_owner/u);
+                await expect(run()).rejects.toThrow(`table stray is owned by ${R.migrator}, not ${R.owner}`);
             } finally {
                 await migrator.query('DROP TABLE stray');
             }

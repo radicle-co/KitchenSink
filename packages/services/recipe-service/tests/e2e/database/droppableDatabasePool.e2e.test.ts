@@ -30,9 +30,10 @@ import {
     isBackendTermination,
     poolForDroppableDatabase,
     provisionRdsLikeDatabase,
+    runDatabaseName,
 } from '@kitchensink/service-test-harness';
 
-const TEST_DATABASE = 'recipe_droppool_test';
+const TEST_DATABASE = runDatabaseName('recipe_droppool');
 
 /**
  * ⚠️ The maintenance side is the stand-in RDS MASTER, not a superuser and not the migrator: terminating

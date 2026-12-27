@@ -8,7 +8,7 @@
  * `runMigrations(pool, dir)` core directly against the PostgreSQL `DATABASE_ADMIN_URL` names.
  *
  * ⚠️ This suite's SUBJECT is the runner, not the service, so it keeps its own database and its own
- * migrator connection rather than the tier's shared `food_test` (which `tests/globalSetup.ts` has already
+ * migrator connection rather than the tier's shared one (which `tests/e2e/globalSetup.ts` has already
  * migrated — there would be nothing left for these cases to apply).
  *
  * @implements ARCH-001
@@ -25,10 +25,17 @@ import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
 import {
     poolForDroppableDatabase,
     provisionRdsLikeDatabase,
+    runDatabaseName,
+    runUniqueName,
     type RdsLikeDatabase,
 } from '@kitchensink/service-test-harness';
 
-import { discoverMigrations, ensureDatabaseExists, runMigrations } from '../../src/lambdas/migrate/handler.js';
+import {
+    BASE_FOOD_DATABASE_NAME,
+    discoverMigrations,
+    ensureDatabaseExists,
+    runMigrations,
+} from '../../src/lambdas/migrate/handler.js';
 import { ensureFoodRoleModel } from '../support/maintenanceDb.js';
 
 // The digest of the very directory each call migrates. `expectManifestSha` is REQUIRED (ADR-0035), so
@@ -82,7 +89,7 @@ function expectedMigrationNames(): string[] {
  *
  * Named `…_test` rather than `kitchensink_…`, which is the shape the per-PR reaper's census counts.
  */
-const MIGRATE_IT_DATABASE = 'food_migrate_test';
+const MIGRATE_IT_DATABASE = runDatabaseName('food_migrate');
 
 describe('migrate runner (integration)', () => {
     let provisioned: RdsLikeDatabase;
@@ -226,7 +233,7 @@ describe('migrate runner (integration)', () => {
         // A DB name distinct from the base and any other suite; connecting to it verifies isolation.
         // ⚠️ It KEEPS the `kitchensink_food_` prefix on purpose: `FOOD_DATABASE_NAME_PATTERN` in the runner
         // under test admits only `kitchensink_food(_suffix)`, so a `…_test` name here would test nothing.
-        const perPrName = 'kitchensink_food_pr_ittest';
+        const perPrName = runUniqueName('kitchensink_food_pr');
         // The runner's own maintenance connection: the MIGRATOR on `postgres`, which is who creates a per-PR
         // database on a stage. The MASTER pool only cleans up — dropping is the reaper's job (ADR-0031), and
         // its integration suite is where that is proven.
@@ -258,9 +265,9 @@ describe('migrate runner (integration)', () => {
         });
 
         it('never creates the shared base database', async () => {
-            await expect(ensureDatabaseExists({ maintenancePool, databaseName: 'kitchensink_food' })).resolves.toBe(
-                'skipped-base',
-            );
+            await expect(
+                ensureDatabaseExists({ maintenancePool, databaseName: BASE_FOOD_DATABASE_NAME }),
+            ).resolves.toBe('skipped-base');
         });
 
         it('creates the per-PR database OWNED BY THE OWNER, not by the migrator that ran the CREATE', async () => {

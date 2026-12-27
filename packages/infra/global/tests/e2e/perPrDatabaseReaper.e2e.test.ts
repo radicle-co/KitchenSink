@@ -12,7 +12,7 @@
  *  - **that `WITH (FORCE)` defeats a live session.** A torn-down preview leaves sessions behind, and without
  *    FORCE PostgreSQL answers `55006 object_in_use` and the database survives every future sweep. This is the
  *    single most load-bearing clause in the statement and only a real server can answer it;
- *  - **that the BASE database and the NEIGHBOURING PR survive** a reap. The scope predicate is asserted
+ *  - **that the NEIGHBOURING PR survives** a reap, and that the pattern matches no BASE database. The scope predicate is asserted
  *    exhaustively in isolation; this asserts the whole path end to end, against the catalogue itself;
  *  - **that the `LIKE … ESCAPE` narrowing finds the per-PR databases and not `kitchensink_identity`** —
  *    `_` is a single-character wildcard in `LIKE`, so the obvious pattern matches names it has no business
@@ -38,35 +38,51 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import pg from 'pg';
 
 import { applyRoleModel, readRoleCensus, type DatabaseRoles } from '@kitchensink/db-schema-guard';
+import { ensureStandInIamRole, runToken, runUniqueName } from '@kitchensink/service-test-harness';
 
+import { perPrLikePattern } from '../../src/db-bootstrap/perPrInventory.js';
 import { executeReap, readPerPrCatalog } from '../../src/db-reaper/handler.js';
-import { planReap } from '../../src/db-reaper/reapPlan.js';
+import { PER_PR_DATABASE_BASES } from '../../src/db-reaper/perPrDatabaseScope.js';
+import { planReap, type PerPrDatabaseCatalogRow } from '../../src/db-reaper/reapPlan.js';
 import { throwawayServerUrl } from '@kitchensink/repo-guards/throwawayServer';
 
 const ADMIN_URL = process.env['DATABASE_ADMIN_URL'];
 /** The throwaway server — loopback only; a refused URL fails the run here (see `throwawayServer.ts`). */
 const SERVER_URL = throwawayServerUrl(ADMIN_URL);
 
-/** The PR under test, and a NEIGHBOUR whose survival is the point of the delimiter rule. */
-const TARGET = 'pr-1';
-const NEIGHBOUR = 'pr-15';
+/** This run's token: digits, so a PR number built from it is well formed and no other run uses it. */
+const RUN = runToken();
+
+/** The PR under test, and a NEIGHBOUR whose survival is the point of the delimiter rule: its number starts the same. */
+const TARGET = `pr-${RUN}1`;
+const NEIGHBOUR = `pr-${RUN}15`;
+const TARGET_FOOD = `kitchensink_food_pr_${RUN}1`;
+const TARGET_RECIPES = `kitchensink_recipes_pr_${RUN}1`;
+const NEIGHBOUR_FOOD = `kitchensink_food_pr_${RUN}15`;
+/** A per-stage database that belongs to no PR. */
+const STAGE_RECIPES = runUniqueName('kitchensink_recipes_dev');
+/**
+ * ⛔ The name that ONLY an unescaped `LIKE` pattern reaches. In `LIKE`, `_` is a single-character wildcard, so the
+ * obvious `` `${base}_%` `` reads `kitchensink_food_%` as "kitchensink, any character, food, any character, anything",
+ * which matches this. `perPrLikePattern` escapes it.
+ */
+const LOOKALIKE = `kitchensinkxfoodx_pr_${RUN}1`;
 
 /**
- * Every database this suite creates. The `kitchensink_food` base stands in for the shared, persistent one
- * the reaper must never touch; `kitchensink_recipes_dev` for a per-stage database that belongs to no PR.
+ * Every database this suite creates. ⛔ The base `kitchensink_food` is not one: its name is fixed, so every run on the
+ * server would share it. The base's exclusion is asserted on the pattern itself.
  */
-const FIXTURE_DATABASES = [
-    'kitchensink_food',
-    'kitchensink_food_pr_1',
-    'kitchensink_recipes_pr_1',
-    'kitchensink_food_pr_15',
-    'kitchensink_recipes_dev',
-    // ⛔ The name that ONLY an unescaped `LIKE` pattern reaches. In `LIKE`, `_` is a single-character
-    // wildcard, so the obvious `` `${base}_%` `` reads `kitchensink_food_%` as "kitchensink, any character,
-    // food, any character, anything" — which matches this. `perPrLikePattern` escapes it; nothing else in
-    // this repository would notice if it stopped.
-    'kitchensinkxfoodx_pr_1',
-] as const;
+const FIXTURE_DATABASES = [TARGET_FOOD, TARGET_RECIPES, NEIGHBOUR_FOOD, STAGE_RECIPES, LOOKALIKE] as const;
+
+/** The catalogue rows of this run, for an assertion about the whole instance: other runs have databases on it too. */
+async function readOwnCatalog(pool: pg.Pool): Promise<readonly PerPrDatabaseCatalogRow[]> {
+    return (await readPerPrCatalog(pool)).filter((row) => row.datname.includes(RUN));
+}
+
+/** The paths of `census` that pass through a role of this run. */
+function ownPathsToRdsIam(census: Awaited<ReturnType<typeof readRoleCensus>>): readonly (readonly string[])[] {
+    return census.currentUserPathsToRdsIam.filter((path) => path.some((role) => role.includes(RUN)));
+}
 
 describe('per-PR database reaper against real PostgreSQL (ADR-0031)', () => {
     const pool = new pg.Pool({ connectionString: SERVER_URL, max: 2 });
@@ -99,41 +115,46 @@ describe('per-PR database reaper against real PostgreSQL (ADR-0031)', () => {
         await pool.end();
     });
 
-    it('reads the per-PR databases out of the catalogue, and not the base or the system ones', async () => {
+    it('reads the per-PR databases out of the catalogue, and not a look-alike or the system ones', async () => {
         const names = (await readPerPrCatalog(pool)).map((row) => row.datname).sort();
 
-        // ⛔ `kitchensink_food` must be ABSENT. `LIKE 'kitchensink_food_%'` without the escape reads `_` as a
-        // wildcard, and the base is what a mis-escaped pattern reaches first.
-        expect(names).toContain('kitchensink_food_pr_1');
-        expect(names).toContain('kitchensink_food_pr_15');
-        expect(names).not.toContain('kitchensink_food');
+        expect(names).toContain(TARGET_FOOD);
+        expect(names).toContain(NEIGHBOUR_FOOD);
         expect(names).not.toContain('postgres');
         expect(names).not.toContain('template1');
         // The escaping, asserted rather than assumed — see the fixture list.
-        expect(names).not.toContain('kitchensinkxfoodx_pr_1');
+        expect(names).not.toContain(LOOKALIKE);
+    });
+
+    it.each(PER_PR_DATABASE_BASES)('⛔ matches no base: the pattern for %s refuses the base itself', async (base) => {
+        const matched = await pool.query<{ base: boolean; child: boolean }>(
+            "SELECT $1 LIKE $2 ESCAPE '\\' AS base, $1 || '_pr_1' LIKE $2 ESCAPE '\\' AS child",
+            [base, perPrLikePattern(base)],
+        );
+
+        expect(matched.rows).toEqual([{ base: false, child: true }]);
     });
 
     it("drops exactly the target PR's databases, and NOTHING else on the instance", async () => {
         const request = { action: 'drop', pr: TARGET } as const;
         const outcome = await executeReap(pool, planReap(await readPerPrCatalog(pool), request), request);
 
-        expect(outcome.dropped).toEqual(['kitchensink_food_pr_1', 'kitchensink_recipes_pr_1']);
+        expect(outcome.dropped).toEqual([TARGET_FOOD, TARGET_RECIPES]);
 
-        expect(await exists('kitchensink_food_pr_1')).toBe(false);
-        expect(await exists('kitchensink_recipes_pr_1')).toBe(false);
+        expect(await exists(TARGET_FOOD)).toBe(false);
+        expect(await exists(TARGET_RECIPES)).toBe(false);
 
-        // ⛔ The three survivors, each for a different reason: the shared base, the NEIGHBOURING PR that a
-        // prefix rule would have claimed, and a per-stage database belonging to no PR at all.
-        expect(await exists('kitchensink_food')).toBe(true);
-        expect(await exists('kitchensink_food_pr_15')).toBe(true);
-        expect(await exists('kitchensink_recipes_dev')).toBe(true);
+        // ⛔ The two survivors, each for a different reason: the NEIGHBOURING PR that a prefix rule would have
+        // claimed, and a per-stage database belonging to no PR at all.
+        expect(await exists(NEIGHBOUR_FOOD)).toBe(true);
+        expect(await exists(STAGE_RECIPES)).toBe(true);
     });
 
     it('⛔ FORCES a database that still has an open session — the clause the whole drop hangs on', async () => {
         // A torn-down preview leaves sessions behind. Without `WITH (FORCE)` PostgreSQL answers
         // `55006 object_in_use`, the drop fails, and the database survives every subsequent sweep.
         const squatter = new pg.Pool({
-            connectionString: `${SERVER_URL?.replace(/\/[^/]*$/, '')}/kitchensink_food_pr_1`,
+            connectionString: `${SERVER_URL?.replace(/\/[^/]*$/, '')}/${TARGET_FOOD}`,
             max: 1,
         });
 
@@ -149,7 +170,7 @@ describe('per-PR database reaper against real PostgreSQL (ADR-0031)', () => {
 
             await executeReap(pool, planReap(await readPerPrCatalog(pool), request), request);
 
-            expect(await exists('kitchensink_food_pr_1')).toBe(false);
+            expect(await exists(TARGET_FOOD)).toBe(false);
         } finally {
             await squatter.end();
         }
@@ -164,31 +185,31 @@ describe('per-PR database reaper against real PostgreSQL (ADR-0031)', () => {
         const outcome = await executeReap(pool, second, request);
 
         expect(outcome.dropped).toEqual([]);
-        expect(outcome.absent).toEqual(['kitchensink_food_pr_1', 'kitchensink_recipes_pr_1']);
+        expect(outcome.absent).toEqual([TARGET_FOOD, TARGET_RECIPES]);
     });
 
     it('reaps a PR that owns only SOME of its databases', async () => {
-        // pr-15 has a food database and no recipe one — a food-only preview, or a recipe deploy that failed
+        // The neighbour has a food database and no recipe one — a food-only preview, or a recipe deploy that failed
         // before its migration trigger ran. The reaper needs no stack, so it reclaims what is there.
         const request = { action: 'drop', pr: NEIGHBOUR } as const;
         const outcome = await executeReap(pool, planReap(await readPerPrCatalog(pool), request), request);
 
-        expect(outcome.dropped).toEqual(['kitchensink_food_pr_15']);
-        expect(outcome.absent).toEqual(['kitchensink_recipes_pr_15']);
-        expect(await exists('kitchensink_food_pr_15')).toBe(false);
+        expect(outcome.dropped).toEqual([NEIGHBOUR_FOOD]);
+        expect(outcome.absent).toEqual([`kitchensink_recipes_pr_${RUN}15`]);
+        expect(await exists(NEIGHBOUR_FOOD)).toBe(false);
     });
 
     it('⛔ COUNTS without dropping — every fixture database survives a census', async () => {
-        const plan = planReap(await readPerPrCatalog(pool), { action: 'count' });
+        const plan = planReap(await readOwnCatalog(pool), { action: 'count' });
         const outcome = await executeReap(pool, plan, { action: 'count' });
 
         expect(outcome.dropped).toEqual([]);
         expect(plan.census.total).toBe(3);
         expect(plan.census.byToken).toEqual({
-            'pr-1': ['kitchensink_food_pr_1', 'kitchensink_recipes_pr_1'],
-            'pr-15': ['kitchensink_food_pr_15'],
+            [TARGET]: [TARGET_FOOD, TARGET_RECIPES],
+            [NEIGHBOUR]: [NEIGHBOUR_FOOD],
         });
-        expect(plan.census.unrecognized).toEqual(['kitchensink_recipes_dev']);
+        expect(plan.census.unrecognized).toEqual([STAGE_RECIPES]);
 
         for (const name of FIXTURE_DATABASES) {
             expect(await exists(name), name).toBe(true);
@@ -202,8 +223,8 @@ describe('per-PR database reaper against real PostgreSQL (ADR-0031)', () => {
      * when there is none; a census that could not see the path would certify every lock-out as safe.
      */
     describe('role census (role-split Step 0)', () => {
-        const APP = 'ks_census_app';
-        const OWNER = 'ks_census_owner';
+        const APP = runUniqueName('ks_census_app');
+        const OWNER = runUniqueName('ks_census_owner');
 
         it('reports the connecting role, its attributes, and the owner of every kitchensink database', async () => {
             const census = await readRoleCensus(pool);
@@ -212,9 +233,7 @@ describe('per-PR database reaper against real PostgreSQL (ADR-0031)', () => {
             expect(census.currentUser).toBe(me);
             expect(census.serverVersion).toMatch(/^\d+/u);
             expect(typeof census.attributes.createdb).toBe('boolean');
-            expect(census.databaseOwners).toEqual(
-                expect.arrayContaining([{ datname: 'kitchensink_food_pr_1', owner: me }]),
-            );
+            expect(census.databaseOwners).toEqual(expect.arrayContaining([{ datname: TARGET_FOOD, owner: me }]));
         });
 
         it('reports whether the connecting role holds ADMIN on each role the split must grant — measured, not assumed', async () => {
@@ -222,9 +241,9 @@ describe('per-PR database reaper against real PostgreSQL (ADR-0031)', () => {
             // ADMIN-only one PostgreSQL 16+ records for a role a CREATEROLE user creates. Whether it can still
             // GRANT them (e.g. via rds_superuser) is not in that catalog, so it is asked of `pg_has_role`, from a
             // NON-superuser CREATEROLE role: ADMIN on a role it created, none on a role it did not.
-            const MASTER = 'ks_census_master';
-            const MINE = 'ks_census_mine';
-            const THEIRS = 'ks_census_theirs';
+            const MASTER = runUniqueName('ks_census_master');
+            const MINE = runUniqueName('ks_census_mine');
+            const THEIRS = runUniqueName('ks_census_theirs');
             const base = SERVER_URL.replace(/\/\/[^@]*@/u, `//${MASTER}:pw@`);
             let master: pg.Pool | undefined;
 
@@ -247,33 +266,25 @@ describe('per-PR database reaper against real PostgreSQL (ADR-0031)', () => {
         });
 
         it('⛔ SEES a nested path from the connecting role to rds_iam, and reports none without one', async () => {
-            const createdIam = (await pool.query("SELECT 1 FROM pg_roles WHERE rolname = 'rds_iam'")).rowCount === 0;
             const me = (await pool.query<{ u: string }>('SELECT current_user AS u')).rows[0]?.u ?? '';
 
             try {
-                if (createdIam) {
-                    await pool.query('CREATE ROLE rds_iam NOLOGIN');
-                }
-
+                await ensureStandInIamRole(pool);
                 await pool.query(`CREATE ROLE ${APP} NOLOGIN`);
                 await pool.query(`CREATE ROLE ${OWNER} NOLOGIN`);
                 await pool.query(`GRANT rds_iam TO ${APP}`);
                 // A membership in a role that does NOT reach rds_iam — the shape the design gives the master.
                 await pool.query(`GRANT ${OWNER} TO "${me}"`);
 
-                expect((await readRoleCensus(pool)).currentUserPathsToRdsIam).toEqual([]);
+                expect(ownPathsToRdsIam(await readRoleCensus(pool))).toEqual([]);
 
                 // The trap: the master joins a role that holds rds_iam.
                 await pool.query(`GRANT ${APP} TO "${me}"`);
 
-                expect((await readRoleCensus(pool)).currentUserPathsToRdsIam).toEqual([[me, APP, 'rds_iam']]);
+                expect(ownPathsToRdsIam(await readRoleCensus(pool))).toEqual([[me, APP, 'rds_iam']]);
             } finally {
                 await pool.query(`DROP ROLE IF EXISTS ${APP}`);
                 await pool.query(`DROP ROLE IF EXISTS ${OWNER}`);
-
-                if (createdIam) {
-                    await pool.query('DROP ROLE IF EXISTS rds_iam');
-                }
             }
         });
     });
@@ -291,16 +302,25 @@ describe('per-PR database reaper against real PostgreSQL (ADR-0031)', () => {
  * catalogue. Roles are prefixed `ksr_` so this never collides with a harness provisioning the real names.
  */
 describe('per-PR database reaper as a NOSUPERUSER master, under the role split', () => {
-    const MASTER = 'ksr_master';
+    const MASTER = runUniqueName('ksr_master');
     const PASSWORD = 'ksr-pw';
-    const FOOD: DatabaseRoles = { owner: 'ksr_food_owner', migrator: 'ksr_food_migrator', app: 'ksr_food_app' };
-    const RECIPE: DatabaseRoles = {
-        owner: 'ksr_recipe_owner',
-        migrator: 'ksr_recipe_migrator',
-        app: 'ksr_recipe_app',
+    const FOOD: DatabaseRoles = {
+        owner: runUniqueName('ksr_food_owner'),
+        migrator: runUniqueName('ksr_food_migrator'),
+        app: runUniqueName('ksr_food_app'),
     };
-    const OWNED = ['kitchensink_food_pr_3', 'kitchensink_recipes_pr_3'] as const;
-    const APP_OWNED = 'kitchensink_food_pr_4';
+    const RECIPE: DatabaseRoles = {
+        owner: runUniqueName('ksr_recipe_owner'),
+        migrator: runUniqueName('ksr_recipe_migrator'),
+        app: runUniqueName('ksr_recipe_app'),
+    };
+    /** A PR whose databases the migrators own, and one whose database the service role owns. */
+    const OWNED_PR = `pr-${RUN}3`;
+    const APP_OWNED_PR = `pr-${RUN}4`;
+    const OWNED_FOOD = `kitchensink_food_pr_${RUN}3`;
+    const OWNED_RECIPES = `kitchensink_recipes_pr_${RUN}3`;
+    const OWNED = [OWNED_FOOD, OWNED_RECIPES] as const;
+    const APP_OWNED = `kitchensink_food_pr_${RUN}4`;
 
     const admin = new pg.Pool({ connectionString: SERVER_URL, max: 2 });
     let master: pg.Pool;
@@ -355,9 +375,7 @@ describe('per-PR database reaper as a NOSUPERUSER master, under the role split',
 
     beforeAll(async () => {
         await cleanUp();
-        await admin.query(
-            "DO $$ BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rds_iam') THEN CREATE ROLE rds_iam NOLOGIN; END IF; END $$",
-        );
+        await ensureStandInIamRole(admin);
         await admin.query(`CREATE ROLE ${MASTER} LOGIN NOSUPERUSER CREATEROLE CREATEDB PASSWORD '${PASSWORD}'`);
         await admin.query(`GRANT rds_iam TO ${MASTER} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
         await admin.query(`GRANT pg_signal_backend TO ${MASTER}`);
@@ -381,8 +399,8 @@ describe('per-PR database reaper as a NOSUPERUSER master, under the role split',
             await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
         }
 
-        await createAsMigrator(FOOD, 'kitchensink_food_pr_3');
-        await createAsMigrator(RECIPE, 'kitchensink_recipes_pr_3');
+        await createAsMigrator(FOOD, OWNED_FOOD);
+        await createAsMigrator(RECIPE, OWNED_RECIPES);
     });
 
     afterAll(async () => {
@@ -392,10 +410,10 @@ describe('per-PR database reaper as a NOSUPERUSER master, under the role split',
     });
 
     it('drops the per-PR databases a MIGRATOR created OWNER <svc>_owner — through the master INHERITing the owner', async () => {
-        expect(await ownerOf('kitchensink_food_pr_3')).toBe(FOOD.owner);
-        expect(await ownerOf('kitchensink_recipes_pr_3')).toBe(RECIPE.owner);
+        expect(await ownerOf(OWNED_FOOD)).toBe(FOOD.owner);
+        expect(await ownerOf(OWNED_RECIPES)).toBe(RECIPE.owner);
 
-        const request = { action: 'drop', pr: 'pr-3' } as const;
+        const request = { action: 'drop', pr: OWNED_PR } as const;
         const outcome = await executeReap(master, planReap(await readPerPrCatalog(master), request), request);
 
         expect(outcome.dropped).toEqual([...OWNED]);
@@ -407,18 +425,18 @@ describe('per-PR database reaper as a NOSUPERUSER master, under the role split',
 
     it("⛔ FORCES the service role's open session — the master may terminate it through pg_signal_backend", async () => {
         // A fresh database still grants CONNECT to PUBLIC; the runner closes it on its first migration.
-        const squatter = new pg.Pool({ connectionString: urlFor(FOOD.app, 'kitchensink_food_pr_3'), max: 1 });
+        const squatter = new pg.Pool({ connectionString: urlFor(FOOD.app, OWNED_FOOD), max: 1 });
 
         squatter.on('error', () => undefined);
 
         try {
             await squatter.query('SELECT 1');
 
-            const request = { action: 'drop', pr: 'pr-3' } as const;
+            const request = { action: 'drop', pr: OWNED_PR } as const;
 
             await executeReap(master, planReap(await readPerPrCatalog(master), request), request);
 
-            expect(await exists('kitchensink_food_pr_3')).toBe(false);
+            expect(await exists(OWNED_FOOD)).toBe(false);
         } finally {
             await squatter.end();
         }
@@ -430,7 +448,7 @@ describe('per-PR database reaper as a NOSUPERUSER master, under the role split',
         // superuser suite above cannot produce, and the reason the owner role exists.
         await admin.query(`CREATE DATABASE "${APP_OWNED}" OWNER "${FOOD.app}"`);
 
-        const request = { action: 'drop', pr: 'pr-4' } as const;
+        const request = { action: 'drop', pr: APP_OWNED_PR } as const;
         const plan = planReap(await readPerPrCatalog(master), request);
 
         expect(plan.drop).toEqual([APP_OWNED]);

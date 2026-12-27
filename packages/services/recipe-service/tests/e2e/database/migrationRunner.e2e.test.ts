@@ -46,6 +46,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
     poolForDroppableDatabase,
     provisionRdsLikeDatabase,
+    runUniqueName,
     type RdsLikeDatabase,
 } from '@kitchensink/service-test-harness';
 import pg from 'pg';
@@ -99,7 +100,7 @@ const sourceMigrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../..
 // ⚠️ `kitchensink_recipes_…`, not `…_test`: the runner REFUSES to create a database whose name is not a
 // valid recipe database name (`isValidRecipeDatabaseName`, ADR-0006), and creating one through the runner's
 // own path is this suite's subject. The suite drops it in `afterAll`.
-const TEST_DATABASE = 'kitchensink_recipes_migrunner';
+const TEST_DATABASE = runUniqueName('kitchensink_recipes_migrunner');
 
 /**
  * The ordered migration names, read from the directory INDEPENDENTLY of `discoverMigrations` — so the

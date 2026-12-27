@@ -30,7 +30,12 @@ import {
     DATABASE_ROLES,
     type TablePolicy,
 } from '@kitchensink/db-schema-guard';
-import { provisionRoleDatabase, roleDatabase, type RoleDatabaseSpec } from '@kitchensink/service-test-harness';
+import {
+    provisionRoleDatabase,
+    roleDatabase,
+    runDatabaseName,
+    type RoleDatabaseSpec,
+} from '@kitchensink/service-test-harness';
 
 import { FOOD_CATALOG_REGISTRY, FOOD_TABLE_POLICY } from '../../src/db/schema/catalog.js';
 import { makeCatalogFood, makeSeededRoot } from '../__fixtures__/catalogFood.js';
@@ -205,7 +210,7 @@ describe('the food seeder role on a migrated food database', () => {
     const refused: readonly (readonly [string, string])[] = [
         ['creating a table in public', 'CREATE TABLE public.seeder_probe (id int)'],
         ['creating a schema', 'CREATE SCHEMA seeder_probe'],
-        ['creating a database', 'CREATE DATABASE seeder_probe'],
+        ['creating a database', `CREATE DATABASE ${runDatabaseName('seeder_probe')}`],
         ['altering food', 'ALTER TABLE public.food ADD COLUMN seeder_probe int'],
         ['dropping food', 'DROP TABLE public.food'],
         ['acting as the owner', `SET ROLE ${ROLES.owner}`],
@@ -295,7 +300,7 @@ describe('the runner grants the seeder its rights as each migration lands', () =
             'CREATE TABLE "policy_probe" ("item_id" text NOT NULL REFERENCES "food_item" ("id"));',
         );
         const policy = { ...FOOD_TABLE_POLICY, catalog: new Set([...FOOD_TABLE_POLICY.catalog, 'policy_probe']) };
-        const handle = await provisionRoleDatabase(specWith('food_u4policy_test', dir, policy));
+        const handle = await provisionRoleDatabase(specWith(runDatabaseName('food_u4policy'), dir, policy));
         const seederClient = new pg.Client({ connectionString: handle.seederUrl });
 
         await seederClient.connect();
@@ -314,7 +319,7 @@ describe('the runner grants the seeder its rights as each migration lands', () =
 
     it('leaves food_app no write on the ledger when a later migration fails', async () => {
         const dir = await migrationsWith('0999_fails.sql', 'SELECT 1 / 0;');
-        const spec = specWith('food_u4window_test', dir, FOOD_TABLE_POLICY);
+        const spec = specWith(runDatabaseName('food_u4window'), dir, FOOD_TABLE_POLICY);
 
         const failure = await provisionRoleDatabase(spec).then(
             () => undefined,

@@ -10,7 +10,7 @@ import { roomOf, type RoomProbe } from '@kitchensink/e2e-plan/hostRoom';
 import type { MacHostFacts } from './iosLane.js';
 
 /**
- * @sideEffect Calls `facts`, which runs `ssh`, and aborts it at the deadline.
+ * @sideEffect Calls `facts`, which runs `ssh`, and aborts it at the deadline or when `waiting` aborts.
  * @param facts - Reads the Mac's facts, ending when the signal aborts.
  * @param timeoutMs - The longest wait for an answer.
  * @returns What the Mac can give now.
@@ -19,14 +19,16 @@ import type { MacHostFacts } from './iosLane.js';
 export async function readMacRoom(
     facts: (signal: AbortSignal) => Promise<MacHostFacts>,
     timeoutMs: number,
+    waiting: AbortSignal,
 ): Promise<RoomProbe> {
-    const signal = AbortSignal.timeout(timeoutMs);
+    const deadline = AbortSignal.timeout(timeoutMs);
+    const signal = AbortSignal.any([deadline, waiting]);
 
     try {
         const { cpus, load1, memAvailable } = await facts(signal);
 
         return roomOf({ cpus, load1, freeBytes: memAvailable });
     } catch (error) {
-        throw signal.aborted ? new Error(`the Mac did not answer within ${String(timeoutMs)} ms`) : error;
+        throw deadline.aborted ? new Error(`the Mac did not answer within ${String(timeoutMs)} ms`) : error;
     }
 }

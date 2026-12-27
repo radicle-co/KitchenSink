@@ -50,11 +50,22 @@ const FACTS = [
 describe('readMacRoom over a real ssh child', () => {
     it('answers the free cores and memory the Mac reports', async () => {
         const mac = session(FACTS);
-        const room = await readMacRoom((signal) => mac.facts(signal), 20_000);
+        const room = await readMacRoom((signal) => mac.facts(signal), 20_000, new AbortController().signal);
 
         // Half of 64 GiB free, less the planner's margin of a fifth.
         expect(room).toEqual({ freeCpus: 12, freeBytes: 27_487_790_694 });
     });
+
+    it('ends the read when the run stops waiting for room', async () => {
+        // mutant: the waiting signal left out, so Ctrl-C waits out the whole deadline
+        const mac = session('exec sleep 30');
+        const waiting = new AbortController();
+        const read = readMacRoom((signal) => mac.facts(signal), 25_000, waiting.signal);
+
+        setTimeout(() => waiting.abort(), 100);
+
+        await expect(read).rejects.not.toThrow(/did not answer/u);
+    }, 10_000);
 
     it('ends the read when the Mac does not answer, and kills the ssh it started', async () => {
         // mutant: no deadline, or one that leaves the child running
@@ -64,7 +75,9 @@ describe('readMacRoom over a real ssh child', () => {
         const mac = session(`echo $$ > '${pidFile}'\nexec sleep 30`);
         const started = Date.now();
 
-        await expect(readMacRoom((signal) => mac.facts(signal), 300)).rejects.toThrow(/did not answer within 300 ms/u);
+        await expect(readMacRoom((signal) => mac.facts(signal), 300, new AbortController().signal)).rejects.toThrow(
+            /did not answer within 300 ms/u,
+        );
         expect(Date.now() - started).toBeLessThan(10_000);
 
         const pid = Number(readFileSync(pidFile, 'utf8'));

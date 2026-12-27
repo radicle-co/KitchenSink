@@ -3,6 +3,7 @@
  * to run them under another text size or locale, is a `oneOff`, and a diagnosis run stays a diagnosis whatever it was
  * told.
  */
+import type { IosDevice } from './iosLane.js';
 import type { LaneArgs } from './lanePlanning.js';
 import type { ReadyVerdict } from './readyGate.js';
 
@@ -19,13 +20,14 @@ export const isDefaultDisplay = ({ textSize, locale }: Pick<LaneArgs, 'textSize'
  */
 export const runKindOf = (
     verdict: Exclude<ReadyVerdict['kind'], 'refused'>,
-    args: Pick<LaneArgs, 'selection' | 'oneOffs' | 'textSize' | 'locale'>,
+    args: Pick<LaneArgs, 'selection' | 'oneOffs' | 'textSize' | 'locale'> & { readonly iosDevice?: IosDevice },
 ): 'tier' | 'oneOff' | 'diagnosis' => {
     if (verdict === 'diagnosis') {
         return 'diagnosis';
     }
 
-    return args.oneOffs !== undefined || typeof args.selection !== 'string' || !isDefaultDisplay(args)
-        ? 'oneOff'
-        : 'tier';
+    // An iPad run is never iOS device evidence (po, A1-27).
+    const partial = args.oneOffs !== undefined || typeof args.selection !== 'string' || args.iosDevice === 'ipad';
+
+    return partial || !isDefaultDisplay(args) ? 'oneOff' : 'tier';
 };

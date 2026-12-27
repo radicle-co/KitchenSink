@@ -50,7 +50,7 @@ import { consolePort } from '../src/maestroLanes/androidSerials.js';
 import { createMacAndroidHost } from '../src/maestroLanes/macAndroidHost.js';
 import { IosAdapter } from '../src/maestroLanes/iosAdapter.js';
 import type { IosDevice } from '../src/maestroLanes/iosLane.js';
-import { admitAfterLock, type TreeNow } from '../src/maestroLanes/doorAdmit.js';
+import { admitAfterLock, movedDuringRun } from '../src/maestroLanes/doorAdmit.js';
 import { readDoorEvidence } from '../src/maestroLanes/doorEvidence.js';
 import {
     bookTurnRoom,
@@ -85,7 +85,7 @@ import {
     settingRecorders,
 } from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
-import { collectReadyFacts, mergeBaseOf } from '../src/maestroLanes/readyFacts.js';
+import { collectReadyFacts, mergeBaseOf, readTree } from '../src/maestroLanes/readyFacts.js';
 import { readyVerdict } from '../src/maestroLanes/readyGate.js';
 import { stampStartOf } from '../src/maestroLanes/stampStart.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
@@ -785,21 +785,10 @@ async function main(argv: readonly string[]): Promise<number> {
         return typeof chosen === 'string' || chosen.length > 0;
     };
 
-    const readTree = async (): Promise<TreeNow> => {
-        const [at, status] = await Promise.all([
-            run('git', ['rev-parse', 'HEAD']),
-            run('git', ['status', '--porcelain']),
-        ]);
-
-        return at.code === 0 && status.code === 0
-            ? { kind: 'ok', head: at.stdout.trim(), dirty: status.stdout.trim() !== '' }
-            : { kind: 'error' };
-    };
-
     const admit = (platforms: readonly LanePlatform[]) =>
         admitAfterLock({
             head,
-            readTree,
+            readTree: () => readTree({ exec: run }),
             book: () =>
                 bookTurnRoom({
                     platforms: platforms.filter(hasWork),
@@ -814,6 +803,7 @@ async function main(argv: readonly string[]): Promise<number> {
                                         signal,
                                     ),
                                 MAC_ROOM_TIMEOUT_MS,
+                                waiting.signal,
                             ),
                     },
                     sleep: roomSleep(waiting.signal),
@@ -825,6 +815,8 @@ async function main(argv: readonly string[]): Promise<number> {
                     append,
                 }),
         });
+
+    const treeMoved = async (): Promise<string | undefined> => movedDuringRun(head, await readTree({ exec: run }));
 
     /** The platforms this run has written a `start` for. */
     const recorded = new Set<LanePlatform>();
@@ -854,8 +846,8 @@ async function main(argv: readonly string[]): Promise<number> {
                 plans.forEach((plan) => recorded.add(plan.platform));
                 recorder.start(plans);
             },
-            end: (endings) => {
-                recorder.end(endings);
+            end: (endings, proved) => {
+                recorder.end(endings, proved);
             },
         };
     };
@@ -882,7 +874,7 @@ async function main(argv: readonly string[]): Promise<number> {
                     return existsSync(folder) ? readdirSync(folder).map((name) => path.join(folder, name)) : [];
                 },
                 mergeBase: async (baseRefOid) => {
-                    const commit = await mergeBaseOf({ exec: run }, baseRefOid);
+                    const commit = await mergeBaseOf({ exec: run }, baseRefOid, head);
 
                     return commit !== undefined && /^[0-9a-f]{40}$/u.test(commit) ? commit : undefined;
                 },
@@ -908,7 +900,7 @@ async function main(argv: readonly string[]): Promise<number> {
         turns: platformTurns(args.platforms, androidHost),
         recorderFor,
         runTurn: (platforms, record) =>
-            runLaneRun({ ...deps, record, admit: () => admit(platforms) }, request(platforms)),
+            runLaneRun({ ...deps, record, admit: () => admit(platforms), treeMoved }, request(platforms)),
         aborted: () => aborted,
         signalCode: () => signalCode,
         report,

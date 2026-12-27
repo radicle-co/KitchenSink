@@ -80,6 +80,9 @@ const sum = (events: readonly LedgerEvent[]) => {
     return run;
 };
 
+const answerOf = (run: Parameters<typeof evidenceVerdict>[0], context: EvidenceContext) =>
+    evidenceVerdict(run, context).evidence;
+
 const ctx: EvidenceContext = {
     mergeBaseWithFetchedBase: MB,
     ownPassRecordCommit: undefined,
@@ -488,46 +491,46 @@ describe('evidenceVerdict, a clean run', () => {
     const green = [start(), flow('a'), flow('b'), end()];
 
     it('is yes for a complete green run on the merge base with the fetched base', () => {
-        expect(evidenceVerdict(sum(green), ctx)).toBe('yes');
+        expect(answerOf(sum(green), ctx)).toBe('yes');
     });
 
     it('is no when the run is incomplete', () => {
-        expect(evidenceVerdict(sum([start(), flow('a'), end()]), ctx)).toBe('no');
+        expect(answerOf(sum([start(), flow('a'), end()]), ctx)).toBe('no');
     });
 
     it('is no when the end line says 0 failed but a flow event failed', () => {
         // mutant: the verdict trusts the end counts over the flow events
         const lying = [start(), failed('a'), flow('b'), end({ passed: 2, failed: 0 })];
-        expect(evidenceVerdict(sum(lying), ctx)).toBe('no');
-        expect(evidenceVerdict(sum(lying), ctx)).toBe('no');
+        expect(answerOf(sum(lying), ctx)).toBe('no');
+        expect(answerOf(sum(lying), ctx)).toBe('no');
     });
 
     it('is no when a flow was skipped', () => {
         const skipped = [start(), flow('a'), flow('b', { outcome: 'skipped' }), end({ passed: 1, skipped: 1 })];
-        expect(evidenceVerdict(sum(skipped), ctx)).toBe('no');
+        expect(answerOf(sum(skipped), ctx)).toBe('no');
     });
 
     it('E2: is no when the start names another base commit', () => {
         const other = [start({ base: { kind: 'mergeBase', commit: sha('9') } }), flow('a'), flow('b'), end()];
-        expect(evidenceVerdict(sum(other), ctx)).toBe('no');
+        expect(answerOf(sum(other), ctx)).toBe('no');
     });
 
     it('is yes on this branch own pass record at that commit, and no on any other pass record (A1-1 review 1)', () => {
         const record = [start({ base: { kind: 'passRecord', commit: sha('3') } }), flow('a'), flow('b'), end()];
-        expect(evidenceVerdict(sum(record), { ...ctx, ownPassRecordCommit: sha('3') })).toBe('yes');
-        expect(evidenceVerdict(sum(record), { ...ctx, ownPassRecordCommit: sha('4') })).toBe('no');
-        expect(evidenceVerdict(sum(record), ctx)).toBe('no');
+        expect(answerOf(sum(record), { ...ctx, ownPassRecordCommit: sha('3') })).toBe('yes');
+        expect(answerOf(sum(record), { ...ctx, ownPassRecordCommit: sha('4') })).toBe('no');
+        expect(answerOf(sum(record), ctx)).toBe('no');
     });
 
     it('is never yes for a run that selected no flow: nothing ran', () => {
         const empty = [start({}, []), end({ selected: 0, passed: 0 })];
         expect(sum(empty).complete).toBe(true);
-        expect(evidenceVerdict(sum(empty), ctx)).toBe('no');
+        expect(answerOf(sum(empty), ctx)).toBe('no');
     });
 
     it('is yes for a whole-tier run with no base (A1 before merge-base selection)', () => {
         const none = [start({ base: { kind: 'none', reason: 'no green run' } }), flow('a'), flow('b'), end()];
-        expect(evidenceVerdict(sum(none), ctx)).toBe('yes');
+        expect(answerOf(sum(none), ctx)).toBe('yes');
     });
 
     it('is no for a run with no base that selected only part of the tier', () => {
@@ -537,7 +540,7 @@ describe('evidenceVerdict, a clean run', () => {
             flow('a'),
             end({ selected: 1, passed: 1 }),
         ];
-        expect(evidenceVerdict(sum(partial), ctx)).toBe('no');
+        expect(answerOf(sum(partial), ctx)).toBe('no');
     });
 
     it('is no for a run with no base that ran as many flows as the tier has but not the same ones (the digest decides)', () => {
@@ -548,23 +551,23 @@ describe('evidenceVerdict, a clean run', () => {
             end(),
         ];
 
-        expect(evidenceVerdict(sum(other), ctx)).toBe('no');
+        expect(answerOf(sum(other), ctx)).toBe('no');
     });
 
     it('is no for a diagnosis run, however green and complete', () => {
         // D4: a diagnosis run is never evidence
         const diagnosis = [start({ runKind: 'diagnosis', diagnosisReason: 'bisect' }), flow('a'), flow('b'), end()];
-        expect(evidenceVerdict(sum(diagnosis), ctx)).toBe('no');
+        expect(answerOf(sum(diagnosis), ctx)).toBe('no');
     });
 
     it('is no for a one-off run', () => {
         const oneOff = [start({ runKind: 'oneOff' }), flow('a'), flow('b'), end()];
-        expect(evidenceVerdict(sum(oneOff), ctx)).toBe('no');
+        expect(answerOf(sum(oneOff), ctx)).toBe('no');
     });
 
     it('is no for a ledger with only story events (a story event is not a run)', () => {
         const stories = [{ v: 1, ev: 'story', runId: 'r1', story: 's', result: 'caught', at: AT } as LedgerEvent];
-        expect(evidenceVerdict(sum(stories), ctx)).toBe('no');
+        expect(answerOf(sum(stories), ctx)).toBe('no');
     });
 });
 
@@ -575,11 +578,11 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         const pairing = pairFailures(sum(failedRun), [baseRun([failed('a')])], MB);
         expect(pairing).toEqual({ paired: ['a'], unpaired: [] });
         // owner ruling 2026-12-14: always fix in the PR, so a paired failure is a report fact and never evidence
-        expect(evidenceVerdict(sum(failedRun), ctx)).toBe('no');
+        expect(answerOf(sum(failedRun), ctx)).toBe('no');
     });
 
     it('is no for a failure with no base run', () => {
-        expect(evidenceVerdict(sum(failedRun), ctx)).toBe('no');
+        expect(answerOf(sum(failedRun), ctx)).toBe('no');
     });
 
     it('never pairs by flow only: another step or another error text does not pair', () => {
@@ -638,9 +641,9 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         // mutant: the verdict ignores the platform, or the head, of the run's start line
         const green = sum([start(), flow('a'), flow('b'), end({ passed: 2 })]);
 
-        expect(evidenceVerdict(green, ctx)).toBe('yes');
-        expect(evidenceVerdict(green, { ...ctx, platform: 'ios' })).toBe('no');
-        expect(evidenceVerdict(green, { ...ctx, prHead: sha('9') })).toBe('no');
+        expect(answerOf(green, ctx)).toBe('yes');
+        expect(answerOf(green, { ...ctx, platform: 'ios' })).toBe('no');
+        expect(answerOf(green, { ...ctx, prHead: sha('9') })).toBe('no');
     });
 
     it.each(['tier', 'oneOff'])('pairs against a base run of kind %s too, not only a diagnosis run', (runKind) => {
@@ -720,7 +723,7 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
 
         expect(pairFailures(two, bothMain, MB).paired).toEqual(['a', 'b']);
         expect(pairFailures(two, oneMain, MB).unpaired).toEqual(['b']);
-        expect(evidenceVerdict(two, ctx)).toBe('no');
+        expect(answerOf(two, ctx)).toBe('no');
     });
 
     it('is no for a paired failure when the run itself is a diagnosis run', () => {
@@ -730,7 +733,7 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
             flow('b'),
             end({ passed: 1, failed: 1 }),
         ]);
-        expect(evidenceVerdict(diagnosis, ctx)).toBe('no');
+        expect(answerOf(diagnosis, ctx)).toBe('no');
     });
 });
 
@@ -745,6 +748,25 @@ describe('mutation survivors: pairing and the verdict', () => {
         // mutant: the merge base accepted whatever kind the base is
         const run = sum([start({ base: { kind: 'passRecord', commit: MB } }), flow('a'), flow('b'), end()]);
 
-        expect(evidenceVerdict(run, { ...ctx, ownPassRecordCommit: undefined })).toBe('no');
+        expect(answerOf(run, { ...ctx, ownPassRecordCommit: undefined })).toBe('no');
+    });
+});
+
+describe('evidenceVerdict: why a run of this kind or completeness is never evidence', () => {
+    it.each([
+        ['oneOff', 'a one-off run is never evidence'],
+        ['diagnosis', 'a diagnosis run is never evidence'],
+    ])('names a %s run', (runKind, reason) => {
+        const over = { runKind, diagnosisReason: runKind === 'diagnosis' ? 'why' : undefined };
+        const run = sum([start(over), flow('a'), flow('b'), end()]);
+
+        expect(evidenceVerdict(run, ctx)).toEqual({ evidence: 'no', reason });
+    });
+
+    it('says a run with no end is not complete', () => {
+        expect(evidenceVerdict(sum([start(), flow('a'), flow('b')]), ctx)).toEqual({
+            evidence: 'no',
+            reason: 'the run is not complete',
+        });
     });
 });

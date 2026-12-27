@@ -131,17 +131,21 @@ async function readPr(input: ReadyFactsInput): Promise<PrRead> {
 
 /**
  * @sideEffect Asks git.
- * @returns The merge base of `ref` with HEAD, or `undefined` when git cannot say.
+ * @returns The merge base of `ref` with `head`, or `undefined` when git cannot say.
  */
-export async function mergeBaseOf(port: Pick<ReadyFactsInput, 'exec'>, ref: string): Promise<string | undefined> {
-    const base = await port.exec('git', ['merge-base', ref, 'HEAD']);
+export async function mergeBaseOf(
+    port: Pick<ReadyFactsInput, 'exec'>,
+    ref: string,
+    head: string,
+): Promise<string | undefined> {
+    const base = await port.exec('git', ['merge-base', ref, head]);
 
     return base.code === 0 ? base.stdout.trim() : undefined;
 }
 
 /** The files the branch changes against its merge base with the PR's base commit, or `unread`. */
 async function changedFilesOf(input: ReadyFactsInput, baseRefOid: string): Promise<readonly string[] | 'unreadable'> {
-    const base = await mergeBaseOf(input, baseRefOid);
+    const base = await mergeBaseOf(input, baseRefOid, 'HEAD');
 
     if (base === undefined) {
         return 'unreadable';
@@ -169,20 +173,36 @@ async function changedFilesFor(
 const failureOf = (result: ExecResult): string =>
     result.stderr.trim().slice(0, 200) || `git exited ${String(result.code)}`;
 
-/** What git says about the head, the working copy and whether HEAD is on a branch. An unreadable one is an `error`. */
-async function readGit(input: ReadyFactsInput): Promise<GitFact> {
-    const [head, status, branch] = await Promise.all([
-        input.exec('git', ['rev-parse', 'HEAD']),
-        input.exec('git', ['status', '--porcelain']),
-        input.exec('git', ['symbolic-ref', '--quiet', 'HEAD']),
+/** HEAD and the tree as git says now, or why git could not say. */
+export type TreeNow =
+    | { readonly kind: 'ok'; readonly head: string; readonly dirty: boolean }
+    | { readonly kind: 'error'; readonly detail: string };
+
+/**
+ * @sideEffect Asks git.
+ * @returns HEAD and whether the working copy is dirty.
+ */
+export async function readTree(port: Pick<ReadyFactsInput, 'exec'>): Promise<TreeNow> {
+    const [head, status] = await Promise.all([
+        port.exec('git', ['rev-parse', 'HEAD']),
+        port.exec('git', ['status', '--porcelain']),
     ]);
 
     if (head.code !== 0) {
         return { kind: 'error', detail: `rev-parse HEAD: ${failureOf(head)}` };
     }
 
-    if (status.code !== 0) {
-        return { kind: 'error', detail: `status: ${failureOf(status)}` };
+    return status.code === 0
+        ? { kind: 'ok', head: head.stdout.trim(), dirty: status.stdout.trim() !== '' }
+        : { kind: 'error', detail: `status: ${failureOf(status)}` };
+}
+
+/** What git says about the head, the working copy and whether HEAD is on a branch. An unreadable one is an `error`. */
+async function readGit(input: ReadyFactsInput): Promise<GitFact> {
+    const [tree, branch] = await Promise.all([readTree(input), input.exec('git', ['symbolic-ref', '--quiet', 'HEAD'])]);
+
+    if (tree.kind === 'error') {
+        return tree;
     }
 
     // `symbolic-ref --quiet` exits 1 and prints nothing for a detached HEAD, and fails otherwise for a real error.
@@ -190,7 +210,7 @@ async function readGit(input: ReadyFactsInput): Promise<GitFact> {
         return { kind: 'error', detail: `symbolic-ref: ${failureOf(branch)}` };
     }
 
-    return { kind: 'ok', head: head.stdout.trim(), dirty: status.stdout.trim() !== '', detached: branch.code === 1 };
+    return { ...tree, detached: branch.code === 1 };
 }
 
 /**

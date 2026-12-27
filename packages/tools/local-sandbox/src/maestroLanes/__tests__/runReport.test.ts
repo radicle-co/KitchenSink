@@ -199,33 +199,19 @@ describe('reportLines', () => {
         expect(lines).toMatch(/android: 0 of 2 passed, 2 failed/u);
     });
 
-    it('gives the reason a one-off or diagnosis run is never evidence', () => {
+    it('prints the reason the verdict gave after a no', () => {
         expect(
-            text(
-                reportLines([
-                    {
-                        platform: 'ios',
-                        run: run('ios', { a: 'passed' }, 'oneOff'),
-                        evidence: 'no',
-                        owed: [],
-                        pairedWithMain: [],
-                    },
-                ]),
-            ),
-        ).toMatch(/evidence no \(a one-off run is never evidence\)/u);
-        expect(
-            text(
-                reportLines([
-                    {
-                        platform: 'ios',
-                        run: run('ios', { a: 'passed' }, 'diagnosis'),
-                        evidence: 'no',
-                        owed: [],
-                        pairedWithMain: [],
-                    },
-                ]),
-            ),
-        ).toMatch(/evidence no \(a diagnosis run is never evidence\)/u);
+            reportLines([
+                {
+                    platform: 'ios',
+                    run: run('ios', { a: 'passed' }),
+                    evidence: 'no',
+                    reason: 'a one-off run is never evidence',
+                    owed: [],
+                    pairedWithMain: [],
+                },
+            ]).at(-1),
+        ).toBe('ios: evidence no (a one-off run is never evidence)');
     });
 
     it('reports a platform that left no complete run as not recorded, with evidence no', () => {
@@ -290,19 +276,22 @@ describe('reportLines: what is left out of a report', () => {
         expect(lines(complete)).toEqual(['android: 1 of 1 passed', 'android: evidence no']);
     });
 
-    it('says a run with no end left no complete record', () => {
-        // mutant: a record needing both its ends gone before it counts as missing
-        expect(lines({ ...complete, end: undefined })).toEqual([
-            'android: the run left no complete record',
+    it('still lists what each flow did in a run with no end', () => {
+        // mutant: a run with no end printing nothing, which hides the failures of a lane that exited 1
+        const lost = { ...run('android', { a: 'failed' }), end: undefined, complete: false };
+
+        expect(lines(lost)).toEqual([
+            'android: 0 of 1 passed, 1 failed',
+            'android: failed: a (no step recorded)',
             'android: evidence no',
         ]);
     });
 
-    it('names the flows of each kind apart, and says a run that is not complete is not', () => {
+    it('names the flows of each kind apart', () => {
         const lost = { ...run('android', { a: 'skipped', b: 'skipped' }), complete: false };
 
         expect(lines(lost).join('\n')).toContain('android: not run: a, b');
-        expect(lines(lost).at(-1)).toBe('android: evidence no (the run is not complete)');
+        expect(lines(lost).at(-1)).toBe('android: evidence no');
     });
 });
 

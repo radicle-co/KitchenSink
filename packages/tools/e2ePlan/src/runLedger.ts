@@ -482,6 +482,12 @@ export interface EvidenceContext {
     readonly prHead: string;
 }
 
+/** A run's answer as device evidence, and why when its kind or completeness decides it. */
+export interface Verdict {
+    readonly evidence: 'yes' | 'no';
+    readonly reason?: string;
+}
+
 /**
  * Whether a run is device evidence for a PR head (MPOLICY R6): a complete tier run (never a diagnosis or a one-off run)
  * from a base the rule accepts (the merge base with the fetched base, this branch's own pass record, or no base with the
@@ -490,22 +496,30 @@ export interface EvidenceContext {
  *
  * @param run - The run.
  * @param context - What the reader knows from outside the ledger.
- * @returns `yes` or `no`.
+ * @returns `yes` or `no`, with the reason for a run of a kind, or a completeness, that can never be `yes`.
  */
-export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes' | 'no' {
+export function evidenceVerdict(run: RunSummary, context: EvidenceContext): Verdict {
     const { start, end } = run;
+
+    if (start?.runKind === 'oneOff' || start?.runKind === 'diagnosis') {
+        const kind = start.runKind === 'oneOff' ? 'one-off' : 'diagnosis';
+
+        return { evidence: 'no', reason: `a ${kind} run is never evidence` };
+    }
+
+    if (!run.complete) {
+        return { evidence: 'no', reason: 'the run is not complete' };
+    }
 
     // A run that selected nothing ran nothing, however complete its lines are.
     if (
-        !run.complete ||
         start === undefined ||
         end === undefined ||
-        start.runKind !== 'tier' ||
         start.selected === 0 ||
         start.platform !== context.platform ||
         start.head !== context.prHead
     ) {
-        return 'no';
+        return { evidence: 'no' };
     }
 
     const { base } = start;
@@ -517,10 +531,10 @@ export function evidenceVerdict(run: RunSummary, context: EvidenceContext): 'yes
         (base.kind === 'none' && start.selection === context.tierDigest);
 
     if (!baseOk || [...run.flows.values()].some((flow) => flow.outcome === 'skipped')) {
-        return 'no';
+        return { evidence: 'no' };
     }
 
     // Owner ruling 2026-12-14, always fix in the PR: any failed flow, paired with main or not, is never evidence.
     // `pairFailures` is a report fact only. The flow events are the facts; `end` is a summary `complete` made agree.
-    return [...run.flows.values()].some((flow) => flow.outcome === 'failed') ? 'no' : 'yes';
+    return { evidence: [...run.flows.values()].some((flow) => flow.outcome === 'failed') ? 'no' : 'yes' };
 }

@@ -41,7 +41,11 @@ export interface DoorEvidenceContext {
     owed(platform: LanePlatform): readonly string[];
 }
 
-/** The runs the door wrote in any of its files, this run's excluded. A file that cannot be read gives none. */
+/**
+ * The runs the door wrote in any of its files. A file that cannot be read gives none.
+ *
+ * @sideEffect Reads the ledger files.
+ */
 function doorRuns(ports: DoorEvidencePorts): RunSummary[] {
     return ports
         .listLedgerFiles()
@@ -81,20 +85,20 @@ export async function readDoorEvidence(ports: DoorEvidencePorts, context: DoorEv
         }
 
         const comparable = mergeBase !== undefined && run.start?.runKind !== 'diagnosis';
+        const verdict = evidenceVerdict(run, {
+            mergeBaseWithFetchedBase: mergeBase ?? '',
+            ownPassRecordCommit: context.ownPassRecordCommit(platform),
+            tierDigest: context.tierDigest(platform),
+            platform,
+            prHead: context.head,
+        });
         const lines = reportLines([
             {
                 platform,
                 run,
-                evidence:
-                    mergeBase === undefined
-                        ? 'no'
-                        : evidenceVerdict(run, {
-                              mergeBaseWithFetchedBase: mergeBase,
-                              ownPassRecordCommit: context.ownPassRecordCommit(platform),
-                              tierDigest: context.tierDigest(platform),
-                              platform,
-                              prHead: context.head,
-                          }),
+                // With no merge base nothing is evidence, not even a run from its own pass record.
+                evidence: mergeBase === undefined ? 'no' : verdict.evidence,
+                reason: verdict.reason,
                 owed: context.owed(platform),
                 pairedWithMain: comparable ? pairFailures(run, baseRuns, mergeBase).paired : [],
             },

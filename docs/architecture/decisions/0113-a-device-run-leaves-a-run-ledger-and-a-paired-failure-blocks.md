@@ -32,7 +32,7 @@ passed" was a sentence and not a fact. A run also started with no check that the
    base. A run that selected no flow, a one-off run, a diagnosis run, a story and a skipped flow are never evidence. A
    failure that pairs with the same failure at the merge base is a fact for the report only. The report prints it as
    "fails on main too", never as passed, and the failure is fixed in the PR.
-3. **Machine room is booked before a lane starts.** The room check reads the lane costs (`laneCosts.json`) and the
+3. **Machine room is booked before a lane starts, once per turn and machine.** The room check reads the lane costs (`laneCosts.json`) and the
    machine, and waits for room for one lane. A wait it causes is recorded as a `loadWait` event. The owner's hook keeps
    its own check, and the stricter refusal stands.
 

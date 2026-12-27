@@ -9,8 +9,9 @@ import type { LanePlatform } from './laneTypes.js';
 export interface PlatformReport {
     readonly platform: LanePlatform;
     readonly run: RunSummary;
-    /** The verdict of `evidenceVerdict` for this run. */
+    /** The verdict of `evidenceVerdict` for this run, with its reason. */
     readonly evidence: 'yes' | 'no';
+    readonly reason?: string | undefined;
     /** The flows this host leaves out (sandbox-only): never selected, so never in the run's counts. */
     readonly owed: readonly string[];
     /** The failed flows that fail the same way at the merge base (`pairFailures`). They are still failures. */
@@ -21,20 +22,6 @@ const notRunOf = (run: RunSummary): string[] =>
     [...run.flows.values()].filter((flow) => flow.outcome === 'skipped').map((flow) => flow.flow);
 
 const stepOf = (step: string | undefined): string => (step === undefined ? 'no step recorded' : `step: ${step}`);
-
-function evidenceReason(run: RunSummary): string {
-    const kind = run.start?.runKind;
-
-    if (kind === 'oneOff' || kind === 'diagnosis') {
-        return ` (a ${kind === 'oneOff' ? 'one-off' : 'diagnosis'} run is never evidence)`;
-    }
-
-    if (!run.complete) {
-        return ' (the run is not complete)';
-    }
-
-    return '';
-}
 
 /** The report of a platform whose run left no complete record. Pure. */
 export const noRecordLines = (platform: LanePlatform): string[] => [
@@ -47,18 +34,19 @@ export const noRecordLines = (platform: LanePlatform): string[] => [
  * @returns The lines to print. Pure.
  */
 export function reportLines(reports: readonly PlatformReport[]): string[] {
-    return reports.flatMap(({ platform, run, evidence, owed, pairedWithMain }) => {
-        const { start, end } = run;
+    return reports.flatMap(({ platform, run, evidence, reason, owed, pairedWithMain }) => {
+        const { start } = run;
 
-        if (start === undefined || end === undefined) {
+        if (start === undefined) {
             return noRecordLines(platform);
         }
 
         const failedEvents = [...run.flows.values()].flatMap((flow) => (flow.outcome === 'failed' ? [flow] : []));
         const notRun = notRunOf(run);
 
+        const passed = [...run.flows.values()].filter((flow) => flow.outcome === 'passed').length;
         const counts = [
-            `${end.passed} of ${end.selected} passed`,
+            `${passed} of ${start.selected} passed`,
             ...(failedEvents.length > 0 ? [`${failedEvents.length} failed`] : []),
             ...(notRun.length > 0 ? [`${notRun.length} not run`] : []),
         ];
@@ -71,7 +59,7 @@ export function reportLines(reports: readonly PlatformReport[]): string[] {
             ),
             ...(notRun.length > 0 ? [`${platform}: not run: ${notRun.join(', ')}`] : []),
             ...(owed.length > 0 ? [`${platform}: not run on this host: ${owed.join(', ')}`] : []),
-            `${platform}: evidence ${evidence}${evidence === 'no' ? evidenceReason(run) : ''}`,
+            `${platform}: evidence ${evidence}${reason === undefined ? '' : ` (${reason})`}`,
         ];
     });
 }

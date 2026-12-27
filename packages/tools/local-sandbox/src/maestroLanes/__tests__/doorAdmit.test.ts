@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { admitAfterLock, type TreeNow } from '../doorAdmit.js';
+import { admitAfterLock } from '../doorAdmit.js';
+import type { TreeNow } from '../readyFacts.js';
 
 const HEAD = 'a'.repeat(40);
 const ROOM = { kind: 'room', waitedSeconds: 0 } as const;
@@ -55,7 +56,7 @@ describe('admitAfterLock (A1-8: after the lock, book room, then prove nothing mo
     });
 
     it('refuses when git cannot be read, never a pass', async () => {
-        const run = admit({ tree: { kind: 'error' } });
+        const run = admit({ tree: { kind: 'error', detail: 'rev-parse HEAD: fatal' } });
 
         await expect(run.answer).resolves.toMatchObject({ kind: 'refused', cause: expect.stringMatching(/git/u) });
     });

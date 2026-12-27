@@ -3,15 +3,44 @@
  * while it waits in line. HEAD and the tree are read after the booking, because both waits, for the lock and for room,
  * give them time to move. A failed git read is a refusal, never a pass.
  *
- * @pattern Specification — admission is a decision over two facts read after the lock: the tree and the room
+ * @pattern Specification — `treeChange` decides what a tree read after the lock or the lanes means
  */
 import type { RoomAnswer } from '@kitchensink/e2e-plan/hostRoom';
 
 import type { AdmitAnswer } from './laneRun.js';
+import type { TreeNow } from './readyFacts.js';
 
-/** HEAD and the tree as git says now, or that git could not say. */
-export type TreeNow =
-    { readonly kind: 'ok'; readonly head: string; readonly dirty: boolean } | { readonly kind: 'error' };
+/** How the tree differs from the one the run was admitted on, or `undefined` when it does not. Pure. */
+export function treeChange(head: string, tree: TreeNow): 'unreadable' | 'moved' | 'dirty' | undefined {
+    if (tree.kind === 'error') {
+        return 'unreadable';
+    }
+
+    if (tree.head !== head) {
+        return 'moved';
+    }
+
+    return tree.dirty ? 'dirty' : undefined;
+}
+
+const AFTER_WAIT = {
+    unreadable: 'git could not be read after the lock wait',
+    moved: 'HEAD moved while the run waited',
+    dirty: 'the working tree has uncommitted changes after the wait',
+} as const;
+
+/** Why a run that just ended did not prove `head`, or `undefined` when it did. Pure. */
+export function movedDuringRun(head: string, tree: TreeNow): string | undefined {
+    const change = treeChange(head, tree);
+
+    return change === undefined
+        ? undefined
+        : {
+              unreadable: 'git could not be read after the lanes',
+              moved: 'HEAD moved while the run ran',
+              dirty: 'the working tree changed while the run ran',
+          }[change];
+}
 
 /**
  * @sideEffect Calls `book` (waits for room, and may write a `loadWait` event), then `readTree` (git).
@@ -26,16 +55,10 @@ export async function admitAfterLock(input: {
     const room = await input.book();
     const tree = await input.readTree();
 
-    if (tree.kind === 'error') {
-        return { kind: 'refused', cause: 'git could not be read after the lock wait' };
-    }
+    const change = treeChange(input.head, tree);
 
-    if (tree.head !== input.head) {
-        return { kind: 'refused', cause: 'HEAD moved while the run waited' };
-    }
-
-    if (tree.dirty) {
-        return { kind: 'refused', cause: 'the working tree has uncommitted changes after the wait' };
+    if (change !== undefined) {
+        return { kind: 'refused', cause: AFTER_WAIT[change] };
     }
 
     if (room.kind === 'room') {

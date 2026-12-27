@@ -83,7 +83,7 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
             `  "rev-parse --path-format=absolute --git-path index") echo ${root}/index ;;`,
             `  "rev-parse --path-format=absolute --git-common-dir") echo ${root}/common ;;`,
             `  "write-tree") echo ${TREE} ;;`,
-            `  "merge-base ${BASE} HEAD") echo ${BASE} ;;`,
+            `  "merge-base ${BASE} "*) echo ${BASE} ;;`,
             // The one flow file the branch changed, which the draft waiver asks for.
             '  "diff --name-only"*) echo packages/apps/commise/mobile/.maestro/recipes/a.yaml ;;',
             '  *) ;;',

@@ -37,8 +37,8 @@ goes through `@commise/i18n` (`publicRecipe.*` keys).
 ## Unit order
 
 U12 merges first, as its own PR. U0, U15 and U1 can be built beside it, in parallel, and merge after it. U2 needs U1,
-because T029 round-trips a token from U1's real signer. Then U4 (needs U12, U0, U1, U2, U15 and the closure plan's U3b
-migration), then U13 (needs U4), then U6 (needs U12 and U13). Then U7 (needs U6), U5 (needs U4) and U11 (needs U6), in
+because T029 round-trips a token from U1's real signer. Then U4 (needs U12, U0, U1, U2 and U15),
+then U13 (needs U4), then U6 (needs U12 and U13). Then U7 (needs U6), U5 (needs U4) and U11 (needs U6), in
 any order. U8 needs U5 and U6. U9 and U10 each need U6 and U7, because each is one PR with a native half. U14 is last
 and needs every other unit.
 
@@ -58,7 +58,7 @@ and needs every other unit.
     - It amends ADR-0020 and ADR-0040 and does not edit them (`adrHygiene`).
     - Run `staff-architect` on Opus on it, because it records one-way doors.
     - It lands with U4, the first unit that ships what it decides.
-- [ ] T003 Check the closure plan's U3b (016) status. U4 needs its migration (`author_erased`), and U13's in-app `publicId` in `getById` reads inside its snapshot. If U3b is not on main when U4 starts, U4 waits. Nothing else needs U3b directly: U13 and every later unit need U4, so U3b is covered through U4.
+- [ ] T003 Check the closure plan's U3b (016) status. The column U4 reads (`author_erased`) is on main (`0104`), so U4 does not wait for U3b. U13's in-app `publicId` in `getById` reads inside one snapshot.
 
 ---
 
@@ -501,7 +501,7 @@ These tasks edit assertions in existing tests. Each unit's PR carries a test-cha
 
 - U12 merges first. U0, U1 and U15 have no unit dependency, so they are built beside U12 and merge after it.
 - U2 needs U1: T029 round-trips a token from U1's real signer through food's verifier.
-- U4 needs U12, U0, U1, U2, U15 and the closure plan's U3b. U13 needs U4. U6 needs U12 and U13.
+- U4 needs U12, U0, U1, U2 and U15. U13 needs U4. U6 needs U12 and U13.
 - U7 needs U6 (`PublicRecipeBody`, `publicDetailModel` and the association files). U5 needs U4. U11 needs U6.
 - U8 needs U5 (it extends U5's web ACL in `EdgeStack.ts`) and U6 (`publicRecipeLoader`).
 - U9 and U10 need U6 and U7. Each is one PR, and its native tasks (T062, T062a, T077) need U7's native view.

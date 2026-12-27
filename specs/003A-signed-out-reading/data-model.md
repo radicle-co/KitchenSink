@@ -77,7 +77,7 @@ _(PR #481 review, 2026-11-26.)_ A photo's address is its stored key (ADR-0064): 
 
 ## Erased owner
 
-**The erasure marker** is `recipes.author_erased boolean NOT NULL DEFAULT false`. It is set `true` once, as the last write of the recipe's own erasure transaction, after the scrub, the photo repoint and any renewal in that transaction (`016-FR-037`, closure plan U3b), and it is never cleared.
+**The erasure marker** is `recipes.author_erased boolean NOT NULL DEFAULT false`. It is set `true` once, as the last write of the recipe's own erasure transaction, after the scrub, the photo repoint and any renewal in that transaction (`016-FR-037`, closure plan U3b), and it is never cleared. The erasure marker column ships with 003A's own migration (recipe-service `0104`), with its CHECK and no writer. The database does not enforce set-once: that rule, the writer and the partial index on `owner_id` are owed by the closure plan's U3b.
 
 A CHECK ties it to an `erased_` owner token and NULL `author_handle` and `author_username`. It carries no user id and no time.
 

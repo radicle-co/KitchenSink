@@ -18,10 +18,10 @@ import { PRIVATE_ONLY_SOURCE_KEYS, pseudonymizedAuthorHandle } from '@kitchensin
  * The load-bearing rules are pinned by RENDERING each `db.execute(sql\`…\`)` to real SQL via
  * {@link PgDialect} (the technique `recipes.dal.softDelete.test.ts` established) and asserting on the
  * predicate the database will actually evaluate. Return-value assertions cannot catch a dropped
- * `WHERE`, a re-introduced `deleted_at IS NULL` filter, or a missing clone-detach — rendering can.
+ * `WHERE`, a `deleted_at` term outside the kept set's negation, or a missing clone-detach — rendering can.
  *
  * The rules pinned here, each of which is a real production failure if broken:
- *   - tombstones are erased too (no `deleted_at` filter — data-model.md §Hard purge);
+ *   - a deletion never keeps a recipe, private or public (data-model.md §Hard purge);
  *   - other owners' `cloned_from_id` pointers are NULLed BEFORE the delete, or the delete throws on the
  *     `recipes_cloned_from_id_fkey` NO ACTION constraint (verified against real Postgres 16);
  *   - both the media AND the version-archive bucket are swept (verticals-8);
@@ -216,9 +216,9 @@ function createFakeDb(): FakeDbControl {
 const OWNER = '01JQ8N2X4RBV6WK3ZT5Y7A9C0P';
 const OWNER_2 = '01JQ8N2X4RBV6WK3ZT5Y7A9C1Q';
 
-/** The kept-set negation as rendered: a held recipe is not "truly public" (ADR-0105). Exact text, no regex. */
+/** The kept-set negation as rendered: a held or deleted recipe is not "truly public" (ADR-0105). Exact text, no regex. */
 const OWNER_ONLY_TEXT = (first: number, second: number): string =>
-    `owner_id = $${String(first)} AND NOT (visibility = 'public' AND status = 'published' AND NOT recipe_held_from_readers(recipes, $${String(second)}::jsonb))`;
+    `owner_id = $${String(first)} AND NOT (visibility = 'public' AND status = 'published' AND deleted_at IS NULL AND NOT recipe_held_from_readers(recipes, $${String(second)}::jsonb))`;
 /** The donate-flip as rendered: ONE held term replaces the private-only, evidence and correction-hold terms. */
 const FLIP_TEXT =
     "UPDATE recipes SET visibility = 'public', status = 'published', updated_at = now() WHERE id IN (SELECT jsonb_array_elements_text($1::jsonb)::uuid) AND owner_id = $2 AND deleted_at IS NULL AND NOT recipe_holds_private_food(id) AND NOT recipe_held_from_readers(recipes, $3::jsonb) AND NOT recipe_needs_statement(id) AND NOT recipe_is_from_person(id)";
@@ -624,7 +624,7 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         expect(detach?.params).toEqual([OWNER, keys, OWNER, keys]);
     });
 
-    it('deletes the removed set by the two-axis owner-only predicate, NOT owner-wide, and with NO deleted_at filter', async () => {
+    it('deletes the removed set by the two-axis owner-only predicate, NOT owner-wide', async () => {
         const control = createFakeDb();
         seedRemoved(control, REMOVED_A, REMOVED_B);
 
@@ -639,9 +639,8 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         expect(del?.text).toMatch(/delete from recipes where owner_id = \$\d/i);
         expect(del?.text).toBe(`DELETE FROM recipes WHERE ${OWNER_ONLY_TEXT(1, 2)} RETURNING id`);
         expect(del?.params).toEqual([OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
-        // Tombstones are erased too — a `deleted_at IS NULL` filter would leave a tombstoned owner-only
-        // recipe (and its cascade) behind while reporting success (data-model.md §Hard purge).
-        expect(del?.text).not.toMatch(/deleted_at/i);
+        // The exact text also places `deleted_at` INSIDE the negation: beside it, a deleted private recipe (and its
+        // cascade) would stay behind while the job reports success (data-model.md §Hard purge).
     });
 
     it('deletes ALL the owner’s collections (U3c — unchanged)', async () => {

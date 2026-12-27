@@ -6,6 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { onlineManager } from '@tanstack/react-query';
 
 const { session, signOut } = vi.hoisted(() => {
     const listeners = new Set<() => void>();
@@ -151,6 +152,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    onlineManager.setOnline(true);
     vi.useRealTimers();
     vi.unstubAllGlobals();
 });
@@ -268,10 +270,15 @@ describe.each([
     });
 
     it('shows no message and no sign-out recovery from before', async () => {
-        signOut.mockRejectedValue(new Error('unreachable'));
+        // Clerk empties the session when its sign-out starts, so the refusal that leaves the cook signed in is the one
+        // before it: no connection. It begins after the press, because a request made offline waits.
+        script.account = ['held'];
         await confirm();
+        onlineManager.setOnline(false);
+        await act(async () => release());
         await settle();
         expect(screen.getByRole('alert')).toBeTruthy();
+        expect(signOut).not.toHaveBeenCalled();
 
         await changeAll();
 

@@ -10,7 +10,7 @@ import { render } from '@commise/ui/testing/tamagui';
 import { accountDangerMessages } from '@commise/features-account/danger';
 import { profileMessages } from '@commise/features-account/profile';
 import { createAppQueryClient } from '@commise/query';
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+import { onlineManager, QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 
 const { session, signOut, clearReviewRecord } = vi.hoisted(() => {
     const listeners = new Set<() => void>();
@@ -175,6 +175,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    onlineManager.setOnline(true);
     queryClient.clear();
     vi.useRealTimers();
     vi.unstubAllGlobals();
@@ -293,10 +294,15 @@ describe.each([
     });
 
     it('shows no message and no sign-out recovery from before', async () => {
-        signOut.mockRejectedValue(new Error('unreachable'));
+        // Clerk empties the session when its sign-out starts, so the refusal that leaves the cook signed in is the one
+        // before it: no connection. It begins after the press, because a request made offline waits.
+        script.account = ['held'];
         await confirm();
+        onlineManager.setOnline(false);
+        await act(async () => release());
         await settle();
         expect(screen.getByText(erase.signOutFailed)).toBeTruthy();
+        expect(signOut).not.toHaveBeenCalled();
 
         await changeAll();
 

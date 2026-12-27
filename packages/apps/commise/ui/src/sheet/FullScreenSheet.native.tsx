@@ -30,7 +30,6 @@ import { useReduceMotion } from '../motion/useReduceMotion.native.js';
 import { surfaceFill } from '../surfaceTone/surfaceFill.js';
 import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import { ToneScope } from '../surfaceTone/ToneScope.native.js';
-import { useColorSchemeName } from '../theme/useColorSchemeName.native.js';
 import { useTheme } from '../theme/useTheme.native.js';
 import { sheetAnimationType } from './sheetPresentation.js';
 import { sheetBarStyle } from './sheetStatusBar.js';
@@ -83,7 +82,7 @@ export const FullScreenSheet: FC<FullScreenSheetProps> = ({
     const insets = useSafeAreaInsets();
     const reduceMotion = useReduceMotion();
     const theme = useTheme();
-    const barStyle = sheetBarStyle(tone, useColorSchemeName());
+    const barStyle = sheetBarStyle(tone, theme.scheme);
 
     return (
         <OverlayHost

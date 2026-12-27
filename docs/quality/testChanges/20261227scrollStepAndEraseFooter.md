@@ -98,3 +98,17 @@ TEST-CHANGE: `packages/apps/commise/mobile/.maestro/recipes/pasteMatchChoose.yam
 - coverage: `maestroScrollPins.test.ts`, "recipes/pasteMatchChoose.yaml pins the scroll before its footer assert", and the
   paste proof rows; the device runs of the flow at the largest text.
 - reviewer: qse
+
+## The web spec for the erase dialog
+
+TEST-CHANGE: `packages/apps/commise/web/tests/e2e/accountDangerZone.spec.ts`
+
+- kind: assertionEdit
+- reason: The assert that found the scrolling box by its class (`overflow-y-auto`, through an XPath) and read its
+  scroll height is replaced by what a person sees. With the phrase field scrolled into view it is whole and the warning is
+  not in the viewport at all. With the warning scrolled into view the field is not whole. Cancel and "Erase my data" are
+  whole each time. No class and no path into the markup.
+- coverage: the same two tests (the 640 x 360 window and the 320 px width), red twice in both windows on a local run:
+  once with the body's `overflow-y-auto` removed, and once with the footer moved inside the scrolling box. Both failed on
+  `toBeInViewport` with ratio 0, and the sources were restored.
+- reviewer: qse

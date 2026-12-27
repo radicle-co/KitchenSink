@@ -5,8 +5,8 @@ Rules that are easy to get wrong. Read before working on this feature.
 - **MVP scope (owner rulings 2026-11-21)**: US1 to US5, the reader-market resolver (C-31) and the classifier's open-source branch, which ships with US1. US6 is not in the MVP (owner cut 2026-11-21). Bulk import ("Make the rest public") belongs to spec 004, and a copy of a public version going public to `021-FR-005`. A cook's copy of a public version gets only the FR-062a guard: no public door takes a recipe with `source_record_id` whose origin is not `commiseWritten`.
 - **Planned, not built. Clarifications are ruled where marked, the rest assumed** (see the spec Clarifications). It sits behind one per-market
   switch, on in every market at launch (FR-090, ADR-0093 §6a). No test door. The reader's market rule is C-31, built in T383.
-- **The engine is 027's.** Facts sheet, writer, fact check and shingle measure live in `recipe-core/src/stepWriting/`
-  and are designed in spec 027. Build them once, to 027's design. No mode flag in the engine. The title is built by
+- **The engine is 027's.** Facts sheet, writer and fact check live in `recipe-core/src/stepWriting/`. The shingle
+  measure lives in `packages/shared/wording-fingerprint` (ADR-0112). All are designed in spec 027. Build them once, to 027's design. No mode flag in the engine. The title is built by
   003B code, not by the engine.
 - **The writer sees the facts sheet and the source step text.** Never the address, statement, source title or headnote (ruled 2026-11-17). No Anthropic model (owner ruling 2026-11-17). The writer
   never fetches. A link import fetches on the device first and the server second, never for a known paid site. Paste detection never fetches.

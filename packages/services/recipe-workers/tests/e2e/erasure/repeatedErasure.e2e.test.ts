@@ -65,7 +65,12 @@ vi.mock('@aws-sdk/client-s3', async (importOriginal) => {
     return { ...actual, S3Client: LocalStackS3Client };
 });
 
-import { claimErasureJob, eraseRecipeRows, handler } from '../../../src/handlers/accountErasureWorker.js';
+import {
+    claimErasureJob,
+    eraseRecipeRows,
+    handler,
+    markErasureJobCompleted,
+} from '../../../src/handlers/accountErasureWorker.js';
 import { handler as orphanSweepHandler } from '../../../src/handlers/erasureOrphanSweeper.js';
 import { abandonExhaustedJob } from '../../../src/handlers/erasureSweeper.js';
 import { makeErasureEvent } from '../../../src/handlers/__fixtures__/messages.js';
@@ -330,6 +335,27 @@ describe('a repeated account erasure — the real handler on the real schema', (
         await runOrphanSweep();
 
         expect(await listKeys()).toEqual(kept);
+    });
+
+    it('completes only a job that is not failed and whose whole saved list was swept', async () => {
+        const removed = await insertRecipe(COOK, 'private');
+        const jobId = await ask(COOK, 'user');
+        await db.execute(sql`
+            UPDATE account_erasure_jobs SET removed_recipe_ids = ${JSON.stringify([removed])}::jsonb WHERE id = ${jobId}
+        `);
+
+        await expect(markErasureJobCompleted(db, jobId, [], COOK)).rejects.toMatchObject({ during: 'completion' });
+        expect((await job(jobId))?.status).toBe('queued');
+
+        await abandon(jobId);
+        await expect(markErasureJobCompleted(db, jobId, [removed], COOK)).rejects.toMatchObject({
+            during: 'completion',
+        });
+        expect((await job(jobId))?.status).toBe('failed');
+
+        const next = await ask(COOK, 'user');
+        await markErasureJobCompleted(db, next, [removed], COOK);
+        expect((await job(next))?.status).toBe('completed');
     });
 
     it('AE8: a second run beside the first does not say completed with the files of the first still stored', async () => {

@@ -5,9 +5,9 @@
  * Run as a program, it finishes the job of a run that was interrupted: vitest exits at once on Ctrl-C or SIGTERM, and
  * an exiting process cannot wait for a server. `runDatabases.ts` starts it then. A person can run it for a leftover:
  *
- *     DATABASE_ADMIN_URL=<loopback server> node packages/tools/service-test-harness/src/dropRunDatabases.ts <token>
+ *     DATABASE_ADMIN_URL=<loopback server> node packages/tools/service-test-harness/src/dropRunDatabases.ts <token> s3 sqs dynamodb
  *
- * Name the LocalStack services after the token (`<token> s3 sqs dynamodb`) to delete there too, on `AWS_ENDPOINT_URL`.
+ * It deletes on LocalStack (`AWS_ENDPOINT_URL`) only from the services named after the token.
  *
  * It imports through the package's `#` map, because plain Node loads it.
  */

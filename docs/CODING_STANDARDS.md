@@ -731,7 +731,7 @@ test". We use his preferred naming.
    creates something on in the global setup: `withRunDatabases(…, ['s3', 'sqs'])`. The same teardown then deletes
    them, on the LocalStack that `AWS_ENDPOINT_URL` names.
    `runUniqueDatabaseNames.test.ts` checks the global setup, every database name, and the name of every queue,
-   bucket and table that a tier creates. It does not check role names.
+   bucket and table that a tier creates with an SDK command. It does not check role names.
 2. **DEPLOYED** — a real deployed origin: this PR's sandbox, or production. It proves the **deploy**: image
    tag, DNS, listener rule, the schema that actually shipped, cross-service wiring, CORS, the origin a
    client really receives. It runs automatically when the PR's sandbox is up, and **SKIPS when it is not**.

@@ -93,6 +93,10 @@ const SERVICES = {
     },
 } satisfies Record<string, (config: LocalStackClientConfig) => Promise<readonly Droppable[]>>;
 
+/** Whether `error` says that no server listens on the endpoint. Pure. */
+const isNothingListening = (error: unknown): boolean =>
+    error instanceof Error && 'code' in error && error.code === 'ECONNREFUSED';
+
 /** A LocalStack service a run can create something on. */
 export type LocalStackService = keyof typeof SERVICES;
 
@@ -109,9 +113,12 @@ export function isLocalStackService(service: string): service is LocalStackServi
 /**
  * Delete every queue, bucket and table whose name carries `token`. One refused delete does not stop the others.
  *
+ * When nothing listens on the endpoint, it warns and does not fail: most suites of a tier need only PostgreSQL, and a
+ * suite that needs LocalStack fails by itself.
+ *
  * @param token - The run's token, already checked to be a whole one.
  * @param services - Where to look.
- * @throws {AggregateError} naming what could not be deleted, a LocalStack that does not answer included.
+ * @throws {AggregateError} naming what could not be checked or deleted.
  * @sideEffect Deletes on the LocalStack that `AWS_ENDPOINT_URL` names, or the default one.
  */
 export async function dropRunLocalStack(token: string, services: readonly LocalStackService[]): Promise<void> {
@@ -134,11 +141,21 @@ export async function dropRunLocalStack(token: string, services: readonly LocalS
             }
         }),
     );
+
+    if (drops.some((each) => each.status === 'rejected' && isNothingListening(each.reason))) {
+        console.warn(`run ${token}: nothing listens on ${endpoint}, so nothing was deleted there`);
+    }
+
     const failures = drops.flatMap((each, index) =>
-        each.status === 'rejected' ? [`${services[index]}: ${String(each.reason)}`] : [],
+        each.status === 'rejected' && !isNothingListening(each.reason)
+            ? [`${services[index]}: ${String(each.reason)}`]
+            : [],
     );
 
     if (failures.length > 0) {
-        throw new AggregateError(failures, `run ${token} left something on ${endpoint}: ${failures.join('; ')}`);
+        throw new AggregateError(
+            failures,
+            `run ${token} could not check or delete on ${endpoint}: ${failures.join('; ')}`,
+        );
     }
 }

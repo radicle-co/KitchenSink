@@ -6,7 +6,8 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createFocusRequestStore, FocusRequestProvider } from '@commise/ui/focus-request';
-import { AccessibilityInfo } from 'react-native';
+import { createElement } from 'react';
+import { AccessibilityInfo, type StatusBarProps } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ALARM_FOCUS_ID } from '../../cookingFocusIds.js';
@@ -23,6 +24,8 @@ vi.mock('react-native', async (importOriginal) => {
 
     return {
         ...actual,
+        // react-native-web's `StatusBar` draws nothing: a marker carries the style the alarm's sheet asks for.
+        StatusBar: ({ barStyle }: StatusBarProps) => createElement('span', { 'aria-label': `status bar ${barStyle}` }),
         useWindowDimensions: () => ({ ...actual.useWindowDimensions(), ...windowSize }),
         AccessibilityInfo: { ...actual.AccessibilityInfo, sendAccessibilityEvent: vi.fn() },
     };
@@ -71,6 +74,12 @@ describe('CookingAlarm (native)', () => {
         expect(screen.queryByText(/Check it now/u)).toBeNull();
         // The overline and the headline only: a missing body or range note leaves no empty Text behind.
         expect(screen.getByLabelText('group').children).toHaveLength(2);
+    });
+
+    it('turns the status bar icons light over its dark surface (#708)', () => {
+        render(<CookingAlarm {...props()} />);
+
+        expect(screen.getByLabelText('status bar light-content')).toBeTruthy();
     });
 
     it('tells its host when it is shown', () => {

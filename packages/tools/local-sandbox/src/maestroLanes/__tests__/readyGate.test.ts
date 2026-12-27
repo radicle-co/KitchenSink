@@ -255,3 +255,15 @@ describe('readyVerdict, the explicit base (E1 and E3)', () => {
         expect(readyVerdict(normal(found(), { turboScmBase: '' }))).toEqual(READY);
     });
 });
+
+describe('readyVerdict: the draft waiver reads a list of files, never an error text', () => {
+    it('refuses a draft whose changed files could not be read, though the error names the flow', () => {
+        const draft = found({
+            isDraft: true,
+            namedFlowFile: '.maestro/a.yaml',
+            changedFiles: 'could not read .maestro/a.yaml' as Found['changedFiles'],
+        });
+
+        expect(refusalsOf(normal(draft))).toContain('draftPullRequest');
+    });
+});

@@ -735,3 +735,18 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         expect(evidenceVerdict(diagnosis, ctx)).toBe('no');
     });
 });
+
+describe('mutation survivors: pairing and the verdict', () => {
+    it('leaves a failure unpaired, without throwing, when its run has no start line', () => {
+        const startless = sum([failed('a')]);
+
+        expect(pairFailures(startless, [baseRun([failed('a')])], MB).unpaired).toEqual(['a']);
+    });
+
+    it('is no for a pass record base that only happens to be the merge base', () => {
+        // mutant: the merge base accepted whatever kind the base is
+        const run = sum([start({ base: { kind: 'passRecord', commit: MB } }), flow('a'), flow('b'), end()]);
+
+        expect(evidenceVerdict(run, { ...ctx, ownPassRecordCommit: undefined })).toBe('no');
+    });
+});

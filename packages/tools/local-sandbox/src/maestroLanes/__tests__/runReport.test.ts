@@ -280,3 +280,28 @@ describe('runsOf', () => {
         expect(runsOf('', 'r1').size).toBe(0);
     });
 });
+
+describe('reportLines: what is left out of a report', () => {
+    const complete = run('android', { a: 'passed' });
+    const lines = (given: RunSummary) =>
+        reportLines([{ platform: 'android', run: given, evidence: 'no', owed: [], pairedWithMain: [] }]);
+
+    it('prints no line for flows not run when there are none', () => {
+        expect(lines(complete)).toEqual(['android: 1 of 1 passed', 'android: evidence no']);
+    });
+
+    it('says a run with no end left no complete record', () => {
+        // mutant: a record needing both its ends gone before it counts as missing
+        expect(lines({ ...complete, end: undefined })).toEqual([
+            'android: the run left no complete record',
+            'android: evidence no',
+        ]);
+    });
+
+    it('names the flows of each kind apart, and says a run that is not complete is not', () => {
+        const lost = { ...run('android', { a: 'skipped', b: 'skipped' }), complete: false };
+
+        expect(lines(lost).join('\n')).toContain('android: not run: a, b');
+        expect(lines(lost).at(-1)).toBe('android: evidence no (the run is not complete)');
+    });
+});

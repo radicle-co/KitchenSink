@@ -171,3 +171,26 @@ describe('roomSleep', () => {
         await expect(sleeping).rejects.toSatisfy(isRoomWaitAbortedError);
     });
 });
+
+describe('door room: waits', () => {
+    it('adds the waits of both machines', async () => {
+        const events: LedgerEvent[] = [];
+        const answer = await bookTurnRoom({
+            ...input(readsOf([room]), events),
+            platforms: ['android', 'ios'],
+            iosDevice: 'iphone',
+            readers: { local: readsOf([busy, room]).read, mac: readsOf([busy, room]).read },
+        });
+
+        expect(answer).toEqual({ kind: 'room', waitedSeconds: 60 });
+    });
+
+    it('sleeps in seconds', async () => {
+        // `node:timers/promises` ignores vitest's fake timers, so this one waits for real.
+        const from = performance.now();
+
+        await roomSleep(new AbortController().signal)(0.2);
+
+        expect(performance.now() - from).toBeGreaterThanOrEqual(150);
+    });
+});

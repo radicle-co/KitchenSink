@@ -45,3 +45,11 @@ describe('ledgerBaseOf', () => {
         });
     });
 });
+
+describe('ledgerBaseOf: a stamp whose head is not a commit', () => {
+    it.each([`x${HEAD}`, `${HEAD}c`])('reads a stamp at %s as none', (head) => {
+        expect(ledgerBaseOf({ kind: 'stamp', tree: 't', owed: [] }, { ...stamp, head })).toMatchObject({
+            kind: 'none',
+        });
+    });
+});

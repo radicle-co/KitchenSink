@@ -202,3 +202,23 @@ describe('readDoorEvidence', () => {
         expect(lines).toMatch(/android: evidence no/u);
     });
 });
+
+describe('readDoorEvidence: a merge base git cannot give', () => {
+    const UNKNOWN = /the merge base is unknown/u;
+
+    it('gives no evidence even to a passed run based on its own pass record', async () => {
+        // mutant: the verdict asked with no merge base
+        const own = now({ a: 'passed' }, { base: { kind: 'passRecord', commit: 'e'.repeat(40) } });
+        const lines = await text(ports({ [OWN]: own }, null), { ownPassRecordCommit: () => 'e'.repeat(40) });
+
+        expect(lines).toMatch(/android: evidence no/u);
+        expect(lines).toMatch(UNKNOWN);
+    });
+
+    it('says nothing about a merge base it knows, or one a diagnosis run never had', async () => {
+        const given = { [OWN]: now({ a: 'passed' }) };
+
+        expect(await text(ports(given))).not.toMatch(UNKNOWN);
+        expect(await text(ports(given), { baseRefOid: undefined })).not.toMatch(UNKNOWN);
+    });
+});

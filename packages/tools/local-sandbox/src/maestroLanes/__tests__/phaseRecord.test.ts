@@ -222,3 +222,24 @@ describe('the runner writes the grammar the door reads', () => {
         expect(detail).toEqual({ seconds: 3, phases: { flow: 3000 } });
     });
 });
+
+describe('parsePhaseRecord: rows that are not the grammar', () => {
+    it.each([
+        ['timing\t\tflow\t5', 'no flow name'],
+        ['timing\tx\t\t5', 'no phase name'],
+        ['timing\tx\tflow\t', 'an empty time'],
+        ['timing\tx\tflow\t-1', 'a time below zero'],
+        ['timing\tx\tflow\t1.5', 'a time that is not whole'],
+        ['timing\tx\tflow\t5\textra', 'a column too many'],
+    ])('reads nothing from %j (%s)', (row) => {
+        expect(parsePhaseRecord(row).size).toBe(0);
+    });
+
+    it('takes a time of zero, and no error text from a row of an unknown kind or with a column too many', () => {
+        const detail = parsePhaseRecord(
+            ['timing\tx\tflow\t0', 'note\tx\tignored', 'error\tx\ttext\t5', 'step\tx\ttap\t5'].join('\n'),
+        );
+
+        expect(detail.get('x')).toEqual({ seconds: 0, phases: { flow: 0 } });
+    });
+});

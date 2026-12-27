@@ -867,7 +867,8 @@ when the pull request is ready. ADR-0111 holds the full reasoning.
 - **Device evidence.** The door's report says, per platform, whether a run is device evidence for the pull request
   head. One pure rule decides it, `evidenceVerdict` in `packages/tools/e2ePlan/src/runLedger.ts`, over the run ledger
   alone. A run is evidence only when it is a complete tier run on that platform at that head. A one-off run, a `--flows`
-  run and a diagnosis run are never evidence. An iPad run is a one-off run, so it is never iOS evidence. A platform's
+  run and a diagnosis run are never evidence. An iPad run is a one-off run, so it is never iOS evidence, and it moves no iOS
+  stamp. A platform's
   run also proves nothing when a lane did not exit 0, the screen check failed, a text size or locale did not hold, or
   HEAD or the tree moved while it ran: its run is left without an end line. The run must start from a base the rule
   accepts: the merge base with the fetched base, the branch's own pass record, or no base with the whole tier selected. It must pass every flow: a

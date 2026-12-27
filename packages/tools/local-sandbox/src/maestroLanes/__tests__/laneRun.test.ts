@@ -261,6 +261,7 @@ function harness(overrides: Partial<LaneRunDeps> = {}, env: Readonly<Record<stri
         spawnLane: (lane, laneEnv) =>
             spawnRunner({ script: runner, cwd: state, env: laneEnv, log: path.join(lane.stateDir, 'runner.log') }),
         staggerMs: 50,
+        treeMoved: () => Promise.resolve(undefined),
         log: (line) => events.push(`log ${line}`),
         ...overrides,
     };
@@ -736,7 +737,7 @@ describe('runLaneRun — a platform’s run ends in the ledger only when it prov
 
     it('proves a run whose lanes, screen check, sizes and tree all held', async () => {
         const { ends, record } = ledgerEnds();
-        const { deps } = harness({ record, treeMoved: () => Promise.resolve(undefined) });
+        const { deps } = harness({ record });
 
         await runLaneRun(deps, android);
 
@@ -2544,5 +2545,46 @@ describe('runLaneRun: a named-flows run never starts lanes on more flows than it
             runLaneRun(deps, { platforms: ['ios'], selection: { android: [], ios: ['recipes/changed'] } }),
         ).resolves.toBe(0);
         expect(events).toContain('setupLane ios-1');
+    });
+});
+
+describe('runLaneRun — the green stamp moves only on what was proved', () => {
+    const stamps = () => {
+        const settled: { platform: string; recorderClean: boolean }[] = [];
+
+        const settleStamp: LaneRunDeps['settleStamp'] = (input) => {
+            settled.push(input);
+
+            return Promise.resolve();
+        };
+
+        return { settled, settleStamp };
+    };
+
+    it('hands the stamp an unclean run when a lane exited 1, though every flow passed', async () => {
+        // mutant: the stamp judged by the screen check alone, so a failed lane still moves the pass record
+        const { settled, settleStamp } = stamps();
+        const { deps } = harness({ settleStamp, spawnLane: () => exited(1) });
+
+        await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: 'all' });
+
+        expect(settled.map((input) => input.recorderClean)).toEqual([false]);
+    });
+
+    it.each([
+        ['ran its flows', ['a']],
+        ['had nothing to run', []],
+    ])('gives an iPad run no iOS stamp when it %s, and keeps Android’s', async (_name, flows) => {
+        const { settled, settleStamp } = stamps();
+        const { deps } = harness({
+            settleStamp,
+            spawnLane: () => exited(0),
+            selectFlows: () => Promise.resolve({ flows, notes: [], owed: [], spine: [] }),
+            pack: () => Promise.resolve(flows),
+        });
+
+        await runLaneRun(deps, { platforms: ['android', 'ios'], requested: 1, selection: 'all', iosDevice: 'ipad' });
+
+        expect(settled.map((input) => input.platform)).toEqual(['android']);
     });
 });

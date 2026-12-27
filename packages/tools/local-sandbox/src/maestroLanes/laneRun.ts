@@ -22,6 +22,7 @@ import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
 import { isDefaultDisplay } from './runKind.js';
 import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
+import type { IosDevice } from './iosLane.js';
 import { PHASE_RECORD_FILE } from './phaseRecord.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
@@ -50,6 +51,8 @@ export interface LaneRunRequest {
     readonly textSize?: TextSize;
     /** Absent when the run names no locale: the door then makes no locale call at all. */
     readonly locale?: DeviceLocale;
+    /** `ipad` moves no iOS stamp: the pass record would later stand as iPhone evidence's base. */
+    readonly iosDevice?: IosDevice;
 }
 
 /** Whether a request's selection is a list of named flows, rather than `all` or one answer per platform. */
@@ -58,6 +61,10 @@ const isNamedSelection = (selection: LaneRunRequest['selection']): selection is 
 
 export const selectionFor = (selection: LaneRunRequest['selection'], platform: LanePlatform): Selection =>
     typeof selection === 'object' && !isNamedSelection(selection) ? selection[platform] : selection;
+
+/** Whether a platform's run may move its stamp. */
+const stamps = (request: LaneRunRequest, platform: LanePlatform): boolean =>
+    platform !== 'ios' || request.iosDevice !== 'ipad';
 
 /** What a settled platform hands the green stamp: the flows its lanes were given and how each ended. */
 interface StampSettlement {
@@ -135,7 +142,7 @@ export interface LaneRunDeps {
      */
     admit?: () => Promise<AdmitAnswer>;
     /** Asked after the lanes: why the head or the tree is not the one the run was admitted on. */
-    treeMoved?: () => Promise<string | undefined>;
+    treeMoved: () => Promise<string | undefined>;
     /** The flows this platform's lanes run for a selector (the runner's own selection, platform and local filters). */
     selectFlows(
         platform: LanePlatform,
@@ -425,6 +432,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                       textSize,
                       locale,
                       allDefault,
+                      request,
                       run,
                       plans.filter((plan) => plan.lanes.length > 0),
                       lanes,
@@ -438,7 +446,8 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                 candidate.oneOffs.length === 0 &&
                 !deps.aborted() &&
                 outcome.settingsHeld &&
-                allDefault,
+                allDefault &&
+                stamps(request, candidate.adapter.platform),
         )) {
             await deps.settleStamp({
                 platform: plan.adapter.platform,
@@ -468,6 +477,7 @@ async function runPlanned(
     textSize: TextSize,
     locale: DeviceLocale | undefined,
     allDefault: boolean,
+    request: LaneRunRequest,
     run: RunContext,
     plans: readonly PlatformPlan[],
     lanes: readonly LaneSpec[],
@@ -808,7 +818,7 @@ async function runPlanned(
         recordRerun(
             (platform, flow) => (checked.results.get(platform) ?? new Map<string, FlowResult>()).get(flow) !== 'passed',
         );
-        const moved = await deps.treeMoved?.();
+        const moved = await deps.treeMoved();
         const proved = new Set<LanePlatform>();
 
         for (const { adapter, lanes: own } of runPlans) {
@@ -847,7 +857,10 @@ async function runPlanned(
         }
 
         // A one-off is not part of the committed suite, so a run of one-offs earns the stamp nothing.
-        for (const plan of plans.filter((candidate) => candidate.oneOffs.length === 0 && outcomes.allowed)) {
+        for (const plan of plans.filter(
+            (candidate) =>
+                candidate.oneOffs.length === 0 && outcomes.allowed && stamps(request, candidate.adapter.platform),
+        )) {
             const { platform } = plan.adapter;
 
             await deps.settleStamp({
@@ -855,7 +868,8 @@ async function runPlanned(
                 flows: plan.flows,
                 owed: plan.owed,
                 results: checked.results.get(platform) ?? new Map(),
-                recorderClean: checked.code === 0,
+                // An unproven run is not clean, so the stamp refuses it.
+                recorderClean: proved.has(platform),
             });
         }
 

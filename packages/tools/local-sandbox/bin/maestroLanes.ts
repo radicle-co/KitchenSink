@@ -622,7 +622,7 @@ async function main(argv: readonly string[]): Promise<number> {
     const append = ledgerSink(ownFile, appendLedger, log);
     const now = (): string => new Date().toISOString();
 
-    const deps: LaneRunDeps = {
+    const deps: Omit<LaneRunDeps, 'treeMoved'> = {
         adapterFor: (platform) => adapterFor(platform, base, settings, args.iosDevice),
         stateDir: STATE_DIR,
         runStamp,

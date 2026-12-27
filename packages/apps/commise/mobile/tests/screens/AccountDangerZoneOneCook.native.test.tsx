@@ -1,0 +1,326 @@
+// @vitest-environment jsdom
+/**
+ * A running erasure acts for ONE cook (ADR-0054), on the phone. The app's real gate, clients, token source, sign-out
+ * command and query client run; only `fetch`, Clerk and device storage are doubled. One session object changes, as
+ * Clerk's live session does, and each case compares the whole list of erase requests that left, each with its bearer.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { render } from '@commise/ui/testing/tamagui';
+import { accountDangerMessages } from '@commise/features-account/danger';
+import { profileMessages } from '@commise/features-account/profile';
+import { createAppQueryClient } from '@commise/query';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
+
+const { session, signOut, clearReviewRecord } = vi.hoisted(() => {
+    const listeners = new Set<() => void>();
+    const state = { cook: 'user_A' as string | undefined };
+
+    return {
+        signOut: vi.fn(),
+        clearReviewRecord: vi.fn(),
+        session: {
+            state,
+            subscribe: (listener: () => void) => {
+                listeners.add(listener);
+
+                return () => listeners.delete(listener);
+            },
+            /** Make `cook` the signed-in one. */
+            set: (cook: string | undefined) => {
+                state.cook = cook;
+                listeners.forEach((listener) => listener());
+            },
+        },
+    };
+});
+
+vi.mock('@clerk/expo', async () => {
+    const { useSyncExternalStore } = await import('react');
+    const getToken = async () => (session.state.cook === undefined ? null : `tok-${session.state.cook}`);
+    const clerk = {
+        loaded: true,
+        status: 'ready',
+        get session() {
+            const { cook } = session.state;
+
+            return cook === undefined ? null : { id: `sess_${cook}`, user: { id: cook }, getToken };
+        },
+    };
+
+    return {
+        useClerk: () => clerk,
+        useAuth: () => {
+            const userId = useSyncExternalStore(session.subscribe, () => session.state.cook);
+
+            return { userId: userId ?? null, isLoaded: true, isSignedIn: userId !== undefined, getToken, signOut };
+        },
+    };
+});
+vi.mock('../../src/observability/sentryErrorReporter.js', () => ({ reportErrorToSentry: vi.fn() }));
+vi.mock('../../src/storage/storeReviewRecord.js', () => ({ nativeStoreReviewRecord: { clear: clearReviewRecord } }));
+vi.mock('../../src/storage/outboxStore.js', async () => ({
+    createNativeOutboxStore: (await vi.importActual<typeof import('@kitchensink/sync')>('@kitchensink/sync'))
+        .createMemoryOutboxStore,
+}));
+
+const { AccountDangerZone } = await import('../../src/components/account/AccountDangerZone.js');
+const { RecipeServiceGate } = await import('../../src/providers/RecipeServiceGate.js');
+
+const { erase } = accountDangerMessages.en;
+const signOutLabel = profileMessages.en.signOut;
+
+type Leg = 'recipes' | 'account';
+
+/** What the service answers to the next sends of one erase request. A held answer waits for `release`. */
+const script: Record<Leg, Array<'busy' | 'held'>> = { recipes: [], account: [] };
+let sent: Array<readonly [Leg, string]> = [];
+let release: () => void = () => undefined;
+/** Every bearer that left, whatever the address. */
+let bearers: string[] = [];
+
+const answer = (status: number, body: unknown, headers: Record<string, string> = {}): Response =>
+    new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } });
+
+const accepted: Record<Leg, unknown> = {
+    recipes: { jobId: 'job-1', status: 'queued' },
+    account: { sub: 'usr', erasedAt: '2026-01-01T00:00:00.000Z', message: 'Accepted.' },
+};
+
+const fakeFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+    const request = new Request(input, init);
+    const path = new URL(request.url).pathname;
+    const bearer = request.headers.get('authorization')?.replace('Bearer ', '');
+
+    if (bearer !== undefined) {
+        bearers.push(bearer);
+    }
+
+    if (request.method === 'POST' && path.endsWith('/erasure')) {
+        const leg: Leg = path.includes('/users/me/') ? 'account' : 'recipes';
+        sent.push([leg, bearer ?? '']);
+        const next = script[leg].shift();
+
+        if (next === 'busy') {
+            return answer(503, { message: 'busy' }, { 'retry-after': '2' });
+        }
+
+        if (next === 'held') {
+            await new Promise<void>((resolve) => {
+                release = resolve;
+            });
+        }
+
+        return answer(202, accepted[leg]);
+    }
+
+    return answer(200, { data: [], total: 0, page: 1, pageSize: 100, hasMore: false });
+};
+
+/** Let every pending answer, retry wait and drawing happen. */
+const settle = async (ms = 60_000): Promise<void> => {
+    await act(() => vi.advanceTimersByTimeAsync(ms));
+};
+
+const change = async (cook: string | undefined): Promise<void> => {
+    await act(async () => session.set(cook));
+};
+
+let queryClient: QueryClient;
+
+/** The screen inside the app's providers; `onPage: false` is the cook having left it. */
+const app = (onPage: boolean) => (
+    <QueryClientProvider client={queryClient}>
+        <RecipeServiceGate>{onPage ? <AccountDangerZone /> : null}</RecipeServiceGate>
+    </QueryClientProvider>
+);
+
+const renderZone = (): ReturnType<typeof render> => render(app(true));
+
+const row = () => screen.getByRole('button', { name: 'Erase my data' });
+
+async function confirm(): Promise<ReturnType<typeof render>> {
+    const view = renderZone();
+    fireEvent.click(row());
+    await settle(0);
+    fireEvent.change(screen.getByLabelText('Confirmation phrase'), { target: { value: 'ERASE MY DATA' } });
+    const buttons = screen.getAllByRole('button', { name: 'Erase my data' });
+    fireEvent.click(buttons[buttons.length - 1] as HTMLElement);
+    await settle(0);
+
+    return view;
+}
+
+/** The next cook sees no dialog, no message and no sign-out recovery, and keeps their session. */
+function expectUntouched(cook: string): void {
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText(erase.signOutFailed)).toBeNull();
+    expect(screen.queryByRole('button', { name: signOutLabel })).toBeNull();
+    expect(signOut).not.toHaveBeenCalled();
+    expect(session.state.cook).toBe(cook);
+}
+
+beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', vi.fn(fakeFetch));
+    queryClient = createAppQueryClient('browser');
+    session.state.cook = 'user_A';
+    signOut.mockReset().mockImplementation(async () => session.set(undefined));
+    clearReviewRecord.mockReset().mockResolvedValue(undefined);
+    script.recipes = [];
+    script.account = [];
+    sent = [];
+    bearers = [];
+});
+
+afterEach(() => {
+    cleanup();
+    queryClient.clear();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+});
+
+describe('account erasure (mobile) — the cook stays', () => {
+    it('sends a refused account step again and then signs out once', async () => {
+        script.account = ['busy'];
+
+        await confirm();
+        await settle();
+
+        expect(sent).toEqual([
+            ['recipes', 'tok-user_A'],
+            ['account', 'tok-user_A'],
+            ['account', 'tok-user_A'],
+        ]);
+        expect(signOut).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe.each([
+    ['the dialog is open', false],
+    ['the page was left', true],
+] as const)('account erasure (mobile) — another cook signs in while %s', (_name, left) => {
+    /** Leave the page if the case says so, then change the cook and forget what left before. */
+    async function changeCook(view: ReturnType<typeof render>): Promise<void> {
+        if (left) {
+            view.rerender(app(false));
+        }
+
+        await change('user_B');
+        bearers = [];
+    }
+
+    it('sends nothing more once the recipe request is accepted', async () => {
+        script.recipes = ['held'];
+        const view = await confirm();
+        await changeCook(view);
+
+        await act(async () => release());
+        await settle();
+
+        expect(sent).toEqual([['recipes', 'tok-user_A']]);
+        expect(bearers).not.toContain('tok-user_A');
+        view.rerender(app(true));
+        expectUntouched('user_B');
+    });
+
+    it('does not send a refused recipe request again', async () => {
+        script.recipes = ['busy'];
+        const view = await confirm();
+        expect(sent).toHaveLength(1);
+        await changeCook(view);
+
+        await settle();
+
+        expect(sent).toEqual([['recipes', 'tok-user_A']]);
+        view.rerender(app(true));
+        expectUntouched('user_B');
+    });
+});
+
+describe('account erasure (mobile) — another cook signs in during the account step', () => {
+    it('does not send a refused account request again', async () => {
+        script.account = ['busy'];
+        await confirm();
+        expect(sent).toHaveLength(2);
+        await change('user_B');
+
+        await settle();
+
+        expect(sent).toEqual([
+            ['recipes', 'tok-user_A'],
+            ['account', 'tok-user_A'],
+        ]);
+        expectUntouched('user_B');
+    });
+
+    it('lets an accepted account request stand and signs nobody out', async () => {
+        script.account = ['held'];
+        await confirm();
+        await change('user_B');
+
+        await act(async () => release());
+        await settle();
+
+        expect(sent).toEqual([
+            ['recipes', 'tok-user_A'],
+            ['account', 'tok-user_A'],
+        ]);
+        expectUntouched('user_B');
+    });
+});
+
+describe.each([
+    ['another cook', ['user_B']],
+    ['nobody, and then the same cook', [undefined, 'user_A']],
+] as const)('account erasure (mobile) — the erase row after a change to %s', (_name, cooks) => {
+    const changeAll = async (): Promise<void> => {
+        for (const cook of cooks) {
+            await change(cook);
+        }
+    };
+
+    it('opens no dialog until the row is pressed', async () => {
+        renderZone();
+        fireEvent.click(row());
+        await settle(0);
+
+        await changeAll();
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+        fireEvent.click(row());
+        expect(screen.getAllByRole('dialog').length).toBeGreaterThan(0);
+    });
+
+    it('shows no message and no sign-out recovery from before', async () => {
+        signOut.mockRejectedValue(new Error('unreachable'));
+        await confirm();
+        await settle();
+        expect(screen.getByText(erase.signOutFailed)).toBeTruthy();
+
+        await changeAll();
+
+        expect(screen.queryByText(erase.signOutFailed)).toBeNull();
+        expect(screen.queryByRole('button', { name: signOutLabel })).toBeNull();
+    });
+});
+
+describe('account erasure (mobile) — another cook signs in while this cook’s review record is being cleared', () => {
+    it('signs nobody out', async () => {
+        let cleared: () => void = () => undefined;
+        clearReviewRecord.mockImplementation(
+            () =>
+                new Promise<void>((resolve) => {
+                    cleared = resolve;
+                }),
+        );
+        await confirm();
+        expect(clearReviewRecord).toHaveBeenCalledTimes(1);
+        await change('user_B');
+
+        await act(async () => cleared());
+        await settle();
+
+        expectUntouched('user_B');
+    });
+});

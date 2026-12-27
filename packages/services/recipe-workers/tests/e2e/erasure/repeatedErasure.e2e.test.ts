@@ -287,14 +287,108 @@ describe('a repeated account erasure — the real handler on the real schema', (
     }
 
     it('AE1, AE7: the next job removes the files of the failed one, keeps every kept file, then says completed', async () => {
+        const deletedPublic = await insertRecipe(COOK, 'public, deleted by the cook', { visibility: 'public' });
+        await db.execute(sql`UPDATE recipes SET deleted_at = now() WHERE id = ${deletedPublic}`);
+
         const { removed, kept } = await firstDeletionFails();
-        expect(await listKeys()).toEqual([...keysOf(COOK, removed), ...kept].sort((a, b) => a.localeCompare(b)));
+        expect(await recipeExists(deletedPublic)).toBe(false);
+        expect(await listKeys()).toEqual(
+            [...keysOf(COOK, removed, deletedPublic), ...kept].sort((a, b) => a.localeCompare(b)),
+        );
 
         const second = await ask(COOK, 'user');
         await run();
 
         expect((await job(second))?.status).toBe('completed');
         expect(await listKeys()).toEqual(kept);
+    });
+
+    /** A recipe's row and the rows it owns, without the two columns that removing its original may change. */
+    async function contentOf(recipeId: string): Promise<unknown> {
+        const result = await db.execute(sql`
+            SELECT to_jsonb(r) - 'updated_at' - 'cloned_from_id' AS recipe,
+                   (SELECT jsonb_agg(to_jsonb(s)) FROM recipe_steps s WHERE s.recipe_id = r.id) AS steps,
+                   (SELECT jsonb_agg(to_jsonb(p)) FROM recipe_photos p WHERE p.recipe_id = r.id) AS photos
+            FROM recipes r WHERE r.id = ${recipeId}
+        `);
+
+        return result.rows[0];
+    }
+
+    it('a public recipe that the cook deleted is erased with its files; what readers can still open stays', async () => {
+        const deleted = await insertRecipe(COOK, 'public, deleted', { visibility: 'public' });
+        const kept = await insertRecipe(COOK, 'public', { visibility: 'public' });
+        const copy = await insertRecipe(OTHER_COOK, "another cook's copy");
+
+        await s3.send(
+            new PutObjectCommand({
+                Bucket: MEDIA_BUCKET,
+                Key: `${recipeMediaPrefix(COOK, deleted)}photo2.jpg`,
+                Body: 'p',
+            }),
+        );
+
+        for (const [recipeId, ownerId, file] of [
+            [deleted, COOK, 'photo.jpg'],
+            [deleted, COOK, 'photo2.jpg'],
+            [copy, OTHER_COOK, 'photo.jpg'],
+        ] as const) {
+            await db.execute(sql`
+                INSERT INTO recipe_photos (recipe_id, s3_key, content_type)
+                VALUES (${recipeId}, ${`${recipeMediaPrefix(ownerId, recipeId)}${file}`}, 'image/jpeg')
+            `);
+        }
+
+        for (const version of [1, 2]) {
+            await db.execute(sql`
+                INSERT INTO recipe_versions (recipe_id, version_number, snapshot, created_by)
+                VALUES (${deleted}, ${version}, '{}'::jsonb, ${COOK})
+            `);
+        }
+
+        await db.execute(
+            sql`INSERT INTO recipe_steps (recipe_id, step_number, instruction) VALUES (${copy}, 1, 'Stir')`,
+        );
+        await db.execute(sql`UPDATE recipes SET cloned_from_id = ${deleted} WHERE id = ${copy}`);
+
+        const collection = await db.execute<{ id: string }>(sql`
+            INSERT INTO collections (owner_id, name) VALUES (${OTHER_COOK}, 'saved') RETURNING id
+        `);
+        const collectionId = collection.rows[0]?.id ?? '';
+
+        await db.execute(sql`
+            INSERT INTO recipe_collections (collection_id, recipe_id)
+            VALUES (${collectionId}, ${deleted}), (${collectionId}, ${kept})
+        `);
+        await db.execute(sql`UPDATE recipes SET deleted_at = now() WHERE id = ${deleted}`);
+
+        const copyBefore = await contentOf(copy);
+
+        await ask(COOK, 'user');
+        await run();
+
+        const keys = await listKeys();
+        const members = await db.execute(sql`
+            SELECT c.id AS collection_id, m.recipe_id
+            FROM collections c JOIN recipe_collections m ON m.collection_id = c.id
+            WHERE c.id = ${collectionId}
+        `);
+        const link = await db.execute(sql`SELECT cloned_from_id FROM recipes WHERE id = ${copy}`);
+        const versions = await db.execute(sql`SELECT 1 FROM recipe_versions WHERE recipe_id = ${deleted}`);
+        const photos = await db.execute(sql`SELECT 1 FROM recipe_photos WHERE recipe_id = ${deleted}`);
+
+        expect.soft(await recipeExists(deleted), 'AE1: the row').toBe(false);
+        expect.soft(versions.rows, 'AE1: the versions').toEqual([]);
+        expect.soft(photos.rows, 'AE1: the photo rows').toEqual([]);
+        expect.soft(await recipeExists(kept), 'AE2: the public recipe that stays').toBe(true);
+        expect.soft(await contentOf(copy), "AE3: the copy's content").toEqual(copyBefore);
+        expect.soft(link.rows, "AE3: the copy's link").toEqual([{ cloned_from_id: null }]);
+        expect
+            .soft(members.rows, "AE6: the other cook's collection")
+            .toEqual([{ collection_id: collectionId, recipe_id: kept }]);
+        expect
+            .soft(keys, 'AE1, AE2, AE3: the files')
+            .toEqual([...keysOf(COOK, kept), ...keysOf(OTHER_COOK, copy)].sort((a, b) => a.localeCompare(b)));
     });
 
     it('AE2: a next job that finds a recipe of its own removes the files of both', async () => {

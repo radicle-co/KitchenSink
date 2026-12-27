@@ -139,11 +139,6 @@ describe('signOutAndVerify', () => {
     });
 });
 
-/**
- * ADR-0057 / ADR-0054: the cook's device state — the editor's drafts and the outbox — ends with their session, and only
- * once the session is PROVEN ended. Cleared before the proof, a failed sign-out would leave a still-signed-in cook with
- * their unsynced work gone.
- */
 describe('signOutAndVerify — the cook it is for', () => {
     const FOR_A = { ...ONLINE, cook: 'user_A' } as const;
 
@@ -176,6 +171,11 @@ describe('signOutAndVerify — the cook it is for', () => {
     });
 });
 
+/**
+ * ADR-0057 / ADR-0054: the cook's device state — the editor's drafts and the outbox — ends with their session, and only
+ * once the session is PROVEN ended. Cleared before the proof, a failed sign-out would leave a still-signed-in cook with
+ * their unsynced work gone.
+ */
 describe('signOutAndVerify — offline', () => {
     it('refuses before it delegates, so Clerk is never asked to sign out with no network', async () => {
         const client = makeClient();

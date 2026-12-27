@@ -3,8 +3,8 @@
  *
  * Each platform is its own run (`<runId>.<platform>`), because a platform's flows, base and verdict are its own. A flow
  * event is written for every planned flow, then, for a platform that proved its head, an `end` whose counts come from
- * those same flow events, so the two cannot disagree. What the door does not know (a flow's time, its failed step and error text) comes from `detailOf`,
- * which reads the runner's phase file; with none, a failed flow is recorded as an unknown failure, which never pairs.
+ * those same flow events, so the two cannot disagree. What the door does not know (a flow's time, its failed step and
+ * error text) comes from `detailOf`, which reads the runner's phase file; with none, a failed flow is recorded as an unknown failure, which never pairs.
  *
  * @pattern Adapter — `RunLedgerPort` calls onto ledger events, written through one `append` port
  */

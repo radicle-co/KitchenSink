@@ -1,0 +1,221 @@
+/**
+ * The erase dialog's footer and its two answer lines (`docs/design/compactHeightLayout.md` §9.2; designer's must-fix of
+ * 2026-12-27, targets 3 and 4). Sideways with the keyboard up, the pinned footer took the whole card and hid the phrase
+ * field, so on a card too low to hold the field and the buttons the footer is the last item of the scroller. An error
+ * would make that footer taller, so the busy line and the error line sit at the END OF THE CONTENT, under the phrase
+ * field, and the footer holds only the two buttons and never changes height.
+ *
+ * - The error line asks the reveal host to show it once, when it mounts, and only after a press in THIS opening was
+ *   refused: a dialog that opens with an old error stays at its title (designer's condition).
+ * - A footer that moves around the line sends no second request and leaves the same alert node (F9).
+ * - The scroller still hands taps through while the keyboard is up (F11).
+ *
+ * jsdom has no layout, so the boxes are given heights (`@commise/ui/testing/layout-report`). The reveal host is real; a
+ * spy revealer inside its scroller records the requests the line sends.
+ */
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import type { ComponentType, ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { FieldRevealer } from '@commise/ui/field-reveal';
+import { dialogBoxHeightOf, reportHeightOf } from '@commise/ui/testing/layout-report';
+import { render } from '@commise/ui/testing/tamagui';
+
+const spy = vi.hoisted(() => ({ release: vi.fn<() => void>(), revealer: vi.fn<FieldRevealer>() }));
+
+vi.mock('tamagui', async (importOriginal) => {
+    const { withMarkedScrollView } = await import('@commise/ui/testing/marked-scroll-view');
+
+    return withMarkedScrollView(
+        await importOriginal<{ ScrollView: ComponentType<{ keyboardShouldPersistTaps?: string }> }>(),
+    );
+});
+vi.mock('@commise/ui/dialog-frame', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@commise/ui/dialog-frame')>();
+    const { FieldRevealContext } = await import('@commise/ui/field-reveal');
+
+    return {
+        ...actual,
+        // The real scroller and host, and a spy revealer in the content and the footer inside it.
+        DialogBody: ({ children }: { readonly children: ReactNode }) => (
+            <actual.DialogBody>
+                <FieldRevealContext.Provider value={spy.revealer}>{children}</FieldRevealContext.Provider>
+            </actual.DialogBody>
+        ),
+    };
+});
+
+import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
+import type { AccountEraseDialogProps } from '../model.js';
+
+const PHRASE = 'ERASE MY DATA';
+const ERROR = 'We couldn’t start erasing your data. Try again.';
+const laid = { card: 0, content: 0, footer: 0 };
+
+beforeEach(() => {
+    laid.card = 0;
+    laid.content = 0;
+    laid.footer = 0;
+    spy.revealer.mockImplementation(() => spy.release);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function boxOf(this: Element) {
+        return new DOMRect(0, 0, 0, dialogBoxHeightOf(laid, this));
+    });
+});
+
+afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+    spy.revealer.mockReset();
+    spy.release.mockReset();
+});
+
+const baseProps = (overrides: Partial<AccountEraseDialogProps> = {}): AccountEraseDialogProps => ({
+    open: true,
+    donatableRecipes: [],
+    selectedRecipeIds: [],
+    onToggleRecipe: vi.fn(),
+    phrase: PHRASE,
+    onPhraseChange: vi.fn(),
+    onConfirm: vi.fn(),
+    onCancel: vi.fn(),
+    ...overrides,
+});
+
+/** Render the dialog and hand back a way to change its props, as its caller does while an erase runs. */
+function show(overrides: Partial<AccountEraseDialogProps> = {}): (next: Partial<AccountEraseDialogProps>) => void {
+    const { rerender } = render(<AccountEraseDialog {...baseProps(overrides)} />);
+
+    return (next) => rerender(<AccountEraseDialog {...baseProps({ ...overrides, ...next })} />);
+}
+
+const erase = (): HTMLElement => screen.getByRole('button', { name: 'Erase my data' });
+const cancel = (): HTMLElement => screen.getByRole('button', { name: 'Cancel' });
+const alertLine = (): HTMLElement => screen.getByRole('alert');
+const footerBox = (): HTMLElement => erase().closest('[role="dialog"]')?.lastElementChild as HTMLElement;
+const nearestRequests = (): number => spy.revealer.mock.calls.filter(([request]) => request.kind === 'nearest').length;
+
+/** Report the boxes' heights from the nodes on screen, as a layout pass does. */
+function layOut(heights: { readonly card: number; readonly content: number; readonly footer: number }): void {
+    Object.assign(laid, heights);
+    const heading = screen.getByRole('heading', { name: 'Erase my data' });
+
+    act(() => {
+        reportHeightOf(heading.closest('[role="dialog"]') as HTMLElement, heights.card);
+    });
+    act(() => {
+        reportHeightOf(heading.parentElement as HTMLElement, heights.content);
+    });
+    act(() => {
+        reportHeightOf(erase().parentElement?.parentElement?.parentElement as HTMLElement, heights.footer);
+    });
+}
+
+describe('the erase dialog’s answer lines sit at the end of the content', () => {
+    it('draws the busy line under the phrase field, in the scroller, and not in the footer', () => {
+        show({ submitting: true });
+
+        const field = screen.getByLabelText('Confirmation phrase');
+        const line = screen.getByText('Erasing…');
+
+        expect(field.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+        expect(line.closest('[data-scroll-region]')).not.toBeNull();
+    });
+
+    it('draws the error under the phrase field, in the scroller, as an alert, and not in the footer', () => {
+        show({ submitError: true });
+
+        const field = screen.getByLabelText('Confirmation phrase');
+
+        expect(within(alertLine()).getByText(ERROR)).toBeTruthy();
+        expect(field.compareDocumentPosition(alertLine()) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+        expect(alertLine().closest('[data-scroll-region]')).not.toBeNull();
+    });
+
+    it('F9: the footer holds the two buttons and nothing else, with or without an error', () => {
+        show({ submitError: true });
+
+        expect(within(footerBox()).queryByRole('alert')).toBeNull();
+        expect(within(footerBox()).getByRole('button', { name: 'Cancel' })).toBeTruthy();
+        expect(within(footerBox()).getByRole('button', { name: 'Erase my data' })).toBeTruthy();
+    });
+});
+
+describe('the error line shows itself only after a press in this opening was refused', () => {
+    it('stays at the title when the dialog opens with an error already there', () => {
+        show({ submitError: true });
+
+        expect(nearestRequests()).toBe(0);
+    });
+
+    it('asks once when a press is refused: busy while it runs, the error when it fails', () => {
+        const change = show();
+
+        fireEvent.click(erase());
+        change({ submitting: true });
+
+        expect(nearestRequests()).toBe(0);
+
+        change({ submitting: false, submitError: true });
+
+        expect(nearestRequests()).toBe(1);
+        const field = spy.revealer.mock.calls.find(([request]) => request.kind === 'nearest')?.[0].field;
+
+        expect(field instanceof HTMLElement && field.contains(alertLine())).toBe(true);
+    });
+
+    it('retrying from an old error asks once, after the second refusal is shown', () => {
+        const change = show({ submitError: true });
+
+        fireEvent.click(erase());
+        change({ submitting: true });
+
+        expect(nearestRequests()).toBe(0);
+
+        change({ submitting: false, submitError: true });
+
+        expect(nearestRequests()).toBe(1);
+    });
+
+    it('asks nothing when the dialog is closed and opened again with the error', () => {
+        const change = show();
+
+        fireEvent.click(erase());
+        change({ submitting: true });
+        change({ submitting: false, submitError: true });
+        change({ open: false });
+        change({ open: true, submitError: true });
+
+        expect(nearestRequests()).toBe(1);
+    });
+});
+
+describe('a footer that moves around the error line', () => {
+    it('F9: sends no second request and leaves the same alert node', () => {
+        const change = show();
+
+        fireEvent.click(erase());
+        change({ submitting: true });
+        change({ submitting: false, submitError: true });
+        const line = alertLine();
+
+        layOut({ card: 126, content: 300, footer: 152 });
+
+        expect(erase().closest('[data-scroll-region]')).not.toBeNull();
+        expect(alertLine()).toBe(line);
+        expect(nearestRequests()).toBe(1);
+    });
+
+    it('F11: the scroller still hands taps through while the keyboard is up, with Erase inside it', () => {
+        show();
+        layOut({ card: 126, content: 300, footer: 152 });
+
+        const region = erase().closest('[data-scroll-region]');
+
+        expect(region?.getAttribute('data-scroll-region')).toBe('handled');
+        expect(cancel().closest('[data-scroll-region]')).toBe(region);
+    });
+});

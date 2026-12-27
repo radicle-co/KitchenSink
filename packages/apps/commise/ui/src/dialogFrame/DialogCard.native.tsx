@@ -5,6 +5,7 @@
  * opening, so a card that shows again starts with none, and the footer is pinned until the new layout reports.
  *
  * @pattern Context Object — the title, the measures and the decision, provided to the parts the host composes
+ * @pattern Memento — the actions' last width, held here above the footer's move and provided to the footer, so the remounted actions start as the form they had
  * @pattern Adapter over React Native's `onLayout` — three layout reports become the inputs of the `dialogFooterScrolls`
  *     Specification
  */

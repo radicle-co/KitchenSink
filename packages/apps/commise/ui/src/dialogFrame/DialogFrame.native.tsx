@@ -4,9 +4,8 @@
  * The fixed chrome every centred dialog needs, owned once: a modal window in every orientation, a dimmed scrim padded
  * into the safe area, the keyboard kept off the card, a card capped by what the keyboard leaves, its content scrolling
  * inside it, and the title first. The host composes `DialogBody` (the scroller) holding `DialogContent` (the title
- * first, then the children) and optionally `DialogFooter` as plain children: the footer is pinned under the body while
- * the card has room, and the last item of the scroller when it is taller than half of a card that does not show
- * everything (`dialogFooterScrolls`, `useDialogFooterScrolls`). Three dialogs hand-rolled this
+ * first, then the children) and optionally `DialogFooter` as plain children. Where the footer sits is decided once, by
+ * `dialogFooterScrolls`. Three dialogs hand-rolled this
  * (`ConfirmDialog`, `RecipeDeleteDialog`, `AccountEraseDialog`) and had drifted on width, height cap, radius, padding
  * and scrim; none avoided the keyboard and none cleared the safe area.
  *

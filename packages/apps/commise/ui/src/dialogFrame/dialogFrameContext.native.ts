@@ -1,7 +1,7 @@
 /**
  * @module @commise/ui/dialog-frame — what the card tells its parts: the title text and the ref that takes
  * screen-reader focus when the window shows, the heights the footer rule reads, the `onLayout` handlers that report
- * them, and the width memento the footer's actions restore from. Data only, so the content can draw the heading first
+ * them, and the width memento the footer's actions restore from. Holds no behaviour: the content draws the heading first
  * in the scroller while the host composes the parts as plain children (`docs/CODING_STANDARDS.md` §11.1).
  *
  * @pattern Context Object — the card's title, focus target and footer measures, read by the parts it hosts
@@ -46,7 +46,7 @@ export function useDialogFrame(): DialogFrameContextValue {
     const value = useContext(DialogFrameContext);
 
     if (value === undefined) {
-        throw new Error('DialogBody belongs inside a DialogFrame.');
+        throw new Error('DialogBody belongs inside a DialogFrame. So do DialogContent and DialogFooter.');
     }
 
     return value;

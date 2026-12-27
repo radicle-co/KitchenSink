@@ -11,8 +11,8 @@
  */
 import { isFooterUnpinned } from '../layout/pinnedFooter.js';
 
-/** How far below the footer's height a pinned body may sit before it counts as the pass before the move, in dp. */
-const FOOTER_SLACK_DP = 3;
+/** The card's two 1 dp borders, rounded up for whole device pixels, in dp. */
+const CARD_BORDERS_DP = 3;
 
 /** The heights the footer rule reads, in dp. `0` means not measured yet. */
 export interface DialogFooterMeasure {
@@ -28,14 +28,14 @@ export interface DialogFooterMeasure {
  * Whether the footer is the last item of the scroller instead of pinned under it. Pure.
  *
  * @param measure - The measured heights.
- * @returns `true` when the footer is taller than half the card and content plus footer are taller than the card.
+ * @returns `true` when the footer moves into the scroller.
  */
 export function dialogFooterScrolls({ card, content, footer }: DialogFooterMeasure): boolean {
     return isFooterUnpinned({ pinnedTop: 0, footer, frame: card }) && content + footer > card;
 }
 
 /** What {@link isBodyHeightBeforeMove} reads. */
-export interface BodyHeightReport extends Omit<DialogFooterMeasure, 'card'> {
+interface BodyHeightReport extends Omit<DialogFooterMeasure, 'card'> {
     /** Whether the footer has already moved into the scroller. */
     readonly footerScrolls: boolean;
     /** The height the body's scroller just reported. */
@@ -45,14 +45,14 @@ export interface BodyHeightReport extends Omit<DialogFooterMeasure, 'card'> {
 /**
  * Whether a body height belongs to the pass before the footer moves. Pure.
  *
- * Pinned, the body is the card less the footer. A body below the content and more than 3 dp below the footer is the
- * card at its floor while the footer is about to move, and the next report has a different height. Reporting it would
- * make the field reveal host check a field against a height that is gone. A body within 3 dp of the footer's height
- * holds the field whole, so reporting it does no harm.
+ * Pinned, the body is the card less the footer and the card's borders. A body whose card would already move the footer
+ * is the card at its floor in the middle of the move: the next report has a different height, and reporting this one
+ * would make the field reveal host check a field against a height that is gone. It is the one rule
+ * ({@link dialogFooterScrolls}) read at the card that body implies, so the two cannot disagree.
  *
  * @param report - The body height with the measures it is read against.
  * @returns `true` when the body height is to be skipped.
  */
 export function isBodyHeightBeforeMove({ footerScrolls, body, content, footer }: BodyHeightReport): boolean {
-    return !footerScrolls && body < content && footer - body > FOOTER_SLACK_DP;
+    return !footerScrolls && dialogFooterScrolls({ card: body + footer + CARD_BORDERS_DP, content, footer });
 }

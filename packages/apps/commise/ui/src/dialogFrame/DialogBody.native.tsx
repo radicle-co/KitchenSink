@@ -1,7 +1,6 @@
 /**
  * @module @commise/ui/dialog-frame — the dialog card's scrolling body: the card's one scroller, holding the host's
- * `DialogContent` and, when the footer is taller than half of a card that does not show everything, the footer as its
- * last item. The scroller shrinks to what the pinned footer leaves, so a tall body scrolls and the footer stays in view.
+ * `DialogContent` and, when `dialogFooterScrolls` says so, the footer as its last item. The scroller shrinks to what the pinned footer leaves, so a tall body scrolls and the footer stays in view.
  * Taps persist through the keyboard (`keyboardShouldPersistTaps="handled"`): with the keyboard up, the first tap on an
  * action must press it, not only close the keyboard.
  *

@@ -83,7 +83,6 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
 
             await session.open(run);
             // An earlier run's emulator holds the AVD and the ports: it goes first, before anything is made ready to boot.
-            // Every name in one call: a killed run of another class holds the same console ports.
             await session.androidLaneHost('reap', ...androidAvdNames(options.settings));
             await session.androidLaneHost('doctor', image);
             made = true;

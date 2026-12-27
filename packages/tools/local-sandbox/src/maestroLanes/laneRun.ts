@@ -395,7 +395,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                   );
 
         // A platform with nothing to run passed nothing, which is not a failure: its stamp may still move.
-        // A run at another size or class, or one whose size did not hold, moves no stamp: the stamp carries neither.
+        // A run at another size, or one whose size did not hold, moves no stamp: the stamp carries no size.
         for (const plan of plans.filter(
             (candidate) =>
                 candidate.lanes.length === 0 &&

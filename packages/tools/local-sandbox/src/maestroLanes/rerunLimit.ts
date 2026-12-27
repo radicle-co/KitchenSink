@@ -10,6 +10,8 @@
  */
 import { z } from 'zod';
 
+import type { AndroidDevice } from './androidDevice.js';
+
 /** Failed runs of one key after which the next run is refused. */
 const RERUN_LIMIT = 2;
 
@@ -40,7 +42,7 @@ export const EMPTY_RERUN_HISTORY: RerunHistory = { version: 1, entries: {} };
 interface RerunKeyParts {
     readonly platform: string;
     readonly device: string | undefined;
-    readonly androidDevice?: string;
+    readonly androidDevice?: AndroidDevice;
     readonly flowId: string;
     readonly head: string;
     /** The digest of the flow's own YAML file. */

@@ -204,7 +204,7 @@ describe('the rerun door', () => {
 
 describe('the rerun limit of a sized Android class', () => {
     it('counts under its own key, and leaves the default phone free to run', () => {
-        const sized = { androidDevice: 'phone-320x568' };
+        const sized = { androidDevice: 'phone-320x568' } as const;
         failedRun('recipes/home', sized, 'android');
         failedRun('recipes/home', sized, 'android');
 

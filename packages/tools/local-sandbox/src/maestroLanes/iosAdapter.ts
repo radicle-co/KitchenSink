@@ -140,7 +140,6 @@ export class IosAdapter implements DeviceAdapter {
         this.made = true;
         const udid = (await this.session.laneHost('ensure', String(lane.index), this.options.device)).trim();
         this.udids.set(lane.index, udid);
-        // The script dies on another type, so no flow runs on a device of the wrong size.
         const type = (await this.session.laneHost('check-type', udid, this.options.device)).trim();
         this.options.log(`${lane.device}: ios class ${this.options.device}, the device reports ${type}`);
         // A Simulator that kept a previous run's app data would start signed in: erase, then boot, then install.

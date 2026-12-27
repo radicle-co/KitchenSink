@@ -12,6 +12,7 @@
  */
 import { ONE_OFF_DIR } from '@kitchensink/e2e-plan/maestroFlows';
 
+import type { AndroidDevice } from './androidDevice.js';
 import type { LaneRunDeps } from './laneRun.js';
 import { readRerunHistory, writeRerunHistory } from './rerunHistoryStore.js';
 import { failuresOf, recordOutcomes, rerunDecision, rerunKey, type RerunHistory } from './rerunLimit.js';
@@ -24,7 +25,7 @@ export interface RerunDoorPorts {
     /** The digest of a flow's own YAML file in the working tree. */
     digestOf: (flow: string) => string;
     readonly iosDevice: string;
-    readonly androidDevice: string;
+    readonly androidDevice: AndroidDevice;
     /** `MAESTRO_PROBLEM`: the reference a problem report was filed under. */
     readonly reference?: string;
     /** The time now, ISO 8601. */

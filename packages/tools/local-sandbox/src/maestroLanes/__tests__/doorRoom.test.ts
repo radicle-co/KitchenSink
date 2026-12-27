@@ -8,8 +8,10 @@ import {
     laneNeed,
     MAC_ROOM_TIMEOUT_MS,
     ROOM_MAX_WAIT_SECONDS,
+    platformsWithWork,
     ROOM_POLL_SECONDS,
     roomSleep,
+    roomWaitSeconds,
 } from '../doorRoom.js';
 import { isRoomWaitAbortedError } from '../roomWaitAbortedError.js';
 
@@ -24,6 +26,22 @@ describe('laneNeed', () => {
             cpus: Math.max(laneCosts.android.cpus, laneCosts.iphone.cpus),
             memBytes: Math.max(laneCosts.android.memBytes, laneCosts.iphone.memBytes),
         });
+    });
+});
+
+describe('platformsWithWork', () => {
+    it('books room only for a platform with something to run', () => {
+        const chosen = { android: [] as string[], ios: ['a'] };
+
+        expect(platformsWithWork(['android', 'ios'], (platform) => chosen[platform])).toEqual(['ios']);
+        expect(platformsWithWork(['android'], () => 'all')).toEqual(['android']);
+    });
+});
+
+describe('roomWaitSeconds', () => {
+    it('waits up to the limit, and not at all under --no-wait', () => {
+        expect(roomWaitSeconds(true)).toBe(ROOM_MAX_WAIT_SECONDS);
+        expect(roomWaitSeconds(false)).toBe(0);
     });
 });
 

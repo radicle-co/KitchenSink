@@ -41,9 +41,9 @@ import { readRoom } from '@kitchensink/e2e-plan/hostRoom';
 import { MAESTRO_DIR } from '@kitchensink/e2e-plan/maestroFlows';
 import { checkRecordedScreens, flowOutcomes } from '@kitchensink/e2e-plan/recordedScreens';
 import { plannedFlows } from '@kitchensink/e2e-plan/plannedFlows';
-import { isCommit, selectionDigest } from '@kitchensink/e2e-plan/runLedger';
-import { runPlan, type BaseJson, type GreenStamp } from '@kitchensink/e2e-plan/runPlan';
-import { repoKeyOf, settleStamp, stateRoot, type Env, type StampStart } from '@kitchensink/e2e-plan/stampRun';
+import { selectionDigest } from '@kitchensink/e2e-plan/runLedger';
+import { runPlan } from '@kitchensink/e2e-plan/runPlan';
+import { repoKeyOf, settleStamp, stateRoot, type Env } from '@kitchensink/e2e-plan/stampRun';
 
 import { createAndroidAdapter } from '../src/maestroLanes/androidAdapter.js';
 import { consolePort } from '../src/maestroLanes/androidSerials.js';
@@ -51,33 +51,34 @@ import { createMacAndroidHost } from '../src/maestroLanes/macAndroidHost.js';
 import { IosAdapter } from '../src/maestroLanes/iosAdapter.js';
 import type { IosDevice } from '../src/maestroLanes/iosLane.js';
 import { admitAfterLock, movedDuringRun } from '../src/maestroLanes/doorAdmit.js';
-import { readDoorEvidence } from '../src/maestroLanes/doorEvidence.js';
+import { evidenceContextOf, mergeBaseCommit, readDoorEvidence } from '../src/maestroLanes/doorEvidence.js';
 import {
     bookTurnRoom,
+    platformsWithWork,
+    roomWaitSeconds,
     MAC_ROOM_TIMEOUT_MS,
-    ROOM_MAX_WAIT_SECONDS,
     ROOM_POLL_SECONDS,
     roomSleep,
 } from '../src/maestroLanes/doorRoom.js';
-import { ledgerBaseOf } from '../src/maestroLanes/ledgerBase.js';
+import {
+    choiceOfPlan,
+    recordedBaseOf,
+    recordedReasonsOf,
+    selectionsOf,
+    type PlatformChoice,
+} from '../src/maestroLanes/plannedChoice.js';
 import { ledgerSink } from '../src/maestroLanes/ledgerSink.js';
 import { readMacRoom } from '../src/maestroLanes/macRoom.js';
 import { MacSession } from '../src/maestroLanes/macSession.js';
 import { detailFromLanes } from '../src/maestroLanes/phaseRecord.js';
-import { runKindOf } from '../src/maestroLanes/runKind.js';
+import { gateFieldsOf, runKindOf } from '../src/maestroLanes/runKind.js';
 import { createRunRecorder } from '../src/maestroLanes/runRecorder.js';
 import { runTurns } from '../src/maestroLanes/turnRun.js';
 import { createIosShell } from '../src/maestroLanes/iosShell.js';
 import { acquireHostLockInOrder, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
-import {
-    runLaneRun,
-    selectionFor,
-    type LaneRunDeps,
-    type RunLedgerPort,
-    type Selection,
-} from '../src/maestroLanes/laneRun.js';
+import { runLaneRun, selectionFor, type LaneRunDeps, type RunLedgerPort } from '../src/maestroLanes/laneRun.js';
 import {
     acquireWithWaitLog,
     exitCodeOfSignal,
@@ -340,19 +341,6 @@ async function selectFlows(base: Env, platform: LanePlatform, selector: string) 
     };
 }
 
-/** What the selector said for one platform, and where its green stamp stood when it said it. */
-interface PlatformChoice {
-    readonly selection: Selection;
-    /** Set only when the selector chose the set (a forced full suite counts); a list named on the command line has none. */
-    readonly start?: StampStart;
-    /** What the selector measured the change from, as the run's record names it. */
-    readonly planned?: {
-        readonly base: BaseJson;
-        readonly previous: GreenStamp | null;
-        readonly reasons: readonly string[];
-    };
-}
-
 /**
  * The selection of each platform: the flows named on the command line for all of them, or the impact selector's answer
  * for each (FULL_SUITE asks it too, for the stamp's tree; the selector answers `all`). A selector that fails runs
@@ -378,17 +366,7 @@ async function resolveSelection(
 
             plan.warnings.forEach((warning) => log(`warning: ${warning}`));
 
-            choices.set(platform, {
-                selection: plan.mobile.kind === 'all' ? 'all' : plan.mobile.ids,
-                planned: {
-                    base: plan.base,
-                    previous: plan.previous,
-                    reasons: plan.mobile.kind === 'all' ? plan.mobile.reasons : [],
-                },
-                ...(plan.treeAtStart === null
-                    ? {}
-                    : { start: { planTree: plan.treeAtStart, previous: plan.previous ?? undefined } }),
-            });
+            choices.set(platform, choiceOfPlan(plan));
         } catch (error) {
             log(`the impact selector failed on ${platform}, so every flow runs (${String(error)})`);
             choices.set(platform, { selection: 'all' });
@@ -774,17 +752,9 @@ async function main(argv: readonly string[]): Promise<number> {
         log,
     };
 
-    const request = (platforms: readonly LanePlatform[]) =>
-        laneRunRequest(args, platforms, {
-            android: choices.get('android')?.selection ?? 'all',
-            ios: choices.get('ios')?.selection ?? 'all',
-        });
+    const request = (platforms: readonly LanePlatform[]) => laneRunRequest(args, platforms, selectionsOf(choices));
 
-    const hasWork = (platform: LanePlatform): boolean => {
-        const chosen = selectionFor(request([platform]).selection, platform);
-
-        return typeof chosen === 'string' || chosen.length > 0;
-    };
+    const selectionOf = (platform: LanePlatform) => selectionFor(request([platform]).selection, platform);
 
     const macFacts = (signal: AbortSignal) =>
         new MacSession({ env: base, repoRoot: REPO_ROOT, shell: createIosShell() }).facts(signal);
@@ -795,7 +765,7 @@ async function main(argv: readonly string[]): Promise<number> {
             readTree: () => readTree({ exec: run }),
             book: () =>
                 bookTurnRoom({
-                    platforms: platforms.filter(hasWork),
+                    platforms: platformsWithWork(platforms, selectionOf),
                     androidHost,
                     iosDevice: args.iosDevice,
                     readers: {
@@ -803,7 +773,7 @@ async function main(argv: readonly string[]): Promise<number> {
                         mac: () => readMacRoom(macFacts, MAC_ROOM_TIMEOUT_MS, waiting.signal),
                     },
                     sleep: roomSleep(waiting.signal),
-                    maxWaitSeconds: args.wait ? ROOM_MAX_WAIT_SECONDS : 0,
+                    maxWaitSeconds: roomWaitSeconds(args.wait),
                     pollSeconds: ROOM_POLL_SECONDS,
                     runId,
                     host,
@@ -824,16 +794,10 @@ async function main(argv: readonly string[]): Promise<number> {
             runId,
             host,
             head,
-            ...(verdict.kind === 'ready' ? { pr: verdict.pr } : { diagnosisReason: verdict.reason }),
+            ...gateFieldsOf(verdict),
             runKind: runKindOf(verdict.kind, args),
-            baseOf: (platform) => {
-                const planned = choices.get(platform)?.planned;
-
-                return planned === undefined
-                    ? { kind: 'none', reason: 'no impact selection was made for this run' }
-                    : ledgerBaseOf(planned.base, planned.previous);
-            },
-            reasonsOf: (platform) => choices.get(platform)?.planned?.reasons ?? [],
+            baseOf: (platform) => recordedBaseOf(choices.get(platform)),
+            reasonsOf: (platform) => recordedReasonsOf(choices.get(platform)),
             detailOf: detailFromLanes,
         });
 
@@ -870,21 +834,10 @@ async function main(argv: readonly string[]): Promise<number> {
                     return existsSync(folder) ? readdirSync(folder).map((name) => path.join(folder, name)) : [];
                 },
                 mergeBase: async (baseRefOid) => {
-                    const commit = await mergeBaseOf({ exec: run }, baseRefOid, head);
-
-                    return commit !== undefined && isCommit(commit) ? commit : undefined;
+                    return mergeBaseCommit(await mergeBaseOf({ exec: run }, baseRefOid, head));
                 },
             },
-            {
-                runId,
-                ownFile,
-                platforms: args.platforms,
-                head,
-                baseRefOid: verdict.kind === 'ready' ? verdict.baseRefOid : undefined,
-                ownPassRecordCommit: (platform) => choices.get(platform)?.planned?.previous?.head,
-                tierDigest: (platform) => whole.get(platform)?.digest ?? '',
-                owed: (platform) => whole.get(platform)?.owed ?? [],
-            },
+            evidenceContextOf({ runId, ownFile, platforms: args.platforms, head }, verdict, choices, whole),
         );
 
         lines.forEach(log);

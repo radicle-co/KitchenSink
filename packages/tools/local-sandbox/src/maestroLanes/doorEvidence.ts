@@ -9,6 +9,7 @@
 import { isLedgerFileOf } from '@kitchensink/e2e-plan/appendLedger';
 import {
     evidenceVerdict,
+    isCommit,
     pairFailures,
     parseLedger,
     summarizeRuns,
@@ -16,6 +17,7 @@ import {
 } from '@kitchensink/e2e-plan/runLedger';
 
 import type { LanePlatform } from './laneTypes.js';
+import type { ReadyVerdict } from './readyGate.js';
 import { noRecordLines, reportLines, runsOf } from './runReport.js';
 
 export interface DoorEvidencePorts {
@@ -39,6 +41,32 @@ export interface DoorEvidenceContext {
     tierDigest(platform: LanePlatform): string;
     /** The flows this host leaves out. */
     owed(platform: LanePlatform): readonly string[];
+}
+
+/** What git printed as the merge base, when it is a commit. Pure. */
+export const mergeBaseCommit = (printed: string | undefined): string | undefined =>
+    printed !== undefined && isCommit(printed) ? printed : undefined;
+
+/**
+ * @param run - This run's own identity.
+ * @param verdict - What the ready gate said: only a ready run has a base to compare with.
+ * @param choices - What the selector said for each platform.
+ * @param whole - The whole tier this host can run, for each platform that wrote a `start`.
+ * @returns What the report is judged against. A platform with no facts claims nothing. Pure.
+ */
+export function evidenceContextOf(
+    run: Pick<DoorEvidenceContext, 'runId' | 'ownFile' | 'platforms' | 'head'>,
+    verdict: Exclude<ReadyVerdict, { kind: 'refused' }>,
+    choices: ReadonlyMap<LanePlatform, { readonly planned?: { readonly previous: { readonly head: string } | null } }>,
+    whole: ReadonlyMap<LanePlatform, { readonly digest: string; readonly owed: readonly string[] }>,
+): DoorEvidenceContext {
+    return {
+        ...run,
+        baseRefOid: verdict.kind === 'ready' ? verdict.baseRefOid : undefined,
+        ownPassRecordCommit: (platform) => choices.get(platform)?.planned?.previous?.head,
+        tierDigest: (platform) => whole.get(platform)?.digest ?? '',
+        owed: (platform) => whole.get(platform)?.owed ?? [],
+    };
 }
 
 /**

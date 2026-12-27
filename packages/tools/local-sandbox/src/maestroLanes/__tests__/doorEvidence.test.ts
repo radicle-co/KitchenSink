@@ -1,7 +1,13 @@
 import { encodeLedgerLine, selectionDigest, type LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 import { describe, expect, it, vi } from 'vitest';
 
-import { readDoorEvidence, type DoorEvidenceContext, type DoorEvidencePorts } from '../doorEvidence.js';
+import {
+    evidenceContextOf,
+    mergeBaseCommit,
+    readDoorEvidence,
+    type DoorEvidenceContext,
+    type DoorEvidencePorts,
+} from '../doorEvidence.js';
 
 const HEAD = 'a'.repeat(40);
 const MERGE_BASE = 'c'.repeat(40);
@@ -229,5 +235,38 @@ describe('readDoorEvidence: a run whose start line was lost', () => {
         const startless = now({ a: 'passed' }).split('\n').slice(1).join('\n');
 
         expect(await text(ports({ [OWN]: startless }))).toMatch(/android: evidence no/u);
+    });
+});
+
+describe('mergeBaseCommit', () => {
+    it('takes what git prints only when it is a commit', () => {
+        expect(mergeBaseCommit(MERGE_BASE)).toBe(MERGE_BASE);
+        expect(mergeBaseCommit('garbage')).toBeUndefined();
+        expect(mergeBaseCommit(undefined)).toBeUndefined();
+    });
+});
+
+describe('evidenceContextOf', () => {
+    const run = { runId: 'r', ownFile: OWN, platforms: ['android'] as const, head: HEAD };
+    const ready = { kind: 'ready', head: HEAD, pr: 692, baseRefOid: BASE_REF } as const;
+    const choices = new Map([['android' as const, { planned: { previous: { head: MERGE_BASE } } }]]);
+    const whole = new Map([['android' as const, { digest: 'd', owed: ['o'] }]]);
+
+    it('compares a ready run with the base commit the gate read', () => {
+        const context = evidenceContextOf(run, ready, choices, whole);
+
+        expect(context.baseRefOid).toBe(BASE_REF);
+        expect(context.ownPassRecordCommit('android')).toBe(MERGE_BASE);
+        expect(context.tierDigest('android')).toBe('d');
+        expect(context.owed('android')).toEqual(['o']);
+    });
+
+    it('has no base for a diagnosis run, and claims nothing for a platform with no facts', () => {
+        const context = evidenceContextOf(run, { kind: 'diagnosis', head: HEAD, reason: 'why' }, choices, whole);
+
+        expect(context.baseRefOid).toBeUndefined();
+        expect(context.ownPassRecordCommit('ios')).toBeUndefined();
+        expect(context.tierDigest('ios')).toBe('');
+        expect(context.owed('ios')).toEqual([]);
     });
 });

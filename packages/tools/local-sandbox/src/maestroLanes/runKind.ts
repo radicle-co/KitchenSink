@@ -31,3 +31,12 @@ export const runKindOf = (
 
     return partial || !isDefaultDisplay(args) ? 'oneOff' : 'tier';
 };
+
+/**
+ * @param verdict - What the ready gate said.
+ * @returns What the `start` line records of it: the pull request, or why this is a diagnosis run. Pure.
+ */
+export const gateFieldsOf = (
+    verdict: Exclude<ReadyVerdict, { kind: 'refused' }>,
+): { readonly pr: number } | { readonly diagnosisReason: string } =>
+    verdict.kind === 'ready' ? { pr: verdict.pr } : { diagnosisReason: verdict.reason };

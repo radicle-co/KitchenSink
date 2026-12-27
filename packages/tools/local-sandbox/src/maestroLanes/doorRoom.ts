@@ -43,6 +43,20 @@ export const roomSleep =
         }
     };
 
+/** The platforms that have something to run: room is booked, and the Mac read, for those only. Pure. */
+export const platformsWithWork = (
+    platforms: readonly LanePlatform[],
+    selectionOf: (platform: LanePlatform) => 'all' | readonly string[],
+): LanePlatform[] =>
+    platforms.filter((platform) => {
+        const chosen = selectionOf(platform);
+
+        return typeof chosen === 'string' || chosen.length > 0;
+    });
+
+/** How long a run may wait for room: not at all under `--no-wait`. Pure. */
+export const roomWaitSeconds = (wait: boolean): number => (wait ? ROOM_MAX_WAIT_SECONDS : 0);
+
 /**
  * The cost of the dearest single lane the platforms name: room for one lane is room to start. Pure.
  *

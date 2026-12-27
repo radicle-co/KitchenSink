@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { runKindOf } from '../runKind.js';
+import { gateFieldsOf, runKindOf } from '../runKind.js';
 
 describe('runKindOf', () => {
     it.each([
@@ -20,5 +20,14 @@ describe('runKindOf', () => {
         ['ready', { selection: 'all', iosDevice: 'iphone' }, 'tier'],
     ] as const)('for a %s verdict and %o gives %s', (verdict, args, kind) => {
         expect(runKindOf(verdict, args)).toBe(kind);
+    });
+});
+
+describe('gateFieldsOf', () => {
+    it('names the pull request of a ready run, and the reason of a diagnosis run', () => {
+        const head = 'a'.repeat(40);
+
+        expect(gateFieldsOf({ kind: 'ready', head, pr: 692, baseRefOid: head })).toEqual({ pr: 692 });
+        expect(gateFieldsOf({ kind: 'diagnosis', head, reason: 'why' })).toEqual({ diagnosisReason: 'why' });
     });
 });

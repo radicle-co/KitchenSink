@@ -9,7 +9,10 @@
  *
  * The window, the scrim, the safe area, the keyboard and the card are the design system's `DialogFrame`
  * (`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,
- * with nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it.
+ * with nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it. On a card too low
+ * to hold the phrase field and the two buttons together, the buttons are the last item of the scroller, so the cook
+ * reaches both by scrolling. The busy line and the error line sit at the end of the content, under the phrase field,
+ * so the footer holds only the buttons and never changes height when an erase is refused.
  *
  * @pattern Adapter over `@commise/ui/dialog-frame` around the same `confirmsErasurePhrase` Specification, so the phrase
  *     gate is one rule rather than one per platform.
@@ -20,7 +23,7 @@ import { useMessages } from '@commise/i18n/react';
 import { Button } from '@commise/ui/button';
 import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import { DialogActions } from '@commise/ui/dialog-actions';
-import { DialogBody, DialogFooter, DialogFrame } from '@commise/ui/dialog-frame';
+import { DialogBody, DialogContent, DialogFooter, DialogFrame, useDialogFooterScrolls } from '@commise/ui/dialog-frame';
 import { Icon } from '@commise/ui/icon';
 import { LiveRegion } from '@commise/ui/live-region';
 import { nativeTokens } from '@commise/ui/native';
@@ -28,13 +31,14 @@ import { Text as DesignText } from '@commise/ui/text';
 import { useRevealedField } from '@commise/ui/field-reveal';
 import { TextInput } from '@commise/ui/text-input';
 import { useTheme } from '@commise/ui/theme';
-import type { FC } from 'react';
+import { useRef, useState, type FC } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE, confirmsErasurePhrase } from '../erasure.js';
 import { ErasePrivateFoodsNotice } from './ErasePrivateFoodsNotice.native.js';
 import { accountDangerMessages } from './messages.js';
 import type { AccountEraseDialogProps } from './model.js';
+import { useNearestOnMount } from './useNearestOnMount.native.js';
 
 /** The hardware-back handler while submitting: the dialog stays open. */
 const ignoreDismissal = (): void => undefined;
@@ -102,11 +106,47 @@ const recipeNoticeOf = (state: {
     return state.empty ? 'empty' : undefined;
 };
 
+/** The refused-erase line: an alert, in the danger colour. */
+const ErrorLine: FC = () => {
+    const { erase } = useMessages(accountDangerMessages);
+
+    return (
+        <DesignText role="alert" typeRole="meta" color="$dangerText">
+            {erase.error}
+        </DesignText>
+    );
+};
+
 /**
- * @componentKind render
+ * The error line of a press that was just refused: the same line, and it shows itself once when it mounts. It is its own
+ * component, and not a flag on {@link ErrorLine}, because a prop that switches a behaviour on is banned
+ * (`docs/CODING_STANDARDS.md` §11.1): the dialog chooses between the two from its own state.
+ *
+ * @sideEffect Asks the reveal host, once, to show the line if it is hidden.
+ * @componentKind orchestration
  */
-export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
-    open,
+const RevealedErrorLine: FC = () => {
+    const node = useRef<View>(null);
+
+    useNearestOnMount(node);
+
+    return (
+        <View ref={node}>
+            <ErrorLine />
+        </View>
+    );
+};
+
+/**
+ * The body and the footer of one opening, placed by the frame's footer rule: ONE `footer` element, placed after the
+ * content inside the scroller when the footer scrolls and under the body when it is pinned. It mounts once per
+ * opening, so `asked` starts false each time: a dialog that opens with an old error stays at its title, and only a
+ * press in THIS opening that is refused shows the line.
+ *
+ * @sideEffect Holds the one fact that Erase was pressed in this opening.
+ * @componentKind orchestration
+ */
+const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
     donatableRecipes,
     blockedRecipes = [],
     recipesLoading = false,
@@ -121,9 +161,109 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
     onCancel,
 }) => {
     const { erase } = useMessages(accountDangerMessages);
+    const footerScrolls = useDialogFooterScrolls();
+    const [asked, setAsked] = useState(false);
     const canConfirm = confirmsErasurePhrase(phrase) && !submitting;
     const notice = recipeNoticeOf({ recipesLoading, recipesError, empty: donatableRecipes.length === 0 });
     const selected = new Set(selectedRecipeIds);
+    const footer = (
+        <DialogFooter>
+            <DialogActions sideBySideFrom={400}>
+                <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
+                    {erase.cancel}
+                </Button>
+                <Button
+                    variant="destructive"
+                    tone="confirm"
+                    icon="trash"
+                    width="fill"
+                    busy={submitting}
+                    disabled={!canConfirm}
+                    onPress={() => {
+                        setAsked(true);
+                        onConfirm();
+                    }}
+                >
+                    {erase.confirm}
+                </Button>
+            </DialogActions>
+        </DialogFooter>
+    );
+
+    return (
+        <>
+            <DialogBody>
+                <DialogContent>
+                    {/* As the Close dialog's body: `inkMuted`, with the danger colour on a glyph and not on the whole
+                    sentence, so colour is not the only cue (W-24; `buildSpec.md` §10). */}
+                    <View style={styles.warningRow}>
+                        <Icon name="triangleAlert" size={20} tone="dangerText" />
+                        <DesignText typeRole="body" color="$inkMuted" flex={1}>
+                            {erase.warning}
+                        </DesignText>
+                    </View>
+                    <DesignText typeRole="meta" color="$inkMuted">
+                        {erase.distinction}
+                    </DesignText>
+
+                    <DesignText role="heading" typeRole="cardTitle" marginTop="$1">
+                        {erase.donateHeading}
+                    </DesignText>
+                    <DesignText typeRole="meta" color="$inkMuted">
+                        {erase.donateHelp}
+                    </DesignText>
+                    {notice === undefined ? (
+                        donatableRecipes.map((recipe) => {
+                            const checked = selected.has(recipe.id);
+
+                            return (
+                                <Pressable
+                                    key={recipe.id}
+                                    accessibilityRole="checkbox"
+                                    accessibilityLabel={recipe.title}
+                                    accessibilityState={{ checked }}
+                                    aria-checked={checked}
+                                    onPress={() => {
+                                        onToggleRecipe(recipe.id);
+                                    }}
+                                    style={styles.recipeRow}
+                                >
+                                    <CheckBoxGlyph checked={checked} textRole="meta" />
+                                    <DesignText typeRole="meta">{recipe.title}</DesignText>
+                                </Pressable>
+                            );
+                        })
+                    ) : (
+                        <DesignText typeRole="meta" color="$inkMuted">
+                            {erase[NOTICE_MESSAGE[notice]]}
+                        </DesignText>
+                    )}
+
+                    <ErasePrivateFoodsNotice recipes={blockedRecipes} />
+
+                    <DesignText typeRole="meta" color="$inkMuted">
+                        {erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}
+                    </DesignText>
+                    <PhraseField phrase={phrase} onPhraseChange={onPhraseChange} />
+                    {submitting ? (
+                        <LiveRegion politeness="polite" typeRole="meta" tone="inkMuted">
+                            {erase.busyLabel}
+                        </LiveRegion>
+                    ) : null}
+                    {submitError && !submitting ? asked ? <RevealedErrorLine /> : <ErrorLine /> : null}
+                </DialogContent>
+                {footerScrolls ? footer : null}
+            </DialogBody>
+            {footerScrolls ? null : footer}
+        </>
+    );
+};
+
+/**
+ * @componentKind render
+ */
+export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({ open, submitting = false, onCancel, ...rest }) => {
+    const { erase } = useMessages(accountDangerMessages);
 
     return (
         // ⛔ No dismissal while `submitting`, as on web: the caller's erasure is still in flight, and dismissing
@@ -134,87 +274,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
             title={erase.title}
             role="dialog"
         >
-            <DialogBody>
-                {/* As the Close dialog's body: `inkMuted`, with the danger colour on a glyph and not on the whole
-                sentence, so colour is not the only cue (W-24; `buildSpec.md` §10). */}
-                <View style={styles.warningRow}>
-                    <Icon name="triangleAlert" size={20} tone="dangerText" />
-                    <DesignText typeRole="body" color="$inkMuted" flex={1}>
-                        {erase.warning}
-                    </DesignText>
-                </View>
-                <DesignText typeRole="meta" color="$inkMuted">
-                    {erase.distinction}
-                </DesignText>
-
-                <DesignText role="heading" typeRole="cardTitle" marginTop="$1">
-                    {erase.donateHeading}
-                </DesignText>
-                <DesignText typeRole="meta" color="$inkMuted">
-                    {erase.donateHelp}
-                </DesignText>
-                {notice === undefined ? (
-                    donatableRecipes.map((recipe) => {
-                        const checked = selected.has(recipe.id);
-
-                        return (
-                            <Pressable
-                                key={recipe.id}
-                                accessibilityRole="checkbox"
-                                accessibilityLabel={recipe.title}
-                                accessibilityState={{ checked }}
-                                aria-checked={checked}
-                                onPress={() => {
-                                    onToggleRecipe(recipe.id);
-                                }}
-                                style={styles.recipeRow}
-                            >
-                                <CheckBoxGlyph checked={checked} textRole="meta" />
-                                <DesignText typeRole="meta">{recipe.title}</DesignText>
-                            </Pressable>
-                        );
-                    })
-                ) : (
-                    <DesignText typeRole="meta" color="$inkMuted">
-                        {erase[NOTICE_MESSAGE[notice]]}
-                    </DesignText>
-                )}
-
-                <ErasePrivateFoodsNotice recipes={blockedRecipes} />
-
-                <DesignText typeRole="meta" color="$inkMuted">
-                    {erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}
-                </DesignText>
-                <PhraseField phrase={phrase} onPhraseChange={onPhraseChange} />
-            </DialogBody>
-            <DialogFooter>
-                {submitting ? (
-                    <LiveRegion politeness="polite" typeRole="meta" tone="inkMuted">
-                        {erase.busyLabel}
-                    </LiveRegion>
-                ) : null}
-                {submitError && !submitting ? (
-                    <DesignText role="alert" typeRole="meta" color="$dangerText">
-                        {erase.error}
-                    </DesignText>
-                ) : null}
-                <DialogActions sideBySideFrom={400}>
-                    <Button variant="secondary" icon="x" width="fill" disabled={submitting} onPress={onCancel}>
-                        {erase.cancel}
-                    </Button>
-                    <Button
-                        variant="destructive"
-                        tone="confirm"
-                        icon="trash"
-                        width="fill"
-                        busy={submitting}
-                        disabled={!canConfirm}
-                        onPress={onConfirm}
-                    >
-                        {erase.confirm}
-                    </Button>
-                </DialogActions>
-            </DialogFooter>
+            <Parts {...rest} submitting={submitting} onCancel={onCancel} />
         </DialogFrame>
     );
 };

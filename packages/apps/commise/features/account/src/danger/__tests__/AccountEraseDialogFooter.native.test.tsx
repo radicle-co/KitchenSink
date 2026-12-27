@@ -81,11 +81,26 @@ const baseProps = (overrides: Partial<AccountEraseDialogProps> = {}): AccountEra
     ...overrides,
 });
 
-/** Render the dialog and hand back a way to change its props, as its caller does while an erase runs. */
+/**
+ * Render the dialog and hand back a way to change its props, as its caller does while an erase runs. A press on Erase
+ * makes the caller busy in the same event, as the real caller does, so no render sees the press with the old error and
+ * no busy state.
+ */
 function show(overrides: Partial<AccountEraseDialogProps> = {}): (next: Partial<AccountEraseDialogProps>) => void {
-    const { rerender } = render(<AccountEraseDialog {...baseProps(overrides)} />);
+    let current: Partial<AccountEraseDialogProps> = {
+        ...overrides,
+        onConfirm: () => {
+            change({ submitting: true });
+        },
+    };
+    const { rerender } = render(<AccountEraseDialog {...baseProps(current)} />);
 
-    return (next) => rerender(<AccountEraseDialog {...baseProps({ ...overrides, ...next })} />);
+    const change = (next: Partial<AccountEraseDialogProps>): void => {
+        current = { ...current, ...next };
+        rerender(<AccountEraseDialog {...baseProps(current)} />);
+    };
+
+    return change;
 }
 
 const erase = (): HTMLElement => screen.getByRole('button', { name: 'Erase my data' });
@@ -155,7 +170,6 @@ describe('the error line shows itself only after a press in this opening was ref
         const change = show();
 
         fireEvent.click(erase());
-        change({ submitting: true });
 
         expect(nearestRequests()).toBe(0);
 
@@ -171,7 +185,6 @@ describe('the error line shows itself only after a press in this opening was ref
         const change = show({ submitError: true });
 
         fireEvent.click(erase());
-        change({ submitting: true });
 
         expect(nearestRequests()).toBe(0);
 
@@ -184,7 +197,6 @@ describe('the error line shows itself only after a press in this opening was ref
         const change = show();
 
         fireEvent.click(erase());
-        change({ submitting: true });
         change({ submitting: false, submitError: true });
         change({ open: false });
         change({ open: true, submitError: true });
@@ -198,7 +210,6 @@ describe('a footer that moves around the error line', () => {
         const change = show();
 
         fireEvent.click(erase());
-        change({ submitting: true });
         change({ submitting: false, submitError: true });
         const line = alertLine();
 

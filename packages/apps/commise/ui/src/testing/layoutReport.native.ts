@@ -1,0 +1,55 @@
+/**
+ * @module @commise/ui/testing/layout-report — report a height to the component that draws a node, as a device's layout
+ * pass does.
+ *
+ * Tamagui's web build reads `onLayout` through an `IntersectionObserver`, which jsdom lacks, so a Tamagui box never
+ * reports its size here (react-native-web's own `View` does, through `testing/resizeObserver`). This helper finds the
+ * `onLayout` prop of the nearest component above a DOM node and calls it. That keeps the WIRING under test: which node
+ * reports which height. The height is the only part of the event that the design system reads.
+ *
+ * @pattern Test Double (Stub) — serves a layout report from outside, to the handler a component declared
+ */
+
+/** The key React gives a DOM node for its fiber. */
+const FIBER_KEY_PREFIX = '__reactFiber$';
+
+/** Whether a value is an object that can be read by key. */
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+    typeof value === 'object' && value !== null;
+
+/**
+ * The `onLayout` handler of the nearest component above a DOM node (the node's own component first).
+ *
+ * @param node - The DOM node a component drew.
+ * @returns The handler.
+ * @throws Error when no component above the node declares one.
+ */
+function layoutHandlerAbove(node: Element): (event: unknown) => unknown {
+    const key = Object.keys(node).find((name) => name.startsWith(FIBER_KEY_PREFIX));
+    let fiber: unknown = key === undefined ? undefined : Reflect.get(node, key);
+
+    while (isRecord(fiber)) {
+        const props = fiber['memoizedProps'];
+
+        const handler = isRecord(props) ? props['onLayout'] : undefined;
+
+        if (typeof handler === 'function') {
+            return (event) => Reflect.apply(handler, undefined, [event]);
+        }
+
+        fiber = fiber['return'];
+    }
+
+    throw new Error('No component above the node declares onLayout.');
+}
+
+/**
+ * Report a height for the box that a node belongs to.
+ *
+ * @sideEffect Calls the box's `onLayout`. Wrap it in `act`.
+ * @param node - A DOM node inside the box, or the box's own node.
+ * @param height - The height to report, in dp.
+ */
+export function reportHeightOf(node: Element, height: number): void {
+    layoutHandlerAbove(node)({ nativeEvent: { layout: { x: 0, y: 0, width: 0, height } } });
+}

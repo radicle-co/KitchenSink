@@ -16,6 +16,7 @@ import { MODAL_CLOSE_EVENT } from '../../testing/modalCloseEvent.native.js';
 import { rgb, rolesFor } from '../../testing/systemColorScheme.js';
 import { renderWithTamagui, resolvedColour } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
+import { DialogContent } from '../DialogContent.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
 import type { DialogFrameProps } from '../props.js';
 
@@ -86,7 +87,9 @@ const propsFor = (overrides: Partial<DialogFrameProps> = {}): DialogFrameProps =
     role: 'alert',
     children: (
         <DialogBody>
-            <Text>Body</Text>
+            <DialogContent>
+                <Text>Body</Text>
+            </DialogContent>
         </DialogBody>
     ),
     ...overrides,
@@ -99,6 +102,12 @@ describe('the props the frame hands Tamagui’s Dialog', () => {
         expect(state.engine?.modal).toBe(false);
         expect(state.engine?.defaultOpen).toBeUndefined();
         expect(state.engine?.open).toBe(true);
+    });
+
+    it('hands the card its onLayout, which feeds the footer rule with the card\u2019s height', () => {
+        renderWithTamagui(<DialogFrame {...propsFor()} />, 'light');
+
+        expect(typeof state.content?.['onLayout']).toBe('function');
     });
 
     it.each(['alert', 'dialog'] as const satisfies readonly DialogFrameProps['role'][])(

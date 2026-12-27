@@ -23,6 +23,7 @@ import { useRevealedField } from '../../fieldReveal/useRevealedField.native.js';
 import type { HasScrollView } from '../../testing/markedScrollView.native.js';
 import { render } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
+import { DialogContent } from '../DialogContent.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
 
 const seam = vi.hoisted(() => ({
@@ -112,9 +113,11 @@ function renderBody(withField: boolean): void {
     render(
         <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
             <DialogBody>
-                {/* The modal's focus trap focuses the first control when it opens: this one takes it. */}
-                <TextInput accessibilityLabel="First control" />
-                {withField ? <ProbeField /> : null}
+                <DialogContent>
+                    {/* The modal's focus trap focuses the first control when it opens: this one takes it. */}
+                    <TextInput accessibilityLabel="First control" />
+                    {withField ? <ProbeField /> : null}
+                </DialogContent>
             </DialogBody>
         </DialogFrame>,
     );
@@ -154,8 +157,10 @@ describe('DialogBody — the reveal space', () => {
         render(
             <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
                 <DialogBody>
-                    <TextInput accessibilityLabel="First control" />
-                    <ListProbeField />
+                    <DialogContent>
+                        <TextInput accessibilityLabel="First control" />
+                        <ListProbeField />
+                    </DialogContent>
                 </DialogBody>
             </DialogFrame>,
         );

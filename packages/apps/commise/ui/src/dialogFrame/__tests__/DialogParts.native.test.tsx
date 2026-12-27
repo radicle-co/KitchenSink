@@ -19,6 +19,7 @@ import type { HasScrollView } from '../../testing/markedScrollView.native.js';
 import { MODAL_SHOW_EVENT } from '../../testing/modalCloseEvent.native.js';
 import { render } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
+import { DialogContent } from '../DialogContent.native.js';
 import { DialogFooter } from '../DialogFooter.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
 
@@ -73,7 +74,9 @@ function renderParts(): void {
     render(
         <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
             <DialogBody>
-                <Text>The body copy.</Text>
+                <DialogContent>
+                    <Text>The body copy.</Text>
+                </DialogContent>
             </DialogBody>
             <DialogFooter>
                 <Text>The footer copy.</Text>

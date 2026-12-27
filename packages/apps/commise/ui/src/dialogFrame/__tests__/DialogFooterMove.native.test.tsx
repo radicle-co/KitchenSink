@@ -1,8 +1,10 @@
 /**
  * The dialog card's footer moves into the scroller when it must (`docs/design/compactHeightLayout.md` §3.1 and §9.2;
  * designer's must-fix of 2026-12-27: sideways with the keyboard up, the pinned footer took the whole card and hid the
- * phrase field). Rows F1, F3 to F7 and F12 of the footer fix, with the layout fed by a recording `ResizeObserver` so
- * the WIRING is under test (which node reports which height), as in `SheetFooterPinning.native.test.tsx`.
+ * phrase field). Rows F1, F3 to F7 and F12 of the footer fix. jsdom has no layout, so the boxes are given heights: a
+ * box reports the height it has when it mounts (Tamagui's `onLayout` does, from its bounding rectangle), and a test
+ * reports a changed height to the handler its component declared. That keeps the WIRING under test: which node
+ * reports which height.
  *
  * ⚠️ jsdom proves neither real heights, nor that Android keeps the focus and the keyboard through the move, nor the
  * first tap on each button. Those are the device runs.
@@ -15,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialogActions } from '../../dialogActions/DialogActions.native.js';
 import { touchFloor } from '../../layout/touchFloor.native.js';
 import type { HasScrollView } from '../../testing/markedScrollView.native.js';
+import { reportHeightOf } from '../../testing/layoutReport.native.js';
 import { reportResize } from '../../testing/resizeObserver.js';
 import { render, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
@@ -33,12 +36,39 @@ vi.mock('react-native-safe-area-context', () => ({
 }));
 vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => false }));
 
+/** The height each box has. A test sets it before it renders, or before it reports a change. */
+const laid = { card: 0, content: 0, footer: 0 };
+
+/**
+ * The height of the box a node is: the card (the dialog), the content (the box that holds the heading) or the footer
+ * (a box with buttons and no heading, no field and no scroller in it). Every other node has none.
+ */
+function laidHeightOf(node: Element): number {
+    if (node.getAttribute('role') === 'dialog') {
+        return laid.card;
+    }
+
+    if (node.querySelector('[role="heading"]') !== null) {
+        return node.querySelector(':scope > [role="heading"]') === null ? 0 : laid.content;
+    }
+
+    return node.querySelector('button') !== null && node.querySelector('input') === null ? laid.footer : 0;
+}
+
 beforeEach(() => {
     vi.useFakeTimers();
+    laid.card = 0;
+    laid.content = 0;
+    laid.footer = 0;
+    renders.length = 0;
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function boxOf(this: Element) {
+        return new DOMRect(0, 0, 0, laidHeightOf(this));
+    });
 });
 
 afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
     vi.useRealTimers();
 });
 
@@ -46,8 +76,13 @@ afterEach(() => {
  * A host, as a dialog writes it: ONE private orchestration inside the frame, with one `footer` element placed by one
  * condition at each of two fixed places, never one ternary around the body.
  */
+/** What `footerScrolls` was at each render of the host, in order. */
+const renders: boolean[] = [];
+
 const Host: FC<{ readonly actions?: boolean }> = ({ actions = false }) => {
     const footerScrolls = useDialogFooterScrolls();
+
+    renders.push(footerScrolls);
     const footer = (
         <DialogFooter>
             {actions ? (
@@ -88,23 +123,23 @@ const content = (): HTMLElement => heading().parentElement as HTMLElement;
 const done = (): HTMLElement => screen.getByRole('button', { name: 'Done' });
 const scrollRegion = (): HTMLElement => document.querySelector<HTMLElement>('[data-scroll-region]') as HTMLElement;
 const field = (): HTMLElement => screen.getByRole('textbox', { name: 'Confirmation phrase' });
-const footerScrolls = (): boolean => scrollRegion().contains(done());
+/** The footer's own box, whichever footer the host draws. */
+const footerBox = (): HTMLElement =>
+    (screen.queryByRole('button', { name: 'Done' })?.parentElement ??
+        screen.getByRole('button', { name: 'Keep' }).parentElement?.parentElement) as HTMLElement;
+const footerScrolls = (): boolean => scrollRegion().contains(footerBox());
 
-/** Report layout: give each node its height, fire the observer for every node it watches, run react-native-web's timers. */
+/** Give the boxes these heights and report them from the nodes that are on screen, as a layout pass does. */
 function layOut(heights: { readonly card: number; readonly content: number; readonly footer: number }): void {
-    for (const [node, height] of [
-        [card(), heights.card],
-        [content(), heights.content],
-        [done().parentElement as HTMLElement, heights.footer],
-    ] as const) {
-        Object.defineProperty(node, 'offsetHeight', { value: height, configurable: true });
-    }
-
+    Object.assign(laid, heights);
     act(() => {
-        reportResize();
+        reportHeightOf(card(), heights.card);
     });
     act(() => {
-        vi.runOnlyPendingTimers();
+        reportHeightOf(content(), heights.content);
+    });
+    act(() => {
+        reportHeightOf(footerBox(), heights.footer);
     });
 }
 
@@ -170,18 +205,20 @@ describe('the dialog footer moves into the scroller', () => {
         const rowOf = (): HTMLElement => screen.getByRole('button', { name: 'Keep' }).parentElement as HTMLElement;
 
         Object.defineProperty(rowOf(), 'offsetWidth', { value: 500, configurable: true });
-        Object.defineProperty(card(), 'offsetHeight', { value: 126, configurable: true });
-        Object.defineProperty(content(), 'offsetHeight', { value: 300, configurable: true });
-        Object.defineProperty(rowOf().parentElement as HTMLElement, 'offsetHeight', { value: 152, configurable: true });
         act(() => {
             reportResize();
         });
         act(() => {
             vi.runOnlyPendingTimers();
         });
+        // The row is measured and is a row; now the footer moves, and its actions are a new node.
+        const before = rowOf();
 
-        expect(scrollRegion().contains(rowOf())).toBe(true);
-        // The remounted row has not reported yet, so its form is the memento's, not the stacked default.
+        layOut({ card: 126, content: 300, footer: 152 });
+
+        expect(footerScrolls()).toBe(true);
+        expect(rowOf()).not.toBe(before);
+        // The remounted row has not been measured, so its form is the memento's, not the stacked default.
         expect(getComputedStyle(rowOf()).flexDirection).toBe('row');
     });
 
@@ -193,7 +230,7 @@ describe('the dialog footer moves into the scroller', () => {
         expect(resolvedStyle(scrollRegion().parentElement as HTMLElement, 'minHeight')).toBe(`${touchFloor()}px`);
     });
 
-    it('F12: close and open again, and before any new report the footer is pinned, though the last opening moved it', () => {
+    it('F12: close and open again, and the first render holds the footer pinned, though the last opening moved it', () => {
         const { rerender } = render(frame(true));
 
         layOut({ card: 126, content: 300, footer: 152 });
@@ -201,9 +238,10 @@ describe('the dialog footer moves into the scroller', () => {
         expect(footerScrolls()).toBe(true);
 
         rerender(frame(false));
+        renders.length = 0;
         rerender(frame(true));
 
-        expect(footerScrolls()).toBe(false);
+        expect(renders[0]).toBe(false);
     });
 });
 

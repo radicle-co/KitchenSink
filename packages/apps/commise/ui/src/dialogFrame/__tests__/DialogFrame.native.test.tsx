@@ -27,6 +27,7 @@ import { nativeTokens } from '../../tokens/native.js';
 import { bodyFontFace, radius } from '../../tokens/scale.js';
 import { scaledTypeSize } from '../../text/scaledType.js';
 import { DialogBody } from '../DialogBody.native.js';
+import { DialogContent } from '../DialogContent.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
 import { DIALOG_CARD_MAX_WIDTH_DP, dialogAnimationType } from '../dialogFrameLayout.js';
 import type { DialogFrameProps } from '../props.js';
@@ -113,7 +114,9 @@ function renderFrame(overrides: Partial<DialogFrameProps> = {}): { readonly onRe
     render(
         <DialogFrame open onRequestClose={onRequestClose} title="Erase your account?" role="dialog" {...overrides}>
             <DialogBody>
-                <Text>Everything goes.</Text>
+                <DialogContent>
+                    <Text>Everything goes.</Text>
+                </DialogContent>
             </DialogBody>
         </DialogFrame>,
     );
@@ -194,7 +197,9 @@ describe('DialogFrame (native)', () => {
         renderWithTamagui(
             <DialogFrame open onRequestClose={vi.fn()} title={long} role="dialog">
                 <DialogBody>
-                    <Text>Everything goes.</Text>
+                    <DialogContent>
+                        <Text>Everything goes.</Text>
+                    </DialogContent>
                 </DialogBody>
             </DialogFrame>,
             'light',
@@ -212,7 +217,9 @@ describe('DialogFrame (native)', () => {
         renderWithTamagui(
             <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
                 <DialogBody>
-                    <Text>Everything goes.</Text>
+                    <DialogContent>
+                        <Text>Everything goes.</Text>
+                    </DialogContent>
                 </DialogBody>
             </DialogFrame>,
             'light',

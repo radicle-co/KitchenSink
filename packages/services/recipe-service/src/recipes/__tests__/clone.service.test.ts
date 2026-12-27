@@ -327,6 +327,16 @@ describe('RecipesService.clone', () => {
         expect(create.mock.calls[0]?.[0]).toMatchObject({ authorDisplayName: 'Rose T.', authorUsername: 'rose' });
     });
 
+    it("does not carry the source's erasure mark onto the clone (0104)", async () => {
+        const { dal, create } = fakeDal(sourceAggregate({ authorErased: true }));
+        const svc = makeRecipesService({ dal, foodNutrition: nutritionGatewayDouble });
+
+        await svc.clone(CLONER_PRINCIPAL, 'src-1', undefined);
+
+        expect(create).toHaveBeenCalledTimes(1);
+        expect(create.mock.calls[0]?.[0]).not.toHaveProperty('authorErased');
+    });
+
     it("records the cloner's editor handle (deriveDisplayName) on the clone snapshot (W6 attribution)", async () => {
         const { dal } = fakeDal(sourceAggregate());
         const versions = makeFakeVersionsService();

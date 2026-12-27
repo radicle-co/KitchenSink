@@ -164,7 +164,7 @@ region rule only in the slice that also changes the routing that reads its answe
     - No key built for a seeded recipe contains its row id or owner id.
     - The `confirm` call refuses a key under another recipe's media key. Containment is pinned.
     - Every media key and object id made is a version 4 UUID, never v7.
-- [ ] T019 {U15} [P] Synth test: `MediaResponseHeadersPolicy`'s `RemoveHeadersConfig.Items` is exactly `[{ Header: 'Last-Modified' }, { Header: 'x-amz-version-id' }]`, and the nosniff and `Cache-Control` assertions still hold, in the existing `IG/__tests__/mediaDelivery.test.ts`.
+- [x] T019 {U15} [P] Synth test: `MediaResponseHeadersPolicy`'s `RemoveHeadersConfig.Items` is exactly `[{ Header: 'Last-Modified' }, { Header: 'x-amz-version-id' }]`, and the nosniff and `Cache-Control` assertions still hold, in the existing `IG/__tests__/mediaDelivery.test.ts`.
 - [ ] T020 {U15} [P] Integration test (mocked): presign answers under the recipe's media key, in the new `RS/__tests__/integration/recipes/photos.integration.test.ts`.
 - [ ] T021 {U15} [P] LOCAL e2e: the migrated `recipes.media_key` and `owner_media_keys` columns, `UNIQUE`, defaults that make version 4 UUIDs, no time column on `owner_media_keys`. After the `confirm` call, the upload is under the two media keys. The test reset and the orphan sweeper empty the owner media prefix, in `RS/tests/e2e/database/mediaKeys.e2e.test.ts`.
 - [ ] T022 {U15} Write the migration for `recipes.media_key` and `owner_media_keys` in `RS/src/database/migrations/`, and the schema files.

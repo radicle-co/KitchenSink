@@ -2,7 +2,7 @@
 /**
  * Only the device door writes the door's ledger file. A run on main is what a PR's failure is matched against, and the
  * door refuses a dirty tree while another writer does not, so a second writer of `door` would let an unchecked tree
- * speak for main (ADR-0112).
+ * speak for main (ADR-0113).
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';

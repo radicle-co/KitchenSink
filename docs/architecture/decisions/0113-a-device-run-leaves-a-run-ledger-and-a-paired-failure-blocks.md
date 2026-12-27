@@ -1,4 +1,4 @@
-# 0112: A device run leaves a run ledger, and a failure that also fails on main still blocks
+# 0113: A device run leaves a run ledger, and a failure that also fails on main still blocks
 
 - **Status:** Accepted
 - **Date:** 2026-12-25

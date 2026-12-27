@@ -93,7 +93,7 @@ appId: ${APP_ID}
 - tapOn: 'Unit'
 - inputText: 'cups'
 # Android only: its keyboard's action key is ALSO named "Done" (`ingredientRowEditor.yaml`). On iOS `hideKeyboard` closed
-# the whole editor here (local run 2026-12-27), and the sheet's button is in view above the keyboard.
+# the ingredient sheet here (local run 2026-12-27), and the sheet's button is in view above the keyboard.
 - runFlow:
       when:
           platform: Android

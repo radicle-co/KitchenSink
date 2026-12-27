@@ -25,6 +25,21 @@ describe('bin/maestroLanes.ts: admission and the evidence line', () => {
         expect(run.status).toBe(2);
     });
 
+    it('does not read the Mac for a platform with nothing to run', () => {
+        // mutant: room booked for every platform the run names, so a Mac that is off refuses a run with no work
+        // The iOS adapter reads the stack's ports even when it starts no lane.
+        const run = runDoor(['--platform', 'ios', '--no-wait'], {
+            env: {
+                MAESTRO_LOCAL_RECIPE_HOST_PORT: '3110',
+                MAESTRO_LOCAL_IDENTITY_HOST_PORT: '3111',
+                MAESTRO_LOCAL_FOOD_HOST_PORT: '3112',
+            },
+        });
+
+        expect(run.stdout).not.toMatch(/machine room could not be read/u);
+        expect(run.status).toBe(0);
+    });
+
     it('says a run that ran nothing is not evidence', () => {
         const run = runDoor(['--platform', 'android']);
 

@@ -105,7 +105,7 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
         npx: [
             '#!/bin/bash',
             'case "$*" in',
-            `  "tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform android") echo '${EMPTY_PLAN}' ;;`,
+            `  "tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform android"|"tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform ios") echo '${EMPTY_PLAN}' ;;`,
             '  *) echo "unexpected npx call: $*" >&2; exit 97 ;;',
             'esac',
             '',

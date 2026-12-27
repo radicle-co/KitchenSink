@@ -224,6 +224,8 @@ describe('run mode with the recorder on', () => {
                 ...process.env,
                 PATH: `${f.dir}:${process.env['PATH'] ?? ''}`,
                 E2E_SEED_CLI_DIR: '',
+                // The runner refuses a run that did not come through the door.
+                MAESTRO_DOOR_RUN: '1',
                 MAESTRO_FIXTURE_ENV_FILE: manifest,
                 MAESTRO_FLOW_SELECTOR: 'flow:recipes/edit=true',
                 MAESTRO_LOCAL: '1',

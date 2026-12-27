@@ -1,6 +1,13 @@
+import { basename } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { isLedgerFileOf, ledgerFile } from '../src/appendLedger.js';
+
+describe('ledgerFile', () => {
+    it('keeps the dots of a host name, so two Macs named name.local stay apart from name', () => {
+        expect(basename(ledgerFile('/state', 'repo', 'mac.local', 'door'))).toBe('mac.local.door.jsonl');
+    });
+});
 
 describe('isLedgerFileOf: the writer a ledger file is named for', () => {
     it.each(['door', 'stories'] as const)(

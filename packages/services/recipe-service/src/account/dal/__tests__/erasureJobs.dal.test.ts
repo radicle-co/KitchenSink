@@ -146,7 +146,7 @@ describe('ErasureJobsDal.replaceChoiceOnWaitingJob', () => {
         const fake = makeFakeDrizzle<RecipeDrizzle>({ executeRows: () => [{ id: JOB_ID }] });
         const dal = new ErasureJobsDal(fake.db);
 
-        await expect(dal.replaceChoiceOnWaitingJob(OWNER, CHOICE)).resolves.toBe(true);
+        await expect(dal.replaceChoiceOnWaitingJob(OWNER, CHOICE)).resolves.toBe(JOB_ID);
 
         const { sql: text, params } = new PgDialect().sqlToQuery(fake.calls[0]?.args[0] as SQL);
         expect(text.replace(/\s+/g, ' ').trim()).toBe(
@@ -155,10 +155,10 @@ describe('ErasureJobsDal.replaceChoiceOnWaitingJob', () => {
         expect(params).toEqual([JSON.stringify(CHOICE), OWNER, OWNER]);
     });
 
-    it('is false when no row took the choice', async () => {
+    it('is undefined when no row took the choice', async () => {
         const dal = new ErasureJobsDal(createFakeDb().db);
 
-        await expect(dal.replaceChoiceOnWaitingJob(OWNER, [])).resolves.toBe(false);
+        await expect(dal.replaceChoiceOnWaitingJob(OWNER, [])).resolves.toBeUndefined();
     });
 });
 

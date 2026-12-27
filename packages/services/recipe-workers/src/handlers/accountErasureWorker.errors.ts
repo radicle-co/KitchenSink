@@ -76,7 +76,7 @@ export class ErasureJobNotActiveError extends Error {
     public readonly during: ErasureJobStage;
 
     constructor(ownerId: string, during: ErasureJobStage) {
-        super(`account-erasure-worker: the erasure job of owner ${ownerId} is not active (${during})`);
+        super(`account-erasure-worker: the erasure job of owner ${ownerId} cannot be acted on (${during})`);
         this.name = 'ErasureJobNotActiveError';
         this.ownerId = ownerId;
         this.during = during;

@@ -155,11 +155,14 @@ export class ErasureJobsDal {
      *
      * @param ownerId - The cook asking.
      * @param publishRecipeIds - The new choice, also when it is empty.
-     * @returns `true` when a job took the choice; `false` when the job ended or its row step ran.
+     * @returns The id of the job that took the choice, or `undefined` when the job ended or its row step ran.
      * @sideEffect Updates `account_erasure_jobs`.
      */
-    public async replaceChoiceOnWaitingJob(ownerId: string, publishRecipeIds: readonly string[]): Promise<boolean> {
-        const result = await this.db.execute(sql`
+    public async replaceChoiceOnWaitingJob(
+        ownerId: string,
+        publishRecipeIds: readonly string[],
+    ): Promise<string | undefined> {
+        const result = await this.db.execute<{ id: string }>(sql`
             UPDATE account_erasure_jobs
             SET publish_recipe_ids = ${JSON.stringify([...publishRecipeIds])}::jsonb, trigger_source = 'user',
                 actor = ${ownerId}, confirmed_at = now()
@@ -167,7 +170,7 @@ export class ErasureJobsDal {
             RETURNING id
         `);
 
-        return result.rows.length > 0;
+        return result.rows[0]?.id;
     }
 
     /**

@@ -229,14 +229,17 @@ export class ErasureService {
             const active = await this.jobs.findActiveJob(ownerId);
 
             if (active !== undefined) {
-                if (
-                    triggerSource === 'service' ||
-                    (await this.jobs.replaceChoiceOnWaitingJob(ownerId, publishRecipeIds))
-                ) {
-                    return { kind: 'accepted', jobId: active.id, status: active.status, created: false };
+                // The write finds the job by its owner, so the answer names the job that took it, not the one read above.
+                const jobId =
+                    triggerSource === 'service'
+                        ? active.id
+                        : await this.jobs.replaceChoiceOnWaitingJob(ownerId, publishRecipeIds);
+
+                if (jobId !== undefined) {
+                    return { kind: 'accepted', jobId, status: active.status, created: false };
                 }
 
-                // The job ended or its row step ran in between. After the row step the first choice is carried out and stands;
+                // The job ended or its row step ran in between. After the row step the last choice saved before it stands;
                 // otherwise the loop makes a new job, so an accepted request never loses its choice.
                 const current = await this.jobs.findActiveJob(ownerId);
 

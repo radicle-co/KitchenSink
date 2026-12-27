@@ -4413,9 +4413,9 @@ paths:
         `publishRecipeIds`, whose silent loss would have removed recipes the caller elected to donate. Idempotent per
         C-007: an in-flight job is RETURNED rather than a second one started, and there is no `409`. A repeated request
         returns the same job and replaces its `publishRecipeIds` choice, also with an empty one, until the recipes have
-        been processed; after that the first choice stands. `publishRecipeIds` is the optional per-recipe DONATE
-        election (CR-002 / U3b): a listed recipe is published and KEPT under a pseudonymous handle the erased owner no
-        longer controls, instead of being removed; absent or empty means donate nothing."
+        been processed; after that the last choice saved before then stands. `publishRecipeIds` is the optional
+        per-recipe DONATE election (CR-002 / U3b): a listed recipe is published and KEPT under a pseudonymous handle the
+        erased owner no longer controls, instead of being removed; absent or empty means donate nothing."
       requestBody:
         description: The confirmation phrase, plus the optional donate election.
         required: true

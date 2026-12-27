@@ -170,7 +170,7 @@ describe('the published erasure-acceptance bodies are TRUE of what ErasureServic
                 hasCompletedJob: vi.fn().mockResolvedValue(false),
                 insertQueuedJob: vi.fn().mockResolvedValue(JOB_ID),
                 findActiveJob: vi.fn().mockResolvedValue(undefined),
-                replaceChoiceOnWaitingJob: vi.fn().mockResolvedValue(true),
+                replaceChoiceOnWaitingJob: vi.fn().mockResolvedValue(JOB_ID),
                 ...dal,
             } as unknown as ErasureJobsDal,
             { enqueue: vi.fn().mockResolvedValue(undefined) } as unknown as ErasureQueuePort,
@@ -194,7 +194,7 @@ describe('the published erasure-acceptance bodies are TRUE of what ErasureServic
         const service = makeErasureService({
             insertQueuedJob: vi.fn().mockResolvedValue(undefined),
             findActiveJob: vi.fn().mockResolvedValue({ id: JOB_ID, status: 'running' }),
-            replaceChoiceOnWaitingJob: vi.fn().mockResolvedValue(true),
+            replaceChoiceOnWaitingJob: vi.fn().mockResolvedValue(JOB_ID),
         });
 
         const result = await service.requestErasure(makeActingPrincipal(FIXTURE_OWNER), {

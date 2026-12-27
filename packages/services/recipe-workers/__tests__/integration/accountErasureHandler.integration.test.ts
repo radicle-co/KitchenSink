@@ -70,36 +70,43 @@ const TRACED: ReadonlyArray<readonly [string, RegExp]> = [
 /** A pool double that answers each statement by its text, with `completed` rows for the completion. */
 function recordingPool(completed: readonly unknown[], lock: readonly unknown[] = [{ id: 'job-1' }]): Pool {
     const answers: ReadonlyArray<readonly [RegExp, readonly unknown[]]> = [
-        [/^update account_erasure_jobs set status = 'running'/i, [{ id: 'job-1', publishRecipeIds: [] }]],
+        [/^update account_erasure_jobs set status = 'running'/i, [{ id: 'job-1' }]],
         [/^select id from account_erasure_jobs/i, lock],
         [/^update account_erasure_jobs as job/i, [{ publishRecipeIds: [] }]],
         [/^delete from recipes where/i, [{ id: DELETED }]],
         [/^select distinct/i, [{ id: DELETED }, { id: EARLIER }]],
         [/^update account_erasure_jobs set status = 'completed'/i, completed],
     ];
-    const query = (
-        statement: string | { text: string },
-    ): Promise<{ rows: unknown[]; rowCount: number; fields: [] }> => {
-        const text = (typeof statement === 'string' ? statement : statement.text).replace(/\s+/g, ' ').trim();
-        const traced = TRACED.find(([, pattern]) => pattern.test(text));
+    // A statement sent on the pool runs outside the row transaction, whatever the code around it looks like, so the trace
+    // says which of the two it came from.
+    const queryOn =
+        (prefix: string) =>
+        (statement: string | { text: string }): Promise<{ rows: unknown[]; rowCount: number; fields: [] }> => {
+            const text = (typeof statement === 'string' ? statement : statement.text).replace(/\s+/g, ' ').trim();
+            const traced = TRACED.find(([, pattern]) => pattern.test(text));
 
-        if (traced) {
-            calls.push(traced[0]);
-        }
+            if (traced) {
+                calls.push(`${prefix}${traced[0]}`);
+            }
 
-        const rows = [...(answers.find(([pattern]) => pattern.test(text))?.[1] ?? [])];
+            const rows = [...(answers.find(([pattern]) => pattern.test(text))?.[1] ?? [])];
 
-        return Promise.resolve({ rows, rowCount: rows.length, fields: [] });
-    };
-    const client = { query, release: (): void => undefined };
+            return Promise.resolve({ rows, rowCount: rows.length, fields: [] });
+        };
+    const client = { query: queryOn(''), release: (): void => undefined };
+    // drizzle takes a client of its own for a transaction only when the class name holds `Pool`.
+    class RecordingPool {
+        public readonly query = queryOn('pool: ');
+        public readonly connect = (): Promise<typeof client> => Promise.resolve(client);
+    }
 
     // The one cast: drizzle's `NodePgClient` is a class union, and this double implements `query` and `connect`, which is
     // everything drizzle's session calls. No `pg` value is imported, so no socket can open (DD12).
-    return { query, connect: () => Promise.resolve(client) } as unknown as Pool;
+    return new RecordingPool() as unknown as Pool;
 }
 
 const rowStep = [
-    'claim',
+    'pool: claim',
     'begin',
     'handle lock',
     'job lock',
@@ -108,7 +115,7 @@ const rowStep = [
     'delete recipes',
     'add to list',
     'commit',
-    'read lists',
+    'pool: read lists',
 ];
 const sweep = [DELETED, EARLIER].flatMap((id) => [
     `s3 media recipes/${OWNER}/${id}/`,
@@ -134,20 +141,20 @@ describe('account erasure — the order of one run', () => {
 
         await runHandler(makeErasureEvent({ ownerId: OWNER }));
 
-        expect(calls).toEqual([...rowStep, ...sweep, 'cdn', 'complete']);
+        expect(calls).toEqual([...rowStep, ...sweep, 'cdn', 'pool: complete']);
     });
 
     it('rolls back and touches no file when the job is no longer active at the job lock', async () => {
         dbHolder.db = drizzle(recordingPool([{ id: 'job-1' }], []));
 
         await expect(runHandler(makeErasureEvent({ ownerId: OWNER }))).rejects.toMatchObject({ during: 'rowStep' });
-        expect(calls).toEqual(['claim', 'begin', 'handle lock', 'job lock', 'rollback']);
+        expect(calls).toEqual(['pool: claim', 'begin', 'handle lock', 'job lock', 'rollback']);
     });
 
     it('rejects, with no error note, when the completion matched no row', async () => {
         dbHolder.db = drizzle(recordingPool([]));
 
         await expect(runHandler(makeErasureEvent({ ownerId: OWNER }))).rejects.toMatchObject({ during: 'completion' });
-        expect(calls).toEqual([...rowStep, ...sweep, 'cdn', 'complete']);
+        expect(calls).toEqual([...rowStep, ...sweep, 'cdn', 'pool: complete']);
     });
 });

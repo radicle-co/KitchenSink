@@ -78,7 +78,8 @@ export const accountErasureJobs = pgTable(
         // (donate) rather than remove. The DURABLE SOURCE OF TRUTH for the election — the worker takes it
         // from the newest job row the cook asked for and writes it on the running one, never from the SQS message (which is a derived carrier), so the sweeper can
         // reconstruct a lost message from the row and a stale/forged message can never redirect the
-        // election. NULL / [] ⇒ donate nothing ⇒ every owner-only recipe is removed (the default).
+        // election. The running job's value is what the run used; a waiting job of a
+        // service holds none until the run writes the cook's choice on it.
         publishRecipeIds: jsonb('publish_recipe_ids').$type<string[]>(),
 
         // The captured REMOVED-recipe id set (CR-002 / U3a — crash-convergence). The owner-only (non

@@ -99,7 +99,7 @@ import { logger } from '../common/logger.js';
  */
 export type { AccountErasureMessage };
 
-// ⛔ Both refusals live in `accountErasureWorker.errors.ts` and are RE-EXPORTED here, so every existing
+// ⛔ The refusals live in `accountErasureWorker.errors.ts` and are RE-EXPORTED here, so every existing
 // importer keeps working. They moved because adding `MisroutedErasureMessageError` made this file export two
 // classes, which `oneFileOneThing` refuses (`CODING_STANDARDS` §1) — the handler is the one thing this file
 // does. Re-exported rather than relocated silently: the guards are part of this module's public contract.
@@ -113,7 +113,7 @@ export {
 } from './accountErasureWorker.errors.js';
 
 // ⚠️ IMPORTED as well as re-exported, and the two are not interchangeable: a re-export makes a symbol
-// available to this module's IMPORTERS, not to this module's own body, which throws both of these.
+// available to this module's IMPORTERS, not to this module's own body, which throws them.
 import {
     ErasureJobNotActiveError,
     InvalidErasureMessageError,
@@ -310,7 +310,8 @@ export const erasureJobExistsForOwner = async (
  * Every recipe id that any erasure of this cook deleted: the saved lists of all their jobs, whatever each job's state.
  * A list holds only ids of rows that a committed erasure deleted, so a recipe the cook keeps is never in one.
  *
- * ⛔ Read AFTER the row transaction commits, so a run beside this one cannot be missed.
+ * ⛔ Read AFTER the row transaction commits, so the list holds this run's own ids. A run beside this one can commit after
+ * this read; {@link markErasureJobCompleted} then refuses to complete.
  *
  * @param db - The recipe database handle.
  * @param ownerId - The owner being erased.
@@ -673,7 +674,7 @@ export const eraseRowsForJob = async (
 /**
  * Perform the SCOPED (CR-002 / U3a+b+c) database side of erasure, atomically: donate the elected recipes,
  * remove the owner's owner-only content + collections + cross-recipe ratings, and pseudonymize what is
- * KEPT. Returns the removed-recipe id set for the caller's scoped S3 sweep.
+ * KEPT. The ids it removes are added to the job rows, which is where the sweep reads them.
  *
  * The statements run in ONE transaction, in this order — the order is load-bearing:
  *
@@ -808,7 +809,7 @@ export const eraseRowsForJob = async (
  * @param db - The recipe database handle.
  * @param ownerId - The owner being erased.
  * @param publishRecipeIds - The recipe ids the owner elected to publish (donate); empty ⇒ donate nothing.
- * @returns The removed-recipe id set for the scoped S3 sweep.
+ * @returns The ids removed by this transaction.
  * @sideEffect Deletes/updates rows in RDS (cascading), and captures the removed set on the job row.
  */
 export const eraseRecipeRows = async (
@@ -1517,7 +1518,7 @@ const eraseAccount = async (
     } catch (error) {
         // A job that is no longer this run's gets no note: it would replace the sweeper's text, or mark a completed job.
         if (isErasureJobNotActiveError(error)) {
-            logger.warn('account-erasure-worker: the erasure job is no longer active', {
+            logger.warn('account-erasure-worker: the erasure job cannot be acted on', {
                 ownerId,
                 during: error.during,
             });

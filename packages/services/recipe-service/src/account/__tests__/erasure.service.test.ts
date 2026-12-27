@@ -63,7 +63,7 @@ function makeDal(): DalMock {
         hasCompletedJob: vi.fn().mockResolvedValue(false),
         insertQueuedJob: vi.fn().mockResolvedValue(NEW_JOB_ID),
         findActiveJob: vi.fn().mockResolvedValue(undefined),
-        replaceChoiceOnWaitingJob: vi.fn().mockResolvedValue(true),
+        replaceChoiceOnWaitingJob: vi.fn().mockResolvedValue(EXISTING_JOB_ID),
     };
 }
 
@@ -245,7 +245,7 @@ describe('a cook’s request that meets a job in flight', () => {
     });
 
     it('returns the job as it is when its row step has already run', async () => {
-        dal.replaceChoiceOnWaitingJob.mockResolvedValue(false);
+        dal.replaceChoiceOnWaitingJob.mockResolvedValue(undefined);
         dal.findActiveJob
             .mockResolvedValueOnce(active)
             .mockResolvedValue(makeActiveErasureJob({ id: EXISTING_JOB_ID, status: 'running', rowStepRan: true }));
@@ -258,9 +258,20 @@ describe('a cook’s request that meets a job in flight', () => {
         expect(queue.enqueue).not.toHaveBeenCalled();
     });
 
+    it('puts the choice on the job that a second look finds still waiting, and names that job', async () => {
+        vi.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
+        dal.findActiveJob.mockResolvedValue(active);
+        dal.replaceChoiceOnWaitingJob.mockResolvedValueOnce(undefined).mockResolvedValue(NEW_JOB_ID);
+
+        await expect(service.requestErasure(OWNER_ACTOR, { ...CONFIRMED, publishRecipeIds })).resolves.toMatchObject({
+            jobId: NEW_JOB_ID,
+        });
+        expect(dal.replaceChoiceOnWaitingJob).toHaveBeenCalledTimes(2);
+    });
+
     it('makes a new job when the one it met has ended, so an accepted request never loses its choice', async () => {
         vi.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
-        dal.replaceChoiceOnWaitingJob.mockResolvedValue(false);
+        dal.replaceChoiceOnWaitingJob.mockResolvedValue(undefined);
         dal.findActiveJob.mockResolvedValueOnce(active).mockResolvedValue(undefined);
         dal.insertQueuedJob.mockResolvedValueOnce(undefined).mockResolvedValue(NEW_JOB_ID);
 

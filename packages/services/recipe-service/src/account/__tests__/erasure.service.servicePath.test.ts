@@ -42,7 +42,7 @@ function makeDal(): DalMock {
         hasCompletedJob: vi.fn().mockResolvedValue(false),
         insertQueuedJob: vi.fn().mockResolvedValue(NEW_JOB_ID),
         findActiveJob: vi.fn().mockResolvedValue(undefined),
-        replaceChoiceOnWaitingJob: vi.fn().mockResolvedValue(true),
+        replaceChoiceOnWaitingJob: vi.fn().mockResolvedValue(undefined),
     };
 }
 

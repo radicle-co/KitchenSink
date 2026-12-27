@@ -66,7 +66,10 @@ describe('erasure and the source lock (migration 0092)', () => {
         return id;
     }
 
-    /** Staff correct a stated web page to "I wrote this". A stated source always has a kind: no recipe can hold `source` without one (0087). */
+    /**
+     * Staff correct a stated web page to "I wrote this". The old answer names its kind, because no recipe can hold the
+     * statement `source` without one (migration 0087).
+     */
     async function correct(recipeId: string, actor: string): Promise<void> {
         await db.execute(sql`
             INSERT INTO recipe_source_corrections (recipe_id, actor_account_id, old_source_type, new_source_type,

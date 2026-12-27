@@ -35,14 +35,15 @@ function assertLane(lane: number): void {
 }
 
 /** The device class of a run's iOS lanes: every lane of a run is one class, so the classes never share a lane number. */
-export const IOS_DEVICES = ['iphone', 'ipad'] as const;
+export const IOS_DEVICES = ['iphone', 'ipad', 'iphone-se'] as const;
 
 export type IosDevice = (typeof IOS_DEVICES)[number];
 
-/** The Simulator name prefix of each class. `laneHost.sh` holds the same two prefixes, and a test holds them equal. */
+/** The Simulator name prefix of each class. `laneHost.sh` holds the same prefixes, and a test holds them equal. */
 const SIMULATOR_PREFIX: Readonly<Record<IosDevice, string>> = {
     iphone: 'ks-maestro-lane-',
     ipad: 'ks-maestro-ipad-',
+    'iphone-se': 'ks-maestro-se-',
 };
 
 export function isIosDevice(raw: string): raw is IosDevice {

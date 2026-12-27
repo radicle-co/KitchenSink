@@ -40,7 +40,11 @@ const HEX = /^[0-9a-f]+$/u;
 
 const RUNNER = 'packages/apps/commise/mobile/tests/e2e/runMaestroFlows.sh';
 
-const IOS_LANE_COSTS: Readonly<Record<IosDevice, LaneCost>> = { iphone: laneCosts.iphone, ipad: laneCosts.ipad };
+const IOS_LANE_COSTS: Readonly<Record<IosDevice, LaneCost>> = {
+    iphone: laneCosts.iphone,
+    ipad: laneCosts.ipad,
+    'iphone-se': laneCosts.iphone,
+};
 
 export class IosAdapter implements DeviceAdapter {
     readonly platform = 'ios' as const;

@@ -103,8 +103,8 @@ every other hold.
    route (ADR-0097 Decision 2). The staff clear also releases the owner's clones, and each released clone keeps its own
    audience. A system clear for an earned rewrite clears exactly the recipe that earned the fact. Each clone clears on
    its own earned rewrite, or by staff.
-8. **Erasure removes a held public recipe.** It is not kept and it is not donated. The kept set is "public, published
-   and not held from readers". A donation is refused for a recipe held from readers.
+8. **Erasure removes a held public recipe.** It is not kept and it is not donated. The kept set is "public, published,
+   not deleted by the cook and not held from readers". A donation is refused for a recipe held from readers.
 9. **A cached public page is purged when a hold is set.** Any surface that caches a public recipe (the signed-out reader
    of 003A, its sitemap or a feed) reads through the shared predicates, and every write that hides a recipe purges
    its cached copies. 003A does not turn on before this holds.

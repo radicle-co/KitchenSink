@@ -26,9 +26,9 @@ import { recipeWorkersDb } from '../roleDb.js';
  * emitted SQL. What a fake db CANNOT establish — and what this tier is exclusively for — is whether the
  * REAL schema does what the handler assumes, now under the scoped (owner-only) erasure:
  *
- *   - **The two-axis keep/remove rule is real.** Only PostgreSQL evaluating `NOT (visibility='public' AND
- *     status='published')` against real rows proves an owner-only recipe (private OR draft) is removed while
- *     a truly-public recipe survives — a fake db can only prove the statement ran.
+ *   - **The keep/remove rule is real.** Only PostgreSQL evaluating NOT the kept set against real rows proves an
+ *     owner-only recipe (private OR draft) is removed while a truly-public recipe survives — a fake db can only prove
+ *     the statement ran.
  *   - **The cascade graph is real.** Every child table (`recipe_steps`, `ingredients` — the LINES since
  *     migration 0051 — `recipe_photos`, `recipe_versions`, `recipe_collections`,
  *     `recipe_version_pending_archives`) vanishes with its REMOVED recipe by `ON DELETE CASCADE`;
@@ -224,7 +224,7 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
 
         // A public-visibility DRAFT — owner-only REGARDLESS of visibility (the two-axis rule). REMOVED.
         const publicDraft = await insertRecipe(OWNER_A, 'Public Draft', { visibility: 'public', status: 'draft' });
-        // A TOMBSTONED owner-only recipe — the "no deleted_at filter" mutation target. REMOVED.
+        // A TOMBSTONED private recipe: removed. A `deleted_at IS NULL` term beside the rule would keep it.
         const tombstoned = await insertRecipe(OWNER_A, 'Tombstoned', { visibility: 'private', deletedAt: true });
         // A recipe OWNER_B has cloned — the NO-ACTION self-FK. Owner-only → REMOVED, so its clone detaches.
         const clonedSource = await insertRecipe(OWNER_A, 'Cloned Source', { visibility: 'private' });

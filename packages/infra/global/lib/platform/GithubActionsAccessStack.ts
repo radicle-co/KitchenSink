@@ -23,8 +23,8 @@
  *
  * Its stack, service and task deletes are `teardownGrants` — the one definition the midnight reclaim Lambda's role
  * also attaches (ADR-0061) — so CI's teardown can never reach a stack the reclaim refuses: the database, the
- * network and the webhooks stay out of reach although their names end in `-sandbox`. The log-group and image
- * deletes this file adds are narrowed to the same per-PR name pattern.
+ * network and the webhooks stay out of reach although their names end in `-sandbox`. The log-group, image and saved
+ * task-count deletes this file adds are narrowed to the same per-PR name pattern.
  *
  * @pattern Registry — a `Record` over the tier union, so a tier with no role is a compile error
  * @see docs/architecture/decisions/0063-github-actions-aws-oidc-roles.md
@@ -41,6 +41,7 @@ import {
 import { CfnOutput, Duration, Stack, type StackProps, aws_iam as iam } from 'aws-cdk-lib';
 import type { Construct } from 'constructs';
 
+import { PRIOR_COUNT_PATH } from '../sandbox-scheduler/scheduler.js';
 import {
     PER_PR_NAME_PATTERN,
     PRODUCTION_ENVIRONMENT_TAG,
@@ -338,6 +339,14 @@ const permissionsNonprod = (role: iam.Role, scope: Scope): void => {
         role,
         ['ssm:PutParameter', 'ssm:DeleteParameter'],
         [`arn:aws:ssm:${region}:${account}:parameter${OWED_DROP_LEDGER}/*`],
+    );
+    // `teardownSandboxPr.sh` lists the scheduler's saved task counts and deletes those of a per-PR cluster. The shared
+    // tier's are listed too, which discloses a task count and nothing else.
+    allow(role, ['ssm:GetParametersByPath'], [`arn:aws:ssm:${region}:${account}:parameter${PRIOR_COUNT_PATH}`]);
+    allow(
+        role,
+        ['ssm:DeleteParameter'],
+        [`arn:aws:ssm:${region}:${account}:parameter${PRIOR_COUNT_PATH}/${PER_PR_NAME_PATTERN}/*`],
     );
     allow(role, SECRET_READ_ACTIONS, [`arn:aws:secretsmanager:${region}:${account}:secret:kitchensink/sandbox/*`]);
     // CloudFormation names these two secrets without a stage, and prod's copies share the prefix, so a stack tag keeps

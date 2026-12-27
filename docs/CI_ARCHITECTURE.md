@@ -101,7 +101,7 @@ split by whether the infra is **persistent** or **ephemeral**:
 everything belonging to the closing PR — a resource belongs if it is tagged `Environment=pr-{N}`
 **or** its name is `pr-{N}` / starts with `pr-{N}-`. It removes the PR's CloudFormation stacks, then
 sweeps any remaining `Environment=pr-{N}`-tagged resources (log groups + ECR; other types are
-reported), then sweeps `pr-{N}`-named log groups + ECR repos that no stack owned.
+reported), then sweeps the `pr-{N}`-named log groups and saved task counts (SSM) that no stack owned.
 
 There is deliberately **no denylist**: global infra is `Environment=global` / `kitchensink-*`, so it
 can never match a `pr-{N}` tag or prefix — that precision _is_ the safety. The match is

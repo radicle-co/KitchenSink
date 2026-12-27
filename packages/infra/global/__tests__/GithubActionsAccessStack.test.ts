@@ -13,6 +13,7 @@ import { describe, expect, it } from 'vitest';
 
 import { GithubActionsAccessStack } from '../lib/platform/GithubActionsAccessStack.js';
 import { SHARED_TIER_DELETE_ORDER } from '../lib/sandbox-scheduler/reclaim.js';
+import { PRIOR_COUNT_PATH, priorCountParamName } from '../lib/sandbox-scheduler/scheduler.js';
 import { PER_PR_NAME_PATTERN } from '../lib/sandbox-scheduler/teardownGrants.js';
 import {
     OBSERVE_SERVICE,
@@ -410,6 +411,9 @@ describe('GithubActionsAccessStack: the non-prod role reaches only what CI tears
     const ecs = (kind: 'service' | 'task', cluster: string): string =>
         `arn:aws:ecs:${region}:${account}:${kind}/${cluster}/leaf`;
 
+    /** The parameter the scheduler itself would write for a service in `cluster`, so the grant is judged on real names. */
+    const priorCount = (cluster: string): string => parameter(priorCountParamName(ecs('service', cluster)));
+
     const SHARED_REPOSITORIES = ['kitchensink-identity', 'kitchensink-food', 'kitchensink-recipes'] as const;
     const PER_PR_CLUSTER = 'kitchensink-food-service-pr-91-FoodServiceCluster442EDB29-QR9FHWWoNVeo';
     const SANDBOX_CLUSTER = 'kitchensink-identity-service-sandbox-IdentityServiceCluster3A4949E2-jZ';
@@ -488,7 +492,16 @@ describe('GithubActionsAccessStack: the non-prod role reaches only what CI tears
             true,
         ],
 
-        // SSM: reads stay broad; the only writes CI makes are the owed-drop ledger's (`perPrDatabaseDrop.sh`).
+        // The scheduler's saved task counts: the teardown lists them all and deletes a per-PR cluster's (ADR-0005).
+        ['ssm:GetParametersByPath', parameter(PRIOR_COUNT_PATH), true],
+        ['ssm:DeleteParameter', priorCount(PER_PR_CLUSTER), true],
+        ['ssm:PutParameter', priorCount(PER_PR_CLUSTER), false],
+        ['ssm:DeleteParameter', priorCount(SANDBOX_CLUSTER), false],
+        ['ssm:DeleteParameter', priorCount('kitchensink-food-service-prod-FoodServiceCluster442EDB29-xRt2'), false],
+        ['ssm:DeleteParameter', priorCount('armoury-api-pr-5-Cluster-X'), false],
+        ['ssm:DeleteParameter', parameter('/kitchensink/sandbox-scheduler/kitchensink-food-pr-91/other'), false],
+
+        // SSM: reads stay broad; the only values CI writes are the owed-drop ledger's (`perPrDatabaseDrop.sh`).
         ['ssm:PutParameter', parameter('/kitchensink/sandbox/owed-per-pr-database-drops/pr-91'), true],
         ['ssm:DeleteParameter', parameter('/kitchensink/sandbox/owed-per-pr-database-drops/pr-91'), true],
         ['ssm:GetParametersByPath', parameter('/kitchensink/sandbox/owed-per-pr-database-drops'), true],
@@ -552,17 +565,26 @@ describe('GithubActionsAccessStack: the non-prod role reaches only what CI tears
         expect(policyAdmits(nonprod, 'cloudformation:DescribeStacks', stack('armoury-api-prod'))).toBe(false);
     });
 
-    it('writes SSM only under the ledger perPrDatabaseDrop.sh records owed drops in', () => {
+    it('writes SSM only under the ledger, and deletes there and under per-PR saved task counts', () => {
         const script = readFileSync(path.join(repoRoot, '.github/scripts/perPrDatabaseDrop.sh'), 'utf8');
         const prefix = /^OWED_PREFIX='([^']+)'$/mu.exec(script)?.[1];
-        const writes = nonprod.filter(
-            (s) =>
-                s.Effect === 'Allow' &&
-                asList(s.Action).some((a) => a === 'ssm:PutParameter' || a === 'ssm:DeleteParameter'),
-        );
+        const resourcesOf = (action: string): readonly string[] =>
+            nonprod
+                .filter((s) => s.Effect === 'Allow' && asList(s.Action).includes(action))
+                .flatMap((s) => asList(s.Resource));
 
         expect(prefix).toBeDefined();
-        expect(writes.flatMap((s) => asList(s.Resource))).toEqual([parameter(`${prefix}/*`)]);
+        expect(resourcesOf('ssm:PutParameter')).toEqual([parameter(`${prefix}/*`)]);
+        expect(resourcesOf('ssm:DeleteParameter')).toEqual([
+            parameter(`${prefix}/*`),
+            parameter(`${PRIOR_COUNT_PATH}/${PER_PR_NAME_PATTERN}/*`),
+        ]);
+    });
+
+    it('teardownSandboxPr.sh sweeps the path the scheduler writes its saved task counts under', () => {
+        const script = readFileSync(path.join(repoRoot, '.github/scripts/teardownSandboxPr.sh'), 'utf8');
+
+        expect(/^PRIOR_COUNT_PATH='([^']+)'$/mu.exec(script)?.[1]).toBe(PRIOR_COUNT_PATH);
     });
 });
 

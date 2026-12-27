@@ -264,8 +264,8 @@ export { ownerMediaPrefix };
  *
  * @param db - The recipe database handle.
  * @param ownerId - The owner being erased.
- * @returns The claimed job, or `undefined` when the owner has no active job — the already-`completed`
- *   replay. Callers must treat that as a clean no-op, not an error (SQS is at-least-once).
+ * @returns The claimed job, or `undefined` when the owner has no active job. That alone does not say whether anything is
+ *   still owed; see {@link processRecord}.
  * @sideEffect Updates `account_erasure_jobs`.
  */
 export const claimErasureJob = async (
@@ -285,13 +285,10 @@ export const claimErasureJob = async (
 /**
  * Does THIS database hold any `account_erasure_jobs` row for the owner, in any status?
  *
- * The bookkeeping interlock that gates {@link processRecord}'s destructive work. A {@link claimErasureJob}
- * returning nothing is ambiguous: it means either a completed/failed **replay** (a row exists, just not in
- * a claimable status) or a **misrouted** message (no row at all — e.g. a sandbox erasure drained by a
- * `pr-{N}` worker, which the per-stage queue topology is supposed to prevent but must not be the SOLE
- * guard). Only the misrouted case must skip erasure — and FAIL the delivery, see
- * `MisroutedErasureMessageError`; the replay must still run its idempotent no-op. This existence check
- * is what tells them apart, so a message can only ever destroy data the local DB has a record authorizing.
+ * The bookkeeping interlock of a delivery that claimed nothing. A row in another status (a completed or failed
+ * **replay**) and no row at all (a **misrouted** message — e.g. a sandbox erasure drained by a `pr-{N}` worker, which the
+ * per-stage queue topology is supposed to prevent but must not be the SOLE guard) are different failures, and neither may
+ * destroy anything: only a claimed job authorizes destructive work.
  *
  * @param db - The recipe database handle.
  * @param ownerId - The owner the message wants erased.
@@ -683,8 +680,8 @@ export const eraseRowsForJob = async (
  *  1. **Donate-flip (U3b), FIRST.** Elected recipes are set BOTH `visibility='public'` AND
  *     `status='published'` — a visibility-only flip would leave a donated *draft* owner-only (still
  *     removed). Scoped `AND owner_id = ownerId`, so an election id the owner does not own is a harmless
- *     no-op, never a way to publish someone else's recipe. Running first means what remains owner-only
- *     afterwards is exactly the to-be-removed set.
+ *     no-op, never a way to publish someone else's recipe. A recipe the owner deleted (`deleted_at` set) is never
+ *     published. Running first means what remains owner-only afterwards is exactly the to-be-removed set.
  *  2. **The removed set** is `owner_id = ownerId AND NOT (visibility='public' AND status='published' AND NOT held from readers)`
  *     — owner-only = private OR draft (both a security boundary; a public *draft* is still owner-only).
  *  3. **The removed ids are added to the job row's list**, in THIS transaction, from the `RETURNING` of the delete in

@@ -318,10 +318,7 @@ export const erasureJobExistsForOwner = async (
  * @returns The ids, each once.
  * @sideEffect Reads `account_erasure_jobs`.
  */
-export const readRemovedRecipeIds = async (
-    db: NodePgDatabase<Record<string, never>>,
-    ownerId: string,
-): Promise<string[]> => {
+export const readRemovedRecipeIds = async (db: NodePgDatabase, ownerId: string): Promise<string[]> => {
     const result = await db.execute<{ id: string }>(sql`
         SELECT DISTINCT jsonb_array_elements_text(removed_recipe_ids) AS id
         FROM account_erasure_jobs
@@ -339,10 +336,7 @@ export const readRemovedRecipeIds = async (
  * @returns True when a `completed` job row exists.
  * @sideEffect Reads `account_erasure_jobs`.
  */
-export const hasCompletedErasureJob = async (
-    db: NodePgDatabase<Record<string, never>>,
-    ownerId: string,
-): Promise<boolean> => {
+export const hasCompletedErasureJob = async (db: NodePgDatabase, ownerId: string): Promise<boolean> => {
     const result = await db.execute(sql`
         SELECT 1 FROM account_erasure_jobs WHERE owner_id = ${ownerId} AND status = 'completed' LIMIT 1
     `);
@@ -593,7 +587,7 @@ export interface EraseRecipeRowsResult {
 }
 
 /** A database handle or an open transaction: what the row step needs. */
-type RecipeWriter = Pick<NodePgDatabase<Record<string, never>>, 'execute' | 'transaction'>;
+type RecipeWriter = Pick<NodePgDatabase, 'execute' | 'transaction'>;
 
 /**
  * Write the cook's LAST choice of recipes to publish on the job that is running, and return it.
@@ -626,7 +620,7 @@ const takeDonationChoice = async (tx: RecipeWriter, ownerId: string, jobId: stri
         WHERE job.id = ${jobId} AND job.owner_id = ${ownerId}
         RETURNING job.publish_recipe_ids AS "publishRecipeIds"
     `);
-    const row = result.rows[0];
+    const row = result.rows.at(0);
 
     if (row === undefined) {
         throw new ErasureJobNotActiveError(ownerId, 'rowStep');
@@ -649,11 +643,7 @@ const takeDonationChoice = async (tx: RecipeWriter, ownerId: string, jobId: stri
  * @throws {ErasureJobNotActiveError} When the job is no longer active; nothing is deleted.
  * @sideEffect Deletes and updates rows.
  */
-export const eraseRowsForJob = async (
-    db: NodePgDatabase<Record<string, never>>,
-    ownerId: string,
-    jobId: string,
-): Promise<void> => {
+export const eraseRowsForJob = async (db: NodePgDatabase, ownerId: string, jobId: string): Promise<void> => {
     await db.transaction(async (tx) => {
         // The first lock of every row step, so two runs of one cook queue here.
         await tx.execute(sql`SELECT 1 FROM author_handles WHERE user_id = ${ownerId} FOR UPDATE`);

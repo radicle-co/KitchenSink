@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as S3Module from '@aws-sdk/client-s3';
 
 const { dbHolder, calls } = vi.hoisted(() => ({
-    dbHolder: { db: undefined as NodePgDatabase<Record<string, never>> | undefined },
+    dbHolder: { db: undefined as NodePgDatabase | undefined },
     calls: [] as string[],
 }));
 
@@ -77,6 +77,7 @@ function recordingPool(completed: readonly unknown[], lock: readonly unknown[] =
         [/^select distinct/i, [{ id: DELETED }, { id: EARLIER }]],
         [/^update account_erasure_jobs set status = 'completed'/i, completed],
     ];
+
     // A statement sent on the pool runs outside the row transaction, whatever the code around it looks like, so the trace
     // says which of the two it came from.
     const queryOn =
@@ -93,6 +94,7 @@ function recordingPool(completed: readonly unknown[], lock: readonly unknown[] =
 
             return Promise.resolve({ rows, rowCount: rows.length, fields: [] });
         };
+
     const client = { query: queryOn(''), release: (): void => undefined };
     // drizzle takes a client of its own for a transaction only when the class name holds `Pool`.
     class RecordingPool {

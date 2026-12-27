@@ -309,14 +309,14 @@ describe('account erasure HTTP + queue (T137 integration)', () => {
             const response = await postErasure({ ...CONFIRMED, publishRecipeIds: [choice] });
 
             expect(response.status).toBe(202);
-            expect(((await response.json()) as AcceptedBody).jobId).toBe(waiting?.id);
+            expect(((await response.json()) as AcceptedBody).jobId).toBe(waiting.id);
             const mine = await jobsOf(OWNER);
-            expect(mine.find((job) => job.id === older?.id)).toEqual(older);
-            expect(mine.find((job) => job.id === waiting?.id)).toMatchObject({
+            expect(mine.find((job) => job.id === older.id)).toEqual(older);
+            expect(mine.find((job) => job.id === waiting.id)).toMatchObject({
                 publishRecipeIds: [choice],
                 triggerSource: 'user',
                 actor: OWNER,
-                confirmedAt: expect.any(Date),
+                confirmedAt: expect.any(Date) as Date,
             });
             expect(await jobsOf(OTHER)).toEqual(others);
             expect(await drainQueue()).toHaveLength(0);
@@ -327,10 +327,10 @@ describe('account erasure HTTP + queue (T137 integration)', () => {
                 .insert(accountErasureJobs)
                 .values({ ...serviceJob(OWNER), publishRecipeIds: [CHOSEN] })
                 .returning();
-            let response: Promise<Response> | undefined;
+            let response!: Promise<Response>;
 
             await db.transaction(async (rowStep) => {
-                await rowStep.execute(sql`SELECT id FROM account_erasure_jobs WHERE id = ${waiting?.id} FOR UPDATE`);
+                await rowStep.execute(sql`SELECT id FROM account_erasure_jobs WHERE id = ${waiting.id} FOR UPDATE`);
                 response = postErasure(CONFIRMED);
                 await vi.waitFor(
                     async () => {
@@ -343,13 +343,13 @@ describe('account erasure HTTP + queue (T137 integration)', () => {
                     { timeout: 10_000 },
                 );
                 await rowStep.execute(
-                    sql`UPDATE account_erasure_jobs SET removed_recipe_ids = '[]'::jsonb WHERE id = ${waiting?.id}`,
+                    sql`UPDATE account_erasure_jobs SET removed_recipe_ids = '[]'::jsonb WHERE id = ${waiting.id}`,
                 );
             });
             const answered = await response;
 
-            expect(answered?.status).toBe(202);
-            expect(((await answered?.json()) as AcceptedBody | undefined)?.jobId).toBe(waiting?.id);
+            expect(answered.status).toBe(202);
+            expect(((await answered.json()) as AcceptedBody).jobId).toBe(waiting.id);
             expect(await jobsOf(OWNER)).toEqual([expect.objectContaining({ publishRecipeIds: [CHOSEN] })]);
         });
     });

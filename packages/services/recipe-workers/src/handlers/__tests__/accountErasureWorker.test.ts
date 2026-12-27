@@ -1015,7 +1015,7 @@ describe('erasure job lifecycle', () => {
             // no-op. The `idx_erasure_jobs_active_owner` unique partial index guarantees this predicate
             // matches at most ONE row, which is why the message needs no jobId.
             expect(statement?.text).toMatch(/where owner_id = \$\d and status in \('queued', 'running'\)/i);
-            expect(statement?.text).toMatch(/returning id$/i);
+            expect(statement.text).toMatch(/returning id$/i);
             expect(statement?.params).toEqual([OWNER]);
         });
 
@@ -1035,11 +1035,11 @@ describe('erasure job lifecycle', () => {
             await markErasureJobCompleted(control.db, 'job-1', ['rec-1', 'rec-2'], OWNER);
 
             const [statement] = control.statements();
-            expect(statement?.text).toBe(
+            expect(statement.text).toBe(
                 "UPDATE account_erasure_jobs SET status = 'completed', removed_recipe_ids = $1::jsonb, last_error = NULL, updated_at = now() WHERE id = $2 AND status <> 'failed' AND COALESCE(removed_recipe_ids, '[]'::jsonb) <@ $3::jsonb RETURNING id",
             );
             const swept = JSON.stringify(['rec-1', 'rec-2']);
-            expect(statement?.params).toEqual([swept, 'job-1', swept]);
+            expect(statement.params).toEqual([swept, 'job-1', swept]);
         });
 
         it('rejects by name when no row was completed', async () => {
@@ -1311,7 +1311,7 @@ describe('handler', () => {
         db.enqueue(claim);
         db.enqueue({ rows: [] }); // handle lock
         db.enqueue({ rows: [{ id: 'job-1' }] }); // job lock
-        db.enqueue({ rows: [{ publishRecipeIds: claimed?.publishRecipeIds ?? [] }] }); // the choice
+        db.enqueue({ rows: [{ publishRecipeIds: claimed.publishRecipeIds ?? [] }] }); // the choice
 
         for (let i = 0; i < erase.count; i += 1) {
             db.enqueue({ rows: i === erase.deleteAt ? removedIds.map((id) => ({ id })) : [] });
@@ -1528,7 +1528,7 @@ describe('handler', () => {
     it('sweeps exactly the ids of every saved list of this cook, read after the row transaction', async () => {
         const all = createFakeDb();
         seedRecord(all, claimRow(), [REMOVED_1], [REMOVED_1, REMOVED_2]);
-        vi.mocked(getRecipeDbMock).mockReturnValue(all.db as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(all.db);
 
         await runHandler(makeErasureEvent({ ownerId: OWNER }));
 
@@ -1551,7 +1551,7 @@ describe('handler', () => {
     it('does not write last_error on a job that is no longer this run’s', async () => {
         const gone = createFakeDb();
         gone.enqueue(claimRow());
-        vi.mocked(getRecipeDbMock).mockReturnValue(gone.db as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(gone.db);
 
         const outcome = await runHandler(makeErasureEvent({ ownerId: OWNER })).catch((e: unknown) => e);
 
@@ -1583,7 +1583,7 @@ describe('handler', () => {
         failed.enqueue({ rows: [] }); // claim: no active job
         failed.enqueue({ rows: [] }); // no completed job
         failed.enqueue({ rows: [{ exists: 1 }] }); // but a job exists
-        vi.mocked(getRecipeDbMock).mockReturnValue(failed.db as never);
+        vi.mocked(getRecipeDbMock).mockReturnValue(failed.db);
 
         const outcome = await runHandler(makeErasureEvent({ ownerId: OWNER })).catch((e: unknown) => e);
 

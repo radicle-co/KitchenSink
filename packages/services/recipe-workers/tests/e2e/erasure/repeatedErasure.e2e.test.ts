@@ -24,12 +24,12 @@ import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
 const { dbHolder, cloudFrontSend } = vi.hoisted(() => ({
-    dbHolder: { db: undefined as NodePgDatabase<Record<string, never>> | undefined },
+    dbHolder: { db: undefined as NodePgDatabase | undefined },
     cloudFrontSend: vi.fn(),
 }));
 
 vi.mock('../../../src/common/db.js', () => ({
-    getRecipeDb: (): NodePgDatabase<Record<string, never>> => {
+    getRecipeDb: (): NodePgDatabase => {
         if (dbHolder.db === undefined) {
             throw new Error('test setup: the recipe database handle was not initialised');
         }
@@ -79,13 +79,13 @@ import { recipeWorkersDb } from '../roleDb.js';
 const roleDb = recipeWorkersDb();
 const COOK = '01JTESTREPEATC00K000000000';
 const OTHER_COOK = '01JTESTREPEATC00K000000001';
-const RUN_ID = Date.now();
+const RUN_ID = String(Date.now());
 const MEDIA_BUCKET = `recipe-workers-repeat-media-${RUN_ID}`;
 const ARCHIVE_BUCKET = `recipe-workers-repeat-archive-${RUN_ID}`;
 const MISSING_BUCKET = `recipe-workers-repeat-missing-${RUN_ID}`;
 
 const runHandler = handler as unknown as (event: SQSEvent) => Promise<void>;
-const runOrphanSweep = orphanSweepHandler as unknown as () => Promise<void>;
+const runOrphanSweep = orphanSweepHandler;
 
 interface RecipeOptions {
     readonly visibility?: 'public' | 'private';
@@ -99,7 +99,7 @@ type JobRow = {
 
 describe('a repeated account erasure — the real handler on the real schema', () => {
     let pool: pg.Pool;
-    let db: NodePgDatabase<Record<string, never>>;
+    let db: NodePgDatabase;
     let s3: S3Client;
 
     beforeAll(async () => {
@@ -129,9 +129,9 @@ describe('a repeated account erasure — the real handler on the real schema', (
     });
 
     afterAll(async () => {
-        s3?.destroy();
+        s3.destroy();
         dbHolder.db = undefined;
-        await pool?.end();
+        await pool.end();
     });
 
     /** Both files of one recipe: a photo in the media bucket and a version in the archive bucket. */
@@ -149,7 +149,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
                 `media:${recipeMediaPrefix(ownerId, id)}photo.jpg`,
                 `archive:${recipeMediaPrefix(ownerId, id)}v1.json`,
             ])
-            .sort();
+            .sort((a, b) => a.localeCompare(b));
     }
 
     /** Every object in both buckets, as exact keys. */
@@ -166,7 +166,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
             keys.push(...(page.Contents ?? []).map((object) => `${label}:${object.Key ?? ''}`));
         }
 
-        return keys.sort();
+        return keys.sort((a, b) => a.localeCompare(b));
     }
 
     async function emptyBuckets(): Promise<void> {
@@ -188,7 +188,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
                     ${`handle of ${ownerId}`})
             RETURNING id
         `);
-        const id = result.rows[0]?.id;
+        const id = result.rows.at(0)?.id;
 
         if (id === undefined) {
             throw new Error('test setup: an insert returned no id');
@@ -278,12 +278,17 @@ describe('a repeated account erasure — the real handler on the real schema', (
         await abandon(first);
         expect(await recipeExists(removed)).toBe(false);
 
-        return { removed, kept: [...keysOf(COOK, publicRecipe, donated), ...keysOf(OTHER_COOK, others)].sort() };
+        return {
+            removed,
+            kept: [...keysOf(COOK, publicRecipe, donated), ...keysOf(OTHER_COOK, others)].sort((a, b) =>
+                a.localeCompare(b),
+            ),
+        };
     }
 
     it('AE1, AE7: the next job removes the files of the failed one, keeps every kept file, then says completed', async () => {
         const { removed, kept } = await firstDeletionFails();
-        expect(await listKeys()).toEqual([...keysOf(COOK, removed), ...kept].sort());
+        expect(await listKeys()).toEqual([...keysOf(COOK, removed), ...kept].sort((a, b) => a.localeCompare(b)));
 
         const second = await ask(COOK, 'user');
         await run();
@@ -375,7 +380,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
         const { removed, kept } = await firstDeletionFails();
 
         await expect(run()).rejects.toMatchObject({ during: 'claim' });
-        expect(await listKeys()).toEqual([...keysOf(COOK, removed), ...kept].sort());
+        expect(await listKeys()).toEqual([...keysOf(COOK, removed), ...kept].sort((a, b) => a.localeCompare(b)));
 
         const second = await ask(COOK, 'user');
         await run();
@@ -447,7 +452,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
                 FROM recipes WHERE id = ${recipeId}
             `);
 
-            return result.rows[0]?.refused === false;
+            return result.rows.at(0)?.refused === false;
         }
 
         /**

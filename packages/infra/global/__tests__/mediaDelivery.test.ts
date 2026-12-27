@@ -220,8 +220,8 @@ describe('media delivery (shape)', () => {
         });
     });
 
-    it('removes the upload time and the version id from every response', () => {
-        const removed = resourcesOf(dataTemplate('prod'), 'AWS::CloudFront::ResponseHeadersPolicy').map(
+    it.each(['prod', 'sandbox'])('removes the upload time and the version id from every %s response', (stage) => {
+        const removed = resourcesOf(dataTemplate(stage), 'AWS::CloudFront::ResponseHeadersPolicy').map(
             (policy) => policy.Properties.ResponseHeadersPolicyConfig.RemoveHeadersConfig?.Items,
         );
 

@@ -450,6 +450,107 @@ describe('a repeated account erasure — the real handler on the real schema', (
             return result.rows[0]?.refused === false;
         }
 
+        /**
+         * A cook's new request on a job that waits, as recipe-service writes it (its `replaceChoiceOnWaitingJob`; this
+         * package cannot import it, and the statement itself is proven through the route there). Returns how many rows took it.
+         */
+        async function cookAsksAgain(publishRecipeIds: readonly string[], client: pg.ClientBase | pg.Pool = pool) {
+            const result = await client.query(
+                `UPDATE account_erasure_jobs
+                 SET publish_recipe_ids = $1::jsonb, trigger_source = 'user', actor = $2, confirmed_at = now()
+                 WHERE owner_id = $2 AND status IN ('queued', 'running') AND removed_recipe_ids IS NULL
+                 RETURNING id`,
+                [JSON.stringify(publishRecipeIds), COOK],
+            );
+
+            return result.rowCount;
+        }
+
+        it.each([
+            ['nothing', false],
+            ['another recipe', true],
+        ])(
+            "AE18: a cook who asks while a service's job waits, with %s chosen, gets that choice",
+            async (_l, choosesY) => {
+                const x = await insertRecipe(COOK, 'X');
+                const y = choosesY ? await insertRecipe(COOK, 'Y') : undefined;
+                await cookJobFails([x]);
+                const waiting = await ask(COOK, 'service');
+
+                expect(await cookAsksAgain(y === undefined ? [] : [y])).toBe(1);
+                await run();
+
+                expect((await job(waiting))?.status).toBe('completed');
+                expect(await recipeExists(x)).toBe(false);
+                expect(await listKeys()).toEqual(y === undefined ? [] : keysOf(COOK, y));
+            },
+        );
+
+        it("AE18: the new choice replaces the one on the cook's own job that waits", async () => {
+            const x = await insertRecipe(COOK, 'X');
+            await ask(COOK, 'user', [x]);
+
+            expect(await cookAsksAgain([])).toBe(1);
+            await run();
+
+            expect(await recipeExists(x)).toBe(false);
+            expect(await listKeys()).toEqual([]);
+        });
+
+        it('a choice that is committed while the run waits for the job is the one used', async () => {
+            const x = await insertRecipe(COOK, 'X');
+            const y = await insertRecipe(COOK, 'Y');
+            const jobId = await ask(COOK, 'user', [x]);
+            await db.execute(sql`
+                INSERT INTO author_handles (user_id, display_name, source_timestamp) VALUES (${COOK}, 'cook', now())
+            `);
+            const rowStep = await pool.connect();
+            const request = await pool.connect();
+
+            try {
+                await rowStep.query('BEGIN');
+                await rowStep.query('SELECT 1 FROM author_handles WHERE user_id = $1 FOR UPDATE', [COOK]);
+                const handled = run();
+                await waitForAttempts(jobId, 1);
+                await request.query('BEGIN');
+                await cookAsksAgain([y], request);
+                await rowStep.query('COMMIT');
+                await vi.waitFor(
+                    async () => {
+                        const waiting = await pool.query(
+                            `SELECT 1 FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+                             WHERE NOT l.granted AND a.query LIKE '%account_erasure_jobs%'`,
+                        );
+                        expect(waiting.rowCount).toBeGreaterThan(0);
+                    },
+                    { timeout: 10_000 },
+                );
+                await request.query('COMMIT');
+                await handled;
+            } finally {
+                rowStep.release();
+                request.release();
+            }
+
+            expect(await isPublished(y)).toBe(true);
+            expect(await recipeExists(x)).toBe(false);
+        });
+
+        it('AE19: after the row step the first choice stands, and completed still waits for the files', async () => {
+            const x = await insertRecipe(COOK, 'X');
+            await insertRecipe(COOK, 'Z');
+            const jobId = await ask(COOK, 'user', [x]);
+            await runWithFailingFileStep();
+
+            expect(await cookAsksAgain([])).toBe(0);
+            expect((await job(jobId))?.status).toBe('running');
+            await run();
+
+            expect((await job(jobId))?.status).toBe('completed');
+            expect(await isPublished(x)).toBe(true);
+            expect(await listKeys()).toEqual(keysOf(COOK, x));
+        });
+
         it('AE10: a job that fails after its claim and before its row step deletes no row', async () => {
             const recipe = await insertRecipe(COOK, 'private');
             const first = await ask(COOK, 'user');

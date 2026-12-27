@@ -9,6 +9,7 @@ import {
 } from '@aws-sdk/client-s3';
 
 import { recipeMediaPrefix, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
+import { runResourceName } from '@kitchensink/service-test-harness';
 
 import { eraseRecipeObjects, ownerMediaPrefix } from '../../../src/handlers/accountErasureWorker.js';
 import { snapshotObjectKey } from '../../../src/handlers/versionArchiveWorker.js';
@@ -51,7 +52,7 @@ describe('recipe-workers S3 integration', () => {
 
     beforeAll(async () => {
         client = makeClient();
-        bucket = `recipe-workers-it-${Date.now()}`;
+        bucket = runResourceName('recipe-workers-it');
         await client.send(new CreateBucketCommand({ Bucket: bucket }));
     });
 

@@ -1,7 +1,9 @@
 /**
- * Finds the database names a LOCAL e2e tier uses that do not come from this run's token.
+ * Finds the database names a LOCAL e2e tier uses, and the names of the queues, buckets and tables it creates, that do
+ * not come from this run's token.
  *
- * A name is used at a `database` or `databaseName` property and in a `CREATE DATABASE` statement. The value there is
+ * A database is named at a `database` or `databaseName` property and in a `CREATE DATABASE` statement. A queue, bucket
+ * or table is named in the input of the SDK command that creates it. The value there is
  * followed back through constants, object maps, arrays, loop variables, default parameters and the arguments of calls,
  * within a file and, for an exported declaration, across the tier's files.
  *
@@ -29,7 +31,19 @@ const MAINTENANCE_DATABASE = 'postgres';
 const NAME_PROPERTY = /^(?:database|databaseName)$/u;
 
 /** The harness functions whose value carries the run's token. */
-const RUN_NAME_HELPERS: ReadonlySet<string> = new Set(['runDatabaseName', 'runUniqueName', 'runToken']);
+const RUN_NAME_HELPERS: ReadonlySet<string> = new Set([
+    'runDatabaseName',
+    'runUniqueName',
+    'runResourceName',
+    'runToken',
+]);
+
+/** The SDK commands that create something on LocalStack, and the input that names it. */
+const CREATE_COMMANDS: ReadonlyMap<string, string> = new Map([
+    ['CreateQueueCommand', 'QueueName'],
+    ['CreateBucketCommand', 'Bucket'],
+    ['CreateTableCommand', 'TableName'],
+]);
 
 /** The calls whose value holds only what their arguments hold. */
 const PASS_THROUGH = /^(?:pg\.escapeIdentifier|Object\.values)$/u;
@@ -157,7 +171,29 @@ function valuesOf(name: ts.Identifier, files: readonly ts.SourceFile[]): readonl
     return checkedElsewhere ? [] : undefined;
 }
 
-/** The expressions in `file` that name a database, and the names a statement spells out. Pure. */
+/** The expressions in `file` that name what an SDK command creates, or its whole input when that states no name. Pure. */
+function resourcesCreatedIn(file: ts.SourceFile): readonly ts.Expression[] {
+    return collect(file, ts.isNewExpression).flatMap((command) => {
+        const property = CREATE_COMMANDS.get(command.expression.getText());
+        const input = command.arguments?.[0];
+
+        if (property === undefined || input === undefined) {
+            return [];
+        }
+
+        const named = ts.isObjectLiteralExpression(input)
+            ? input.properties.find((each) => each.name?.getText() === property)
+            : undefined;
+
+        if (named !== undefined && ts.isPropertyAssignment(named)) {
+            return [named.initializer];
+        }
+
+        return [named !== undefined && ts.isShorthandPropertyAssignment(named) ? named.name : input];
+    });
+}
+
+/** The expressions in `file` that name a database or a created resource, and the names a statement spells out. Pure. */
 function namesUsedIn(file: ts.SourceFile): readonly (ts.Expression | string)[] {
     const statements = collect(file, ts.isStringLiteralLike).flatMap((literal): readonly (ts.Expression | string)[] => {
         const statement = CREATE_DATABASE.exec(literal.text);
@@ -200,11 +236,12 @@ function namesUsedIn(file: ts.SourceFile): readonly (ts.Expression | string)[] {
             .map(({ name }) => name),
         ...statements,
         ...templates,
+        ...resourcesCreatedIn(file),
     ];
 }
 
 /**
- * The database names in a tier that do not come from its run's token.
+ * The database, queue, bucket and table names in a tier that do not come from its run's token.
  *
  * @param sources - The tier's files: repo-relative path to source text.
  * @returns Each name once per file that states it. Pure.

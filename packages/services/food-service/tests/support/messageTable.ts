@@ -26,17 +26,12 @@
  */
 import {
     CreateTableCommand,
-    DeleteTableCommand,
-    DescribeTableCommand,
     DynamoDBClient,
-    ResourceNotFoundException,
     UpdateTimeToLiveCommand,
     waitUntilTableExists,
-    waitUntilTableNotExists,
     type CreateTableCommandInput,
     type KeySchemaElement,
     type StreamViewType,
-    type TableDescription,
 } from '@aws-sdk/client-dynamodb';
 // ⛔ NO `aws-cdk-lib` AND NO STACK IMPORT. This file used to construct `FoodServiceStack` and read the
 // table out of the synthesized template, which kept the two in step by construction. It cannot any more: a
@@ -56,59 +51,15 @@ import {
     MESSAGE_TABLE_STREAM_VIEW_TYPE,
     MESSAGE_TABLE_TTL_ATTRIBUTE,
 } from '@kitchensink/messaging';
+import { runResourceName } from '@kitchensink/service-test-harness';
 
-/**
- * A pull-request number no real preview will ever use, so a stray table left by a crashed run can never
- * collide with — or be mistaken for — a stage someone is actually deploying.
- */
-const INTEGRATION_STAGE = 'pr-4242';
-
-/** The substrate table as CloudFormation would create it, reduced to what the DynamoDB API accepts. */
-export interface MessageTableDefinition {
-    /** The table name the stack assigns for this stage. */
+/** This run's substrate table, and the attribute names it was created with. */
+export interface MessageTable {
     readonly tableName: string;
-    /** `CreateTable` input carrying the synthesized key schema, attribute types and billing mode. */
-    readonly createTableInput: CreateTableCommandInput;
-    /** The attribute name the stack's `TimeToLiveSpecification` points at (`ttl`, unless CDK changed). */
+    /** The attribute DynamoDB expires items by. */
     readonly ttlAttribute: string;
-    /** The partition-key attribute name, read off the synthesized `KeySchema`. */
     readonly partitionKeyAttribute: string;
-    /** The sort-key attribute name, read off the synthesized `KeySchema`. */
     readonly sortKeyAttribute: string;
-}
-
-/**
- * The substrate table's definition, built from the shape `@kitchensink/messaging` declares — the same
- * constants `FoodServiceStack` builds its table from. Pure.
- *
- * @returns The table definition the stack would deploy for a per-PR stage.
- * @throws {Error} When the stack synthesizes anything other than exactly one table, or when the table
- *   declares no TTL attribute — both of which would silently weaken every assertion built on this.
- */
-export function messageTableDefinition(): MessageTableDefinition {
-    // ⚠️ This suite CREATES the twin, so it names it. It does not need to agree with the deployed name:
-    // the stack publishes that to SSM and injects it as `MESSAGE_TABLE_NAME`, and the worker reads the
-    // env var rather than deriving anything. What must agree is the SHAPE, which both sides take from
-    // `@kitchensink/messaging` below.
-    const tableName = `kitchensink-messages-${INTEGRATION_STAGE}`;
-
-    return {
-        tableName,
-        ttlAttribute: MESSAGE_TABLE_TTL_ATTRIBUTE,
-        partitionKeyAttribute: MESSAGE_TABLE_PARTITION_KEY,
-        sortKeyAttribute: MESSAGE_TABLE_SORT_KEY,
-        createTableInput: {
-            TableName: tableName,
-            KeySchema: MESSAGE_TABLE_KEY_SCHEMA.map((entry) => ({ ...entry })) as KeySchemaElement[],
-            AttributeDefinitions: MESSAGE_TABLE_ATTRIBUTE_DEFINITIONS.map((entry) => ({ ...entry })),
-            BillingMode: MESSAGE_TABLE_BILLING_MODE as CreateTableCommandInput['BillingMode'],
-            // CFN infers `StreamEnabled` from the presence of a view type; the API requires it stated.
-            StreamSpecification: {
-                StreamEnabled: true,
-                StreamViewType: MESSAGE_TABLE_STREAM_VIEW_TYPE as StreamViewType,
-            },
-        },
-    };
 }
 
 /**
@@ -129,102 +80,47 @@ export function localDynamoClient(): DynamoDBClient {
 }
 
 /**
- * Ensure the substrate table exists with the synthesized key schema and TTL enabled.
+ * Create this run's substrate table, with TTL enabled, from the shape `@kitchensink/messaging` declares — the same
+ * constants `FoodServiceStack` builds its table from.
  *
- * ## Why this REUSES a matching table instead of recreating one
- *
- * The obvious `DeleteTable` → `CreateTable` setup is racy, and measurably so: it failed 2 runs in 5 with
- * `ResourceInUseException: Table already exists`. `DeleteTable` is asynchronous **by AWS contract** — the
- * table sits in `DELETING` until the deletion completes — and the SDK's `waitUntilTableNotExists` waiter
- * finishes as soon as `DescribeTable` reports `ResourceNotFoundException`, which the local stack does
- * while the name is still claimed. Retrying the create would only paper over that window.
- *
- * So the happy path never deletes: a table whose key schema already matches is reused, which is safe
- * because every spec writes under a freshly-generated `groupId` and queries only that group. The table is
- * dropped and rebuilt **only** when the synthesized schema no longer matches what is there — a CDK change,
- * not a per-run event — and that is the one path where the wait is needed and worth its cost.
+ * The name carries the run's token, so the table is always new and the run's teardown deletes it. It does not need to
+ * agree with the deployed name: the stack injects that one as `MESSAGE_TABLE_NAME`. What must agree is the SHAPE.
  *
  * @param client - The DynamoDB client.
- * @param definition - The synthesized table definition.
- * @sideEffect Creates (or replaces) the table and enables its TTL.
+ * @returns The table.
+ * @sideEffect Creates the table and enables its TTL.
  */
-export async function ensureMessageTable(client: DynamoDBClient, definition: MessageTableDefinition): Promise<void> {
-    const existing = await describeMessageTable(client, definition.tableName);
+export async function createMessageTable(client: DynamoDBClient): Promise<MessageTable> {
+    const tableName = runResourceName('kitchensink-messages');
 
-    if (existing !== undefined && !matchesDefinition(existing, definition)) {
-        await dropMessageTable(client, definition);
-    }
-
-    if (existing === undefined || !matchesDefinition(existing, definition)) {
-        await client.send(new CreateTableCommand(definition.createTableInput));
-        await waitUntilTableExists({ client, maxWaitTime: 60 }, { TableName: definition.tableName });
-    }
-
-    // Separate call by necessity: `CreateTable` has no TTL parameter. This is also the assertion's anchor —
-    // `DescribeTimeToLive` later reports the attribute name the ADAPTER must be writing. Idempotent, so it
-    // runs whether the table was just created or reused.
     await client.send(
-        new UpdateTimeToLiveCommand({
-            TableName: definition.tableName,
-            TimeToLiveSpecification: { AttributeName: definition.ttlAttribute, Enabled: true },
+        new CreateTableCommand({
+            TableName: tableName,
+            KeySchema: MESSAGE_TABLE_KEY_SCHEMA.map((entry) => ({ ...entry })) as KeySchemaElement[],
+            AttributeDefinitions: MESSAGE_TABLE_ATTRIBUTE_DEFINITIONS.map((entry) => ({ ...entry })),
+            BillingMode: MESSAGE_TABLE_BILLING_MODE as CreateTableCommandInput['BillingMode'],
+            // CFN infers `StreamEnabled` from the presence of a view type; the API requires it stated.
+            StreamSpecification: {
+                StreamEnabled: true,
+                StreamViewType: MESSAGE_TABLE_STREAM_VIEW_TYPE as StreamViewType,
+            },
         }),
     );
-}
+    await waitUntilTableExists({ client, maxWaitTime: 60 }, { TableName: tableName });
 
-/**
- * Describe the table, treating "absent" as a value rather than an exception.
- *
- * @param client - The DynamoDB client.
- * @param tableName - The table to describe.
- * @returns The live description, or `undefined` when the table does not exist.
- * @sideEffect Calls DynamoDB.
- */
-async function describeMessageTable(client: DynamoDBClient, tableName: string): Promise<TableDescription | undefined> {
-    try {
-        return (await client.send(new DescribeTableCommand({ TableName: tableName }))).Table;
-    } catch (error) {
-        if (error instanceof ResourceNotFoundException) {
-            return undefined;
-        }
+    // Separate call by necessity: `CreateTable` has no TTL parameter. This is also the assertion's anchor —
+    // `DescribeTimeToLive` later reports the attribute name the ADAPTER must be writing.
+    await client.send(
+        new UpdateTimeToLiveCommand({
+            TableName: tableName,
+            TimeToLiveSpecification: { AttributeName: MESSAGE_TABLE_TTL_ATTRIBUTE, Enabled: true },
+        }),
+    );
 
-        throw error;
-    }
-}
-
-/**
- * Whether a live table already carries the synthesized key schema. Pure.
- *
- * Only the KEY schema is compared, because it is the only part that is immutable after creation and the
- * only part every assertion in the suite depends on. TTL is re-applied unconditionally, and billing mode
- * changes do not affect a single item's shape.
- *
- * @param live - The live table description.
- * @param definition - The synthesized table definition.
- * @returns `true` when the live key schema matches.
- */
-function matchesDefinition(live: TableDescription, definition: MessageTableDefinition): boolean {
-    const liveKeys = (live.KeySchema ?? []).map((key) => `${key.KeyType}:${key.AttributeName}`).sort();
-    const wantedKeys = (definition.createTableInput.KeySchema ?? [])
-        .map((key) => `${key.KeyType}:${key.AttributeName}`)
-        .sort();
-
-    return liveKeys.length === wantedKeys.length && liveKeys.every((key, index) => key === wantedKeys[index]);
-}
-
-/**
- * Delete the substrate table if it exists.
- *
- * @param client - The DynamoDB client.
- * @param definition - The synthesized table definition.
- * @sideEffect Destroys the table and everything in it.
- */
-export async function dropMessageTable(client: DynamoDBClient, definition: MessageTableDefinition): Promise<void> {
-    try {
-        await client.send(new DeleteTableCommand({ TableName: definition.tableName }));
-        await waitUntilTableNotExists({ client, maxWaitTime: 60 }, { TableName: definition.tableName });
-    } catch (error) {
-        if (!(error instanceof ResourceNotFoundException)) {
-            throw error;
-        }
-    }
+    return {
+        tableName,
+        ttlAttribute: MESSAGE_TABLE_TTL_ATTRIBUTE,
+        partitionKeyAttribute: MESSAGE_TABLE_PARTITION_KEY,
+        sortKeyAttribute: MESSAGE_TABLE_SORT_KEY,
+    };
 }

@@ -8,6 +8,7 @@ import {
     isUnownedDatabaseNameError,
     mintRunToken,
     runDatabaseName,
+    runResourceName,
     runToken,
     runUniqueName,
 } from '../runDatabases.js';
@@ -39,11 +40,26 @@ describe('the names of one LOCAL e2e run', () => {
         expect(() => runUniqueName(`${longest}x`)).toThrow(/63/u);
     });
 
+    it('are legal for a bucket, a queue and a table alike, which PostgreSQL’s underscore is not', () => {
+        expect(runResourceName('recipe-parse-line')).toBe(`recipe-parse-line-${TOKEN}`);
+        expect(() => runResourceName('recipe_parse')).toThrow(/recipe_parse/u);
+        expect(() => runResourceName('Recipe')).toThrow(/Recipe/u);
+        expect(() => runResourceName('')).toThrow(/lower-case/u);
+    });
+
+    it('⛔ are refused past the 63 characters a bucket’s name can have', () => {
+        const longest = 'x'.repeat(63 - TOKEN.length - 1);
+
+        expect(runResourceName(longest)).toHaveLength(63);
+        expect(() => runResourceName(`${longest}x`)).toThrow(/63/u);
+    });
+
     it.each(['', 'not-a-token', '123'])('⛔ are refused when the run has no token (%j)', (value) => {
         vi.stubEnv(RUN_TOKEN_VARIABLE, value);
 
         expect(() => runToken()).toThrow(/withRunDatabases/u);
         expect(() => runDatabaseName('food_e2e')).toThrow(/withRunDatabases/u);
+        expect(() => runResourceName('food-e2e')).toThrow(/withRunDatabases/u);
     });
 
     it('⛔ are the only ones the fixture creates: a fixed name is refused before it connects', async () => {

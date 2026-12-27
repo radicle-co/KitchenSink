@@ -3,6 +3,7 @@ import { CreateBucketCommand, ListObjectsV2Command, PutObjectCommand, S3Client }
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { pseudonymizedAuthorHandle, recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { runResourceName } from '@kitchensink/service-test-harness';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
@@ -67,8 +68,8 @@ const SHARED_INGREDIENT_ID = '00000000-0000-4000-8000-00000e7a5e01';
 const SHARED_UNRESOLVED_ID = '00000000-0000-4000-8000-00000e7a5e02';
 
 /** Both buckets an owner's objects live in — keyed under the SAME owner prefix (ARCH-BE-3). */
-const MEDIA_BUCKET = process.env['S3_BUCKET_PHOTOS'] ?? 'commise-photos';
-const ARCHIVE_BUCKET = process.env['S3_BUCKET_VERSIONS'] ?? 'commise-versions';
+const MEDIA_BUCKET = runResourceName('commise-photos');
+const ARCHIVE_BUCKET = runResourceName('commise-versions');
 
 /**
  * A `type`, not an `interface`, so it carries the implicit index signature Drizzle's `execute<T>`

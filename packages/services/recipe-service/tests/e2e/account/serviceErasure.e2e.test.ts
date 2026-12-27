@@ -27,7 +27,7 @@ import { SERVICE_ERASURE_TOKEN_MAX_TTL_SECONDS, type AccountErasureMessage } fro
 import { eq } from 'drizzle-orm';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
-import { SEED_ERASURE_QUEUE_URL } from '../../support/localHarness.js';
+import { erasureQueueUrl } from '../../support/localHarness.js';
 import { DrizzleProvider } from '../../../src/database/database.module.js';
 import type { RecipeDrizzle } from '../../../src/database/client.js';
 import { accountErasureJobs } from '../../../src/database/schema/account.js';
@@ -108,7 +108,7 @@ describe('service-principal account erasure (CR-002 / U4a integration GATE)', ()
         for (;;) {
             const received = await sqs.send(
                 new ReceiveMessageCommand({
-                    QueueUrl: SEED_ERASURE_QUEUE_URL,
+                    QueueUrl: erasureQueueUrl(),
                     MaxNumberOfMessages: 10,
                     WaitTimeSeconds: 1,
                 }),
@@ -123,7 +123,7 @@ describe('service-principal account erasure (CR-002 / U4a integration GATE)', ()
                 drained.push(JSON.parse(message.Body ?? '{}') as AccountErasureMessage);
                 await sqs.send(
                     new DeleteMessageCommand({
-                        QueueUrl: SEED_ERASURE_QUEUE_URL,
+                        QueueUrl: erasureQueueUrl(),
                         ReceiptHandle: message.ReceiptHandle,
                     }),
                 );

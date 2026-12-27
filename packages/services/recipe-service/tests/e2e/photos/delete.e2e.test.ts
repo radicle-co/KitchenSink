@@ -25,6 +25,7 @@ import { recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 import { PHOTOS_CDN, type CdnInvalidationPort } from '../../../src/photos/photos.service.js';
+import { photosBucket } from '../../support/localHarness.js';
 import { recipeDb } from '../../support/roleDb.js';
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../../src/__fixtures__/index.js';
 
@@ -85,7 +86,6 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
     let baseUrl: string;
     let recipeId: string;
     let s3: S3Client;
-    let photosBucket: string;
     let cdn: CdnInvalidationPort;
     let invalidateSpy: ReturnType<typeof vi.spyOn>;
 
@@ -93,7 +93,6 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
         booted = await bootRecipeApp({ databaseUrl: roleDb.appUrl, devAuthUserId: OWNER });
         baseUrl = booted.baseUrl;
 
-        photosBucket = process.env['S3_BUCKET_PHOTOS'] ?? 'commise-photos';
         s3 = new S3Client({
             endpoint: process.env['S3_ENDPOINT'] ?? 'http://localhost:4566',
             region: process.env['AWS_REGION'] ?? 'us-east-1',
@@ -149,8 +148,8 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
         const thumbnailKey = recipePhotoThumbnailKey(photo.key);
 
         // Both objects genuinely exist in LocalStack before delete.
-        expect(await isDeleted(s3, photosBucket, photo.key)).toBe(false);
-        expect(await isDeleted(s3, photosBucket, thumbnailKey)).toBe(false);
+        expect(await isDeleted(s3, photosBucket(), photo.key)).toBe(false);
+        expect(await isDeleted(s3, photosBucket(), thumbnailKey)).toBe(false);
 
         invalidateSpy = vi.spyOn(cdn, 'invalidate');
 
@@ -158,8 +157,8 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
         expect(deleteRes.status).toBe(204);
 
         // 1. Both S3 objects are genuinely gone (real HEAD 404s, not a mocked assertion).
-        expect(await isDeleted(s3, photosBucket, photo.key)).toBe(true);
-        expect(await isDeleted(s3, photosBucket, thumbnailKey)).toBe(true);
+        expect(await isDeleted(s3, photosBucket(), photo.key)).toBe(true);
+        expect(await isDeleted(s3, photosBucket(), thumbnailKey)).toBe(true);
 
         // 2. The real production wiring invoked the CDN port with BOTH paths, in ONE call.
         expect(invalidateSpy).toHaveBeenCalledTimes(1);

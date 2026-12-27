@@ -1,8 +1,11 @@
 /**
- * `withRunDatabases` against a real PostgreSQL: what one run leaves behind, and what it must not touch.
+ * `withRunDatabases` against a real PostgreSQL and a real LocalStack: what one run leaves behind, and what it must not touch.
  *
  * Each case plays a whole run, setup to teardown, with its own token. The suite's own run token is put back afterwards.
  */
+import { CreateTableCommand, DynamoDBClient, ListTablesCommand } from '@aws-sdk/client-dynamodb';
+import { CreateBucketCommand, ListBucketsCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { CreateQueueCommand, ListQueuesCommand, SQSClient } from '@aws-sdk/client-sqs';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +15,7 @@ import { provisionRdsLikeDatabase, type RdsLikeDatabase } from '../../src/rdsLik
 import {
     RUN_TOKEN_VARIABLE,
     runDatabaseName,
+    runResourceName,
     runToken,
     runUniqueName,
     withRunDatabases,
@@ -22,6 +26,22 @@ const OWN_TOKEN = runToken();
 describe('withRunDatabases', () => {
     let provisioned: RdsLikeDatabase;
     let master: pg.Pool;
+
+    // The tier's pin sends these to LocalStack with the dummy key.
+    const s3 = new S3Client({ forcePathStyle: true });
+    const sqs = new SQSClient({});
+    const dynamo = new DynamoDBClient({});
+
+    /** The queues, buckets and tables on LocalStack whose names carry `token`. */
+    async function carryingOnLocalStack(token: string): Promise<readonly string[]> {
+        const { QueueUrls = [] } = await sqs.send(new ListQueuesCommand({}));
+        const { Buckets = [] } = await s3.send(new ListBucketsCommand({}));
+        const { TableNames = [] } = await dynamo.send(new ListTablesCommand({}));
+
+        return [...QueueUrls, ...Buckets.map(({ Name = '' }) => Name), ...TableNames].filter((name) =>
+            name.includes(token),
+        );
+    }
 
     /** The databases and roles on the server whose names carry `token`. */
     async function carrying(token: string): Promise<readonly string[]> {
@@ -43,6 +63,21 @@ describe('withRunDatabases', () => {
         await master.query(`CREATE ROLE "${role}" NOLOGIN`);
         await master.query(`GRANT "${role}" TO CURRENT_USER WITH SET TRUE`);
         await master.query(`CREATE DATABASE "${runUniqueName('harness_run_pr')}" OWNER "${role}"`);
+
+        const bucket = runResourceName('harness-run');
+
+        await sqs.send(new CreateQueueCommand({ QueueName: runResourceName('harness-run') }));
+        await s3.send(new CreateBucketCommand({ Bucket: bucket }));
+        // S3 refuses to delete a bucket that holds an object.
+        await s3.send(new PutObjectCommand({ Bucket: bucket, Key: 'a/b.json', Body: '{}' }));
+        await dynamo.send(
+            new CreateTableCommand({
+                TableName: runResourceName('harness-run'),
+                KeySchema: [{ AttributeName: 'PK', KeyType: 'HASH' }],
+                AttributeDefinitions: [{ AttributeName: 'PK', AttributeType: 'S' }],
+                BillingMode: 'PAY_PER_REQUEST',
+            }),
+        );
     }
 
     beforeAll(async () => {
@@ -60,6 +95,9 @@ describe('withRunDatabases', () => {
 
     afterAll(async () => {
         await master.end();
+        s3.destroy();
+        sqs.destroy();
+        dynamo.destroy();
     });
 
     /** Start a run whose token does not outlive the test. */
@@ -67,17 +105,18 @@ describe('withRunDatabases', () => {
         // Stubbing first is what lets `unstubAllEnvs` put this suite's own token back.
         vi.stubEnv(RUN_TOKEN_VARIABLE, OWN_TOKEN);
 
-        const teardown = await withRunDatabases(prepare)();
+        const teardown = await withRunDatabases(prepare, ['s3', 'sqs', 'dynamodb'])();
 
         return { token: runToken(), teardown };
     }
 
-    it('drops this run’s databases and roles, open sessions included, and no other run’s', async () => {
+    it('drops what this run named, open sessions and stored objects included, and nothing of another run’s', async () => {
         const other = await start(createSome);
         const run = await start(createSome);
 
         expect(run.token).not.toBe(other.token);
         expect(await carrying(run.token)).toHaveLength(3);
+        expect(await carryingOnLocalStack(run.token)).toHaveLength(3);
 
         const open = new pg.Client({
             connectionString: provisioned.urlFor(DATABASE_ROLES.food.app, `harness_run_${run.token}_test`),
@@ -90,11 +129,14 @@ describe('withRunDatabases', () => {
         await run.teardown();
 
         expect(await carrying(run.token)).toEqual([]);
+        expect(await carryingOnLocalStack(run.token)).toEqual([]);
         expect(await carrying(other.token)).toHaveLength(3);
+        expect(await carryingOnLocalStack(other.token)).toHaveLength(3);
 
         await other.teardown();
 
         expect(await carrying(other.token)).toEqual([]);
+        expect(await carryingOnLocalStack(other.token)).toEqual([]);
         expect(await carrying(OWN_TOKEN)).toContain(provisioned.database);
     });
 
@@ -112,6 +154,7 @@ describe('withRunDatabases', () => {
 
             expect(process.exitCode).toBe(1);
             expect(await carrying(run.token)).toEqual([`harness_run_owner_${run.token}`, stuck]);
+            expect(await carryingOnLocalStack(run.token)).toEqual([]);
         } finally {
             process.exitCode = exitCode;
             await superuser.query(`ALTER DATABASE "${stuck}" IS_TEMPLATE false`);
@@ -132,7 +175,12 @@ describe('withRunDatabases', () => {
             listener(143);
         });
 
-        await expect.poll(async () => carrying(run.token), { timeout: 20_000, interval: 200 }).toEqual([]);
+        await expect
+            .poll(async () => [...(await carrying(run.token)), ...(await carryingOnLocalStack(run.token))], {
+                timeout: 20_000,
+                interval: 200,
+            })
+            .toEqual([]);
         await run.teardown();
         expect(process.listeners('exit')).toEqual(before);
     });
@@ -150,5 +198,6 @@ describe('withRunDatabases', () => {
 
         expect(token).toMatch(/^\d{16}$/u);
         expect(await carrying(token)).toEqual([]);
+        expect(await carryingOnLocalStack(token)).toEqual([]);
     });
 });

@@ -30,6 +30,7 @@ import { CreateBucketCommand, ListObjectsV2Command, PutObjectCommand, S3Client }
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { ownerMediaPrefix, recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { runResourceName } from '@kitchensink/service-test-harness';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { isValid as isValidUlid } from 'ulidx';
@@ -86,8 +87,8 @@ const CORROBORATOR = '01JTESTC0RR0B0RAT0R0000000';
 /** An owner with a reset job but NO registry row. */
 const UNREGISTERED = '01JTESTNREG1STERED00000000';
 
-const MEDIA_BUCKET = `recipe-workers-reset-media-${Date.now()}`;
-const ARCHIVE_BUCKET = `recipe-workers-reset-archive-${Date.now()}`;
+const MEDIA_BUCKET = runResourceName('recipe-workers-reset-media');
+const ARCHIVE_BUCKET = runResourceName('recipe-workers-reset-archive');
 
 type CountRow = { readonly count: number };
 

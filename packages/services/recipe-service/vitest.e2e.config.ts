@@ -20,7 +20,8 @@ const awsPin = localE2eAwsPin(process.env);
  */
 export default defineConfig({
     test: {
-        env: { ...awsPin.env },
+        // The app and the suites build their S3 and SQS clients from these two.
+        env: { ...awsPin.env, S3_ENDPOINT: awsPin.endpoint, SQS_ENDPOINT: awsPin.endpoint },
         setupFiles: [...awsPin.setupFiles],
         include: ['tests/e2e/**/*.e2e.test.ts'],
         exclude: ['node_modules', 'dist'],

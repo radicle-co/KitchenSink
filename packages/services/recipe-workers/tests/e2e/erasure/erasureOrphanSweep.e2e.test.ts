@@ -6,6 +6,7 @@ import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
 import { recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { runResourceName } from '@kitchensink/service-test-harness';
 
 import { eraseRecipeObjects, ownerMediaPrefix } from '../../../src/handlers/accountErasureWorker.js';
 import { readRecentlyCompletedOwners } from '../../../src/handlers/erasureOrphanSweeper.js';
@@ -44,7 +45,7 @@ import { recipeWorkersDb } from '../roleDb.js';
 const roleDb = recipeWorkersDb();
 const S3_ENDPOINT = process.env['S3_ENDPOINT'];
 /** The version-archive bucket — where a late archive PUT orphans an object under an erased owner. */
-const ARCHIVE_BUCKET = process.env['S3_BUCKET_VERSIONS'] ?? 'commise-versions';
+const ARCHIVE_BUCKET = runResourceName('commise-versions');
 
 /** An owner whose erasure COMPLETED recently — the archive prefix that must be reconciled to empty. */
 const OWNER_COMPLETED = '01JORPHAN00COMPLETED0OWNER0';

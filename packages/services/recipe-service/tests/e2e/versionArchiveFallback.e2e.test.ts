@@ -14,12 +14,12 @@ import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 import { recipeVersionArchiveKey } from '@kitchensink/recipe-core';
 import { bootRecipeApp, type BootedRecipeApp } from './harness.js';
+import { versionsBucket } from '../support/localHarness.js';
 import { recipeDb } from '../support/roleDb.js';
 import { PUBLIC_CONFIRMATION_AS_SHOWN } from '../../src/__fixtures__/index.js';
 
 const roleDb = recipeDb();
 const S3_ENDPOINT = process.env['S3_ENDPOINT'] ?? 'http://localhost:4566';
-const VERSIONS_BUCKET = process.env['S3_BUCKET_VERSIONS'] ?? 'commise-versions';
 
 const OWNER = '01JARCHIVEE2E00OWNER00000A';
 
@@ -96,7 +96,7 @@ describe('transparent S3 version fallback (e2e, assembled app)', () => {
         };
         await s3.send(
             new PutObjectCommand({
-                Bucket: VERSIONS_BUCKET,
+                Bucket: versionsBucket(),
                 Key: key,
                 ContentType: 'application/json',
                 Body: JSON.stringify(archivedVersion),

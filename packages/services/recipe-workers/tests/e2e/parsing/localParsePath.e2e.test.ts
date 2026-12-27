@@ -52,6 +52,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import pg from 'pg';
 
 import { lineDigest } from '@kitchensink/recipe-core/parsing/parse-key';
+import { runResourceName } from '@kitchensink/service-test-harness';
 
 import { drainParseQueue, sqsParseQueuePort } from '../../../src/local/parseQueueConsumer.js';
 import { createLocalParseLineDeps, handleLocalParseMessage } from '../../../src/local/localParseLine.js';
@@ -64,7 +65,7 @@ const roleDb = recipeWorkersDb();
 const SQS_ENDPOINT = process.env['SQS_ENDPOINT'];
 
 /** The queue this file provisions for itself, as the S3 specs provision their buckets. */
-const QUEUE_NAME = 'local-parse-path-integration';
+const QUEUE_NAME = runResourceName('local-parse-path');
 const OWNER = 'local-parse-path-owner';
 const LINE = '2 cups local path flour, sifted';
 const digest = (value: string): string => createHash('sha256').update(value).digest('hex');

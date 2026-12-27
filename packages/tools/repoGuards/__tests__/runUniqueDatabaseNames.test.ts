@@ -1,12 +1,12 @@
 // @vitest-environment node
 /**
- * Repo-wide guard: **a LOCAL e2e tier never hard-codes the name of a database it uses** (`docs/CODING_STANDARDS.md`
- * §7.1a).
+ * Repo-wide guard: **a LOCAL e2e tier never hard-codes the name of a database it uses, or of a queue, bucket or
+ * DynamoDB table it creates** (`docs/CODING_STANDARDS.md` §7.1a).
  *
  * ## Why
  *
- * Several runs share one PostgreSQL server on a developer's machine. A fixed name makes two of them build, empty and
- * drop the SAME database, and it makes a cleanup unable to tell a live run's database from a leftover. So every name
+ * Several runs share one PostgreSQL server and one LocalStack on a developer's machine. A fixed name makes two of them build, empty and
+ * drop the SAME database or take each other's messages, and it makes a cleanup unable to tell a live run's database from a leftover. So every name
  * comes from `@kitchensink/service-test-harness`, which puts the run's own token in it, and the tier's global setup is
  * `withRunDatabases`, which drops exactly the names that carry that token.
  *
@@ -21,6 +21,10 @@ import { withoutTsComments } from './sourceComments.js';
 
 const namesIn = (files: Readonly<Record<string, string>>): readonly string[] =>
     fixedDatabaseNames(new Map(Object.entries(files))).map(({ name }) => name);
+
+/** Whether a global setup's `withRunDatabases(…)` lists `service`. */
+const declaresService = (text: string, service: string): boolean =>
+    new RegExp(`\\bsetup = withRunDatabases\\([\\s\\S]*\\[[^\\]]*'${service}'`, 'u').test(text);
 
 describe('a hard-coded database name', () => {
     it.each<[string, string, readonly string[]]>([
@@ -107,6 +111,28 @@ describe('a hard-coded database name', () => {
     });
 });
 
+describe('a hard-coded name on LocalStack', () => {
+    it.each<[string, string, readonly string[]]>([
+        ['a queue', "sqs.send(new CreateQueueCommand({ QueueName: 'parse' }));", ['parse']],
+        ['a bucket', "const B = 'photos';\ns3.send(new CreateBucketCommand({ Bucket: B }));", ['photos']],
+        ['a table', "const TableName = 'messages';\ndb.send(new CreateTableCommand({ TableName }));", ['messages']],
+        ['a fallback', "new CreateBucketCommand({ Bucket: process.env['B'] ?? 'b' });", ["process.env['B']", 'b']],
+        ['a clock', 'new CreateBucketCommand({ Bucket: `it-${Date.now()}` });', ['`it-${Date.now()}`']],
+        ['an input the guard cannot read', 'new CreateTableCommand(input);', ['input']],
+        ['an input with no name', 'new CreateTableCommand({ ...input });', ['{ ...input }']],
+    ])('is found as %s', (_case, text, expected) => {
+        expect(namesIn({ 'a.ts': text })).toEqual(expected);
+    });
+
+    it.each<[string, string]>([
+        ['a run-unique name', "const Q = runResourceName('parse');\nnew CreateQueueCommand({ QueueName: Q });"],
+        ['a run-unique name in place', "new CreateBucketCommand({ Bucket: runResourceName('photos') });"],
+        ['a bucket the suite only reads', "s3.send(new GetObjectCommand({ Bucket: photosBucket(), Key: 'a' }));"],
+    ])('is not %s', (_case, text) => {
+        expect(namesIn({ 'a.ts': text })).toEqual([]);
+    });
+});
+
 describe('the LOCAL e2e tiers', () => {
     const tiers = tierConfigs('vitest.e2e.config.ts').map((config) => ({ config, files: configReach(config) }));
     const read = (path: string): string => withoutTsComments(readSource(path), path);
@@ -118,7 +144,7 @@ describe('the LOCAL e2e tiers', () => {
         expect(databaseTiers.length).toBeGreaterThanOrEqual(8);
     });
 
-    it('⛔ hard-code no database name', () => {
+    it('⛔ hard-code no name', () => {
         const fixed = tiers.flatMap(({ files }) =>
             fixedDatabaseNames(new Map(files.map((path) => [path, readSource(path)]))),
         );
@@ -133,4 +159,21 @@ describe('the LOCAL e2e tiers', () => {
 
         expect(offenders).toEqual([]);
     });
+
+    it.each([
+        ['sqs', 'CreateQueueCommand'],
+        ['s3', 'CreateBucketCommand'],
+        ['dynamodb', 'CreateTableCommand'],
+    ])(
+        '⛔ name %s in `withRunDatabases` when they create on it, or nothing deletes what they create',
+        (service, command) => {
+            const creating = tiers.filter(({ files }) => files.some((path) => read(path).includes(`new ${command}(`)));
+            const offenders = creating
+                .filter(({ files }) => !files.some((path) => declaresService(read(path), service)))
+                .map(({ config }) => config);
+
+            expect(creating.length).toBeGreaterThan(0);
+            expect(offenders).toEqual([]);
+        },
+    );
 });

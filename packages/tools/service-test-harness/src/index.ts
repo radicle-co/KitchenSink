@@ -38,4 +38,4 @@ export {
     type RoleDatabase,
     type RoleDatabaseSpec,
 } from './roleDatabase.js';
-export { runDatabaseName, runToken, runUniqueName, withRunDatabases } from './runDatabases.js';
+export { runDatabaseName, runResourceName, runToken, runUniqueName, withRunDatabases } from './runDatabases.js';

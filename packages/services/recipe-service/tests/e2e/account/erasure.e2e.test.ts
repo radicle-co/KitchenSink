@@ -55,7 +55,7 @@ import { ACCOUNT_ALREADY_ERASED_CODE, type AccountErasureMessage } from '@kitche
 import { eq, sql } from 'drizzle-orm';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
-import { SEED_ERASURE_QUEUE_URL } from '../../support/localHarness.js';
+import { erasureQueueUrl } from '../../support/localHarness.js';
 import { DrizzleProvider } from '../../../src/database/database.module.js';
 import type { RecipeDrizzle } from '../../../src/database/client.js';
 import { accountErasureJobs } from '../../../src/database/schema/account.js';
@@ -154,7 +154,7 @@ describe('account erasure HTTP + queue (T137 integration)', () => {
         for (;;) {
             const received = await sqs.send(
                 new ReceiveMessageCommand({
-                    QueueUrl: SEED_ERASURE_QUEUE_URL,
+                    QueueUrl: erasureQueueUrl(),
                     MaxNumberOfMessages: 10,
                     // Long-poll: returns the instant a message is available, and only waits out the second
                     // when the queue is genuinely empty. Not a sleep — it is waiting on a real condition.
@@ -171,7 +171,7 @@ describe('account erasure HTTP + queue (T137 integration)', () => {
                 drained.push(JSON.parse(message.Body ?? '{}') as AccountErasureMessage);
                 await sqs.send(
                     new DeleteMessageCommand({
-                        QueueUrl: SEED_ERASURE_QUEUE_URL,
+                        QueueUrl: erasureQueueUrl(),
                         ReceiptHandle: message.ReceiptHandle,
                     }),
                 );

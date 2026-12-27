@@ -29,7 +29,7 @@ import pg from 'pg';
 import { lineDigest } from '@kitchensink/recipe-core/parsing/parse-key';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
-import { SEED_ERASURE_QUEUE_URL, SEED_VERIFICATION_QUEUE_URL } from '../../support/localHarness.js';
+import { erasureQueueUrl, verificationQueueUrl } from '../../support/localHarness.js';
 import { generateClerkKeypair, mintToken } from '../../support/jwt.js';
 import { startFoodFake, type FoodFake } from '../../support/foodFake.js';
 import { ensureFoodLookup } from '../../support/lineChain.js';
@@ -110,7 +110,7 @@ describe('test-principal containment + self-purge over the wire (ADR-0040)', () 
     }
 
     /** Receive and delete every message on a queue (the erasure queue by default), returning the parsed bodies. */
-    async function drainQueue(queueUrl: string = SEED_ERASURE_QUEUE_URL): Promise<Record<string, unknown>[]> {
+    async function drainQueue(queueUrl: string = erasureQueueUrl()): Promise<Record<string, unknown>[]> {
         const bodies: Record<string, unknown>[] = [];
 
         for (;;) {
@@ -283,11 +283,11 @@ describe('test-principal containment + self-purge over the wire (ADR-0040)', () 
         beforeAll(async () => {
             food.foods.set(VERIFIABLE_FOOD_ID, { name: 'Flour, wheat, all-purpose', status: 'RESOLVED' });
             // The verification queue is SHARED across this tier's files: a sibling's messages must not count here.
-            await drainQueue(SEED_VERIFICATION_QUEUE_URL);
+            await drainQueue(verificationQueueUrl());
         });
 
         afterEach(async () => {
-            await drainQueue(SEED_VERIFICATION_QUEUE_URL);
+            await drainQueue(verificationQueueUrl());
         });
 
         it('stores the TEST principal’s proposal but sends nothing, and ONE request for a real user', async () => {
@@ -303,13 +303,13 @@ describe('test-principal containment + self-purge over the wire (ADR-0040)', () 
             expect(
                 (await pool.query('SELECT 1 FROM recipe_parse_job_matches WHERE job_id = $1', [containedJob])).rows,
             ).toHaveLength(1);
-            expect(await drainQueue(SEED_VERIFICATION_QUEUE_URL)).toEqual([]);
+            expect(await drainQueue(verificationQueueUrl())).toEqual([]);
 
             const realJob = await parsedJob(REAL_USER);
             const real = await call('POST', `/api/v1/recipe-parse-jobs/${realJob}/matches`, bearer(REAL_USER, false));
 
             expect(real.status).toBe(202);
-            expect(await drainQueue(SEED_VERIFICATION_QUEUE_URL)).toHaveLength(1);
+            expect(await drainQueue(verificationQueueUrl())).toHaveLength(1);
         });
     });
 
@@ -334,11 +334,11 @@ describe('test-principal containment + self-purge over the wire (ADR-0040)', () 
         beforeAll(async () => {
             await ensureFoodLookup(pool, { arm: 'shared', foodId: VERIFIABLE_FOOD_ID, id: FOOD_BACKED_INGREDIENT_ID });
             food.foods.set(VERIFIABLE_FOOD_ID, { name: 'Flour, wheat, all-purpose', status: 'RESOLVED' });
-            await drainQueue(SEED_VERIFICATION_QUEUE_URL);
+            await drainQueue(verificationQueueUrl());
         });
 
         afterEach(async () => {
-            await drainQueue(SEED_VERIFICATION_QUEUE_URL);
+            await drainQueue(verificationQueueUrl());
         });
 
         it('sends NOTHING for a signed test principal, and ONE request for a real user saving the same body', async () => {
@@ -347,12 +347,12 @@ describe('test-principal containment + self-purge over the wire (ADR-0040)', () 
             const contained = await call('POST', '/api/v1/recipes', bearer(TEST_USER, true), verifiablePayload);
 
             expect(contained.status).toBe(201);
-            expect(await drainQueue(SEED_VERIFICATION_QUEUE_URL)).toEqual([]);
+            expect(await drainQueue(verificationQueueUrl())).toEqual([]);
 
             const real = await call('POST', '/api/v1/recipes', bearer(REAL_USER, false), verifiablePayload);
 
             expect(real.status).toBe(201);
-            const sent = await drainQueue(SEED_VERIFICATION_QUEUE_URL);
+            const sent = await drainQueue(verificationQueueUrl());
 
             expect(sent).toHaveLength(1);
             // The producer names its origin (7140fbed8); this read the legacy `recipeId` and was red at that commit.

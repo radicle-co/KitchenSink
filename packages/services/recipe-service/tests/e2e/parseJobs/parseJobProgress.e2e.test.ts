@@ -24,7 +24,7 @@ import { parseJobResponseSchema, type ParseJobResponse } from '@kitchensink/sche
 import { createRecipeDrizzle } from '../../../src/database/client.js';
 import { ParseJobsDal } from '../../../src/recipes/dal/parseJobs.dal.js';
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
-import { SEED_PARSE_QUEUE_URL } from '../../support/localHarness.js';
+import { parseQueueUrl } from '../../support/localHarness.js';
 import { recipeDb } from '../../support/roleDb.js';
 
 const OWNER = '01JPARSEPROGRESSOWNER0000A';
@@ -43,7 +43,7 @@ describe('parse job progress (LOCAL e2e)', () => {
             region: process.env['AWS_REGION'] ?? 'us-east-1',
             credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
         });
-        await sqs.send(new PurgeQueueCommand({ QueueUrl: SEED_PARSE_QUEUE_URL }));
+        await sqs.send(new PurgeQueueCommand({ QueueUrl: parseQueueUrl() }));
     });
 
     afterAll(async () => {

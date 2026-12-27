@@ -6,26 +6,28 @@
  *   1. Provision the test Postgres under the production role model (ADR-0039) and migrate it with the
  *      service's OWN runner as `recipe_migrator`, so the tier's schema is built the way a stage's is. With no
  *      `DATABASE_ADMIN_URL` this throws, so a run with no database fails before any suite instead of skipping.
- *   2. Wait for LocalStack's S3 to be reachable, then provision the recipe buckets (idempotent).
- *   3. Provision the SQS queues the erasure, verification and parse suites drive (idempotent).
+ *   2. Wait for LocalStack to be reachable, then create this run's S3 buckets.
+ *   3. Create this run's SQS queues, which the erasure, verification and parse suites drive.
  *   4. Seed the deterministic dataset via the shared `src/database/seed.ts` module (T096) — the ONE
  *      authoritative "seeded world" (ingredient catalog + recipes + collection), idempotent via
  *      `ON CONFLICT DO NOTHING` — that later specs rely on when they don't manage their own fixtures.
  *
- * Idempotent: the whole setup can run repeatedly and always lands the same end state (step 1 rebuilds
- * `public`; steps 2 to 4 use existence guards).
- *
- * S3 bucket creation goes through LocalStack's path-style REST API with global `fetch` (a bare `PUT` —
- * no SDK needed). The SQS queue does NOT follow suit: `CreateQueue` is an AWS-protocol call, and
- * hand-rolling that over `fetch` would be reinventing the SDK the service already depends on, so
- * `@aws-sdk/client-sqs` (a recipe-service dependency) is used instead.
+ * Every database, bucket and queue carries this run's token, so runs share one server and one LocalStack
+ * (`@kitchensink/service-test-harness`'s `runDatabases.ts`), and the run's teardown deletes them.
  */
 import { setTimeout as sleep } from 'node:timers/promises';
 
+import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
 import { CreateQueueCommand, SQSClient } from '@aws-sdk/client-sqs';
 import pg from 'pg';
 
-import { provisionRoleDatabase, roleDatabase, type RoleDatabaseSpec } from '@kitchensink/service-test-harness';
+import {
+    provisionRoleDatabase,
+    roleDatabase,
+    runResourceName,
+    type RoleDatabaseSpec,
+} from '@kitchensink/service-test-harness';
+import { localE2eAwsPin } from '@kitchensink/service-test-harness/local-aws-pin';
 
 import { seed } from '../../src/database/seed.js';
 
@@ -34,35 +36,24 @@ import { seed } from '../../src/database/seed.js';
 // them here keeps a single source of truth while leaving those specs' import paths unchanged.
 export { SEED_INGREDIENTS, SEED_OWNER_FREE } from '../../src/database/seed.js';
 
-/** LocalStack S3 endpoint. Defaults to the compose-published port. */
-const S3_ENDPOINT = process.env['S3_ENDPOINT'] ?? 'http://localhost:4566';
+/** LocalStack, the address the tier's pin gives every suite and the teardown deletes from. */
+const { endpoint: LOCALSTACK_ENDPOINT } = localE2eAwsPin(process.env);
 
-/** LocalStack SQS endpoint. Same LocalStack, so it falls back to the S3 endpoint before the default. */
-const SQS_ENDPOINT = process.env['SQS_ENDPOINT'] ?? process.env['S3_ENDPOINT'] ?? 'http://localhost:4566';
+/** The prefixes of the buckets the app stores into. */
+const BUCKETS = { photos: 'commise-photos', versions: 'commise-versions' } as const;
 
-/** The two buckets the recipe service uses (photos + version archives). */
-export const SEED_BUCKETS = ['commise-photos', 'commise-versions'] as const;
+/** This run's recipe-photo bucket (`S3_BUCKET_PHOTOS`). @returns Its name. @sideEffect Reads the environment. */
+export const photosBucket = (): string => runResourceName(BUCKETS.photos);
 
-/** The account-erasure queue's name (`AccountModule` reads its URL from `ACCOUNT_ERASURE_QUEUE_URL`). */
-export const SEED_ERASURE_QUEUE_NAME = 'account-erasure';
+/** This run's version-archive bucket (`S3_BUCKET_VERSIONS`). @returns Its name. @sideEffect Reads the environment. */
+export const versionsBucket = (): string => runResourceName(BUCKETS.versions);
 
-/**
- * The ingredient-verification queue's name (plan U11 / ADR-0024).
- *
- * `RecipesModule` reads its URL from `INGREDIENT_VERIFICATION_QUEUE_URL`, which
- * `ingredientVerificationConfigSchema` makes REQUIRED — so without this queue the app under test does not
- * boot at all, and every integration spec in the package fails rather than only the verification one.
- */
-export const SEED_VERIFICATION_QUEUE_NAME = 'recipe-verification';
-
-/**
- * The parse-line queue's name (plan U9).
- *
- * `RecipesModule` reads its URL from `RECIPE_PARSE_QUEUE_URL`, which `parseJobConfigSchema` makes
- * REQUIRED for the same reason the verification queue's is — so this queue, too, is a boot precondition
- * of the app under test.
- */
-export const SEED_PARSE_QUEUE_NAME = 'recipe-parse-line';
+/** The prefixes of the queues the app sends to. Each of their URLs is a boot precondition of the app under test. */
+const QUEUES = {
+    erasure: 'account-erasure',
+    verification: 'recipe-verification',
+    parse: 'recipe-parse-line',
+} as const;
 
 /**
  * LocalStack's fixed default AWS account id. Not a secret and not configurable — it is the constant
@@ -71,33 +62,33 @@ export const SEED_PARSE_QUEUE_NAME = 'recipe-parse-line';
 const LOCALSTACK_ACCOUNT_ID = '000000000000';
 
 /**
- * The `account-erasure` queue URL the booted app and the specs both address.
+ * The URL of one of this run's queues, for the booted app and the specs alike, so the two can never address
+ * different queues.
  *
  * Deliberately PATH-STYLE (`{endpoint}/{account}/{name}`) rather than the URL `CreateQueue` returns
- * (`http://sqs.us-east-1.localhost.localstack.cloud:4566/...`). LocalStack accepts either — it resolves a
- * queue from the URL's path — but the returned form depends on `localhost.localstack.cloud` resolving,
- * which is a DNS dependency the harness gains nothing from taking on. Verified against LocalStack 3:
- * `SendMessage`/`ReceiveMessage` against this path-style URL work.
+ * (`http://sqs.us-east-1.localhost.localstack.cloud:4566/...`), which depends on `localhost.localstack.cloud`
+ * resolving. LocalStack resolves a queue from the URL's path, so it accepts either.
  *
- * Exported as the ONE definition of the queue's address: `tests/e2e/harness.ts` defaults
- * `ACCOUNT_ERASURE_QUEUE_URL` to it, and the erasure spec drains it, so the app under test and the spec
- * asserting on it can never address different queues.
+ * @param queue - Which queue.
+ * @returns Its URL.
+ * @sideEffect Reads the environment.
  */
-export const SEED_ERASURE_QUEUE_URL = `${SQS_ENDPOINT}/${LOCALSTACK_ACCOUNT_ID}/${SEED_ERASURE_QUEUE_NAME}`;
+const queueUrl = (queue: keyof typeof QUEUES): string =>
+    `${LOCALSTACK_ENDPOINT}/${LOCALSTACK_ACCOUNT_ID}/${runResourceName(QUEUES[queue])}`;
+
+/** The account-erasure queue (`ACCOUNT_ERASURE_QUEUE_URL`). @returns Its URL. @sideEffect Reads the environment. */
+export const erasureQueueUrl = (): string => queueUrl('erasure');
 
 /**
- * The `recipe-verification` queue URL the booted app and the specs both address.
+ * The ingredient-verification queue (`INGREDIENT_VERIFICATION_QUEUE_URL`, ADR-0024).
  *
- * Path-style for the same reason {@link SEED_ERASURE_QUEUE_URL} is, and exported as the ONE definition of
- * this queue's address so the app under test and the spec draining it cannot address different queues.
+ * @returns Its URL.
+ * @sideEffect Reads the environment.
  */
-export const SEED_VERIFICATION_QUEUE_URL = `${SQS_ENDPOINT}/${LOCALSTACK_ACCOUNT_ID}/${SEED_VERIFICATION_QUEUE_NAME}`;
+export const verificationQueueUrl = (): string => queueUrl('verification');
 
-/**
- * The `recipe-parse-line` queue URL the booted app and the specs both address (plan U9). Path-style and
- * single-sourced for the same reasons as its two siblings above.
- */
-export const SEED_PARSE_QUEUE_URL = `${SQS_ENDPOINT}/${LOCALSTACK_ACCOUNT_ID}/${SEED_PARSE_QUEUE_NAME}`;
+/** The parse-line queue (`RECIPE_PARSE_QUEUE_URL`). @returns Its URL. @sideEffect Reads the environment. */
+export const parseQueueUrl = (): string => queueUrl('parse');
 
 /** Poll `predicate` until it resolves truthy or the deadline passes. */
 async function waitFor(label: string, timeoutMs: number, predicate: () => Promise<boolean>): Promise<void> {
@@ -121,50 +112,38 @@ async function waitFor(label: string, timeoutMs: number, predicate: () => Promis
 }
 
 /**
- * Wait for LocalStack S3 to accept requests, then create both recipe buckets (path-style `PUT`,
- * unsigned — LocalStack does not validate credentials). Bucket creation is idempotent: LocalStack
- * returns 200 for an already-existing bucket on a path-style create.
+ * Wait for LocalStack to accept requests, then create this run's buckets and queues.
  *
- * @sideEffect Network calls to the LocalStack S3 endpoint; creates buckets.
+ * Static `test` credentials mirror `createSqsErasureQueue`'s LocalStack branch, so the harness is
+ * self-contained rather than depending on ambient host AWS config.
+ *
+ * @sideEffect Network calls to LocalStack; creates buckets and queues.
  */
-async function provisionBuckets(): Promise<void> {
-    await waitFor(`LocalStack S3 at ${S3_ENDPOINT}`, 60_000, async () => {
-        const response = await fetch(`${S3_ENDPOINT}/_localstack/health`);
+async function provisionLocalStack(): Promise<void> {
+    await waitFor(`LocalStack at ${LOCALSTACK_ENDPOINT}`, 60_000, async () => {
+        const response = await fetch(`${LOCALSTACK_ENDPOINT}/_localstack/health`);
 
         return response.ok;
     });
 
-    for (const bucket of SEED_BUCKETS) {
-        const response = await fetch(`${S3_ENDPOINT}/${bucket}`, { method: 'PUT' });
-
-        // 200 = created, 409/BucketAlreadyOwnedByYou = already there — both are success for our purposes.
-        if (!response.ok && response.status !== 409) {
-            throw new Error(`Failed to create bucket "${bucket}": HTTP ${response.status}`);
-        }
-    }
-}
-
-/**
- * Create the SQS queues the app under test enqueues onto. Idempotent: `CreateQueue` on an existing queue with identical
- * attributes is a no-op that returns the same URL (verified against LocalStack 3).
- *
- * Static `test` credentials mirror `createSqsErasureQueue`'s LocalStack branch, so the harness is
- * self-contained rather than depending on ambient host/CI AWS config.
- *
- * @sideEffect Network call to LocalStack; creates the queue.
- */
-async function provisionQueues(): Promise<void> {
-    const sqs = new SQSClient({
-        endpoint: SQS_ENDPOINT,
-        region: process.env['AWS_REGION'] ?? 'us-east-1',
+    const config = {
+        endpoint: LOCALSTACK_ENDPOINT,
+        region: 'us-east-1',
         credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
-    });
+    };
+    const s3 = new S3Client({ ...config, forcePathStyle: true });
+    const sqs = new SQSClient(config);
 
     try {
-        for (const name of [SEED_ERASURE_QUEUE_NAME, SEED_VERIFICATION_QUEUE_NAME, SEED_PARSE_QUEUE_NAME]) {
-            await sqs.send(new CreateQueueCommand({ QueueName: name }));
+        for (const prefix of Object.values(BUCKETS)) {
+            await s3.send(new CreateBucketCommand({ Bucket: runResourceName(prefix) }));
+        }
+
+        for (const prefix of Object.values(QUEUES)) {
+            await sqs.send(new CreateQueueCommand({ QueueName: runResourceName(prefix) }));
         }
     } finally {
+        s3.destroy();
         sqs.destroy();
     }
 }
@@ -181,9 +160,7 @@ export async function prepareHarness(spec: RoleDatabaseSpec): Promise<void> {
     // is what refuses a run with no `DATABASE_ADMIN_URL`. The seed then runs as `recipe_app`: DML is all a seed
     // has ever needed, and running it as the subject proves that.
     await provisionRoleDatabase(spec);
-    await provisionBuckets();
-    // After provisionBuckets, which is what waits for LocalStack to come up.
-    await provisionQueues();
+    await provisionLocalStack();
 
     const pool = new pg.Pool({ connectionString: roleDatabase(spec).appUrl });
 

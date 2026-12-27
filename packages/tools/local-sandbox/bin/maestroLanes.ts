@@ -71,7 +71,13 @@ import { createIosShell } from '../src/maestroLanes/iosShell.js';
 import { acquireHostLockInOrder, currentBootId, pidIsAlive } from '../src/maestroLanes/hostLock.js';
 import { parseLaneArgs, platformTurns, type LaneArgs } from '../src/maestroLanes/lanePlanning.js';
 import { SCREEN_RECORD_FILE, spawnRunner, type LaneChild } from '../src/maestroLanes/laneProcess.js';
-import { runLaneRun, type LaneRunDeps, type RunLedgerPort, type Selection } from '../src/maestroLanes/laneRun.js';
+import {
+    runLaneRun,
+    selectionFor,
+    type LaneRunDeps,
+    type RunLedgerPort,
+    type Selection,
+} from '../src/maestroLanes/laneRun.js';
 import {
     acquireWithWaitLog,
     exitCodeOfSignal,
@@ -79,7 +85,7 @@ import {
     settingRecorders,
 } from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
-import { collectReadyFacts } from '../src/maestroLanes/readyFacts.js';
+import { collectReadyFacts, mergeBaseOf } from '../src/maestroLanes/readyFacts.js';
 import { readyVerdict } from '../src/maestroLanes/readyGate.js';
 import { stampStartOf } from '../src/maestroLanes/stampStart.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
@@ -774,8 +780,7 @@ async function main(argv: readonly string[]): Promise<number> {
         });
 
     const hasWork = (platform: LanePlatform): boolean => {
-        const { selection } = request([platform]);
-        const chosen = typeof selection === 'string' || !('android' in selection) ? selection : selection[platform];
+        const chosen = selectionFor(request([platform]).selection, platform);
 
         return typeof chosen === 'string' || chosen.length > 0;
     };
@@ -877,10 +882,9 @@ async function main(argv: readonly string[]): Promise<number> {
                     return existsSync(folder) ? readdirSync(folder).map((name) => path.join(folder, name)) : [];
                 },
                 mergeBase: async (baseRefOid) => {
-                    const asked = await run('git', ['merge-base', 'HEAD', baseRefOid]);
-                    const commit = asked.stdout.trim();
+                    const commit = await mergeBaseOf(run, baseRefOid);
 
-                    return asked.code === 0 && /^[0-9a-f]{40}$/u.test(commit) ? commit : undefined;
+                    return commit !== undefined && /^[0-9a-f]{40}$/u.test(commit) ? commit : undefined;
                 },
             },
             {

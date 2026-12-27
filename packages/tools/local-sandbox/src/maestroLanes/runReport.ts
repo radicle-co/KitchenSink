@@ -36,6 +36,12 @@ function evidenceReason(run: RunSummary): string {
     return '';
 }
 
+/** The report of a platform whose run left no complete record. Pure. */
+export const noRecordLines = (platform: LanePlatform): string[] => [
+    `${platform}: the run left no complete record`,
+    `${platform}: evidence no`,
+];
+
 /**
  * @param reports - One per platform the run named.
  * @returns The lines to print. Pure.
@@ -45,7 +51,7 @@ export function reportLines(reports: readonly PlatformReport[]): string[] {
         const { start, end } = run;
 
         if (start === undefined || end === undefined) {
-            return [`${platform}: the run left no complete record`, `${platform}: evidence no`];
+            return noRecordLines(platform);
         }
 
         const failedEvents = [...run.flows.values()].flatMap((flow) => (flow.outcome === 'failed' ? [flow] : []));

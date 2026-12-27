@@ -1776,8 +1776,7 @@ maestro_screen_record_start() {
 
 # The phase file (the local lane orchestrator sets MAESTRO_PHASE_RECORD to a file; CI and a bare run leave it unset and
 # nothing is written). One row per timed phase: `timing<TAB><flow><TAB><phase><TAB><milliseconds>`, and for a failed
-# flow `step<TAB><flow><TAB><command>` and `error<TAB><flow><TAB><text>`. It is not the screen record, because
-# `parseScreenRecords` throws on any row it does not know. Time is whole seconds times 1000, because the system `date`
+# flow `step<TAB><flow><TAB><command>` and `error<TAB><flow><TAB><text>`. Time is whole seconds times 1000, because the system `date`
 # on macOS has no milliseconds.
 #
 # maestro_phase_record <flow> <phase> <milliseconds>

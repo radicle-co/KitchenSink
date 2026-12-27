@@ -656,11 +656,6 @@ describe('runLaneRun — a lane run over fakes', () => {
     });
 });
 
-/**
- * Owner ruling 2026-11-07: a local erasure subject exists only during a run, and the run deletes the id it recorded. The run
- * makes its users once the services are up and before any lane leases them, and removes them after the services stop and
- * before the devices go, whatever failed.
- */
 describe('runLaneRun — the phase file of a lane', () => {
     it('is removed before setup, so a lane that never starts cannot give an earlier run’s step', async () => {
         // mutant: the file left to the runner to empty, which a lane that fails in setup never reaches
@@ -699,6 +694,11 @@ describe('runLaneRun — what the ledger is told', () => {
     });
 });
 
+/**
+ * Owner ruling 2026-11-07: a local erasure subject exists only during a run, and the run deletes the id it recorded. The run
+ * makes its users once the services are up and before any lane leases them, and removes them after the services stop and
+ * before the devices go, whatever failed.
+ */
 describe('runLaneRun — the run users', () => {
     it('makes them for every platform with lanes, once, and removes them for the same platforms', async () => {
         const { events, deps } = harness();

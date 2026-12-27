@@ -114,7 +114,6 @@ export function laneRunnerEnv(input: {
         // The runner appends the screens each flow showed (the test build logs them) and each flow's result here;
         // `checkScreens` reads it after the lanes exit.
         MAESTRO_SCREEN_RECORD: path.join(lane.stateDir, SCREEN_RECORD_FILE),
-        // The runner times each flow here; the door reads it into the run's ledger events.
         MAESTRO_PHASE_RECORD: path.join(lane.stateDir, PHASE_RECORD_FILE),
         MAESTRO_EVIDENCE_DIR: input.evidenceDir,
         E2E_POOL_NAMESPACE: 'local',

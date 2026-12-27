@@ -16,7 +16,7 @@ import {
 } from '@kitchensink/e2e-plan/runLedger';
 
 import type { LanePlatform } from './laneTypes.js';
-import { reportLines, runsOf } from './runReport.js';
+import { noRecordLines, reportLines, runsOf } from './runReport.js';
 
 export interface DoorEvidencePorts {
     readFile(file: string): string;
@@ -42,18 +42,17 @@ export interface DoorEvidenceContext {
 }
 
 /** The runs the door wrote in any of its files, this run's excluded. A file that cannot be read gives none. */
-function doorRuns(ports: DoorEvidencePorts, runId: string): RunSummary[] {
+function doorRuns(ports: DoorEvidencePorts): RunSummary[] {
     return ports
         .listLedgerFiles()
         .filter((file) => isLedgerFileOf(file, 'door'))
         .flatMap((file) => {
             try {
-                return [...summarizeRuns(parseLedger(ports.readFile(file)))];
+                return [...summarizeRuns(parseLedger(ports.readFile(file))).values()];
             } catch {
                 return [];
             }
-        })
-        .flatMap(([id, run]) => (id.startsWith(`${runId}.`) ? [] : [run]));
+        });
 }
 
 /**
@@ -72,13 +71,13 @@ export async function readDoorEvidence(ports: DoorEvidencePorts, context: DoorEv
     }
 
     const mergeBase = context.baseRefOid === undefined ? undefined : await ports.mergeBase(context.baseRefOid);
-    const baseRuns = mergeBase === undefined ? [] : doorRuns(ports, context.runId);
+    const baseRuns = mergeBase === undefined ? [] : doorRuns(ports);
 
     return context.platforms.flatMap((platform) => {
         const run = own.get(platform);
 
         if (run === undefined) {
-            return [`${platform}: the run left no complete record`, `${platform}: evidence no`];
+            return noRecordLines(platform);
         }
 
         const comparable = mergeBase !== undefined && run.start?.runKind !== 'diagnosis';

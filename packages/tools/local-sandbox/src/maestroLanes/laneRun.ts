@@ -20,6 +20,7 @@ import { planLanes } from '@kitchensink/e2e-plan';
 import type { FlowResult } from '@kitchensink/e2e-plan/recordedScreens';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
+import { isDefaultDisplay } from './runKind.js';
 import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
 import { PHASE_RECORD_FILE } from './phaseRecord.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
@@ -55,7 +56,7 @@ export interface LaneRunRequest {
 const isNamedSelection = (selection: LaneRunRequest['selection']): selection is readonly string[] =>
     typeof selection === 'object' && 'length' in selection;
 
-const selectionFor = (selection: LaneRunRequest['selection'], platform: LanePlatform): Selection =>
+export const selectionFor = (selection: LaneRunRequest['selection'], platform: LanePlatform): Selection =>
     typeof selection === 'object' && !isNamedSelection(selection) ? selection[platform] : selection;
 
 /** What a settled platform hands the green stamp: the flows its lanes were given and how each ended. */
@@ -358,7 +359,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
     const textSize = request.textSize ?? 'default';
     const { locale } = request;
     // A run under any other text size or locale is evidence work: no rerun limit and no stamp.
-    const allDefault = textSize === 'default' && (locale ?? 'default') === 'default';
+    const allDefault = isDefaultDisplay(request);
 
     if (lock.reclaimedFrom !== undefined) {
         deps.log(

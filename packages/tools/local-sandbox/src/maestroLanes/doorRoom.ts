@@ -1,6 +1,6 @@
 /**
- * The door's booking of machine room before it starts lanes (SELECT-R1b): it waits through `hostRoom`, and writes the
- * wait it caused as a `loadWait` ledger event of its own, so a wait never goes unrecorded.
+ * The door's booking of machine room before it starts lanes (SELECT-R1b): it waits through `hostRoom`, and writes a
+ * wait that ends in room or in a refusal as a `loadWait` ledger event of its own.
  */
 import { setTimeout as delay } from 'node:timers/promises';
 

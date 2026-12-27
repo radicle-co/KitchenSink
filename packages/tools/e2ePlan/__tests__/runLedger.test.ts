@@ -652,14 +652,12 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
 
     it('does not pair a failure that only a story run at the merge base reports', () => {
         // mutant: a story event counted as a flow event of a base run
-        const storyRun = summarizeRuns({
-            events: [{ v: LEDGER_VERSION, ev: 'story', runId: 'b1', story: 'a', result: 'failed', at: AT }],
-            tornTail: false,
-            unreadable: [],
-        }).get('b1');
+        const storyRun = sum([
+            start({ runId: 'b1', head: MB }),
+            { v: LEDGER_VERSION, ev: 'story', runId: 'b1', story: 'a', result: 'failed', at: AT },
+        ]);
 
-        expect(storyRun).toBeDefined();
-        expect(pairFailures(sum(failedRun), storyRun === undefined ? [] : [storyRun], MB).unpaired).toEqual(['a']);
+        expect(pairFailures(sum(failedRun), [storyRun], MB).unpaired).toEqual(['a']);
     });
 
     it.each(['firstFailedStep', 'errorText'])('never pairs a failure that has no %s, even on both sides', (key) => {

@@ -2,8 +2,7 @@
  * The phase file of a lane: one tab-separated `timing <flow> <phase> <ms>` row for each phase the runner timed, and for
  * a failed flow one `step <flow> <command>` and one `error <flow> <text>` row. The runner writes it
  * (`maestro_phase_record` and `maestro_phase_failure` in `runMaestroFlows.sh`) and the door reads it back into a flow's
- * ledger event. It is a file of its own because `parseScreenRecords` throws on any row it does not know, and CI reads
- * the screen record.
+ * ledger event.
  *
  * The `flow` phase is the whole time of the flow.
  *

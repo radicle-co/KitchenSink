@@ -6,9 +6,12 @@
 import type { LaneArgs } from './lanePlanning.js';
 import type { ReadyVerdict } from './readyGate.js';
 
+/** Whether a run shows the app at the default text size and locale. Pure. */
+export const isDefaultDisplay = ({ textSize, locale }: Pick<LaneArgs, 'textSize' | 'locale'>): boolean =>
+    (textSize ?? 'default') === 'default' && (locale ?? 'default') === 'default';
+
 /**
- * A `changed` run is a `tier` run too: the planner selected its flows by impact, and `evidenceVerdict` judges the base
- * it selected from.
+ * A `changed` run is a `tier` run too: the planner selected its flows by impact.
  *
  * @param verdict - The ready gate's verdict kind for this run.
  * @param args - What the command line asked for.
@@ -22,7 +25,7 @@ export const runKindOf = (
         return 'diagnosis';
     }
 
-    const asDefault = (args.textSize ?? 'default') === 'default' && (args.locale ?? 'default') === 'default';
-
-    return args.oneOffs !== undefined || typeof args.selection !== 'string' || !asDefault ? 'oneOff' : 'tier';
+    return args.oneOffs !== undefined || typeof args.selection !== 'string' || !isDefaultDisplay(args)
+        ? 'oneOff'
+        : 'tier';
 };

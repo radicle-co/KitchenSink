@@ -1,8 +1,7 @@
 /**
  * The ledger's base for a platform's run, from what the planner said it measured from.
  *
- * Before merge-base selection exists, a run is measured from this branch's own pass record or from nothing (the whole
- * tier). A ref is never recorded as a merge base here: the door did not compute one, and the evidence verdict accepts a
+ * A ref is never recorded as a merge base here: the door did not compute one, and the evidence verdict accepts a
  * `mergeBase` base only when its commit is the merge base with the fetched base.
  */
 import type { BaseJson, GreenStamp } from '@kitchensink/e2e-plan/runPlan';

@@ -1054,7 +1054,7 @@ describe('runLaneRun — the green stamp settles after the check', () => {
 
         await runLaneRun(deps, { platforms: ['android'], selection: 'all' });
 
-        expect(settled).toMatchObject([{ platform: 'android', flows: [] }]);
+        expect(settled).toMatchObject([{ platform: 'android', flows: [], recorderClean: true }]);
     });
 
     it('settles nothing for a run the operator stopped', async () => {

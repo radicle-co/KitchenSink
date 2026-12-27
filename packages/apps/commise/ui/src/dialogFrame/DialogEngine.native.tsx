@@ -24,6 +24,7 @@
 import type { FC, ReactNode } from 'react';
 import { Dialog } from '@tamagui/dialog';
 
+import type { LayoutReport } from './dialogFrameContext.native.js';
 import { DIALOG_CARD_MAX_WIDTH_DP } from './dialogFrameLayout.js';
 
 /** Props for {@link DialogEngine}. */
@@ -32,13 +33,15 @@ export interface DialogEngineProps {
     readonly role: 'alert' | 'dialog';
     /** The engine closed itself. */
     readonly onEngineClose: () => void;
+    /** The card's height, for the footer rule. */
+    readonly onLayout: (event: LayoutReport) => void;
     readonly children: ReactNode;
 }
 
 /**
  * @componentKind render
  */
-export const DialogEngine: FC<DialogEngineProps> = ({ role, onEngineClose, children }) => (
+export const DialogEngine: FC<DialogEngineProps> = ({ role, onEngineClose, onLayout, children }) => (
     <Dialog
         modal={false}
         open
@@ -50,6 +53,7 @@ export const DialogEngine: FC<DialogEngineProps> = ({ role, onEngineClose, child
     >
         <Dialog.Content
             role={role}
+            onLayout={onLayout}
             width="100%"
             maxWidth={DIALOG_CARD_MAX_WIDTH_DP}
             maxHeight="100%"

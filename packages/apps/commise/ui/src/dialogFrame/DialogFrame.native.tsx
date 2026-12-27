@@ -35,8 +35,7 @@ import { useReduceMotion } from '../motion/useReduceMotion.native.js';
 import { useScreenReaderFocusOnSignal } from '../screenReaderFocus/useScreenReaderFocusOnSignal.native.js';
 import { ToneScope } from '../surfaceTone/ToneScope.native.js';
 import { useTheme } from '../theme/useTheme.native.js';
-import { DialogEngine } from './DialogEngine.native.js';
-import { DialogFrameProvider } from './dialogFrameContext.native.js';
+import { DialogCard } from './DialogCard.native.js';
 import { dialogAnimationType, dialogScrimPadding } from './dialogFrameLayout.js';
 import type { DialogFrameProps } from './props.js';
 
@@ -80,11 +79,9 @@ export const DialogFrame: FC<DialogFrameProps> = ({ open, onRequestClose, title,
             >
                 <KeyboardAvoider style={styles.avoider}>
                     <ToneScope tone="paperOverlay">
-                        <DialogFrameProvider value={{ title, titleRef }}>
-                            <DialogEngine role={role} onEngineClose={onRequestClose}>
-                                {children}
-                            </DialogEngine>
-                        </DialogFrameProvider>
+                        <DialogCard title={title} titleRef={titleRef} role={role} onEngineClose={onRequestClose}>
+                            {children}
+                        </DialogCard>
                     </ToneScope>
                 </KeyboardAvoider>
             </OverlayView>

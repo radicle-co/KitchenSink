@@ -130,13 +130,6 @@ import {
  */
 export type ErasureJobClaim = {
     readonly id: string;
-    /**
-     * The DONATE election read back off the claimed row (CR-002 / U3b) — the recipe ids the owner elected
-     * to publish. The DURABLE row is the source of truth for the election, NOT the SQS message, so the
-     * worker flips exactly these regardless of what the (derived, possibly-stale) message carried. `null`
-     * on a pre-election row ⇒ donate nothing.
-     */
-    readonly publishRecipeIds: string[] | null;
 };
 
 /** Max characters persisted to `account_erasure_jobs.last_error` (the column is unbounded TEXT). */
@@ -283,8 +276,7 @@ export const claimErasureJob = async (
         UPDATE account_erasure_jobs
         SET status = 'running', attempts = attempts + 1, updated_at = now()
         WHERE owner_id = ${ownerId} AND status IN ('queued', 'running')
-        RETURNING id,
-                  publish_recipe_ids AS "publishRecipeIds"
+        RETURNING id
     `);
 
     return result.rows[0];
@@ -602,6 +594,85 @@ export interface EraseRecipeRowsResult {
     readonly removedRecipeIds: string[];
 }
 
+/** A database handle or an open transaction: what the row step needs. */
+type RecipeWriter = Pick<NodePgDatabase<Record<string, never>>, 'execute' | 'transaction'>;
+
+/**
+ * Write the cook's LAST choice of recipes to publish on the job that is running, and return it.
+ *
+ * The rule, for a job of either kind: take the choice of the newest job that the COOK asked for, whatever its status, also
+ * when it is empty. Jobs of a service hold no choice and are passed over; a cook who never asked gets none. A choice is
+ * carried out once: when another job made at or after that one has a saved list, its row step already published or deleted
+ * every chosen recipe, and the choice counts as empty. It is found when the job RUNS, so the row says what was used.
+ *
+ * @param tx - The open row transaction, which already holds this job's lock.
+ * @param ownerId - The owner being erased.
+ * @param jobId - The running job.
+ * @returns The choice.
+ * @throws {ErasureJobNotActiveError} When the job row is not found. Never an empty choice then: it would delete the chosen recipes.
+ * @sideEffect Updates `account_erasure_jobs.publish_recipe_ids`.
+ */
+const takeDonationChoice = async (tx: RecipeWriter, ownerId: string, jobId: string): Promise<string[]> => {
+    const result = await tx.execute<{ publishRecipeIds: string[] }>(sql`
+        UPDATE account_erasure_jobs AS job
+        SET publish_recipe_ids = COALESCE((
+                SELECT CASE WHEN EXISTS (
+                    SELECT 1 FROM account_erasure_jobs AS used
+                    WHERE used.owner_id = job.owner_id AND used.id <> job.id
+                      AND used.removed_recipe_ids IS NOT NULL AND used.created_at >= asked.created_at
+                ) THEN '[]'::jsonb ELSE asked.publish_recipe_ids END
+                FROM account_erasure_jobs AS asked
+                WHERE asked.owner_id = job.owner_id AND asked.trigger_source = 'user'
+                ORDER BY asked.created_at DESC, asked.id DESC LIMIT 1), '[]'::jsonb),
+            updated_at = now()
+        WHERE job.id = ${jobId} AND job.owner_id = ${ownerId}
+        RETURNING job.publish_recipe_ids AS "publishRecipeIds"
+    `);
+    const row = result.rows[0];
+
+    if (row === undefined) {
+        throw new ErasureJobNotActiveError(ownerId, 'rowStep');
+    }
+
+    return row.publishRecipeIds;
+};
+
+/**
+ * The row step of one active job: {@link eraseRecipeRows} with the cook's last choice, in one transaction that holds the
+ * job's row from before the first delete until the commit, so the sweeper cannot fail the job in between and the removed
+ * ids always land on it.
+ *
+ * DESIGN PATTERN: Unit of Work. The lock order is always the handle, then the job; the job lock is a statement of its own,
+ * so that a choice the cook saves while it waits is read by the statement after it.
+ *
+ * @param db - The recipe database handle.
+ * @param ownerId - The owner being erased.
+ * @param jobId - The claimed job.
+ * @throws {ErasureJobNotActiveError} When the job is no longer active; nothing is deleted.
+ * @sideEffect Deletes and updates rows.
+ */
+export const eraseRowsForJob = async (
+    db: NodePgDatabase<Record<string, never>>,
+    ownerId: string,
+    jobId: string,
+): Promise<void> => {
+    await db.transaction(async (tx) => {
+        // The first lock of every row step, so two runs of one cook queue here.
+        await tx.execute(sql`SELECT 1 FROM author_handles WHERE user_id = ${ownerId} FOR UPDATE`);
+        const locked = await tx.execute(sql`
+            SELECT id FROM account_erasure_jobs
+            WHERE id = ${jobId} AND owner_id = ${ownerId} AND status IN ('queued', 'running')
+            FOR UPDATE
+        `);
+
+        if (locked.rows.length === 0) {
+            throw new ErasureJobNotActiveError(ownerId, 'rowStep');
+        }
+
+        await eraseRecipeRows(tx, ownerId, await takeDonationChoice(tx, ownerId, jobId));
+    });
+};
+
 /**
  * Perform the SCOPED (CR-002 / U3a+b+c) database side of erasure, atomically: donate the elected recipes,
  * remove the owner's owner-only content + collections + cross-recipe ratings, and pseudonymize what is
@@ -744,7 +815,7 @@ export interface EraseRecipeRowsResult {
  * @sideEffect Deletes/updates rows in RDS (cascading), and captures the removed set on the job row.
  */
 export const eraseRecipeRows = async (
-    db: NodePgDatabase<Record<string, never>>,
+    db: RecipeWriter,
     ownerId: string,
     publishRecipeIds: readonly string[],
 ): Promise<EraseRecipeRowsResult> => {
@@ -785,6 +856,8 @@ export const eraseRecipeRows = async (
         `);
 
         // 1. Donate-flip (U3b): elected recipes → community-visible. BOTH columns; scoped to the owner.
+        //    ⛔ NEVER a recipe the cook deleted (`deleted_at`): the choice can be older than the deletion, so it stays
+        //    owner-only and is removed with its files below.
         //    ⛔ ONLY a recipe that holds no private food (ADR-0029 section 6): a public recipe may not hold one (migration
         //    0064 would roll this whole transaction back, stranding the erasure), and a dead author's private foods must
         //    stay unreferenced so they are deleted. Such an elected recipe is removed with the owner-only set below.
@@ -804,6 +877,7 @@ export const eraseRecipeRows = async (
             SET visibility = 'public', status = 'published', updated_at = now()
             WHERE id IN (SELECT jsonb_array_elements_text(${publishElectionJson}::jsonb)::uuid)
               AND owner_id = ${ownerId}
+              AND deleted_at IS NULL
               AND NOT recipe_holds_private_food(id)
               AND NOT ${heldFromReaders}
               AND NOT recipe_needs_statement(id)
@@ -1380,12 +1454,9 @@ const eraseAccount = async (
     }
 
     try {
-        // The DONATE election comes from the durable ROW the claim read back (U3b), never the SQS message:
-        // the row is the source of truth, so a stale/forged/empty message can neither delete a donated
-        // recipe nor donate one the owner did not elect.
-        const election = job.publishRecipeIds ?? [];
-
-        await eraseRecipeRows(db, ownerId, election);
+        // The rows, with the cook's last choice from the job rows, never from the SQS message: a stale, forged or empty
+        // message can neither delete a donated recipe nor donate one that the cook did not choose.
+        await eraseRowsForJob(db, ownerId, job.id);
 
         // Read after the commit: every recipe that any erasure of this cook deleted, never the owner-wide prefix, which
         // would delete kept media.

@@ -54,6 +54,10 @@ const EARLIER = '00000000-0000-4000-8000-00000000e002';
 const TRACED: ReadonlyArray<readonly [string, RegExp]> = [
     ['claim', /^update account_erasure_jobs set status = 'running'/i],
     ['begin', /^begin/i],
+    ['savepoint', /^savepoint/i],
+    ['handle lock', /^select 1 from author_handles .* for update$/i],
+    ['job lock', /^select id from account_erasure_jobs .* for update$/i],
+    ['choice', /^update account_erasure_jobs as job/i],
     ['donate', /^update recipes set visibility/i],
     ['delete recipes', /^delete from recipes where .* returning id$/i],
     ['add to list', /^update account_erasure_jobs set removed_recipe_ids = coalesce/i],
@@ -65,9 +69,11 @@ const TRACED: ReadonlyArray<readonly [string, RegExp]> = [
 ];
 
 /** A pool double that answers each statement by its text, with `completed` rows for the completion. */
-function recordingPool(completed: readonly unknown[]): Pool {
+function recordingPool(completed: readonly unknown[], lock: readonly unknown[] = [{ id: 'job-1' }]): Pool {
     const answers: ReadonlyArray<readonly [RegExp, readonly unknown[]]> = [
         [/^update account_erasure_jobs set status = 'running'/i, [{ id: 'job-1', publishRecipeIds: [] }]],
+        [/^select id from account_erasure_jobs/i, lock],
+        [/^update account_erasure_jobs as job/i, [{ publishRecipeIds: [] }]],
         [/^delete from recipes where/i, [{ id: DELETED }]],
         [/^select distinct/i, [{ id: DELETED }, { id: EARLIER }]],
         [/^update account_erasure_jobs set status = 'completed'/i, completed],
@@ -93,7 +99,19 @@ function recordingPool(completed: readonly unknown[]): Pool {
     return { query, connect: () => Promise.resolve(client) } as unknown as Pool;
 }
 
-const rowStep = ['claim', 'begin', 'donate', 'delete recipes', 'add to list', 'commit', 'read lists'];
+const rowStep = [
+    'claim',
+    'begin',
+    'handle lock',
+    'job lock',
+    'choice',
+    'savepoint',
+    'donate',
+    'delete recipes',
+    'add to list',
+    'commit',
+    'read lists',
+];
 const sweep = [DELETED, EARLIER].flatMap((id) => [
     `s3 media recipes/${OWNER}/${id}/`,
     `s3 archive recipes/${OWNER}/${id}/`,
@@ -119,6 +137,13 @@ describe('account erasure — the order of one run', () => {
         await runHandler(makeErasureEvent({ ownerId: OWNER }));
 
         expect(calls).toEqual([...rowStep, ...sweep, 'cdn', 'complete']);
+    });
+
+    it('rolls back and touches no file when the job is no longer active at the job lock', async () => {
+        dbHolder.db = drizzle(recordingPool([{ id: 'job-1' }], []));
+
+        await expect(runHandler(makeErasureEvent({ ownerId: OWNER }))).rejects.toMatchObject({ during: 'rowStep' });
+        expect(calls).toEqual(['claim', 'begin', 'handle lock', 'job lock', 'rollback']);
     });
 
     it('rejects, with no error note, when the completion matched no row', async () => {

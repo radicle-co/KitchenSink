@@ -75,6 +75,7 @@ import {
     eraseOwnerObjects,
     eraseRecipeObjects,
     eraseRecipeRows,
+    eraseRowsForJob,
     handler,
     isErasureJobNotActiveError,
     isInvalidErasureMessageError,
@@ -139,6 +140,8 @@ interface FakeDbControl {
     /** Force the Nth `execute` (0-based, across all executes) to reject. */
     readonly failExecuteAt: (index: number, error: Error) => void;
     readonly transactionCount: () => number;
+    /** How many `db.transaction(...)` callbacks rejected, outermost last. The fake cannot show the rollback itself. */
+    readonly rejectedTransactions: () => number;
 }
 
 /**
@@ -153,6 +156,7 @@ function createFakeDb(): FakeDbControl {
     let txDepth = 0;
     let transactions = 0;
     let executeCount = 0;
+    let rejected = 0;
 
     const execute = (statement: SQL): Promise<{ rows: unknown[] }> => {
         const index = executeCount++;
@@ -176,6 +180,9 @@ function createFakeDb(): FakeDbControl {
 
             try {
                 return await callback(db);
+            } catch (error) {
+                rejected += 1;
+                throw error;
             } finally {
                 txDepth -= 1;
             }
@@ -200,6 +207,7 @@ function createFakeDb(): FakeDbControl {
             failures.set(index, error);
         },
         transactionCount: (): number => transactions,
+        rejectedTransactions: (): number => rejected,
     };
 }
 
@@ -213,7 +221,7 @@ const OWNER_ONLY_TEXT = (first: number, second: number): string =>
     `owner_id = $${String(first)} AND NOT (visibility = 'public' AND status = 'published' AND NOT recipe_held_from_readers(recipes, $${String(second)}::jsonb))`;
 /** The donate-flip as rendered: ONE held term replaces the private-only, evidence and correction-hold terms. */
 const FLIP_TEXT =
-    "UPDATE recipes SET visibility = 'public', status = 'published', updated_at = now() WHERE id IN (SELECT jsonb_array_elements_text($1::jsonb)::uuid) AND owner_id = $2 AND NOT recipe_holds_private_food(id) AND NOT recipe_held_from_readers(recipes, $3::jsonb) AND NOT recipe_needs_statement(id) AND NOT recipe_is_from_person(id)";
+    "UPDATE recipes SET visibility = 'public', status = 'published', updated_at = now() WHERE id IN (SELECT jsonb_array_elements_text($1::jsonb)::uuid) AND owner_id = $2 AND deleted_at IS NULL AND NOT recipe_holds_private_food(id) AND NOT recipe_held_from_readers(recipes, $3::jsonb) AND NOT recipe_needs_statement(id) AND NOT recipe_is_from_person(id)";
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -989,13 +997,13 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
 
 describe('erasure job lifecycle', () => {
     describe('claimErasureJob', () => {
-        it('claims the single active job for the owner, counts the attempt, and reads back the election', async () => {
+        it('claims the single active job for the owner, counts the attempt', async () => {
             const control = createFakeDb();
-            control.enqueue({ rows: [{ id: 'job-1', publishRecipeIds: ['rec-donate'] }] });
+            control.enqueue({ rows: [{ id: 'job-1' }] });
 
             const job = await claimErasureJob(control.db, OWNER);
 
-            expect(job).toEqual({ id: 'job-1', publishRecipeIds: ['rec-donate'] });
+            expect(job).toEqual({ id: 'job-1' });
 
             const [statement] = control.statements();
             expect(statement?.text).toMatch(/update account_erasure_jobs/i);
@@ -1007,10 +1015,7 @@ describe('erasure job lifecycle', () => {
             // no-op. The `idx_erasure_jobs_active_owner` unique partial index guarantees this predicate
             // matches at most ONE row, which is why the message needs no jobId.
             expect(statement?.text).toMatch(/where owner_id = \$\d and status in \('queued', 'running'\)/i);
-            // The claim reads the DURABLE election (source of truth, not the message) off the row it claims. The saved
-            // list is not read here: every run reads the lists of all jobs after its row step.
-            expect(statement?.text).toMatch(/returning id/i);
-            expect(statement?.text).toMatch(/publish_recipe_ids as "publishrecipeids"/i);
+            expect(statement?.text).toMatch(/returning id$/i);
             expect(statement?.params).toEqual([OWNER]);
         });
 
@@ -1277,7 +1282,7 @@ describe('handler', () => {
     const REMOVED_2 = '00000000-0000-4000-8000-0000000000e2';
     const DONATE = '00000000-0000-4000-8000-00000000cd09';
 
-    /** The claim row shape (RETURNING id + the durable election). */
+    /** The claim row (RETURNING id). `publishRecipeIds` is read only by {@link seedRecord}, for the choice row. */
     const claimRow = (
         overrides: Partial<{ id: string; publishRecipeIds: string[] | null }> = {},
     ): { rows: unknown[] } => ({
@@ -1285,8 +1290,9 @@ describe('handler', () => {
     });
 
     /**
-     * Seed one record's happy path onto the shared FIFO results queue: claim, every statement of `eraseRecipeRows` (only
-     * its DELETE returns rows), the list read, then the completion.
+     * Seed one record's happy path onto the shared FIFO results queue: claim, the two locks, the choice (the claim row's
+     * `publishRecipeIds`, which only this seeding reads), every statement of `eraseRecipeRows` (only its DELETE returns
+     * rows), the list read, then the completion.
      *
      * @param db - The fake db to seed.
      * @param claim - The claim row this record's `claimErasureJob` reads back.
@@ -1300,7 +1306,12 @@ describe('handler', () => {
         removedIds: string[],
         listedIds: string[] = removedIds,
     ): void => {
+        const [claimed] = claim.rows as Array<{ publishRecipeIds?: string[] }>;
+
         db.enqueue(claim);
+        db.enqueue({ rows: [] }); // handle lock
+        db.enqueue({ rows: [{ id: 'job-1' }] }); // job lock
+        db.enqueue({ rows: [{ publishRecipeIds: claimed?.publishRecipeIds ?? [] }] }); // the choice
 
         for (let i = 0; i < erase.count; i += 1) {
             db.enqueue({ rows: i === erase.deleteAt ? removedIds.map((id) => ({ id })) : [] });
@@ -1360,7 +1371,7 @@ describe('handler', () => {
         }
     });
 
-    it('flips DONATED recipes using the election from the ROW, not the message (durable row is source of truth)', async () => {
+    it('flips DONATED recipes using the choice found in the job rows, not the message', async () => {
         // The message carries an EMPTY election, but the claimed ROW carries [DONATE]. The flip must use the
         // ROW — so a stale/forged/empty message can neither delete a donated recipe nor donate one the owner
         // did not elect. Mutation: reading the election from the message would flip nothing here.
@@ -1545,6 +1556,7 @@ describe('handler', () => {
         const outcome = await runHandler(makeErasureEvent({ ownerId: OWNER })).catch((e: unknown) => e);
 
         expect(isErasureJobNotActiveError(outcome)).toBe(true);
+        expect(outcome).toMatchObject({ during: 'rowStep' });
         expect(gone.statements().some((s) => /set last_error/i.test(s.text))).toBe(false);
     });
 
@@ -1619,7 +1631,7 @@ describe('handler', () => {
     it('surfaces the ORIGINAL failure even when recording last_error also fails', async () => {
         const failing = createFakeDb();
         failing.enqueue(claimRow()); // 0 = claim
-        // 1 = flip (first erase statement) fails → whole erase tx rolls back; 2 = the last_error annotation.
+        // 1 = the handle lock fails → the row transaction rolls back; 2 = the last_error annotation.
         failing.failExecuteAt(1, new Error('deadlock detected'));
         failing.failExecuteAt(2, new Error('connection terminated'));
         vi.mocked(getRecipeDbMock).mockReturnValue(failing.db as never);
@@ -1685,6 +1697,58 @@ describe('handler', () => {
             `recipes/${OWNER_2}/${REMOVED_2}/`,
             `recipes/${OWNER_2}/${REMOVED_2}/`,
         ]);
+    });
+});
+
+describe('eraseRowsForJob — the row step belongs to an active job, and the choice is the cook’s last one', () => {
+    const CHOSEN = '00000000-0000-4000-8000-00000000cd07';
+    const HANDLE_LOCK = 'SELECT 1 FROM author_handles WHERE user_id = $1 FOR UPDATE';
+    const JOB_LOCK =
+        "SELECT id FROM account_erasure_jobs WHERE id = $1 AND owner_id = $2 AND status IN ('queued', 'running') FOR UPDATE";
+    const CHOICE =
+        "UPDATE account_erasure_jobs AS job SET publish_recipe_ids = COALESCE(( SELECT CASE WHEN EXISTS ( SELECT 1 FROM account_erasure_jobs AS used WHERE used.owner_id = job.owner_id AND used.id <> job.id AND used.removed_recipe_ids IS NOT NULL AND used.created_at >= asked.created_at ) THEN '[]'::jsonb ELSE asked.publish_recipe_ids END FROM account_erasure_jobs AS asked WHERE asked.owner_id = job.owner_id AND asked.trigger_source = 'user' ORDER BY asked.created_at DESC, asked.id DESC LIMIT 1), '[]'::jsonb), updated_at = now() WHERE job.id = $1 AND job.owner_id = $2 RETURNING job.publish_recipe_ids AS \"publishRecipeIds\"";
+
+    const seed = (control: FakeDbControl, lock: unknown[], choice: unknown[]): void => {
+        control.enqueue({ rows: [] }, { rows: lock }, { rows: choice });
+    };
+
+    it('locks the handle, then this job, then writes the choice on it, then runs the row step, in one transaction', async () => {
+        const control = createFakeDb();
+        seed(control, [{ id: 'job-1' }], [{ publishRecipeIds: [CHOSEN] }]);
+
+        await eraseRowsForJob(control.db, OWNER, 'job-1');
+
+        const [handle, lock, choice, ...rowStep] = control.statements();
+        expect(handle).toEqual({ text: HANDLE_LOCK, params: [OWNER] });
+        expect(lock).toEqual({ text: JOB_LOCK, params: ['job-1', OWNER] });
+        expect(choice).toEqual({ text: CHOICE, params: ['job-1', OWNER] });
+        expect(rowStep[0]?.text).toMatch(/^insert into author_handles/i);
+        expect(control.txStatements()).toHaveLength(control.statements().length);
+    });
+
+    it.each([[[CHOSEN]], [[]]])('donates exactly the choice that the job row returned: %j', async (choice) => {
+        const control = createFakeDb();
+        seed(control, [{ id: 'job-1' }], [{ publishRecipeIds: choice }]);
+
+        await eraseRowsForJob(control.db, OWNER, 'job-1');
+
+        const flip = control.statements().find((s) => /^update recipes set visibility/i.test(s.text));
+        expect(flip?.params[0]).toBe(JSON.stringify(choice));
+    });
+
+    it.each([
+        ['the job lock returns no row', [], [{ publishRecipeIds: [CHOSEN] }], 2],
+        ['the choice returns no row', [{ id: 'job-1' }], [], 3],
+    ])('rejects inside its transaction, with nothing donated or deleted, when %s', async (_l, lock, choice, sent) => {
+        const control = createFakeDb();
+        seed(control, lock, choice);
+
+        const outcome = await eraseRowsForJob(control.db, OWNER, 'job-1').catch((e: unknown) => e);
+
+        expect(isErasureJobNotActiveError(outcome)).toBe(true);
+        expect(outcome).toMatchObject({ ownerId: OWNER, during: 'rowStep' });
+        expect(control.rejectedTransactions()).toBe(1);
+        expect(control.statements()).toHaveLength(sent);
     });
 });
 

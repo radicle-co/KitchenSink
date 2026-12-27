@@ -244,8 +244,8 @@ recipe that is already public.
 
 ### 9. Erasure keeps only what the hold allows, and donation passes the same check (ruling 4)
 
-- Erasure's "truly public" predicate is `public AND published AND` the hold Specification. A held public recipe is
-  deleted with the account.
+- Erasure's "truly public" predicate is `public AND published AND not deleted by the cook AND` the hold Specification.
+  A held public recipe is deleted with the account.
 - A private recipe the cook elects to donate is checked at election. If every part is green it is donated. If not, a
   person decides, and the erasure waits for that person for at most **14 days** (owner ruling, 2026-10-26). That leaves
   about sixteen days of GDPR Art. 12(3)'s one month for the rest of the erasure. The account is closed meanwhile. A

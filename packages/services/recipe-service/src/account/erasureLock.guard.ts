@@ -33,9 +33,7 @@
  * there is no mutex spanning both operations, and adding one would serialize every write in the service
  * behind every erasure check for a race window measured in milliseconds. What matters is that once the
  * row exists, EVERY subsequent mutating request from that owner sees it (`findActiveJob` reads
- * read-committed Postgres state) and is rejected — the worker itself is idempotent (T134/T136b), so a
- * mutation that lands microseconds before the lock engages is, at worst, re-purged on the worker's next
- * pass, never silently kept.
+ * read-committed Postgres state) and is rejected. The worker's row step erases what is committed when it runs.
  *
  * **Reads are exempt.** GET/HEAD requests never call the DAL — the HTTP method is checked BEFORE any I/O,
  * so a being-erased owner's reads pay no extra round trip and are never blocked (HAZ-052 rejects

@@ -33,7 +33,7 @@ describe('dialogFooterScrolls', () => {
 describe('isBodyHeightBeforeMove', () => {
     const pinned = { footerScrolls: false, content: 300, footer: 152 };
 
-    it('F8b: skips a pinned body below the content and more than 3 dp below the footer', () => {
+    it('F8b: skips a pinned body that the move will change: more than 3 dp below the footer and the content', () => {
         expect(isBodyHeightBeforeMove({ ...pinned, body: 48 })).toBe(true);
     });
 
@@ -43,9 +43,13 @@ describe('isBodyHeightBeforeMove', () => {
         expect(isBodyHeightBeforeMove({ ...pinned, body: 200 })).toBe(false);
     });
 
-    it('F8b: reports a body that is not below the content', () => {
-        expect(isBodyHeightBeforeMove({ footerScrolls: false, content: 40, footer: 152, body: 40 })).toBe(false);
-        expect(isBodyHeightBeforeMove({ footerScrolls: false, content: 40, footer: 152, body: 39 })).toBe(true);
+    it('F8b: reports a body within the card borders of the content, and skips one more dp below', () => {
+        const content40 = { footerScrolls: false, content: 40, footer: 152 };
+
+        expect(isBodyHeightBeforeMove({ ...content40, body: 40 })).toBe(false);
+        expect(isBodyHeightBeforeMove({ ...content40, body: 39 })).toBe(false);
+        expect(isBodyHeightBeforeMove({ ...content40, body: 37 })).toBe(false);
+        expect(isBodyHeightBeforeMove({ ...content40, body: 36 })).toBe(true);
     });
 
     it('F8b: reports every height once the footer has moved', () => {

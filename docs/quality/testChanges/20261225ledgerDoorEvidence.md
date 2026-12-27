@@ -33,5 +33,19 @@ TEST-CHANGE: `packages/tools/local-sandbox/tests/maestroLanesGate.integration.te
 - coverage: the same test files. A changed refusal line or a guard that skips a platform fails them. A verdict that
   counts a paired failure as evidence, a class comparison put back, a trimmed or prefix compare of the error text, or a
   missing story row fails them. A verdict that drops or swaps one of the judged values, or a pull request number that
-  may be missing, fails the ready gate tests.
+  may be missing, fails the ready gate tests. The verdict now returns its reason, so the ledger tests read the answer
+  through one helper with the same expected values.
+- red: each edit failed before its code change. The paired-failure rows answered `yes` where `no` was wanted. The
+  missing-`pr` rows accepted the line. The written refusal line differed. The ready verdict had no head, number or base.
+  The gate's bin test ran red on the old verdict wiring. The story rows were missing from the cost table.
+- reviewer: qse
+
+TEST-CHANGE: `packages/tools/e2ePlan/__tests__/runLedger.test.ts`
+
+- kind: delete
+- reason: Two tests asserted that the failure class stops a pair, a rule the owner ruling removed: "never pairs a machine
+  failure with an app failure of the same step and text" and "never pairs a failure whose class is unknown". A third,
+  "never pairs an unknown failure, on either side", proved the same rule.
+- coverage: the rows that pair every class, and the test that a failure with no step or no error text never pairs, on
+  either side. A class comparison put back fails the first. A missing step or text that pairs fails the second.
 - reviewer: qse

@@ -143,6 +143,24 @@ describe('the dialog footer moves into the scroller', () => {
         );
     });
 
+    it('the box that carries the id dialogFooter holds both buttons, pinned and moved (the Maestro flows anchor on it)', () => {
+        render(frame(true, true));
+
+        const footerBox = (): Element | null => document.querySelector('[data-testid="dialogFooter"]');
+        const holdsBoth = (): boolean =>
+            screen.getByRole('button', { name: 'Keep' }).closest('[data-testid="dialogFooter"]') === footerBox() &&
+            screen.getByRole('button', { name: 'Do it' }).closest('[data-testid="dialogFooter"]') === footerBox();
+
+        expect(footerBox()).not.toBeNull();
+        expect(holdsBoth()).toBe(true);
+
+        layOut({ card: 126, content: 300, footer: 152 });
+
+        expect(footerScrolls()).toBe(true);
+        expect(footerBox()).not.toBeNull();
+        expect(holdsBoth()).toBe(true);
+    });
+
     it('F3: still in the scroller after each report, when the moved footer reports the same height and the card the same or less', () => {
         render(frame(true));
         layOut({ card: 126, content: 300, footer: 152 });

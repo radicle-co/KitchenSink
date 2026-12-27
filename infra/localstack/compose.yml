@@ -36,7 +36,7 @@ services:
             # events = EventBridge (Phase 3 fetch-completion fan-out). dynamodb backs the message
             # substrate (plan U5/U6) that food-service's `messageSubstrate.integration.test.ts` drives.
             # All Community-tier — no token.
-            SERVICES: secretsmanager,events,sqs,sns,sts,iam,logs,cloudwatch,ssm,dynamodb
+            SERVICES: secretsmanager,events,s3,sqs,sns,sts,iam,logs,cloudwatch,ssm,dynamodb
             DEBUG: 0
         volumes:
             - localstack-cache:/var/lib/localstack

@@ -224,7 +224,7 @@ describe('account-erasure worker — scoped erasure on the real schema (T137 int
 
         // A public-visibility DRAFT — owner-only REGARDLESS of visibility (the two-axis rule). REMOVED.
         const publicDraft = await insertRecipe(OWNER_A, 'Public Draft', { visibility: 'public', status: 'draft' });
-        // A TOMBSTONED owner-only recipe — the "no deleted_at filter" mutation target. REMOVED.
+        // A TOMBSTONED private recipe: removed. A `deleted_at IS NULL` term beside the rule would keep it.
         const tombstoned = await insertRecipe(OWNER_A, 'Tombstoned', { visibility: 'private', deletedAt: true });
         // A recipe OWNER_B has cloned — the NO-ACTION self-FK. Owner-only → REMOVED, so its clone detaches.
         const clonedSource = await insertRecipe(OWNER_A, 'Cloned Source', { visibility: 'private' });

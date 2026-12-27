@@ -5,17 +5,17 @@
  *
  * ## Why
  *
- * Several runs share one PostgreSQL server and one LocalStack on a developer's machine. A fixed name makes two of them build, empty and
- * drop the SAME database or take each other's messages, and it makes a cleanup unable to tell a live run's database from a leftover. So every name
- * comes from `@kitchensink/service-test-harness`, which puts the run's own token in it, and the tier's global setup is
- * `withRunDatabases`, which drops exactly the names that carry that token.
+ * Several runs share one PostgreSQL server and one LocalStack on a developer's machine. A fixed name makes two of them
+ * build, empty and drop the SAME database, or take each other's messages, and it makes a cleanup unable to tell a live
+ * run's database from a leftover. So every name comes from `@kitchensink/service-test-harness`, which puts the run's
+ * own token in it, and the tier's global setup is `withRunDatabases`, which drops exactly the names that carry it.
  *
  * ⚠️ The harness refuses to create a database without the token, but a suite can create one with its own statement, or
  * through the migration runner it tests. This guard covers those.
  */
 import { describe, expect, it } from 'vitest';
 
-import { fixedDatabaseNames } from './fixedDatabaseNames.js';
+import { CREATE_COMMANDS, fixedDatabaseNames } from './fixedDatabaseNames.js';
 import { configReach, readSource, tierConfigs } from './roleSplitSources.js';
 import { withoutTsComments } from './sourceComments.js';
 
@@ -160,11 +160,7 @@ describe('the LOCAL e2e tiers', () => {
         expect(offenders).toEqual([]);
     });
 
-    it.each([
-        ['sqs', 'CreateQueueCommand'],
-        ['s3', 'CreateBucketCommand'],
-        ['dynamodb', 'CreateTableCommand'],
-    ])(
+    it.each([...CREATE_COMMANDS].map(([command, { service }]) => [service, command] as const))(
         '⛔ name %s in `withRunDatabases` when they create on it, or nothing deletes what they create',
         (service, command) => {
             const creating = tiers.filter(({ files }) => files.some((path) => read(path).includes(`new ${command}(`)));

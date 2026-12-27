@@ -37,7 +37,7 @@ import { seed } from '../../src/database/seed.js';
 export { SEED_INGREDIENTS, SEED_OWNER_FREE } from '../../src/database/seed.js';
 
 /** LocalStack, the address the tier's pin gives every suite and the teardown deletes from. */
-const { endpoint: LOCALSTACK_ENDPOINT } = localE2eAwsPin(process.env);
+export const { endpoint: LOCALSTACK_ENDPOINT } = localE2eAwsPin(process.env);
 
 /** The prefixes of the buckets the app stores into. */
 const BUCKETS = { photos: 'commise-photos', versions: 'commise-versions' } as const;

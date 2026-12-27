@@ -17,9 +17,9 @@
  *   DynamoDB's, which is what production depends on.
  * - **That the group key partitions.** Nothing in a unit test can distinguish a partition key that isolates
  *   groups from a string that merely looks like one.
- * - **That the adapter and the CDK stack agree on attribute names.** The table here is created from the
- *   SYNTHESIZED `FoodServiceStack` template (`tests/support/messageTable.ts`), so a rename on either side
- *   turns this suite red instead of failing in production with `ValidationException`.
+ * - **That the adapter writes the attribute names the table declares.** The table here is created from the shape
+ *   in `@kitchensink/messaging` (`tests/support/messageTable.ts` says who else reads it), so a rename in the
+ *   adapter turns this suite red instead of failing in production with `ValidationException`.
  *
  * ## Harness
  *
@@ -112,17 +112,6 @@ describe('a real PutItem under the key schema the CDK stack freezes', () => {
             kind: 'FoodFetchCompleted',
             payload: { status: 'RESOLVED', attempts: 2 },
         });
-    });
-
-    it('accepts the table name the infrastructure helper composes', async () => {
-        // The name helper's unit test asserts the characters; only a real `CreateTable` proves the service accepts
-        // them, and this suite would have failed in `beforeAll` if it did not.
-        expect(table.tableName).toMatch(/^kitchensink-messages-/);
-
-        const message = makeMessage();
-        await new DynamoPublisher(table.tableName, documentClient).send(message);
-
-        expect(await queryGroup(partitionKeyFor(message))).toHaveLength(1);
     });
 
     it('persists a DOORBELL message that carries no payload at all', async () => {

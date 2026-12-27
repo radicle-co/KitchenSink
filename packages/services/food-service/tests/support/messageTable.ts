@@ -29,8 +29,6 @@ import {
     DynamoDBClient,
     UpdateTimeToLiveCommand,
     waitUntilTableExists,
-    type CreateTableCommandInput,
-    type KeySchemaElement,
     type StreamViewType,
 } from '@aws-sdk/client-dynamodb';
 // ⛔ NO `aws-cdk-lib` AND NO STACK IMPORT. This file used to construct `FoodServiceStack` and read the
@@ -96,9 +94,9 @@ export async function createMessageTable(client: DynamoDBClient): Promise<Messag
     await client.send(
         new CreateTableCommand({
             TableName: tableName,
-            KeySchema: MESSAGE_TABLE_KEY_SCHEMA.map((entry) => ({ ...entry })) as KeySchemaElement[],
+            KeySchema: MESSAGE_TABLE_KEY_SCHEMA.map((entry) => ({ ...entry })),
             AttributeDefinitions: MESSAGE_TABLE_ATTRIBUTE_DEFINITIONS.map((entry) => ({ ...entry })),
-            BillingMode: MESSAGE_TABLE_BILLING_MODE as CreateTableCommandInput['BillingMode'],
+            BillingMode: MESSAGE_TABLE_BILLING_MODE,
             // CFN infers `StreamEnabled` from the presence of a view type; the API requires it stated.
             StreamSpecification: {
                 StreamEnabled: true,

@@ -724,7 +724,7 @@ test". We use his preferred naming.
    `setup = withRunDatabases(…)` from its global setup, and names each database and suite-owned role with
    `runDatabaseName` or `runUniqueName` (`@kitchensink/service-test-harness`). The teardown drops exactly this
    run's names, after a failed suite, a failed setup or an interrupt. A run killed with SIGKILL drops nothing:
-   drop its names by the token its setup printed (`dropRunDatabases.ts` in the harness). ⛔ Never clean up a shared
+   run the drop that its setup printed (`dropRunDatabases.ts` in the harness, with the token and the services). ⛔ Never clean up a shared
    server by a name pattern: another run can be using a database that has no connection at that moment.
    **Every run also names its own queues, buckets and DynamoDB tables**, because several runs share one LocalStack.
    Name each one with `runResourceName`, whose names S3, SQS and DynamoDB all accept. List the services the tier

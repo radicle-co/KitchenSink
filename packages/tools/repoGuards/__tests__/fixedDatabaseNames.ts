@@ -38,11 +38,11 @@ const RUN_NAME_HELPERS: ReadonlySet<string> = new Set([
     'runToken',
 ]);
 
-/** The SDK commands that create something on LocalStack, and the input that names it. */
-const CREATE_COMMANDS: ReadonlyMap<string, string> = new Map([
-    ['CreateQueueCommand', 'QueueName'],
-    ['CreateBucketCommand', 'Bucket'],
-    ['CreateTableCommand', 'TableName'],
+/** The SDK commands that create something on LocalStack: the input that names it, and the service it lives on. */
+export const CREATE_COMMANDS: ReadonlyMap<string, { readonly input: string; readonly service: string }> = new Map([
+    ['CreateQueueCommand', { input: 'QueueName', service: 'sqs' }],
+    ['CreateBucketCommand', { input: 'Bucket', service: 's3' }],
+    ['CreateTableCommand', { input: 'TableName', service: 'dynamodb' }],
 ]);
 
 /** The calls whose value holds only what their arguments hold. */
@@ -174,7 +174,7 @@ function valuesOf(name: ts.Identifier, files: readonly ts.SourceFile[]): readonl
 /** The expressions in `file` that name what an SDK command creates, or its whole input when that states no name. Pure. */
 function resourcesCreatedIn(file: ts.SourceFile): readonly ts.Expression[] {
     return collect(file, ts.isNewExpression).flatMap((command) => {
-        const property = CREATE_COMMANDS.get(command.expression.getText());
+        const property = CREATE_COMMANDS.get(command.expression.getText())?.input;
         const input = command.arguments?.[0];
 
         if (property === undefined || input === undefined) {

@@ -176,7 +176,10 @@ export function withRunDatabases(
         const token = mintRunToken();
 
         process.env[RUN_TOKEN_VARIABLE] = token;
-        console.info(`everything this run creates carries the token ${token}`);
+        console.info(
+            `everything this run creates carries the token ${token}. If it is killed, drop what it left with: ` +
+                `dropRunDatabases.ts ${[token, ...localStack].join(' ')}`,
+        );
 
         const dropInItsOwnProcess = (): void => {
             startDropping(token, localStack);

@@ -24,6 +24,7 @@ import { bootServiceApp, type BootedServiceApp } from '@kitchensink/service-test
 
 import { RECIPE_HTTP_SETUP } from '../../src/config/httpSetup.js';
 import {
+    LOCALSTACK_ENDPOINT,
     erasureQueueUrl,
     parseQueueUrl,
     photosBucket,
@@ -70,7 +71,7 @@ export async function bootRecipeApp(options: BootRecipeAppOptions): Promise<Boot
         // specs read this run's own.
         S3_BUCKET_PHOTOS: photosBucket(),
         S3_BUCKET_VERSIONS: versionsBucket(),
-        MEDIA_CDN_URL: `${process.env['S3_ENDPOINT']}/${photosBucket()}`,
+        MEDIA_CDN_URL: `${LOCALSTACK_ENDPOINT}/${photosBucket()}`,
         ACCOUNT_ERASURE_QUEUE_URL: erasureQueueUrl(),
         INGREDIENT_VERIFICATION_QUEUE_URL: verificationQueueUrl(),
         RECIPE_PARSE_QUEUE_URL: parseQueueUrl(),

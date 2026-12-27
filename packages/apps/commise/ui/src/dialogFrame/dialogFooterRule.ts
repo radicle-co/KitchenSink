@@ -9,6 +9,8 @@
  *
  * @pattern Specification — two pure predicates over measured heights, fed by the card's `onLayout` reports
  */
+import { isFooterUnpinned } from '../layout/pinnedFooter.js';
+
 /** How far below the footer's height a pinned body may sit before it counts as the pass before the move, in dp. */
 const FOOTER_SLACK_DP = 3;
 
@@ -29,7 +31,7 @@ export interface DialogFooterMeasure {
  * @returns `true` when the footer is taller than half the card and content plus footer are taller than the card.
  */
 export function dialogFooterScrolls({ card, content, footer }: DialogFooterMeasure): boolean {
-    return content + footer > card;
+    return isFooterUnpinned({ pinnedTop: 0, footer, frame: card }) && content + footer > card;
 }
 
 /** What {@link isBodyHeightBeforeMove} reads. */
@@ -51,6 +53,6 @@ export interface BodyHeightReport extends Omit<DialogFooterMeasure, 'card'> {
  * @param report - The body height with the measures it is read against.
  * @returns `true` when the body height is to be skipped.
  */
-export function isBodyHeightBeforeMove({ body, content, footer }: BodyHeightReport): boolean {
-    return body < content && footer - body > FOOTER_SLACK_DP;
+export function isBodyHeightBeforeMove({ footerScrolls, body, content, footer }: BodyHeightReport): boolean {
+    return !footerScrolls && body < content && footer - body > FOOTER_SLACK_DP;
 }

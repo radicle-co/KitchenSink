@@ -1,12 +1,12 @@
 /**
- * The two refusals `accountErasureWorker` raises, and their guards.
+ * The refusals `accountErasureWorker` raises, and their guards.
  *
  * ⚠️ EXTRACTED from the handler on 2026-09-04, not authored here. `MisroutedErasureMessageError` was added
  * when the misrouted-delivery thread was fixed, which made the handler export two classes and tripped
  * `oneFileOneThing` (`CODING_STANDARDS` §1). The handler is the one thing that file does; these are a
  * separate subject, so they moved rather than being exempted.
  *
- * Both follow the repository's custom-error convention: extend `Error`, set `name`, call
+ * Each follows the repository's custom-error convention: extend `Error`, set `name`, call
  * `Object.setPrototypeOf` (without it `instanceof` is false across a transpilation boundary, which is
  * exactly what the guards below rely on), and ship a matching `is*` predicate.
  */
@@ -63,3 +63,24 @@ export class MisroutedErasureMessageError extends Error {
 /** Type guard for {@link MisroutedErasureMessageError}. */
 export const isMisroutedErasureMessageError = (error: unknown): error is MisroutedErasureMessageError =>
     error instanceof MisroutedErasureMessageError;
+
+/**
+ * Raised when a run's job is not one it may act on: the job ended, or it holds a saved id this run did not sweep. The
+ * delivery fails, so SQS redelivers it. Matching guard: {@link isErasureJobNotActiveError}.
+ */
+export class ErasureJobNotActiveError extends Error {
+    public readonly ownerId: string;
+    public readonly during: 'claim' | 'rowStep' | 'completion';
+
+    constructor(ownerId: string, during: 'claim' | 'rowStep' | 'completion') {
+        super(`account-erasure-worker: the erasure job of owner ${ownerId} is not active (${during})`);
+        this.name = 'ErasureJobNotActiveError';
+        this.ownerId = ownerId;
+        this.during = during;
+        Object.setPrototypeOf(this, ErasureJobNotActiveError.prototype);
+    }
+}
+
+/** Type guard for {@link ErasureJobNotActiveError}. */
+export const isErasureJobNotActiveError = (error: unknown): error is ErasureJobNotActiveError =>
+    error instanceof ErasureJobNotActiveError;

@@ -1,0 +1,366 @@
+/**
+ * A repeated account erasure, driven through the REAL `handler` on the real schema (as `recipe_app`, ADR-0039) and real S3
+ * (LocalStack). The guarantee: a job says `completed` only after the files of every recipe that any erasure of that cook
+ * deleted are gone from BOTH buckets.
+ *
+ * Only `common/db.js` (the RDS-IAM connection) and the CloudFront client are replaced, as in
+ * `testPrincipalReset.e2e.test.ts`. A file step is made to fail by naming a bucket that does not exist. A job fails only
+ * through the sweeper's own `abandonExhaustedJob`, and a new request is the insert the route makes.
+ */
+import type { SQSEvent } from 'aws-lambda';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as S3Module from '@aws-sdk/client-s3';
+import {
+    CreateBucketCommand,
+    DeleteObjectCommand,
+    ListObjectsV2Command,
+    PutObjectCommand,
+    S3Client,
+} from '@aws-sdk/client-s3';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
+import { recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { sql } from 'drizzle-orm';
+import pg from 'pg';
+
+const { dbHolder, cloudFrontSend } = vi.hoisted(() => ({
+    dbHolder: { db: undefined as NodePgDatabase<Record<string, never>> | undefined },
+    cloudFrontSend: vi.fn(),
+}));
+
+vi.mock('../../../src/common/db.js', () => ({
+    getRecipeDb: (): NodePgDatabase<Record<string, never>> => {
+        if (dbHolder.db === undefined) {
+            throw new Error('test setup: the recipe database handle was not initialised');
+        }
+
+        return dbHolder.db;
+    },
+}));
+
+vi.mock('@aws-sdk/client-cloudfront', () => ({
+    CloudFrontClient: vi.fn(function () {
+        return { send: cloudFrontSend };
+    }),
+    CreateInvalidationCommand: vi.fn(function (input: unknown) {
+        return { input };
+    }),
+}));
+
+vi.mock('@aws-sdk/client-s3', async (importOriginal) => {
+    const actual = await importOriginal<typeof S3Module>();
+
+    class LocalStackS3Client extends actual.S3Client {
+        constructor(config: ConstructorParameters<typeof actual.S3Client>[0] = {}) {
+            super({
+                ...config,
+                endpoint: process.env['S3_ENDPOINT'],
+                forcePathStyle: true,
+                region: process.env['AWS_REGION'] ?? 'us-east-1',
+                credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+            });
+        }
+    }
+
+    return { ...actual, S3Client: LocalStackS3Client };
+});
+
+import { claimErasureJob, eraseRecipeRows, handler } from '../../../src/handlers/accountErasureWorker.js';
+import { handler as orphanSweepHandler } from '../../../src/handlers/erasureOrphanSweeper.js';
+import { abandonExhaustedJob } from '../../../src/handlers/erasureSweeper.js';
+import { makeErasureEvent } from '../../../src/handlers/__fixtures__/messages.js';
+import { recipeWorkersDb } from '../roleDb.js';
+
+const roleDb = recipeWorkersDb();
+const COOK = '01JTESTREPEATC00K000000000';
+const OTHER_COOK = '01JTESTREPEATC00K000000001';
+const RUN_ID = Date.now();
+const MEDIA_BUCKET = `recipe-workers-repeat-media-${RUN_ID}`;
+const ARCHIVE_BUCKET = `recipe-workers-repeat-archive-${RUN_ID}`;
+const MISSING_BUCKET = `recipe-workers-repeat-missing-${RUN_ID}`;
+
+const runHandler = handler as unknown as (event: SQSEvent) => Promise<void>;
+const runOrphanSweep = orphanSweepHandler as unknown as () => Promise<void>;
+
+interface RecipeOptions {
+    readonly visibility?: 'public' | 'private';
+}
+
+type JobRow = {
+    readonly status: string;
+    readonly trigger_source: string;
+    readonly publish_recipe_ids: string[] | null;
+};
+
+describe('a repeated account erasure — the real handler on the real schema', () => {
+    let pool: pg.Pool;
+    let db: NodePgDatabase<Record<string, never>>;
+    let s3: S3Client;
+
+    beforeAll(async () => {
+        pool = new pg.Pool({ connectionString: roleDb.appUrl });
+        db = drizzle(pool);
+        dbHolder.db = db;
+        s3 = new S3Client({});
+        await s3.send(new CreateBucketCommand({ Bucket: MEDIA_BUCKET }));
+        await s3.send(new CreateBucketCommand({ Bucket: ARCHIVE_BUCKET }));
+    });
+
+    beforeEach(async () => {
+        await roleDb.truncate();
+        cloudFrontSend.mockReset();
+        cloudFrontSend.mockResolvedValue({});
+        process.env['RECIPE_MEDIA_BUCKET'] = MEDIA_BUCKET;
+        process.env['RECIPE_ARCHIVE_BUCKET'] = ARCHIVE_BUCKET;
+        delete process.env['MEDIA_DISTRIBUTION_ID'];
+        await emptyBuckets();
+    });
+
+    afterEach(async () => {
+        delete process.env['RECIPE_MEDIA_BUCKET'];
+        delete process.env['RECIPE_ARCHIVE_BUCKET'];
+        delete process.env['MEDIA_DISTRIBUTION_ID'];
+        await roleDb.truncate();
+    });
+
+    afterAll(async () => {
+        s3?.destroy();
+        dbHolder.db = undefined;
+        await pool?.end();
+    });
+
+    /** Both files of one recipe: a photo in the media bucket and a version in the archive bucket. */
+    async function putFiles(ownerId: string, recipeId: string): Promise<void> {
+        const prefix = recipeMediaPrefix(ownerId, recipeId);
+
+        await s3.send(new PutObjectCommand({ Bucket: MEDIA_BUCKET, Key: `${prefix}photo.jpg`, Body: 'p' }));
+        await s3.send(new PutObjectCommand({ Bucket: ARCHIVE_BUCKET, Key: `${prefix}v1.json`, Body: 'v' }));
+    }
+
+    /** The exact keys `putFiles` wrote for these recipes, in `listKeys` order. */
+    function keysOf(ownerId: string, ...recipeIds: string[]): string[] {
+        return recipeIds
+            .flatMap((id) => [
+                `media:${recipeMediaPrefix(ownerId, id)}photo.jpg`,
+                `archive:${recipeMediaPrefix(ownerId, id)}v1.json`,
+            ])
+            .sort();
+    }
+
+    /** Every object in both buckets, as exact keys. */
+    async function listKeys(): Promise<string[]> {
+        const buckets = [
+            ['media', MEDIA_BUCKET],
+            ['archive', ARCHIVE_BUCKET],
+        ] as const;
+        const keys: string[] = [];
+
+        for (const [label, bucket] of buckets) {
+            const page = await s3.send(new ListObjectsV2Command({ Bucket: bucket }));
+
+            keys.push(...(page.Contents ?? []).map((object) => `${label}:${object.Key ?? ''}`));
+        }
+
+        return keys.sort();
+    }
+
+    async function emptyBuckets(): Promise<void> {
+        for (const key of await listKeys()) {
+            const [label, name] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
+
+            await s3.send(
+                new DeleteObjectCommand({ Bucket: label === 'media' ? MEDIA_BUCKET : ARCHIVE_BUCKET, Key: name }),
+            );
+        }
+    }
+
+    async function insertRecipe(ownerId: string, title: string, options: RecipeOptions = {}): Promise<string> {
+        const result = await db.execute<{ id: string }>(sql`
+            INSERT INTO recipes
+                (owner_id, title, servings, prep_time_minutes, cook_time_minutes, total_time_minutes,
+                 visibility, status, author_handle)
+            VALUES (${ownerId}, ${title}, 2, 5, 10, 15, ${options.visibility ?? 'private'}, 'published',
+                    ${`handle of ${ownerId}`})
+            RETURNING id
+        `);
+        const id = result.rows[0]?.id;
+
+        if (id === undefined) {
+            throw new Error('test setup: an insert returned no id');
+        }
+
+        await putFiles(ownerId, id);
+
+        return id;
+    }
+
+    async function recipeExists(recipeId: string): Promise<boolean> {
+        const result = await db.execute(sql`SELECT 1 FROM recipes WHERE id = ${recipeId}`);
+
+        return result.rows.length > 0;
+    }
+
+    /** A job exactly as the route writes it for the cook, or as it writes it for a service (an empty choice). */
+    async function ask(
+        ownerId: string,
+        by: 'user' | 'service',
+        publishRecipeIds: readonly string[] = [],
+    ): Promise<string> {
+        const result = await db.execute<{ id: string }>(sql`
+            INSERT INTO account_erasure_jobs (owner_id, publish_recipe_ids, trigger_source, actor, confirmed_at)
+            VALUES (${ownerId}, ${JSON.stringify(publishRecipeIds)}::jsonb, ${by},
+                    ${by === 'user' ? ownerId : 'service:reconciliation'}, now())
+            RETURNING id
+        `);
+
+        return result.rows[0]?.id ?? '';
+    }
+
+    async function job(jobId: string): Promise<JobRow | undefined> {
+        const result = await db.execute<JobRow>(sql`
+            SELECT status, trigger_source, publish_recipe_ids FROM account_erasure_jobs WHERE id = ${jobId}
+        `);
+
+        return result.rows[0];
+    }
+
+    /** The sweeper gives up on a job, and the job really is `failed` afterwards. */
+    async function abandon(jobId: string, ownerId: string = COOK): Promise<void> {
+        await abandonExhaustedJob(db, {
+            id: jobId,
+            owner_id: ownerId,
+            publish_recipe_ids: null,
+            attempts: 10,
+            age_seconds: 7200,
+        });
+        expect((await job(jobId))?.status).toBe('failed');
+    }
+
+    const run = (ownerId: string = COOK): Promise<void> => runHandler(makeErasureEvent({ ownerId }));
+
+    /** A run whose file step fails with the storage's own error. */
+    async function runWithFailingFileStep(ownerId: string = COOK): Promise<void> {
+        process.env['RECIPE_MEDIA_BUCKET'] = MISSING_BUCKET;
+        await expect(run(ownerId)).rejects.toMatchObject({ name: 'NoSuchBucket' });
+        process.env['RECIPE_MEDIA_BUCKET'] = MEDIA_BUCKET;
+    }
+
+    /**
+     * The first deletion that failed: the cook's job deleted the rows, its file step failed, and the sweeper gave up.
+     * With it, the files that must survive every later run: a kept public recipe, a donated one, and another cook's.
+     */
+    async function firstDeletionFails(): Promise<{ removed: string; kept: string[] }> {
+        const removed = await insertRecipe(COOK, 'private');
+        const publicRecipe = await insertRecipe(COOK, 'public', { visibility: 'public' });
+        const donated = await insertRecipe(COOK, 'donated');
+        const others = await insertRecipe(OTHER_COOK, 'another cook');
+        const first = await ask(COOK, 'user', [donated]);
+
+        await runWithFailingFileStep();
+        await abandon(first);
+        expect(await recipeExists(removed)).toBe(false);
+
+        return { removed, kept: [...keysOf(COOK, publicRecipe, donated), ...keysOf(OTHER_COOK, others)].sort() };
+    }
+
+    it('AE1, AE7: the next job removes the files of the failed one, keeps every kept file, then says completed', async () => {
+        const { removed, kept } = await firstDeletionFails();
+        expect(await listKeys()).toEqual([...keysOf(COOK, removed), ...kept].sort());
+
+        const second = await ask(COOK, 'user');
+        await run();
+
+        expect((await job(second))?.status).toBe('completed');
+        expect(await listKeys()).toEqual(kept);
+    });
+
+    it('AE2: a next job that finds a recipe of its own removes the files of both', async () => {
+        const { kept } = await firstDeletionFails();
+        const later = await insertRecipe(COOK, 'written after the failure');
+
+        const second = await ask(COOK, 'user');
+        await run();
+
+        expect((await job(second))?.status).toBe('completed');
+        expect(await recipeExists(later)).toBe(false);
+        expect(await listKeys()).toEqual(kept);
+    });
+
+    it('AE4: a later run of ONE job remembers a recipe that it deleted after its list was first saved', async () => {
+        await insertRecipe(COOK, 'public', { visibility: 'public' });
+        const jobId = await ask(COOK, 'user');
+        const survivors = await listKeys();
+
+        // Run 1 saves an empty list and fails at its last step.
+        process.env['MEDIA_DISTRIBUTION_ID'] = 'E1234567890';
+        cloudFrontSend.mockRejectedValueOnce(new Error('CloudFront unavailable'));
+        await expect(run()).rejects.toThrow('CloudFront unavailable');
+
+        const late = await insertRecipe(COOK, 'private, written between runs');
+        // Run 2 deletes it and its file step fails. Run 3 finishes.
+        await runWithFailingFileStep();
+        await run();
+
+        expect((await job(jobId))?.status).toBe('completed');
+        expect(await recipeExists(late)).toBe(false);
+        expect(await listKeys()).toEqual(survivors);
+    });
+
+    it('AE5: a next job whose file step fails does not say completed, and the one after it still removes the files', async () => {
+        const { kept } = await firstDeletionFails();
+        const second = await ask(COOK, 'user');
+
+        await runWithFailingFileStep();
+        expect((await job(second))?.status).toBe('running');
+
+        await abandon(second);
+        const third = await ask(COOK, 'user');
+        await run();
+
+        expect((await job(third))?.status).toBe('completed');
+        expect(await listKeys()).toEqual(kept);
+    });
+
+    it('AE6: the hourly clean-up of a completed job covers the recipes of the failed one', async () => {
+        const { removed, kept } = await firstDeletionFails();
+        await ask(COOK, 'user');
+        await run();
+        await putFiles(COOK, removed);
+
+        await runOrphanSweep();
+
+        expect(await listKeys()).toEqual(kept);
+    });
+
+    it('AE8: a second run beside the first does not say completed with the files of the first still stored', async () => {
+        const removed = await insertRecipe(COOK, 'private');
+        const jobId = await ask(COOK, 'user');
+        await db.execute(sql`
+            INSERT INTO author_handles (user_id, display_name, source_timestamp) VALUES (${COOK}, 'cook', now())
+        `);
+        // Run 1 has claimed the job.
+        await claimErasureJob(db, COOK);
+        let second: Promise<void> | undefined;
+
+        await db.transaction(async (tx) => {
+            await tx.execute(sql`SELECT 1 FROM author_handles WHERE user_id = ${COOK} FOR UPDATE`);
+            second = run();
+            await vi.waitFor(
+                async () => {
+                    const rows = await db.execute<{ attempts: number }>(
+                        sql`SELECT attempts FROM account_erasure_jobs WHERE id = ${jobId}`,
+                    );
+                    expect(rows.rows[0]?.attempts).toBe(2);
+                },
+                { timeout: 10_000 },
+            );
+            // Run 1's row step commits, and run 1 never reaches its file step.
+            await eraseRecipeRows(tx, COOK, []);
+        });
+        await second;
+
+        expect(await recipeExists(removed)).toBe(false);
+        expect((await job(jobId))?.status).toBe('completed');
+        expect(await listKeys()).toEqual([]);
+    });
+});

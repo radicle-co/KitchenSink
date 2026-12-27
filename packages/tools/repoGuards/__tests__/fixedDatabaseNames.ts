@@ -31,6 +31,9 @@ const NAME_PROPERTY = /^(?:database|databaseName)$/u;
 /** The harness functions whose value carries the run's token. */
 const RUN_NAME_HELPERS: ReadonlySet<string> = new Set(['runDatabaseName', 'runUniqueName', 'runToken']);
 
+/** The calls whose value holds only what their arguments hold. */
+const PASS_THROUGH = /^(?:pg\.escapeIdentifier|Object\.values)$/u;
+
 /** The statement and, when it is literal, the name. */
 const CREATE_DATABASE = /\bcreate\s+database\s+"?([a-z0-9_]*)/iu;
 
@@ -179,7 +182,11 @@ export function fixedDatabaseNames(sources: ReadonlyMap<string, string>): readon
         }
 
         if (ts.isObjectLiteralExpression(node)) {
-            return node.properties.flatMap((each) => (ts.isPropertyAssignment(each) ? [each.initializer] : []));
+            const members = node.properties.filter(ts.isPropertyAssignment);
+
+            return members.length === node.properties.length
+                ? members.map(({ initializer }) => initializer)
+                : undefined;
         }
 
         if (ts.isConditionalExpression(node)) {
@@ -191,7 +198,7 @@ export function fixedDatabaseNames(sources: ReadonlyMap<string, string>): readon
         }
 
         if (ts.isCallExpression(node)) {
-            return node.arguments;
+            return PASS_THROUGH.test(node.expression.getText()) ? node.arguments : undefined;
         }
 
         if (ts.isPropertyAccessExpression(node)) {

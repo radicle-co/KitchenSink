@@ -55,6 +55,12 @@ describe('a hard-coded database name', () => {
         ['a joined statement', "const DB = 'a_db';\nq('CREATE DATABASE ' + DB);", ['a_db']],
         ['a parameter with no caller to follow', 'const f = ({ make }, database) => run({ database });', ['database']],
         ['a destructured name', "const NAMES = { a: 'a_db' };\nconst { a } = NAMES;\nrun({ database: a });", ['a']],
+        ['a function that returns it', "const name = () => 'a_db';\nrun({ database: name() });", ['name()']],
+        [
+            'a map with a member the guard cannot follow',
+            "const X = { a: 'a_db' };\nconst DB = { ...X };\nfor (const n of Object.values(DB)) { q(`CREATE DATABASE ${n}`); }",
+            ['{ ...X }'],
+        ],
         ['a value the guard cannot follow', "run({ database: process.env['DB'] });", ["process.env['DB']"]],
     ])('is found as %s', (_case, text, expected) => {
         expect(namesIn({ 'a.ts': text })).toEqual(expected);

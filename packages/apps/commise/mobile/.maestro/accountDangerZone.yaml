@@ -73,7 +73,8 @@ appId: ${APP_ID}
       direction: DOWN
       timeout: 20000
 - runFlow: recipes/common/settleAfterScroll.yaml
-# The body scrolls under the pinned actions (a phone's card is shorter than its body), so scroll to the phrase field.
+# The body scrolls (a phone's card is shorter than its body, and the footer sits under it or at its end), so scroll to
+# the phrase field.
 - scrollUntilVisible:
       element:
           text: 'Confirmation phrase'

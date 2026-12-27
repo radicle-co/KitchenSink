@@ -44,7 +44,8 @@
 #
 # ## Selector notes
 #
-# Text/accessibility-label only, per this suite's convention (no testIDs exist anywhere in `.maestro`).
+# Text/accessibility-label, plus ONE testID, `dialogFooter`, which anchors the phrase field's scroll on the box that
+# holds both buttons (a button's words also name the title and the trigger).
 #
 # ⚠️ `erase.title`, `erase.trigger` and `erase.confirm` are all the literal string 'Erase my data', so with
 # the dialog open the bare text is ambiguous. The confirm is disambiguated by POSITION — it is the only one
@@ -149,8 +150,8 @@ appId: ${APP_ID}
 
 # A plain scroll, not `scrollIntoTapView`: that step's lifts are for page chrome, and a tab bar behind the dialog would
 # make it swipe the dialog. The field's top must end above the footer (`dialogFooter`), which holds both buttons, pinned
-# or, on a card too low, as the last item of the scroller. That proves the top only: a field cut at its bottom edge still
-# passes, and the typed phrase opening the gate is the proof that the tap landed.
+# or, on a card too low, as the last item of the scroller. That proves the top only: a field cut at its bottom edge
+# still passes, and the typed phrase opening the gate is the proof that the tap landed.
 - scrollUntilVisible:
       element:
           text: 'Confirmation phrase'

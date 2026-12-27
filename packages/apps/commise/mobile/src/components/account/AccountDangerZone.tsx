@@ -124,10 +124,10 @@ export function AccountDangerZone(): JSX.Element {
     // A failed close and a failed exit say different things: the account is still open, or it IS closed.
     const row = closeRowOf(deleteAccount, close);
     const [closeOpen, setCloseOpen] = useState(false);
-    // The erasure was accepted but the exit failed: the shared control dismisses the now-dead dialog and shows the
-    // alert + its recovery instead.
     const { userId } = useAuth();
     const cook = userId ?? undefined;
+    // The erasure was accepted but the exit failed: the shared control dismisses the now-dead dialog and shows the
+    // alert + its recovery instead.
     const eraseControl = useAccountEraseControl(cook);
 
     return (

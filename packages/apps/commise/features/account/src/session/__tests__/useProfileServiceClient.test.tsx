@@ -37,6 +37,16 @@ describe('useProfileServiceClient', () => {
         expect(getToken).toHaveBeenCalledWith({ template: 'commise-native', skipCache: true });
     });
 
+    it('names no token template to Clerk when the app gives none', async () => {
+        const getToken = vi.fn(async () => 'tok');
+        const { build, sources } = recordingBuild();
+
+        renderHook(() => useProfileServiceClient({ ...COOK, getToken, build }));
+        await (sources[0] as Exclude<TokenSource, string>)();
+
+        expect(getToken.mock.calls).toStrictEqual([[{ skipCache: false }]]);
+    });
+
     it('builds the client once per session identity, not once per render', () => {
         const getToken = vi.fn(async () => 'tok');
         const { build } = recordingBuild();

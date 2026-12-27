@@ -31,13 +31,13 @@ export interface SessionSubjectSource {
 }
 
 /**
- * A token was asked for on behalf of a cook whose session is no longer the live one. No request was sent.
+ * A token or a sign-out was asked for on behalf of a cook whose session is no longer the live one, so it was refused.
  *
  * Its message names no user: it can reach a log or an error report.
  */
 export class SessionSubjectChangedError extends Error {
     public constructor() {
-        super('The signed-in session changed since this client was built, so no token was minted for its request');
+        super('The signed-in session is no longer the one this was started for');
         this.name = 'SessionSubjectChangedError';
         Object.setPrototypeOf(this, SessionSubjectChangedError.prototype);
     }
@@ -83,9 +83,9 @@ async function mintTranslated(
  * @param subject - The cook the client is built for (Clerk `userId`), or `undefined` when nobody was signed in.
  * @param identity - The identity client, read for its live session on every call (pass `useClerk()`).
  * @param mint - The platform's token mint; `forceRefresh` asks it to skip its cache.
- * @returns The bound mint. With nobody signed in, an empty token is returned as it is, for the caller to read as "not signed in". It rejects with {@link SessionSubjectChangedError} when the live session is not the cook's,
- *   before or after minting, and with {@link TokenMintFailedError} (the failure as its `cause`) when `mint` itself
- *   rejects.
+ * @returns The bound mint. With nobody signed in, an empty token is returned as it is, for the caller to read as "not
+ *   signed in". It rejects with {@link SessionSubjectChangedError} when the live session is not the cook's, before or
+ *   after minting, and with {@link TokenMintFailedError} (the failure as its `cause`) when `mint` itself rejects.
  */
 export function subjectBoundToken(
     subject: string | undefined,

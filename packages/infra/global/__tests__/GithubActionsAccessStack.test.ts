@@ -567,13 +567,13 @@ describe('GithubActionsAccessStack: the non-prod role reaches only what CI tears
 
     it('writes SSM only under the ledger, and deletes there and under per-PR saved task counts', () => {
         const script = readFileSync(path.join(repoRoot, '.github/scripts/perPrDatabaseDrop.sh'), 'utf8');
-        const prefix = /^OWED_PREFIX='([^']+)'$/mu.exec(script)?.[1];
+        const prefix = /^OWED_PREFIX='([^']+)'$/mu.exec(script)?.[1] ?? '';
         const resourcesOf = (action: string): readonly string[] =>
             nonprod
                 .filter((s) => s.Effect === 'Allow' && asList(s.Action).includes(action))
                 .flatMap((s) => asList(s.Resource));
 
-        expect(prefix).toBeDefined();
+        expect(prefix).not.toBe('');
         expect(resourcesOf('ssm:PutParameter')).toEqual([parameter(`${prefix}/*`)]);
         expect(resourcesOf('ssm:DeleteParameter')).toEqual([
             parameter(`${prefix}/*`),

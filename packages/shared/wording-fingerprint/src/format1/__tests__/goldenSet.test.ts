@@ -1,3 +1,6 @@
+/**
+ * The golden set passes on this engine, and a wrong word is reported.
+ */
 import { describe, expect, it } from 'vitest';
 
 import { GOLDEN_SET, goldenMismatches } from '../goldenSet.js';

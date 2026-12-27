@@ -1,5 +1,6 @@
-import type { ConfusablesMap } from '@kitchensink/difference-check/parse-confusables';
-
+/**
+ * The rules of format 1 that derive the look-alike table and the gap signs from Unicode's data. For the generator.
+ */
 import { lowerCodePointOf, oneSpellingOf } from './spellingRules.js';
 
 /** The facts about Unicode 17.0.0 that the look-alike rules read. */
@@ -15,7 +16,7 @@ export interface LookAlikeSource {
     readonly uppercase: ReadonlyMap<number, number>;
     readonly nameOf: (codePoint: number) => string | undefined;
     /** Unicode's confusables file. */
-    readonly confusables: ConfusablesMap;
+    readonly confusables: ReadonlyMap<string, string>;
 }
 
 export interface LookAlikes {
@@ -43,7 +44,7 @@ const NAMED_LETTER = /^LATIN SMALL LETTER (?:DOTLESS |LONG )?([A-Z])(?: WITH |$)
  * @returns The letters, or `undefined` when the file gives no such look.
  */
 function ownLookOf(source: LookAlikeSource, letters: ReadonlySet<number>, codePoint: number): string | undefined {
-    const target = source.confusables[String.fromCodePoint(codePoint)];
+    const target = source.confusables.get(String.fromCodePoint(codePoint));
 
     if (target === undefined || !letters.has(codePoint)) {
         return undefined;
@@ -61,7 +62,9 @@ function ownLookOf(source: LookAlikeSource, letters: ReadonlySet<number>, codePo
         return 'm';
     }
 
-    return (isLatin ? /^[A-Za-z]+$/ : /^[A-Za-z]$/).test(bare) ? oneSpellingOf(bare.toLowerCase()) : undefined;
+    const oneOrMore = isLatin ? /^[A-Za-z]+$/ : /^[A-Za-z]$/;
+
+    return oneOrMore.test(bare) ? oneSpellingOf(bare.toLowerCase()) : undefined;
 }
 
 function namedLookOf(source: LookAlikeSource, codePoint: number): string | undefined {
@@ -77,8 +80,63 @@ function namedLookOf(source: LookAlikeSource, codePoint: number): string | undef
 interface Candidate {
     readonly codePoint: number;
     readonly target: string;
+    readonly script: string;
     /** 0: its own look and its capital's look agree. 1: only the capital has one. 2: any other. */
     readonly rank: number;
+}
+
+function rankOf(own: string | undefined, ofCapital: string | undefined): number {
+    if (own === undefined) {
+        return 1;
+    }
+
+    return own === ofCapital ? 0 : 2;
+}
+
+/** A letter that the table can hold, or `undefined` for one that lower-casing or NFKD changes or that looks like none. */
+function candidateOf(source: LookAlikeSource, letters: ReadonlySet<number>, codePoint: number): Candidate | undefined {
+    if (
+        codePoint < 0x80 ||
+        lowerCodePointOf(source.lowercase, codePoint) !== codePoint ||
+        String.fromCodePoint(codePoint).normalize('NFKD') !== String.fromCodePoint(codePoint)
+    ) {
+        return undefined;
+    }
+
+    const capital = source.uppercase.get(codePoint);
+    const own = ownLookOf(source, letters, codePoint);
+    const ofCapital = capital === undefined ? undefined : ownLookOf(source, letters, capital);
+    const target = own ?? ofCapital ?? namedLookOf(source, codePoint);
+
+    return target === undefined
+        ? undefined
+        : { codePoint, target, script: source.scriptOf(codePoint), rank: rankOf(own, ofCapital) };
+}
+
+function byPreference(left: Candidate, right: Candidate): number {
+    return left.rank - right.rank || left.codePoint - right.codePoint;
+}
+
+/** Outside Latin, one letter of a script keeps each target: the others lose their row. */
+function oneForEachTarget(candidates: readonly Candidate[]): { kept: Candidate[]; dropped: Candidate[] } {
+    const groups = new Map<string, Candidate[]>();
+
+    for (const candidate of candidates) {
+        const key = `${candidate.script}:${candidate.target}`;
+
+        groups.set(key, [...(groups.get(key) ?? []), candidate]);
+    }
+
+    const kept: Candidate[] = [];
+    const dropped: Candidate[] = [];
+
+    for (const group of groups.values()) {
+        group.sort(byPreference);
+        kept.push(...group.slice(0, 1));
+        dropped.push(...group.slice(1));
+    }
+
+    return { kept, dropped };
 }
 
 /**
@@ -90,57 +148,18 @@ interface Candidate {
  */
 export function deriveLookAlikes(source: LookAlikeSource): LookAlikes {
     const letters = new Set(source.letters);
-    const rows = new Map<string, string>();
-    const byScriptAndTarget = new Map<string, Candidate[]>();
+    const candidates = Array.from(letters, (codePoint) => candidateOf(source, letters, codePoint)).filter(
+        (candidate) => candidate !== undefined,
+    );
+    const latin = candidates.filter((candidate) => candidate.script === 'Latin');
+    const { kept, dropped } = oneForEachTarget(candidates.filter((candidate) => candidate.script !== 'Latin'));
 
-    for (const codePoint of letters) {
-        const character = String.fromCodePoint(codePoint);
-
-        if (
-            codePoint < 0x80 ||
-            lowerCodePointOf(source.lowercase, codePoint) !== codePoint ||
-            character.normalize('NFKD') !== character
-        ) {
-            continue;
-        }
-
-        const capital = source.uppercase.get(codePoint);
-        const own = ownLookOf(source, letters, codePoint);
-        const ofCapital = capital === undefined ? undefined : ownLookOf(source, letters, capital);
-        const target = own ?? ofCapital ?? namedLookOf(source, codePoint);
-
-        if (target === undefined) {
-            continue;
-        }
-
-        const script = source.scriptOf(codePoint);
-
-        if (script === 'Latin') {
-            rows.set(character, target);
-            continue;
-        }
-
-        const key = `${script}:${target}`;
-        const rank = own !== undefined && own === ofCapital ? 0 : own === undefined ? 1 : 2;
-        const group = byScriptAndTarget.get(key) ?? [];
-
-        group.push({ codePoint, target, rank });
-        byScriptAndTarget.set(key, group);
-    }
-
-    const dropped: string[] = [];
-
-    for (const group of byScriptAndTarget.values()) {
-        const [kept, ...rest] = group.sort((left, right) => left.rank - right.rank || left.codePoint - right.codePoint);
-
-        if (kept !== undefined) {
-            rows.set(String.fromCodePoint(kept.codePoint), kept.target);
-        }
-
-        dropped.push(...rest.map((candidate) => String.fromCodePoint(candidate.codePoint)));
-    }
-
-    return { rows, dropped };
+    return {
+        rows: new Map(
+            [...latin, ...kept].map((candidate) => [String.fromCodePoint(candidate.codePoint), candidate.target]),
+        ),
+        dropped: dropped.map((candidate) => String.fromCodePoint(candidate.codePoint)),
+    };
 }
 
 /**
@@ -153,7 +172,7 @@ export function deriveLookAlikes(source: LookAlikeSource): LookAlikes {
 export function deriveGapSigns(source: LookAlikeSource): readonly string[] {
     const signs = new Set(["'", ...HANGUL_FILLERS]);
 
-    for (const [sign, target] of Object.entries(source.confusables)) {
+    for (const [sign, target] of source.confusables) {
         if (target === "'" && APOSTROPHE_SCRIPTS.has(source.scriptOf(sign.codePointAt(0) ?? 0))) {
             signs.add(sign);
         }

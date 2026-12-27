@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { byCodeUnit } from '../../unicode17/byCodeUnit.js';
 import { deriveGapSigns, deriveLookAlikes, type LookAlikeSource } from '../deriveLookAlikes.js';
 
 interface Made {
@@ -30,7 +31,7 @@ function makeSource(made: Made): LookAlikeSource {
         lowercase: new Map((made.cases ?? []).map(([up, low]) => [codePointOf(up), codePointOf(low)])),
         uppercase: new Map((made.cases ?? []).map(([up, low]) => [codePointOf(low), codePointOf(up)])),
         nameOf: (codePoint) => names.get(codePoint),
-        confusables: made.confusables ?? {},
+        confusables: new Map(Object.entries(made.confusables ?? {})),
     };
 }
 
@@ -140,7 +141,7 @@ describe('deriveLookAlikes', () => {
             confusables: { '\u0251': 'a', '\u1d03': 'a', '\u0430': 'a', '\u03b1': 'a' },
         };
 
-        expect(Object.keys(rowsOf(made)).sort()).toEqual(['\u0251', '\u03b1', '\u0430', '\u1d03']);
+        expect(Object.keys(rowsOf(made)).sort(byCodeUnit)).toEqual(['\u0251', '\u03b1', '\u0430', '\u1d03']);
     });
 });
 
@@ -158,8 +159,10 @@ describe('deriveGapSigns', () => {
             confusables: { '\u02bc': "'", '\ua78c': "'", '\u1fbd': "'", '\u0374': "'", '\u05f3': "'", '\u02ba': '"' },
         };
 
-        expect([...deriveGapSigns(makeSource(made))].sort()).toEqual(
-            ["'", '\u02bc', '\u0374', '\u115f', '\u1160', '\u1fbd', '\u3164', '\ua78b', '\ua78c', '\uffa0'].sort(),
+        expect([...deriveGapSigns(makeSource(made))].sort(byCodeUnit)).toEqual(
+            ["'", '\u02bc', '\u0374', '\u115f', '\u1160', '\u1fbd', '\u3164', '\ua78b', '\ua78c', '\uffa0'].sort(
+                byCodeUnit,
+            ),
         );
     });
 });

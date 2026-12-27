@@ -1,3 +1,6 @@
+/**
+ * The range lookup at the edges of each range.
+ */
 import { describe, expect, it } from 'vitest';
 
 import { rangeIndexOf } from '../codePointRanges.js';

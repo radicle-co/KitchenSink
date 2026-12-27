@@ -31,6 +31,7 @@ try {
     for (const [image, node] of IMAGES) {
         console.log(`--- ${image}`);
         execFileSync(
+            // eslint-disable-next-line sonarjs/no-os-command-from-path -- docker is found on PATH, in CI and by hand
             'docker',
             ['run', '--rm', '-v', `${stage}:/app:ro`, '-w', '/app', '--entrypoint', node, image, 'checkInImage.mjs'],
             { stdio: 'inherit' },

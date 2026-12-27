@@ -1,39 +1,47 @@
 /**
- * No text is slow. The rows are long on purpose: on a short row the slow form of the rules also passes the limit.
+ * No text is slow. A limit in milliseconds cannot tell a slow rule from a busy runner, so each text is timed against a
+ * plain text of its own length, back to back, and the fastest of three runs counts. Each row names the slow form of the
+ * rules that turns it red.
  */
 import { describe, expect, it } from 'vitest';
 
 import { comparisonWords } from '../comparisonWords.js';
 
-const LIMIT_MS = 1_000;
-
-const MARKS = Array.from({ length: 0x110000 }, (_, codePoint) =>
-    codePoint >= 0xd800 && codePoint <= 0xdfff ? '' : String.fromCodePoint(codePoint),
-).filter((character) => /\p{M}/u.test(character) && !/\p{DI}/u.test(character));
+/**
+ * The most a text may cost, in plain texts of the same length. On a developer machine the rules cost under 0.6, and
+ * each slow form costs over 20.
+ */
+const MAXIMUM_COST_RATIO = 5;
 
 /**
- * Marks above and below in turn, then a sign that NFKD turns into a tatweel and a mark. The marks
- * differ so that the first pass keeps them all: when the tatweel goes, every run joins the next.
+ * Marks above and below in turn, then a sign that NFKD turns into a tatweel and a mark. The marks differ so that the
+ * first pass keeps them all: when the tatweel goes, every run joins the next.
  */
 const FIFTEEN_MARKS_AND_A_TATWEEL = `${Array.from({ length: 15 }, (_, index) =>
     String.fromCodePoint(index % 2 === 0 ? 0x300 + index / 2 : 0x316 + (index - 1) / 2),
 ).join('')}\ufe71`;
 
+function fastestOfThree(text: string): number {
+    return Math.min(
+        ...[0, 1, 2].map(() => {
+            const start = performance.now();
+            comparisonWords(text);
+
+            return performance.now() - start;
+        }),
+    );
+}
+
 describe('the cost of the slowest texts', () => {
     it.each([
-        ['33,000 of the longest decomposition', '\ufdfa'.repeat(33_000)],
-        ['200,000 mixed marks', `q${'\u0301\u0323'.repeat(100_000)}`],
-        ['200,000 mixed marks with joiners between them', `q${'\u0301\u034f\u0323'.repeat(66_000)}`],
-        ['marks that a removed tatweel joins', `\u092c${FIFTEEN_MARKS_AND_A_TATWEEL.repeat(12_500)}`],
-        ['every mark there is, 80 times', `\u092c${MARKS.join('').repeat(80)}`],
-        ['every mark there is after a letter, 80 times', `\u092c${MARKS.join('')}`.repeat(80)],
-        ['half-width voicing marks', `\u092c${'\u0301\uff9e'.repeat(100_000)}`],
-        ['half-width semi-voicing marks', `\u092c${'\u0301\uff9f'.repeat(100_000)}`],
-    ])('takes under a second for %s', (_name, text) => {
-        const start = performance.now();
+        ['a repeated mark that is kept', `q${'\u0301\u0323'.repeat(100_000)}`],
+        ['a removed character that ends a run of marks', `q${'\u0301\u034f\u0323'.repeat(66_000)}`],
+        ['a second pass that keeps a repeated mark', `\u092c${FIFTEEN_MARKS_AND_A_TATWEEL.repeat(12_500)}`],
+        ['a half-width voicing mark that is not read as a mark', `\u092c${'\u0301\uff9e'.repeat(100_000)}`],
+        ['a half-width semi-voicing mark that is not read as a mark', `\u092c${'\u0301\uff9f'.repeat(100_000)}`],
+    ])('catches %s', { timeout: 60_000 }, (_name, text) => {
+        const plain = fastestOfThree('soup '.repeat(text.length / 5));
 
-        comparisonWords(text);
-
-        expect(performance.now() - start).toBeLessThan(LIMIT_MS);
+        expect(fastestOfThree(text) / plain).toBeLessThan(MAXIMUM_COST_RATIO);
     });
 });

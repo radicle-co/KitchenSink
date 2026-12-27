@@ -6,17 +6,16 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { EVERY_CHARACTER } from '../../__fixtures__/everyCharacter.js';
 import { comparisonForm } from '../comparisonWords.js';
 
-const EVERY_CHARACTER: readonly string[] = Array.from({ length: 0x110000 }, (_, codePoint) =>
-    codePoint >= 0xd800 && codePoint <= 0xdfff ? '' : String.fromCodePoint(codePoint),
-).filter((character) => /[\p{L}\p{M}\p{N}]/u.test(character));
+const LETTERS_MARKS_AND_NUMBERS = EVERY_CHARACTER.filter((character) => /[\p{L}\p{M}\p{N}]/u.test(character));
 
 /** The base letters and the marks of every letter that splits. */
-const SPLIT = EVERY_CHARACTER.map((character) => [...character.normalize('NFD')]).filter(
+const SPLIT = LETTERS_MARKS_AND_NUMBERS.map((character) => Array.from(character.normalize('NFD'))).filter(
     (parts) => parts.length > 1 && parts.slice(1).every((part) => /\p{M}/u.test(part)),
 );
-const BASES = [...new Set(SPLIT.map(([base]) => base ?? ''))];
+const BASES = [...new Set(SPLIT.map((parts) => parts.at(0) ?? ''))];
 const MARKS = [...new Set(SPLIT.flatMap((parts) => parts.slice(1)))];
 
 function unequal(texts: Iterable<string>): string[] {
@@ -35,13 +34,13 @@ function unequal(texts: Iterable<string>): string[] {
 
 describe('composed and split spellings', () => {
     it('covers more than the plain letters', () => {
-        expect(EVERY_CHARACTER.length).toBeGreaterThan(140_000);
+        expect(LETTERS_MARKS_AND_NUMBERS.length).toBeGreaterThan(140_000);
         expect(MARKS.length).toBeGreaterThan(50);
     });
 
     it('give the same form for every letter, mark and number, alone and in a short text', () => {
         function* texts(): Generator<string> {
-            for (const character of EVERY_CHARACTER) {
+            for (const character of LETTERS_MARKS_AND_NUMBERS) {
                 yield character;
                 yield `a ${character}b c`;
             }

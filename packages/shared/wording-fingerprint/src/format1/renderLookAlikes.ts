@@ -1,8 +1,11 @@
+/**
+ * The text of the generated look-alike module of format 1. For the generator and its test.
+ */
 import { createHash } from 'node:crypto';
 
 import { literalOf, parseConfusables, type ConfusablesMap } from '@kitchensink/difference-check/parse-confusables';
 
-import { rangeIndexOf } from '../codePointRanges.js';
+import { isInRanges } from '../codePointRanges.js';
 import { codePointsOf, DATA_PACKAGE, flatten, headerOf, type UnicodeData } from '../unicode17/renderTables.js';
 import { deriveGapSigns, deriveLookAlikes, type LookAlikeSource } from './deriveLookAlikes.js';
 
@@ -14,13 +17,12 @@ export function lookAlikeSourceOf(data: UnicodeData, confusables: ConfusablesMap
 
     return {
         letters,
-        isMark: (codePoint) => rangeIndexOf(mark, codePoint) !== -1,
-        scriptOf: (codePoint) =>
-            scripts.find(({ ranges }) => rangeIndexOf(ranges, codePoint) !== -1)?.name ?? 'Unknown',
+        isMark: (codePoint) => isInRanges(mark, codePoint),
+        scriptOf: (codePoint) => scripts.find(({ ranges }) => isInRanges(ranges, codePoint))?.name ?? 'Unknown',
         lowercase: data.lowercase,
         uppercase: data.uppercase,
         nameOf: (codePoint) => data.names.get(codePoint),
-        confusables,
+        confusables: new Map(Object.entries(confusables)),
     };
 }
 

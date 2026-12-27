@@ -6,6 +6,7 @@
     "exclude": [
         "node_modules",
         "dist",
+        "src/**/__fixtures__",
         "src/**/__tests__",
         "src/**/*.test.ts",
         "src/format1/deriveLookAlikes.ts",

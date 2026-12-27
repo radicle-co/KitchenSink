@@ -9,23 +9,22 @@ import { parseConfusables } from '@kitchensink/difference-check/parse-confusable
 import { describe, expect, it } from 'vitest';
 
 import { loadUnicodeData } from '../../../scripts/loadUnicodeData.js';
-import type { Range } from '../../unicode17/renderTables.js';
+import { EVERY_CHARACTER } from '../../__fixtures__/everyCharacter.js';
+import { isInRanges } from '../../codePointRanges.js';
+import { byCodeUnit } from '../../unicode17/byCodeUnit.js';
+import { flatten, type Range } from '../../unicode17/renderTables.js';
 import { comparisonWords } from '../comparisonWords.js';
 
-const CONFUSABLES = parseConfusables(readFileSync(new URL('../../unicode17/confusables.txt', import.meta.url), 'utf8'));
+const CONFUSABLES: ReadonlyMap<string, string> = new Map(
+    Object.entries(parseConfusables(readFileSync(new URL('../../unicode17/confusables.txt', import.meta.url), 'utf8'))),
+);
 
 const DATA = await loadUnicodeData();
 
 function classOf(ranges: readonly Range[] | undefined): (character: string) => boolean {
-    const members = new Set<number>();
+    const flat = flatten(ranges ?? []);
 
-    for (const [first, last] of ranges ?? []) {
-        for (let codePoint = first; codePoint <= last; codePoint += 1) {
-            members.add(codePoint);
-        }
-    }
-
-    return (character) => members.has(character.codePointAt(0) ?? 0);
+    return (character) => isInRanges(flat, character.codePointAt(0) ?? 0);
 }
 
 const isLetter = classOf(DATA.letter);
@@ -34,17 +33,13 @@ const isNumber = classOf(DATA.number);
 const isDigit = classOf(DATA.decimalNumber);
 const isLatin = classOf(DATA.script.get('Latin'));
 
-const EVERY_CHARACTER: readonly string[] = Array.from({ length: 0x110000 }, (_, codePoint) =>
-    codePoint >= 0xd800 && codePoint <= 0xdfff ? '' : String.fromCodePoint(codePoint),
-).filter((character) => character !== '');
-
 const formOf = (text: string): string => comparisonWords(text).join(' ');
 
 const isAscii = (character: string): boolean => (character.codePointAt(0) ?? 0) < 0x80;
 
 /** The Latin letters a character looks like by the file, read as the rule reads it. */
 function targetOf(character: string): string | undefined {
-    const target = CONFUSABLES[character];
+    const target = CONFUSABLES.get(character);
 
     if (target === undefined) {
         return undefined;
@@ -61,7 +56,9 @@ function targetOf(character: string): string | undefined {
         return 'm';
     }
 
-    return (latin ? /^[A-Za-z]+$/ : /^[A-Za-z]$/).test(bare) ? bare : undefined;
+    const oneOrMore = latin ? /^[A-Za-z]+$/ : /^[A-Za-z]$/;
+
+    return oneOrMore.test(bare) ? bare : undefined;
 }
 
 describe('the letters that the file says look Latin', () => {
@@ -180,7 +177,8 @@ describe('no merge that we did not choose', () => {
             .filter(([, characters]) => characters.length > 1)
             .map(([key, characters]) => `${key.split(':')[0]} ${characters.join('')}`);
 
-        expect(merged.sort()).toEqual(MERGED);
+        merged.sort(byCodeUnit);
+        expect(merged).toEqual(MERGED);
     }, 60_000);
 
     it('gives a capital and its small letter the same form, for every case pair', () => {

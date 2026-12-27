@@ -1,3 +1,8 @@
+/**
+ * The adapter from the pinned Unicode package to the data that the generator renders.
+ *
+ * @pattern Adapter
+ */
 import index from '@unicode/unicode-17.0.0';
 import names from '@unicode/unicode-17.0.0/Names/index.mjs';
 import lowercase from '@unicode/unicode-17.0.0/Simple_Case_Mapping/Lowercase/code-points.mjs';
@@ -5,15 +10,27 @@ import uppercase from '@unicode/unicode-17.0.0/Simple_Case_Mapping/Uppercase/cod
 
 import type { Range, UnicodeData } from '../src/unicode17/renderTables.js';
 
+/** A data module of the package: each range ends one past its last code point. */
+interface RangesModule {
+    readonly default: readonly { readonly begin: number; readonly end: number }[];
+}
+
+function isRangesModule(module: unknown): module is RangesModule {
+    return typeof module === 'object' && module !== null && 'default' in module && Array.isArray(module.default);
+}
+
 /**
  * The ranges of one data module. The package ends a range one past its last code point.
  *
  * @sideEffect Imports a data module.
  */
 async function rangesOf(folder: string): Promise<Range[]> {
-    const module: { readonly default: readonly { readonly begin: number; readonly end: number }[] } = await import(
-        `@unicode/unicode-17.0.0/${folder}/ranges.mjs`
-    );
+    const specifier = `@unicode/unicode-17.0.0/${folder}/ranges.mjs`;
+    const module: unknown = await import(specifier);
+
+    if (!isRangesModule(module)) {
+        throw new Error(`${specifier} does not export ranges.`);
+    }
 
     return module.default.map(({ begin, end }): Range => [begin, end - 1]);
 }

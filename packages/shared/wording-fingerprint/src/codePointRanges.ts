@@ -1,4 +1,7 @@
 /**
+ * Lookup of a code point in a flat list of inclusive ranges, the form that the generated tables have.
+ */
+/**
  * The index of the range that holds a code point.
  *
  * @param ranges - Sorted, inclusive ranges, flat: first, last, first, last.

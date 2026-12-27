@@ -1,3 +1,6 @@
+/**
+ * The Script_Extensions lookup over the generated tables.
+ */
 import { rangeIndexOf } from '../codePointRanges.js';
 import { SCRIPT_SET_OF_RANGE, SCRIPT_SET_RANGES, SCRIPT_SETS } from './scripts.generated.js';
 

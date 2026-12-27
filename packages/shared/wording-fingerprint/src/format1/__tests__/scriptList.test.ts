@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { loadUnicodeData } from '../../../scripts/loadUnicodeData.js';
+import { byCodeUnit } from '../../unicode17/byCodeUnit.js';
 import { codePointsOf } from '../../unicode17/renderTables.js';
 import { comparisonWords } from '../comparisonWords.js';
 
@@ -39,10 +40,8 @@ const LETTERS = codePointsOf(DATA.letter);
 const SCRIPTS_OF = new Map<number, string[]>();
 
 for (const [script, ranges] of DATA.scriptExtensions) {
-    for (const [first, last] of ranges) {
-        for (let codePoint = first; codePoint <= last; codePoint += 1) {
-            SCRIPTS_OF.set(codePoint, [...(SCRIPTS_OF.get(codePoint) ?? []), script]);
-        }
+    for (const codePoint of codePointsOf(ranges)) {
+        SCRIPTS_OF.set(codePoint, [...(SCRIPTS_OF.get(codePoint) ?? []), script]);
     }
 }
 
@@ -75,6 +74,7 @@ describe('the script list of format 1', () => {
         }
 
         expect(tried).toBeGreaterThan(140);
-        expect(joining.sort()).toEqual(SPACED);
+        joining.sort(byCodeUnit);
+        expect(joining).toEqual(SPACED);
     }, 60_000);
 });

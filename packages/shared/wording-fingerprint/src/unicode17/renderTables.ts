@@ -1,4 +1,8 @@
-import { rangeIndexOf } from '../codePointRanges.js';
+/**
+ * The text of the generated modules of Unicode's classes and scripts. For the generator and its test.
+ */
+import { isInRanges } from '../codePointRanges.js';
+import { byCodeUnit } from './byCodeUnit.js';
 
 /** Inclusive: the first and the last code point. */
 export type Range = readonly [first: number, last: number];
@@ -78,7 +82,7 @@ function renderClasses(data: UnicodeData): string {
 
     const whiteSpace = flatten(data.whiteSpace);
     const removedControl = codePointsOf(data.control)
-        .filter((codePoint) => rangeIndexOf(whiteSpace, codePoint) === -1)
+        .filter((codePoint) => !isInRanges(whiteSpace, codePoint))
         .map((codePoint): Range => [codePoint, codePoint]);
     const lowercase = Array.from(data.lowercase)
         .sort(([left], [right]) => left - right)
@@ -99,27 +103,37 @@ function renderClasses(data: UnicodeData): string {
     ].join('\n');
 }
 
+/** The script names of each code point, in name order. */
+function scriptNamesByCodePoint(scriptExtensions: UnicodeData['scriptExtensions']): Map<number, string[]> {
+    const namesOf = new Map<number, string[]>();
+    const scripts = Array.from(scriptExtensions);
+
+    scripts.sort(([left], [right]) => byCodeUnit(left, right));
+
+    for (const [name, ranges] of scripts) {
+        for (const codePoint of codePointsOf(ranges)) {
+            const names = namesOf.get(codePoint);
+
+            if (names === undefined) {
+                namesOf.set(codePoint, [name]);
+            } else {
+                names.push(name);
+            }
+        }
+    }
+
+    return namesOf;
+}
+
 /** The script names of each code point, as runs of code points with one set of names. */
 function scriptSetRuns(scriptExtensions: UnicodeData['scriptExtensions']): {
     ranges: number[];
     setOfRange: number[];
     sets: string[][];
 } {
-    const namesOf = new Map<number, string[]>();
+    const ordered = Array.from(scriptNamesByCodePoint(scriptExtensions));
 
-    for (const name of Array.from(scriptExtensions.keys()).sort()) {
-        for (const [first, last] of scriptExtensions.get(name) ?? []) {
-            for (let codePoint = first; codePoint <= last; codePoint += 1) {
-                const names = namesOf.get(codePoint);
-
-                if (names === undefined) {
-                    namesOf.set(codePoint, [name]);
-                } else {
-                    names.push(name);
-                }
-            }
-        }
-    }
+    ordered.sort(([left], [right]) => left - right);
 
     const ranges: number[] = [];
     const setOfRange: number[] = [];
@@ -127,8 +141,7 @@ function scriptSetRuns(scriptExtensions: UnicodeData['scriptExtensions']): {
     const indexOfSet = new Map<string, number>();
     let previous: { key: string; codePoint: number } | undefined;
 
-    for (const codePoint of Array.from(namesOf.keys()).sort((left, right) => left - right)) {
-        const names = namesOf.get(codePoint) ?? [];
+    for (const [codePoint, names] of ordered) {
         const key = names.join(' ');
 
         if (previous !== undefined && previous.key === key && previous.codePoint === codePoint - 1) {
@@ -151,6 +164,13 @@ function scriptSetRuns(scriptExtensions: UnicodeData['scriptExtensions']): {
     return { ranges, setOfRange, sets };
 }
 
+/** One set of script names as a line of the generated array. */
+function setLineOf(names: readonly string[]): string {
+    const quoted = names.map((name) => `'${name}'`);
+
+    return `    [${quoted.join(', ')}],`;
+}
+
 function renderScripts(data: UnicodeData): string {
     const { ranges, setOfRange, sets } = scriptSetRuns(data.scriptExtensions);
     const scriptRanges = (name: string): number[] => flatten(data.script.get(name) ?? []);
@@ -163,7 +183,7 @@ function renderScripts(data: UnicodeData): string {
         renderNumbers('CYRILLIC', scriptRanges('Cyrillic')),
         '/** Each different set of Script_Extensions. */',
         'export const SCRIPT_SETS: readonly (readonly string[])[] = [',
-        ...sets.map((names) => `    [${names.map((name) => `'${name}'`).join(', ')}],`),
+        ...sets.map(setLineOf),
         '];',
         '',
         '/** The code points with Script_Extensions, and for each range the index of its set. */',

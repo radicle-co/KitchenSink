@@ -10,7 +10,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import { loadUnicodeData } from '../../../scripts/loadUnicodeData.js';
+import { EVERY_CHARACTER } from '../../__fixtures__/everyCharacter.js';
 import { rangeIndexOf } from '../../codePointRanges.js';
+import { byCodeUnit } from '../byCodeUnit.js';
 import {
     DECIMAL_NUMBER,
     DEFAULT_IGNORABLE,
@@ -34,17 +36,17 @@ const onUnicode17 = process.versions.unicode?.startsWith('17.') === true;
 const inCi = process.env['CI'] !== undefined;
 
 if (!onUnicode17 && !inCi) {
-    console.warn(`Skipped: this Node holds Unicode ${process.versions.unicode}, and the tables hold 17.0.`);
+    console.warn(
+        `Skipped: this Node holds Unicode ${process.versions.unicode ?? 'unknown'}, and the tables hold 17.0.`,
+    );
 }
 
-/** Every code point but the surrogates, in order, so that a match gives a range. */
-const EVERY_CHARACTER = Array.from({ length: 0x110000 }, (_, codePoint) =>
-    codePoint >= 0xd800 && codePoint <= 0xdfff ? '' : String.fromCodePoint(codePoint),
-).join('');
+/** One string of all of them, so that a match gives a range. */
+const ALL_OF_UNICODE = EVERY_CHARACTER.join('');
 
 /** The code points that a pattern matches. */
 function matchedBy(pattern: RegExp): number[] {
-    return Array.from(EVERY_CHARACTER.matchAll(pattern), (match) => match[0].codePointAt(0) ?? 0);
+    return Array.from(ALL_OF_UNICODE.matchAll(pattern), (match) => match[0].codePointAt(0) ?? 0);
 }
 
 /** The code points that flat ranges hold, the surrogates left out. */
@@ -82,7 +84,7 @@ describe('the generator', () => {
 });
 
 describe('the generated modules', () => {
-    it('name the version of the data package that is installed', () => {
+    it('name the version of the data package that is declared', () => {
         const { devDependencies } = JSON.parse(
             readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
         ) as { devDependencies: Record<string, string> };
@@ -95,7 +97,7 @@ describe('the generated modules', () => {
     it('are what the generator renders from the file and the pinned package', async () => {
         const rendered = renderTables(await loadUnicodeData());
 
-        expect(Object.keys(rendered).sort()).toEqual(['classes.generated.ts', 'scripts.generated.ts']);
+        expect(Object.keys(rendered).sort(byCodeUnit)).toEqual(['classes.generated.ts', 'scripts.generated.ts']);
 
         for (const [name, source] of Object.entries(rendered)) {
             expect(fileOf(name), name).toBe(source);
@@ -130,7 +132,7 @@ describe.skipIf(!onUnicode17 && !inCi)("each generated class equals the engine's
             pairs.set(LOWERCASE[index] ?? 0, LOWERCASE[index + 1] ?? 0);
         }
 
-        const differ = Array.from(EVERY_CHARACTER, (character) => character.codePointAt(0) ?? 0).filter(
+        const differ = Array.from(ALL_OF_UNICODE, (character) => character.codePointAt(0) ?? 0).filter(
             (codePoint) =>
                 String.fromCodePoint(codePoint).toLowerCase() !==
                 String.fromCodePoint(pairs.get(codePoint) ?? codePoint),
@@ -146,7 +148,7 @@ describe.skipIf(!onUnicode17 && !inCi)("each generated class equals the engine's
 
         for (const script of scripts) {
             const held = SCRIPT_SET_OF_RANGE.flatMap((set, range) =>
-                SCRIPT_SETS[set]?.includes(script) === true
+                (SCRIPT_SETS[set]?.includes(script) ?? false)
                     ? heldBy(SCRIPT_SET_RANGES.slice(range * 2, range * 2 + 2))
                     : [],
             );

@@ -53,6 +53,7 @@ describe('step 3: invisible characters are removed', () => {
         ['a control character', 'si\u0001m', ['slm']],
         ['a tatweel', '\u0645\u0640\u0644', ['\u0645\u0644']],
         ['an annotation anchor', 'a\ufff9b', ['ab']],
+        ['the middle annotation character', 'a\ufffab', ['ab']],
         ['the last annotation character', 'a\ufffbb', ['ab']],
         ['not the object replacement character, which is a gap', 'a\ufffcb', ['a', 'b']],
         ['not a control character that is white space', 'a\u0085b', ['a', 'b']],

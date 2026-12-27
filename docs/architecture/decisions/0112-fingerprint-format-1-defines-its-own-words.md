@@ -103,7 +103,9 @@ alone.
 - A word with an apostrophe differs from the same word without it. So do "200g" and "200 g", and two spellings of one
   look outside Latin.
 - "1½" and "1 1/2" differ, and so do "heiß" and "heiss".
-- The function has no size limit. Its callers sit behind the request body limit.
+- The function has no size limit, and its time grows in line with the length. A request body is at most 100 kB. The
+  slowest text of that size, 33,000 times U+FDFA, took 0.16 seconds on a developer machine and 1.7 seconds on a CI
+  runner. A caller whose text does not come from a request body limits the length itself.
 
 ## Consequences
 

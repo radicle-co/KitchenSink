@@ -19,7 +19,7 @@ import {
 } from '@aws-sdk/client-s3';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { recipeMediaPrefix } from '@kitchensink/recipe-core';
+import { PRIVATE_ONLY_SOURCE_KEYS_JSON, recipeMediaPrefix } from '@kitchensink/recipe-core';
 import { sql } from 'drizzle-orm';
 import pg from 'pg';
 
@@ -241,6 +241,19 @@ describe('a repeated account erasure — the real handler on the real schema', (
         expect((await job(jobId))?.status).toBe('failed');
     }
 
+    /** The handler has claimed the job once it counted this many attempts. */
+    async function waitForAttempts(jobId: string, attempts: number): Promise<void> {
+        await vi.waitFor(
+            async () => {
+                const rows = await db.execute<{ attempts: number }>(
+                    sql`SELECT attempts FROM account_erasure_jobs WHERE id = ${jobId}`,
+                );
+                expect(rows.rows[0]?.attempts).toBe(attempts);
+            },
+            { timeout: 10_000 },
+        );
+    }
+
     const run = (ownerId: string = COOK): Promise<void> => runHandler(makeErasureEvent({ ownerId }));
 
     /** A run whose file step fails with the storage's own error. */
@@ -398,6 +411,234 @@ describe('a repeated account erasure — the real handler on the real schema', (
         expect(await listKeys()).toEqual(keysOf(COOK, later));
     });
 
+    describe("the cook's last choice", () => {
+        /** `true` when the recipe is stored, public and published. */
+        async function isPublished(recipeId: string): Promise<boolean> {
+            const result = await db.execute(sql`
+                SELECT 1 FROM recipes WHERE id = ${recipeId} AND visibility = 'public' AND status = 'published'
+            `);
+
+            return result.rows.length > 0;
+        }
+
+        /** A job of the cook that fails before any row step ran. */
+        async function cookJobFails(publishRecipeIds: readonly string[] = []): Promise<void> {
+            await abandon(await ask(COOK, 'user', publishRecipeIds));
+        }
+
+        /** The next job of a service, run to its end. Returns the row, which names the choice that was used. */
+        async function serviceRun(): Promise<JobRow | undefined> {
+            const jobId = await ask(COOK, 'service');
+
+            await run();
+            const row = await job(jobId);
+            expect(row).toMatchObject({ status: 'completed', trigger_source: 'service' });
+
+            return row;
+        }
+
+        /** The statement rules a donation is checked against. */
+        async function passesEveryDonationRule(recipeId: string): Promise<boolean> {
+            const result = await db.execute<{ refused: boolean }>(sql`
+                SELECT recipe_holds_private_food(id)
+                    OR recipe_held_from_readers(recipes, ${PRIVATE_ONLY_SOURCE_KEYS_JSON}::jsonb)
+                    OR recipe_needs_statement(id)
+                    OR recipe_is_from_person(id) AS refused
+                FROM recipes WHERE id = ${recipeId}
+            `);
+
+            return result.rows[0]?.refused === false;
+        }
+
+        it('AE10: a job that fails after its claim and before its row step deletes no row', async () => {
+            const recipe = await insertRecipe(COOK, 'private');
+            const first = await ask(COOK, 'user');
+            await db.execute(sql`
+                INSERT INTO author_handles (user_id, display_name, source_timestamp) VALUES (${COOK}, 'cook', now())
+            `);
+            let outcome: Promise<unknown> | undefined;
+
+            await db.transaction(async (tx) => {
+                await tx.execute(sql`SELECT 1 FROM author_handles WHERE user_id = ${COOK} FOR UPDATE`);
+                outcome = run().catch((error: unknown) => error);
+                await waitForAttempts(first, 1);
+                await abandon(first);
+            });
+            const refused = await outcome;
+
+            const second = await ask(COOK, 'user');
+            await run();
+            expect((await job(second))?.status).toBe('completed');
+            expect(await recipeExists(recipe)).toBe(false);
+            expect(await listKeys()).toEqual([]);
+            expect(refused).toMatchObject({ during: 'rowStep' });
+        });
+
+        it('AE11: a job of a service publishes what the cook chose, and removes the rest', async () => {
+            const chosen = await insertRecipe(COOK, 'X');
+            const other = await insertRecipe(COOK, 'Y');
+            await cookJobFails([chosen]);
+
+            await serviceRun();
+
+            expect(await isPublished(chosen)).toBe(true);
+            expect(await recipeExists(other)).toBe(false);
+            expect(await listKeys()).toEqual(keysOf(COOK, chosen));
+        });
+
+        it('AE12: asked again by hand, the new choice replaces the old one', async () => {
+            const x = await insertRecipe(COOK, 'X');
+            const y = await insertRecipe(COOK, 'Y');
+            await cookJobFails([x]);
+            await ask(COOK, 'user', [y]);
+            await run();
+
+            expect(await isPublished(y)).toBe(true);
+            expect(await recipeExists(x)).toBe(false);
+            expect(await listKeys()).toEqual(keysOf(COOK, y));
+        });
+
+        it('AE12: asked again by hand with nothing chosen, nothing is published', async () => {
+            const x = await insertRecipe(COOK, 'X');
+            await cookJobFails([x]);
+            await ask(COOK, 'user');
+            await run();
+
+            expect(await recipeExists(x)).toBe(false);
+            expect(await listKeys()).toEqual([]);
+        });
+
+        it('AE13: the jobs of a service are passed over, however many failed', async () => {
+            const x = await insertRecipe(COOK, 'X');
+            await cookJobFails([x]);
+            await abandon(await ask(COOK, 'service'));
+
+            await serviceRun();
+
+            expect(await isPublished(x)).toBe(true);
+            expect(await listKeys()).toEqual(keysOf(COOK, x));
+        });
+
+        it('AE14: a chosen recipe that the cook deleted afterwards is removed with its files', async () => {
+            const x = await insertRecipe(COOK, 'X');
+            await cookJobFails([x]);
+            await db.execute(sql`UPDATE recipes SET deleted_at = now() WHERE id = ${x}`);
+
+            await serviceRun();
+
+            expect(await recipeExists(x)).toBe(false);
+            expect(await listKeys()).toEqual([]);
+        });
+
+        it('AE14: a chosen recipe that now breaks a donation rule is removed with its files', async () => {
+            const x = await insertRecipe(COOK, 'X');
+            await cookJobFails([x]);
+            const food = await db.execute<{ id: string }>(sql`
+                INSERT INTO food_lookups (food_id, food_owner_id) VALUES ('01JTESTF00D000000000000001', ${COOK})
+                RETURNING id
+            `);
+            await db.execute(sql`
+                INSERT INTO ingredients (recipe_id, food_lookup_id, quantity, unit, sort_order)
+                VALUES (${x}, ${food.rows[0]?.id ?? ''}, 1, 'cup', 0)
+            `);
+
+            await serviceRun();
+
+            expect(await recipeExists(x)).toBe(false);
+            expect(await listKeys()).toEqual([]);
+        });
+
+        it("AE15: another cook's choice never publishes this cook's recipe", async () => {
+            const mine = await insertRecipe(COOK, 'mine');
+            await abandon(await ask(OTHER_COOK, 'user', [mine]), OTHER_COOK);
+
+            const used = await serviceRun();
+
+            expect(used?.publish_recipe_ids).toEqual([]);
+            expect(await recipeExists(mine)).toBe(false);
+        });
+
+        it.each([
+            ['nothing', false],
+            ['another recipe', true],
+        ])('AE16: the newest request of the cook counts, here with %s chosen', async (_label, choosesY) => {
+            const x = await insertRecipe(COOK, 'X');
+            const y = choosesY ? await insertRecipe(COOK, 'Y') : undefined;
+            await cookJobFails([x]);
+            await cookJobFails(y === undefined ? [] : [y]);
+
+            await serviceRun();
+
+            expect(await recipeExists(x)).toBe(false);
+            expect(await listKeys()).toEqual(y === undefined ? [] : keysOf(COOK, y));
+        });
+
+        it.each([
+            ['another private recipe, so its list holds an id', true],
+            ['no other recipe, so its list is empty', false],
+        ])('AE17: a choice is carried out once: %s', async (_label, hasOther) => {
+            const x = await insertRecipe(COOK, 'X');
+
+            if (hasOther) {
+                await insertRecipe(COOK, 'Z');
+            }
+
+            const first = await ask(COOK, 'user', [x]);
+            // The run publishes X, saves its list and fails at its last step.
+            process.env['MEDIA_DISTRIBUTION_ID'] = 'E1234567890';
+            cloudFrontSend.mockRejectedValueOnce(new Error('CloudFront unavailable'));
+            await expect(run()).rejects.toThrow('CloudFront unavailable');
+            delete process.env['MEDIA_DISTRIBUTION_ID'];
+            await abandon(first);
+            expect(await isPublished(x)).toBe(true);
+            await db.execute(sql`UPDATE recipes SET visibility = 'private' WHERE id = ${x}`);
+            expect(await passesEveryDonationRule(x)).toBe(true);
+
+            const used = await serviceRun();
+
+            expect(used?.publish_recipe_ids).toEqual([]);
+            expect(await recipeExists(x)).toBe(false);
+            expect(await listKeys()).toEqual([]);
+        });
+
+        it('AE17: a recipe that the cook left public stays public with its files', async () => {
+            const x = await insertRecipe(COOK, 'X');
+            await insertRecipe(COOK, 'Z');
+            const first = await ask(COOK, 'user', [x]);
+            await runWithFailingFileStep();
+            await abandon(first);
+
+            await serviceRun();
+
+            expect(await isPublished(x)).toBe(true);
+            expect(await listKeys()).toEqual(keysOf(COOK, x));
+        });
+
+        it.each([
+            ['the cook asks', false],
+            ["the cook's second job fails too, and a service asks", true],
+        ])('a choice made after an earlier row step counts: %s', async (_label, serviceAsks) => {
+            const x = await insertRecipe(COOK, 'X');
+            const z = await insertRecipe(COOK, 'Z');
+            const first = await ask(COOK, 'user', [x]);
+            await runWithFailingFileStep();
+            await abandon(first);
+            expect(await recipeExists(z)).toBe(false);
+            const w = await insertRecipe(COOK, 'W');
+            const second = await ask(COOK, 'user', [w]);
+
+            if (serviceAsks) {
+                await abandon(second);
+                await ask(COOK, 'service');
+            }
+
+            await run();
+
+            expect(await isPublished(w)).toBe(true);
+            expect(await listKeys()).toEqual(keysOf(COOK, x, w));
+        });
+    });
+
     it('AE8: a second run beside the first does not say completed with the files of the first still stored', async () => {
         const removed = await insertRecipe(COOK, 'private');
         const jobId = await ask(COOK, 'user');
@@ -411,15 +652,7 @@ describe('a repeated account erasure — the real handler on the real schema', (
         await db.transaction(async (tx) => {
             await tx.execute(sql`SELECT 1 FROM author_handles WHERE user_id = ${COOK} FOR UPDATE`);
             second = run();
-            await vi.waitFor(
-                async () => {
-                    const rows = await db.execute<{ attempts: number }>(
-                        sql`SELECT attempts FROM account_erasure_jobs WHERE id = ${jobId}`,
-                    );
-                    expect(rows.rows[0]?.attempts).toBe(2);
-                },
-                { timeout: 10_000 },
-            );
+            await waitForAttempts(jobId, 2);
             // Run 1's row step commits, and run 1 never reaches its file step.
             await eraseRecipeRows(tx, COOK, []);
         });

@@ -27,7 +27,7 @@ import {
     isRoleModelPostconditionError,
     pathsToRole,
 } from '@kitchensink/db-schema-guard';
-import { provisionStandInMaster } from '@kitchensink/service-test-harness';
+import { provisionStandInMaster, runUniqueName } from '@kitchensink/service-test-harness';
 
 import { isMasterUnreachableError } from '../../src/db-bootstrap/masterUnreachableError.js';
 import {
@@ -43,16 +43,44 @@ import { throwawayServerUrl } from '@kitchensink/repo-guards/throwawayServer';
 const ADMIN_URL = process.env['DATABASE_ADMIN_URL'];
 /** The throwaway server — loopback only; a refused URL fails the run here (see `throwawayServer.ts`). */
 const SERVER_URL = throwawayServerUrl(ADMIN_URL);
-const MASTER = 'ksb_master';
+const MASTER = runUniqueName('ksb_master');
 const PASSWORD = 'ksb-pw';
 
-const FRESH = { owner: 'ksb_fresh_owner', migrator: 'ksb_fresh_migrator', app: 'ksb_fresh_app' } as const;
-const FOOD = { owner: 'ksb_food_owner', migrator: 'ksb_food_migrator', app: 'ksb_food_app' } as const;
-const IDENTITY = { owner: 'ksb_id_owner', migrator: 'ksb_id_migrator', app: 'ksb_id_service' } as const;
-const ADOPT = { owner: 'ksb_ad_owner', migrator: 'ksb_ad_migrator', app: 'ksb_ad_service' } as const;
-const STRICT = { owner: 'ksb_strict_owner', migrator: 'ksb_strict_migrator', app: 'ksb_strict_app' } as const;
+const FRESH = {
+    owner: runUniqueName('ksb_fresh_owner'),
+    migrator: runUniqueName('ksb_fresh_migrator'),
+    app: runUniqueName('ksb_fresh_app'),
+} as const;
+const FOOD = {
+    owner: runUniqueName('ksb_food_owner'),
+    migrator: runUniqueName('ksb_food_migrator'),
+    app: runUniqueName('ksb_food_app'),
+} as const;
+const IDENTITY = {
+    owner: runUniqueName('ksb_id_owner'),
+    migrator: runUniqueName('ksb_id_migrator'),
+    app: runUniqueName('ksb_id_service'),
+} as const;
+const ADOPT = {
+    owner: runUniqueName('ksb_ad_owner'),
+    migrator: runUniqueName('ksb_ad_migrator'),
+    app: runUniqueName('ksb_ad_service'),
+} as const;
+const STRICT = {
+    owner: runUniqueName('ksb_strict_owner'),
+    migrator: runUniqueName('ksb_strict_migrator'),
+    app: runUniqueName('ksb_strict_app'),
+} as const;
 
-const DATABASES = ['ksb_fresh', 'ksb_food', 'ksb_identity', 'ksb_identity_new', 'ksb_adopt', 'ksb_strict'] as const;
+/** One database for each shape a stage can be in. */
+const DB = {
+    fresh: runUniqueName('ksb_fresh'),
+    food: runUniqueName('ksb_food'),
+    identity: runUniqueName('ksb_identity'),
+    identityNew: runUniqueName('ksb_identity_new'),
+    adopt: runUniqueName('ksb_adopt'),
+    strict: runUniqueName('ksb_strict'),
+} as const;
 const ROLES = [
     ...Object.values(FRESH),
     ...Object.values(FOOD),
@@ -82,7 +110,8 @@ async function connectAsMaster(database: string): Promise<pg.Client> {
 }
 
 /**
- * Resolve once some backend is waiting for an advisory lock it has not been granted, or throw after `timeoutMs`.
+ * Resolve once a session of this suite's master waits for an advisory lock, or throw after `timeoutMs`. Another
+ * run on the server can wait for the same lock, so its sessions do not count.
  *
  * @param observer - A connection to watch from; it must not be the waiter.
  * @param timeoutMs - How long to wait for the waiter to appear.
@@ -93,7 +122,9 @@ async function waitForAdvisoryLockWaiter(observer: pg.Client, timeoutMs = 10_000
 
     while (Date.now() < deadline) {
         const { rows } = await observer.query<{ waiting: number }>(
-            "SELECT count(*)::int AS waiting FROM pg_locks WHERE locktype = 'advisory' AND NOT granted",
+            `SELECT count(*)::int AS waiting FROM pg_locks JOIN pg_stat_activity USING (pid)
+              WHERE locktype = 'advisory' AND NOT granted AND usename = $1`,
+            [MASTER],
         );
 
         if ((rows[0]?.waiting ?? 0) > 0) {
@@ -176,7 +207,7 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
     }
 
     async function cleanUp(): Promise<void> {
-        for (const database of DATABASES) {
+        for (const database of Object.values(DB)) {
             await admin.query(`UPDATE pg_database SET datconnlimit = -1 WHERE datname = $1`, [database]);
             await admin.query(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
         }
@@ -187,7 +218,6 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
     }
 
     beforeAll(async () => {
-        await cleanUp();
         await provisionStandInMaster(admin, MASTER, PASSWORD);
         session = await connectAsMaster('postgres');
     });
@@ -199,16 +229,16 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
     });
 
     describe('a fresh stage — no roles, no database', () => {
-        const input = pass({ service: 'food', roles: FRESH, database: 'ksb_fresh' });
+        const input = pass({ service: 'food', roles: FRESH, database: DB.fresh });
 
         it('creates the roles and the database owned by the owner role, closed to PUBLIC', async () => {
             const report = await runBootstrapPass(ports(), input);
 
             expect(report.disposition).toBe('create');
-            expect((await databaseRow('ksb_fresh'))?.owner).toBe(FRESH.owner);
-            expect(await can('public', 'CONNECT', 'ksb_fresh')).toBe(false);
-            expect(await can(FRESH.migrator, 'CONNECT', 'ksb_fresh')).toBe(true);
-            expect(await can(FRESH.app, 'CONNECT', 'ksb_fresh')).toBe(true);
+            expect((await databaseRow(DB.fresh))?.owner).toBe(FRESH.owner);
+            expect(await can('public', 'CONNECT', DB.fresh)).toBe(false);
+            expect(await can(FRESH.migrator, 'CONNECT', DB.fresh)).toBe(true);
+            expect(await can(FRESH.app, 'CONNECT', DB.fresh)).toBe(true);
         });
 
         it('leaves the master with no path to rds_iam, SET+INHERIT on the owner (non-prod), and a working login', async () => {
@@ -222,25 +252,25 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
         });
 
         it('is idempotent — a second run finds it ready and changes nothing', async () => {
-            const before = await databaseRow('ksb_fresh');
+            const before = await databaseRow(DB.fresh);
             const report = await runBootstrapPass(ports(), input);
 
             expect(report.disposition).toBe('ready');
-            expect(await databaseRow('ksb_fresh')).toEqual(before);
+            expect(await databaseRow(DB.fresh)).toEqual(before);
         });
 
         it('RESETS the database ACL: a drifted CREATE/TEMP grant to a login role is taken back', async () => {
             // A superuser's grant is recorded as the owner's, which is exactly what the owner's REVOKE ALL removes.
-            await admin.query(`GRANT CREATE, TEMPORARY ON DATABASE ksb_fresh TO ${FRESH.app}, ${FRESH.migrator}`);
+            await admin.query(`GRANT CREATE, TEMPORARY ON DATABASE ${DB.fresh} TO ${FRESH.app}, ${FRESH.migrator}`);
 
             await runBootstrapPass(ports(), input);
 
             // The service role inherits nothing, so its EFFECTIVE privileges are the test; the migrator inherits the
             // owner's, which it is meant to, so for it the test is that no EXPLICIT grant is left in the ACL.
-            expect(await can(FRESH.app, 'CREATE', 'ksb_fresh')).toBe(false);
-            expect(await can(FRESH.app, 'TEMPORARY', 'ksb_fresh')).toBe(false);
-            expect(await explicitGrants(FRESH.migrator, 'ksb_fresh')).toEqual(['CONNECT']);
-            expect(await explicitGrants(FRESH.app, 'ksb_fresh')).toEqual(['CONNECT']);
+            expect(await can(FRESH.app, 'CREATE', DB.fresh)).toBe(false);
+            expect(await can(FRESH.app, 'TEMPORARY', DB.fresh)).toBe(false);
+            expect(await explicitGrants(FRESH.migrator, DB.fresh)).toEqual(['CONNECT']);
+            expect(await explicitGrants(FRESH.app, DB.fresh)).toEqual(['CONNECT']);
         });
 
         it('⛔ SERIALIZES: a second pass waits on the advisory lock the first one holds', async () => {
@@ -324,15 +354,15 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
         });
 
         it('⛔ refuses, by name, a database an interrupted DROP left invalid (datconnlimit = -2)', async () => {
-            await admin.query("UPDATE pg_database SET datconnlimit = -2 WHERE datname = 'ksb_fresh'");
+            await admin.query(`UPDATE pg_database SET datconnlimit = -2 WHERE datname = '${DB.fresh}'`);
 
             try {
                 const error = await runBootstrapPass(ports(), input).catch((caught: unknown) => caught);
 
                 expect(isBootstrapRefusedError(error)).toBe(true);
-                expect(String(error)).toMatch(/ksb_fresh.*-2/su);
+                expect(String(error)).toMatch(new RegExp(`${DB.fresh}.*-2`, 'su'));
             } finally {
-                await admin.query("UPDATE pg_database SET datconnlimit = -1 WHERE datname = 'ksb_fresh'");
+                await admin.query(`UPDATE pg_database SET datconnlimit = -1 WHERE datname = '${DB.fresh}'`);
             }
         });
 
@@ -399,7 +429,7 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
             // the UNREACHABLE path instead — and would not be testing what this case is named for.
             const failingProbe: BootstrapPorts['connectAsMaster'] = async (database) => {
                 if (database === 'postgres') {
-                    throw Object.assign(new Error('password authentication failed for user "ksb_master" (injected)'), {
+                    throw Object.assign(new Error(`password authentication failed for user "${MASTER}" (injected)`), {
                         code: '28P01',
                     });
                 }
@@ -426,9 +456,7 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
             // silently, on a path whose own error is about something else entirely. A cost leak nobody is
             // told about is the failure mode ADR-0005 already records for a tag sweep that matches nothing.
             expect(
-                logs.some(
-                    (entry) => /reclamation/i.test(String(entry['message'])) && entry['database'] === 'ksb_fresh',
-                ),
+                logs.some((entry) => /reclamation/i.test(String(entry['message'])) && entry['database'] === DB.fresh),
                 `no log named the reclamation consequence; got ${JSON.stringify(logs)}`,
             ).toBe(true);
 
@@ -439,7 +467,7 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
     });
 
     describe('a legacy food database — owned by the old single role, which holds rds_iam', () => {
-        const input = pass({ service: 'food', roles: FOOD, database: 'ksb_food' });
+        const input = pass({ service: 'food', roles: FOOD, database: DB.food });
 
         beforeAll(async () => {
             await admin.query(`CREATE ROLE ${FOOD.app} LOGIN CREATEDB PASSWORD '${PASSWORD}'`);
@@ -447,9 +475,9 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
             await admin.query(`GRANT ${FOOD.app} TO ${MASTER} WITH ADMIN TRUE, INHERIT FALSE, SET FALSE`);
             // The shape RDS has: the pre-split bootstrap granted rds_iam AS THE MASTER.
             await session.query(`GRANT rds_iam TO ${FOOD.app}`);
-            await admin.query(`CREATE DATABASE ksb_food OWNER ${FOOD.app}`);
+            await admin.query(`CREATE DATABASE ${DB.food} OWNER ${FOOD.app}`);
 
-            const legacy = new pg.Client({ connectionString: urlFor(FOOD.app, 'ksb_food') });
+            const legacy = new pg.Client({ connectionString: urlFor(FOOD.app, DB.food) });
 
             await legacy.connect();
             await legacy.query('CREATE TABLE marker (id int)');
@@ -457,13 +485,13 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
         });
 
         it('⛔ refuses by name, and drops nothing: the stage never completed the role split', async () => {
-            const oid = (await databaseRow('ksb_food'))?.oid;
+            const oid = (await databaseRow(DB.food))?.oid;
             const error = await runBootstrapPass(ports(), input).catch((caught: unknown) => caught);
 
             expect(isBootstrapRefusedError(error)).toBe(true);
-            expect(String(error)).toMatch(/ksb_food_app, the legacy owner from before the role split/u);
-            expect((await databaseRow('ksb_food'))?.oid).toBe(oid);
-            expect(await hasMarker('ksb_food')).toBe(true);
+            expect(String(error)).toContain(`${FOOD.app}, the legacy owner from before the role split`);
+            expect((await databaseRow(DB.food))?.oid).toBe(oid);
+            expect(await hasMarker(DB.food)).toBe(true);
             expect(await masterPathsTo(FOOD.app)).toEqual([]);
             expect(await masterPathsTo('rds_iam')).toEqual([]);
             expect(await masterCanLogIn()).toBe(true);
@@ -476,7 +504,7 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
                 if (database === 'postgres') {
                     // ⚠️ `28P01`, as a real `pg` auth failure carries — the pass classifies by SQLSTATE,
                     // so a code-less double would take the UNREACHABLE path and revoke nothing.
-                    throw Object.assign(new Error('password authentication failed for user "ksb_master" (injected)'), {
+                    throw Object.assign(new Error(`password authentication failed for user "${MASTER}" (injected)`), {
                         code: '28P01',
                     });
                 }
@@ -489,7 +517,7 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
             );
 
             expect(isMasterLoginProbeError(error)).toBe(true);
-            expect(await hasMarker('ksb_food')).toBe(true);
+            expect(await hasMarker(DB.food)).toBe(true);
             expect(await holdsIamRow(FOOD.app)).toBe(false);
             expect(await holdsIamRow(FOOD.migrator)).toBe(false);
             expect(await masterPathsTo('rds_iam')).toEqual([]);
@@ -497,12 +525,12 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
     });
 
     describe('a legacy identity database — master-owned, with data', () => {
-        const input = pass({ service: 'identity', roles: IDENTITY, database: 'ksb_identity', isProd: true });
+        const input = pass({ service: 'identity', roles: IDENTITY, database: DB.identity, isProd: true });
 
         beforeAll(async () => {
-            await session.query('CREATE DATABASE ksb_identity');
+            await session.query(`CREATE DATABASE ${DB.identity}`);
 
-            const owned = await connectAsMaster('ksb_identity');
+            const owned = await connectAsMaster(DB.identity);
 
             await owned.query('CREATE TABLE marker (id int)');
             await owned.end();
@@ -512,8 +540,8 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
             const error = await runBootstrapPass(ports(), input).catch((caught: unknown) => caught);
 
             expect(isBootstrapRefusedError(error)).toBe(true);
-            expect(String(error)).toMatch(/ksb_master, the legacy owner from before the role split/u);
-            expect(await hasMarker('ksb_identity')).toBe(true);
+            expect(String(error)).toContain(`${MASTER}, the legacy owner from before the role split`);
+            expect(await hasMarker(DB.identity)).toBe(true);
         });
     });
 
@@ -521,11 +549,11 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
         beforeAll(async () => {
             const report = await runBootstrapPass(
                 ports(),
-                pass({ service: 'identity', roles: IDENTITY, database: 'ksb_identity_new', isProd: true }),
+                pass({ service: 'identity', roles: IDENTITY, database: DB.identityNew, isProd: true }),
             );
 
             expect(report.disposition).toBe('create');
-            expect((await databaseRow('ksb_identity_new'))?.owner).toBe(IDENTITY.owner);
+            expect((await databaseRow(DB.identityNew))?.owner).toBe(IDENTITY.owner);
         });
 
         it('prod: the master may SET to the owner but does not INHERIT it — so it cannot even connect', async () => {
@@ -533,7 +561,7 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
 
             expect(toOwner.some((edge) => edge.set)).toBe(true);
             expect(toOwner.some((edge) => edge.inherit)).toBe(false);
-            expect(await masterCanLogIn('ksb_identity_new')).toBe(false);
+            expect(await masterCanLogIn(DB.identityNew)).toBe(false);
             expect(await masterCanLogIn('postgres')).toBe(true);
         });
 
@@ -553,7 +581,7 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
             // same, this is what the deployed bootstrap sees — and it must stop before `rds_iam` reaches a role the
             // master is a member of in PostgreSQL's own sense.
             const error = await runBootstrapPass(ports(), {
-                ...pass({ service: 'food', roles: STRICT, database: 'ksb_strict' }),
+                ...pass({ service: 'food', roles: STRICT, database: DB.strict }),
                 lockOutEdges: 'every-row',
             }).catch((caught: unknown) => caught);
 
@@ -561,23 +589,23 @@ describe('the role-split bootstrap pass against real PostgreSQL', () => {
             expect(String(error)).toMatch(/refusing to grant rds_iam/u);
             expect(await holdsIamRow(STRICT.migrator)).toBe(false);
             expect(await holdsIamRow(STRICT.app)).toBe(false);
-            expect(await databaseRow('ksb_strict')).toBeUndefined();
+            expect(await databaseRow(DB.strict)).toBeUndefined();
             expect(await masterCanLogIn()).toBe(true);
         });
     });
 
     describe('an EMPTY master-owned database — what RDS creates for a new stage', () => {
         it('is ADOPTED: re-owned in place, never dropped', async () => {
-            await session.query('CREATE DATABASE ksb_adopt');
+            await session.query(`CREATE DATABASE ${DB.adopt}`);
 
-            const before = await databaseRow('ksb_adopt');
+            const before = await databaseRow(DB.adopt);
             const report = await runBootstrapPass(
                 ports(),
-                pass({ service: 'identity', roles: ADOPT, database: 'ksb_adopt' }),
+                pass({ service: 'identity', roles: ADOPT, database: DB.adopt }),
             );
 
             expect(report.disposition).toBe('adopt');
-            expect(await databaseRow('ksb_adopt')).toEqual({ owner: ADOPT.owner, oid: before?.oid });
+            expect(await databaseRow(DB.adopt)).toEqual({ owner: ADOPT.owner, oid: before?.oid });
         });
     });
 });

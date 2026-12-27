@@ -248,7 +248,7 @@ async function waitForBlockedBackend(pool: pg.Pool, marker: string): Promise<voi
     for (;;) {
         const { rows } = await pool.query<{ blocked: number }>(
             `SELECT count(*)::int AS blocked FROM pg_stat_activity
-             WHERE wait_event_type = 'Lock' AND state = 'active' AND query LIKE '%' || $1 || '%'`,
+             WHERE datname = current_database() AND wait_event_type = 'Lock' AND state = 'active' AND query LIKE '%' || $1 || '%'`,
             [marker],
         );
 

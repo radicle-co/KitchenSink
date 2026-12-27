@@ -90,7 +90,7 @@ function adoptionOf(
  */
 async function waitingOnLocks(pool: pg.Pool): Promise<number> {
     const waiting = await pool.query<{ n: number }>(
-        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND usename = current_user",
+        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND usename = current_user",
     );
 
     return waiting.rows[0]?.n ?? 0;
@@ -211,7 +211,7 @@ describe('RemoteAdoptionDao', () => {
             await expect
                 .poll(async () => {
                     const waiting = await first.pool.query<{ n: number }>(
-                        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock'",
+                        "SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
                     );
 
                     return waiting.rows[0]?.n ?? 0;

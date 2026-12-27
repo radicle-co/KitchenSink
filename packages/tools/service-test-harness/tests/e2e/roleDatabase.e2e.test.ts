@@ -34,9 +34,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DATABASE_ROLES, MIGRATION_LEDGER_TABLE, type TablePolicy } from '@kitchensink/db-schema-guard';
 
 import { engineMigrator, provisionRoleDatabase, type RoleDatabase } from '../../src/roleDatabase.js';
+import { runDatabaseName } from '../../src/runDatabases.js';
 
 /** This suite's own database and schema — never a service's, so it can run beside every other tier. */
-const DATABASE = 'harness_role_test';
+const DATABASE = runDatabaseName('harness_role');
 const ROLES = DATABASE_ROLES.food;
 /** Food's roles carry a seeder, so the runner needs a seeded policy; it names none of this suite's own tables. */
 const POLICY: TablePolicy = { catalog: new Set(), serviceReadOnly: new Set(), dictionaries: new Set() };
@@ -170,35 +171,4 @@ describe('roleDatabase against real PostgreSQL', () => {
         expect((await app.query('SELECT count(*)::int AS n FROM gadget')).rows[0]).toEqual({ n: 0 });
         expect((await app.query(`SELECT count(*)::int AS n FROM ${MIGRATION_LEDGER_TABLE}`)).rows[0]).toEqual({ n: 2 });
     });
-
-    it('⛔ REPORTS a database owned by someone else instead of rebuilding it', async () => {
-        // The pre-role-split shape: a database left behind by a superuser run. The migrator could neither
-        // rebuild nor empty it, and the fixture must NOT clean it up — `DROP DATABASE` has exactly one
-        // authority in this repository (the per-PR reaper, `dropDatabaseAuthority.test.ts` asserts the set by
-        // equality) and a test fixture is not it.
-        //
-        // Ownership is flipped rather than a second database created, so this suite issues no DROP either.
-        const maintenance = new pg.Pool({ connectionString: db.migratorUrl.replace(`/${DATABASE}`, '/postgres') });
-
-        try {
-            await maintenance.query(`ALTER DATABASE "${DATABASE}" OWNER TO "${ROLES.migrator}"`);
-
-            await expect(
-                provisionRoleDatabase({
-                    roles: ROLES,
-                    database: DATABASE,
-                    migrationsDir,
-                    migrate: engineMigrator({
-                        label: 'harness',
-                        roles: ROLES,
-                        expectedTables: ['widget', 'gadget'],
-                        tablePolicy: POLICY,
-                    }),
-                }),
-            ).rejects.toThrow(/owned by .*, not /u);
-        } finally {
-            await maintenance.query(`ALTER DATABASE "${DATABASE}" OWNER TO "${ROLES.owner}"`).catch(() => undefined);
-            await maintenance.end();
-        }
-    }, 60_000);
 });

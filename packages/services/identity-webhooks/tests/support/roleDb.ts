@@ -30,12 +30,10 @@ import { DATABASE_ROLES, NO_TABLE_POLICY } from '@kitchensink/db-schema-guard';
 import {
     engineMigrator,
     roleDatabase,
+    runDatabaseName,
     type RoleDatabase,
     type RoleDatabaseSpec,
 } from '@kitchensink/service-test-harness';
-
-/** This package's throwaway database, which only the LOCAL e2e tier opens (`docs/CODING_STANDARDS.md` §7.1a). */
-export const IDENTITY_WEBHOOKS_TEST_DATABASE = 'identity_webhooks_test';
 
 /**
  * The identity schema's migration directory.
@@ -72,7 +70,7 @@ const RESETTABLE_TABLES = ['lifecycle_events', 'settings', 'profiles', 'accounts
 export function identityDbSpec(): RoleDatabaseSpec {
     return {
         roles: DATABASE_ROLES.identity,
-        database: IDENTITY_WEBHOOKS_TEST_DATABASE,
+        database: runDatabaseName('identity_webhooks'),
         migrationsDir,
         // The tables THESE handlers read — a contract with identity's schema, not a copy of it: asserting
         // identity's whole shape is identity's own runner suite's job.

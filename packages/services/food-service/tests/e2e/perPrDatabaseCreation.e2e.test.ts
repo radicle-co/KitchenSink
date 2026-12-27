@@ -20,17 +20,17 @@ import pg from 'pg';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { DATABASE_ROLES, readMigrationManifest } from '@kitchensink/db-schema-guard';
-import { poolForDroppableDatabase, type RdsLikeDatabase } from '@kitchensink/service-test-harness';
+import { poolForDroppableDatabase, runUniqueName, type RdsLikeDatabase } from '@kitchensink/service-test-harness';
 
 import { runCatalogSeed } from '../../src/foods/seed/catalog/catalogSeedTransaction.js';
 import { createCatalogVerifier } from '../../src/foods/seed/verify/catalogVerifier.js';
-import { ensureDatabaseExists, runMigrations } from '../../src/lambdas/migrate/handler.js';
+import { BASE_FOOD_DATABASE_NAME, ensureDatabaseExists, runMigrations } from '../../src/lambdas/migrate/handler.js';
 import { ensureFoodRoleModel } from '../support/maintenanceDb.js';
 import { migrationsDir } from '../support/roleDb.js';
 
 /** The per-PR databases this suite owns, distinct from every other suite's. */
-const TARGET = 'kitchensink_food_pr_u7';
-const SECOND_TARGET = 'kitchensink_food_pr_u7b';
+const TARGET = runUniqueName('kitchensink_food_pr_u7');
+const SECOND_TARGET = runUniqueName('kitchensink_food_pr_u7b');
 
 const SEED_DATA_DIR = resolve(import.meta.dirname, '..', '..', 'src', 'foods', 'seed', 'data');
 const VERIFIER_SQL_DIR = resolve(import.meta.dirname, '..', '..', 'src', 'foods', 'seed', 'verify', 'sql');
@@ -174,6 +174,8 @@ describe('a per-PR food database is created empty, migrated and seeded (LOCAL e2
     });
 
     it('never creates the base database', async () => {
-        expect(await ensureDatabaseExists({ maintenancePool, databaseName: 'kitchensink_food' })).toBe('skipped-base');
+        expect(await ensureDatabaseExists({ maintenancePool, databaseName: BASE_FOOD_DATABASE_NAME })).toBe(
+            'skipped-base',
+        );
     });
 });

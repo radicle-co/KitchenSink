@@ -15,15 +15,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
-import { roleDatabase, type RoleDatabase, type RoleDatabaseSpec } from '@kitchensink/service-test-harness';
+import {
+    roleDatabase,
+    runDatabaseName,
+    type RoleDatabase,
+    type RoleDatabaseSpec,
+} from '@kitchensink/service-test-harness';
 
 import { runMigrations } from '../../src/lambdas/migrate/handler.js';
-
-/**
- * The LOCAL e2e tier's throwaway database. Only that tier opens a database: the integration tier mocks it
- * (`docs/CODING_STANDARDS.md` §7.1a).
- */
-export const RECIPE_E2E_DATABASE = 'recipe_e2e_test';
 
 /** The ordered hand-authored migrations — the set the deployed runner ships. */
 export const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../../src/database/migrations');
@@ -31,10 +30,10 @@ export const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../.
 /**
  * How a test database is built: recipe's roles, recipe's migrations, recipe's own production runner.
  *
- * @param database - Which throwaway database; defaults to the e2e tier's.
+ * @param database - Which throwaway database: by default the one this run of the LOCAL e2e tier shares.
  * @returns The spec, used by the e2e global setup to provision and by {@link recipeDb} to connect.
  */
-export function recipeDbSpec(database: string = RECIPE_E2E_DATABASE): RoleDatabaseSpec {
+export function recipeDbSpec(database: string = runDatabaseName('recipe_e2e')): RoleDatabaseSpec {
     return {
         roles: DATABASE_ROLES.recipe,
         database,

@@ -143,7 +143,8 @@ master holds none. PostgreSQL's own `is_member_of_role` does.
 - `dbUserGrantRegister` — which stack logs in as which role, by exact equality; no owner grant; no one-argument grant
   (which defaults to the master); no hand-built ARN.
 - `masterSecretConsumers` — the master secret's readers are exactly the bootstrap and the reaper.
-- `dropDatabaseAuthority` — only the reaper issues `DROP DATABASE`, in any language.
+- `dropDatabaseAuthority` — two files issue `DROP DATABASE`, in any language: the reaper on a stage, and the test
+  harness's `dropRunDatabases.ts` on a developer's machine, which drops only the names that carry its own run's token.
 - `lockOutReading` — the relaxed lock-out reading appears only in its definition and the test harness.
 - `integrationSubjectRole` — a service integration suite connects its subject as the service role: no tier file
   names a connection variable or a superuser credential, and the master-bearing surface has an exact consumer set.

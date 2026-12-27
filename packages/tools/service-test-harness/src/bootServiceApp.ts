@@ -35,7 +35,7 @@
  *    handed that service role's connection — `applySubjectEnv()`, or `forcedEnv.DATABASE_URL` here — so the
  *    e2e tier exercises the privileges the deployed service actually has.
  *
- *    Each tier gets its own database (`recipe_e2e_test`, `food_e2e_test`), because both tiers rebuild the
+ *    Each tier gets its own database, because both tiers rebuild the
  *    whole schema and sharing one makes a concurrent run destroy the other's world.
  *
  *    `fileParallelism: false` in the service's `vitest.e2e.config.ts` is still REQUIRED: the specs share one

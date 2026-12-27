@@ -79,7 +79,7 @@ export const PER_PR_DATABASE_BASES: readonly string[] = [...new Set(Object.value
  *
  * ⚠️ "PROTECTED" IS SCOPED TO THIS REAPER: this list binds the reaper, which sweeps per-PR databases and must
  * never reach a shared base. The authority question is answered in one place — `dropDatabaseAuthority.test.ts`
- * pins the one production file permitted to issue `DROP DATABASE`, which is this reaper's handler.
+ * pins the files permitted to issue `DROP DATABASE`. On a stage that is only this reaper's handler.
  */
 export const PROTECTED_DATABASES: readonly string[] = [
     'kitchensink_identity',

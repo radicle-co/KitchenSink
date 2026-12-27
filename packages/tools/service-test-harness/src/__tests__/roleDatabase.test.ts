@@ -81,7 +81,7 @@ describe('roleDatabase — which database names it will provision', () => {
         })();
 
         expect(isNonDisposableDatabaseError(error)).toBe(true);
-        expect((error as Error).message).toMatch(/_test/u);
+        expect((error as Error).message).toMatch(/runDatabaseName/u);
     });
 
     it("⛔ REFUSES a `kitchensink_` name even with the suffix — the reaper's census counts those", () => {

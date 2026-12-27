@@ -17,15 +17,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
-import { roleDatabase, type RoleDatabase, type RoleDatabaseSpec } from '@kitchensink/service-test-harness';
+import {
+    roleDatabase,
+    runDatabaseName,
+    type RoleDatabase,
+    type RoleDatabaseSpec,
+} from '@kitchensink/service-test-harness';
 
 import { runMigrations } from '../../src/lambdas/migrate/handler.js';
-
-/**
- * The LOCAL e2e tier's throwaway database. Only that tier opens a database: the integration tier mocks it
- * (`docs/CODING_STANDARDS.md` §7.1a).
- */
-export const IDENTITY_E2E_DATABASE = 'identity_e2e_test';
 
 /** identity-service owns these files, and its own runner applies them. */
 export const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../../src/database/migrations');
@@ -34,10 +33,10 @@ export const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../.
  * How a test database is built. One declaration, used by the e2e tier's global setup to provision and by
  * {@link identityDb} to connect.
  *
- * @param database - Which throwaway database; defaults to the e2e tier's.
+ * @param database - Which throwaway database: by default the one this run of the LOCAL e2e tier shares.
  * @returns The spec.
  */
-export function identityDbSpec(database: string = IDENTITY_E2E_DATABASE): RoleDatabaseSpec {
+export function identityDbSpec(database: string = runDatabaseName('identity_e2e')): RoleDatabaseSpec {
     return {
         roles: DATABASE_ROLES.identity,
         database,

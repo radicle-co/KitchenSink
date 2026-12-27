@@ -23,15 +23,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { DATABASE_ROLES } from '@kitchensink/db-schema-guard';
-import { roleDatabase, type RoleDatabase, type RoleDatabaseSpec } from '@kitchensink/service-test-harness';
+import {
+    roleDatabase,
+    runDatabaseName,
+    type RoleDatabase,
+    type RoleDatabaseSpec,
+} from '@kitchensink/service-test-harness';
 
 import { runMigrations } from '../../src/lambdas/migrate/handler.js';
-
-/**
- * The LOCAL e2e tier's throwaway database. Only that tier opens a database: the integration tier mocks it
- * (`docs/CODING_STANDARDS.md` §7.1a). Never `kitchensink_…`, which is what the per-PR reaper's census counts.
- */
-export const FOOD_E2E_DATABASE = 'food_e2e_test';
 
 /** food-service owns these files, and its own runner applies them. */
 export const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../../src/db/migrations');
@@ -40,10 +39,10 @@ export const migrationsDir = join(dirname(fileURLToPath(import.meta.url)), '../.
  * How a test database is built. One declaration, used by the e2e tier's `globalSetup.ts` to provision and by
  * {@link foodDb} to connect.
  *
- * @param database - Which throwaway database: the e2e tier's by default.
+ * @param database - Which throwaway database: by default the one this run of the LOCAL e2e tier shares.
  * @returns The spec.
  */
-export function foodDbSpec(database: string = FOOD_E2E_DATABASE): RoleDatabaseSpec {
+export function foodDbSpec(database: string = runDatabaseName('food_e2e')): RoleDatabaseSpec {
     return {
         roles: DATABASE_ROLES.food,
         database,
@@ -56,6 +55,9 @@ export function foodDbSpec(database: string = FOOD_E2E_DATABASE): RoleDatabaseSp
     };
 }
 
+/** The memoised handle: one per vitest worker, built on first use. */
+let cached: RoleDatabase | undefined;
+
 /**
  * The handle, built once per worker.
  *
@@ -67,29 +69,7 @@ export function foodDbSpec(database: string = FOOD_E2E_DATABASE): RoleDatabaseSp
  * @sideEffect Reads `DATABASE_ADMIN_URL`.
  */
 export function foodDb(): RoleDatabase {
-    return handleFor(FOOD_E2E_DATABASE);
-}
+    cached ??= roleDatabase(foodDbSpec());
 
-/** The memoised handles — one per database per vitest worker, built on first use. */
-const cached = new Map<string, RoleDatabase>();
-
-/**
- * The handle for `database`, built once.
- *
- * @param database - The throwaway database.
- * @returns The handle.
- * @sideEffect Reads `DATABASE_ADMIN_URL` on the first call for a database.
- */
-function handleFor(database: string): RoleDatabase {
-    const existing = cached.get(database);
-
-    if (existing !== undefined) {
-        return existing;
-    }
-
-    const handle = roleDatabase(foodDbSpec(database));
-
-    cached.set(database, handle);
-
-    return handle;
+    return cached;
 }

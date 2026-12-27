@@ -20,7 +20,7 @@ const awsPin = localE2eAwsPin(process.env);
  * they run serially.
  *
  * ⛔ The tier rebuilds `public`, so it needs a THROWAWAY server: `DATABASE_ADMIN_URL` must be loopback (the harness
- * refuses anything else), and the database it creates is its own, `identity_webhooks_test`.
+ * refuses anything else), and the database it creates is this run's own.
  */
 export default defineConfig({
     test: {

@@ -9,6 +9,8 @@
  * - each other access to a `StyleSheet` member (`hairlineWidth`, `absoluteFill`, `flatten`, …);
  * - each JSX attribute named `style` or ending in `Style` (`contentContainerStyle`, …), whatever its value.
  *
+ * The one attribute not counted is `barStyle` on React Native's `StatusBar`: it names the colour of the system icons.
+ *
  * `StyleSheet` is React Native's when it is a value import from `react-native`, renamed or not, or reached through a
  * namespace import. Tamagui 3 has no `…Style` props of its own (a press or hover style is a `press:` modifier inside a
  * value), so a `…Style` attribute is React Native styling on any element. Reading is by the TypeScript parser: a

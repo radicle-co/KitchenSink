@@ -4,8 +4,6 @@
  *
  * @pattern Policy — a pure rule that maps the sheet's tone and the system scheme to a status bar style.
  */
-import type { StatusBarStyle } from 'react-native';
-
 import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import type { ColorSchemeName } from '../theme/themeFor.js';
 
@@ -20,7 +18,7 @@ import type { ColorSchemeName } from '../theme/themeFor.js';
 export function sheetBarStyle(
     tone: Extract<SurfaceTone, 'paper' | 'inverse'>,
     scheme: ColorSchemeName,
-): StatusBarStyle | undefined {
+): 'light-content' | 'dark-content' | undefined {
     switch (tone) {
         case 'paper':
             return undefined;

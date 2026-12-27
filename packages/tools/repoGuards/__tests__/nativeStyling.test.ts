@@ -118,7 +118,7 @@ const rows: readonly Row[] = [
         counted: 2,
     },
     {
-        shape: 'a spread on React Native StatusBar is counted as before',
+        shape: 'a spread is not an attribute, so not counted',
         source: `import { StatusBar } from 'react-native';\nconst v = <StatusBar {...{ style: a }} />;`,
         counted: 0,
     },

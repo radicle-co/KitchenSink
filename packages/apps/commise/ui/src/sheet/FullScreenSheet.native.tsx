@@ -13,9 +13,9 @@
  * while the footer buttons overlapped the navigation bar's own tap targets.
  *
  * Consumers own their own content and their own `onRequestClose` meaning; this primitive owns only the modal window,
- * its motion, the inset math and the status bar icons over its fill, so a new sheet cannot reintroduce the bug by copying a neighbour. It slides in only
- * when the platform has said reduce motion is off, by the `Sheet`'s rule (`sheetAnimationType`, curated D10, WCAG
- * 2.3.3).
+ * its motion, the inset math and the status bar icons over its fill, so a new sheet cannot reintroduce the bug by
+ * copying a neighbour. It slides in only when the platform has said reduce motion is off, by the `Sheet`'s rule
+ * (`sheetAnimationType`, curated D10, WCAG 2.3.3).
  *
  * @pattern Decorator over the design-system `OverlayHost` — it adds the window insets, the reduce-motion rule and the
  *     status bar style for its fill, nothing else

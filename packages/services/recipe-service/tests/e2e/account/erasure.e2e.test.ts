@@ -44,7 +44,7 @@
  *
  * Runs only when the harness DB is configured — otherwise skipped in lockstep with the global setup.
  */
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
     DeleteMessageCommand,
     ReceiveMessageCommand,
@@ -274,6 +274,83 @@ describe('account erasure HTTP + queue (T137 integration)', () => {
 
             expect(response.status).toBe(202);
             expect(await drainQueue()).toHaveLength(1);
+        });
+    });
+
+    describe("a cook's request while a job is in flight", () => {
+        const OTHER = '01JERASUREHTTP0OTHER00000B';
+        const CHOSEN = '00000000-0000-4000-8000-0000000000d1';
+        /** A job as a service writes it: an empty choice. */
+        const serviceJob = (ownerId: string) => ({
+            ownerId,
+            publishRecipeIds: [],
+            triggerSource: 'service' as const,
+            actor: 'service:reconciliation',
+        });
+
+        afterEach(async () => {
+            await db.delete(accountErasureJobs).where(eq(accountErasureJobs.ownerId, OTHER));
+        });
+
+        const jobsOf = (ownerId: string) =>
+            db.select().from(accountErasureJobs).where(eq(accountErasureJobs.ownerId, ownerId));
+
+        it("puts the choice on the cook's waiting job only, and answers with that job", async () => {
+            // The cook's older failed job holds its own choice, and another cook has a job that waits.
+            const [older] = await db
+                .insert(accountErasureJobs)
+                .values({ ...serviceJob(OWNER), status: 'failed', publishRecipeIds: [CHOSEN], triggerSource: 'user' })
+                .returning();
+            const [waiting] = await db.insert(accountErasureJobs).values(serviceJob(OWNER)).returning();
+            await db.insert(accountErasureJobs).values(serviceJob(OTHER));
+            const others = await jobsOf(OTHER);
+            const choice = '00000000-0000-4000-8000-0000000000d2';
+
+            const response = await postErasure({ ...CONFIRMED, publishRecipeIds: [choice] });
+
+            expect(response.status).toBe(202);
+            expect(((await response.json()) as AcceptedBody).jobId).toBe(waiting.id);
+            const mine = await jobsOf(OWNER);
+            expect(mine.find((job) => job.id === older.id)).toEqual(older);
+            expect(mine.find((job) => job.id === waiting.id)).toMatchObject({
+                publishRecipeIds: [choice],
+                triggerSource: 'user',
+                actor: OWNER,
+                confirmedAt: expect.any(Date) as Date,
+            });
+            expect(await jobsOf(OTHER)).toEqual(others);
+            expect(await drainQueue()).toHaveLength(0);
+        });
+
+        it('keeps the first choice when the row step commits while the request waits for the job', async () => {
+            const [waiting] = await db
+                .insert(accountErasureJobs)
+                .values({ ...serviceJob(OWNER), publishRecipeIds: [CHOSEN] })
+                .returning();
+            let response!: Promise<Response>;
+
+            await db.transaction(async (rowStep) => {
+                await rowStep.execute(sql`SELECT id FROM account_erasure_jobs WHERE id = ${waiting.id} FOR UPDATE`);
+                response = postErasure(CONFIRMED);
+                await vi.waitFor(
+                    async () => {
+                        const locked = await db.execute(sql`
+                            SELECT 1 FROM pg_locks l JOIN pg_stat_activity a ON a.pid = l.pid
+                            WHERE NOT l.granted AND a.query ILIKE '%account_erasure_jobs%'
+                        `);
+                        expect(locked.rows.length).toBeGreaterThan(0);
+                    },
+                    { timeout: 10_000 },
+                );
+                await rowStep.execute(
+                    sql`UPDATE account_erasure_jobs SET removed_recipe_ids = '[]'::jsonb WHERE id = ${waiting.id}`,
+                );
+            });
+            const answered = await response;
+
+            expect(answered.status).toBe(202);
+            expect(((await answered.json()) as AcceptedBody).jobId).toBe(waiting.id);
+            expect(await jobsOf(OWNER)).toEqual([expect.objectContaining({ publishRecipeIds: [CHOSEN] })]);
         });
     });
 

@@ -206,13 +206,12 @@ describe('the shared step lifts the target clear of the tab bar', () => {
      * The size of the lift, in two modes. The step cannot see where its target sits, so a lift that is too large pushes
      * a target that is already high on the page into the status bar (Home's "See all recipes", iOS default text: the
      * 18% lift put it at [329,30][386,78] and the tap missed). So the DEFAULT is the 10% lift every caller was proven
-     * with, and a caller that knows its own geometry asks for more by passing `TALL_LIFT`.
-     * The two modes are two literal blocks, because Maestro reads a swipe's points before it evaluates any `${}` (a
-     * templated end fails to parse: Android accountErasure). On the iOS lane device (402 x 874 pt)
-     * the 10% lift (87 pt, which moved the row 76 pt) left accountErasure's "Erase my data" row 46 pt under the bar,
-     * so that caller needs at least 122 pt of move plus a margin: a swipe of at least 18% of the
-     * screen height. Both lifts go up (the start lies below the end), and both ends lie below the pinned header band
-     * (above 20%) and above the bottom edge (under 95%).
+     * with, and a caller that knows its own geometry asks for more by passing `TALL_LIFT`. The two modes are two
+     * literal blocks, because Maestro reads a swipe's points before it evaluates any `${}` (a templated end fails to
+     * parse: Android accountErasure). On the iOS lane device (402 x 874 pt) the 10% lift (87 pt, which moved the row 76
+     * pt) left accountErasure's "Erase my data" row 46 pt under the bar, so that caller needs at least 122 pt of move
+     * plus a margin: a swipe of at least 18% of the screen height. Both lifts go up (the start lies below the end), and
+     * both ends lie below the pinned header band (above 20%) and above the bottom edge (under 95%).
      */
     const liftOf = (mode: 'default' | 'tall') => {
         const raw: unknown = blockFor(mode)[0]?.['commands'];
@@ -746,16 +745,16 @@ describe('scrollStepHeaderClear asserts its row is on screen, then under the hea
     it('asserts the row visible, then not below the scroller, directly before the call', () => {
         const [first, second] = beforeTheCall(source);
 
-        expect(first).toEqual({ assertVisible: '2 cups milk' });
+        expect(first).toMatchObject({ assertVisible: { text: '2 cups milk' } });
         expect(second).toMatchObject({
             assertNotVisible: { text: '2 cups milk', below: { id: 'pinnedHeaderScroller' } },
         });
     });
 
     it('refuses the fixture without the visible assert', () => {
-        const without = source.replace(/- assertVisible: '2 cups milk'\n/u, '');
+        const without = source.replace(/- assertVisible:\n {6}text: '2 cups milk'\n {6}label: [^\n]*\n/u, '');
 
         expect(without).not.toBe(source);
-        expect(beforeTheCall(without)[0]).not.toEqual({ assertVisible: '2 cups milk' });
+        expect(beforeTheCall(without)[0]).not.toMatchObject({ assertVisible: { text: '2 cups milk' } });
     });
 });

@@ -18,6 +18,8 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/Accoun
   where all three failed before the dialog changed.
 - reviewer: qse
 
+## The register entry for the show-once hook
+
 TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts`
 
 - kind: specialCase

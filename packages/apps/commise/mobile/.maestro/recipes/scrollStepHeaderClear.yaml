@@ -73,7 +73,9 @@ appId: ${APP_ID}
 # The precondition. A row that is clear after the scroll proves nothing, so the fixture asserts it is NOT below the
 # scroller's top before it calls the step. A row that has left the screen is "not below" too, so it asserts the row is
 # on screen first.
-- assertVisible: '2 cups milk'
+- assertVisible:
+      text: '2 cups milk'
+      label: 'fixture precondition: 2 cups milk must be on screen before the step runs'
 - assertNotVisible:
       text: '2 cups milk'
       below:

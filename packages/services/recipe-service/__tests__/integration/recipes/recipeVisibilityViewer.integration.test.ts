@@ -1,7 +1,6 @@
 /**
- * 003A T015: what each of the five in-memory call sites of the read rule answers for another cook and for the owner,
- * pinned before the rule takes a viewer object. Over the real app with the DALs MOCKED (`docs/CODING_STANDARDS.md`
- * section 7.1a): the real services and the real in-memory rule.
+ * 003A T015: what each in-memory call site of the read rule answers for another cook and for the owner. Over the real
+ * app with the DALs MOCKED (`docs/CODING_STANDARDS.md` section 7.1a): the real services and the real in-memory rule.
  *
  * `recipeReadRule.integration.test.ts` holds the held-recipe rows of another cook at `getById`, `findReadableRecipe`,
  * `clone` and `assertOwner`, and the owner rows of `getById` and `findReadableRecipe`; they are not repeated here.

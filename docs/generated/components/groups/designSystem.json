@@ -6132,7 +6132,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/dialogFrame",
             "patterns": [
-                "Compound Components — `DialogBody` and `DialogFooter` as plain children, reading the title and its focus\n    ref through a context the frame provides",
+                "Compound Components — the body, content and footer as plain children, reading the card's context",
                 "Template Method — the fixed chrome (window, scrim, insets, keyboard, card), with the host's body and\n    footer parts as the step"
             ],
             "platforms": [
@@ -6147,7 +6147,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogFrame.native.tsx",
                     "dir": "packages/apps/commise/ui/src/dialogFrame",
-                    "moduleDoc": "@commise/ui/dialog-frame — the design-system centred dialog frame (`docs/design/compactHeightLayout.md` §9).\n\nThe fixed chrome every centred dialog needs, owned once: a modal window in every orientation, a dimmed scrim padded\ninto the safe area, the keyboard kept off the card, a card capped by what the keyboard leaves, its content scrolling\ninside it, and the title first. The host composes `DialogBody` (the scroller, the title first) and optionally\n`DialogFooter` (pinned under it) as plain children. Three dialogs hand-rolled this\n(`ConfirmDialog`, `RecipeDeleteDialog`, `AccountEraseDialog`) and had drifted on width, height cap, radius, padding\nand scrim; none avoided the keyboard and none cleared the safe area.\n\n- The title takes screen-reader focus each time the window SHOWS (`onShow`), the Sheet's rule: a mount effect runs\n  before the window is on screen. Focus back to the opener stays the host's.\n- Taps persist through the keyboard (`keyboardShouldPersistTaps=\"handled\"`): with the keyboard up, the first tap on\n  an action must press it, not only close the keyboard.\n- It renders nothing while closed, the house `Modal` shape.\n- It fades in only when reduce motion is known to be off, the Sheet's rule (`dialogAnimationType`).\n\nAn orchestration: controlled by `open`, it fetches nothing and holds no domain state; its one state is the\ncount of shows that moves the reading cursor, and it provides the frame's context to the parts.",
+                    "moduleDoc": "@commise/ui/dialog-frame — the design-system centred dialog frame (`docs/design/compactHeightLayout.md` §9).\n\nThe fixed chrome every centred dialog needs, owned once: a modal window in every orientation, a dimmed scrim padded\ninto the safe area, the keyboard kept off the card, a card capped by what the keyboard leaves, its content scrolling\ninside it, and the title first. The host composes `DialogBody` (the scroller) holding `DialogContent` (the title\nfirst, then the children) and optionally `DialogFooter` as plain children: the footer is pinned under the body while\nthe card has room, and the last item of the scroller when it is taller than half of a card that does not show\neverything (`dialogFooterScrolls`, `useDialogFooterScrolls`). Three dialogs hand-rolled this\n(`ConfirmDialog`, `RecipeDeleteDialog`, `AccountEraseDialog`) and had drifted on width, height cap, radius, padding\nand scrim; none avoided the keyboard and none cleared the safe area.\n\n- The title takes screen-reader focus each time the window SHOWS (`onShow`), the Sheet's rule: a mount effect runs\n  before the window is on screen. Focus back to the opener stays the host's.\n- Taps persist through the keyboard (`keyboardShouldPersistTaps=\"handled\"`): with the keyboard up, the first tap on\n  an action must press it, not only close the keyboard.\n- It renders nothing while closed, the house `Modal` shape.\n- It fades in only when reduce motion is known to be off, the Sheet's rule (`dialogAnimationType`).\n\nAn orchestration: controlled by `open`, it fetches nothing and holds no domain state; its one state is the\ncount of shows that moves the reading cursor, and it provides the frame's context to the parts.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -6159,7 +6159,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Compound Components — `DialogBody` and `DialogFooter` as plain children, reading the title and its focus\n    ref through a context the frame provides"
+                            "text": "Compound Components — the body, content and footer as plain children, reading the card's context"
                         }
                     ],
                     "description": "The centred dialog frame. It provides the title and its focus ref to the parts, so it is an orchestration.",
@@ -6178,7 +6178,7 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "`DialogBody` (the scroller, the title first) and, optionally, `DialogFooter` (pinned under it), as plain\nchildren.",
+                            "description": "`DialogBody` (the scroller, holding `DialogContent`, the title first) and, optionally, `DialogFooter` (pinned\nunder it, or the last item of the scroller on a card too low), as plain children.",
                             "declaredIn": "packages/apps/commise/ui/src/dialogFrame/props.ts"
                         },
                         {

@@ -22,8 +22,7 @@
  *
  * @pattern Template Method — the fixed chrome (window, scrim, insets, keyboard, card), with the host's body and
  *     footer parts as the step
- * @pattern Compound Components — `DialogBody`, `DialogContent` and `DialogFooter` as plain children, reading the title
- *     and the footer's measures through a context the card provides (`DialogCard`)
+ * @pattern Compound Components — the body, content and footer as plain children, reading the card's context
  */
 import { useState, type FC } from 'react';
 import { StyleSheet } from 'react-native';

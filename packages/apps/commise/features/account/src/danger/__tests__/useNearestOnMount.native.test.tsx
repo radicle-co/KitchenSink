@@ -3,12 +3,13 @@
  * without a scroll): it sends the reveal host one `nearest` request on mount and releases it on unmount. A re-render
  * sends nothing more, so a footer that moves around it does not scroll the dialog a second time.
  */
-import { cleanup, render } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { type FC, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FieldRevealContext, type FieldRevealer } from '@commise/ui/field-reveal';
+import { render } from '@commise/ui/testing/tamagui';
 
 import { useNearestOnMount } from '../useNearestOnMount.native.js';
 

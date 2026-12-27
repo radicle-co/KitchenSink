@@ -301,6 +301,10 @@ const REF_MODULES: Readonly<Record<string, RefSite>> = {
         verdict: 'sanctioned',
         why: "ONE `useRef`, the text input's node, handed back for the caller to spread onto the input. The field reveal host measures that native node (`measureLayout`), which has no declarative form, and it never leaves the module except through the ref the caller attaches. The focus state beside it is plain state: the request follows it (sent on focus, released on blur or unmount) in `useFocusReveal`.",
     },
+    'packages/apps/commise/features/account/src/danger/useNearestOnMount.native.ts': {
+        verdict: 'sanctioned',
+        why: "ONE `useRef`, the error line's node, handed back for the caller to spread onto the line's box. The field reveal host measures that native node (`measureLayout`), which has no declarative form, and it never leaves the module except through the ref the caller attaches. The request follows the mount (sent once from an effect, released on unmount) and a re-render sends nothing; the same shape as `useRevealedField`, for an element that shows itself and not a field that holds focus.",
+    },
     'packages/apps/commise/ui/src/screenReaderFocus/useScreenReaderFocusOnSignal.native.ts': {
         verdict: 'sanctioned',
         why: "The native twin: `node` is a host node whose sole use is `AccessibilityInfo.sendAccessibilityEvent(node, 'focus')` (through `moveScreenReaderFocus`), the imperative screen-reader API with no declarative form, moving the reading cursor only. `seen` is the same in-effect previous-value latch as the web hook.",

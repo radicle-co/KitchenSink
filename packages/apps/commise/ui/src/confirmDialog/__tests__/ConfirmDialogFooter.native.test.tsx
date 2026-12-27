@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { nearestAncestorHolding } from '../../testing/ancestorHolding.js';
 import type { HasScrollView } from '../../testing/markedScrollView.native.js';
-import { dialogBoxHeightOf, reportHeightOf } from '../../testing/layoutReport.native.js';
+import { dialogBoxHeightOf, reportHeightOf, type DialogBoxHeights } from '../../testing/layoutReport.native.js';
 import { render } from '../../testing/tamaguiTesting.native.js';
 import { ConfirmDialog } from '../ConfirmDialog.js';
 import type { ConfirmDialogProps } from '../props.js';
@@ -29,12 +29,11 @@ vi.mock('react-native-safe-area-context', () => ({
 vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => false }));
 
 /** The height each box has: set before the dialog renders, or before a changed height is reported. */
-const laid = { card: 0, content: 0, footer: 0 };
+const NO_HEIGHTS: DialogBoxHeights = { card: 0, content: 0, footer: 0 };
+let laid: DialogBoxHeights = NO_HEIGHTS;
 
 beforeEach(() => {
-    laid.card = 0;
-    laid.content = 0;
-    laid.footer = 0;
+    laid = NO_HEIGHTS;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function boxOf(this: Element) {
         return new DOMRect(0, 0, 0, dialogBoxHeightOf(laid, this));
     });
@@ -66,7 +65,7 @@ const footerScrolls = (): boolean => scrollRegion().contains(keep());
 
 /** Report the three boxes' heights from the nodes on screen, as a layout pass does. */
 function layOut(heights: { readonly card: number; readonly content: number; readonly footer: number }): void {
-    Object.assign(laid, heights);
+    laid = heights;
     act(() => {
         reportHeightOf(heading().closest('[role="alert"]') as HTMLElement, heights.card);
     });

@@ -21,13 +21,13 @@ import { REVEAL_GAP_DP } from '../../fieldReveal/fieldReveal.js';
 import type { FieldMeasure } from '../../fieldReveal/measureField.native.js';
 import { useRevealedField } from '../../fieldReveal/useRevealedField.native.js';
 import type { HasScrollView } from '../../testing/markedScrollView.native.js';
-import { dialogBoxHeightOf, reportHeightOf } from '../../testing/layoutReport.native.js';
+import { dialogBoxHeightOf, reportHeightOf, type DialogBoxHeights } from '../../testing/layoutReport.native.js';
 import { render } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
 import { DialogContent } from '../DialogContent.native.js';
 import { DialogFooter } from '../DialogFooter.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
-import { useDialogFooterScrolls } from '../dialogFrameContext.native.js';
+import { useDialogFooterScrolls } from '../useDialogFooterScrolls.native.js';
 
 const seam = vi.hoisted(() => ({
     measures: [] as (FieldMeasure | null)[],
@@ -274,20 +274,19 @@ function MovingHost(): React.JSX.Element {
 }
 
 describe('DialogBody — the pass before the footer moves', () => {
-    const laid = { card: 0, content: 0, footer: 0 };
+    const NO_HEIGHTS: DialogBoxHeights = { card: 0, content: 0, footer: 0 };
+    let laid: DialogBoxHeights = NO_HEIGHTS;
 
     beforeEach(() => {
-        laid.card = 0;
-        laid.content = 0;
-        laid.footer = 0;
+        laid = NO_HEIGHTS;
         vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function boxOf(this: Element) {
             return new DOMRect(0, 0, 0, dialogBoxHeightOf(laid, this));
         });
     });
 
     /** Report the card's, the content's and the footer's heights from the nodes on screen. */
-    async function layOutBoxes(heights: typeof laid): Promise<void> {
-        Object.assign(laid, heights);
+    async function layOutBoxes(heights: DialogBoxHeights): Promise<void> {
+        laid = heights;
         const heading = screen.getByRole('heading', { name: 'Erase your account?' });
 
         await act(async () => {

@@ -31,7 +31,7 @@ import { DialogBody } from '../dialogFrame/DialogBody.native.js';
 import { DialogContent } from '../dialogFrame/DialogContent.native.js';
 import { DialogFooter } from '../dialogFrame/DialogFooter.native.js';
 import { DialogFrame } from '../dialogFrame/DialogFrame.native.js';
-import { useDialogFooterScrolls } from '../dialogFrame/dialogFrameContext.native.js';
+import { useDialogFooterScrolls } from '../dialogFrame/useDialogFooterScrolls.native.js';
 import { LiveRegion } from '../liveRegion/LiveRegion.native.js';
 import { Text } from '../text/Text.native.js';
 import { DISPLAY_FONT_SCALE_CAP } from '../text/scaledType.js';

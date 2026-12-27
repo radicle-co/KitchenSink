@@ -17,14 +17,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DialogActions } from '../../dialogActions/DialogActions.native.js';
 import { touchFloor } from '../../layout/touchFloor.native.js';
 import type { HasScrollView } from '../../testing/markedScrollView.native.js';
-import { dialogBoxHeightOf, reportHeightOf } from '../../testing/layoutReport.native.js';
+import { dialogBoxHeightOf, reportHeightOf, type DialogBoxHeights } from '../../testing/layoutReport.native.js';
 import { reportResize } from '../../testing/resizeObserver.js';
 import { render, resolvedStyle } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
 import { DialogContent } from '../DialogContent.native.js';
 import { DialogFooter } from '../DialogFooter.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
-import { useDialogFooterScrolls } from '../dialogFrameContext.native.js';
+import { useDialogFooterScrolls } from '../useDialogFooterScrolls.native.js';
 
 vi.mock('tamagui', async (importOriginal) => {
     const { withMarkedScrollView } = await import('../../testing/markedScrollView.native.js');
@@ -37,13 +37,12 @@ vi.mock('react-native-safe-area-context', () => ({
 vi.mock('../../motion/useReduceMotion.native.js', () => ({ useReduceMotion: () => false }));
 
 /** The height each box has. A test sets it before it renders, or before it reports a change. */
-const laid = { card: 0, content: 0, footer: 0 };
+const NO_HEIGHTS: DialogBoxHeights = { card: 0, content: 0, footer: 0 };
+let laid: DialogBoxHeights = NO_HEIGHTS;
 
 beforeEach(() => {
     vi.useFakeTimers();
-    laid.card = 0;
-    laid.content = 0;
-    laid.footer = 0;
+    laid = NO_HEIGHTS;
     renders.length = 0;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function boxOf(this: Element) {
         return new DOMRect(0, 0, 0, dialogBoxHeightOf(laid, this));
@@ -115,7 +114,7 @@ const footerScrolls = (): boolean => scrollRegion().contains(footerBox());
 
 /** Give the boxes these heights and report them from the nodes that are on screen, as a layout pass does. */
 function layOut(heights: { readonly card: number; readonly content: number; readonly footer: number }): void {
-    Object.assign(laid, heights);
+    laid = heights;
     act(() => {
         reportHeightOf(card(), heights.card);
     });

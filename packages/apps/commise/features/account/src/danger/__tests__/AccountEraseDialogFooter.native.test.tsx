@@ -18,7 +18,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { FieldRevealer } from '@commise/ui/field-reveal';
-import { dialogBoxHeightOf, reportHeightOf } from '@commise/ui/testing/layout-report';
+import { dialogBoxHeightOf, reportHeightOf, type DialogBoxHeights } from '@commise/ui/testing/layout-report';
 import { render } from '@commise/ui/testing/tamagui';
 
 const spy = vi.hoisted(() => ({ release: vi.fn<() => void>(), revealer: vi.fn<FieldRevealer>() }));
@@ -48,14 +48,13 @@ vi.mock('@commise/ui/dialog-frame', async (importOriginal) => {
 import { AccountEraseDialog } from '../AccountEraseDialog.native.js';
 import type { AccountEraseDialogProps } from '../model.js';
 
+const NO_HEIGHTS: DialogBoxHeights = { card: 0, content: 0, footer: 0 };
 const PHRASE = 'ERASE MY DATA';
 const ERROR = 'We couldn’t start erasing your data. Try again.';
-const laid = { card: 0, content: 0, footer: 0 };
+let laid: DialogBoxHeights = NO_HEIGHTS;
 
 beforeEach(() => {
-    laid.card = 0;
-    laid.content = 0;
-    laid.footer = 0;
+    laid = NO_HEIGHTS;
     spy.revealer.mockImplementation(() => spy.release);
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function boxOf(this: Element) {
         return new DOMRect(0, 0, 0, dialogBoxHeightOf(laid, this));
@@ -111,7 +110,7 @@ const nearestRequests = (): number => spy.revealer.mock.calls.filter(([request])
 
 /** Report the boxes' heights from the nodes on screen, as a layout pass does. */
 function layOut(heights: { readonly card: number; readonly content: number; readonly footer: number }): void {
-    Object.assign(laid, heights);
+    laid = heights;
     const heading = screen.getByRole('heading', { name: 'Erase my data' });
 
     act(() => {

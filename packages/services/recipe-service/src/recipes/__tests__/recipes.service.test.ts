@@ -368,6 +368,7 @@ describe('RecipesService.create', () => {
             ],
         });
     });
+
     it('takes the same snapshot of a recipe whose cook erased their account (0104)', async () => {
         const snapshotOf = async (authorErased: boolean): Promise<unknown> => {
             const versions = makeFakeVersionsService();
@@ -379,7 +380,7 @@ describe('RecipesService.create', () => {
                 undefined,
             );
 
-            return (versions.createSnapshot as unknown as ReturnType<typeof vi.fn>).mock.calls[0]![0].snapshot;
+            return vi.mocked(versions.createSnapshot).mock.calls[0]![0].snapshot;
         };
 
         expect(await snapshotOf(true)).toStrictEqual(await snapshotOf(false));

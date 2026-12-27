@@ -1,6 +1,7 @@
 /**
- * Migration 0104 (the erasure marker, `recipes.author_erased`) applied OVER A DATABASE THAT ALREADY HOLDS RECIPES, asserted
- * against a real PostgreSQL: every existing row reads false, and the CHECK refuses a marked row that still names its author.
+ * Migration 0104 (the erasure marker, `recipes.author_erased`) applied OVER A DATABASE THAT ALREADY
+ * HOLDS RECIPES, asserted against a real PostgreSQL: every existing row reads false, and the CHECK
+ * refuses a marked row that still names its author.
  */
 import { mkdtempSync, readdirSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,15 +29,19 @@ const HEX = '0123456789abcdef0123456789abcdef';
 const ERASED_OWNER = `erased_${HEX}`;
 
 /** A recipe as a writer that does not know the new column inserts it. */
-const OLD_INSERT = `INSERT INTO recipes (owner_id, author_handle, author_username, title, description, prep_time_minutes,
-                                         cook_time_minutes, total_time_minutes, servings, visibility, status)
-                    VALUES ($1, $2, $3, 'A recipe', '', 1, 1, 2, 4, 'private', 'draft')
-                    RETURNING id`;
+const OLD_INSERT = `
+    INSERT INTO recipes (owner_id, author_handle, author_username, title, description,
+                         prep_time_minutes, cook_time_minutes, total_time_minutes, servings,
+                         visibility, status)
+    VALUES ($1, $2, $3, 'A recipe', '', 1, 1, 2, 4, 'private', 'draft')
+    RETURNING id`;
 
-const MARKED_INSERT = `INSERT INTO recipes (owner_id, author_handle, author_username, title, description, prep_time_minutes,
-                                            cook_time_minutes, total_time_minutes, servings, visibility, status, author_erased)
-                       VALUES ($1, $2, $3, 'A recipe', '', 1, 1, 2, 4, 'private', 'draft', true)
-                       RETURNING author_erased`;
+const MARKED_INSERT = `
+    INSERT INTO recipes (owner_id, author_handle, author_username, title, description,
+                         prep_time_minutes, cook_time_minutes, total_time_minutes, servings,
+                         visibility, status, author_erased)
+    VALUES ($1, $2, $3, 'A recipe', '', 1, 1, 2, 4, 'private', 'draft', true)
+    RETURNING author_erased`;
 
 describe('migration 0104 over recipes that already exist', () => {
     let provisioned: RdsLikeDatabase;

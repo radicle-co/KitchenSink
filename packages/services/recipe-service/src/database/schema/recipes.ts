@@ -195,7 +195,7 @@ export const recipes = pgTable(
         // The author's Clerk username — the public byline (0055). Same lifecycle as the display name beside it:
         // seeded at write time, corrected by the handle-sync fan-out, cleared to NULL on erasure (never a pseudonym).
         authorUsername: text('author_username'),
-        // 0104 — the cook erased their account. Nothing reads or writes it yet.
+        // 0104 — the cook erased their account. True needs an erasure-token owner and no author name.
         authorErased: boolean('author_erased').notNull().default(false),
 
         currentVersion: integer('current_version').notNull().default(1),

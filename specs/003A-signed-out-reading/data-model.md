@@ -2,7 +2,7 @@
 
 **Feature**: [spec.md](spec.md) | **Plan**: [plan.md](plan.md) | **Date**: 2026-11-09
 
-003A adds schema in recipe-service's database: the public-id tables `recipe_public_ids` and `recipe_retired_public_ids` with their trigger (Public id, U4, owner ruling 2026-11-21), and the media keys `owner_media_keys` and `recipes.media_key` (Photo addresses, U15). Each unit owns its migration. The erasure marker column comes from the closure plan's U3b migration. The other entities here are values computed at read time, wire shapes or tokens.
+003A adds schema in recipe-service's database: the public-id tables `recipe_public_ids` and `recipe_retired_public_ids` with their trigger (Public id, U4, owner ruling 2026-11-21), and the media keys `owner_media_keys` and `recipes.media_key` (Photo addresses, U15). Each unit owns its migration. The erasure marker column comes from 003A's own migration, `0104` (Erased owner). The other entities here are values computed at read time, wire shapes or tokens.
 The rule reads facts that already exist (visibility, status, deletion, source type, food bindings) and readings that
 other features will produce. Nothing is stored about a signed-out reader.
 

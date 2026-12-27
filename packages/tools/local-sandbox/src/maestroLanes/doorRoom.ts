@@ -56,9 +56,8 @@ export function laneNeed(
     androidHost: AndroidHost,
     iosDevice: IosDevice = 'iphone',
 ): { cpus: number; memBytes: number } {
-    const costs = platforms.map((platform) =>
-        platform === 'ios' ? laneCosts[iosDevice] : androidHost === 'mac' ? laneCosts.macAndroid : laneCosts.android,
-    );
+    const androidCost = androidHost === 'mac' ? laneCosts.macAndroid : laneCosts.android;
+    const costs = platforms.map((platform) => (platform === 'ios' ? laneCosts[iosDevice] : androidCost));
 
     return {
         cpus: Math.max(...costs.map((cost) => cost.cpus)),

@@ -41,7 +41,7 @@ import { readRoom } from '@kitchensink/e2e-plan/hostRoom';
 import { MAESTRO_DIR } from '@kitchensink/e2e-plan/maestroFlows';
 import { checkRecordedScreens, flowOutcomes } from '@kitchensink/e2e-plan/recordedScreens';
 import { plannedFlows } from '@kitchensink/e2e-plan/plannedFlows';
-import { selectionDigest } from '@kitchensink/e2e-plan/runLedger';
+import { isCommit, selectionDigest } from '@kitchensink/e2e-plan/runLedger';
 import { runPlan, type BaseJson, type GreenStamp } from '@kitchensink/e2e-plan/runPlan';
 import { repoKeyOf, settleStamp, stateRoot, type Env, type StampStart } from '@kitchensink/e2e-plan/stampRun';
 
@@ -631,7 +631,8 @@ async function main(argv: readonly string[]): Promise<number> {
         baseEnv: base,
         acquireLock: async () => {
             const asked = Date.now();
-            let waited = false;
+            // A property, because the compiler does not follow a `let` that only a callback sets.
+            const queue = { waited: false };
             const lock = await acquireWithWaitLog(
                 (onWait) =>
                     acquireHostLockInOrder(
@@ -646,7 +647,7 @@ async function main(argv: readonly string[]): Promise<number> {
                             signal: waiting.signal,
                             wait: args.wait,
                             onWait: (place) => {
-                                waited = true;
+                                queue.waited = true;
                                 onWait(place);
                             },
                         },
@@ -654,7 +655,7 @@ async function main(argv: readonly string[]): Promise<number> {
                 log,
             );
 
-            if (waited) {
+            if (queue.waited) {
                 const seconds = Math.round((Date.now() - asked) / 1000);
                 append({ v: 1, ev: 'loadWait', runId, at: now(), from: 'lock', seconds, host });
             }
@@ -785,6 +786,9 @@ async function main(argv: readonly string[]): Promise<number> {
         return typeof chosen === 'string' || chosen.length > 0;
     };
 
+    const macFacts = (signal: AbortSignal) =>
+        new MacSession({ env: base, repoRoot: REPO_ROOT, shell: createIosShell() }).facts(signal);
+
     const admit = (platforms: readonly LanePlatform[]) =>
         admitAfterLock({
             head,
@@ -796,15 +800,7 @@ async function main(argv: readonly string[]): Promise<number> {
                     iosDevice: args.iosDevice,
                     readers: {
                         local: readRoom,
-                        mac: () =>
-                            readMacRoom(
-                                (signal) =>
-                                    new MacSession({ env: base, repoRoot: REPO_ROOT, shell: createIosShell() }).facts(
-                                        signal,
-                                    ),
-                                MAC_ROOM_TIMEOUT_MS,
-                                waiting.signal,
-                            ),
+                        mac: () => readMacRoom(macFacts, MAC_ROOM_TIMEOUT_MS, waiting.signal),
                     },
                     sleep: roomSleep(waiting.signal),
                     maxWaitSeconds: args.wait ? ROOM_MAX_WAIT_SECONDS : 0,
@@ -876,7 +872,7 @@ async function main(argv: readonly string[]): Promise<number> {
                 mergeBase: async (baseRefOid) => {
                     const commit = await mergeBaseOf({ exec: run }, baseRefOid, head);
 
-                    return commit !== undefined && /^[0-9a-f]{40}$/u.test(commit) ? commit : undefined;
+                    return commit !== undefined && isCommit(commit) ? commit : undefined;
                 },
             },
             {

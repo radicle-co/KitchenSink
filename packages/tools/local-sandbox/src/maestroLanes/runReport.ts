@@ -11,7 +11,7 @@ export interface PlatformReport {
     readonly run: RunSummary;
     /** The verdict of `evidenceVerdict` for this run, with its reason. */
     readonly evidence: 'yes' | 'no';
-    readonly reason?: string | undefined;
+    readonly reason?: string;
     /** The flows this host leaves out (sandbox-only): never selected, so never in the run's counts. */
     readonly owed: readonly string[];
     /** The failed flows that fail the same way at the merge base (`pairFailures`). They are still failures. */
@@ -46,11 +46,13 @@ export function reportLines(reports: readonly PlatformReport[]): string[] {
 
         const passed = [...run.flows.values()].filter((flow) => flow.outcome === 'passed').length;
         const counts = [
-            `${passed} of ${start.selected} passed`,
-            ...(failedEvents.length > 0 ? [`${failedEvents.length} failed`] : []),
-            ...(notRun.length > 0 ? [`${notRun.length} not run`] : []),
+            `${String(passed)} of ${String(start.selected)} passed`,
+            ...(failedEvents.length > 0 ? [`${String(failedEvents.length)} failed`] : []),
+            ...(notRun.length > 0 ? [`${String(notRun.length)} not run`] : []),
         ];
         const onMain = (flow: string): string => (pairedWithMain.includes(flow) ? ', fails on main too' : '');
+
+        const why = reason === undefined ? '' : ` (${reason})`;
 
         return [
             `${platform}: ${counts.join(', ')}`,
@@ -59,7 +61,7 @@ export function reportLines(reports: readonly PlatformReport[]): string[] {
             ),
             ...(notRun.length > 0 ? [`${platform}: not run: ${notRun.join(', ')}`] : []),
             ...(owed.length > 0 ? [`${platform}: not run on this host: ${owed.join(', ')}`] : []),
-            `${platform}: evidence ${evidence}${reason === undefined ? '' : ` (${reason})`}`,
+            `${platform}: evidence ${evidence}${why}`,
         ];
     });
 }

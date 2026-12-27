@@ -45,6 +45,9 @@ const phases = z
     .record(z.string().regex(/^[A-Za-z0-9_.-]{1,24}$/u), z.number().nonnegative())
     .refine((record) => Object.keys(record).length <= 16, 'at most 16 phases');
 const commit = z.string().regex(/^[0-9a-f]{40}$/u);
+
+/** Whether the ledger accepts `value` as a commit. */
+export const isCommit = (value: string): boolean => commit.safeParse(value).success;
 const digest = z.string().regex(/^[0-9a-f]{64}$/u);
 
 /*

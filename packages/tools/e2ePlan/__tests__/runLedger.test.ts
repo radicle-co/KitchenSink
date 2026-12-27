@@ -6,6 +6,7 @@ import {
     evidenceVerdict,
     pairFailures,
     parseLedger,
+    isCommit,
     selectionDigest,
     summarizeRuns,
     type EvidenceContext,
@@ -299,6 +300,13 @@ describe('the encoder cuts free text and refuses oversize identifiers, so a line
         ['an at with a long fraction', () => start({ at: `2026-12-14T10:00:00.${'1'.repeat(40)}Z` })],
     ])('refuses an oversize or blank %s, never cuts it', (_name, build) => {
         expect(() => encodeLedgerLine(build())).toThrow();
+    });
+});
+
+describe('isCommit', () => {
+    it('takes a full object id and nothing shorter, longer or in capitals', () => {
+        expect(isCommit('a'.repeat(40))).toBe(true);
+        expect(['a'.repeat(39), 'a'.repeat(41), 'A'.repeat(40), 'main'].filter(isCommit)).toEqual([]);
     });
 });
 
@@ -690,7 +698,7 @@ describe('pairFailures and the failed-run branch of evidenceVerdict (R6)', () =>
         // mutant: the cut applied to one side only
         const stored = (tail: string): LedgerEvent => {
             const line = encodeLedgerLine(failed('a', { errorText: `${'x'.repeat(2000)}${tail}` }));
-            const event = parseLedger(line).events[0];
+            const event = parseLedger(line).events.at(0);
 
             expect(event).toBeDefined();
 

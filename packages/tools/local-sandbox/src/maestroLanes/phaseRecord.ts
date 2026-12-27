@@ -31,36 +31,46 @@ export const PHASE_RECORD_FILE = 'phaseRecord.tsv';
  * @returns Each flow's detail, by flow name.
  */
 export function parsePhaseRecord(text: string): ReadonlyMap<string, FlowDetail> {
-    const phasesOf = new Map<string, Record<string, number>>();
+    const phasesOf = new Map<string, Map<string, number>>();
     const stepOf = new Map<string, string>();
     const errorOf = new Map<string, string>();
+    const textRowsOf = new Map([
+        ['step', stepOf],
+        ['error', errorOf],
+    ]);
 
     for (const line of text.split('\n')) {
-        const [kind, flow, third, ms, ...rest] = line.split('\t');
+        const row = rowOf(line);
 
-        if (flow === undefined || flow === '' || third === undefined || third === '' || rest.length > 0) {
+        if (row === undefined) {
             continue;
         }
 
-        const textRows = kind === 'step' ? stepOf : kind === 'error' ? errorOf : undefined;
+        const { kind, flow, third, ms } = row;
+        const textRows = textRowsOf.get(kind);
 
         if (textRows !== undefined && ms === undefined && !textRows.has(flow)) {
             textRows.set(flow, third);
         }
 
-        const value = Number(ms);
-
-        if (kind !== 'timing' || ms === undefined || ms === '' || !Number.isInteger(value) || value < 0) {
-            continue;
+        if (kind === 'timing' && isPhaseTime(ms)) {
+            phasesOf.set(flow, (phasesOf.get(flow) ?? new Map<string, number>()).set(third, Number(ms)));
         }
-
-        phasesOf.set(flow, { ...phasesOf.get(flow), [third]: value });
     }
 
+    return detailsOf(phasesOf, stepOf, errorOf);
+}
+
+/** The flows that were seen to finish, with what each recorded. */
+const detailsOf = (
+    phasesOf: ReadonlyMap<string, ReadonlyMap<string, number>>,
+    stepOf: ReadonlyMap<string, string>,
+    errorOf: ReadonlyMap<string, string>,
+): Map<string, FlowDetail> => {
     const details = new Map<string, FlowDetail>();
 
     for (const [flow, phases] of phasesOf) {
-        const whole = phases['flow'];
+        const whole = phases.get('flow');
 
         if (whole !== undefined) {
             const step = stepOf.get(flow);
@@ -68,7 +78,7 @@ export function parsePhaseRecord(text: string): ReadonlyMap<string, FlowDetail> 
 
             details.set(flow, {
                 seconds: whole / 1000,
-                phases,
+                phases: Object.fromEntries(phases),
                 ...(step === undefined ? {} : { firstFailedStep: step }),
                 ...(error === undefined ? {} : { errorText: error }),
             });
@@ -76,7 +86,22 @@ export function parsePhaseRecord(text: string): ReadonlyMap<string, FlowDetail> 
     }
 
     return details;
-}
+};
+
+/** A row's cells, or `undefined` for a row that is cut off or too long. */
+const rowOf = (line: string): { kind: string; flow: string; third: string; ms: string | undefined } | undefined => {
+    const cells = line.split('\t');
+    const flow = cells.at(1);
+    const third = cells.at(2);
+
+    return cells.length > 4 || flow === undefined || flow === '' || third === undefined || third === ''
+        ? undefined
+        : { kind: cells.at(0) ?? '', flow, third, ms: cells.at(3) };
+};
+
+/** A row's time: whole milliseconds, never negative. */
+const isPhaseTime = (ms: string | undefined): boolean =>
+    ms !== undefined && ms !== '' && Number.isInteger(Number(ms)) && Number(ms) >= 0;
 
 /**
  * The detail of one flow, from whichever lane of this run ran it. Only the lanes named are read: a lane folder left by

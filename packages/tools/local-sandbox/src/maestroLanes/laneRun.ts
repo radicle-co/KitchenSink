@@ -238,6 +238,15 @@ interface PlatformPlan {
     readonly oneOffs: readonly string[];
 }
 
+/** How every flow of the plans ended, each flow once per platform. Pure. */
+const endingsOf = (
+    plans: readonly PlatformPlan[],
+    outcomeOf: (platform: LanePlatform, flow: string) => FlowEnding['outcome'],
+): FlowEnding[] =>
+    plans.flatMap(({ adapter: { platform }, flows }) =>
+        [...new Set(flows)].map((flow) => ({ platform, flow, outcome: outcomeOf(platform, flow) })),
+    );
+
 const laneName = (lane: LaneSpec): string => `${lane.platform}-${lane.index}`;
 
 /**
@@ -574,16 +583,7 @@ async function runPlanned(
 
         ended = true;
         ledger((port) => {
-            port.end(
-                plans.flatMap((plan) =>
-                    [...new Set(plan.flows)].map((flow) => ({
-                        platform: plan.adapter.platform,
-                        flow,
-                        outcome: outcomeOf(plan.adapter.platform, flow),
-                    })),
-                ),
-                proved,
-            );
+            port.end(endingsOf(plans, outcomeOf), proved);
         });
     };
 

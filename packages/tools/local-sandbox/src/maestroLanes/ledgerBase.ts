@@ -5,7 +5,7 @@
  * `mergeBase` base only when its commit is the merge base with the fetched base.
  */
 import type { BaseJson, GreenStamp } from '@kitchensink/e2e-plan/runPlan';
-import type { LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
+import { isCommit, type LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 
 /** What a `start` event says its selection was measured from. */
 export type LedgerBase = Extract<LedgerEvent, { ev: 'start' }>['base'];
@@ -17,7 +17,7 @@ export type LedgerBase = Extract<LedgerEvent, { ev: 'start' }>['base'];
  */
 export function ledgerBaseOf(base: BaseJson, previous: GreenStamp | null): LedgerBase {
     if (base.kind === 'stamp') {
-        return previous !== null && /^[0-9a-f]{40}$/u.test(previous.head)
+        return previous !== null && isCommit(previous.head)
             ? { kind: 'passRecord', commit: previous.head }
             : { kind: 'none', reason: 'the planner named a pass record the door could not read back' };
     }

@@ -745,18 +745,22 @@ describe('runLaneRun — a platform’s run ends in the ledger only when it prov
         expect(outcomesOf(ends)).toEqual(['passed']);
     });
 
-    it.each<[string, Partial<LaneRunDeps>]>([
-        ['a lane exited 1', { spawnLane: () => exited(1) }],
-        ['the screen check failed', { checkScreens: () => Promise.resolve({ code: 1, results: new Map() }) }],
-        ['HEAD moved while the run ran', { treeMoved: () => Promise.resolve('HEAD moved') }],
-    ])('proves nothing when %s, and says why', async (_name, over) => {
+    it.each<[string, Partial<LaneRunDeps>, string]>([
+        ['a lane exited 1', { spawnLane: () => exited(1) }, 'lane android-1 did not exit 0'],
+        [
+            'the screen check failed',
+            { checkScreens: () => Promise.resolve({ code: 1, results: new Map() }) },
+            'the screen check failed',
+        ],
+        ['HEAD moved while the run ran', { treeMoved: () => Promise.resolve('HEAD moved') }, 'HEAD moved'],
+    ])('proves nothing when %s, and says why', async (_name, over, cause) => {
         const { ends, record } = ledgerEnds();
         const { events, deps } = harness({ record, ...over });
 
         await runLaneRun(deps, android);
 
         expect(ends.map((end) => end.proved)).toEqual([[]]);
-        expect(events.some((event) => event.startsWith('log android: not evidence:'))).toBe(true);
+        expect(events).toContain(`log android: not evidence: ${cause}`);
     });
 
     it('proves nothing when a text size was not held to the end', async () => {

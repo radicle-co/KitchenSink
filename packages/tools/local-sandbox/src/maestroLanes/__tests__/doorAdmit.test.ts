@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { admitAfterLock } from '../doorAdmit.js';
+import { admitAfterLock, movedDuringRun } from '../doorAdmit.js';
 import type { TreeNow } from '../readyFacts.js';
 
 const HEAD = 'a'.repeat(40);
@@ -90,5 +90,16 @@ describe('admitAfterLock (A1-8: after the lock, book room, then prove nothing mo
             kind: 'refused',
             cause: expect.stringMatching(/no memory figure/u),
         });
+    });
+});
+
+describe('movedDuringRun', () => {
+    it.each([
+        [{ kind: 'ok', head: HEAD, dirty: false }, undefined],
+        [{ kind: 'ok', head: 'b'.repeat(40), dirty: false }, 'HEAD moved while the run ran'],
+        [{ kind: 'ok', head: HEAD, dirty: true }, 'the working tree changed while the run ran'],
+        [{ kind: 'error', detail: 'x' }, 'git could not be read after the lanes'],
+    ] as const)('reads %o as %s', (tree, cause) => {
+        expect(movedDuringRun(HEAD, tree)).toBe(cause);
     });
 });

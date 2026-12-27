@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { collectReadyFacts, type ExecResult, type ReadyFactsInput } from '../readyFacts.js';
+import { collectReadyFacts, readTree, type ExecResult, type ReadyFactsInput } from '../readyFacts.js';
 import type { ReadyFacts } from '../readyGate.js';
 
 const HEAD = 'a'.repeat(40);
@@ -230,7 +230,7 @@ describe('collectReadyFacts, a normal run', () => {
                 ...input(normalRules({ [rule]: fail('fatal: not a git repository') })),
                 exec: recordCalls(seen, normalRules({ [rule]: fail('fatal: not a git repository') })),
             });
-            expect(facts.git.kind).toBe('error');
+            expect(facts.git).toMatchObject({ kind: 'error', detail: expect.stringContaining('not a git repository') });
             expect(facts).toMatchObject({ pr: { kind: 'notAsked' } });
             expect(seen.some((line) => line.startsWith('gh '))).toBe(false);
         }
@@ -409,5 +409,13 @@ describe('collectReadyFacts, a diagnosis run', () => {
             }),
         );
         expect(facts).toMatchObject({ onOriginMain: false });
+    });
+});
+
+describe('readTree', () => {
+    it('reads a status of only a newline as clean', async () => {
+        const rules = normalRules({ 'git status --porcelain': ok('\n') });
+
+        expect(await readTree({ exec: exec(rules) })).toEqual({ kind: 'ok', head: HEAD, dirty: false });
     });
 });

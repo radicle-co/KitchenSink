@@ -770,3 +770,11 @@ describe('evidenceVerdict: why a run of this kind or completeness is never evide
         });
     });
 });
+
+describe('pairFailures: a base run whose start line was lost', () => {
+    it('is skipped, without throwing', () => {
+        const lost = { ...baseRun([failed('a')]), start: undefined };
+
+        expect(pairFailures(sum([start(), failed('a'), end()]), [lost], MB).unpaired).toEqual(['a']);
+    });
+});

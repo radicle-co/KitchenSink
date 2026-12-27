@@ -16,8 +16,9 @@ import {
     isRecord,
     parseFlow,
     textOf,
+    AT,
+    flow,
 } from './maestroFlowYaml.js';
-import { AT, flow } from './maestroFlowYaml.js';
 
 /**
  * A scroll that must clear pinned chrome names that chrome in its own selector (AE3 and the erase dialog, iOS

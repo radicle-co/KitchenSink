@@ -8,8 +8,16 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseAllDocuments } from 'yaml';
-import { FLOW_ROOT, callsSettleStep, REPO_ROOT, commandLists, isRecord, parseFlow } from './maestroFlowYaml.js';
-import { SHARED_STEP, SHARED_STEP_FILE } from './maestroFlowYaml.js';
+import {
+    FLOW_ROOT,
+    REPO_ROOT,
+    SHARED_STEP,
+    SHARED_STEP_FILE,
+    callsSettleStep,
+    commandLists,
+    isRecord,
+    parseFlow,
+} from './maestroFlowYaml.js';
 
 /** The flows (paths under the flow root) that may pass `TALL_LIFT`. Closed: a new caller is a reviewed change. */
 const TALL_LIFT_CALLERS = ['accountErasure.yaml'] as const;
@@ -704,5 +712,48 @@ describe('the shared step clears the editor’s pinned header', () => {
 
     it('selects only ids that app source declares as a testID', () => {
         expect(selectedIds(source).filter((id) => !declaredInAppSource(id))).toEqual([]);
+    });
+});
+
+/**
+ * The fixture that proves the header block (`recipes/scrollStepHeaderClear.yaml`): a row that has left the screen is
+ * "not below the scroller" too, so the precondition asserts the row is on screen first, and then that it is not below
+ * the scroller's top. Both come directly before the step call, in that order.
+ */
+describe('scrollStepHeaderClear asserts its row is on screen, then under the header, before it calls the step', () => {
+    const file = `${FLOW_ROOT}/recipes/scrollStepHeaderClear.yaml`;
+    const source = readFileSync(join(REPO_ROOT, file), 'utf8');
+
+    /** The two steps right before the first call of the shared step, in order. */
+    const beforeTheCall = (text: string): readonly unknown[] => {
+        for (const document of parseFlow(file, text)) {
+            for (const commands of commandLists(document)) {
+                const call = commands.findIndex(
+                    (step) => isRecord(step) && JSON.stringify(step['runFlow']).includes(SHARED_STEP),
+                );
+
+                if (call >= 2) {
+                    return commands.slice(call - 2, call);
+                }
+            }
+        }
+
+        return [];
+    };
+
+    it('asserts the row visible, then not below the scroller, directly before the call', () => {
+        const [first, second] = beforeTheCall(source);
+
+        expect(first).toEqual({ assertVisible: '2 cups milk' });
+        expect(second).toMatchObject({
+            assertNotVisible: { text: '2 cups milk', below: { id: 'pinnedHeaderScroller' } },
+        });
+    });
+
+    it('refuses the fixture without the visible assert', () => {
+        const without = source.replace(/- assertVisible: '2 cups milk'\n/u, '');
+
+        expect(without).not.toBe(source);
+        expect(beforeTheCall(without)[0]).not.toEqual({ assertVisible: '2 cups milk' });
     });
 });

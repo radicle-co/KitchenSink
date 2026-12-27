@@ -28,14 +28,13 @@ appId: ${APP_ID}
 # it. Maestro's `above` compares a target's TOP edge, so no `above` anchor can say "its bottom is inside the bar" (QA
 # Private at the cap: "Edit recipe" at [16,752][232,808], bar at [0,774][402,874], 752 < 774), and `centerElement` never
 # runs for a target that is already on screen (the rule above). So when the tab bar (`appTabBar`) is on screen, a downward
-# step ends with ONE fixed swipe up. The DEFAULT is 10% of the screen height (70% to 60%, main's lift, which the 85
-# callers were proven with). The step cannot see where its target sits, so a larger default pushed a target that was
-# already high on the page into the status bar (Home's "See all recipes", iOS default text, run of 2026-12-13: it moved
-# to [329,30][386,78] and the tap missed). A caller that knows its own geometry passes `TALL_LIFT` (any value) to get a
+# step ends with ONE fixed swipe up. The DEFAULT is 10% of the screen height (70% to 60%), the lift every caller
+# was proven with. The step cannot see where its target sits, so a larger default pushed a target that was
+# already high on the page into the status bar (Home's "See all recipes", iOS default text: it moved to [329,30][386,78] and
+# the tap missed). A caller that knows its own geometry passes `TALL_LIFT` (any value) to get a
 # second swipe block, because Maestro reads a swipe's points before it evaluates any `${}`, so the end cannot be a
 # variable: accountErasure passes it and gets an 18% swipe (70% to 52%: 157 pt, which moves the content about 137 pt),
-# because its "Erase my data" row was left 46 pt under the bar by the 10% lift (iOS lane device, 402 x 874, bar top 776,
-# run of 2026-12-11) and needs 122 pt of move plus a margin. `maestroScrollThenTap.test.ts` lists the flows allowed to
+# because its "Erase my data" row was left 46 pt under the bar by the 10% lift (iOS lane device, 402 x 874, bar top 776) and needs 122 pt of move plus a margin. `maestroSharedScrollStep.test.ts` lists the flows allowed to
 # pass it. Downward only: the bar is at the bottom. `TALL_LIFT` opts in by being passed at all, even as `false` (the
 # gate reads `typeof`). No tab bar (the editor, a keyboard) means no swipe, so the rule above still holds there.
 # The `assertVisible` after that swipe proves ONLY that the target still exists. On iOS it cannot see the tab bar over
@@ -52,7 +51,7 @@ appId: ${APP_ID}
 # last, so a lift that pushed a target under the header fails there too. The first row of a page sits 16 pt below the
 # scroller's top because of the content padding, so a target at the page start reads as below and nothing moves.
 # The swipe goes from 40% to 60% of the screen height (175 pt, which moves the content about 152 pt): both points lie in
-# the scroller's band (171 to 667 of 874 pt on the iOS lane device, run of 2026-12-12), and the move clears a covered
+# the scroller's band (171 to 667 of 874 pt on the iOS lane device), and the move clears a covered
 # target of up to that height without taking it under the keyboard. The scroller stays the anchor, never the header.
 #
 # ⛔ WHY EVERY SCROLL GESTURE, THE SWIPE INCLUDED, IS FOLLOWED BY A CALL TO `settleAfterScroll.yaml`. iOS keeps

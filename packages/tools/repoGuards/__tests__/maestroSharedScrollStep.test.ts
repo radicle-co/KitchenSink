@@ -204,13 +204,13 @@ describe('the shared step lifts the target clear of the tab bar', () => {
 
     /**
      * The size of the lift, in two modes. The step cannot see where its target sits, so a lift that is too large pushes
-     * a target that is already high on the page into the status bar (Home's "See all recipes", iOS default text, run of
-     * 2026-12-13: the 18% lift put it at [329,30][386,78] and the tap missed). So the DEFAULT is main's 10% lift, which
-     * the 85 callers were proven with, and a caller that knows its own geometry asks for more by passing `TALL_LIFT`.
+     * a target that is already high on the page into the status bar (Home's "See all recipes", iOS default text: the
+     * 18% lift put it at [329,30][386,78] and the tap missed). So the DEFAULT is the 10% lift every caller was proven
+     * with, and a caller that knows its own geometry asks for more by passing `TALL_LIFT`.
      * The two modes are two literal blocks, because Maestro reads a swipe's points before it evaluates any `${}` (a
-     * templated end fails to parse: Android accountErasure, run of 2026-12-13). On the iOS lane device (402 x 874 pt)
-     * the 10% lift (87 pt, which moved the row 76 pt) left accountErasure's "Erase my data" row 46 pt under the bar
-     * (run of 2026-12-11), so that caller needs at least 122 pt of move plus a margin: a swipe of at least 18% of the
+     * templated end fails to parse: Android accountErasure). On the iOS lane device (402 x 874 pt)
+     * the 10% lift (87 pt, which moved the row 76 pt) left accountErasure's "Erase my data" row 46 pt under the bar,
+     * so that caller needs at least 122 pt of move plus a margin: a swipe of at least 18% of the
      * screen height. Both lifts go up (the start lies below the end), and both ends lie below the pinned header band
      * (above 20%) and above the bottom edge (under 95%).
      */
@@ -459,6 +459,8 @@ const GIT = '/usr/bin/git';
 /**
  * Whether app source (not a test) declares a testID, as `testID="id"`. Reads the index, so an untracked file cannot
  * satisfy it.
+ *
+ * @sideEffect Runs `git grep` over the repository index.
  */
 function declaredInAppSource(id: string): boolean {
     const found = spawnSync(GIT, ['grep', '-l', '-F', `testID="${id}"`, '--', 'packages/apps/commise'], {

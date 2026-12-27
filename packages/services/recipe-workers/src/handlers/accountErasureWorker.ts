@@ -29,14 +29,13 @@ import { logger } from '../common/logger.js';
  * consumer.
  *
  * **This is a SCOPED erasure, not a whole-owner wipe (CR-002 / U3).** A user may keep community content:
- * a recipe is removed only when it is OWNER-ONLY — `visibility='private'` **OR** `status='draft'` (a
- * draft is owner-only regardless of visibility; both columns are a security boundary), and also when it is held from
- * readers or deleted by the cook. A **truly-public**
- * recipe (`visibility='public' AND status='published'`, not deleted by the cook and not held from readers, ADR-0105) SURVIVES, pseudonymized. The owner may also
- * **donate** specific owner-only recipes via a per-recipe election (`account_erasure_jobs.publish_recipe_ids`):
- * those are flipped to public+published FIRST and then survive too. So this path removes only the owner's
- * owner-only, non-donated recipes (+ their media), all their collections, and their ratings on others'
- * recipes — and pseudonymizes what it keeps. See {@link eraseRecipeRows} + Specification B.
+ * a recipe is in the REMOVED SET when any of these is true: it is private (`visibility='private'`), it is a draft
+ * (`status='draft'`, whatever its visibility; both columns are a security boundary), it is held from readers
+ * (ADR-0105), or the cook deleted it. Every other recipe is **truly-public** and SURVIVES, pseudonymized. The owner may
+ * also **donate** specific owner-only recipes via a per-recipe election (`account_erasure_jobs.publish_recipe_ids`):
+ * those are flipped to public+published FIRST and then survive too. So this path removes only the removed set (+ its
+ * media), all the owner's collections, and their ratings on others' recipes — and pseudonymizes what it keeps. See
+ * {@link eraseRecipeRows} + Specification B.
  *
  * This is the ONLY MODULE permitted to issue `DELETE FROM recipes` — every other "delete" in the system sets
  * `deleted_at` instead — and correspondingly the only module exempt from the `activeRecipes()` /
@@ -581,7 +580,7 @@ export const recordTestResetJobError = async (
 /** The scoped erasure's DB effect: which recipe ids were removed (their objects still need sweeping). */
 export interface EraseRecipeRowsResult {
     /**
-     * The recipe ids removed by THIS transaction — the owner's owner-only, non-donated recipes. Empty on a replay after the
+     * The recipe ids removed by THIS transaction — the owner's removed set. Empty on a replay after the
      * rows were already deleted.
      */
     readonly removedRecipeIds: string[];
@@ -673,7 +672,7 @@ export const eraseRowsForJob = async (db: NodePgDatabase, ownerId: string, jobId
  *     `status='published'` — a visibility-only flip would leave a donated *draft* owner-only (still
  *     removed). Scoped `AND owner_id = ownerId`, so an election id the owner does not own is a harmless
  *     no-op, never a way to publish someone else's recipe. A recipe the owner deleted (`deleted_at` set) is never
- *     published. Running first means what remains owner-only afterwards is exactly the to-be-removed set.
+ *     published. Running first means the removed set is computed after it.
  *  2. **The removed set** is `owner_id = ownerId AND NOT (visibility='public' AND status='published' AND deleted_at IS NULL AND NOT held from readers)`
  *     — removed = owner-only (private OR draft, both a security boundary; a public *draft* is still owner-only), or held
  *     from readers, or deleted by the cook.
@@ -820,8 +819,8 @@ export const eraseRecipeRows = async (
     // (client-originated) ids.
     const publishElectionJson = JSON.stringify([...publishRecipeIds]);
 
-    // The owner-only (removed) predicate — the exact negation of "truly public". Named once so the removed-set
-    // SELECT, the clone-detach subqueries, and the DELETE all key on the IDENTICAL rule; a drift
+    // The removed set's predicate — the exact negation of "truly public". Named once so
+    // the clone-detach subqueries and the DELETE key on the IDENTICAL rule; a drift
     // between any two of them would sweep a different set than it deleted.
     //    "Truly public" excludes a recipe the cook deleted (`deleted_at`): nobody can open it, so a deletion never keeps a row.
     //    It also excludes a recipe the read rule hides from readers (`recipe_held_from_readers`, ADR-0105): a held recipe is
@@ -915,7 +914,7 @@ export const eraseRecipeRows = async (
             WHERE actor_account_id = ${ownerId}
         `);
 
-        // 6. Scoped recipe delete — the removed set (owner-only, post-flip), NOT owner-wide, so truly-public +
+        // 6. Scoped recipe delete — the removed set (post-flip), NOT owner-wide, so truly-public +
         //    donated survive.
         //    The ids come from the delete itself. A SELECT of their own could see other rows than the delete does at READ
         //    COMMITTED, and then a recipe is deleted with no saved id, or kept while its files go.

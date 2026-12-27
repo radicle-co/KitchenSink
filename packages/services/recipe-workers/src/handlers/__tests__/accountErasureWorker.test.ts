@@ -443,7 +443,7 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         expect(flip?.params).toEqual([JSON.stringify([DONATE_1]), OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
     });
 
-    it('computes the removed set on BOTH axes — owner AND NOT (public AND published) — and returns the ids it deleted', async () => {
+    it('computes the removed set as the owner’s recipes NOT in the kept set, and returns the ids it deleted', async () => {
         const control = createFakeDb();
         seedRemoved(control, REMOVED_A);
 
@@ -451,9 +451,8 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
 
         const removal = control.statements().find((s) => /^delete from recipes/i.test(s.text));
 
-        // The two-axis rule: a recipe is community-visible ONLY when public AND published, so owner-only =
-        // the negation. Scoping by visibility alone (dropping the status axis) would wrongly SPARE a
-        // public-visibility DRAFT — leaving it orphaned under an erased owner. This pins both axes.
+        // The removed set is the negation of the kept set. Scoping by visibility alone (dropping the status axis) would
+        // wrongly SPARE a public-visibility DRAFT — leaving it orphaned under an erased owner.
         // ADR-0105: a recipe held from readers is not truly public, so it is in the removed set (qse TEST-CHANGE).
         expect(removal?.text).toBe(`DELETE FROM recipes WHERE ${OWNER_ONLY_TEXT(1, 2)} RETURNING id`);
         expect(removal?.params).toEqual([OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
@@ -633,9 +632,9 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         const del = control.statements().find((s) => /^delete from recipes where/i.test(s.text));
 
         expect(control.statements().filter((s) => /^delete from recipes where/i.test(s.text))).toHaveLength(1);
-        // Scoped by the SAME owner-only predicate that defines the removed set (post-flip) — the mutation
+        // Scoped by the SAME predicate that defines the removed set (post-flip) — the mutation
         // that preserves truly-public + donated recipes. A plain `DELETE ... WHERE owner_id` (the OLD
-        // behaviour) would drop the `NOT (public AND published)` guard and delete the KEPT recipes too.
+        // behaviour) would drop the NOT-the-kept-set guard and delete the KEPT recipes too.
         expect(del?.text).toMatch(/delete from recipes where owner_id = \$\d/i);
         expect(del?.text).toBe(`DELETE FROM recipes WHERE ${OWNER_ONLY_TEXT(1, 2)} RETURNING id`);
         expect(del?.params).toEqual([OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);

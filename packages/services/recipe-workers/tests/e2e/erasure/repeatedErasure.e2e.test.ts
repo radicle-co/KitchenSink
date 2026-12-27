@@ -6,6 +6,8 @@
  * Only `common/db.js` (the RDS-IAM connection) and the CloudFront client are replaced, as in
  * `testPrincipalReset.e2e.test.ts`. A file step is made to fail by naming a bucket that does not exist. A job fails only
  * through the sweeper's own `abandonExhaustedJob`, and a new request is the insert the route makes.
+ *
+ * One case also holds what a single erasure does with a public recipe that the cook deleted, and what it leaves standing.
  */
 import type { SQSEvent } from 'aws-lambda';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -377,17 +379,17 @@ describe('a repeated account erasure — the real handler on the real schema', (
         const versions = await db.execute(sql`SELECT 1 FROM recipe_versions WHERE recipe_id = ${deleted}`);
         const photos = await db.execute(sql`SELECT 1 FROM recipe_photos WHERE recipe_id = ${deleted}`);
 
-        expect.soft(await recipeExists(deleted), 'AE1: the row').toBe(false);
-        expect.soft(versions.rows, 'AE1: the versions').toEqual([]);
-        expect.soft(photos.rows, 'AE1: the photo rows').toEqual([]);
-        expect.soft(await recipeExists(kept), 'AE2: the public recipe that stays').toBe(true);
-        expect.soft(await contentOf(copy), "AE3: the copy's content").toEqual(copyBefore);
-        expect.soft(link.rows, "AE3: the copy's link").toEqual([{ cloned_from_id: null }]);
+        expect.soft(await recipeExists(deleted), 'the row').toBe(false);
+        expect.soft(versions.rows, 'the versions').toEqual([]);
+        expect.soft(photos.rows, 'the photo rows').toEqual([]);
+        expect.soft(await recipeExists(kept), 'the public recipe that stays').toBe(true);
+        expect.soft(await contentOf(copy), "the copy's content").toEqual(copyBefore);
+        expect.soft(link.rows, "the copy's link").toEqual([{ cloned_from_id: null }]);
         expect
-            .soft(members.rows, "AE6: the other cook's collection")
+            .soft(members.rows, "the other cook's collection")
             .toEqual([{ collection_id: collectionId, recipe_id: kept }]);
         expect
-            .soft(keys, 'AE1, AE2, AE3: the files')
+            .soft(keys, 'the files of both buckets')
             .toEqual([...keysOf(COOK, kept), ...keysOf(OTHER_COOK, copy)].sort((a, b) => a.localeCompare(b)));
     });
 

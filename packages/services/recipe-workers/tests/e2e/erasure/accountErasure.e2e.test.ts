@@ -26,9 +26,9 @@ import { recipeWorkersDb } from '../roleDb.js';
  * emitted SQL. What a fake db CANNOT establish — and what this tier is exclusively for — is whether the
  * REAL schema does what the handler assumes, now under the scoped (owner-only) erasure:
  *
- *   - **The two-axis keep/remove rule is real.** Only PostgreSQL evaluating `NOT (visibility='public' AND
- *     status='published')` against real rows proves an owner-only recipe (private OR draft) is removed while
- *     a truly-public recipe survives — a fake db can only prove the statement ran.
+ *   - **The keep/remove rule is real.** Only PostgreSQL evaluating NOT the kept set against real rows proves an
+ *     owner-only recipe (private OR draft) is removed while a truly-public recipe survives — a fake db can only prove
+ *     the statement ran.
  *   - **The cascade graph is real.** Every child table (`recipe_steps`, `ingredients` — the LINES since
  *     migration 0051 — `recipe_photos`, `recipe_versions`, `recipe_collections`,
  *     `recipe_version_pending_archives`) vanishes with its REMOVED recipe by `ON DELETE CASCADE`;

@@ -1043,168 +1043,168 @@
       "x": 4508,
       "y": 61615,
       "w": 390,
-      "h": 1318,
+      "h": 1414,
       "title": "Recipe, signed out, small states (web, 390)"
     },
     "RecipeSignedOutOwnerNoteWeb390.dc.html": {
       "x": 0,
-      "y": 63313,
+      "y": 63409,
       "w": 390,
       "h": 844,
       "title": "Public recipe page, its owner (web, 390)"
     },
     "RecipeSignedOutSignedInWeb390.dc.html": {
       "x": 470,
-      "y": 63313,
+      "y": 63409,
       "w": 390,
       "h": 844,
       "title": "Public recipe page, a signed-in reader (web, 390)"
     },
     "RecipeSignedOutOwnerNoteWeb1280.dc.html": {
       "x": 940,
-      "y": 63313,
+      "y": 63409,
       "w": 1280,
       "h": 800,
       "title": "Public recipe page, its owner (web, 1280)"
     },
     "RecipeSignedOutSignedInWeb1280.dc.html": {
       "x": 2300,
-      "y": 63313,
+      "y": 63409,
       "w": 1280,
       "h": 800,
       "title": "Public recipe page, a signed-in reader (web, 1280)"
     },
     "RecipeSignedOutReturnSaveWeb390.dc.html": {
       "x": 3660,
-      "y": 63313,
+      "y": 63409,
       "w": 390,
       "h": 844,
       "title": "Recipe in the app, just signed in, Save offered (web, 390)"
     },
     "RecipeSignedOutReturnCopyWeb390.dc.html": {
       "x": 4130,
-      "y": 63313,
+      "y": 63409,
       "w": 390,
       "h": 844,
       "title": "Recipe in the app, just signed in, Save a copy offered (web, 390)"
     },
     "RecipeSignedOutReturnRateWeb390.dc.html": {
       "x": 4600,
-      "y": 63313,
+      "y": 63409,
       "w": 390,
       "h": 844,
       "title": "Recipe in the app, just signed in, Rate offered (web, 390)"
     },
     "RecipeSignedOutReturnSaveWeb768.dc.html": {
       "x": 5070,
-      "y": 63313,
+      "y": 63409,
       "w": 768,
       "h": 1024,
       "title": "Recipe in the app, just signed in, Save offered (web, 768)"
     },
     "RecipeSignedOutReturnRateWeb1280.dc.html": {
       "x": 5918,
-      "y": 63313,
+      "y": 63409,
       "w": 1280,
       "h": 800,
       "title": "Recipe in the app, just signed in, Rate offered (web, 1280)"
     },
     "RecipeSignedOutReturnGoneWeb390.dc.html": {
       "x": 7278,
-      "y": 63313,
+      "y": 63409,
       "w": 390,
       "h": 844,
       "title": "Recipe in the app, just signed in, recipe not available (web, 390)"
     },
     "RecipeSignedOutReturnGoneWeb1280.dc.html": {
       "x": 7748,
-      "y": 63313,
+      "y": 63409,
       "w": 1280,
       "h": 800,
       "title": "Recipe in the app, just signed in, recipe not available (web, 1280)"
     },
     "RecipeSignedOutLargeTextWeb390.dc.html": {
       "x": 0,
-      "y": 64717,
+      "y": 64813,
       "w": 390,
       "h": 5923,
       "title": "Recipe, signed out, text at 200% (web, 390)"
     },
     "RecipeSignedOutLargeTextWeb320.dc.html": {
       "x": 470,
-      "y": 64717,
+      "y": 64813,
       "w": 320,
       "h": 7239,
       "title": "Recipe, signed out, text at 200% (web, 320)"
     },
     "RecipeSignedOutLargeTextWeb1280.dc.html": {
       "x": 870,
-      "y": 64717,
+      "y": 64813,
       "w": 1280,
       "h": 3171,
       "title": "Recipe, signed out, text at 200% (web, 1280)"
     },
     "RecipeSignedOutSheetLargeTextWeb320.dc.html": {
       "x": 2230,
-      "y": 64717,
+      "y": 64813,
       "w": 320,
       "h": 640,
       "title": "Recipe, signed out, sheet with text at 200% (web, 320)"
     },
     "RecipeSignedOutUnavailableLargeTextWeb390.dc.html": {
       "x": 2630,
-      "y": 64717,
+      "y": 64813,
       "w": 390,
       "h": 844,
       "title": "Recipe, signed out, could not load, text at 200% (web, 390)"
     },
     "RecipeSignedOutReturnLargeTextWeb390.dc.html": {
       "x": 3100,
-      "y": 64717,
+      "y": 64813,
       "w": 390,
       "h": 5397,
       "title": "Recipe in the app, just signed in, text at 200% (web, 390)"
     },
     "RecipeSignedOutDarkWeb390.dc.html": {
       "x": 0,
-      "y": 72336,
+      "y": 72432,
       "w": 390,
       "h": 2630,
       "title": "Recipe, signed out, dark theme (web, 390)"
     },
     "RecipeSignedOutDarkWeb1280.dc.html": {
       "x": 470,
-      "y": 72336,
+      "y": 72432,
       "w": 1280,
       "h": 1644,
       "title": "Recipe, signed out, dark theme (web, 1280)"
     },
     "RecipeSignedOutSheetSaveDarkWeb390.dc.html": {
       "x": 1830,
-      "y": 72336,
+      "y": 72432,
       "w": 390,
       "h": 844,
       "title": "Recipe, signed out, after a tap on Save, dark theme (web, 390)"
     },
     "RecipeSignedOutNotAvailableDarkWeb390.dc.html": {
       "x": 2300,
-      "y": 72336,
+      "y": 72432,
       "w": 390,
       "h": 844,
       "title": "Recipe, signed out, not available, dark theme (web, 390)"
     },
     "RecipeSignedOutUnavailableDarkWeb1280.dc.html": {
       "x": 2770,
-      "y": 72336,
+      "y": 72432,
       "w": 1280,
       "h": 800,
       "title": "Recipe, signed out, could not load, dark theme (web, 1280)"
     },
     "RecipeSignedOutWordsWeb1280.dc.html": {
       "x": 0,
-      "y": 75346,
+      "y": 75442,
       "w": 1280,
-      "h": 4282,
+      "h": 4416,
       "title": "Recipe, signed out, words and keys (web, 1280)"
     }
   },
@@ -1489,28 +1489,28 @@
     },
     "rowSignedOut4recipeDetailWeb": {
       "x": 0,
-      "y": 63053,
+      "y": 63149,
       "text": "Recipe, signed out: the owner, a signed-in person, and back from sign-in",
       "kind": "title1",
       "maxW": 2400
     },
     "rowSignedOut5recipeDetailWeb": {
       "x": 0,
-      "y": 64457,
+      "y": 64553,
       "text": "Recipe, signed out: text at 200%",
       "kind": "title1",
       "maxW": 2400
     },
     "rowSignedOut6recipeDetailWeb": {
       "x": 0,
-      "y": 72076,
+      "y": 72172,
       "text": "Recipe, signed out: dark theme (every board changes with the theme; these are always dark)",
       "kind": "title1",
       "maxW": 2400
     },
     "rowSignedOut7recipeDetailWeb": {
       "x": 0,
-      "y": 75086,
+      "y": 75182,
       "text": "Recipe, signed out: words and keys",
       "kind": "title1",
       "maxW": 2400

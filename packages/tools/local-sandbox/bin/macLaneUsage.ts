@@ -17,14 +17,14 @@ import { stateRoot } from '@kitchensink/e2e-plan/stampRun';
 import { emptyUsage, recordSample, summarizeUsage, type Usage } from '../src/maestroLanes/laneUsage.js';
 import { ANDROID_LANE_SERIALS, consolePort } from '../src/maestroLanes/androidSerials.js';
 import { androidLaneProcesses, iosLaneProcesses, parseMacPs } from '../src/maestroLanes/macUsage.js';
-import { IOS_MAX_LANES, macHostFromEnv } from '../src/maestroLanes/iosLane.js';
+import { IOS_DEVICES, IOS_MAX_LANES, macHostFromEnv } from '../src/maestroLanes/iosLane.js';
 import { macPathsOf } from '../src/maestroLanes/macSession.js';
 
 const INTERVAL_MS = 15_000;
-// `android` watches the Mac's Android lane emulators; the default is the iOS Simulators, and `ipad` watches the iPad lanes
-// (`test:e2e:ios -- --ios-device ipad`) in place of the iPhone ones.
+// `android` watches the Mac's Android lane emulators; the default is the iOS Simulators, and a class word of
+// `IOS_DEVICES` (`ipad`) watches that class's lanes (`test:e2e:ios -- --ios-device ipad`) in place of the iPhone ones.
 const platform = process.argv.includes('android') ? 'android' : 'ios';
-const iosDevice = process.argv.includes('ipad') ? 'ipad' : 'iphone';
+const iosDevice = IOS_DEVICES.find((device) => process.argv.includes(device)) ?? 'iphone';
 const host = macHostFromEnv(process.env);
 const stateDir = stateRoot();
 const tsv = path.join(stateDir, 'macLaneUsage.tsv');

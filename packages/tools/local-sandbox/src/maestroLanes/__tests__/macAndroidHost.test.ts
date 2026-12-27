@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { androidAvdOf } from '../androidDevice.js';
 import { APK_PATH, makeLane, makeMacAndroidRig, makeRun, makeSettings } from '../__fixtures__/macAndroidHostRig.js';
 
 const settings = makeSettings();
@@ -22,7 +23,7 @@ describe('MacAndroidHost', () => {
         await host.prepare(run, APK_PATH, 'abc123');
         const at = (needle: string): number => lines.findIndex((l) => l.includes(needle));
 
-        expect(at('androidLaneHost.sh reap ks_lane_lean')).toBeGreaterThanOrEqual(0);
+        expect(at('androidLaneHost.sh reap ks_lane_lean ks_size_320x568 ks_size_360x640')).toBeGreaterThanOrEqual(0);
         expect(at('androidLaneHost.sh reap')).toBeLessThan(at('androidLaneHost.sh ensure-avd'));
     });
 
@@ -136,5 +137,65 @@ describe('MacAndroidHost', () => {
         exitTunnel(255);
 
         await expect(host.lost()).resolves.toEqual(new Error('the tunnel ssh exited with code 255 during the run'));
+    });
+});
+
+describe('MacAndroidHost at a sized class', () => {
+    const sized = androidAvdOf('phone-320x568', settings);
+    const script = (lines: readonly string[]): string[] =>
+        lines.flatMap((line) => /androidLaneHost\.sh (.*)$/u.exec(line)?.[1] ?? []);
+
+    it('reaps a killed run of any class: every AVD name, the shared one first', async () => {
+        const { host, lines } = makeMacAndroidRig({ avd: sized });
+        await host.prepare(run, APK_PATH, 'abc123');
+
+        expect(script(lines)).toContain('reap ks_lane_lean ks_size_320x568 ks_size_360x640');
+    });
+
+    it('makes, boots and deletes its own AVD, and never names the shared one after the reap', async () => {
+        const { host, lines, stopped } = makeMacAndroidRig({ avd: sized });
+        await host.prepare(run, APK_PATH, 'abc123');
+        await host.boot(lane);
+        await host.teardown();
+        const calls = script(lines).filter((call) => !call.startsWith('reap'));
+
+        expect(calls.some((call) => call.startsWith('ensure-avd ks_size_320x568 '))).toBe(true);
+        expect(calls).toContain('boot ks_size_320x568 5556');
+        expect(calls).toContain('delete-avd ks_size_320x568');
+        expect(calls.join(' ')).not.toContain('ks_lane_lean');
+        expect(stopped()).toBe(1);
+    });
+
+    it('deletes its AVD after a lane that failed to install', async () => {
+        const { host, lines } = makeMacAndroidRig({ avd: sized, failing: 'androidLaneHost.sh install' });
+        await host.prepare(run, APK_PATH, 'abc123');
+        await expect(host.install(lane)).resolves.toMatchObject({ ok: false });
+        await host.teardown();
+
+        expect(script(lines)).toContain('delete-avd ks_size_320x568');
+    });
+
+    it('closes the tunnel even when the delete fails, and reports the failure', async () => {
+        const { host, stopped } = makeMacAndroidRig({ avd: sized, failing: 'delete-avd' });
+        await host.prepare(run, APK_PATH, 'abc123');
+
+        await expect(host.teardown()).rejects.toThrow('exit 1');
+        expect(stopped()).toBe(1);
+    });
+
+    it('deletes nothing when the run stopped before it made the AVD', async () => {
+        const { host, lines } = makeMacAndroidRig({ avd: sized, failing: 'androidLaneHost.sh doctor' });
+        await expect(host.prepare(run, APK_PATH, 'abc123')).rejects.toThrow('exit 1');
+        await host.teardown();
+
+        expect(lines.join('\n')).not.toContain('delete-avd');
+    });
+
+    it('never deletes the shared AVD of the default class', async () => {
+        const { host, lines } = makeMacAndroidRig();
+        await host.prepare(run, APK_PATH, 'abc123');
+        await host.teardown();
+
+        expect(lines.join('\n')).not.toContain('delete-avd');
     });
 });

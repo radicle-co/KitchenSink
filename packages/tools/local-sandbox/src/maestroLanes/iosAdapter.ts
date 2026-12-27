@@ -34,7 +34,12 @@ export interface IosAdapterOptions {
     readonly repoRoot: string;
     /** The class of every lane of this run: it picks the Simulator name, the cost and the device type on the Mac. */
     readonly device: IosDevice;
+    /** Where the lane says which device it got. */
+    readonly log: (line: string) => void;
 }
+
+/** Whether the run deletes a class's Simulators when it ends. The shared lanes stay for the next run. */
+const DELETED_AFTER_RUN: Readonly<Record<IosDevice, boolean>> = { iphone: false, ipad: false, 'iphone-se': true };
 
 const HEX = /^[0-9a-f]+$/u;
 
@@ -68,6 +73,8 @@ export class IosAdapter implements DeviceAdapter {
     private readonly udids = new Map<number, string>();
     private contentKey = '';
     private verified: Promise<void> | undefined;
+    /** Set before the first Simulator is asked for, so a half-made one is deleted too. */
+    private made = false;
 
     constructor(private readonly options: IosAdapterOptions) {
         this.session = new MacSession(options);
@@ -130,8 +137,12 @@ export class IosAdapter implements DeviceAdapter {
     }
 
     async startDevice(lane: LaneSpec): Promise<void> {
+        this.made = true;
         const udid = (await this.session.laneHost('ensure', String(lane.index), this.options.device)).trim();
         this.udids.set(lane.index, udid);
+        // The script dies on another type, so no flow runs on a device of the wrong size.
+        const type = (await this.session.laneHost('check-type', udid, this.options.device)).trim();
+        this.options.log(`${lane.device}: ios class ${this.options.device}, the device reports ${type}`);
         // A Simulator that kept a previous run's app data would start signed in: erase, then boot, then install.
         await this.session.laneHost('erase', udid);
         await this.session.laneHost('boot', udid);
@@ -182,6 +193,12 @@ export class IosAdapter implements DeviceAdapter {
     }
 
     async teardownHost(): Promise<void> {
-        await this.session.close();
+        try {
+            if (this.made && DELETED_AFTER_RUN[this.options.device]) {
+                await this.session.laneHost('delete-class', this.options.device);
+            }
+        } finally {
+            await this.session.close();
+        }
     }
 }

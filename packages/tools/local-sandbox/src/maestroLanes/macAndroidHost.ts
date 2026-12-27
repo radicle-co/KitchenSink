@@ -10,6 +10,7 @@
  */
 import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 
+import { androidAvdNames, type AndroidAvd } from './androidDevice.js';
 import type { AndroidHost } from './androidHost.js';
 import { consolePort } from './androidSerials.js';
 import { tunnelsFromManifest, type Tunnel } from './iosLane.js';
@@ -35,15 +36,20 @@ export interface MacAndroidHostOptions {
     readonly repoRoot: string;
     /** The host port each service publishes (the local side of each tunnel), from the running stack. */
     readonly hostPorts: HostPorts;
-    /** The lane AVD and the Mac recipe port it states. */
-    readonly settings: Pick<LocalSettings, 'avd' | 'avdConfig' | 'avdImage' | 'macRecipePort'>;
+    /** The lane AVDs and the Mac recipe port it states. */
+    readonly settings: Pick<LocalSettings, 'avd' | 'avdConfig' | 'sizedAvds' | 'avdImage' | 'macRecipePort'>;
+    /** The AVD of this run's class. Any but the shared one is deleted when the run ends. */
+    readonly avd: AndroidAvd;
     /** The file's text, or `undefined` when it does not exist. */
     readonly readFile: (file: string) => string | undefined;
 }
 
 export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHost {
     const session = new MacSession(options);
-    const { avd, avdConfig, macRecipePort } = options.settings;
+    const { macRecipePort } = options.settings;
+    const { name: avd, config: avdConfig } = options.avd;
+    // Set before the AVD is made, so a half-made one is deleted too.
+    let made = false;
     const abi = 'arm64-v8a';
     const image = options.settings.avdImage(abi);
     let localApk = '';
@@ -77,8 +83,10 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
 
             await session.open(run);
             // An earlier run's emulator holds the AVD and the ports: it goes first, before anything is made ready to boot.
-            await session.androidLaneHost('reap', avd);
+            // Every name in one call: a killed run of another class holds the same console ports.
+            await session.androidLaneHost('reap', ...androidAvdNames(options.settings));
             await session.androidLaneHost('doctor', image);
+            made = true;
             await session.androidLaneHost('ensure-avd', avd, image, ...avdConfig);
 
             localApk = apk;
@@ -145,6 +153,14 @@ export function createMacAndroidHost(options: MacAndroidHostOptions): AndroidHos
             };
         },
         lost: () => session.lost(),
-        teardown: () => session.close(),
+        teardown: async () => {
+            try {
+                if (made && avd !== options.settings.avd) {
+                    await session.androidLaneHost('delete-avd', avd);
+                }
+            } finally {
+                await session.close();
+            }
+        },
     };
 }

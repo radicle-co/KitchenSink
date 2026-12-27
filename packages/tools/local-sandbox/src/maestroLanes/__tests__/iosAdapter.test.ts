@@ -83,6 +83,7 @@ const options = (
     device: IosDevice = 'iphone',
 ) => ({
     device,
+    log: () => undefined,
     shell,
     env,
     repoRoot: '/repo',
@@ -426,5 +427,80 @@ describe('IosAdapter', () => {
             expect(recorder.commands.filter(isCheck)).toHaveLength(1);
             expect(recorder.tunnels).toHaveLength(1);
         });
+    });
+});
+
+describe('IosAdapter and a Simulator class of its own', () => {
+    const run = { runId: 'r', stateDir: '/s', repoRoot: '/repo' };
+    const answers = { 'content-key': 'abc\n', 'testApp.manifest': MANIFEST, 'ensure 1': 'UDID-1\n' };
+    const lane = {
+        platform: 'ios' as const,
+        index: 1,
+        count: 1,
+        device: 'ks-maestro-se-1',
+        driverPort: 7001,
+        stateDir: '/s/lanes/ios-1',
+        fixtureEnvFile: '/s/lanes/ios-1/fixture.env',
+    };
+
+    async function started(device: IosDevice, extra: Record<string, string> = {}) {
+        const recorder = makeShell({ ...answers, ...extra });
+        const logged: string[] = [];
+        const lanes = new IosAdapter({
+            ...options(recorder.shell, undefined, HOST_PORTS, device),
+            log: (line) => logged.push(line),
+        });
+        await lanes.prepareHost(run);
+        await lanes.startDevice(lane);
+
+        return { recorder, logged, lanes, sent: () => recorder.commands.join('\n') };
+    }
+
+    it('logs the class asked for and the device type the Simulator reports', async () => {
+        const { logged, sent } = await started('iphone-se', { 'check-type': 'type.se\n' });
+
+        expect(sent()).toContain('laneHost.sh check-type UDID-1 iphone-se');
+        expect(logged).toEqual(['ks-maestro-se-1: ios class iphone-se, the device reports type.se']);
+    });
+
+    it('deletes the Simulators of its own class at teardown, and closes the session', async () => {
+        const { recorder, lanes, sent } = await started('iphone-se');
+        await lanes.teardownHost();
+
+        expect(sent()).toContain('laneHost.sh delete-class iphone-se');
+        expect(recorder.stopped).toBe(1);
+    });
+
+    it.each(['iphone', 'ipad'] as const)('never deletes the shared %s Simulators', async (device) => {
+        const { lanes, sent } = await started(device);
+        await lanes.teardownHost();
+
+        expect(sent()).not.toContain('delete-class');
+    });
+
+    it('deletes nothing when the run made no Simulator', async () => {
+        const recorder = makeShell(answers);
+        const lanes = new IosAdapter(options(recorder.shell, undefined, HOST_PORTS, 'iphone-se'));
+        await lanes.prepareHost(run);
+        await lanes.teardownHost();
+
+        expect(recorder.commands.join('\n')).not.toContain('delete-class');
+    });
+
+    it('closes the session even when the delete fails, and reports the failure', async () => {
+        const recorder = makeShell(answers);
+        const shell: IosShell = {
+            ...recorder.shell,
+            run: (command, args, env) =>
+                args.join(' ').includes('delete-class')
+                    ? Promise.reject(new Error('delete failed'))
+                    : recorder.shell.run(command, args, env),
+        };
+        const lanes = new IosAdapter(options(shell, undefined, HOST_PORTS, 'iphone-se'));
+        await lanes.prepareHost(run);
+        await lanes.startDevice(lane);
+
+        await expect(lanes.teardownHost()).rejects.toThrow('delete failed');
+        expect(recorder.stopped).toBe(1);
     });
 });

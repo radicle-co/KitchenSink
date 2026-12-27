@@ -1,3 +1,4 @@
+import { androidAvdOf } from '../androidDevice.js';
 import type { AndroidHost } from '../androidHost.js';
 import { createMacAndroidHost, type MacAndroidHostOptions } from '../macAndroidHost.js';
 import type { MacShell } from '../macSession.js';
@@ -79,7 +80,9 @@ export interface MacAndroidRig {
  * @param options - `failing`: a text whose command line the shell rejects.
  * @returns The host and what its shell saw. Impure only through the arrays it fills.
  */
-export function makeMacAndroidRig(options: { failing?: string } = {}): MacAndroidRig {
+export function makeMacAndroidRig(
+    options: { failing?: string; avd?: MacAndroidHostOptions['avd'] } = {},
+): MacAndroidRig {
     const lines: string[] = [];
     const tunnels: string[][] = [];
     const links: [string, string][] = [];
@@ -126,6 +129,7 @@ export function makeMacAndroidRig(options: { failing?: string } = {}): MacAndroi
         repoRoot: '/repo',
         hostPorts: HOST_PORTS,
         settings: makeSettings(),
+        avd: options.avd ?? androidAvdOf('phone', makeSettings()),
         readFile: (file) => (file.endsWith('testApp.manifest') ? MANIFEST : undefined),
     });
 

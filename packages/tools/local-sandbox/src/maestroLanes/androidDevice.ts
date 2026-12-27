@@ -47,3 +47,32 @@ export function androidAvdOf(device: AndroidDevice, settings: AvdSettings): Andr
 export function androidAvdNames(settings: AvdSettings): readonly string[] {
     return ANDROID_DEVICES.map((device) => androidAvdOf(device, settings).name);
 }
+
+/** The value `adb shell wm size|density` reports: an override wins over the physical one, as it does on the screen. */
+const reported = (output: string, what: 'size' | 'density'): string =>
+    new RegExp(`Override ${what}: (\\S+)`, 'u').exec(output)?.[1] ??
+    new RegExp(`Physical ${what}: (\\S+)`, 'u').exec(output)?.[1] ??
+    'unknown';
+
+/**
+ * A booted emulator's screen beside the one its AVD states. Pure.
+ *
+ * @param avd - The AVD the lane booted.
+ * @param wm - What `wm size` and `wm density` printed.
+ * @returns What the device reports, and whether it is what the AVD states.
+ */
+export function screenReadback(
+    avd: AndroidAvd,
+    wm: { readonly size: string; readonly density: string },
+): { readonly reports: string; readonly matches: boolean } {
+    const stated = new Map(avd.config.map((setting) => [keyOf(setting), setting.slice(setting.indexOf('=') + 1)]));
+    const size = reported(wm.size, 'size');
+    const density = reported(wm.density, 'density');
+
+    return {
+        reports: `${size} at density ${density}`,
+        matches:
+            size === `${stated.get('hw.lcd.width') ?? ''}x${stated.get('hw.lcd.height') ?? ''}` &&
+            density === stated.get('hw.lcd.density'),
+    };
+}

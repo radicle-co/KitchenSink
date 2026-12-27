@@ -305,3 +305,29 @@ describe('reportLines: what is left out of a report', () => {
         expect(lines(lost).at(-1)).toBe('android: evidence no (the run is not complete)');
     });
 });
+
+describe('reportLines: more than one owed flow, and a run with no start', () => {
+    const passed = run('android', { a: 'passed' });
+
+    it('separates the owed flows', () => {
+        const lines = reportLines([
+            { platform: 'android', run: passed, evidence: 'no', owed: ['s1', 's2'], pairedWithMain: [] },
+        ]);
+
+        expect(lines).toContain('android: not run on this host: s1, s2');
+    });
+
+    it('says a run with no start left no complete record', () => {
+        const lines = reportLines([
+            {
+                platform: 'android',
+                run: { ...passed, start: undefined },
+                evidence: 'no',
+                owed: [],
+                pairedWithMain: [],
+            },
+        ]);
+
+        expect(lines[0]).toBe('android: the run left no complete record');
+    });
+});

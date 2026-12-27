@@ -267,3 +267,33 @@ describe('readyVerdict: the draft waiver reads a list of files, never an error t
         expect(refusalsOf(normal(draft))).toContain('draftPullRequest');
     });
 });
+
+describe('readyVerdict: every refusal says why', () => {
+    const bad = { isDraft: true, headRefOid: 'bbbb', fetch: 'failed', ci: 'failure' } as const;
+
+    it.each<[string, ReadyFacts]>([
+        ['no pull request', normal({ kind: 'none' })],
+        ['GitHub unreadable', normal({ kind: 'error', detail: 'boom' })],
+        ['a closed pull request', normal(found({ state: 'CLOSED' }))],
+        ['every fault of an open one', normal(found(bad))],
+        ['an empty diagnosis, fetch failed', diagnosis({ reason: ' ', fetch: 'failed' })],
+        ['a diagnosis off main', diagnosis({ onOriginMain: false })],
+        [
+            'TURBO_SCM_BASE and git unreadable',
+            normal(found(), { turboScmBase: 'x', git: { kind: 'error', detail: 'd' } }),
+        ],
+        ['a detached head', normal(found(), { git: { kind: 'ok', head: HEAD, dirty: false, detached: true } })],
+    ])('%s', (_name, facts) => {
+        const verdict = readyVerdict(facts);
+        const causes = verdict.kind === 'refused' ? verdict.refusals.map((refusal) => refusal.cause) : [];
+
+        expect(causes.length).toBeGreaterThan(0);
+        expect(causes.every((cause) => /\S+ \S+/u.test(cause))).toBe(true);
+    });
+
+    it('adds the diagnosis refusals to an unreadable git', () => {
+        const facts = { ...diagnosis({ reason: '' }), git: { kind: 'error', detail: 'd' } } as ReadyFacts;
+
+        expect(refusalsOf(facts)).toEqual(['gitUnreadable', 'noDiagnosisReason']);
+    });
+});

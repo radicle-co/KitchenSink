@@ -243,3 +243,11 @@ describe('parsePhaseRecord: rows that are not the grammar', () => {
         expect(detail.get('x')).toEqual({ seconds: 0, phases: { flow: 0 } });
     });
 });
+
+describe('parsePhaseRecord: a cut off step row', () => {
+    it('does not let a row with no text take the place of the real one', () => {
+        const detail = parsePhaseRecord(['step\tx', 'step\tx\ttap', 'timing\tx\tflow\t5'].join('\n'));
+
+        expect(detail.get('x')?.firstFailedStep).toBe('tap');
+    });
+});

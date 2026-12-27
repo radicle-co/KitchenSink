@@ -222,3 +222,11 @@ describe('readDoorEvidence: a merge base git cannot give', () => {
         expect(await text(ports(given), { baseRefOid: undefined })).not.toMatch(UNKNOWN);
     });
 });
+
+describe('readDoorEvidence: a run whose start line was lost', () => {
+    it('gives no evidence instead of failing', async () => {
+        const startless = now({ a: 'passed' }).split('\n').slice(1).join('\n');
+
+        expect(await text(ports({ [OWN]: startless }))).toMatch(/android: evidence no/u);
+    });
+});

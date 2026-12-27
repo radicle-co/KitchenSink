@@ -53,3 +53,12 @@ describe('ledgerBaseOf: a stamp whose head is not a commit', () => {
         });
     });
 });
+
+describe('ledgerBaseOf: why there is no base', () => {
+    it('says the pass record could not be read back', () => {
+        expect(ledgerBaseOf({ kind: 'stamp', tree: 't', owed: [] }, null)).toEqual({
+            kind: 'none',
+            reason: 'the planner named a pass record the door could not read back',
+        });
+    });
+});

@@ -62,6 +62,9 @@ const isNamedSelection = (selection: LaneRunRequest['selection']): selection is 
 export const selectionFor = (selection: LaneRunRequest['selection'], platform: LanePlatform): Selection =>
     typeof selection === 'object' && !isNamedSelection(selection) ? selection[platform] : selection;
 
+/** Whether a selection has anything to run. */
+export const hasWork = (selection: Selection): boolean => selection === 'all' || selection.length > 0;
+
 /** Whether a platform's run may move its stamp. */
 const stamps = (request: LaneRunRequest, platform: LanePlatform): boolean =>
     platform !== 'ios' || request.iosDevice !== 'ipad';
@@ -264,7 +267,7 @@ async function planPlatform(
     const adapter = deps.adapterFor(platform);
     const selection = selectionFor(request.selection, platform);
 
-    if (selection !== 'all' && selection.length === 0) {
+    if (!hasWork(selection)) {
         deps.log(`nothing to run on ${platform}: no change touches a screen a flow covers`);
 
         return { adapter, flows: [], owed: [], selector: '', lanes: [], oneOffs: [] };

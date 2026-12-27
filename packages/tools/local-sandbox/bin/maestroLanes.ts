@@ -51,7 +51,7 @@ import { createMacAndroidHost } from '../src/maestroLanes/macAndroidHost.js';
 import { IosAdapter } from '../src/maestroLanes/iosAdapter.js';
 import type { IosDevice } from '../src/maestroLanes/iosLane.js';
 import { admitAfterLock, movedDuringRun } from '../src/maestroLanes/doorAdmit.js';
-import { evidenceContextOf, mergeBaseCommit, readDoorEvidence } from '../src/maestroLanes/doorEvidence.js';
+import { evidenceContextOf, readDoorEvidence } from '../src/maestroLanes/doorEvidence.js';
 import {
     bookTurnRoom,
     platformsWithWork,
@@ -833,9 +833,7 @@ async function main(argv: readonly string[]): Promise<number> {
 
                     return existsSync(folder) ? readdirSync(folder).map((name) => path.join(folder, name)) : [];
                 },
-                mergeBase: async (baseRefOid) => {
-                    return mergeBaseCommit(await mergeBaseOf({ exec: run }, baseRefOid, head));
-                },
+                mergeBase: (baseRefOid) => mergeBaseOf({ exec: run }, baseRefOid, head),
             },
             evidenceContextOf({ runId, ownFile, platforms: args.platforms, head }, verdict, choices, whole),
         );

@@ -9,7 +9,6 @@
 import { isLedgerFileOf } from '@kitchensink/e2e-plan/appendLedger';
 import {
     evidenceVerdict,
-    isCommit,
     pairFailures,
     parseLedger,
     summarizeRuns,
@@ -42,10 +41,6 @@ export interface DoorEvidenceContext {
     /** The flows this host leaves out. */
     owed(platform: LanePlatform): readonly string[];
 }
-
-/** What git printed as the merge base, when it is a commit. Pure. */
-export const mergeBaseCommit = (printed: string | undefined): string | undefined =>
-    printed !== undefined && isCommit(printed) ? printed : undefined;
 
 /**
  * @param run - This run's own identity.

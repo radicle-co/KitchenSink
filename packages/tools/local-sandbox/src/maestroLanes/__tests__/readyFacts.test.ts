@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { collectReadyFacts, readTree, type ExecResult, type ReadyFactsInput } from '../readyFacts.js';
+import { collectReadyFacts, readTree, type ExecResult, type ReadyFactsInput, mergeBaseOf } from '../readyFacts.js';
 import type { ReadyFacts } from '../readyGate.js';
 
 const HEAD = 'a'.repeat(40);
@@ -418,5 +418,17 @@ describe('readTree', () => {
         const rules = normalRules({ 'git status --porcelain': ok('\n') });
 
         expect(await readTree({ exec: exec(rules) })).toEqual({ kind: 'ok', head: HEAD, dirty: false });
+    });
+});
+
+describe('mergeBaseOf', () => {
+    const answering = (code: number, stdout: string) => ({ exec: () => Promise.resolve({ code, stdout, stderr: '' }) });
+
+    it('takes what git prints only when it is a commit', async () => {
+        const commit = 'c'.repeat(40);
+
+        await expect(mergeBaseOf(answering(0, `${commit}\n`), 'base', 'HEAD')).resolves.toBe(commit);
+        await expect(mergeBaseOf(answering(0, 'garbage\n'), 'base', 'HEAD')).resolves.toBeUndefined();
+        await expect(mergeBaseOf(answering(1, `${commit}\n`), 'base', 'HEAD')).resolves.toBeUndefined();
     });
 });

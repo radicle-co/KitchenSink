@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import {
     evidenceContextOf,
-    mergeBaseCommit,
     readDoorEvidence,
     type DoorEvidenceContext,
     type DoorEvidencePorts,
@@ -235,14 +234,6 @@ describe('readDoorEvidence: a run whose start line was lost', () => {
         const startless = now({ a: 'passed' }).split('\n').slice(1).join('\n');
 
         expect(await text(ports({ [OWN]: startless }))).toMatch(/android: evidence no/u);
-    });
-});
-
-describe('mergeBaseCommit', () => {
-    it('takes what git prints only when it is a commit', () => {
-        expect(mergeBaseCommit(MERGE_BASE)).toBe(MERGE_BASE);
-        expect(mergeBaseCommit('garbage')).toBeUndefined();
-        expect(mergeBaseCommit(undefined)).toBeUndefined();
     });
 });
 

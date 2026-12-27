@@ -30,6 +30,7 @@ import {
     runLaneRun,
     type LaneRunDeps,
     type RunLedgerPort,
+    hasWork,
 } from '../laneRun.js';
 import { laneRunRequest } from '../laneWiring.js';
 import { spawnRunner, type LaneChild } from '../laneProcess.js';
@@ -2621,5 +2622,13 @@ describe('runLaneRun — the green stamp moves only on what was proved', () => {
         await runLaneRun(deps, { platforms: ['android', 'ios'], requested: 1, selection: 'all', iosDevice: 'ipad' });
 
         expect(settled.map((input) => input.platform)).toEqual(['android']);
+    });
+});
+
+describe('hasWork', () => {
+    it('is true for the whole tier and for any named flow, and false for none', () => {
+        expect(hasWork('all')).toBe(true);
+        expect(hasWork(['a'])).toBe(true);
+        expect(hasWork([])).toBe(false);
     });
 });

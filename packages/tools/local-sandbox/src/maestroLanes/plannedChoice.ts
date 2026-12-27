@@ -1,9 +1,7 @@
 /**
  * Decides what each platform runs, and what its `start` line records, from the impact selector's plan. Pure.
- *
- * @pattern Adapter — the selector's plan onto the door's selection, stamp start and ledger base
  */
-import type { BaseJson, GreenStamp, runPlan } from '@kitchensink/e2e-plan/runPlan';
+import type { BaseJson, GreenStamp, PlanJson } from '@kitchensink/e2e-plan/runPlan';
 import type { StampStart } from '@kitchensink/e2e-plan/stampRun';
 
 import type { Selection } from './laneRun.js';
@@ -27,7 +25,7 @@ export interface PlatformChoice {
  * @param plan - The selector's answer for one platform.
  * @returns The platform's choice. A plan with no tree starts no stamp.
  */
-export function choiceOfPlan(plan: Awaited<ReturnType<typeof runPlan>>): PlatformChoice {
+export function choiceOfPlan(plan: PlanJson): PlatformChoice {
     const { mobile, base, previous, treeAtStart } = plan;
 
     return {

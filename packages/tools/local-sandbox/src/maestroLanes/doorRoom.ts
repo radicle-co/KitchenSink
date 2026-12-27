@@ -10,6 +10,7 @@ import type { LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 
 import type { IosDevice } from './iosLane.js';
 import type { AndroidHost } from './lanePlanning.js';
+import { hasWork, type Selection } from './laneRun.js';
 import type { LanePlatform } from './laneTypes.js';
 import { RoomWaitAbortedError } from './roomWaitAbortedError.js';
 
@@ -46,13 +47,8 @@ export const roomSleep =
 /** The platforms that have something to run: room is booked, and the Mac read, for those only. Pure. */
 export const platformsWithWork = (
     platforms: readonly LanePlatform[],
-    selectionOf: (platform: LanePlatform) => 'all' | readonly string[],
-): LanePlatform[] =>
-    platforms.filter((platform) => {
-        const chosen = selectionOf(platform);
-
-        return typeof chosen === 'string' || chosen.length > 0;
-    });
+    selectionOf: (platform: LanePlatform) => Selection,
+): LanePlatform[] => platforms.filter((platform) => hasWork(selectionOf(platform)));
 
 /** How long a run may wait for room: not at all under `--no-wait`. Pure. */
 export const roomWaitSeconds = (wait: boolean): number => (wait ? ROOM_MAX_WAIT_SECONDS : 0);

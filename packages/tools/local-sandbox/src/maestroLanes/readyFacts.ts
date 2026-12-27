@@ -8,6 +8,7 @@
  * @pattern Adapter — `gh` and `git` behind one `exec` port, read into the plain facts of `readyGate.ts`
  * @sideEffect Runs `gh` and `git`, and fetches from origin.
  */
+import { isCommit } from '@kitchensink/e2e-plan/runLedger';
 import { z } from 'zod';
 
 import type { GitFact, PrFact, ReadyFacts } from './readyGate.js';
@@ -140,7 +141,9 @@ export async function mergeBaseOf(
 ): Promise<string | undefined> {
     const base = await port.exec('git', ['merge-base', ref, head]);
 
-    return base.code === 0 ? base.stdout.trim() : undefined;
+    const printed = base.stdout.trim();
+
+    return base.code === 0 && isCommit(printed) ? printed : undefined;
 }
 
 /** The files the branch changes against its merge base with the PR's base commit, or `unread`. */

@@ -1,27 +1,37 @@
-import type { runPlan } from '@kitchensink/e2e-plan/runPlan';
+import type { GreenStamp, PlanJson } from '@kitchensink/e2e-plan/runPlan';
 import { describe, expect, it } from 'vitest';
 
 import { choiceOfPlan, recordedBaseOf, recordedReasonsOf, selectionsOf } from '../plannedChoice.js';
 
 const HEAD = 'c'.repeat(40);
-const previous = { head: HEAD } as Awaited<ReturnType<typeof runPlan>>['previous'];
+const TREE = 'd'.repeat(40);
+const previous: GreenStamp = {
+    version: 1,
+    platform: 'android',
+    branch: 'work',
+    tree: TREE,
+    head: HEAD,
+    owed: [],
+    at: '2026-12-27T00:00:00.000Z',
+};
+const measured: PlanJson['base'] = { kind: 'stamp', tree: TREE, owed: [] };
 
-const plan = (over: Partial<Awaited<ReturnType<typeof runPlan>>>): Awaited<ReturnType<typeof runPlan>> =>
-    ({
-        mobile: { kind: 'some', ids: ['a'] },
-        base: { kind: 'stamp' },
-        treeAtStart: 'd'.repeat(40),
-        previous,
-        warnings: [],
-        ...over,
-    }) as Awaited<ReturnType<typeof runPlan>>;
+const plan = (over: Partial<PlanJson> = {}): PlanJson => ({
+    web: { kind: 'some', ids: [] },
+    mobile: { kind: 'some', ids: ['a'] },
+    base: measured,
+    treeAtStart: TREE,
+    previous,
+    warnings: [],
+    ...over,
+});
 
 describe('choiceOfPlan', () => {
     it('takes the impacted ids, with the stamp start and no reasons', () => {
-        expect(choiceOfPlan(plan({}))).toEqual({
+        expect(choiceOfPlan(plan())).toEqual({
             selection: ['a'],
-            planned: { base: { kind: 'stamp' }, previous, reasons: [] },
-            start: { planTree: 'd'.repeat(40), previous },
+            planned: { base: measured, previous, reasons: [] },
+            start: { planTree: TREE, previous },
         });
     });
 
@@ -34,7 +44,7 @@ describe('choiceOfPlan', () => {
 
     it('starts no stamp when the plan has no tree, and names no previous stamp as absent', () => {
         expect(choiceOfPlan(plan({ treeAtStart: null }))).not.toHaveProperty('start');
-        expect(choiceOfPlan(plan({ previous: null })).start).toEqual({ planTree: 'd'.repeat(40), previous: undefined });
+        expect(choiceOfPlan(plan({ previous: null })).start).toEqual({ planTree: TREE, previous: undefined });
     });
 });
 

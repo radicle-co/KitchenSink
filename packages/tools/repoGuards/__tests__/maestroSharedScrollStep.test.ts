@@ -724,12 +724,12 @@ describe('scrollStepHeaderClear asserts its row is on screen, then under the hea
     const file = `${FLOW_ROOT}/recipes/scrollStepHeaderClear.yaml`;
     const source = readFileSync(join(REPO_ROOT, file), 'utf8');
 
-    /** The two steps right before the first call of the shared step, in order. */
+    /** The two steps right before the LAST call of the shared step in the fixture, in order: the header call. */
     const beforeTheCall = (text: string): readonly unknown[] => {
         for (const document of parseFlow(file, text)) {
             for (const commands of commandLists(document)) {
-                const call = commands.findIndex(
-                    (step) => isRecord(step) && JSON.stringify(step['runFlow']).includes(SHARED_STEP),
+                const call = commands.findLastIndex(
+                    (step) => isRecord(step) && String(JSON.stringify(step['runFlow'])).includes(SHARED_STEP),
                 );
 
                 if (call >= 2) {

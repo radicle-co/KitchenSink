@@ -71,7 +71,9 @@ appId: ${APP_ID}
                 duration: 500
           - runFlow: common/settleAfterScroll.yaml
 # The precondition. A row that is clear after the scroll proves nothing, so the fixture asserts it is NOT below the
-# scroller's top before it calls the step.
+# scroller's top before it calls the step. A row that has left the screen is "not below" too, so it asserts the row is
+# on screen first.
+- assertVisible: '2 cups milk'
 - assertNotVisible:
       text: '2 cups milk'
       below:

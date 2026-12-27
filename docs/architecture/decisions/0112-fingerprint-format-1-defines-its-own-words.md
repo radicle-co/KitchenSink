@@ -102,6 +102,7 @@ alone.
   are missed by the format and pass the mixed-script check, because their script is Common.
 - A word with an apostrophe differs from the same word without it. So do "200g" and "200 g", and two spellings of one
   look outside Latin.
+- "1½" and "1 1/2" differ, and so do "heiß" and "heiss".
 - The function has no size limit. Its callers sit behind the request body limit.
 
 ## Consequences

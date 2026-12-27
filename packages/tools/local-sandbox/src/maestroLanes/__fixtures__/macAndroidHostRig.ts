@@ -26,6 +26,16 @@ export const makeSettings = (overrides: Partial<MacAndroidHostOptions['settings'
         'sdcard.size=512 MB',
         'vm.heapSize=228M',
     ],
+    sizedAvds: {
+        'phone-320x568': {
+            name: 'ks_size_320x568',
+            config: ['hw.lcd.width=640', 'hw.lcd.height=1136', 'hw.lcd.density=320'],
+        },
+        'phone-360x640': {
+            name: 'ks_size_360x640',
+            config: ['hw.lcd.width=720', 'hw.lcd.height=1280', 'hw.lcd.density=320'],
+        },
+    },
     avdImage: (abi: string) => `image;from;settings;${abi}`,
     macRecipePort: 14000,
     ...overrides,

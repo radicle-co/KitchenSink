@@ -5803,7 +5803,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogBody.native.tsx",
                     "dir": "packages/apps/commise/ui/src/dialogFrame",
-                    "moduleDoc": "@commise/ui/dialog-frame — the dialog card's scrolling body: the card's one scroller, holding the host's\n`DialogContent` and, when `dialogFooterScrolls` says so, the footer as its last item. The scroller shrinks to what the pinned footer leaves, so a tall body scrolls and the footer stays in view.\nTaps persist through the keyboard (`keyboardShouldPersistTaps=\"handled\"`): with the keyboard up, the first tap on an\naction must press it, not only close the keyboard.\n\nIt also hosts the field reveal for its one scroller: a text field inside it that asks while focused is held clear of\nthe body's bottom edge, which the pinned footer and the keyboard shorten. The host never scrolls a body that has no\nsuch field by itself; a tall body still scrolls by hand. A body height that belongs to the pass before the footer\nmoves is not reported to the host (`isBodyHeightBeforeMove`): pinned, a card at its floor reports a body that the\nmove is about to change.\n\nThe scroller sits in `PinnedFooterScrollRegion`, which holds it at the touch floor through the layout pass that the\nfooter decision lags (`docs/design/compactHeightLayout.md` §3.3, issue #192).",
+                    "moduleDoc": "@commise/ui/dialog-frame — the dialog card's scrolling body: the card's one scroller, holding the host's\n`DialogContent` and, when `dialogFooterScrolls` says so, the footer as its last item. The scroller shrinks to what\nthe pinned footer leaves, so a tall body scrolls and the footer stays in view. Taps persist through the keyboard\n(`keyboardShouldPersistTaps=\"handled\"`): with the keyboard up, the first tap on an action must press it, not only\nclose the keyboard.\n\nIt also hosts the field reveal for its one scroller: a text field inside it that asks while focused is held clear of\nthe body's bottom edge, which the pinned footer and the keyboard shorten. The host never scrolls a body that has no\nsuch field by itself; a tall body still scrolls by hand. A body height that belongs to the pass before the footer\nmoves is not reported to the host (`isBodyHeightBeforeMove`): pinned, a card at its floor reports a body that the\nmove is about to change.\n\nThe scroller sits in `PinnedFooterScrollRegion`, which holds it at the touch floor through the layout pass that the\nfooter decision lags (`docs/design/compactHeightLayout.md` §3.3, issue #192).",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -5848,7 +5848,7 @@
             "patterns": [
                 "Adapter over React Native's `onLayout` — three layout reports become the inputs of the `dialogFooterScrolls`\n    Specification",
                 "Context Object — the title, the measures and the decision, provided to the parts the host composes",
-                "Memento — the actions' last width, held here above the footer's move and provided to the footer, so the remounted actions start as the form they had"
+                "Memento — the actions' last width, held here above the footer's move and provided to the footer, so the\n    remounted actions start as the form they had"
             ],
             "platforms": [
                 "native"
@@ -5874,7 +5874,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Memento — the actions' last width, held here above the footer's move and provided to the footer, so the remounted actions start as the form they had"
+                            "text": "Memento — the actions' last width, held here above the footer's move and provided to the footer, so the\n    remounted actions start as the form they had"
                         },
                         {
                             "name": "pattern",
@@ -5968,11 +5968,11 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogContent.native.tsx",
                     "dir": "packages/apps/commise/ui/src/dialogFrame",
-                    "moduleDoc": "@commise/ui/dialog-frame — the dialog card's content: the title first, then the host's children, in the card's\nscroller. It reports its own height, which the footer rule reads (a card that shows everything keeps its footer\nwhere it is). The footer never sits inside it: the footer's own part reports its height.",
+                    "moduleDoc": "@commise/ui/dialog-frame — the dialog card's content: the title first, then the host's children, in the\ncard's scroller. It reports its own height, which the footer rule reads (a card that shows everything keeps its footer\nwhere it is). The footer never sits inside it: the footer's own part reports its height.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/ui/dialog-frame — the dialog card's content: the title first, then the host's children, in the card's"
+                            "text": "@commise/ui/dialog-frame — the dialog card's content: the title first, then the host's children, in the"
                         },
                         {
                             "name": "pattern",
@@ -6147,7 +6147,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/dialogFrame/DialogFrame.native.tsx",
                     "dir": "packages/apps/commise/ui/src/dialogFrame",
-                    "moduleDoc": "@commise/ui/dialog-frame — the design-system centred dialog frame (`docs/design/compactHeightLayout.md` §9).\n\nThe fixed chrome every centred dialog needs, owned once: a modal window in every orientation, a dimmed scrim padded\ninto the safe area, the keyboard kept off the card, a card capped by what the keyboard leaves, its content scrolling\ninside it, and the title first. The host composes `DialogBody` (the scroller) holding `DialogContent` (the title\nfirst, then the children) and optionally `DialogFooter` as plain children. Where the footer sits is decided once, by\n`dialogFooterScrolls`. Three dialogs hand-rolled this\n(`ConfirmDialog`, `RecipeDeleteDialog`, `AccountEraseDialog`) and had drifted on width, height cap, radius, padding\nand scrim; none avoided the keyboard and none cleared the safe area.\n\n- The title takes screen-reader focus each time the window SHOWS (`onShow`), the Sheet's rule: a mount effect runs\n  before the window is on screen. Focus back to the opener stays the host's.\n- Taps persist through the keyboard (`keyboardShouldPersistTaps=\"handled\"`): with the keyboard up, the first tap on\n  an action must press it, not only close the keyboard.\n- It renders nothing while closed, the house `Modal` shape.\n- It fades in only when reduce motion is known to be off, the Sheet's rule (`dialogAnimationType`).\n\nAn orchestration: controlled by `open`, it fetches nothing and holds no domain state; its one state is the\ncount of shows that moves the reading cursor, and it provides the frame's context to the parts.",
+                    "moduleDoc": "@commise/ui/dialog-frame — the design-system centred dialog frame (`docs/design/compactHeightLayout.md` §9).\n\nThe fixed chrome every centred dialog needs, owned once: a modal window in every orientation, a dimmed scrim padded\ninto the safe area, the keyboard kept off the card, a card capped by what the keyboard leaves, its content scrolling\ninside it, and the title first. The host composes `DialogBody` (the scroller) holding `DialogContent` (the title\nfirst, then the children) and optionally `DialogFooter` as plain children. Where the footer sits is decided once, by\n`dialogFooterScrolls`. Three dialogs hand-rolled this (`ConfirmDialog`, `RecipeDeleteDialog`, `AccountEraseDialog`)\nand had drifted on width, height cap, radius, padding and scrim; none avoided the keyboard and none cleared the safe\narea.\n\n- The title takes screen-reader focus each time the window SHOWS (`onShow`), the Sheet's rule: a mount effect runs\n  before the window is on screen. Focus back to the opener stays the host's.\n- Taps persist through the keyboard (`keyboardShouldPersistTaps=\"handled\"`): with the keyboard up, the first tap on\n  an action must press it, not only close the keyboard.\n- It renders nothing while closed, the house `Modal` shape.\n- It fades in only when reduce motion is known to be off, the Sheet's rule (`dialogAnimationType`).\n\nAn orchestration: controlled by `open`, it fetches nothing and holds no domain state; its one state is the\ncount of shows that moves the reading cursor, and it provides the frame's context to the parts.",
                     "moduleTags": [
                         {
                             "name": "module",

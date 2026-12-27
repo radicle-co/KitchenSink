@@ -5,9 +5,9 @@
  * into the safe area, the keyboard kept off the card, a card capped by what the keyboard leaves, its content scrolling
  * inside it, and the title first. The host composes `DialogBody` (the scroller) holding `DialogContent` (the title
  * first, then the children) and optionally `DialogFooter` as plain children. Where the footer sits is decided once, by
- * `dialogFooterScrolls`. Three dialogs hand-rolled this
- * (`ConfirmDialog`, `RecipeDeleteDialog`, `AccountEraseDialog`) and had drifted on width, height cap, radius, padding
- * and scrim; none avoided the keyboard and none cleared the safe area.
+ * `dialogFooterScrolls`. Three dialogs hand-rolled this (`ConfirmDialog`, `RecipeDeleteDialog`, `AccountEraseDialog`)
+ * and had drifted on width, height cap, radius, padding and scrim; none avoided the keyboard and none cleared the safe
+ * area.
  *
  * - The title takes screen-reader focus each time the window SHOWS (`onShow`), the Sheet's rule: a mount effect runs
  *   before the window is on screen. Focus back to the opener stays the host's.

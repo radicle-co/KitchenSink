@@ -5,8 +5,8 @@
  * Tamagui's web build reads `onLayout` through an `IntersectionObserver`, which jsdom lacks, so a Tamagui box never
  * reports its size here (react-native-web's own `View` does, through `testing/resizeObserver`). This helper finds the
  * `onLayout` prop of the nearest component above a DOM node, as far as the components that draw that one node, and
- * calls it. That keeps the WIRING under test: which node
- * reports which height. The height is the only part of the event that the design system reads.
+ * calls it. That keeps the WIRING under test: which node reports which height. The height is the only part of the event
+ * that the design system reads.
  *
  * @pattern Test Double (Stub) — serves a layout report from outside, to the handler a component declared
  */

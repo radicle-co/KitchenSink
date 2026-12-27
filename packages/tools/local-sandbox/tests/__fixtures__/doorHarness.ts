@@ -54,7 +54,8 @@ export interface DoorOptions {
 }
 
 /**
- * Runs the door over a pull request (a ready one unless `pr` says otherwise). Every stub fails on a call it does not expect.
+ * Runs the door over a pull request (a ready one unless `pr` says otherwise). Every stub fails on a call it does not
+ * expect.
  *
  * @sideEffect Spawns the door and writes under the OS temp directory.
  */

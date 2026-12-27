@@ -130,7 +130,7 @@ describe('createRunRecorder', () => {
 
     it('reads each platform’s flow from that platform’s lanes, so the same flow id keeps two details', () => {
         const { written, recorder } = make({
-            detailOf: (laneDirs, _flow): FlowDetail => ({
+            detailOf: (laneDirs): FlowDetail => ({
                 seconds: 1,
                 phases: {},
                 firstFailedStep: laneDirs.join(','),

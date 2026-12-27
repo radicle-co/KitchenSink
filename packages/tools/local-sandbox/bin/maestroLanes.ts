@@ -882,7 +882,7 @@ async function main(argv: readonly string[]): Promise<number> {
                     return existsSync(folder) ? readdirSync(folder).map((name) => path.join(folder, name)) : [];
                 },
                 mergeBase: async (baseRefOid) => {
-                    const commit = await mergeBaseOf(run, baseRefOid);
+                    const commit = await mergeBaseOf({ exec: run }, baseRefOid);
 
                     return commit !== undefined && /^[0-9a-f]{40}$/u.test(commit) ? commit : undefined;
                 },

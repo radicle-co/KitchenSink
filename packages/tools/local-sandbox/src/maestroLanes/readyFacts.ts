@@ -133,15 +133,15 @@ async function readPr(input: ReadyFactsInput): Promise<PrRead> {
  * @sideEffect Asks git.
  * @returns The merge base of `ref` with HEAD, or `undefined` when git cannot say.
  */
-export async function mergeBaseOf(exec: ReadyFactsInput['exec'], ref: string): Promise<string | undefined> {
-    const base = await exec('git', ['merge-base', ref, 'HEAD']);
+export async function mergeBaseOf(port: Pick<ReadyFactsInput, 'exec'>, ref: string): Promise<string | undefined> {
+    const base = await port.exec('git', ['merge-base', ref, 'HEAD']);
 
     return base.code === 0 ? base.stdout.trim() : undefined;
 }
 
 /** The files the branch changes against its merge base with the PR's base commit, or `unread`. */
 async function changedFilesOf(input: ReadyFactsInput, baseRefOid: string): Promise<readonly string[] | 'unreadable'> {
-    const base = await mergeBaseOf(input.exec, baseRefOid);
+    const base = await mergeBaseOf(input, baseRefOid);
 
     if (base === undefined) {
         return 'unreadable';

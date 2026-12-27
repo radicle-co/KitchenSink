@@ -77,7 +77,7 @@ appId: ${APP_ID}
       # Publishing moves the screen for seconds, and the notice below lasts 6 s (maestroTransientNoticeWait.test.ts).
       waitToSettleTimeoutMs: 1000
 - extendedWaitUntil:
-      visible: 'Recipe published.'
+      visible: 'Recipe published. Only you can see it.'
       timeout: 40000
 - extendedWaitUntil:
       notVisible: 'Close editor'

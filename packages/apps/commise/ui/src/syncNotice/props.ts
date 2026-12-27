@@ -62,6 +62,11 @@ export interface UnreadableWorkNoticeProps {
 export interface SyncNoticeStackProps {
     /** Whether any notice is showing. Native takes the top safe-area inset only while it is. */
     readonly active: boolean;
+    /**
+     * Told how tall the stack is, at each change, so the page's keyboard arithmetic counts it. Native only: a web page is
+     * not measured against a keyboard.
+     */
+    readonly onHeightChange?: (height: number) => void;
     /** The notices, top to bottom. */
     readonly children: ReactNode;
 }

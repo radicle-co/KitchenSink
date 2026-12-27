@@ -12,12 +12,13 @@ import { act, cleanup, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 import { createElement, type ComponentProps } from 'react';
-import { AccessibilityInfo, Text, type Modal as ModalType } from 'react-native';
+import { AccessibilityInfo, Platform, Text, type Modal as ModalType } from 'react-native';
 
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { render } from '../../testing/tamaguiTesting.native.js';
 import { useSurfaceTone } from '../../surfaceTone/surfaceToneContext.js';
 import { FullScreenSheet, SHEET_PADDING } from '../FullScreenSheet.native.js';
+import { SHEET_EXIT_FALLBACK_MS } from '../sheetEngineLifecycle.js';
 
 // A DISTINCT value per edge, so an assertion cannot pass on a leaf that adds the wrong inset to the wrong
 // side (the config-level stub serves a realistic top/bottom-only set; these four differ deliberately).
@@ -31,6 +32,7 @@ const INSETS = { top: 24, right: 8, bottom: 16, left: 4 } as const;
 const recorded = vi.hoisted(() => ({ modal: undefined as ComponentProps<typeof ModalType> | undefined }));
 
 // The real Modal, with the props it was given recorded: its motion is the contract under test.
+// react-native-web reports a dismissal by itself, on no device's timing, so the tests send that report themselves.
 vi.mock('react-native', async (importOriginal) => {
     const actual = await importOriginal<typeof import('react-native')>();
 
@@ -39,7 +41,7 @@ vi.mock('react-native', async (importOriginal) => {
         Modal: (props: ComponentProps<typeof ModalType>) => {
             recorded.modal = props;
 
-            return createElement(actual.Modal, props);
+            return createElement(actual.Modal, { ...props, onDismiss: undefined });
         },
     };
 });
@@ -243,5 +245,76 @@ describe('FullScreenSheet (native) — reduce motion', () => {
         });
 
         expect(recorded.modal?.animationType).toBe(animationType);
+    });
+});
+
+/**
+ * A host that opens another window next waits for this one to go: iOS presents one window at a time, and a window asked
+ * for while another leaves never appears.
+ */
+describe('FullScreenSheet — reporting that it has gone', () => {
+    const os = Platform.OS;
+
+    afterEach(() => {
+        Platform.OS = os;
+        vi.useRealTimers();
+    });
+
+    const sheet = (open: boolean, onDismissed: () => void) => (
+        <FullScreenSheet open={open} onRequestClose={() => undefined} onDismissed={onDismissed}>
+            <Text>Body</Text>
+        </FullScreenSheet>
+    );
+
+    it('⛔ on iOS reports only once the window has gone', () => {
+        Platform.OS = 'ios';
+        const onDismissed = vi.fn();
+        const view = render(sheet(true, onDismissed));
+
+        view.rerender(sheet(false, onDismissed));
+
+        expect(recorded.modal?.visible).toBe(false);
+        expect(onDismissed).not.toHaveBeenCalled();
+
+        act(() => {
+            recorded.modal?.onDismiss?.();
+        });
+
+        expect(onDismissed).toHaveBeenCalledTimes(1);
+    });
+
+    it('⛔ on iOS a lost report never strands the host: it is told after the longest exit', () => {
+        vi.useFakeTimers();
+        Platform.OS = 'ios';
+        const onDismissed = vi.fn();
+        const view = render(sheet(true, onDismissed));
+
+        view.rerender(sheet(false, onDismissed));
+        act(() => {
+            vi.advanceTimersByTime(SHEET_EXIT_FALLBACK_MS);
+        });
+
+        expect(onDismissed).toHaveBeenCalled();
+    });
+
+    it('⛔ a sheet that has never been open reports nothing', () => {
+        Platform.OS = 'android';
+        const onDismissed = vi.fn();
+
+        render(sheet(false, onDismissed));
+
+        expect(onDismissed).not.toHaveBeenCalled();
+    });
+
+    it('on Android, which reports no dismissal, reports as it closes, and never while open', () => {
+        Platform.OS = 'android';
+        const onDismissed = vi.fn();
+        const view = render(sheet(true, onDismissed));
+
+        expect(onDismissed).not.toHaveBeenCalled();
+
+        view.rerender(sheet(false, onDismissed));
+
+        expect(onDismissed).toHaveBeenCalledTimes(1);
     });
 });

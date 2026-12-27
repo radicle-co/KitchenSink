@@ -13,9 +13,10 @@
  *     note and that decision's input, it selects no second mode of the field
  */
 import { useMessages } from '@commise/i18n/react';
+import { Icon } from '@commise/ui/icon';
 import { touchFloor } from '@commise/ui/layout';
 import { useScreenReaderFocusOnSignal } from '@commise/ui/screen-reader-focus';
-import { Text as UiText } from '@commise/ui/text';
+import { scaledLeading, Text as UiText, useTextScale } from '@commise/ui/text';
 import { RecipeVisibility as RecipeVisibilityValue, type RecipeVisibility } from '@kitchensink/recipe-core';
 import type { FC } from 'react';
 import { Pressable, type View } from 'react-native';
@@ -25,10 +26,10 @@ import { heldVisibility } from '../actions/privateGate.js';
 import { recipeActionMessages } from '../actions/messages.js';
 import { editorMessages } from '../editor/messages.js';
 import {
+    visibilityCardStateOf,
     visibilityChoice,
     visibilityFieldOf,
     type RecipeVisibilityFieldProps,
-    type VisibilityOption,
 } from './props.js';
 
 const Field = styled(YStack, { name: 'VisibilityField', gap: '$2' });
@@ -36,6 +37,23 @@ const Cards = styled(YStack, { name: 'VisibilityCards', gap: '$2' });
 const Ways = styled(YStack, { name: 'VisibilityWays', gap: '$2', marginTop: '$1' });
 const OverLimit = styled(YStack, { name: 'VisibilityOverLimit', gap: '$1', alignItems: 'flex-start' });
 const Words = styled(YStack, { name: 'VisibilityWords', flex: 1, minWidth: 0 });
+const Refusal = styled(XStack, { name: 'VisibilityRefusal', alignItems: 'flex-start', gap: '$1', marginTop: '$1' });
+
+/**
+ * Why a card cannot be chosen: a lock centred on the reason's first line, and the reason. The lock is decoration.
+ *
+ * @componentKind render
+ */
+const RefusalNote: FC<{ readonly reason: string | undefined }> = ({ reason }) => (
+    <Refusal>
+        <YStack height={scaledLeading('meta', useTextScale())} justifyContent="center">
+            <Icon name="lock" size={16} tone="inkMuted" scaleWith={{ role: 'meta' }} />
+        </YStack>
+        <UiText typeRole="meta" color="$inkMuted" flexShrink={1}>
+            {reason}
+        </UiText>
+    </Refusal>
+);
 
 /**
  * A card's frame. The press and the accessibility are the `Pressable` around it. An unavailable card keeps the paper and
@@ -63,15 +81,6 @@ const Card = styled(XStack, {
 
     defaultVariants: { state: 'resting' },
 });
-
-/** A card's state: refused wins over chosen, as an unavailable card cannot be the one in force. Pure. */
-const cardStateOf = (option: VisibilityOption, chosen: boolean): 'refused' | 'chosen' | 'resting' => {
-    if (option.refused) {
-        return 'refused';
-    }
-
-    return chosen ? 'chosen' : 'resting';
-};
 
 /** "Who can see it": Public or Private. */
 export const RecipeVisibilityField: FC<RecipeVisibilityFieldProps> = ({
@@ -142,19 +151,25 @@ export const RecipeVisibilityField: FC<RecipeVisibilityFieldProps> = ({
                             accessibilityHint={option.refused ? option.note : undefined}
                             onPress={() => choose(option.value)}
                         >
-                            <Card state={cardStateOf(option, chosen)}>
+                            <Card state={visibilityCardStateOf(option, chosen)}>
                                 <Words>
                                     {/* Muted, as every unavailable control is; the reason below keeps its colour. */}
                                     <UiText typeRole="cardTitle" color={option.refused ? '$inkMuted' : '$ink'}>
                                         {option.title}
                                     </UiText>
-                                    <UiText typeRole="meta" color="$inkMuted">
-                                        {option.hint}
-                                    </UiText>
-                                    {option.note === undefined ? null : (
-                                        <UiText typeRole="meta" color="$inkMuted">
-                                            {option.note}
-                                        </UiText>
+                                    {option.refused ? (
+                                        <RefusalNote reason={option.note} />
+                                    ) : (
+                                        <>
+                                            <UiText typeRole="meta" color="$inkMuted">
+                                                {option.hint}
+                                            </UiText>
+                                            {option.note === undefined ? null : (
+                                                <UiText typeRole="meta" color="$inkMuted">
+                                                    {option.note}
+                                                </UiText>
+                                            )}
+                                        </>
                                     )}
                                 </Words>
                             </Card>

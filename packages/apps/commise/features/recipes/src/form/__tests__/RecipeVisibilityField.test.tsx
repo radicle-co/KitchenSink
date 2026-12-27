@@ -702,6 +702,28 @@ describe('RecipeVisibilityField (web) - the reason on the refused Public card (P
         },
     );
 
+    // Designer, 2026-11-17: the reason read as part of "Anyone can find it in Discover". The lock parts the two, and the
+    // hint, which is not true of a card that cannot be chosen, goes.
+    it('⛔ a refused card draws the lock before its reason, hidden from a screen reader, and no hint', () => {
+        render(<Harness initial={PRIVATE_DRAFT} paidFeatures="upsell" publicRefusal="policy.webPage" />);
+
+        const card = radio(v.public).closest('label');
+        const lock = card?.querySelector('svg');
+
+        expect(lock?.closest('[aria-hidden="true"]')).toBeTruthy();
+        expect(lock?.compareDocumentPosition(screen.getByText(lines.policyWebPage))).toBe(
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+        expect(screen.queryByText(v.publicHint)).toBeNull();
+    });
+
+    it('⛔ a card that can be chosen draws its hint and no lock', () => {
+        render(<Harness initial={PRIVATE_DRAFT} paidFeatures="upsell" publicRefusal="policy.webPage" />);
+
+        expect(radio(v.private).closest('label')?.querySelector('svg')).toBeNull();
+        expect(descriptionOf(radio(v.private))).toContain(v.privateHint);
+    });
+
     it('⛔ both cards refused: Public says the reason, Private says its slots note and offers the ways forward', () => {
         const facts: RecipePrivateFacts = {
             rule: 'privateOnly',

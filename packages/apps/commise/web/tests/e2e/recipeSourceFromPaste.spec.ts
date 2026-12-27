@@ -101,7 +101,7 @@ test.describe('a pasted web link sets the recipe’s Source (ADR-0089)', () => {
 
         // The recipe was published, with the source on the detail page and never as a public recipe.
         await expect(page.getByRole('heading', { name: 'E2E Soup from the web' })).toBeVisible();
-        await expect(page.getByText('Recipe published.')).toBeVisible();
+        await expect(page.getByText('Recipe published. Only you can see it.')).toBeVisible();
         await expect(page.getByRole('link', { name: 'www.allrecipes.com' })).toHaveAttribute('href', LINK);
 
         const withStatement = writes.filter((write) => write.body?.['statement'] !== undefined);
@@ -169,7 +169,7 @@ test.describe('a pasted recipe asks where it is from before it goes public (ADR-
         await sheetOf(page).getByRole('radio', { name: 'I wrote this' }).click();
         await sheetOf(page).getByRole('button', { name: 'Publish', exact: true }).click();
 
-        await expect(page.getByText('Recipe published.')).toBeVisible();
+        await expect(page.getByText('Recipe published.', { exact: true })).toBeVisible();
         const [write] = published(writes);
 
         expect(write?.body).toMatchObject({
@@ -197,7 +197,7 @@ test.describe('a pasted recipe asks where it is from before it goes public (ADR-
         await sheetOf(page).getByLabel('Title').fill('Joy of Cooking');
         await sheetOf(page).getByRole('button', { name: 'Publish', exact: true }).click();
 
-        await expect(page.getByText('Recipe published.')).toBeVisible();
+        await expect(page.getByText('Recipe published. Only you can see it.')).toBeVisible();
         expect(published(writes)[0]?.body).toMatchObject({
             statement: { kind: 'book', citation: 'Joy of Cooking' },
         });
@@ -230,7 +230,9 @@ test.describe('a pasted recipe asks where it is from before it goes public (ADR-
         await sheetOf(page).getByLabel('Website name or address').fill('Sam’s Subscription Kitchen');
         await sheetOf(page).getByRole('button', { name: 'Publish', exact: true }).click();
 
-        await expect(page.getByRole('status').filter({ hasText: 'Recipe published.' })).toBeVisible();
+        await expect(
+            page.getByRole('status').filter({ hasText: 'Recipe published. Only you can see it.' }),
+        ).toBeVisible();
         expect(published(writes)[0]?.body).toMatchObject({
             statement: {
                 kind: 'paid_site',
@@ -302,7 +304,7 @@ test.describe('a pasted recipe asks where it is from before it goes public (ADR-
         await sheetOf(page).getByRole('radio', { name: 'Publish privately' }).click();
         await sheetOf(page).getByRole('button', { name: 'Publish', exact: true }).click();
 
-        await expect(page.getByText('Recipe published.')).toBeVisible();
+        await expect(page.getByText('Recipe published. Only you can see it.')).toBeVisible();
         const [write] = published(writes);
 
         expect(writes.some((w) => w.body?.['visibility'] === 'private')).toBe(true);
@@ -335,7 +337,7 @@ test.describe('a pasted recipe asks where it is from before it goes public (ADR-
         ).toBeVisible();
         await page.getByRole('button', { name: 'Publish', exact: true }).click();
 
-        await expect(page.getByText('Recipe published.')).toBeVisible();
+        await expect(page.getByText('Recipe published.', { exact: true })).toBeVisible();
         await expect(sheetOf(page)).toHaveCount(0);
         expect(published(writes)[0]?.body).toMatchObject({
             publicConfirmation: { version: 'publicConfirm.v1', locale: 'en' },
@@ -424,7 +426,7 @@ test.describe('a recipe stored as "From another person" reopens with its Source 
 
         await sheet.getByRole('radio', { name: 'From another person' }).click();
         await sheet.getByRole('button', { name: 'Publish', exact: true }).click();
-        await expect(page.getByText('Recipe published.')).toBeVisible();
+        await expect(page.getByText('Recipe published. Only you can see it.')).toBeVisible();
 
         const published = writes.filter((write) => write.body?.['status'] === 'published');
 

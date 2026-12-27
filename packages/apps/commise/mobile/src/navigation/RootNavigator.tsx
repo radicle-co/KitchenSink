@@ -20,7 +20,12 @@ import { useAuth } from '@clerk/expo';
 import { DefaultTheme, NavigationContainer, type Theme as NavigationTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { BackInterceptProvider } from '@commise/ui/back-intercept';
-import { PageFootContext, ReportPageFootContext, type PageFootReport } from '@commise/ui/popup-insets';
+import {
+    PageFootContext,
+    ReportFootHeightContext,
+    ReportPageFootContext,
+    type PageFootReport,
+} from '@commise/ui/popup-insets';
 import { SnackbarHost } from '@commise/ui/snackbar';
 import { useTheme } from '@commise/ui/theme';
 import { useCallback, useContext, useMemo, useState, type JSX } from 'react';
@@ -36,18 +41,37 @@ import { taskScreens } from './tasks.js';
 
 const RootStack = createNativeStackNavigator<RootStackParamList>();
 
+/** Props for {@link TaskLayout}. */
+interface TaskLayoutProps {
+    /** The task's route key: its screen's foot reports travel under it, so no task screen has to know its route. */
+    readonly routeKey: string;
+    readonly children: JSX.Element;
+}
+
 /** A focused task's frame: it owns the bottom edge, since no tab bar is under it, and contains its own crash. */
-function TaskLayout({ children }: { readonly children: JSX.Element }): JSX.Element {
+function TaskLayout({ routeKey, children }: TaskLayoutProps): JSX.Element {
+    const report = useContext(ReportPageFootContext);
+    // Stable, because a new reporter makes the screen report 0 and then its height again.
+    const reportFoot = useCallback((height: number) => report({ routeKey, height }), [report, routeKey]);
+
     return (
         <ScreenFrame ownsBottom>
-            <ScreenBoundary atHome={false}>{children}</ScreenBoundary>
+            <ReportFootHeightContext value={reportFoot}>
+                <ScreenBoundary atHome={false}>{children}</ScreenBoundary>
+            </ReportFootHeightContext>
         </ScreenFrame>
     );
 }
 
 /** The root stack's screen layout for the focused tasks. Module-level, so React Navigation gets one stable function. */
-function taskLayout({ children }: { readonly children: JSX.Element }): JSX.Element {
-    return <TaskLayout>{children}</TaskLayout>;
+function taskLayout({
+    route,
+    children,
+}: {
+    readonly route: { readonly key: string };
+    readonly children: JSX.Element;
+}): JSX.Element {
+    return <TaskLayout routeKey={route.key}>{children}</TaskLayout>;
 }
 
 /**
@@ -81,7 +105,7 @@ export function RootNavigator(): JSX.Element {
     }, []);
 
     // The snackbar keeps clear of the tab bar on the tabs. On a task it keeps clear of the home indicator, and of the
-    // task's own bottom bar (the cooking foot) while the route that reported it is the focused one. The task's layout
+    // task's own bottom bar (the cooking foot, the editor's action bar) while the route that reported it is the focused one. The task's layout
     // pads the home indicator OUTSIDE the screen, so the foot's reported height is measured above it: the two add.
     const dockHeight = (focused.key === undefined ? undefined : dockHeights.get(focused.key)) ?? 0;
     const footHeight = onTabs ? tabBarHeight : insets.bottom + dockHeight;

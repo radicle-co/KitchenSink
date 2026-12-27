@@ -20,6 +20,7 @@
 import { useMessages } from '@commise/i18n/react';
 import { useFocusOnSignal } from '@commise/ui/dialog-focus';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
+import { Icon } from '@commise/ui/icon';
 import { RecipeVisibility as RecipeVisibilityValue, type RecipeVisibility } from '@kitchensink/recipe-core';
 import type { FC } from 'react';
 
@@ -27,10 +28,10 @@ import { heldVisibility } from '../actions/privateGate.js';
 import { recipeActionMessages } from '../actions/messages.js';
 import { editorMessages } from '../editor/messages.js';
 import {
+    visibilityCardStateOf,
     visibilityChoice,
     visibilityFieldOf,
     type RecipeVisibilityFieldProps,
-    type VisibilityOption,
 } from './props.js';
 
 // Layout and state-independent chrome only. The two state classes below are mutually exclusive, never layered on each
@@ -38,24 +39,13 @@ import {
 const card = `flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border px-4 py-2 ${FOCUS_RING_CLASS.within}`;
 const cardResting = 'border-line-control bg-paper';
 const cardChosen = 'border-selected-edge bg-selected-fill';
-// A card that cannot be chosen LOOKS it, by the opaque muted role and no opacity (`colors.ts` rule 3: an alpha-tinted text
-// colour passes as a token and fails as a pixel): the divider's edge and a muted title and radio. The design system has no
-// one disabled token across platforms (`dimmedOpacity` is native-only, and `RadioList` hard-codes its own web opacity), so
-// this is the one treatment both leaves of this field share. Its reason keeps the secondary colour, readable.
+// A card that cannot be chosen LOOKS it, by the divider's edge and a muted title and radio: opaque roles, never an opacity,
+// which would take the contrast of the reason down with it.
 const cardRefused = 'cursor-not-allowed border-line-divider bg-paper';
 const titleRefused = 'text-ink-muted';
 const titleAvailable = 'text-ink';
 const cardClasses = { refused: cardRefused, chosen: cardChosen, resting: cardResting } as const;
 const confirmLineId = 'recipe-visibility-confirm-line';
-
-/** A card's state classes: a refused card is refused whether or not it is the chosen one. Pure. */
-const cardClassOf = (option: VisibilityOption, chosen: boolean): string => {
-    if (option.refused) {
-        return `${card} ${cardClasses.refused}`;
-    }
-
-    return `${card} ${chosen ? cardClasses.chosen : cardClasses.resting}`;
-};
 
 /**
  * "Who can see it": Public or Private.
@@ -123,7 +113,10 @@ export const RecipeVisibilityField: FC<RecipeVisibilityFieldProps> = ({
                           ].join(' ');
 
                     return (
-                        <label key={option.value} className={cardClassOf(option, chosen)}>
+                        <label
+                            key={option.value}
+                            className={`${card} ${cardClasses[visibilityCardStateOf(option, chosen)]}`}
+                        >
                             <input
                                 type="radio"
                                 name="recipe-visibility"
@@ -143,13 +136,27 @@ export const RecipeVisibilityField: FC<RecipeVisibilityFieldProps> = ({
                                 >
                                     {option.title}
                                 </span>
-                                <span id={hintId} className="text-meta text-ink-muted">
-                                    {option.hint}
-                                </span>
-                                {option.note === undefined ? null : (
-                                    <span id={noteId} className="text-meta text-ink-muted">
-                                        {option.note}
+                                {option.refused ? (
+                                    // The lock sits on the first line of a reason that wraps.
+                                    <span className="mt-1 flex items-start gap-1 text-ink-muted">
+                                        <span className="flex h-[1lh] shrink-0 items-center text-meta">
+                                            <Icon name="lock" size={16} scaleWith={{ role: 'meta' }} />
+                                        </span>
+                                        <span id={noteId} className="min-w-0 text-meta text-ink-muted">
+                                            {option.note}
+                                        </span>
                                     </span>
+                                ) : (
+                                    <>
+                                        <span id={hintId} className="text-meta text-ink-muted">
+                                            {option.hint}
+                                        </span>
+                                        {option.note === undefined ? null : (
+                                            <span id={noteId} className="text-meta text-ink-muted">
+                                                {option.note}
+                                            </span>
+                                        )}
+                                    </>
                                 )}
                             </span>
                         </label>

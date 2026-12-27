@@ -12,7 +12,9 @@
 import { useLocale, useMessages } from '@commise/i18n/react';
 import { FocusRequestProvider } from '@commise/ui/focus-request';
 import { LiveRegion } from '@commise/ui/live-region';
-import { type FC } from 'react';
+import { useReportFootHeight } from '@commise/ui/popup-insets';
+import { useState, type FC } from 'react';
+import type { LayoutChangeEvent } from 'react-native';
 import { YStack } from 'tamagui';
 
 import { CookingAlarm } from './alarm/CookingAlarm.native.js';
@@ -39,7 +41,6 @@ import { stepSwipeResponderOf } from './stepSwipeResponder.native.js';
 import { useCookingFocusRecovery } from './useCookingFocusRecovery.native.js';
 import { useCookingSessionDock } from './useCookingSessionDock.js';
 import { useCookingSessionScreen } from './useCookingSessionScreen.js';
-import { useReportDockHeight } from './useReportDockHeight.native.js';
 
 /** Props for {@link CookingSessionScreen}. */
 export interface CookingSessionScreenProps {
@@ -71,7 +72,10 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
     width,
 }) => {
     const model = useCookingSessionScreen({ recipe, onLeave, holding: useHoldingTimer() });
-    const onFootLayout = useReportDockHeight();
+    // The foot draws throughout, so the snackbar stays above Back and Next after the last timer goes.
+    const [footHeight, setFootHeight] = useState(0);
+    useReportFootHeight(footHeight);
+    const onFootLayout = (event: LayoutChangeEvent): void => setFootHeight(event.nativeEvent.layout.height);
     const wide = isTwoColumn(width);
     const panel = panelForBand(
         useCookingIngredientsPanel({ recipe, copy: useMessages(cookingMessages), locale: useLocale(), wide }),

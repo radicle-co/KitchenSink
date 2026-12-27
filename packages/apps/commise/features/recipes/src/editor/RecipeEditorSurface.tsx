@@ -414,12 +414,14 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
                 open={session.preview.open}
                 recipe={session.preview.recipe}
                 onClose={session.preview.hide}
+                onDismissed={session.preview.dismissed}
             />
             <RecipeUpsellSheet {...privateChoice.sheet} />
             <RecipeMakePublicDialog {...privateChoice.confirm} />
             {refusedLines.length === 0 ? null : (
                 <PrivateFoodsRefusalSheet
-                    open={refusalOpen}
+                    // The three sheets a write's answer can open wait for a Preview that the same answer closed.
+                    open={refusalOpen && session.preview.gone}
                     door={recipeIsPublished(seed.recipe) ? 'save' : 'publish'}
                     canGoPrivate={privateChoice.field.privateRefusal === undefined}
                     lines={refusedLines}
@@ -445,7 +447,7 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
                 />
             )}
             <SourceStatementSheet
-                open={editor.statementAsk}
+                open={editor.statementAsk && session.preview.gone}
                 surface="editor"
                 state={statementSheet.state}
                 dispatch={statementSheet.dispatch}
@@ -457,7 +459,7 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
             />
             {blocked === undefined ? null : (
                 <PublishBlockedSheet
-                    open={editor.publishBlocked !== undefined}
+                    open={editor.publishBlocked !== undefined && session.preview.gone}
                     slotTotal={
                         blocked.total !== undefined
                             ? blocked.total

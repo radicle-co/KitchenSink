@@ -6,11 +6,11 @@
     "coverage": {
         "components": 112,
         "implementations": 176,
-        "props": 1652,
+        "props": 1657,
         "documentedComponents": 112,
         "implementationsWithModuleDoc": 176,
         "implementationsWithComponentDoc": 162,
-        "documentedProps": 1308,
+        "documentedProps": 1313,
         "implementationsWithKind": 144,
         "componentsWithPatternTag": 111,
         "crossPlatformComponents": 64
@@ -10719,7 +10719,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/keyboardAvoider/KeyboardAvoider.native.tsx",
                     "dir": "packages/apps/commise/ui/src/keyboardAvoider",
-                    "moduleDoc": "@commise/ui/keyboard-avoider — the one keyboard rule for a screen or a modal's content\n(`docs/design/compactHeightLayout.md` §9.2; `docs/design/ingredientSpecialization.md` §S8.1 \"Keyboard: where the\nsheet sits\"). The only module in the apps that renders React Native's `KeyboardAvoidingView`\n(`packages/tools/repoGuards/__tests__/keyboardAvoiderAdapterImports.test.ts`).\n\nThe content is padded up by the part of it the keyboard covers, on both platforms. On iOS the keyboard overlays the\nwindow. On Android this app's windows are edge to edge, the house `Modal`'s too (`navigationBarTranslucent`), and an\nedge-to-edge window is not resized for the keyboard (E2 I6). React Native 0.86's `KeyboardAvoidingView` measures the\noverlap from its own frame, so a window that does resize gets no padding and nothing is counted twice. That frame is\nread relative to its parent and the keyboard's position on the screen, so the avoider sits in a box that starts at\nthe top of the window: a screen's root, a `SafeAreaView` that pads rather than moves, or a modal's backdrop. ⚠️ On\nAndroid it pads only if React Native reports the keyboard while a modal window holds it, a device check owed.",
+                    "moduleDoc": "@commise/ui/keyboard-avoider — the one keyboard rule for a screen or a modal's content\n(`docs/design/compactHeightLayout.md` §9.2; `docs/design/ingredientSpecialization.md` §S8.1 \"Keyboard: where the\nsheet sits\"). The only module in the apps that renders React Native's `KeyboardAvoidingView`\n(`packages/tools/repoGuards/__tests__/keyboardAvoiderAdapterImports.test.ts`).\n\nThe content is padded up by the part of it the keyboard covers, on both platforms. On iOS the keyboard overlays the\nwindow. On Android this app's windows are edge to edge, the house `Modal`'s too (`navigationBarTranslucent`), and an\nedge-to-edge window is not resized for the keyboard (E2 I6). React Native 0.86's `KeyboardAvoidingView` measures the\noverlap from its own frame, so a window that does resize gets no padding and nothing is counted twice. That frame is\nread relative to its parent and the keyboard's position on the screen, so the avoider sits in a box that starts at\nthe top of the window: a screen's root, a `SafeAreaView` that pads rather than moves, or a modal's backdrop. A page a\nnotice pushes down starts lower, so the push is counted (`PageTopOffsetContext`); a modal is not pushed. ⚠️ On\nAndroid it pads only if React Native reports the keyboard while a modal window holds it, a device check owed.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -10740,6 +10740,15 @@
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
+                        {
+                            "name": "onLayout",
+                            "type": "((event: LayoutChangeEvent) => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The box's own layout. The padding is inside it, so its height does not change with the keyboard.",
+                            "declaredIn": "packages/apps/commise/ui/src/keyboardAvoider/KeyboardAvoider.native.tsx"
+                        },
                         {
                             "name": "style",
                             "type": "StyleProp<ViewStyle>",
@@ -21373,7 +21382,7 @@
                     "tags": [
                         {
                             "name": "param",
-                            "text": "props - The accessible label, the dismissal callback, the surface tone and the sheet body."
+                            "text": "props - Whether it is up, the accessible label, the dismissal callbacks, the surface tone and the sheet body."
                         },
                         {
                             "name": "returns",
@@ -21393,6 +21402,15 @@
                             "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
                         },
                         {
+                            "name": "onDismissed",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Called when the sheet is off the screen after `open` turned `false`: the moment a host can open another window. It\ncan be called again for the same close, so the host treats it as a fact, not as an event to count.",
+                            "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
+                        },
+                        {
                             "name": "onRequestClose",
                             "type": "() => void",
                             "typeDetail": null,
@@ -21408,6 +21426,15 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "Called once the Modal is presented (`Modal.onShow`). A mount effect runs before then, so a host that moves the\nreading cursor into the sheet does it here (design §S8.1, §S16).",
+                            "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
+                        },
+                        {
+                            "name": "open",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "true",
+                            "description": "Whether the sheet is up. Defaults to `true`, for a host that mounts it to open it.",
                             "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
                         },
                         {
@@ -23851,7 +23878,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/syncNotice",
             "patterns": [
-                "Adapter over React Native's `View` and the safe-area insets",
+                "Adapter over a Tamagui-styled `View` and the safe-area insets",
                 "Adapter — the same contract as the native column, satisfied here by the document's own flow"
             ],
             "platforms": [
@@ -23905,6 +23932,15 @@
                             "defaultValue": null,
                             "description": "The notices, top to bottom.",
                             "declaredIn": "packages/apps/commise/ui/src/syncNotice/props.ts"
+                        },
+                        {
+                            "name": "onHeightChange",
+                            "type": "((height: number) => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Told how tall the stack is, at each change, so the page's keyboard arithmetic counts it. Native only: a web page is\nnot measured against a keyboard.",
+                            "declaredIn": "packages/apps/commise/ui/src/syncNotice/props.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -23916,7 +23952,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/syncNotice/SyncNoticeStack.native.tsx",
                     "dir": "packages/apps/commise/ui/src/syncNotice",
-                    "moduleDoc": "@commise/ui/sync-notice — the native notice stack: the in-flow column above the navigator.\n\n⛔ IT TAKES THE TOP SAFE-AREA INSET WHILE A NOTICE SHOWS (`docs/design/offlineNotice.md` §7). Once mounted above the\nnavigator the notice is the topmost element, and a card drawn under the status bar drops out of the accessibility\nhierarchy (the reason `HomeScreen` pads its own top). The screens below still pad by the device inset themselves, so\nwhile a notice shows there is dead space under it on a notched device; that is the accepted cost until a shared\nremaining-inset provider exists. With nothing showing the column pads nothing and takes no space.\n\n⛔ IN FLOW, NEVER ABSOLUTE: a sibling in a column gives the screens below less height, so clipping is structurally\nimpossible.\n\nA render leaf: it renders its children and nothing else.",
+                    "moduleDoc": "@commise/ui/sync-notice — the native notice stack: the in-flow column above the navigator.\n\n⛔ IT TAKES THE TOP SAFE-AREA INSET WHILE A NOTICE SHOWS (`docs/design/offlineNotice.md` §7). Once mounted above the\nnavigator the notice is the topmost element, and a card drawn under the status bar drops out of the accessibility\nhierarchy. The page below pads no top meanwhile (`PageTopTakenContext`), so the gap under the last notice is this\ncolumn's own, stated here once. With nothing showing the column pads nothing and takes no space.\n\n⛔ IN FLOW, NEVER ABSOLUTE: a sibling in a column gives the screens below less height, so clipping is structurally\nimpossible.\n\nAn orchestration component: it measures its column and reports the height to its host.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -23924,14 +23960,14 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Adapter over React Native's `View` and the safe-area insets"
+                            "text": "Adapter over a Tamagui-styled `View` and the safe-area insets"
                         }
                     ],
                     "description": "The notices, in a column that owns the top inset while any of them shows.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -23954,11 +23990,22 @@
                             "defaultValue": null,
                             "description": "The notices, top to bottom.",
                             "declaredIn": "packages/apps/commise/ui/src/syncNotice/props.ts"
+                        },
+                        {
+                            "name": "onHeightChange",
+                            "type": "((height: number) => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Told how tall the stack is, at each change, so the page's keyboard arithmetic counts it. Native only: a web page is\nnot measured against a keyboard.",
+                            "declaredIn": "packages/apps/commise/ui/src/syncNotice/props.ts"
                         }
                     ],
-                    "usesRefApi": [],
+                    "usesRefApi": [
+                        "useRef"
+                    ],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },

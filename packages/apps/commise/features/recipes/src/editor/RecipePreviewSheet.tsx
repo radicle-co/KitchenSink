@@ -29,7 +29,7 @@ const PREVIEW_SECTIONS = ['ingredients', 'steps', 'nutrition'] as const;
  *
  * @componentKind render
  */
-export const RecipePreviewSheet: FC<RecipePreviewSheetProps> = ({ open, recipe, onClose }) => {
+export const RecipePreviewSheet: FC<RecipePreviewSheetProps> = ({ open, recipe, onClose, onDismissed }) => {
     const m = useMessages(editorMessages);
 
     return (
@@ -40,6 +40,7 @@ export const RecipePreviewSheet: FC<RecipePreviewSheetProps> = ({ open, recipe, 
                     onClose();
                 }
             }}
+            onDismissed={onDismissed}
             title={m.preview}
             closeLabel={m.previewClose}
             size="page"

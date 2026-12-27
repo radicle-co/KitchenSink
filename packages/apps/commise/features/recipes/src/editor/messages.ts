@@ -40,6 +40,8 @@ export interface EditorMessages {
     /** The ready line while a public draft holds private foods (private foods spec D2). */
     readonly readyPrivateFood: PluralText;
     readonly published: string;
+    /** The same, for a recipe that is private: beside its Private chip, "published" alone reads as public. */
+    readonly publishedPrivate: string;
     readonly addToCollection: string;
     readonly changesSaved: string;
     readonly actionBarLabel: string;
@@ -385,6 +387,7 @@ export const editorMessages: LocalizedMessages<EditorMessages> = {
             other: 'Ready to publish. {count} ingredients have no match, so their nutrition is left out.',
         },
         published: 'Recipe published.',
+        publishedPrivate: 'Recipe published. Only you can see it.',
         addToCollection: 'Add to a collection',
         changesSaved: 'Changes saved.',
         actionBarLabel: 'Recipe actions',

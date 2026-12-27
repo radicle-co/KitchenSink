@@ -151,4 +151,5 @@ export const Text = TextFrame.resolve(
         ),
 );
 
+export { scaledLeading } from './scaledType.js';
 export { useTextScale } from './useTextScale.native.js';

@@ -9,7 +9,7 @@ import { RecipeStatus } from '@kitchensink/recipe-core';
 import { NotFoundError, recipeQueries } from '@kitchensink/recipe-service-client';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { makeCookingWrapper } from '@commise/features-cooking/testing/mobile';
-import { ReportPageFootContext } from '@commise/ui/popup-insets';
+import { ReportFootHeightContext } from '@commise/ui/popup-insets';
 import { renderWithRecipeClient } from '@commise/test-utils';
 import { QueryClient } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
@@ -48,7 +48,7 @@ const { Wrapper: CookingProviders } = makeCookingWrapper();
 /** The screen under the providers the app root mounts: ticks, timer, snackbar host and hardware Back. */
 const screenOf = () => (
     <CookingProviders>
-        <CookingModeScreen recipeId="rec_1" routeKey="cook-route" onLeave={onLeave} onEdit={onEdit} onHome={onHome} />
+        <CookingModeScreen recipeId="rec_1" onLeave={onLeave} onEdit={onEdit} onHome={onHome} />
     </CookingProviders>
 );
 
@@ -293,21 +293,21 @@ function layOutFoot(height: number): void {
 }
 
 describe('CookingModeScreen: the foot', () => {
-    it('reports its height under the route key it is given, and clears the report when the screen goes', async () => {
+    it('reports its height, and clears the report when the screen goes', async () => {
         const report = vi.fn();
         const client = createFakeRecipeServiceClient();
         vi.spyOn(client, 'getRecipeById').mockResolvedValue(published());
         const view = renderWithRecipeClient(
-            <ReportPageFootContext value={report}>{screenOf()}</ReportPageFootContext>,
+            <ReportFootHeightContext value={report}>{screenOf()}</ReportFootHeightContext>,
             client,
         );
         await screen.findByText(stepOf(1, 4));
         layOutFoot(118);
 
-        expect(report).toHaveBeenCalledWith({ routeKey: 'cook-route', height: 118 });
+        expect(report).toHaveBeenLastCalledWith(118);
 
         view.unmount();
 
-        expect(report).toHaveBeenCalledWith({ routeKey: 'cook-route', height: 0 });
+        expect(report).toHaveBeenLastCalledWith(0);
     });
 });

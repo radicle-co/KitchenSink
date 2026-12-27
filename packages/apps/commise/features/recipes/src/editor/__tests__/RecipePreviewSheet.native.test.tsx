@@ -6,7 +6,7 @@
 import { LocaleProvider } from '@commise/i18n/react';
 import { nativeTokens } from '@commise/ui/native';
 import { themeFor } from '@commise/ui/theme';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within, waitFor } from '@testing-library/react';
 // Its detail page draws through the design system's Tamagui frames (ADR-0080), so the tree renders in its provider.
 import { render } from '@commise/ui/testing/tamagui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -34,17 +34,43 @@ const recipe = previewRecipeOf({
 
 const BANNER = 'Preview. This is how it looks to others.';
 
-function renderPreview(over: { readonly open?: boolean; readonly onClose?: () => void } = {}): void {
-    render(
+interface PreviewOver {
+    readonly open?: boolean;
+    readonly onClose?: () => void;
+    readonly onDismissed?: () => void;
+}
+
+function preview(over: PreviewOver = {}) {
+    return (
         <LocaleProvider locale="en">
             <CookMarksTestProvider>
-                <RecipePreviewSheet open={over.open ?? true} recipe={recipe} onClose={over.onClose ?? vi.fn()} />
+                <RecipePreviewSheet
+                    open={over.open ?? true}
+                    recipe={recipe}
+                    onClose={over.onClose ?? vi.fn()}
+                    onDismissed={over.onDismissed ?? vi.fn()}
+                />
             </CookMarksTestProvider>
-        </LocaleProvider>,
+        </LocaleProvider>
     );
 }
 
+function renderPreview(over: PreviewOver = {}): void {
+    render(preview(over));
+}
+
 describe('RecipePreviewSheet (native)', () => {
+    it('⛔ says its window has gone once it closes, and not while open', async () => {
+        const onDismissed = vi.fn();
+        const view = render(preview({ onDismissed }));
+
+        expect(onDismissed).not.toHaveBeenCalled();
+
+        view.rerender(preview({ open: false, onDismissed }));
+
+        await waitFor(() => expect(onDismissed).toHaveBeenCalled());
+    });
+
     it('shows the draft`s detail page under the preview banner', () => {
         renderPreview();
 

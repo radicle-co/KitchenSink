@@ -440,39 +440,45 @@ states, and it is what makes clipping structurally impossible.
 
 #### ⛔ The safe-area finding — a real defect, with a disposition
 
-The notice is now the topmost element, and the screens below it **still pad by `insets.top` themselves**
-(`HomeScreen.tsx:36,43`, and the same pattern in `RecipesScreen`, `profile`, `AccountSettings`, `login`,
-`signup`). `useSafeAreaInsets()` returns **device** insets, not remaining space.
+The notice is the topmost element, so it holds the device's top inset. `useSafeAreaInsets()` returns **device**
+insets, not remaining space, so a page below that reads it pads the same inset a second time.
 
-| Option                                                          | Verdict                                                                                                                                                                                                                        |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Notice does not consume the inset, renders under the status bar | ⛔ **Rejected.** `HomeScreen.tsx`'s own comment: occluded nodes _"drop out of the accessibility hierarchy, which also makes them invisible to screen readers and to Maestro E2E."_ An accessibility defect, not a cosmetic one |
-| Notice consumes `insets.top` when visible; screens double-pad   | ✅ **Ship this.**                                                                                                                                                                                                              |
-| Screens switch to a shared "remaining top inset" from context   | The correct long-term answer; out of scope here                                                                                                                                                                                |
+| Option                                                          | Verdict                                                                                                                                                             |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Notice does not consume the inset, renders under the status bar | ⛔ **Rejected.** Occluded nodes drop out of the accessibility hierarchy, so screen readers and Maestro cannot see them. An accessibility defect, not a cosmetic one |
+| Notice consumes `insets.top` when visible; screens double-pad   | ⛔ **Superseded.** It shipped first and left about 47pt of empty space under the notice on a notched device                                                         |
+| Pages read a shared "remaining top inset" from context          | ✅ **Shipped.** `usePageTopInset` (`ui/src/layout/usePageTopInset.native.ts`)                                                                                       |
 
-**Accepted consequence, with the number:** while the notice is visible there is roughly **47pt of dead space**
-between it and the screen's top row on a notched device — and **0pt on a device without a top inset.** ⚠️ That
-second half is why it will pass every simulator check somebody runs; it must be verified on a notched device.
+**The rule.**
 
-⚠️ **This is the "does it belong in the primitive" question, and the answer is yes.** The fix is one shared
-inset provider consumed by six screens — mechanical, but a per-screen patch would leave the seventh screen
-wrong. Named as a follow-up, not designed here.
+- **A page pads no top while a notice shows.** `usePageTopInset` answers `0`. With no notice it answers the
+  device's inset.
+- **The gap is 8pt, and the stack owns it.** `SyncNoticeStack` pads 8pt under its last notice. No screen adds its own.
+- **The inset moves in one render.** The notice takes it and the page gives it up together, with no animation, so
+  the page never shows both or neither.
+- **Sheets and dialogs keep the device's inset.** A window starts at the top of the screen, whatever the page
+  behind it does.
+- **The keyboard padding of a page counts the notice's height.** The notice pushes the page down, so
+  `KeyboardAvoider` adds that distance. Without it, the keyboard covers the foot of the page by the same amount.
+
+⚠️ A new page reads `usePageTopInset` (most get it from `ScreenFrame`), never `useSafeAreaInsets().top`. A window's own
+chrome reads `useSafeAreaInsets()`.
 
 ### §3.6 disposition — every element that differs
 
-| Element                                | Web                                                                             | Mobile                                          | Disposition                                                                                                     |
-| -------------------------------------- | ------------------------------------------------------------------------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Container                              | `<div>` at top of `<main>`, in flow, full-bleed via negative margin             | `<View>` above `RootNavigator`, in flow         | **kept** — same role, same position in reading order                                                            |
-| Pinning mechanism                      | static, normal flow                                                             | sibling placement, no absolute positioning      | **kept** (different spelling of "in flow" per platform)                                                         |
-| Top safe-area inset                    | n/a (`env()` is 0 in a normal viewport, and the notice is below the sticky bar) | `paddingTop: insets.top` while visible          | **moved** — the inset obligation moves to the notice because it is now topmost                                  |
-| Tone accent                            | 4px left border                                                                 | 4px `borderLeftWidth`                           | **kept** — `AlertBanner`'s existing treatment                                                                   |
-| Title / body                           | `text-body-sm`, `charcoal` / `slate`                                            | `nativeTokens.fontSize.bodySm`                  | **kept**                                                                                                        |
-| Try-again control                      | `<button>` + `busyControlProps` (`aria-disabled`, focus retained)               | `Pressable` + native `disabled`                 | **kept**, different mechanism — native `disabled` does not move the screen-reader cursor (`button/props.ts:53`) |
-| Progress strip (`syncing`)             | 4px `seafoam`, CSS `animation-delay` reveal                                     | 4px `seafoam`, timer-child reveal               | **kept** — the `PendingBar` house pattern, both leaves                                                          |
-| Live region                            | `role="status"` / `role="alert"`                                                | `LiveRegion` (Android region, iOS announcement) | **moved** — the platform channel differs; `LiveRegion` owns that choice                                         |
-| Hover / right-click / drag affordances | none                                                                            | n/a                                             | **dropped** by design — the notice has exactly one control and no gesture                                       |
-| Dismiss control                        | none                                                                            | none                                            | **dropped** on both (§5c)                                                                                       |
-| Layout at 320px                        | prose wraps; row is `flex-wrap` so Try again drops intact                       | `flexWrap: 'wrap'`, `flexShrink: 1` on the text | **kept**                                                                                                        |
+| Element                                | Web                                                                             | Mobile                                                                               | Disposition                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Container                              | `<div>` at top of `<main>`, in flow, full-bleed via negative margin             | `<View>` above `RootNavigator`, in flow                                              | **kept** — same role, same position in reading order                                                            |
+| Pinning mechanism                      | static, normal flow                                                             | sibling placement, no absolute positioning                                           | **kept** (different spelling of "in flow" per platform)                                                         |
+| Top safe-area inset                    | n/a (`env()` is 0 in a normal viewport, and the notice is below the sticky bar) | the stack pads `insets.top` above and 8pt below while visible; the page below pads 0 | **moved** — the inset obligation moves to the notice because it is now topmost                                  |
+| Tone accent                            | 4px left border                                                                 | 4px `borderLeftWidth`                                                                | **kept** — `AlertBanner`'s existing treatment                                                                   |
+| Title / body                           | `text-body-sm`, `charcoal` / `slate`                                            | `nativeTokens.fontSize.bodySm`                                                       | **kept**                                                                                                        |
+| Try-again control                      | `<button>` + `busyControlProps` (`aria-disabled`, focus retained)               | `Pressable` + native `disabled`                                                      | **kept**, different mechanism — native `disabled` does not move the screen-reader cursor (`button/props.ts:53`) |
+| Progress strip (`syncing`)             | 4px `seafoam`, CSS `animation-delay` reveal                                     | 4px `seafoam`, timer-child reveal                                                    | **kept** — the `PendingBar` house pattern, both leaves                                                          |
+| Live region                            | `role="status"` / `role="alert"`                                                | `LiveRegion` (Android region, iOS announcement)                                      | **moved** — the platform channel differs; `LiveRegion` owns that choice                                         |
+| Hover / right-click / drag affordances | none                                                                            | n/a                                                                                  | **dropped** by design — the notice has exactly one control and no gesture                                       |
+| Dismiss control                        | none                                                                            | none                                                                                 | **dropped** on both (§5c)                                                                                       |
+| Layout at 320px                        | prose wraps; row is `flex-wrap` so Try again drops intact                       | `flexWrap: 'wrap'`, `flexShrink: 1` on the text                                      | **kept**                                                                                                        |
 
 **Reach — the primary action re-decided per platform.** `syncFailed` is the only state with a control. On web
 it sits trailing on the row, matching `RefreshNotice`'s existing `justify-between`. **On mobile it stays
@@ -483,7 +489,8 @@ consistency can.
 
 ⚠️ **Scroll budget.** Web: the banner is 2–3 lines of prose plus a title, so roughly **96–128px** of the
 first screen, once, at the top of content — it does not reduce what is reachable, only what is visible on
-arrival. Mobile: the same, plus the inset, taken off **every** screen's height while visible. On the recipe
+arrival. Mobile: the notice's height plus 8pt, taken off **every** screen's height while visible. The top inset is
+spent once, as it is without a notice. On the recipe
 wizard that compounds with the `fixed` action bar at the foot; the wizard's existing `pb-[calc(6rem+…)]`
 reservation is unaffected because this notice is at the top.
 
@@ -627,8 +634,9 @@ run.
 
 1. **320px reflow**, web and native, worst case `conflictBodyOther` with a 3-digit count — against the
    **`system-ui` fallback**, not Inter, since production ships the fallback.
-2. **Notched-device safe area** (§7). A simulator without a top inset shows 0pt of dead space and proves
-   nothing.
+2. **Notched-device safe area** (§7). With a notice showing: 8pt between it and the page's first row and no empty
+   band; an open sheet and an open dialog clear the status bar; with the keyboard up, the foot of a form stays above
+   it. A device without a top inset proves nothing about the first two.
 3. **`seafoam` on `pearl` ≥ 3:1** for the progress strip (SC 1.4.11).
 4. **Live-region announcement** on NVDA, VoiceOver iOS and TalkBack — mechanism is specified, behaviour is not
    guaranteed.
@@ -1147,11 +1155,10 @@ text where wrapping breaks layout, and this surface has no control at all.
 ### Mobile safe areas
 
 ⛔ **The leaf adds no insets, and that is the requirement, not a gap.** It renders where the skeleton rendered —
-inside the composing screen's content region, which already pads `insets.top` itself
-(`HomeScreen.tsx:36,43`, and the same pattern in `RecipesScreen`, `profile`, `AccountSettings`, `login`,
-`signup`). ⛔ A leaf that called `useSafeAreaInsets()` would **double-pad**, because that hook returns _device_
-insets, not remaining space — the identical trap Part I §7 documents for the banner, arriving from the opposite
-direction. The design-system leaf must not import `react-native-safe-area-context` at all.
+inside the composing screen's content region, whose frame already pads the page's top inset
+(`mobile/src/navigation/ScreenFrame.tsx`, through `usePageTopInset`, which answers 0 while a notice above holds the
+inset). ⛔ A leaf that padded a top inset too would **double-pad**: the trap Part I §7 documents for the page under the
+banner, one level further in. The design-system leaf must not import `react-native-safe-area-context` at all.
 
 ⚠️ **The one case that owes a check:** a screen whose `QueryBoundary` is its root with no surrounding padding
 of its own. `RecipeListFrame.native.tsx:66-67` supplies `paddingHorizontal`/`paddingTop` outside the boundary,

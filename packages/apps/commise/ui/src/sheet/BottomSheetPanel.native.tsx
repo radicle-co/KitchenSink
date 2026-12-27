@@ -128,15 +128,14 @@ const answeredOnly =
         }
     };
 
-/** The grab handle. A centred dialog has no bottom edge to drag from, so it draws none. */
-const GrabHandle: FC<{ readonly centred: boolean; readonly fill: string }> = ({ centred, fill }) =>
-    centred ? null : (
-        <View
-            aria-hidden
-            importantForAccessibility="no-hide-descendants"
-            style={[styles.handle, { backgroundColor: fill }]}
-        />
-    );
+/** The grab handle. Decorative. */
+const GrabHandle: FC<{ readonly fill: string }> = ({ fill }) => (
+    <View
+        aria-hidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.handle, { backgroundColor: fill }]}
+    />
+);
 
 /**
  * @componentKind orchestration
@@ -252,7 +251,8 @@ export const BottomSheetPanel: FC<BottomSheetPanelProps> = ({
                     with the same thresholds. The handle is decorative; the labelled Close button stays the accessible way
                     out (WCAG 2.5.7). */}
                     <View {...panHandlers}>
-                        <GrabHandle centred={centred} fill={colors.lineDivider} />
+                        {/* A centred dialog has no bottom edge to drag from, so it draws no handle. */}
+                        {centred ? null : <GrabHandle fill={colors.lineDivider} />}
                         <View style={styles.titleRow} testID="sheetTitleRow">
                             <View style={styles.titleBox}>
                                 <Text

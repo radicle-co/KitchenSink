@@ -8,8 +8,8 @@
  * scrolls with the page as the column's last content, in the same place in the page, so a focused control keeps focus.
  *
  * After a refused Publish, a polite line says how many things to fix (SC 3.3.1). While lines have no match, a quiet
- * polite line says the recipe is ready and that those lines' nutrition is left out (owner D20); Publish stays enabled. A finishing write shows the primary
- * busy and locks the bar.
+ * polite line says the recipe is ready and that those lines' nutrition is left out (owner D20); Publish stays enabled. A finishing write shows the
+ * primary busy; Preview stays usable, because offline that write can wait for hours.
  *
  * While a finish waits for its photos (`finishing`), Preview and the primary give way to one secondary control,
  * "Finish without the remaining photos", under a line that says what is happening. Both phases share the bar on
@@ -74,7 +74,7 @@ export const EditorActionBar: FC<WebEditorActionBarProps> = ({
         <div role="group" aria-label={label} className="flex flex-wrap items-center justify-end gap-3">
             {finishing === undefined ? (
                 <>
-                    <Button variant="secondary" icon="eye" onPress={onPreview} disabled={busy}>
+                    <Button variant="secondary" icon="eye" onPress={onPreview}>
                         {previewLabel}
                     </Button>
                     <Button icon="check" onPress={onPrimary} busy={busy} disabled={primaryDisabled}>

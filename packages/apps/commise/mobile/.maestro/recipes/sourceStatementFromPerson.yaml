@@ -68,7 +68,7 @@ appId: ${APP_ID}
       below: 'Where is this recipe from?'
       waitToSettleTimeoutMs: 1000
 - extendedWaitUntil:
-      visible: 'Recipe published.'
+      visible: 'Recipe published. Only you can see it.'
       timeout: 40000
 - extendedWaitUntil:
       notVisible: 'Close editor'

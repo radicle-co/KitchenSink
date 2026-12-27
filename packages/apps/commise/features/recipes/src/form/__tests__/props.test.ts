@@ -46,6 +46,7 @@ import {
     unitClassNote,
     unresolvedLineNote,
     visibilityChoice,
+    visibilityCardStateOf,
     visibilityFieldOf,
 } from '../props.js';
 
@@ -1782,5 +1783,18 @@ describe('the editor reads one reason for the Public card and the choice (P6)', 
 
     it('none: choosing Public from a held Private still asks to confirm', () => {
         expect(visibilityChoice('private', 'public', 'private', slots(OPEN), 'none')).toBe('confirmPublic');
+    });
+});
+
+/** The two leaves of "Who can see it" draw a card from this one answer, so they cannot rank the states differently. */
+describe('visibilityCardStateOf', () => {
+    it.each([
+        ['resting', false, false],
+        ['chosen', false, true],
+        ['refused', true, false],
+        // A card that cannot be chosen is never drawn as the one in force.
+        ['refused', true, true],
+    ] as const)('is %s when refused is %s and chosen is %s', (state, refused, chosen) => {
+        expect(visibilityCardStateOf({ refused }, chosen)).toBe(state);
     });
 });

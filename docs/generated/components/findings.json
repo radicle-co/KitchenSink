@@ -6,7 +6,7 @@
         "missing-component-doc": 165,
         "missing-module-doc": 24,
         "platform-singleton": 119,
-        "ref-api": 24,
+        "ref-api": 25,
         "undeclared-kind": 177,
         "undocumented-prop": 247
     },
@@ -1843,6 +1843,16 @@
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"
+            ]
+        },
+        {
+            "rule": "ref-api",
+            "severity": "violation",
+            "component": "designSystem/syncNotice/SyncNoticeStack",
+            "sourcePath": "packages/apps/commise/ui/src/syncNotice/SyncNoticeStack.native.tsx",
+            "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
+            "evidence": [
+                "useRef"
             ]
         },
         {

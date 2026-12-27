@@ -4,11 +4,11 @@
     "totals": {
         "components": 502,
         "implementations": 738,
-        "props": 4647,
+        "props": 4653,
         "documentedComponents": 498,
         "implementationsWithModuleDoc": 714,
         "implementationsWithComponentDoc": 573,
-        "documentedProps": 3640,
+        "documentedProps": 3646,
         "implementationsWithKind": 561,
         "componentsWithPatternTag": 302,
         "crossPlatformComponents": 237
@@ -23,11 +23,11 @@
             "coverage": {
                 "components": 112,
                 "implementations": 176,
-                "props": 1652,
+                "props": 1657,
                 "documentedComponents": 112,
                 "implementationsWithModuleDoc": 176,
                 "implementationsWithComponentDoc": 162,
-                "documentedProps": 1308,
+                "documentedProps": 1313,
                 "implementationsWithKind": 144,
                 "componentsWithPatternTag": 111,
                 "crossPlatformComponents": 64
@@ -42,11 +42,11 @@
             "coverage": {
                 "components": 211,
                 "implementations": 356,
-                "props": 2456,
+                "props": 2458,
                 "documentedComponents": 211,
                 "implementationsWithModuleDoc": 356,
                 "implementationsWithComponentDoc": 246,
-                "documentedProps": 1889,
+                "documentedProps": 1891,
                 "implementationsWithKind": 281,
                 "componentsWithPatternTag": 108,
                 "crossPlatformComponents": 145
@@ -118,11 +118,11 @@
             "coverage": {
                 "components": 56,
                 "implementations": 56,
-                "props": 160,
+                "props": 159,
                 "documentedComponents": 55,
                 "implementationsWithModuleDoc": 54,
                 "implementationsWithComponentDoc": 42,
-                "documentedProps": 151,
+                "documentedProps": 150,
                 "implementationsWithKind": 41,
                 "componentsWithPatternTag": 31,
                 "crossPlatformComponents": 0

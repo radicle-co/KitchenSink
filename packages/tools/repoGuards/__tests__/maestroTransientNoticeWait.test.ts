@@ -24,7 +24,7 @@ import { describe, expect, it } from 'vitest';
 import { REPO_ROOT, commandLists, committedFlowFiles, isRecord, parseFlow, textOf } from './maestroFlowYaml.js';
 
 /** The editor's finish notices, as the flows wait for them. */
-const FINISH_NOTICES = ['Recipe published.', 'Changes saved.'] as const;
+const FINISH_NOTICES = ['Recipe published.', 'Recipe published. Only you can see it.', 'Changes saved.'] as const;
 
 /** Where the editor's copy for them lives. */
 const EDITOR_MESSAGES = 'packages/apps/commise/features/recipes/src/editor/messages.ts';
@@ -35,8 +35,8 @@ const EDITOR_MESSAGES = 'packages/apps/commise/features/recipes/src/editor/messa
  */
 const MAX_SETTLE_MS = 1000;
 
-/** How many notice waits the flows held when this guard was written (8 "Recipe published.", 5 "Changes saved."). */
-const MIN_NOTICE_WAITS = 13;
+/** How many notice waits the flows hold at least, so a reworded notice cannot leave the guard. */
+const MIN_NOTICE_WAITS = 20;
 
 /** The notice a command waits for or asserts, if it is one of {@link FINISH_NOTICES}. Pure. */
 function noticeWaitedFor(command: unknown): string | undefined {

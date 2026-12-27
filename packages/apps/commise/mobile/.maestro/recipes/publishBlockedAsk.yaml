@@ -37,7 +37,7 @@ appId: ${APP_ID}
       visible: 'This recipe can.t be private yet'
       timeout: 10000
 - assertVisible: 'A recipe from a public web page can only be public.*'
-- assertNotVisible: 'Recipe published.'
+- assertNotVisible: 'Recipe published.*'
 
 # Back means Keep as draft: the sheet closes, the editor stays, nothing is published.
 - back
@@ -45,7 +45,7 @@ appId: ${APP_ID}
       notVisible: 'This recipe can.t be private yet'
       timeout: 10000
 - assertVisible: 'Close editor'
-- assertNotVisible: 'Recipe published.'
+- assertNotVisible: 'Recipe published.*'
 
 # Ask again, then Keep as draft with its own button.
 - tapOn: 'Publish'
@@ -57,7 +57,7 @@ appId: ${APP_ID}
       notVisible: 'This recipe can.t be private yet'
       timeout: 10000
 - assertVisible: 'Close editor'
-- assertNotVisible: 'Recipe published.'
+- assertNotVisible: 'Recipe published.*'
 
 # Ask once more; only "Publish as public" publishes.
 - tapOn: 'Publish'

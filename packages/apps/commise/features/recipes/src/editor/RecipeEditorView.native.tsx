@@ -36,9 +36,10 @@ import { LiveRegion } from '@commise/ui/live-region';
 import { nativeTokens } from '@commise/ui/native';
 import { ScrollHost, useScrollHost, type ScrollBind } from '@commise/ui/scroll-host';
 import { SectionIndex } from '@commise/ui/section-index';
+import { SNACKBAR_GAP, SnackbarClearanceContext } from '@commise/ui/snackbar';
 import { useTheme } from '@commise/ui/theme';
-import { useState, type FC } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useContext, useState, type FC } from 'react';
+import { ScrollView, type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { RecipeConflictView } from '../versions/RecipeConflictView.js';
 import { EditorActionBar } from './EditorActionBar.js';
@@ -51,6 +52,7 @@ import { UnmatchedNote } from './UnmatchedNote.js';
 import { EditorSection } from './EditorSection.js';
 import type { RecipeEditorViewProps } from './frameProps.js';
 import { EDITOR_SECTIONS, isEditorSectionId, type EditorSectionId } from './sections.js';
+import { useEditorFoot } from './useEditorFoot.native.js';
 import { editorPageStays, useEditorPage } from './useEditorPage.js';
 
 /** How far below the scroller's top the scroll spy's activation line sits, pt. */
@@ -117,6 +119,21 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
     // §7.1 "Keyboard open (phones): the section bar hides and the ActionBar unpins" (A-006): the bar then scrolls with the
     // form as its last item, so the keys leave the form every pixel they can. Beside the rail (wide) the form is tall.
     const unpinned = pinning.unpinned || (keyboardShown && !wide);
+    const foot = useEditorFoot(!unpinned);
+    // A bar that scrolls with the form has nothing to hold a snackbar up, so the form scrolls it clear instead.
+    const snackbarHeight = useContext(SnackbarClearanceContext);
+    const snackbarRoom = unpinned && snackbarHeight > 0 ? snackbarHeight + SNACKBAR_GAP : 0;
+
+    const onFrameLayout = (event: LayoutChangeEvent): void => {
+        pinning.onFrameLayout(event);
+        foot.onFrameLayout(event);
+    };
+
+    const onBarLayout = (event: LayoutChangeEvent): void => {
+        pinning.onFooterLayout(event);
+        foot.onBarLayout(event);
+    };
+
     // The field reveal reads the host's ONE scroller rather than holding a second handle to it (blueprint A7), as this
     // render's `handle` holds it (`ScrollHostApi.handle`).
     const scroller = host.handle.current;
@@ -179,8 +196,11 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
     );
 
     return (
-        <KeyboardAvoider style={[styles.container, { backgroundColor: colors.canvas }]}>
-            <View style={styles.frame} onLayout={pinning.onFrameLayout}>
+        <KeyboardAvoider
+            style={[styles.container, { backgroundColor: colors.canvas }]}
+            onLayout={foot.onContainerLayout}
+        >
+            <View style={styles.frame} onLayout={onFrameLayout}>
                 <View onLayout={pinning.onTopLayout}>
                     <EditorHeader
                         title={chrome.title}
@@ -217,7 +237,13 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
                                 {...bind}
                                 onScrollBeginDrag={onScrollBeginDrag}
                                 style={styles.scroll}
-                                contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}
+                                contentContainerStyle={[
+                                    styles.content,
+                                    {
+                                        paddingHorizontal: gutter,
+                                        paddingBottom: nativeTokens.spacing[7] + snackbarRoom,
+                                    },
+                                ]}
                                 keyboardShouldPersistTaps="handled"
                                 onLayout={reveal.onViewportLayout}
                             >
@@ -260,13 +286,13 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
                                     </View>
                                 ))}
                                 {/* Past the limit only: the bar as the content's last item. */}
-                                {unpinned ? <View onLayout={pinning.onFooterLayout}>{actionBar}</View> : null}
+                                {unpinned ? <View onLayout={onBarLayout}>{actionBar}</View> : null}
                                 {reveal.spacer === null ? null : <RevealSpacer {...reveal.spacer} />}
                             </ScrollView>
                         </ScrollerDragContext.Provider>
                     </FieldRevealContext.Provider>
                 </View>
-                {unpinned ? null : <View onLayout={pinning.onFooterLayout}>{actionBar}</View>}
+                {unpinned ? null : <View onLayout={onBarLayout}>{actionBar}</View>}
             </View>
             {chrome.discard === undefined ? null : (
                 <ConfirmDialog
@@ -300,10 +326,10 @@ const styles = StyleSheet.create({
     frame: { flex: 1 },
     body: { flex: 1, flexDirection: 'row' },
     scroll: { flex: 1 },
-    // The horizontal gutter is not here: it steps with the window (`gutterOf`), so the frame sets it at render.
+    // The horizontal gutter is not here: it steps with the window (`gutterOf`), so the frame sets it at render,
+    // with the end padding, which grows under a snackbar.
     content: {
         gap: nativeTokens.spacing[6],
         paddingTop: nativeTokens.spacing[4],
-        paddingBottom: nativeTokens.spacing[7],
     },
 });

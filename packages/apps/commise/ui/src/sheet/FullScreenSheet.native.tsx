@@ -20,8 +20,8 @@
  * @pattern Decorator over the design-system `OverlayHost` — it adds the window insets and the reduce-motion rule, nothing
  *     else
  */
-import type { FC, ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { useEffect, useEffectEvent, type FC, type ReactNode, useState } from 'react';
+import { Platform, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OverlayHost } from '../overlay/OverlayHost.native.js';
@@ -31,6 +31,7 @@ import { surfaceFill } from '../surfaceTone/surfaceFill.js';
 import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import { ToneScope } from '../surfaceTone/ToneScope.native.js';
 import { useTheme } from '../theme/useTheme.native.js';
+import { SHEET_EXIT_FALLBACK_MS } from './sheetEngineLifecycle.js';
 import { sheetAnimationType } from './sheetPresentation.js';
 
 /**
@@ -42,6 +43,13 @@ export const SHEET_PADDING = 20;
 
 /** Props for {@link FullScreenSheet}. */
 export interface FullScreenSheetProps {
+    /** Whether the sheet is up. Defaults to `true`, for a host that mounts it to open it. */
+    readonly open?: boolean;
+    /**
+     * Called when the sheet is off the screen after `open` turned `false`: the moment a host can open another window. It
+     * can be called again for the same close, so the host treats it as a fact, not as an event to count.
+     */
+    readonly onDismissed?: () => void;
     /**
      * Accessible name for the sheet's surface — the container consumers' assertions and assistive tech
      * address. Consumers still render their own visible heading inside.
@@ -68,10 +76,12 @@ export interface FullScreenSheetProps {
 /**
  * A full-screen modal sheet whose content clears the device's system bars.
  *
- * @param props - The accessible label, the dismissal callback, the surface tone and the sheet body.
+ * @param props - Whether it is up, the accessible label, the dismissal callbacks, the surface tone and the sheet body.
  * @returns The modal window wrapping an inset-padded surface.
  */
 export const FullScreenSheet: FC<FullScreenSheetProps> = ({
+    open = true,
+    onDismissed,
     label,
     onRequestClose,
     onShow,
@@ -81,10 +91,36 @@ export const FullScreenSheet: FC<FullScreenSheetProps> = ({
     const insets = useSafeAreaInsets();
     const reduceMotion = useReduceMotion();
     const theme = useTheme();
+    const reportDismissed = useEffectEvent(() => onDismissed?.());
+    // Derived during render: a sheet that has never been open has no window to report gone.
+    const [everOpen, setEverOpen] = useState(open);
+
+    if (open && !everOpen) {
+        setEverOpen(true);
+    }
+
+    // @sideEffect Tells the host the window has gone. iOS reports that itself (`onDismiss` below); a report React Native loses
+    // must not strand the host, so the longest exit stands in for it. Elsewhere the window leaves in the closing commit.
+    useEffect(() => {
+        if (open || !everOpen) {
+            return undefined;
+        }
+
+        if (Platform.OS !== 'ios') {
+            reportDismissed();
+
+            return undefined;
+        }
+
+        const timer = setTimeout(reportDismissed, SHEET_EXIT_FALLBACK_MS);
+
+        return () => clearTimeout(timer);
+    }, [open, everOpen]);
 
     return (
         <OverlayHost
-            visible
+            visible={open}
+            onDismiss={() => onDismissed?.()}
             onDismissRequest={() => onRequestClose()}
             onShow={onShow}
             animationType={sheetAnimationType(reduceMotion)}

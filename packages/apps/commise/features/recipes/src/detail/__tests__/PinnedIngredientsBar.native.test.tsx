@@ -11,6 +11,7 @@ import { BackInterceptProvider } from '@commise/ui/back-intercept';
 import { nativeTokens } from '@commise/ui/native';
 import { installHardwareBackHandler, type HardwareBackHandle } from '@commise/ui/testing/hardware-back';
 import { renderWithTamagui, resolvedStyle } from '@commise/ui/testing/tamagui';
+import { PageTopTakenContext } from '@commise/ui/sync-notice';
 import { guardedFoodClient } from '@commise/test-utils';
 import { FoodServiceProvider } from '@kitchensink/food-service-client/hooks';
 import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
@@ -134,6 +135,25 @@ const bar = (tail: 'Show' | 'Hide'): HTMLElement =>
     screen.getByRole('button', { name: new RegExp(`^Ingredients for 4, [^.]*\\. ${tail} list\\.$`, 'u') });
 
 describe('the pinned ingredients bar (native)', () => {
+    it.each([
+        ['the status bar', false, '55px'],
+        ['a notice above the page, which holds the status bar`s room', true, '8px'],
+    ])('⛔ stands clear of %s', (_case, taken, paddingTop) => {
+        render(
+            <PageTopTakenContext value={taken}>
+                <Page />
+            </PageTopTakenContext>,
+        );
+
+        const paddings: string[] = [];
+
+        for (let box = bar('Show').parentElement; box !== null; box = box.parentElement) {
+            paddings.push(getComputedStyle(box).paddingTop);
+        }
+
+        expect(paddings).toContain(paddingTop);
+    });
+
     it('is not drawn while the card is in view', () => {
         render(<Page shown={false} />);
 
@@ -418,6 +438,20 @@ describe('useIngredientsCardScrollWatch (the page scroll, as the bar reads it)',
         act(() => result.current.onScroll(scrollTo(1252)));
 
         expect(result.current.scrolledPast).toBe(false);
+    });
+
+    it('⛔ re-reads the card at once when a notice above takes the top inset, with no scroll', () => {
+        const view = renderHook(({ top }) => useIngredientsCardScrollWatch(top), { initialProps: { top: TOP_INSET } });
+
+        act(() => view.result.current.onCardLayout(layoutOf(700, 600)));
+        act(() => view.result.current.onScroll(scrollTo(1270)));
+        expect(view.result.current.scrolledPast).toBe(true);
+
+        view.rerender({ top: 0 });
+        expect(view.result.current.scrolledPast).toBe(false);
+
+        view.rerender({ top: TOP_INSET });
+        expect(view.result.current.scrolledPast).toBe(true);
     });
 
     it('comes back when the cook scrolls up to the card', () => {

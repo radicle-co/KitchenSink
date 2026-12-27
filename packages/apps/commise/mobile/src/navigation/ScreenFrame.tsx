@@ -1,12 +1,13 @@
 /**
  * @module navigation/ScreenFrame — the safe-area frame every routed screen sits in: the top inset clears the status bar
  * (without it the top row renders UNDER it, and the occluded nodes drop out of the accessibility tree — invisible to
- * screen readers and to Maestro), the side insets clear a camera cutout or a three-button navigation bar in landscape,
+ * screen readers and to Maestro) unless a notice above the page holds it (`usePageTopInset`), the side insets clear a camera cutout or a three-button navigation bar in landscape,
  * and — on a focused task with no tab bar under it — the bottom inset clears the home indicator. Inside a tab the bar
  * owns the bottom edge instead.
  *
  * Transparent, so the root `AppCanvas` wash shows through (issue #145).
  */
+import { usePageTopInset } from '@commise/ui/layout';
 import type { JSX, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,13 +26,14 @@ export interface ScreenFrameProps {
  */
 export function ScreenFrame({ ownsBottom, children }: ScreenFrameProps): JSX.Element {
     const insets = useSafeAreaInsets();
+    const top = usePageTopInset();
 
     return (
         <View
             style={[
                 styles.frame,
                 {
-                    paddingTop: insets.top,
+                    paddingTop: top,
                     paddingLeft: insets.left,
                     paddingRight: insets.right,
                     paddingBottom: ownsBottom ? insets.bottom : 0,

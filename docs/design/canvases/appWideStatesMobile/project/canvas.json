@@ -14,7 +14,7 @@
       "x": 0,
       "y": 260,
       "w": 390,
-      "h": 1508,
+      "h": 1592,
       "title": "App, snackbars (mobile, iPhone 390)"
     },
     "AppRouteErrorIphone390.dc.html": {
@@ -56,7 +56,7 @@
       "x": 0,
       "y": 2458,
       "w": 384,
-      "h": 1475,
+      "h": 1559,
       "title": "App, snackbars (mobile, Android 384)"
     },
     "AppRouteErrorAndroid384.dc.html": {
@@ -98,7 +98,7 @@
       "x": 0,
       "y": 4623,
       "w": 820,
-      "h": 1403,
+      "h": 1487,
       "title": "App, snackbars (mobile, iPad 820)"
     },
     "AppRouteErrorIpad820.dc.html": {

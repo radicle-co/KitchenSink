@@ -29,16 +29,12 @@ const PREVIEW_SECTIONS = ['ingredients', 'steps', 'nutrition'] as const;
  *
  * @componentKind render
  */
-export const RecipePreviewSheet: FC<RecipePreviewSheetProps> = ({ open, recipe, onClose }) => {
+export const RecipePreviewSheet: FC<RecipePreviewSheetProps> = ({ open, recipe, onClose, onDismissed }) => {
     const m = useMessages(editorMessages);
     const { colors } = useTheme();
 
-    if (!open) {
-        return null;
-    }
-
     return (
-        <FullScreenSheet label={m.preview} onRequestClose={onClose}>
+        <FullScreenSheet open={open} label={m.preview} onRequestClose={onClose} onDismissed={onDismissed}>
             <View style={styles.bar}>
                 <View style={[styles.banner, { backgroundColor: colors.surfaceMuted }]}>
                     <Text style={[styles.bannerText, { color: colors.ink }]}>{m.previewBanner}</Text>

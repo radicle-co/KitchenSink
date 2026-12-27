@@ -10,6 +10,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { useContext, type JSX } from 'react';
 import { Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SyncProvider, useSyncQueue } from '@commise/query/sync';
@@ -18,8 +19,10 @@ import { appendToQuarantine, createMemoryOutboxStore, storeKeyFor } from '@kitch
 import { AuthGate } from '../../src/components/AuthGate.js';
 import { ReportFocusedRootRouteContext } from '../../src/navigation/focusedRootRoute.js';
 import { useAuth } from '../../src/hooks/useAuth.js';
+import { usePageTopInset } from '@commise/ui/layout';
 import { OverlayHost } from '@commise/ui/overlay';
 import { SnackbarHost } from '@commise/ui/snackbar';
+import { PageTopOffsetContext } from '@commise/ui/sync-notice';
 import { render } from '@commise/ui/testing/tamagui';
 
 vi.mock('../../src/hooks/useAuth', () => ({ useAuth: vi.fn() }));
@@ -142,6 +145,66 @@ describe('AuthGate — the notices on mobile', () => {
 
         expect(screen.getByText('stub-login')).toBeTruthy();
         expect(screen.queryByText('You’re offline')).toBeNull();
+    });
+});
+
+describe('AuthGate — the top inset under a notice', () => {
+    /** Shows the top inset a page pads, against the device's own. */
+    function TopProbe({ name }: { readonly name: string }): JSX.Element {
+        const top = usePageTopInset();
+        const device = useSafeAreaInsets().top;
+
+        return <Text>{`${name}: ${top === device ? 'device' : String(top)}`}</Text>;
+    }
+
+    it('⛔ the page pads none while the notice shows, and a window over it keeps the device`s', () => {
+        act(() => {
+            onlineManager.setOnline(false);
+        });
+        render(
+            <SyncProvider subject="user_a" send={vi.fn()} store={createMemoryOutboxStore()}>
+                <AuthGate>
+                    <TopProbe name="page" />
+                    <OverlayHost visible onDismissRequest={vi.fn()}>
+                        <TopProbe name="window" />
+                    </OverlayHost>
+                </AuthGate>
+            </SyncProvider>,
+        );
+
+        expect(screen.getByText('page: 0')).toBeTruthy();
+        expect(screen.getByText('window: device')).toBeTruthy();
+    });
+
+    it('⛔ the page is told how far the notice pushes it down, for its keyboard room', async () => {
+        const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(107);
+        const OffsetProbe = (): JSX.Element => <Text>{`pushed ${String(useContext(PageTopOffsetContext))}`}</Text>;
+
+        act(() => {
+            onlineManager.setOnline(false);
+        });
+        render(
+            <SyncProvider subject="user_a" send={vi.fn()} store={createMemoryOutboxStore()}>
+                <AuthGate>
+                    <OffsetProbe />
+                </AuthGate>
+            </SyncProvider>,
+        );
+
+        await waitFor(() => expect(screen.getByText('pushed 107')).toBeTruthy());
+        height.mockRestore();
+    });
+
+    it('the page pads the device`s inset while no notice shows', () => {
+        render(
+            <SyncProvider subject="user_a" send={vi.fn()} store={createMemoryOutboxStore()}>
+                <AuthGate>
+                    <TopProbe name="page" />
+                </AuthGate>
+            </SyncProvider>,
+        );
+
+        expect(screen.getByText('page: device')).toBeTruthy();
     });
 });
 

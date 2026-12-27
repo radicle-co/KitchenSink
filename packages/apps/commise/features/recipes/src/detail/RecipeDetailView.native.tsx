@@ -18,10 +18,10 @@
  */
 import { useKeepAwake } from '@commise/ui/keep-awake';
 import { cappedFontScale } from '@commise/ui/font-scale-cap';
+import { usePageTopInset } from '@commise/ui/layout';
 import { nativeTokens } from '@commise/ui/native';
 import { useState, type FC } from 'react';
 import { useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DataSourcesScreen } from '../dataSources/DataSourcesScreen.native.js';
 import { detailNativeLayoutOf } from './detailFacts.js';
@@ -49,7 +49,7 @@ export const RecipeDetailView: FC<RecipeDetailViewProps> = (props) => {
     const [nutritionExpanded, setNutritionExpanded] = useState(false);
     const [sourcesOpen, setSourcesOpen] = useState(false);
     const [sourcesClosed, setSourcesClosed] = useState(0);
-    const { top } = useSafeAreaInsets();
+    const top = usePageTopInset();
     const { scrolledPast, onCardLayout, onScroll } = useIngredientsCardScrollWatch(top);
     const layout = detailNativeLayoutOf(width - 2 * GUTTER, cappedFontScale(fontScale));
     // The bar is for the one-column page: from a 720 pt body the ingredients sit beside the steps (owner ruling R2).

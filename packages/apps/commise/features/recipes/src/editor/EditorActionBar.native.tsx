@@ -4,6 +4,8 @@
  * published one. Its material is the editor's one glass surface (owner D12): real Liquid Glass on iOS 26, solid
  * elsewhere (`ChromeSurface`).
  *
+ * A finishing write shows the primary busy; Preview stays usable, because offline that write can wait for hours.
+ *
  * While a finish waits for its photos (`finishing`), Preview and the primary give way to one secondary control,
  * "Finish without the remaining photos", under a line that says what is happening. Both phases share the bar on
  * purpose: the line lands in a live region that already exists, which a screen reader announces, where a region
@@ -63,7 +65,7 @@ export const EditorActionBar: FC<EditorActionBarProps> = ({
             <View collapsable={false} role="group" aria-label={label} style={styles.controls}>
                 {finishing === undefined ? (
                     <>
-                        <Button variant="secondary" icon="eye" onPress={onPreview} disabled={busy}>
+                        <Button variant="secondary" icon="eye" onPress={onPreview}>
                             {previewLabel}
                         </Button>
                         <Button icon="check" onPress={onPrimary} busy={busy} disabled={primaryDisabled}>

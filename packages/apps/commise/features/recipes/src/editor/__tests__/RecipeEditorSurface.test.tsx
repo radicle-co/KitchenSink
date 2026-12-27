@@ -25,6 +25,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { PaidFeatureState } from '@commise/features-account';
 
+import { CookMarksTestProvider } from '../../__fixtures__/cookMarks.js';
 import { recipeActionMessages } from '../../actions/messages.js';
 import { makeFakeEditorWritePort } from '../../__fixtures__/editorWritePort.js';
 import {
@@ -73,6 +74,8 @@ interface HarnessProps {
     readonly onOpenFood?: (foodId: string) => void;
     /** The editor's photo session as a state the session itself would reach (its own tests drive the reaching). */
     readonly photosOver?: (photos: EditorPhotos) => EditorPhotos;
+    /** Whether the Preview window has left the screen; its own tests drive the leaving. */
+    readonly previewGone?: boolean;
     /** Where the app asks before a leave that would lose photos: in the page (web), or by the navigator (native). */
     readonly leaveAsk?: 'inPage' | 'byNavigator';
 }
@@ -106,6 +109,9 @@ function Harness(props: HarnessProps): ReactElement {
                     ? {}
                     : { paste: { ...session.paste, openChoices: props.openChoices } }),
                 ...(props.editorOver === undefined ? {} : { editor: { ...session.editor, ...props.editorOver } }),
+                ...(props.previewGone === undefined
+                    ? {}
+                    : { preview: { ...session.preview, gone: props.previewGone } }),
                 ...(props.photosOver === undefined ? {} : { photos: props.photosOver(session.photos) }),
                 ...(props.publishBlocked === undefined
                     ? {}
@@ -144,21 +150,30 @@ function mount(over: Partial<HarnessProps> = {}, client = createFakeRecipeServic
         ...over,
     };
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    const view = render(
+    const tree = (current: HarnessProps) => (
         <LocaleProvider locale="en">
             <QueryClientProvider client={queryClient}>
                 <RecipeServiceProvider client={client}>
                     <FoodServiceProvider client={makeQuietFoodClient()} subject="user_cook">
                         <SnackbarHost>
-                            <Harness {...props} />
+                            <CookMarksTestProvider>
+                                <Harness {...current} />
+                            </CookMarksTestProvider>
                         </SnackbarHost>
                     </FoodServiceProvider>
                 </RecipeServiceProvider>
             </QueryClientProvider>
-        </LocaleProvider>,
+        </LocaleProvider>
     );
+    const view = render(tree(props));
 
-    return { ...view, props, client };
+    return {
+        ...view,
+        props,
+        client,
+        /** Render again with these props changed: the same session goes on. */
+        update: (next: Partial<HarnessProps>) => view.rerender(tree({ ...props, ...next })),
+    };
 }
 
 describe('RecipeEditorSurface — the section map', () => {
@@ -644,6 +659,17 @@ describe('RecipeEditorSurface — the blocked-publish dialog', () => {
         expect(publishAsPublic).toHaveBeenCalledTimes(1);
     });
 
+    it('⛔ waits for a leaving Preview before it opens', () => {
+        const publishBlocked = { ask: { kind: 'noSlot' }, keepAsDraft: vi.fn(), publishAsPublic: vi.fn() } as const;
+        const { update } = mount({ publishBlocked, previewGone: false });
+
+        expect(screen.queryByRole('dialog', { name: 'Your private slots are full' })).toBeNull();
+
+        update({ previewGone: true });
+
+        expect(screen.getByRole('dialog', { name: 'Your private slots are full' })).toBeTruthy();
+    });
+
     it('shows nothing while no ask stands', () => {
         mount();
 
@@ -728,6 +754,35 @@ describe('RecipeEditorSurface — the refusal of a private food in a public reci
         expect(setValues).not.toHaveBeenCalled();
         expect(publish).not.toHaveBeenCalled();
         expect(retry).not.toHaveBeenCalled();
+    });
+
+    // iOS shows one window at a time: a sheet asked for while the Preview still leaves would never appear.
+    it('⛔ waits for a leaving Preview before it opens', () => {
+        open({ previewGone: false });
+        expect(screen.queryByRole('dialog', { name: sheetName })).toBeNull();
+        cleanup();
+
+        open({ previewGone: true });
+        expect(screen.getByRole('dialog', { name: sheetName })).toBeTruthy();
+    });
+
+    it('⛔ the question where a recipe is from waits for a leaving Preview too', () => {
+        mount({ editorOver: { statementAsk: true }, previewGone: false });
+        expect(screen.queryByRole('dialog', { name: 'Where is this recipe from?' })).toBeNull();
+        cleanup();
+
+        mount({ editorOver: { statementAsk: true }, previewGone: true });
+        expect(screen.getByRole('dialog', { name: 'Where is this recipe from?' })).toBeTruthy();
+    });
+
+    it('⛔ a Preview the cook opened and closed holds no question back: its own window says it has gone', async () => {
+        const { update } = mount();
+
+        await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Close preview' }));
+        update({ editorOver: { statementAsk: true } });
+
+        await waitFor(() => expect(screen.getByRole('dialog', { name: 'Where is this recipe from?' })).toBeTruthy());
     });
 
     it('opens nothing without a refusal, and nothing once the refused food is out of the draft', () => {

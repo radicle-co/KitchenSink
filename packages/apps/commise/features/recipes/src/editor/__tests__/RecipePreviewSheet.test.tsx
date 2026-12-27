@@ -4,7 +4,7 @@
  * says it is a preview. Closing returns to the editor.
  */
 import { LocaleProvider } from '@commise/i18n/react';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CookMarksTestProvider } from '../../__fixtures__/cookMarks.js';
@@ -25,7 +25,7 @@ describe('RecipePreviewSheet', () => {
         render(
             <LocaleProvider locale="en">
                 <CookMarksTestProvider>
-                    <RecipePreviewSheet open recipe={recipe} onClose={vi.fn()} />
+                    <RecipePreviewSheet open recipe={recipe} onClose={vi.fn()} onDismissed={vi.fn()} />
                 </CookMarksTestProvider>
             </LocaleProvider>,
         );
@@ -43,7 +43,7 @@ describe('RecipePreviewSheet', () => {
         render(
             <LocaleProvider locale="en">
                 <CookMarksTestProvider>
-                    <RecipePreviewSheet open recipe={recipe} onClose={vi.fn()} />
+                    <RecipePreviewSheet open recipe={recipe} onClose={vi.fn()} onDismissed={vi.fn()} />
                 </CookMarksTestProvider>
             </LocaleProvider>,
         );
@@ -59,7 +59,7 @@ describe('RecipePreviewSheet', () => {
         render(
             <LocaleProvider locale="en">
                 <CookMarksTestProvider>
-                    <RecipePreviewSheet open recipe={recipe} onClose={vi.fn()} />
+                    <RecipePreviewSheet open recipe={recipe} onClose={vi.fn()} onDismissed={vi.fn()} />
                 </CookMarksTestProvider>
             </LocaleProvider>,
         );
@@ -75,7 +75,7 @@ describe('RecipePreviewSheet', () => {
         render(
             <LocaleProvider locale="en">
                 <CookMarksTestProvider>
-                    <RecipePreviewSheet open recipe={recipe} onClose={onClose} />
+                    <RecipePreviewSheet open recipe={recipe} onClose={onClose} onDismissed={vi.fn()} />
                 </CookMarksTestProvider>
             </LocaleProvider>,
         );
@@ -85,11 +85,29 @@ describe('RecipePreviewSheet', () => {
         expect(onClose).toHaveBeenCalled();
     });
 
+    it('⛔ says its window has gone once it closes, and not while open', async () => {
+        const onDismissed = vi.fn();
+        const sheet = (open: boolean) => (
+            <LocaleProvider locale="en">
+                <CookMarksTestProvider>
+                    <RecipePreviewSheet open={open} recipe={recipe} onClose={vi.fn()} onDismissed={onDismissed} />
+                </CookMarksTestProvider>
+            </LocaleProvider>
+        );
+        const view = render(sheet(true));
+
+        expect(onDismissed).not.toHaveBeenCalled();
+
+        view.rerender(sheet(false));
+
+        await waitFor(() => expect(onDismissed).toHaveBeenCalled());
+    });
+
     it('renders nothing while closed', () => {
         render(
             <LocaleProvider locale="en">
                 <CookMarksTestProvider>
-                    <RecipePreviewSheet open={false} recipe={recipe} onClose={vi.fn()} />
+                    <RecipePreviewSheet open={false} recipe={recipe} onClose={vi.fn()} onDismissed={vi.fn()} />
                 </CookMarksTestProvider>
             </LocaleProvider>,
         );

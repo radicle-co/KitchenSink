@@ -177,7 +177,7 @@ describe('the pseudo-locale flag in the local Playwright lane', () => {
         const { dependsOn, outputs } = webBuildPlan().resolvedTaskDefinition;
 
         expect(dependsOn).toContain('^build');
-        expect([...outputs].sort()).toEqual(['!.next/cache/**', '.next/**', 'dist/**']);
+        expect([...outputs].sort()).toEqual(['!.next/cache/**', '!.next/dev/**', '.next/**', 'dist/**']);
     });
 
     it('is set by the lane on its build command alone, never exported to the rest of the run', () => {

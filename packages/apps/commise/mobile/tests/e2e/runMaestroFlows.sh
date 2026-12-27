@@ -2382,6 +2382,7 @@ maestro_run_flow_list() {
         esac
         maestro_screen_record_start
         maestro_alarm_stream_check_start "$f"
+        flow_started=$(date +%s)
         maestro_test_flow ${driver_args[@]+"${driver_args[@]}"} ${MAESTRO_FIXTURE_ENV_ARGS[@]+"${MAESTRO_FIXTURE_ENV_ARGS[@]}"} -e "APP_ID=${app_id}" --driver-host-port "$MAESTRO_DRIVER_PORT" "packages/apps/commise/mobile/.maestro/${f}.yaml" 2>&1 | tee "$flow_log"
         flow_rc=${PIPESTATUS[0]}
         # ⛔ iOS ONLY, ONCE: a driver that never started ran no step, so the flow is retried on a freshly reset driver. The
@@ -2396,6 +2397,8 @@ maestro_run_flow_list() {
         fi
         # The alarm check's verdict counts BEFORE the record is written, so the record never vouches for a failed flow.
         maestro_alarm_stream_check_finish "$flow_rc" || flow_rc=1
+        maestro_phase_record "$f" flow $((($(date +%s) - flow_started) * 1000))
+        [ "$flow_rc" -eq 0 ] || maestro_phase_failure "$f" "$flow_log"
         maestro_screen_record_stop "$f" "$flow_rc"
         if [ -n "$role_lock_fd" ]; then
             flock -u "$role_lock_fd"

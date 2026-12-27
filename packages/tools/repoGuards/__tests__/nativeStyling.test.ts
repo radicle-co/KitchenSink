@@ -4,7 +4,8 @@
  * hide; a row that counts too many blocks a file that is clean.
  *
  * Tamagui 3 has no `pressStyle`-style props (press and hover are `press:` modifiers inside a value), so every `style`
- * or `…Style` attribute is React Native styling, on any element.
+ * or `…Style` attribute is React Native styling, on any element. The one exception is `barStyle` on React Native's
+ * `StatusBar`: it names the colour of the system icons.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -85,6 +86,41 @@ const rows: readonly Row[] = [
         shape: 'style on a Tamagui element is still React Native styling',
         source: `import { View } from 'tamagui';\nconst v = <View style={{ padding: 4 }} />;`,
         counted: 1,
+    },
+    {
+        shape: 'React Native StatusBar barStyle is an icon colour, not a style',
+        source: `import { StatusBar } from 'react-native';\nconst v = <StatusBar barStyle="light-content" />;`,
+        counted: 0,
+    },
+    {
+        shape: 'a renamed React Native StatusBar',
+        source: `import { StatusBar as Bar } from 'react-native';\nconst v = <Bar barStyle="light-content" />;`,
+        counted: 0,
+    },
+    {
+        shape: 'StatusBar through a namespace import',
+        source: `import * as RN from 'react-native';\nconst v = <RN.StatusBar barStyle="light-content" />;`,
+        counted: 0,
+    },
+    {
+        shape: 'barStyle on a StatusBar that is not React Native’s',
+        source: `import { StatusBar } from 'expo-status-bar';\nconst v = <StatusBar barStyle="light-content" />;`,
+        counted: 1,
+    },
+    {
+        shape: 'barStyle on another element',
+        source: `const v = <View barStyle="light-content" />;`,
+        counted: 1,
+    },
+    {
+        shape: 'every other …Style attribute of React Native StatusBar',
+        source: `import { StatusBar } from 'react-native';\nconst v = <StatusBar style={a} contentContainerStyle={b} />;`,
+        counted: 2,
+    },
+    {
+        shape: 'a spread on React Native StatusBar is counted as before',
+        source: `import { StatusBar } from 'react-native';\nconst v = <StatusBar {...{ style: a }} />;`,
+        counted: 0,
     },
     {
         shape: 'Tamagui style props are not counted',

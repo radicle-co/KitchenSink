@@ -123,8 +123,15 @@ appId: ${APP_ID}
           - assertVisible:
                 text: 'radio button, checked'
                 above: 'From a paid website'
+# The link field opens under the footer in the same way, so move it up before the tap. The read-back proves the typing.
+- swipe:
+      start: 50%, 60%
+      end: 50%, 30%
+      duration: 500
+- runFlow: common/settleAfterScroll.yaml
 - tapOn: 'Link to the page'
 - inputText: 'https://www.allrecipes.com/recipe/1/soup/'
+- assertVisible: 'https://www\.allrecipes\.com/recipe/1/soup/+'
 # The keyboard is closed with a tap on the sheet's own heading: closeEditorKeyboard.yaml is for the editor page.
 - tapOn: 'Where is this recipe from?'
 - tapOn:

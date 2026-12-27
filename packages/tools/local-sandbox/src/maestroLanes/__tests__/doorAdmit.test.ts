@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { REFUSAL_NEXT } from '../readyGate.js';
 import { admitAfterLock, movedDuringRun } from '../doorAdmit.js';
 import type { TreeNow } from '../readyFacts.js';
 
@@ -44,6 +45,14 @@ describe('admitAfterLock (A1-8: after the lock, book room, then prove nothing mo
 
         await expect(run.answer).resolves.toEqual({ kind: 'go' });
         expect(run.calls).toEqual(['book', 'tree']);
+    });
+
+    it.each([
+        ['headMoved', { kind: 'ok', head: 'b'.repeat(40), dirty: false }],
+        ['dirtyWorkingCopy', { kind: 'ok', head: HEAD, dirty: true }],
+        ['gitUnreadable', { kind: 'error', detail: 'fatal' }],
+    ] as const)('names a tree refusal %s, with its next step', async (id, tree) => {
+        await expect(causeOf(admit({ tree }).answer)).resolves.toContain(`(${id}). Next: ${REFUSAL_NEXT[id]}`);
     });
 
     it('refuses when HEAD moved while the run waited', async () => {

@@ -9,6 +9,7 @@ import type { RoomAnswer } from '@kitchensink/e2e-plan/hostRoom';
 
 import type { AdmitAnswer } from './laneRun.js';
 import type { TreeNow } from './readyFacts.js';
+import { REFUSAL_NEXT, type RefusalId } from './readyGate.js';
 
 /** How the tree differs from the one the run was admitted on, or `undefined` when it does not. Pure. */
 export function treeChange(head: string, tree: TreeNow): 'unreadable' | 'moved' | 'dirty' | undefined {
@@ -23,11 +24,12 @@ export function treeChange(head: string, tree: TreeNow): 'unreadable' | 'moved' 
     return tree.dirty ? 'dirty' : undefined;
 }
 
+/** Each tree refusal after the wait, under the gate's name for the same cause. */
 const AFTER_WAIT = {
-    unreadable: 'git could not be read after the lock wait',
-    moved: 'HEAD moved while the run waited',
-    dirty: 'the working tree has uncommitted changes after the wait',
-} as const;
+    unreadable: { id: 'gitUnreadable', cause: 'git could not be read after the lock wait' },
+    moved: { id: 'headMoved', cause: 'HEAD moved while the run waited' },
+    dirty: { id: 'dirtyWorkingCopy', cause: 'the working tree has uncommitted changes after the wait' },
+} as const satisfies Record<NonNullable<ReturnType<typeof treeChange>>, { id: RefusalId; cause: string }>;
 
 /** Why a run that just ended did not prove `head`, or `undefined` when it did. Pure. */
 export function movedDuringRun(head: string, tree: TreeNow): string | undefined {
@@ -58,7 +60,9 @@ export async function admitAfterLock(input: {
     const change = treeChange(input.head, tree);
 
     if (change !== undefined) {
-        return { kind: 'refused', cause: AFTER_WAIT[change] };
+        const { id, cause } = AFTER_WAIT[change];
+
+        return { kind: 'refused', cause: `${cause} (${id}). Next: ${REFUSAL_NEXT[id]}` };
     }
 
     if (room.kind === 'room') {

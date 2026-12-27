@@ -21,10 +21,13 @@ import { REVEAL_GAP_DP } from '../../fieldReveal/fieldReveal.js';
 import type { FieldMeasure } from '../../fieldReveal/measureField.native.js';
 import { useRevealedField } from '../../fieldReveal/useRevealedField.native.js';
 import type { HasScrollView } from '../../testing/markedScrollView.native.js';
+import { dialogBoxHeightOf, reportHeightOf } from '../../testing/layoutReport.native.js';
 import { render } from '../../testing/tamaguiTesting.native.js';
 import { DialogBody } from '../DialogBody.native.js';
 import { DialogContent } from '../DialogContent.native.js';
+import { DialogFooter } from '../DialogFooter.native.js';
 import { DialogFrame } from '../DialogFrame.native.js';
+import { useDialogFooterScrolls } from '../dialogFrameContext.native.js';
 
 const seam = vi.hoisted(() => ({
     measures: [] as (FieldMeasure | null)[],
@@ -84,6 +87,7 @@ beforeEach(() => {
 
 afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
 });
 
 /** A text field that asks the reveal host to hold it in view while it has focus, as the erase dialog's does. */
@@ -244,5 +248,83 @@ describe('DialogBody — the field reveal host', () => {
         renderBody(true);
 
         expect(seam.overflow).toBe(true);
+    });
+});
+
+/** A host as a dialog writes it: one footer element, placed by the frame's rule. */
+function MovingHost(): React.JSX.Element {
+    const footerScrolls = useDialogFooterScrolls();
+    const footer = (
+        <DialogFooter>
+            <button type="button">Erase</button>
+        </DialogFooter>
+    );
+
+    return (
+        <>
+            <DialogBody>
+                <DialogContent>
+                    <ProbeField />
+                </DialogContent>
+                {footerScrolls ? footer : null}
+            </DialogBody>
+            {footerScrolls ? null : footer}
+        </>
+    );
+}
+
+describe('DialogBody — the pass before the footer moves', () => {
+    const laid = { card: 0, content: 0, footer: 0 };
+
+    beforeEach(() => {
+        laid.card = 0;
+        laid.content = 0;
+        laid.footer = 0;
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function boxOf(this: Element) {
+            return new DOMRect(0, 0, 0, dialogBoxHeightOf(laid, this));
+        });
+    });
+
+    /** Report the card's, the content's and the footer's heights from the nodes on screen. */
+    async function layOutBoxes(heights: typeof laid): Promise<void> {
+        Object.assign(laid, heights);
+        const heading = screen.getByRole('heading', { name: 'Erase your account?' });
+
+        await act(async () => {
+            reportHeightOf(heading.closest('[role="dialog"]') as HTMLElement, heights.card);
+            reportHeightOf(heading.parentElement as HTMLElement, heights.content);
+            reportHeightOf(screen.getByRole('button', { name: 'Erase' }).parentElement as HTMLElement, heights.footer);
+            await Promise.resolve();
+        });
+    }
+
+    it('F8: a focused 66 dp field is checked once, at the body height after the move, with its whole edge and gap in view', async () => {
+        render(
+            <DialogFrame open onRequestClose={vi.fn()} title="Erase your account?" role="dialog">
+                <MovingHost />
+            </DialogFrame>,
+        );
+        await layOutBoxes({ card: 400, content: 300, footer: 152 });
+        await layOutBody(300);
+        seam.measures = [{ top: 100, height: 66, offset: 0 }];
+        await focusField();
+        const measuredAtFocus = seam.measured;
+
+        // The keyboard takes the card down to 126 dp. The body first reports the floor, 48 dp, while the footer is
+        // still pinned, and 126 dp after the footer has moved into the scroller.
+        seam.measures = [
+            { top: 100, height: 66, offset: 0 },
+            { top: 100, height: 66, offset: 0 },
+        ];
+        await layOutBody(48);
+
+        expect(seam.measured).toBe(measuredAtFocus);
+
+        await layOutBoxes({ card: 126, content: 300, footer: 152 });
+        await layOutBody(126);
+        await settle();
+
+        expect(seam.measured).toBe(measuredAtFocus + 1);
+        expect(seam.scrolls).toEqual([{ y: 100 + 66 + REVEAL_GAP_DP - 126, animated: true }]);
     });
 });

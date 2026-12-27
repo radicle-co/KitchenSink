@@ -315,7 +315,9 @@ describe('AccountEraseDialog (native) — the keyboard', () => {
 /**
  * The actions stay on screen (owner ruling 2026-12-13): at the largest text the dialog's body outgrows the card, and
  * Cancel and "Erase my data" sat inside the scrolling body, below the screen edge, where a cook could not reach them.
- * They, and the busy line and the error that answer a press, sit under the scroller; the phrase field stays in it.
+ * They sit under the scroller while the card has room; the phrase field stays in it. The busy line and the error line
+ * that answer a press sit at the end of the content, in the scroller (`AccountEraseDialogFooter.native.test.tsx`), so
+ * the footer holds only the two buttons.
  */
 describe('AccountEraseDialog (native) — the pinned footer', () => {
     const scrollRegionOf = (element: HTMLElement): Element | null => element.closest('[data-scroll-region]');
@@ -336,23 +338,11 @@ describe('AccountEraseDialog (native) — the pinned footer', () => {
             expect(control.closest('[data-keyboard-avoider]')).not.toBeNull();
         }
     });
-
-    it('keeps the busy line outside the scrolling body', () => {
-        renderDialog({ phrase: PHRASE, submitting: true });
-
-        expect(scrollRegionOf(screen.getByText('Erasing…'))).toBeNull();
-    });
-
-    it('keeps the error outside the scrolling body', () => {
-        renderDialog({ phrase: PHRASE, submitError: true });
-
-        expect(scrollRegionOf(screen.getByText(/couldn’t start erasing/i))).toBeNull();
-    });
 });
 
 /**
  * A screen reader hears what answers a press (staff review 2026-12-13): the busy line is a polite live region, as
- * ConfirmDialog's is, and the error is an alert. Both sit in the pinned footer, so they are not under the scroller.
+ * ConfirmDialog's is, and the error is an alert. Both sit at the end of the content, in the scroller.
  */
 describe('AccountEraseDialog (native) — the footer is announced', () => {
     it('says the busy line politely', () => {

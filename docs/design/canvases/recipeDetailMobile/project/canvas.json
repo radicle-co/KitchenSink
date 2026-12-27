@@ -1421,112 +1421,112 @@
       "x": 8152,
       "y": 66992,
       "w": 390,
-      "h": 1365,
+      "h": 1509,
       "title": "Recipe, signed out, small states (mobile, iPhone 390)"
     },
     "RecipeSignedOutReturnSaveIphone390.dc.html": {
       "x": 0,
-      "y": 68737,
+      "y": 68881,
       "w": 390,
       "h": 844,
       "title": "Recipe in the app, just signed in, Save offered (mobile, iPhone 390)"
     },
     "RecipeSignedOutReturnCopyIphone390.dc.html": {
       "x": 470,
-      "y": 68737,
+      "y": 68881,
       "w": 390,
       "h": 844,
       "title": "Recipe in the app, just signed in, Save a copy offered (mobile, iPhone 390)"
     },
     "RecipeSignedOutReturnRateIphone390.dc.html": {
       "x": 940,
-      "y": 68737,
+      "y": 68881,
       "w": 390,
       "h": 844,
       "title": "Recipe in the app, just signed in, Rate offered (mobile, iPhone 390)"
     },
     "RecipeSignedOutReturnSaveAndroid384.dc.html": {
       "x": 1410,
-      "y": 68737,
+      "y": 68881,
       "w": 384,
       "h": 832,
       "title": "Recipe in the app, just signed in, Save offered (mobile, Android 384)"
     },
     "RecipeSignedOutReturnSaveIpad820.dc.html": {
       "x": 1874,
-      "y": 68737,
+      "y": 68881,
       "w": 820,
       "h": 1180,
       "title": "Recipe in the app, just signed in, Save offered (mobile, iPad 820)"
     },
     "RecipeSignedOutReturnGoneIphone390.dc.html": {
       "x": 2774,
-      "y": 68737,
+      "y": 68881,
       "w": 390,
       "h": 844,
       "title": "Recipe in the app, just signed in, recipe not available (mobile, iPhone 390)"
     },
     "RecipeSignedOutReturnGoneIpad820.dc.html": {
       "x": 3244,
-      "y": 68737,
+      "y": 68881,
       "w": 820,
       "h": 1180,
       "title": "Recipe in the app, just signed in, recipe not available (mobile, iPad 820)"
     },
     "RecipeSignedOutLargeTextIphone390.dc.html": {
       "x": 0,
-      "y": 70297,
+      "y": 70441,
       "w": 390,
       "h": 5919,
       "title": "Recipe, signed out, text at 200% (mobile, iPhone 390)"
     },
     "RecipeSignedOutLargeTextAndroid384.dc.html": {
       "x": 470,
-      "y": 70297,
+      "y": 70441,
       "w": 384,
       "h": 6059,
       "title": "Recipe, signed out, text at 200% (mobile, Android 384)"
     },
     "RecipeSignedOutSheetLargeTextIphone390.dc.html": {
       "x": 934,
-      "y": 70297,
+      "y": 70441,
       "w": 390,
       "h": 844,
       "title": "Recipe, signed out, sheet with text at 200% (mobile, iPhone 390)"
     },
     "RecipeSignedOutPausedLargeTextIphone390.dc.html": {
       "x": 1404,
-      "y": 70297,
+      "y": 70441,
       "w": 390,
       "h": 844,
       "title": "Recipe, signed out, paused, text at 200% (mobile, iPhone 390)"
     },
     "RecipeSignedOutDarkIphone390.dc.html": {
       "x": 0,
-      "y": 76736,
+      "y": 76880,
       "w": 390,
       "h": 2626,
       "title": "Recipe, signed out, dark theme (mobile, iPhone 390)"
     },
     "RecipeSignedOutSheetSaveDarkIphone390.dc.html": {
       "x": 470,
-      "y": 76736,
+      "y": 76880,
       "w": 390,
       "h": 844,
       "title": "Recipe, signed out, after a tap on Save, dark theme (mobile, iPhone 390)"
     },
     "RecipeSignedOutOfflineDarkIphone390.dc.html": {
       "x": 940,
-      "y": 76736,
+      "y": 76880,
       "w": 390,
       "h": 844,
       "title": "Recipe, signed out, offline, dark theme (mobile, iPhone 390)"
     },
     "RecipeSignedOutWordsIpad1194.dc.html": {
       "x": 0,
-      "y": 79742,
+      "y": 79886,
       "w": 1194,
-      "h": 4510,
+      "h": 4644,
       "title": "Recipe, signed out, words and keys (mobile)"
     }
   },
@@ -1857,28 +1857,28 @@
     },
     "rowSignedOut4recipeDetailMobile": {
       "x": 0,
-      "y": 68477,
+      "y": 68621,
       "text": "Recipe, signed out: the owner, a signed-in person, and back from sign-in",
       "kind": "title1",
       "maxW": 2400
     },
     "rowSignedOut5recipeDetailMobile": {
       "x": 0,
-      "y": 70037,
+      "y": 70181,
       "text": "Recipe, signed out: text at 200%",
       "kind": "title1",
       "maxW": 2400
     },
     "rowSignedOut6recipeDetailMobile": {
       "x": 0,
-      "y": 76476,
+      "y": 76620,
       "text": "Recipe, signed out: dark theme (every board changes with the theme; these are always dark)",
       "kind": "title1",
       "maxW": 2400
     },
     "rowSignedOut7recipeDetailMobile": {
       "x": 0,
-      "y": 79482,
+      "y": 79626,
       "text": "Recipe, signed out: words and keys",
       "kind": "title1",
       "maxW": 2400

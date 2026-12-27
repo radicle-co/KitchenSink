@@ -372,6 +372,7 @@ describe('RecipesService.create', () => {
     it('takes the same snapshot of a recipe whose cook erased their account (0104)', async () => {
         const snapshotOf = async (authorErased: boolean): Promise<unknown> => {
             const versions = makeFakeVersionsService();
+            const createSnapshot = vi.spyOn(versions, 'createSnapshot');
             const dal = fakeRecipesDal({ create: vi.fn().mockResolvedValue(aggregate({ authorErased })) });
 
             await makeRecipesService({ dal, versions, foodNutrition: nutritionGatewayDouble }).create(
@@ -380,7 +381,7 @@ describe('RecipesService.create', () => {
                 undefined,
             );
 
-            return vi.mocked(versions.createSnapshot).mock.calls[0]![0].snapshot;
+            return createSnapshot.mock.calls[0][0].snapshot;
         };
 
         expect(await snapshotOf(true)).toStrictEqual(await snapshotOf(false));

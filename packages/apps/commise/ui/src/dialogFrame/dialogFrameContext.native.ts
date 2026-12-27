@@ -32,3 +32,8 @@ export function useDialogFrame(): DialogFrameContextValue {
 
     return value;
 }
+
+/** Whether the footer is the last item of the scroller. Placeholder, replaced by the green step. */
+export function useDialogFooterScrolls(): boolean {
+    return false;
+}

@@ -342,6 +342,25 @@ export const readRemovedRecipeIds = async (
 };
 
 /**
+ * Has any erasure of this owner finished? A message that claims no job is done only then.
+ *
+ * @param db - The recipe database handle.
+ * @param ownerId - The owner the message wants erased.
+ * @returns True when a `completed` job row exists.
+ * @sideEffect Reads `account_erasure_jobs`.
+ */
+export const hasCompletedErasureJob = async (
+    db: NodePgDatabase<Record<string, never>>,
+    ownerId: string,
+): Promise<boolean> => {
+    const result = await db.execute(sql`
+        SELECT 1 FROM account_erasure_jobs WHERE owner_id = ${ownerId} AND status = 'completed' LIMIT 1
+    `);
+
+    return result.rows.length > 0;
+};
+
+/**
  * Mark a claimed job `completed` — the terminal, legally-meaningful state — and say on the row what was swept.
  *
  * The statement's own WHERE is the guard. A job whose list holds an id this run did not sweep stays as it is, so the
@@ -1338,18 +1357,21 @@ const eraseAccount = async (
 
     const job = await claimErasureJob(db, ownerId);
 
-    // Interlock (defense in depth behind the per-stage queue topology): the destructive work requires that
-    // THIS database hold a bookkeeping row for the owner. A claim (active row) authorizes it directly; a
-    // claim that returned nothing is authorized ONLY if a row still exists in another status (a
-    // completed/failed replay). Zero rows means the message was MISROUTED to the wrong database — refuse to
-    // delete a non-requesting user's data. This preserves idempotent completed-replay (which finds its row)
-    // while removing queue topology as the sole thing standing between a stray message and irreversible
-    // deletion.
-    //
-    // ⛔ REFUSE AND FAIL, never refuse and acknowledge. A `return` here was a false success on the GDPR path:
-    // SQS treats it as done, so the request is neither retried nor surfaced. See
-    // `MisroutedErasureMessageError` for why the throw is the whole point.
-    if (!job && !(await erasureJobExistsForOwner(db, ownerId))) {
+    // A run that claimed no job deletes and changes nothing: only an active job authorizes destructive work. What the
+    // delivery counts as depends on what this database holds for the owner.
+    if (!job) {
+        if (await hasCompletedErasureJob(db, ownerId)) {
+            return;
+        }
+
+        // Only `failed` jobs: nobody has erased this cook, so the delivery fails and reaches the dead-letter queue. A
+        // newer request meanwhile gives a retry its job.
+        if (await erasureJobExistsForOwner(db, ownerId)) {
+            throw new ErasureJobNotActiveError(ownerId, 'claim');
+        }
+
+        // ⛔ REFUSE AND FAIL, never refuse and acknowledge: no row at all means the message was MISROUTED to the wrong
+        // database. See `MisroutedErasureMessageError` for why the throw is the whole point.
         logger.warn('account-erasure-worker: no erasure job for owner in this database — refusing to erase', {
             ownerId,
         });
@@ -1358,16 +1380,10 @@ const eraseAccount = async (
     }
 
     try {
-        // The data work past this interlock is deliberately NOT gated on having CLAIMED a job (only on a row
-        // existing): erasure is owner-scoped and idempotent, so a completed replay costs only a few zero-row
-        // statements and (now) an empty removed-set with nothing to sweep — and it guarantees no anomaly in
-        // the bookkeeping can let an authorized message be acked without the erasure having been attempted.
-        //
         // The DONATE election comes from the durable ROW the claim read back (U3b), never the SQS message:
         // the row is the source of truth, so a stale/forged/empty message can neither delete a donated
-        // recipe nor donate one the owner did not elect. A completed replay has no active row to claim, and
-        // by then the flip is moot (donated recipes are already public+published), so [] is correct there.
-        const election = job?.publishRecipeIds ?? [];
+        // recipe nor donate one the owner did not elect.
+        const election = job.publishRecipeIds ?? [];
 
         await eraseRecipeRows(db, ownerId, election);
 
@@ -1422,13 +1438,11 @@ const eraseAccount = async (
         // residual this leaves.
         await cdn.invalidate([cdnOwnerPrefixInvalidationPath(ownerId)]);
 
-        if (job) {
-            await markErasureJobCompleted(db, job.id, sweepRecipeIds, ownerId);
-        }
+        await markErasureJobCompleted(db, job.id, sweepRecipeIds, ownerId);
 
         logger.info('recipe account data erased', {
             ownerId,
-            jobId: job?.id ?? null,
+            jobId: job.id,
             deletedMedia,
             deletedArchives,
         });
@@ -1439,7 +1453,7 @@ const eraseAccount = async (
                 ownerId,
                 during: error.during,
             });
-        } else if (job) {
+        } else {
             try {
                 await recordErasureJobError(db, job.id, error);
             } catch (annotationError) {

@@ -1548,24 +1548,35 @@ describe('handler', () => {
         expect(gone.statements().some((s) => /set last_error/i.test(s.text))).toBe(false);
     });
 
-    it('is a clean no-op over an already-erased owner (completed replay: no re-sweep, no second completion)', async () => {
-        // No ACTIVE job (the previous delivery completed it) but a `completed` row exists for this owner —
-        // the interlock authorizes the idempotent replay. The removed recipes were already swept on the
-        // original completion, so a completed replay sweeps NOTHING (there is no active row to read the
-        // captured set from) and marks nothing completed a second time.
+    it('counts a message after `completed` as done, without a row step, a sweep or a CDN call', async () => {
         const replayControl = createFakeDb();
-        replayControl.enqueue({ rows: [] }); // claim: no active row
-        replayControl.enqueue({ rows: [{ exists: 1 }] }); // interlock: a (completed) row exists for the owner
+        replayControl.enqueue({ rows: [] }); // claim: no active job
+        replayControl.enqueue({ rows: [{ exists: 1 }] }); // a completed job exists
         vi.mocked(getRecipeDbMock).mockReturnValue(replayControl.db as never);
 
         await expect(runHandler(makeErasureEvent({ ownerId: OWNER }))).resolves.toBeUndefined();
 
-        // No active job → no captured set to read → the fresh removed-SELECT is empty → nothing to sweep.
+        expect(replayControl.statements()[1]?.text).toBe(
+            "SELECT 1 FROM account_erasure_jobs WHERE owner_id = $1 AND status = 'completed' LIMIT 1",
+        );
+        expect(replayControl.transactionCount()).toBe(0);
         expect(s3Send).not.toHaveBeenCalled();
+        expect(cdnInvalidate).not.toHaveBeenCalled();
+    });
 
-        for (const statement of replayControl.statements()) {
-            expect(statement.text).not.toMatch(/status = 'completed'/i);
-        }
+    it('fails a message whose cook has only failed jobs, without a row step', async () => {
+        const failed = createFakeDb();
+        failed.enqueue({ rows: [] }); // claim: no active job
+        failed.enqueue({ rows: [] }); // no completed job
+        failed.enqueue({ rows: [{ exists: 1 }] }); // but a job exists
+        vi.mocked(getRecipeDbMock).mockReturnValue(failed.db as never);
+
+        const outcome = await runHandler(makeErasureEvent({ ownerId: OWNER })).catch((e: unknown) => e);
+
+        expect(isErasureJobNotActiveError(outcome)).toBe(true);
+        expect(outcome).toMatchObject({ during: 'claim' });
+        expect(failed.transactionCount()).toBe(0);
+        expect(s3Send).not.toHaveBeenCalled();
     });
 
     it('refuses to erase, issues NO destructive work, and FAILS the delivery when no job row exists for the owner in THIS DB', async () => {

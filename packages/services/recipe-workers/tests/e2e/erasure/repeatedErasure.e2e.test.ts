@@ -358,6 +358,46 @@ describe('a repeated account erasure — the real handler on the real schema', (
         expect((await job(next))?.status).toBe('completed');
     });
 
+    it('AE3: an old message of a failed job whose rows are gone is not counted as done', async () => {
+        const { removed, kept } = await firstDeletionFails();
+
+        await expect(run()).rejects.toMatchObject({ during: 'claim' });
+        expect(await listKeys()).toEqual([...keysOf(COOK, removed), ...kept].sort());
+
+        const second = await ask(COOK, 'user');
+        await run();
+        expect((await job(second))?.status).toBe('completed');
+        expect(await listKeys()).toEqual(kept);
+    });
+
+    it('AE3: an old message of a failed job that deleted no row deletes none, and the next request removes all', async () => {
+        const recipe = await insertRecipe(COOK, 'private');
+        const first = await ask(COOK, 'user');
+        await abandon(first);
+
+        await expect(run()).rejects.toMatchObject({ during: 'claim' });
+        expect(await recipeExists(recipe)).toBe(true);
+        expect((await job(first))?.status).toBe('failed');
+
+        const second = await ask(COOK, 'user');
+        await run();
+        expect((await job(second))?.status).toBe('completed');
+        expect(await recipeExists(recipe)).toBe(false);
+        expect(await listKeys()).toEqual([]);
+    });
+
+    it('AE3: an old message after completed deletes nothing and counts as done', async () => {
+        const jobId = await ask(COOK, 'user');
+        await run();
+        expect((await job(jobId))?.status).toBe('completed');
+        const later = await insertRecipe(COOK, 'private');
+
+        await expect(run()).resolves.toBeUndefined();
+
+        expect(await recipeExists(later)).toBe(true);
+        expect(await listKeys()).toEqual(keysOf(COOK, later));
+    });
+
     it('AE8: a second run beside the first does not say completed with the files of the first still stored', async () => {
         const removed = await insertRecipe(COOK, 'private');
         const jobId = await ask(COOK, 'user');

@@ -64,15 +64,18 @@ export class MisroutedErasureMessageError extends Error {
 export const isMisroutedErasureMessageError = (error: unknown): error is MisroutedErasureMessageError =>
     error instanceof MisroutedErasureMessageError;
 
+/** The step of a run that found its job unusable. */
+type ErasureJobStage = 'claim' | 'rowStep' | 'completion';
+
 /**
  * Raised when a run's job is not one it may act on: the job ended, or it holds a saved id this run did not sweep. The
  * delivery fails, so SQS redelivers it. Matching guard: {@link isErasureJobNotActiveError}.
  */
 export class ErasureJobNotActiveError extends Error {
     public readonly ownerId: string;
-    public readonly during: 'claim' | 'rowStep' | 'completion';
+    public readonly during: ErasureJobStage;
 
-    constructor(ownerId: string, during: 'claim' | 'rowStep' | 'completion') {
+    constructor(ownerId: string, during: ErasureJobStage) {
         super(`account-erasure-worker: the erasure job of owner ${ownerId} is not active (${during})`);
         this.name = 'ErasureJobNotActiveError';
         this.ownerId = ownerId;

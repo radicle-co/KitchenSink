@@ -179,8 +179,8 @@ const isAppUserUlid = (value: unknown): value is string => typeof value === 'str
  * carried through, anything else (absent, null, non-array, wrong element types) collapses to `undefined`
  * rather than throwing. This is deliberate on two counts: the rollout is consumer-tolerant (a message
  * that predates the field must be honoured), and the field is not safety-critical HERE because the worker
- * reads the authoritative election from the durable job ROW it claims, not from the message. So a
- * malformed election on the wire degrades to "no message election" and the row still governs.
+ * takes the authoritative election from the durable job ROWS ({@link takeDonationChoice}), not from the message. So a
+ * malformed election on the wire changes nothing.
  *
  * @param record - The raw SQS record.
  * @returns The typed message.
@@ -1544,9 +1544,8 @@ const eraseAccount = async (
  * prefix → CDN purge → `completed`. The erasure path's "no false success" ordering, for the same reason: a
  * `completed` reset job releases the principal's write lock, so it must only ever mean the world is really empty.
  *
- * ⛔ **Only a QUEUED job authorizes a purge — where this path deliberately departs from erasure.** An
- * erasure replay that finds a `completed` row re-runs its idempotent statements, harmlessly: that owner's data is
- * gone for good. A test principal is live again the moment its reset completes — the next test run writes fixtures
+ * ⛔ **Only a QUEUED job authorizes a purge — where this path deliberately departs from erasure**, which also resumes a
+ * `running` job. A test principal is live again the moment its reset completes — the next test run writes fixtures
  * straight away — so re-running the purge on a stale duplicate delivery would delete a RUNNING test's data out from
  * under it. A delivery that claims nothing but finds a row (completed, or abandoned to `failed` by the sweeper) is
  * therefore acknowledged as a no-op; one that finds no row at all is misrouted and FAILS, exactly as erasure's does.

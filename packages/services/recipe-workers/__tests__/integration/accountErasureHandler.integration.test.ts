@@ -54,7 +54,6 @@ const EARLIER = '00000000-0000-4000-8000-00000000e002';
 const TRACED: ReadonlyArray<readonly [string, RegExp]> = [
     ['claim', /^update account_erasure_jobs set status = 'running'/i],
     ['begin', /^begin/i],
-    ['savepoint', /^savepoint/i],
     ['handle lock', /^select 1 from author_handles .* for update$/i],
     ['job lock', /^select id from account_erasure_jobs .* for update$/i],
     ['choice', /^update account_erasure_jobs as job/i],
@@ -105,7 +104,6 @@ const rowStep = [
     'handle lock',
     'job lock',
     'choice',
-    'savepoint',
     'donate',
     'delete recipes',
     'add to list',

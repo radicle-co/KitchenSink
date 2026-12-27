@@ -41,7 +41,7 @@ describe('SyncNoticeStack (native)', () => {
             throw new Error('the column carries no layout handler');
         }
 
-        handler({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 107 } } });
+        Reflect.apply(handler, undefined, [{ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 107 } } }]);
 
         expect(onHeightChange).toHaveBeenLastCalledWith(107);
     });
@@ -59,12 +59,16 @@ describe('SyncNoticeStack (native)', () => {
         const view = render(stack(true));
 
         // react-native-web answers `measure` on a timer; React Native answers it in the same tick.
-        await waitFor(() => expect(onHeightChange).toHaveBeenLastCalledWith(107));
+        await waitFor(() => {
+            expect(onHeightChange).toHaveBeenLastCalledWith(107);
+        });
 
         height.mockReturnValue(0);
         view.rerender(stack(false));
 
-        await waitFor(() => expect(onHeightChange).toHaveBeenLastCalledWith(0));
+        await waitFor(() => {
+            expect(onHeightChange).toHaveBeenLastCalledWith(0);
+        });
         height.mockRestore();
     });
 

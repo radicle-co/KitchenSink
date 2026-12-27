@@ -68,7 +68,9 @@ describe('RecipePreviewSheet (native)', () => {
 
         view.rerender(preview({ open: false, onDismissed }));
 
-        await waitFor(() => expect(onDismissed).toHaveBeenCalled());
+        await waitFor(() => {
+            expect(onDismissed).toHaveBeenCalled();
+        });
     });
 
     it('shows the draft`s detail page under the preview banner', () => {

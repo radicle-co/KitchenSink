@@ -75,7 +75,11 @@ export const CookingSessionScreen: FC<CookingSessionScreenProps> = ({
     // The foot draws throughout, so the snackbar stays above Back and Next after the last timer goes.
     const [footHeight, setFootHeight] = useState(0);
     useReportFootHeight(footHeight);
-    const onFootLayout = (event: LayoutChangeEvent): void => setFootHeight(event.nativeEvent.layout.height);
+
+    const onFootLayout = (event: LayoutChangeEvent): void => {
+        setFootHeight(event.nativeEvent.layout.height);
+    };
+
     const wide = isTwoColumn(width);
     const panel = panelForBand(
         useCookingIngredientsPanel({ recipe, copy: useMessages(cookingMessages), locale: useLocale(), wide }),

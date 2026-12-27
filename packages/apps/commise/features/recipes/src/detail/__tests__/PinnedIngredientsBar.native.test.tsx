@@ -443,8 +443,12 @@ describe('useIngredientsCardScrollWatch (the page scroll, as the bar reads it)',
     it('⛔ re-reads the card at once when a notice above takes the top inset, with no scroll', () => {
         const view = renderHook(({ top }) => useIngredientsCardScrollWatch(top), { initialProps: { top: TOP_INSET } });
 
-        act(() => view.result.current.onCardLayout(layoutOf(700, 600)));
-        act(() => view.result.current.onScroll(scrollTo(1270)));
+        act(() => {
+            view.result.current.onCardLayout(layoutOf(700, 600));
+        });
+        act(() => {
+            view.result.current.onScroll(scrollTo(1270));
+        });
         expect(view.result.current.scrolledPast).toBe(true);
 
         view.rerender({ top: 0 });

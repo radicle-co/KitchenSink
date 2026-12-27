@@ -385,7 +385,7 @@ describe('useRecipeEditorSession — the hand-offs, through the navigation port'
 
     it('⛔ a Private refused before the first Publish closes Preview, so its question can show', async () => {
         const client = createFakeRecipeServiceClient();
-        let refuse: (error: Error) => void = () => undefined;
+        let refuse: (error: Error) => void = vi.fn();
         vi.spyOn(client, 'setRecipeVisibility').mockReturnValue(
             new Promise((_resolve, reject) => {
                 refuse = reject;
@@ -403,7 +403,7 @@ describe('useRecipeEditorSession — the hand-offs, through the navigation port'
         act(() => {
             result.current.preview.show();
         });
-        await act(async () => {
+        act(() => {
             refuse(new PrivateSlotsFullError(50, 50));
         });
         await settle();

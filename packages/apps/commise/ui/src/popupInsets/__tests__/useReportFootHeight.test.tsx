@@ -19,10 +19,15 @@ function setup(height: number) {
 
     return {
         report,
-        hook: renderHook((props: { readonly height: number }) => useReportFootHeight(props.height), {
-            wrapper,
-            initialProps: { height },
-        }),
+        hook: renderHook(
+            (props: { readonly height: number }) => {
+                useReportFootHeight(props.height);
+            },
+            {
+                wrapper,
+                initialProps: { height },
+            },
+        ),
     };
 }
 
@@ -50,6 +55,10 @@ describe('useReportFootHeight', () => {
     });
 
     it('works with no navigator above it', () => {
-        expect(() => renderHook(() => useReportFootHeight(10))).not.toThrow();
+        expect(() =>
+            renderHook(() => {
+                useReportFootHeight(10);
+            }),
+        ).not.toThrow();
     });
 });

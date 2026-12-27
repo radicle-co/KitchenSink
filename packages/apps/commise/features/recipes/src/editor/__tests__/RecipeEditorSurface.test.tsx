@@ -172,7 +172,9 @@ function mount(over: Partial<HarnessProps> = {}, client = createFakeRecipeServic
         props,
         client,
         /** Render again with these props changed: the same session goes on. */
-        update: (next: Partial<HarnessProps>) => view.rerender(tree({ ...props, ...next })),
+        update: (next: Partial<HarnessProps>) => {
+            view.rerender(tree({ ...props, ...next }));
+        },
     };
 }
 
@@ -782,7 +784,9 @@ describe('RecipeEditorSurface — the refusal of a private food in a public reci
         await userEvent.click(screen.getByRole('button', { name: 'Close preview' }));
         update({ editorOver: { statementAsk: true } });
 
-        await waitFor(() => expect(screen.getByRole('dialog', { name: 'Where is this recipe from?' })).toBeTruthy());
+        await waitFor(() => {
+            expect(screen.getByRole('dialog', { name: 'Where is this recipe from?' })).toBeTruthy();
+        });
     });
 
     it('opens nothing without a refusal, and nothing once the refused food is out of the draft', () => {

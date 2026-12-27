@@ -100,7 +100,9 @@ describe('RecipePreviewSheet', () => {
 
         view.rerender(sheet(false));
 
-        await waitFor(() => expect(onDismissed).toHaveBeenCalled());
+        await waitFor(() => {
+            expect(onDismissed).toHaveBeenCalled();
+        });
     });
 
     it('renders nothing while closed', () => {

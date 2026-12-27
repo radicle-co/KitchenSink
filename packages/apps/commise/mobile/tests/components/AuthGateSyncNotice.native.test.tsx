@@ -191,7 +191,9 @@ describe('AuthGate — the top inset under a notice', () => {
             </SyncProvider>,
         );
 
-        await waitFor(() => expect(screen.getByText('pushed 107')).toBeTruthy());
+        await waitFor(() => {
+            expect(screen.getByText('pushed 107')).toBeTruthy();
+        });
         height.mockRestore();
     });
 

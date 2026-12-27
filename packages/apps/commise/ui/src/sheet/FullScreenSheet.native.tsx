@@ -114,7 +114,9 @@ export const FullScreenSheet: FC<FullScreenSheetProps> = ({
 
         const timer = setTimeout(reportDismissed, SHEET_EXIT_FALLBACK_MS);
 
-        return () => clearTimeout(timer);
+        return () => {
+            clearTimeout(timer);
+        };
     }, [open, everOpen]);
 
     return (

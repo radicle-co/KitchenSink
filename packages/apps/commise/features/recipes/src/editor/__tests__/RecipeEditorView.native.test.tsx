@@ -945,7 +945,7 @@ describe('the foot the editor reports', () => {
         }
 
         act(() => {
-            handler({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } });
+            Reflect.apply(handler, undefined, [{ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } }]);
         });
     };
 
@@ -1054,6 +1054,6 @@ describe('the end of the form under a snackbar', () => {
     ])('%s', (_case, keyboardUp, clearance, expected) => {
         keyboard.shown = keyboardUp;
 
-        expect(endPadding(clearance)).toBe(`${expected}px`);
+        expect(endPadding(clearance)).toBe(`${String(expected)}px`);
     });
 });

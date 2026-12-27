@@ -194,6 +194,9 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
     const refusedRows = refusal === undefined ? [] : refusedRowsOf(refusal.lines, editor.values);
     const [dismissedCount, setDismissedCount] = useState<number | undefined>(undefined);
     const refusalOpen = refusal !== undefined && refusedRows.length > 0 && dismissedCount !== refusal.count;
+    // The three sheets a write's answer can open wait for a Preview that the same answer closed.
+    const refusalShown = refusalOpen && session.preview.gone;
+    const statementAskShown = editor.statementAsk && session.preview.gone;
     const dismissRefusal = (): void => setDismissedCount(refusal?.count);
     const refusedLines = refusedRows.flatMap((index) => {
         const line = editor.values.ingredients[index];
@@ -420,8 +423,7 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
             <RecipeMakePublicDialog {...privateChoice.confirm} />
             {refusedLines.length === 0 ? null : (
                 <PrivateFoodsRefusalSheet
-                    // The three sheets a write's answer can open wait for a Preview that the same answer closed.
-                    open={refusalOpen && session.preview.gone}
+                    open={refusalShown}
                     door={recipeIsPublished(seed.recipe) ? 'save' : 'publish'}
                     canGoPrivate={privateChoice.field.privateRefusal === undefined}
                     lines={refusedLines}
@@ -447,7 +449,7 @@ export const RecipeEditorSurface: FC<RecipeEditorSurfaceProps> = ({
                 />
             )}
             <SourceStatementSheet
-                open={editor.statementAsk && session.preview.gone}
+                open={statementAskShown}
                 surface="editor"
                 state={statementSheet.state}
                 dispatch={statementSheet.dispatch}

@@ -163,7 +163,11 @@ export function useRecipeEditorSession(options: UseRecipeEditorSessionOptions): 
     const setVisibility = useSetRecipeVisibility();
     const rebind = useRebindIngredientLine();
     const [previewWindow, setPreviewWindow] = useState<'open' | 'leaving' | 'gone'>('gone');
-    const hidePreview = (): void => setPreviewWindow((now) => (now === 'open' ? 'leaving' : now));
+
+    const hidePreview = (): void => {
+        setPreviewWindow((now) => (now === 'open' ? 'leaving' : now));
+    };
+
     // Made before the editor and the paste, which each need the other: the paste writes it, a checkpoint reads it.
     const [pasteHold] = useState(createHold);
     // Raised by an open row editor, read by the editor's checkpoints: the row's Cancel must still have a line to put back.
@@ -364,10 +368,14 @@ export function useRecipeEditorSession(options: UseRecipeEditorSessionOptions): 
         preview: {
             open: previewWindow === 'open',
             gone: previewWindow === 'gone',
-            show: () => setPreviewWindow('open'),
+            show: () => {
+                setPreviewWindow('open');
+            },
             hide: hidePreview,
             // Only a leaving window goes: a late report of an earlier close says nothing about one opened since.
-            dismissed: () => setPreviewWindow((now) => (now === 'leaving' ? 'gone' : now)),
+            dismissed: () => {
+                setPreviewWindow((now) => (now === 'leaving' ? 'gone' : now));
+            },
             // What will be sent, as the field shows it (`effectiveVisibility`). A draft holds no slot, so it is previewed
             // under the refusals that apply to a draft (ADR-0073 section 12).
             recipe: previewRecipeOf({

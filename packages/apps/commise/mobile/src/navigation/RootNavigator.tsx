@@ -52,7 +52,12 @@ interface TaskLayoutProps {
 function TaskLayout({ routeKey, children }: TaskLayoutProps): JSX.Element {
     const report = useContext(ReportPageFootContext);
     // Stable, because a new reporter makes the screen report 0 and then its height again.
-    const reportFoot = useCallback((height: number) => report({ routeKey, height }), [report, routeKey]);
+    const reportFoot = useCallback(
+        (height: number) => {
+            report({ routeKey, height });
+        },
+        [report, routeKey],
+    );
 
     return (
         <ScreenFrame ownsBottom>

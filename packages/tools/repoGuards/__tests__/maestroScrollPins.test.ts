@@ -168,7 +168,7 @@ describe('a scroll before an assert above an element names that element', () => 
         (name) => {
             const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
             const bare = source.replace(
-                "          text: 'Confirmation phrase'\n          above:\n              id: dialogFooter\n",
+                "          text: 'Confirmation phrase'\n          above:\n              id: 'dialogFooter'\n",
                 "          text: 'Confirmation phrase'\n",
             );
 
@@ -399,7 +399,7 @@ describe.each(['accountDangerZone.yaml', 'accountErasure.yaml'])('%s centres the
     it('fails when centerElement is dropped from the scroll', () => {
         const source = readFileSync(join(REPO_ROOT, FLOW_ROOT, name), 'utf8');
         const dropped = source.replace(
-            /(id: dialogFooter\n {6}direction: DOWN\n {6}timeout: 20000\n) {6}centerElement: true\n/u,
+            /(id: 'dialogFooter'\n {6}direction: DOWN\n {6}timeout: 20000\n) {6}centerElement: true\n/u,
             '$1',
         );
 

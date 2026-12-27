@@ -148,12 +148,14 @@ appId: ${APP_ID}
       enabled: false
 
 # A plain scroll, not `scrollIntoTapView`: that step's lifts are for page chrome, and a tab bar behind the dialog would
-# make it swipe the dialog. The field must end above the pinned Cancel, which is what keeps it out from under the footer.
+# make it swipe the dialog. The field's top must end above the footer (`dialogFooter`), which holds both buttons, pinned
+# or, on a card too low, as the last item of the scroller. That proves the top only: a field cut at its bottom edge still
+# passes, and the typed phrase opening the gate is the proof that the tap landed.
 - scrollUntilVisible:
       element:
           text: 'Confirmation phrase'
           above:
-              text: 'Cancel'
+              id: 'dialogFooter'
       direction: DOWN
       timeout: 20000
       centerElement: true
@@ -161,11 +163,11 @@ appId: ${APP_ID}
 - assertVisible:
       text: 'Confirmation phrase'
       above:
-          text: 'Cancel'
+          id: 'dialogFooter'
 - tapOn: 'Confirmation phrase'
 - inputText: 'ERASE MY DATA'
-# The keyboard stays up: the dialog pins "Erase my data" under its scrolling body, in view above the keyboard. The footer
-# is outside the scroller, so no scroll view can swallow the first tap. Maestro does not retry a tap by default
+# The keyboard stays up. While the footer is pinned it is outside the scroller; once it has moved into the scroller the
+# first tap depends on `keyboardShouldPersistTaps="handled"`. Maestro does not retry a tap by default
 # (`retryIfNoChange: false` in the run's commands.json), so a first tap that only closed the keyboard fails here, at the
 # tap, instead of passing on a second try.
 

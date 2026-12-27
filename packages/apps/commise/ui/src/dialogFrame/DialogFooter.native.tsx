@@ -29,7 +29,13 @@ export const DialogFooter: FC<DialogFooterProps> = ({ children }) => {
 
     return (
         <DialogActionsWidthContext.Provider value={actionsWidth}>
-            <YStack paddingHorizontal="$5" paddingBottom="$5" paddingTop="$2" onLayout={onFooterLayout}>
+            <YStack
+                testID="dialogFooter"
+                paddingHorizontal="$5"
+                paddingBottom="$5"
+                paddingTop="$2"
+                onLayout={onFooterLayout}
+            >
                 {children}
             </YStack>
         </DialogActionsWidthContext.Provider>

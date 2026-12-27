@@ -163,8 +163,11 @@ test.describe('account danger zone — closure vs erasure (CR-002/U4b)', () => {
 /**
  * The erase dialog keeps its actions on screen at 200% zoom (WCAG 1.4.4, 1.4.10; owner ruling 2026-12-13): in a short
  * window (a 1280 x 720 window at 200%, and the 320 px reflow width) the body outgrows the card, so the body scrolls and
- * Cancel and "Erase my data" stay inside the viewport without any scrolling, because they sit under the scrolling box.
- * Geometry needs a real browser; jsdom has no layout.
+ * Cancel and "Erase my data" stay whole in the viewport, wherever the body is scrolled to, because they sit under the
+ * scrolling box. The proof is what a person sees, with no class and no path into the markup: with the phrase field
+ * scrolled into view it is whole and the warning's first line is not; with the warning scrolled into view the warning's
+ * top is whole and the field is not; and both buttons are whole each time. Geometry needs a real browser; jsdom has no
+ * layout.
  */
 const ERASE_WINDOWS = [
     { name: '200% zoom of a 1280 x 720 window', width: 640, height: 360 },
@@ -181,15 +184,21 @@ for (const { name, width, height } of ERASE_WINDOWS) {
         await page.goto(route('/profile'));
         await page.getByRole('button', { name: 'Erase my data' }).click();
         const dialog = page.getByRole('dialog', { name: 'Erase my data' });
+        const warning = dialog.getByText('This permanently deletes your account');
+        const phrase = dialog.getByLabel('Confirmation phrase');
+        const cancel = dialog.getByRole('button', { name: 'Cancel' });
+        const erase = dialog.getByRole('button', { name: 'Erase my data' });
 
-        await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeInViewport({ ratio: 1 });
-        await expect(dialog.getByRole('button', { name: 'Erase my data' })).toBeInViewport({ ratio: 1 });
+        await phrase.scrollIntoViewIfNeeded();
+        await expect(phrase).toBeInViewport({ ratio: 1 });
+        await expect(warning).not.toBeInViewport();
+        await expect(cancel).toBeInViewport({ ratio: 1 });
+        await expect(erase).toBeInViewport({ ratio: 1 });
 
-        const body = dialog
-            .getByLabel('Confirmation phrase')
-            .locator('xpath=(ancestor::div[contains(@class,"overflow-y-auto")])[last()]');
-        const scrolls = await body.evaluate((element) => element.scrollHeight > element.clientHeight);
-
-        expect(scrolls).toBe(true);
+        await warning.scrollIntoViewIfNeeded();
+        await expect(warning).toBeInViewport();
+        await expect(phrase).not.toBeInViewport({ ratio: 1 });
+        await expect(cancel).toBeInViewport({ ratio: 1 });
+        await expect(erase).toBeInViewport({ ratio: 1 });
     });
 }

@@ -17,6 +17,7 @@ import { eq } from 'drizzle-orm';
 import { profiles, UserDAO } from '@kitchensink/identity-db';
 import type { HandleSyncMessage } from '@kitchensink/identity-core';
 
+import { ResolveUserService } from '../../src/users/resolveUser.js';
 import { UsersService } from '../../src/users/users.service.js';
 import type { HandleSyncPublisher } from '../../src/users/handleSync.publisher.js';
 import type { AuthorizerContext } from '../../src/auth/decorators/currentUser.decorator.js';
@@ -68,7 +69,7 @@ describe('the byline snapshot (real Postgres)', () => {
     }
 
     function serviceWith(publish: HandleSyncPublisher['publish']): UsersService {
-        return new UsersService(db, {} as never, { resolveUser: vi.fn() } as never, { publish }, {} as never, false);
+        return new UsersService(db, {} as never, new ResolveUserService(db), { publish }, {} as never, false);
     }
 
     function ctx(userId: UserId): AuthorizerContext {

@@ -330,7 +330,8 @@ describe('test-principal reset — the real handler on the real schema (ADR-0040
 
         const referencedFood = await insertPrivateFood(PRINCIPAL, 'referenced by a bystander');
         const unreferencedFood = await insertPrivateFood(PRINCIPAL, 'unreferenced');
-        await lineRecipeAgainst(bystanderRecipe, referencedFood);
+        // The PRIVATE clone: a published public recipe cannot hold a line bound to a private food (migration 0064).
+        await lineRecipeAgainst(bystanderClone, referencedFood);
         await lineRecipeAgainst(privateRecipe, referencedFood);
 
         await db.execute(sql`

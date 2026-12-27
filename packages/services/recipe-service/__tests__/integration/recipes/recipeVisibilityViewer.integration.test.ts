@@ -3,7 +3,8 @@
  * app with the DALs MOCKED (`docs/CODING_STANDARDS.md` section 7.1a): the real services and the real in-memory rule.
  *
  * `recipeReadRule.integration.test.ts` holds the held-recipe rows of another cook at `getById`, `findReadableRecipe`,
- * `clone` and `assertOwner`, and the owner's held row at `getById` and `findReadableRecipe`; they are not repeated here.
+ * `clone` and `assertOwner`, and the owner's held row at `getById` and `findReadableRecipe`; they are not repeated
+ * here.
  */
 import 'reflect-metadata';
 

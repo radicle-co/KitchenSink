@@ -11,7 +11,13 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import type { FlowDetail } from './runRecorder.js';
+/** What the runner knows about one flow's run. */
+export interface FlowDetail {
+    readonly seconds: number;
+    readonly phases: Readonly<Record<string, number>>;
+    readonly firstFailedStep?: string;
+    readonly errorText?: string;
+}
 
 /** The phase file's name in a lane's state folder. */
 export const PHASE_RECORD_FILE = 'phaseRecord.tsv';

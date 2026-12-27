@@ -656,18 +656,164 @@ describe('runLaneRun — a lane run over fakes', () => {
     });
 });
 
-describe('runLaneRun — the phase file of a lane', () => {
-    it('is removed before setup, so a lane that never starts cannot give an earlier run’s step', async () => {
-        // mutant: the file left to the runner to empty, which a lane that fails in setup never reaches
-        const { state, deps } = harness({ setupLane: () => Promise.reject(new Error('setup broke')) });
-        const file = path.join(state, 'lanes', 'android-1', 'phaseRecord.tsv');
+describe('runLaneRun — what a lane’s earlier run left behind', () => {
+    it.each(['phaseRecord.tsv', 'screenRecord.tsv'])(
+        'removes %s before setup, so a lane that never starts cannot give an earlier run’s answer',
+        async (name) => {
+            // mutant: the file left to the runner to empty, which a lane that fails in setup never reaches
+            const { state, deps } = harness({ setupLane: () => Promise.reject(new Error('setup broke')) });
+            const file = path.join(state, 'lanes', 'android-1', name);
 
-        mkdirSync(path.dirname(file), { recursive: true });
-        writeFileSync(file, 'step\ta\tstale\n');
+            mkdirSync(path.dirname(file), { recursive: true });
+            writeFileSync(file, 'result\ta\tpassed\n');
 
-        await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: 'all' }).catch(() => undefined);
+            await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: 'all' }).catch(() => undefined);
 
-        expect(existsSync(file)).toBe(false);
+            expect(existsSync(file)).toBe(false);
+        },
+    );
+
+    it('records a flow as failed when the runner exits without writing, whatever an earlier run passed', async () => {
+        const { ends, record } = ledgerEnds();
+        const { state, deps } = harness({
+            record,
+            spawnLane: () => exited(1),
+            checkScreens: (lanes) => {
+                const rows = lanes.flatMap((lane) => {
+                    const file = path.join(lane.stateDir, 'screenRecord.tsv');
+
+                    return existsSync(file) ? readFileSync(file, 'utf8').split('\n') : [];
+                });
+                const passed = rows.filter((row) => row.startsWith('result\t')).map((row) => row.split('\t')[1] ?? '');
+
+                return Promise.resolve({
+                    code: 0,
+                    results: new Map([['android', new Map(passed.map((flow) => [flow, 'passed'] as const))]]),
+                });
+            },
+        });
+
+        mkdirSync(path.join(state, 'lanes', 'android-1'), { recursive: true });
+        writeFileSync(path.join(state, 'lanes', 'android-1', 'screenRecord.tsv'), 'result\ta\tpassed\n');
+
+        await runLaneRun(deps, { platforms: ['android'], requested: 1, selection: 'all' });
+
+        expect(ends[0]?.endings).toContainEqual({ platform: 'android', flow: 'a', outcome: 'failed' });
+    });
+});
+
+/** What `record.end` was given: the endings, and the platforms whose run proved its head. */
+function ledgerEnds() {
+    const ends: { endings: Parameters<RunLedgerPort['end']>[0]; proved: string[] }[] = [];
+    const record: RunLedgerPort = {
+        start: () => undefined,
+        end: (endings, proved) => {
+            ends.push({ endings, proved: [...proved].sort() });
+        },
+    };
+
+    return { ends, record };
+}
+
+/** A lane whose runner has already exited with `code`. */
+const exited = (code: number): LaneChild => ({
+    pid: 0,
+    exit: Promise.resolve(code),
+    running: () => false,
+    stop: () => undefined,
+});
+
+describe('runLaneRun — a platform’s run ends in the ledger only when it proved its head (A1-27)', () => {
+    const android = { platforms: ['android'], requested: 1, selection: 'all' } as const;
+    const outcomesOf = (ends: ReturnType<typeof ledgerEnds>['ends']) => [
+        ...new Set(ends[0]?.endings.map((ending) => ending.outcome)),
+    ];
+
+    it('proves a run whose lanes, screen check, sizes and tree all held', async () => {
+        const { ends, record } = ledgerEnds();
+        const { deps } = harness({ record, treeMoved: () => Promise.resolve(undefined) });
+
+        await runLaneRun(deps, android);
+
+        expect(ends).toHaveLength(1);
+        expect(ends[0]?.proved).toEqual(['android']);
+        expect(outcomesOf(ends)).toEqual(['passed']);
+    });
+
+    it.each<[string, Partial<LaneRunDeps>]>([
+        ['a lane exited 1', { spawnLane: () => exited(1) }],
+        ['the screen check failed', { checkScreens: () => Promise.resolve({ code: 1, results: new Map() }) }],
+        ['HEAD moved while the run ran', { treeMoved: () => Promise.resolve('HEAD moved') }],
+    ])('proves nothing when %s, and says why', async (_name, over) => {
+        const { ends, record } = ledgerEnds();
+        const { events, deps } = harness({ record, ...over });
+
+        await runLaneRun(deps, android);
+
+        expect(ends.map((end) => end.proved)).toEqual([[]]);
+        expect(events.some((event) => event.startsWith('log android: not evidence:'))).toBe(true);
+    });
+
+    it('proves nothing when a text size was not held to the end', async () => {
+        const { ends, record } = ledgerEnds();
+        const harnessed = harness({
+            record,
+            spawnLane: () => {
+                harnessed.sizes.set('emulator-5556', '2.0');
+
+                return exited(0);
+            },
+        });
+
+        await runLaneRun(harnessed.deps, android);
+
+        expect(ends.map((end) => end.proved)).toEqual([[]]);
+    });
+
+    it('proves the platform whose lanes exited 0 when only the other’s failed', async () => {
+        const { ends, record } = ledgerEnds();
+        const { deps } = harness({ record, spawnLane: (lane) => exited(lane.platform === 'android' ? 1 : 0) });
+
+        await runLaneRun(deps, { platforms: ['android', 'ios'], requested: 1, selection: 'all' });
+
+        expect(ends.map((end) => end.proved)).toEqual([['ios']]);
+    });
+
+    it('records every flow failed, and proves nothing, when the run throws after a lane started', async () => {
+        const { ends, record } = ledgerEnds();
+        const { deps } = harness({ record, checkScreens: () => Promise.reject(new Error('record broke')) });
+
+        await expect(runLaneRun(deps, android)).rejects.toThrow(/record broke/u);
+        expect(ends.map((end) => end.proved)).toEqual([[]]);
+        expect(outcomesOf(ends)).toEqual(['failed']);
+    });
+
+    it('records every flow skipped, and proves nothing, when the run is stopped under its lanes', async () => {
+        const { ends, record } = ledgerEnds();
+        let stopped = false;
+        const { deps } = harness({
+            record,
+            aborted: () => stopped,
+            spawnLane: () => {
+                stopped = true;
+
+                return exited(0);
+            },
+        });
+
+        await runLaneRun(deps, android);
+
+        expect(ends.map((end) => end.proved)).toEqual([[]]);
+        expect(outcomesOf(ends)).toEqual(['skipped']);
+    });
+
+    it('records every flow skipped, and proves nothing, when setup throws before any lane', async () => {
+        const { ends, record } = ledgerEnds();
+        const { deps } = harness({ record, setupLane: () => Promise.reject(new Error('setup broke')) });
+
+        await expect(runLaneRun(deps, android)).rejects.toThrow(/setup broke/u);
+        expect(ends.map((end) => end.proved)).toEqual([[]]);
+        expect(outcomesOf(ends)).toEqual(['skipped']);
     });
 });
 

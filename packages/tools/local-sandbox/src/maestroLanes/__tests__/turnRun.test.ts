@@ -46,7 +46,10 @@ const run = (over: Partial<TurnRun> = {}) => {
             }),
         runTurn: (platforms, record) => {
             record.start(platforms.map((platform: LanePlatform) => ({ platform, flows: ['a'], laneDirs: [] })));
-            record.end(platforms.map((platform: LanePlatform) => ({ platform, flow: 'a', outcome: 'passed' })));
+            record.end(
+                platforms.map((platform: LanePlatform) => ({ platform, flow: 'a', outcome: 'passed' })),
+                new Set(platforms),
+            );
 
             return Promise.resolve(0);
         },

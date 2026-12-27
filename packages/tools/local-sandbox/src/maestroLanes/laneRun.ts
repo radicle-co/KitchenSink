@@ -27,7 +27,7 @@ import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
 import type { StagedOneOffs } from './oneOffStage.js';
 import { fitLaneCount, flowSelector, flowsAllowedUnder, flowsBeyondNamed, laneSpecs } from './lanePlanning.js';
-import { laneRunnerEnv, type LaneChild } from './laneProcess.js';
+import { laneRunnerEnv, type LaneChild, SCREEN_RECORD_FILE } from './laneProcess.js';
 import type { DeviceAdapter, LanePlatform, LaneSpec, RunContext } from './laneTypes.js';
 import type { SharedServices } from './sharedServices.js';
 import { KILL_WAIT_MS, STOP_GRACE_MS, stopTargets, type StopSignal } from './stopGroups.js';
@@ -106,11 +106,12 @@ export interface FlowEnding {
 /**
  * The run ledger as the lane run sees it (`e2ePlan/src/runLedger.ts` is what lands on disk). One `start` once the
  * services are up and before any lane is reset, and one `end` with every planned flow's ending, written exactly once
- * whatever happens after: the screen check's results, a lost lane (all failed) or a stop (all skipped).
+ * whatever happens after: the screen check's results, a lost lane (all failed) or a stop (all skipped). `proved` names
+ * the platforms whose run as a whole held to its head; the others are left without an end line, so never evidence.
  */
 export interface RunLedgerPort {
     start(plans: readonly StartedFlows[]): void;
-    end(endings: readonly FlowEnding[]): void;
+    end(endings: readonly FlowEnding[], proved: ReadonlySet<LanePlatform>): void;
 }
 
 /** The answer of {@link LaneRunDeps.admit}. */
@@ -133,6 +134,8 @@ export interface LaneRunDeps {
      * releases the lock, starts nothing and exits with {@link ADMIT_REFUSED_EXIT}. Absent when nothing is checked.
      */
     admit?: () => Promise<AdmitAnswer>;
+    /** Asked after the lanes: why the head or the tree is not the one the run was admitted on. */
+    treeMoved?: () => Promise<string | undefined>;
     /** The flows this platform's lanes run for a selector (the runner's own selection, platform and local filters). */
     selectFlows(
         platform: LanePlatform,
@@ -493,6 +496,7 @@ async function runPlanned(
         pruneFailureRuns(lane.stateDir);
         // Here and not in the runner: a lane that fails before the runner starts would leave an earlier run's rows.
         rmSync(path.join(lane.stateDir, PHASE_RECORD_FILE), { force: true });
+        rmSync(path.join(lane.stateDir, SCREEN_RECORD_FILE), { force: true });
     }
 
     if (deps.aborted()) {
@@ -550,7 +554,10 @@ async function runPlanned(
     let ended = false;
 
     /** Tell the ledger how every planned flow ended, once: the first ending written is the run's ending. */
-    const recordEnd = (outcomeOf: (platform: LanePlatform, flow: string) => FlowEnding['outcome']): void => {
+    const recordEnd = (
+        outcomeOf: (platform: LanePlatform, flow: string) => FlowEnding['outcome'],
+        proved: ReadonlySet<LanePlatform> = new Set(),
+    ): void => {
         if (ended) {
             return;
         }
@@ -565,6 +572,7 @@ async function runPlanned(
                         outcome: outcomeOf(plan.adapter.platform, flow),
                     })),
                 ),
+                proved,
             );
         });
     };
@@ -800,8 +808,28 @@ async function runPlanned(
         recordRerun(
             (platform, flow) => (checked.results.get(platform) ?? new Map<string, FlowResult>()).get(flow) !== 'passed',
         );
+        const moved = await deps.treeMoved?.();
+        const proved = new Set<LanePlatform>();
+
+        for (const { adapter, lanes: own } of runPlans) {
+            const causes = [
+                ...own.flatMap((lane) =>
+                    codes[lanes.indexOf(lane)] === 0 ? [] : [`lane ${laneName(lane)} did not exit 0`],
+                ),
+                ...(checked.code === 0 ? [] : ['the screen check failed']),
+                ...(held ? [] : ['a text size or locale did not hold']),
+                ...(moved === undefined ? [] : [moved]),
+            ];
+
+            if (causes.length === 0) {
+                proved.add(adapter.platform);
+            } else {
+                deps.log(`${adapter.platform}: not evidence: ${causes.join('; ')}`);
+            }
+        }
+
         // A flow with no recorded result failed: its lane ran and gave none.
-        recordEnd((platform, flow) => checked.results.get(platform)?.get(flow) ?? 'failed');
+        recordEnd((platform, flow) => checked.results.get(platform)?.get(flow) ?? 'failed', proved);
 
         // A flow passes only on a recorded pass: one line each says how it ended, and any other ending fails the run
         // even when every lane exited 0 (a lane that stopped quietly leaves no result at all).

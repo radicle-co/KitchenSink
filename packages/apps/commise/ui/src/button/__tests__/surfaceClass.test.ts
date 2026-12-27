@@ -223,7 +223,9 @@ describe('buttonSurfaceClass — the state matrix (§1.10)', () => {
         const tokens = tokensOf(buttonSurfaceClass('secondary'));
 
         expect(tokens).toEqual(expect.arrayContaining(['bg-paper', 'border', 'border-line-control', 'text-ink']));
-        expect(tokens).toEqual(expect.arrayContaining(PRESS_FILL_CLASS.pointer.split(' ')));
+        // Its own paper fill presses to the paper wash wherever the surface's ink is not the paper's (§10c).
+        expect(tokens).toEqual(expect.arrayContaining(PRESS_FILL_CLASS.paperPointer.split(' ')));
+        expect(tokens).not.toEqual(expect.arrayContaining(PRESS_FILL_CLASS.pointer.split(' ')));
     });
 
     it('paints ghost as an actionText label with no fill and no edge, a surfaceMuted fill on hover and press', () => {
@@ -444,8 +446,9 @@ describe('buttonToggleSurfaceClass — a switch that wears the secondary button 
         expect(tokensOf(buttonToggleSurfaceClass(false)).filter((token) => token.startsWith('active:ring'))).toEqual(
             [],
         );
+        // The off switch wears the secondary surface, so it presses to the paper wash too (§10c).
         expect(tokensOf(buttonToggleSurfaceClass(false))).toEqual(
-            expect.arrayContaining(PRESS_FILL_CLASS.pointer.split(' ')),
+            expect.arrayContaining(PRESS_FILL_CLASS.paperPointer.split(' ')),
         );
     });
 
@@ -462,12 +465,25 @@ describe('buttonToggleSurfaceClass — a switch that wears the secondary button 
 // `hover:bg-surface-muted` or `hover:bg-line-divider` back into a tier and a test below fails.
 describe('buttonSurfaceClass — the press fill is the surface’s', () => {
     const POINTER = PRESS_FILL_CLASS.pointer.split(' ');
+    const PAPER_POINTER = PRESS_FILL_CLASS.paperPointer.split(' ');
 
+    // A tier that paints its own paper fill reads --cm-paper-press, the rest --cm-press (`componentFixes.md` §10c).
     it.each([
         ['secondary', buttonSurfaceClass('secondary')],
+        ['destructive inline', buttonSurfaceClass('destructive')],
+    ])('%s presses to the paper wash the surface states, and to no fixed colour', (_name, className) => {
+        const tokens = tokensOf(className);
+
+        expect(tokens).toEqual(expect.arrayContaining(PAPER_POINTER));
+        expect(tokens).not.toEqual(expect.arrayContaining(POINTER));
+        expect(tokens.filter((token) => /^(?:hover|active):bg-(?:surface-muted|line-divider)$/u.test(token))).toEqual(
+            [],
+        );
+    });
+
+    it.each([
         ['ghost', buttonSurfaceClass('ghost')],
         ['quiet', buttonSurfaceClass('quiet')],
-        ['destructive inline', buttonSurfaceClass('destructive')],
     ])('%s presses to the surface’s --cm-press and to no fixed colour', (_name, className) => {
         const tokens = tokensOf(className);
 

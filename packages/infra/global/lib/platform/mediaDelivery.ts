@@ -115,7 +115,8 @@ export function addMediaDelivery(scope: Construct, id: string, props: MediaDeliv
     });
 
     const responseHeadersPolicy = new cloudfront.ResponseHeadersPolicy(node, 'MediaResponseHeadersPolicy', {
-        comment: 'Media: nosniff and an immutable Cache-Control',
+        comment: 'Media: nosniff, an immutable Cache-Control, no Last-Modified or version id',
+        removeHeaders: ['Last-Modified', 'x-amz-version-id'],
         securityHeadersBehavior: { contentTypeOptions: { override: true } },
         customHeadersBehavior: {
             customHeaders: [

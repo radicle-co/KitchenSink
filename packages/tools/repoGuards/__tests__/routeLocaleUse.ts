@@ -21,7 +21,12 @@ export interface Finding {
 const PATH_BUILDER_NAME = /(?:href|path|url)$/iu;
 
 /** The names a message lookup takes its locale from. */
-const MESSAGE_LOOKUPS: ReadonlySet<string> = new Set(['resolveMessages', 'servedLocaleOf', 'getDictionary']);
+const MESSAGE_LOOKUPS: ReadonlySet<string> = new Set([
+    'resolveMessages',
+    'servedLocaleOf',
+    'getDictionary',
+    'quoteLanguageOf',
+]);
 
 /** Names that hold a route or catalog tag, never a format tag. */
 const NON_FORMAT_NAMES: ReadonlySet<string> = new Set([

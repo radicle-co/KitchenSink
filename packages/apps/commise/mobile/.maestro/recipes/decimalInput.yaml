@@ -19,12 +19,14 @@ appId: ${APP_ID}
       file: common/typeTitle.yaml
       env:
           TITLE: 'Maestro Decimal Input'
+# iOS largest text, measured 2026-12-25: the sixth look comes at 17.8 s, so 20 s can end right after the last swipe
+# without a look. Three runs failed at that point and two passed. 30 s leaves room for the look after it.
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
           TARGET: 'Add an ingredient'
           DIRECTION: DOWN
-          TIMEOUT: 20000
+          TIMEOUT: 30000
 - tapOn: 'Add an ingredient'
 - inputText: 'Flou'
 - extendedWaitUntil:
@@ -32,6 +34,37 @@ appId: ${APP_ID}
           text: 'Your foods'
       timeout: 30000
 - tapOn: 'Flour, your food'
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: 'Edit Flour'
+          DIRECTION: UP
+          TIMEOUT: 30000
+- tapOn: 'Edit Flour'
+- tapOn: 'Amount'
+# A refused Done (U12-C1): "1.2.3" cannot be read, so Done keeps the editor open and the reason is drawn right under
+# the Amount and Unit row, above the pinned Done, where a sighted cook sees it (WCAG 1.4.1, 3.3.1). `assertVisible`
+# also passes for text under the keyboard, so the screenshot is what shows it is on screen.
+- inputText: '1.2.3'
+# The keyboard stays up: the refused Done itself must put it away. The footer's Done sits inside the footer's bounds
+# but is not a child of its id in the tree, so `childOf` finds nothing; the keyboard's own action key (Android) also
+# reads "Done". Index 0 is safe in either order: that key only blurs the Amount field, no note appears, and the note
+# assert fails.
+- tapOn:
+      text: 'Done'
+      index: 0
+# The note and the footer are found by id here and in the bounds script (`sheetBounds`), which reads the same ids from a
+# hierarchy dump. This line is only the cheap floor: `assertVisible` also passes for a node under the keyboard or the
+# footer.
+- assertVisible:
+      id: 'ingredientAmountNote'
+      above:
+          id: 'ingredientSheetFooter'
+      label: 'the refused Done draws its reason above the pinned footer'
+- takeScreenshot: decimalInputRefusedAmount
+# Cancel throws the refused text away and the sheet is opened again: a tap puts the caret where it lands and
+# `eraseText` deletes only before it, so no step may rely on erasing text the refusal left in the field.
+- tapOn: 'Cancel'
 - runFlow:
       file: common/scrollIntoTapView.yaml
       env:
@@ -68,6 +101,22 @@ appId: ${APP_ID}
 # in the upper bound, a field with nothing in it: `eraseText` deletes only before the caret, and a tap does not promise
 # where the caret lands, so the lower bound is never retyped.
 - tapOn: '.*1½.cups.Flour'
+# At the largest text a freshly opened sheet puts "Add a range" below the fold. Android leaves it out of the
+# hierarchy, and iOS counts a covered element as visible, so a bare tap lands on the pinned footer. The scroll names
+# the footer in its own selector, which `common/scrollIntoTapView.yaml` cannot do: its TARGET is a text. It is not
+# centred: a control already clear of the footer must not be moved, and at the end of the sheet it rests above it.
+- scrollUntilVisible:
+      element:
+          text: 'Add a range'
+          above:
+              id: 'ingredientSheetFooter'
+      direction: DOWN
+- runFlow: common/settleAfterScroll.yaml
+- assertVisible:
+      text: 'Add a range'
+      above:
+          id: 'ingredientSheetFooter'
+      label: 'Add a range is above the pinned footer, not under it'
 - tapOn: 'Add a range'
 - tapOn: 'Amount, up to'
 - inputText: '1.234'

@@ -1,8 +1,9 @@
 /**
  * @module @commise/features-recipes/form — `IngredientLineEditor` (native): the row editor's fields (build spec §7.5.2),
  * drawn inside either frame, the phone sheet or the tablet's inline panel. The React Native leaf of
- * `./IngredientLineEditor.tsx`: "Counted as" and the food with Change, the cook's own words and the note, Amount (with "+ Add a range"), Unit and Preparation, then Food
- * details. The fields wrap by width: in the sheet Amount and Unit share line 1 and Preparation takes line 2.
+ * `./IngredientLineEditor.tsx`: "Counted as" and the food with Change, the cook's own words and the note, Amount (with
+ * "+ Add a range"), Unit and Preparation, then Food details. Amount and Unit share line 1 with the amount note under
+ * them, as one group. Preparation sits beside the group where there is room and wraps below it in the phone sheet.
  *
  * `props → JSX` over the row editor's view (`RowLineEditorView`); every edit is the view's.
  *
@@ -180,52 +181,69 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                     />
                 </YStack>
             </XStack>
-            <XStack flexWrap="wrap" alignItems="flex-end" columnGap="$3" rowGap="$4">
+            <XStack flexWrap="wrap" alignItems="flex-start" columnGap="$3" rowGap="$4">
                 <YStack gap="$1">
-                    <FieldLabel forId={view.ids.amount} label={m.rowAmountLabel} />
-                    <XStack alignItems="center" gap="$2">
-                        <AmountField
-                            id={view.ids.amount}
-                            value={view.amountLow}
-                            invalid={view.amountInvalid}
-                            note={amountHint}
-                            onChange={view.onAmountLow}
-                            onBlur={view.onAmountLowBlur}
-                            focus={view.amountFocus}
-                            accessibleName={m.rowAmountLabel}
-                        />
-                        {view.rangeShown && (
-                            <>
-                                <DesignText aria-hidden typeRole="body" color="$inkMuted">
-                                    {m.rowAmountTo}
-                                </DesignText>
+                    <XStack flexWrap="wrap" alignItems="flex-end" columnGap="$3" rowGap="$4">
+                        <YStack gap="$1" testID="ingredientAmountColumn">
+                            <FieldLabel forId={view.ids.amount} label={m.rowAmountLabel} />
+                            <XStack alignItems="center" gap="$2">
                                 <AmountField
-                                    id={view.ids.amountHigh}
-                                    value={view.amountHigh}
+                                    id={view.ids.amount}
+                                    value={view.amountLow}
                                     invalid={view.amountInvalid}
                                     note={amountHint}
-                                    onChange={view.onAmountHigh}
-                                    onBlur={view.onAmountHighBlur}
-                                    focus={view.amountHighFocus}
-                                    accessibleName={m.rowAmountHighLabel}
+                                    onChange={view.onAmountLow}
+                                    onBlur={view.onAmountLowBlur}
+                                    focus={view.amountFocus}
+                                    accessibleName={m.rowAmountLabel}
                                 />
-                            </>
-                        )}
+                                {view.rangeShown ? (
+                                    <>
+                                        <DesignText aria-hidden typeRole="body" color="$inkMuted">
+                                            {m.rowAmountTo}
+                                        </DesignText>
+                                        <AmountField
+                                            id={view.ids.amountHigh}
+                                            value={view.amountHigh}
+                                            invalid={view.amountInvalid}
+                                            note={amountHint}
+                                            onChange={view.onAmountHigh}
+                                            onBlur={view.onAmountHighBlur}
+                                            focus={view.amountHighFocus}
+                                            accessibleName={m.rowAmountHighLabel}
+                                        />
+                                    </>
+                                ) : null}
+                            </XStack>
+                        </YStack>
+                        <YStack gap="$1" width={112}>
+                            <Combobox
+                                id={view.ids.unit}
+                                label={m.rowUnitLabel}
+                                listLabel={m.rowUnitListLabel}
+                                value={view.unit}
+                                onValueChange={view.onUnit}
+                                groups={[
+                                    {
+                                        key: 'units',
+                                        options: view.unitSuggestions.map((unit) => ({ key: unit, label: unit })),
+                                    },
+                                ]}
+                                onSelect={view.onUnit}
+                                countAnnouncement=""
+                            />
+                        </YStack>
                     </XStack>
-                </YStack>
-                <YStack gap="$1" width={112}>
-                    <Combobox
-                        id={view.ids.unit}
-                        label={m.rowUnitLabel}
-                        listLabel={m.rowUnitListLabel}
-                        value={view.unit}
-                        onValueChange={view.onUnit}
-                        groups={[
-                            { key: 'units', options: view.unitSuggestions.map((unit) => ({ key: unit, label: unit })) },
-                        ]}
-                        onSelect={view.onUnit}
-                        countAnnouncement=""
-                    />
+                    {view.amountNote !== undefined && (
+                        <DesignText
+                            nativeID={view.amountNote.id}
+                            testID="ingredientAmountNote"
+                            typeRole="caption"
+                            color="$dangerText"
+                        >
+                            {view.amountNote.text}
+                        </DesignText>
+                    )}
                 </YStack>
                 <YStack gap="$1" minWidth={160} flexGrow={1} flexBasis={160}>
                     <FieldLabel forId={view.ids.prep} label={m.rowPrepLabel} />
@@ -243,11 +261,6 @@ export const IngredientLineEditor: FC<IngredientLineEditorProps> = ({ view, inde
                     </Button>
                 )}
             </XStack>
-            {view.amountNote !== undefined && (
-                <DesignText nativeID={view.amountNote.id} typeRole="caption" color="$dangerText">
-                    {view.amountNote.text}
-                </DesignText>
-            )}
             {view.unitNote !== undefined && (
                 <DesignText nativeID={ingredientUnitNoteId(index)} typeRole="caption" color="$inkMuted">
                     {view.unitNote}

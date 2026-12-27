@@ -82,4 +82,21 @@ describe('timerStepOf', () => {
 
         expect(timerStepOf(timerAt(0, 'Other.'), recipe).timerSeconds).toBeUndefined();
     });
+
+    it('gives no stored length for a timer of another recipe, even when the step at that place stores one', () => {
+        const recipe = makeCookingRecipe({ steps: [{ stepNumber: 1, instruction: 'Roast.', timerSeconds: 60 }] });
+
+        expect(timerStepOf(timerAt(0, 'Roast.', 'other'), recipe).timerSeconds).toBeUndefined();
+    });
+
+    it('gives no stored length when two steps share the text, never the length of one of them', () => {
+        const recipe = makeCookingRecipe({
+            steps: [
+                { stepNumber: 1, instruction: 'Roast.', timerSeconds: 60 },
+                { stepNumber: 2, instruction: 'Roast.', timerSeconds: 60 },
+            ],
+        });
+
+        expect(timerStepOf(timerAt(5, 'Roast.'), recipe).timerSeconds).toBeUndefined();
+    });
 });

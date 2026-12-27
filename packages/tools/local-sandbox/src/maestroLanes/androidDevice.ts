@@ -1,0 +1,49 @@
+/**
+ * The device classes of a run's Android lanes. A class is a whole device: the default phone is the shared lane AVD, and
+ * each sized class is its own AVD with the same hardware and another screen. The values are `localMaestro.sh`'s; this
+ * module holds only the class words.
+ *
+ * @pattern Value-object helpers over a closed class, the Android counterpart of `IOS_DEVICES`
+ */
+export const ANDROID_DEVICES = ['phone', 'phone-320x568', 'phone-360x640'] as const;
+
+export type AndroidDevice = (typeof ANDROID_DEVICES)[number];
+
+export interface AndroidAvd {
+    readonly name: string;
+    /** `key=value` config.ini settings. */
+    readonly config: readonly string[];
+}
+
+/** What the settings state about the lane AVDs. */
+export interface AvdSettings {
+    /** The shared lane AVD's name, on the Mac and on WSL. */
+    readonly avd: string;
+    /** The shared lane AVD's hardware: screen, density, cores, RAM, disk. */
+    readonly avdConfig: readonly string[];
+    /** Each sized class's AVD name, and only the screen settings it replaces. */
+    readonly sizedAvds: Readonly<Record<Exclude<AndroidDevice, 'phone'>, AndroidAvd>>;
+}
+
+export function isAndroidDevice(raw: string): raw is AndroidDevice {
+    return ANDROID_DEVICES.some((device) => device === raw);
+}
+
+const keyOf = (setting: string): string => setting.slice(0, setting.indexOf('='));
+
+/** The AVD a class runs on: the shared one as stated, or a sized one over the same hardware. Pure. */
+export function androidAvdOf(device: AndroidDevice, settings: AvdSettings): AndroidAvd {
+    if (device === 'phone') {
+        return { name: settings.avd, config: settings.avdConfig };
+    }
+
+    const sized = settings.sizedAvds[device];
+    const screen = new Map(sized.config.map((setting) => [keyOf(setting), setting]));
+
+    return { name: sized.name, config: settings.avdConfig.map((setting) => screen.get(keyOf(setting)) ?? setting) };
+}
+
+/** Every AVD name a run of any class can leave an emulator of, the shared one first. Pure. */
+export function androidAvdNames(settings: AvdSettings): readonly string[] {
+    return ANDROID_DEVICES.map((device) => androidAvdOf(device, settings).name);
+}

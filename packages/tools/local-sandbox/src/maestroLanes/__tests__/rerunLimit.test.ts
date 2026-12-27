@@ -23,6 +23,7 @@ const daysBefore = (days: number): string => new Date(Date.parse(NOW) - days * D
 const KEY = {
     platform: 'ios',
     device: 'iphone',
+    androidDevice: 'phone',
     flowId: 'recipes/detailCooking',
     head: '1a2b3c4',
     digest: 'digestX',

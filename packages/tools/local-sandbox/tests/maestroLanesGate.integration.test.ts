@@ -139,3 +139,26 @@ describe('bin/maestroLanes.ts: the ready gate comes first and fails closed', () 
         expect(run.stderr).toMatch(/refused \(draftPullRequest\)/u);
     });
 });
+
+describe('bin/maestroLanes.ts: a device class', () => {
+    it('refuses a sized Android class on the WSL host: exit 2 and the reason on stderr', () => {
+        const run = door(
+            ['--platform', 'android', '--android-device', 'phone-320x568', '--flows', 'recipes/decimalInput'],
+            pull({}),
+            { LOCAL_MAESTRO_ANDROID_ON: 'wsl' },
+        );
+
+        expect(run.stderr).toMatch(/phone-320x568 runs on the Mac/u);
+        expect(run.status).toBe(2);
+    });
+
+    it('does not fail the ready-gate subcommand for a device class left in the environment', () => {
+        const run = door(['ready-gate', '--flows', 'recipes/a'], pull({}), {
+            E2E_IOS_DEVICE: 'iphone-se',
+            E2E_ANDROID_DEVICE: 'phone-320x568',
+        });
+
+        expect(run.stderr).not.toMatch(/maestro:lanes:/u);
+        expect(run.status).toBe(0);
+    });
+});

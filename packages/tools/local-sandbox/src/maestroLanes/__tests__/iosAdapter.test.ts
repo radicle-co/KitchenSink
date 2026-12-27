@@ -487,6 +487,37 @@ describe('IosAdapter and a Simulator class of its own', () => {
         expect(recorder.commands.join('\n')).not.toContain('delete-class');
     });
 
+    /** The recorder's shell, rejecting every command that holds `failing`. */
+    const rejecting = (recorder: Recorder, failing: string): IosShell => ({
+        ...recorder.shell,
+        run: (command, args, env) => {
+            if (args.join(' ').includes(failing)) {
+                return Promise.reject(new Error(`${failing} failed`));
+            }
+
+            return recorder.shell.run(command, args, env);
+        },
+    });
+
+    it('deletes a class whose first Simulator was only half made', async () => {
+        const recorder = makeShell(answers);
+        const lanes = new IosAdapter(options(rejecting(recorder, 'ensure 1'), undefined, HOST_PORTS, 'iphone-se'));
+        await lanes.prepareHost(run);
+        await expect(lanes.startDevice(lane)).rejects.toThrow('ensure 1 failed');
+        await lanes.teardownHost();
+
+        expect(recorder.commands.join('\n')).toContain('laneHost.sh delete-class iphone-se');
+    });
+
+    it('neither erases, boots nor installs a Simulator of another type', async () => {
+        const recorder = makeShell(answers);
+        const lanes = new IosAdapter(options(rejecting(recorder, 'check-type'), undefined, HOST_PORTS, 'iphone-se'));
+        await lanes.prepareHost(run);
+
+        await expect(lanes.startDevice(lane)).rejects.toThrow('check-type failed');
+        expect(recorder.commands.join('\n')).not.toMatch(/laneHost\.sh (erase|boot|install)/u);
+    });
+
     it('closes the session even when the delete fails, and reports the failure', async () => {
         const recorder = makeShell(answers);
         const shell: IosShell = {

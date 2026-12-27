@@ -7,8 +7,10 @@
  */
 export const ANDROID_DEVICES = ['phone', 'phone-320x568', 'phone-360x640'] as const;
 
+/** One class word of a run's Android lanes. */
 export type AndroidDevice = (typeof ANDROID_DEVICES)[number];
 
+/** An AVD as `ensure-avd` takes it. */
 export interface AndroidAvd {
     readonly name: string;
     /** `key=value` config.ini settings. */
@@ -25,6 +27,7 @@ export interface AvdSettings {
     readonly sizedAvds: Readonly<Record<Exclude<AndroidDevice, 'phone'>, AndroidAvd>>;
 }
 
+/** Whether a word from the command line is a class. Pure. */
 export function isAndroidDevice(raw: string): raw is AndroidDevice {
     return ANDROID_DEVICES.some((device) => device === raw);
 }
@@ -38,9 +41,10 @@ export function androidAvdOf(device: AndroidDevice, settings: AvdSettings): Andr
     }
 
     const sized = settings.sizedAvds[device];
-    const screen = new Map(sized.config.map((setting) => [keyOf(setting), setting]));
+    const screen = new Set(sized.config.map(keyOf));
+    const hardware = settings.avdConfig.filter((setting) => !screen.has(keyOf(setting)));
 
-    return { name: sized.name, config: settings.avdConfig.map((setting) => screen.get(keyOf(setting)) ?? setting) };
+    return { name: sized.name, config: [...sized.config, ...hardware] };
 }
 
 /** Every AVD name a run of any class can leave an emulator of, the shared one first. Pure. */

@@ -341,6 +341,8 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
         );
     }
 
+    /** Whether this run may move a platform's green stamp. */
+    const stampAllowed = (platform: LanePlatform): boolean => defaultSettings && classStamps(request, platform);
     let staged: StagedOneOffs | undefined;
 
     try {
@@ -388,7 +390,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                       textSize,
                       locale,
                       defaultSettings,
-                      (platform) => classStamps(request, platform),
+                      stampAllowed,
                       run,
                       plans.filter((plan) => plan.lanes.length > 0),
                       lanes,
@@ -402,8 +404,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                 candidate.oneOffs.length === 0 &&
                 !deps.aborted() &&
                 outcome.settingsHeld &&
-                defaultSettings &&
-                classStamps(request, candidate.adapter.platform),
+                stampAllowed(candidate.adapter.platform),
         )) {
             await deps.settleStamp({
                 platform: plan.adapter.platform,
@@ -433,7 +434,7 @@ async function runPlanned(
     textSize: TextSize,
     locale: DeviceLocale | undefined,
     defaultSettings: boolean,
-    stampsAt: (platform: LanePlatform) => boolean,
+    stampAllowed: (platform: LanePlatform) => boolean,
     run: RunContext,
     plans: readonly PlatformPlan[],
     lanes: readonly LaneSpec[],
@@ -742,7 +743,7 @@ async function runPlanned(
         for (const plan of plans.filter((candidate) => candidate.oneOffs.length === 0 && outcomes.allowed)) {
             const { platform } = plan.adapter;
 
-            if (!stampsAt(platform)) {
+            if (!stampAllowed(platform)) {
                 continue;
             }
 

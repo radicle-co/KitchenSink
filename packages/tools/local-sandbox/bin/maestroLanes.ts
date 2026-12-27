@@ -195,7 +195,8 @@ function adapterFor(
         readFile: (file) => (existsSync(file) ? readFileSync(file, 'utf8') : undefined),
     };
 
-    const avd = androidAvdOf(devices.androidDevice, settings);
+    // Only the Mac host makes a sized AVD; the WSL host boots the shared one.
+    const avd = androidAvdOf(settings.androidOn === 'mac' ? devices.androidDevice : 'phone', settings);
     const host =
         settings.androidOn === 'mac'
             ? createMacAndroidHost({
@@ -494,7 +495,9 @@ async function readyVerdictFor(args: LaneArgs): Promise<ReturnType<typeof readyV
 async function main(argv: readonly string[]): Promise<number> {
     // `ready-gate --flows a b`: only the gate, for the paths that start a run by themselves. Exit 2 is a refusal.
     if (argv[0] === 'ready-gate') {
-        const gated = await readyVerdictFor(parseLaneArgs(['--platform', 'android', ...argv.slice(1)], process.env));
+        // The gate asks about the flows, not the device: a class left in the shell must not fail it.
+        const { E2E_IOS_DEVICE: _ios, E2E_ANDROID_DEVICE: _android, ...env } = process.env;
+        const gated = await readyVerdictFor(parseLaneArgs(['--platform', 'android', ...argv.slice(1)], env));
 
         return gated.kind === 'refused' ? 2 : 0;
     }

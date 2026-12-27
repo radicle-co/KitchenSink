@@ -42,7 +42,7 @@ export const EMPTY_RERUN_HISTORY: RerunHistory = { version: 1, entries: {} };
 interface RerunKeyParts {
     readonly platform: string;
     readonly device: string | undefined;
-    readonly androidDevice?: AndroidDevice;
+    readonly androidDevice: AndroidDevice;
     readonly flowId: string;
     readonly head: string;
     /** The digest of the flow's own YAML file. */
@@ -57,7 +57,7 @@ interface RerunKeyParts {
  *   its keys are the same as before there were Android classes.
  */
 export function rerunKey(parts: RerunKeyParts): string {
-    const android = parts.androidDevice === 'phone' ? '' : (parts.androidDevice ?? '');
+    const android = parts.androidDevice === 'phone' ? '' : parts.androidDevice;
     const device = parts.platform === 'ios' ? (parts.device ?? '') : android;
 
     return [parts.platform, device, parts.flowId, parts.head, parts.digest].join('|');

@@ -191,6 +191,14 @@ describe('MacAndroidHost at a sized class', () => {
         expect(lines.join('\n')).not.toContain('delete-avd');
     });
 
+    it('deletes an AVD that was only half made', async () => {
+        const { host, lines } = makeMacAndroidRig({ avd: sized, failing: 'ensure-avd' });
+        await expect(host.prepare(run, APK_PATH, 'abc123')).rejects.toThrow('exit 1');
+        await host.teardown();
+
+        expect(script(lines)).toContain('delete-avd ks_size_320x568');
+    });
+
     it('never deletes the shared AVD of the default class', async () => {
         const { host, lines } = makeMacAndroidRig();
         await host.prepare(run, APK_PATH, 'abc123');

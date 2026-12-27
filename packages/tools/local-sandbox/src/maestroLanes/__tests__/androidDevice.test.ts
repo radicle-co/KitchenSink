@@ -1,3 +1,6 @@
+/**
+ * The Android class words, and the AVD each one runs on: the shared lane AVD, or its own name over the same hardware.
+ */
 import { describe, expect, it } from 'vitest';
 
 import { makeSettings } from '../__fixtures__/macAndroidHostRig.js';

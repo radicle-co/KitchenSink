@@ -82,7 +82,11 @@ const schema = z
         LOCAL_MAESTRO_WORKER_PATTERN: pattern,
         LOCAL_MAESTRO_CONSUMER_PATTERN: consumerPattern,
     })
-    .strict();
+    .strict()
+    // Two classes on one AVD would reap, rewrite and delete each other's device.
+    .refine((facts) => facts.LOCAL_MAESTRO_SIZE_320X568_AVD !== facts.LOCAL_MAESTRO_SIZE_360X640_AVD, {
+        message: 'the sized AVD rows name one AVD',
+    });
 
 /**
  * Parse `local_maestro_settings`' output.

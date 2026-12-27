@@ -164,7 +164,8 @@ export const flowsAllowedUnder = (locale: DeviceLocale): readonly string[] | und
  * Read `--platform android|ios|both [--lanes <n>] [--flows <f...> | --one-off <path>...]
  * [--ios-device <class>] [--android-device <class>] [--text-size default|largest | --locale default|en-GB|en-DE]`.
  * The classes are `IOS_DEVICES` and `ANDROID_DEVICES`. `FULL_SUITE=1` runs everything, `MAESTRO_LANE_STAGGER_SECONDS`
- * (whole seconds, default 20) spaces the lane starts. Each device flag beats its variable (`E2E_IOS_DEVICE`,
+ * (whole seconds, default 20) spaces the lane starts. `iphone-se` and the sized phones need their flows named (`--flows`,
+ * `--one-off` or `FULL_SUITE=1`). Each device flag beats its variable (`E2E_IOS_DEVICE`,
  * `E2E_ANDROID_DEVICE`), which beats the default (`iphone`, `phone`). Pure.
  *
  * @throws On an unknown `--locale`, a text size beside a locale, or `--locale en-DE` with anything but its one flow named
@@ -283,6 +284,21 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
     if (androidDevice !== 'phone' && !chosen.includes('android')) {
         throw new Error(
             `maestro:lanes: --android-device/E2E_ANDROID_DEVICE ${androidDevice} is Android only: add --platform android or both`,
+        );
+    }
+
+    // A run with no named flows selects from the platform's green stamp, which a run at a new size never moves: it could
+    // select nothing and pass, having run no flow at that size. An iPad run starts as it did before the sizes.
+    const named = flows === true || oneOffs.length > 0 || env['FULL_SUITE'] === '1';
+    const sized = [
+        iosDevice === 'iphone-se' ? `--ios-device/E2E_IOS_DEVICE ${iosDevice}` : undefined,
+        androidDevice === 'phone' ? undefined : `--android-device/E2E_ANDROID_DEVICE ${androidDevice}`,
+    ].find((asked) => asked !== undefined);
+
+    if (!named && sized !== undefined) {
+        throw new Error(
+            `maestro:lanes: ${sized} with no named flows can select nothing and pass: name them after ` +
+                '--flows or --one-off, or set FULL_SUITE=1',
         );
     }
 

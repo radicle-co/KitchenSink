@@ -153,11 +153,14 @@ The host comes from `LOCAL_MAESTRO_IOS_HOST` (the name stays for now; Android la
   the run ends (`delete-class` refuses the iPhone and iPad classes). Every lane, of any class, reads its device type
   back, logs it beside the class, and fails before any flow when it differs. Cleanup deletes lanes of every class and
   nothing else. A killed run runs no teardown: its sized devices stay until the next run of that class.
-- Only a run at a platform's default class (`iphone`, `phone`) moves that platform's green stamp, which carries no class.
-  The rerun limit counts each class under its own key. The script also reports the Mac's CPU and memory, read with `sysctl` and `memory_pressure`.
+  The script also reports the Mac's CPU and memory, read with `sysctl` and `memory_pressure`.
   An iPad lane was measured with `maestro:macUsage ipad` (2026-11-15, one- and two-lane runs): 0.4 to 0.6 cpus on
   average and a peak of 2.10 GiB (flows written for iPhone, which failed on iPad), so the planner costs it at one cpu and 2.2 GiB. A full iPad run is not a gate, because
   the flows are written for iPhone. The iPad (820 pt) flows are chosen with `--flows`.
+- A run at `iphone-se` or at a sized Android class is refused unless it names its flows (`--flows`, `--one-off` or
+  `FULL_SUITE=1`): the selector reads the green stamp, which such a run never moves, so it could select nothing.
+- Only a run at a platform's default class (`iphone`, `phone`) moves that platform's green stamp, which carries no class.
+  The rerun limit counts each class under its own key.
 - The run opens one ssh connection that all lanes share, and one reverse tunnel for the ports the app was built with
   (13000 to 13002, because Docker holds the Mac's 3000). The ports on the WSL side come from `local_maestro_settings`.
 - The orchestrator computes the content key of the test app on WSL and looks for that key on the Mac. A missing or

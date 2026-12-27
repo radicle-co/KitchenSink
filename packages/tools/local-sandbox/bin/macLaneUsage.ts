@@ -22,7 +22,7 @@ import { macPathsOf } from '../src/maestroLanes/macSession.js';
 
 const INTERVAL_MS = 15_000;
 // `android` watches the Mac's Android lane emulators; the default is the iOS Simulators, and a class word of
-// `IOS_DEVICES` (`ipad`) watches that class's lanes (`test:e2e:ios -- --ios-device ipad`) in place of the iPhone ones.
+// `IOS_DEVICES` (`ipad`) watches that class's lanes (`test:e2e:ios -- --ios-device ipad --flows <f>`) in place of the iPhone ones.
 const platform = process.argv.includes('android') ? 'android' : 'ios';
 const iosDevice = IOS_DEVICES.find((device) => process.argv.includes(device)) ?? 'iphone';
 const host = macHostFromEnv(process.env);

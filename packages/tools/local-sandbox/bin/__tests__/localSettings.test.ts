@@ -303,6 +303,10 @@ describe('parseLocalSettings — the boundary', () => {
             'a sized AVD that is the shared one',
             valid.map((line) => line.replace('AVD=ks_size_320x568', 'AVD=ks_lane_lean')),
         ],
+        [
+            'two sized rows that share an AVD',
+            valid.map((line) => line.replace('AVD=ks_size_360x640', 'AVD=ks_size_320x568')),
+        ],
         ['a sized screen with no density', valid.map((line) => line.replace(',hw.lcd.density=320', ''))],
         ['a sized screen with another key', valid.map((line) => line.replace('hw.lcd.height=1136', 'hw.ramSize=1'))],
         ['an image with no {abi} slot', valid.map((line) => line.replace(';{abi}', ';x86_64'))],

@@ -150,7 +150,7 @@ describe('parseLaneArgs — the maestro:lanes command line', () => {
     });
 
     it('runs the default phone unless the run names an Android class, flag first and then E2E_ANDROID_DEVICE', () => {
-        const android = ['--platform', 'android'];
+        const android = ['--platform', 'android', '--flows', 'home'];
         const small = ['--android-device', 'phone-320x568'];
 
         expect(parseLaneArgs(android, {}).androidDevice).toBe('phone');
@@ -163,7 +163,7 @@ describe('parseLaneArgs — the maestro:lanes command line', () => {
 
     it('runs a sized class at the largest text size: a class is a device, not a device setting', () => {
         const args = parseLaneArgs(
-            ['--platform', 'android', '--android-device', 'phone-320x568', '--text-size', 'largest'],
+            ['--platform', 'android', '--android-device', 'phone-320x568', '--text-size', 'largest', '--flows', 'home'],
             {},
         );
 
@@ -185,12 +185,45 @@ describe('parseLaneArgs — the maestro:lanes command line', () => {
         expect(() => parseLaneArgs(['--platform', 'ios'], { E2E_ANDROID_DEVICE: 'phone-360x640' })).toThrow(
             /Android only/u,
         );
-        expect(parseLaneArgs(['--platform', 'both', ...small], {}).androidDevice).toBe('phone-320x568');
+        expect(parseLaneArgs(['--platform', 'both', ...small, '--flows', 'home'], {}).androidDevice).toBe(
+            'phone-320x568',
+        );
     });
 
     it('refuses an iPhone SE when the run has no iOS platform', () => {
         expect(() => parseLaneArgs(['--platform', 'android', '--ios-device', 'iphone-se'], {})).toThrow(/iOS only/u);
-        expect(parseLaneArgs(['--platform', 'ios', '--ios-device', 'iphone-se'], {}).iosDevice).toBe('iphone-se');
+        expect(parseLaneArgs(['--platform', 'ios', '--ios-device', 'iphone-se', '--flows', 'home'], {}).iosDevice).toBe(
+            'iphone-se',
+        );
+    });
+
+    const CLASSES = [
+        ['ios', '--ios-device', 'iphone-se', '--ios-device/E2E_IOS_DEVICE'],
+        ['android', '--android-device', 'phone-320x568', '--android-device/E2E_ANDROID_DEVICE'],
+        ['android', '--android-device', 'phone-360x640', '--android-device/E2E_ANDROID_DEVICE'],
+    ] as const;
+
+    it.each(CLASSES)('refuses on %s the run %s %s that names no flows', (platform, flag, device, names) => {
+        expect(() => parseLaneArgs(['--platform', platform, flag, device], {})).toThrow(
+            new Error(
+                `maestro:lanes: ${names} ${device} with no named flows can select nothing and pass: name them after ` +
+                    '--flows or --one-off, or set FULL_SUITE=1',
+            ),
+        );
+    });
+
+    it.each(['iphone', 'ipad'])('accepts the default phone beside an %s with no named flows', (device) => {
+        const argv = ['--platform', 'both', '--ios-device', device, '--android-device', 'phone'];
+
+        expect(parseLaneArgs(argv, {}).selection).toBe('changed');
+    });
+
+    it.each(CLASSES)('accepts a %s run %s %s with flows, a one-off or the whole suite', (platform, flag, device) => {
+        const argv = ['--platform', platform, flag, device];
+
+        expect(parseLaneArgs([...argv, '--flows', 'home'], {}).selection).toEqual(['home']);
+        expect(parseLaneArgs([...argv, '--one-off', 'x.yaml'], {}).oneOffs).toEqual(['x.yaml']);
+        expect(parseLaneArgs(argv, { FULL_SUITE: '1' }).selection).toBe('all');
     });
 
     it('refuses a sized Android class on the WSL host, and no other run', () => {

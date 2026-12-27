@@ -1568,6 +1568,8 @@ describe('handler', () => {
 
         await expect(runHandler(makeErasureEvent({ ownerId: OWNER }))).resolves.toBeUndefined();
 
+        // The claim and the completed check: nothing else, so no completion is sent either.
+        expect(replayControl.statements()).toHaveLength(2);
         expect(replayControl.statements()[1]?.text).toBe(
             "SELECT 1 FROM account_erasure_jobs WHERE owner_id = $1 AND status = 'completed' LIMIT 1",
         );

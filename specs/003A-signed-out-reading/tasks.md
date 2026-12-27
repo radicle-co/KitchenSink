@@ -210,7 +210,7 @@ region rule only in the slice that also changes the routing that reads its answe
 
 - [x] T032 {U0} [P] New guard: an AST check over `RS/src/publicRead/**` finds no `authorization`, `CallerBearerToken`, `CurrentPrincipal`, principal or cookie read, in `RG/publicReadNoCredential.test.ts`.
     - One fixture that reads a credential must be flagged.
-    - The test asserts the list of files it scanned. An empty scan fails.
+    - The test asserts that its list of scanned files is not empty. An empty scan fails.
     - The hold is written once (ADR-0074). The check that no SQL in `RS/src/publicRead/**` reads the source-check outcome table lands with 020, which makes that table.
     - The check that nothing under `RS/src/publicRead/**` imports from `RS/src/internalLookups/**` lands with U13 (T047a), which makes that folder.
 - [ ] T033 {U4} [P] Change `RS/src/__tests__/app.module.test.ts`: the exact `AuthMiddleware` exclusion set gains the public GET, and its doc comment says why.

@@ -1,7 +1,7 @@
 /**
  * 003A T032: the signed-out public read reads no credential. A public answer is the same bytes for every caller, so
  * nothing under `recipe-service/src/publicRead` may name the `authorization` header, a caller token, a principal, a
- * cookie or a session, or import from `src/auth/`.
+ * header bag, a cookie or a session, or import from `src/auth/` or Clerk.
  *
  * An AST check, so a comment that names these things is not a finding. `ownerId`, which the recipe row carries, is not
  * a credential.
@@ -14,17 +14,38 @@ import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { isTestFile, moduleNamedBy, parse, presentFiles, repoRoot, visit, type SourceFile } from './serviceSources.js';
+import {
+    isTestFile,
+    literalText,
+    moduleNamedBy,
+    parse,
+    presentFiles,
+    repoRoot,
+    visit,
+    type SourceFile,
+} from './serviceSources.js';
 
 const SCOPE = 'packages/services/recipe-service/src/publicRead';
 const AUTH_FOLDER = 'packages/services/recipe-service/src/auth/';
 
 /** Banned as any name in code. */
-const NAMES = new Set(['extractBearer', 'CallerToken', 'CallerBearerToken', 'CurrentPrincipal', 'Principal']);
+const NAMES = new Set([
+    'extractBearer',
+    'CallerToken',
+    'CallerBearerToken',
+    'CurrentPrincipal',
+    'Principal',
+    'Session',
+    'Headers',
+    'headers',
+    'rawHeaders',
+]);
+/** Banned as a module, with anything under it: a token checked without the house middleware. */
+const MODULES = ['@clerk', '@kitchensink/clerk-verify'];
 /** Banned as any name or string, in any letter case: the header and the cookie bags. */
 const ANY_CASE = new Set(['authorization', 'cookie', 'cookies', 'signedcookies', 'set-cookie']);
 /** Banned where they name a member of something: these are the names a request carries its caller under. */
-const MEMBERS = new Set(['principal', 'session']);
+const MEMBERS = new Set(['principal', 'servicePrincipal', 'session']);
 
 /** Whether an identifier names a member: `x.name`, `{ name: … }`, `{ name }` in a pattern or literal, a type member. */
 function namesAMember(node: ts.Identifier, parent: ts.Node | undefined): boolean {
@@ -43,6 +64,20 @@ function namesAMember(node: ts.Identifier, parent: ts.Node | undefined): boolean
     return ts.isShorthandPropertyAssignment(parent);
 }
 
+/** The module of the type form `import('x').T`, which {@link moduleNamedBy} does not see. */
+function importTypeModule(node: ts.ImportTypeNode): string | undefined {
+    return ts.isLiteralTypeNode(node.argument) ? literalText(node.argument.literal) : undefined;
+}
+
+/** Whether a module named in `file` reads or checks a credential. */
+function isAuthModule(file: string, module: string): boolean {
+    if (module.startsWith('.')) {
+        return path.posix.join(path.posix.dirname(file), module).startsWith(AUTH_FOLDER);
+    }
+
+    return MODULES.some((banned) => module === banned || module.startsWith(`${banned}/`));
+}
+
 /** Every credential read in one file, as the text that was found. Pure. */
 function credentialReads(source: SourceFile): readonly string[] {
     const found: string[] = [];
@@ -53,12 +88,9 @@ function credentialReads(source: SourceFile): readonly string[] {
             parents.set(child, node);
         });
 
-        const module = moduleNamedBy(node);
+        const module = ts.isImportTypeNode(node) ? importTypeModule(node) : moduleNamedBy(node);
 
-        if (
-            module?.startsWith('.') &&
-            path.posix.join(path.posix.dirname(source.file), module).startsWith(AUTH_FOLDER)
-        ) {
+        if (module !== undefined && isAuthModule(source.file, module)) {
             found.push(module);
         }
 
@@ -107,6 +139,14 @@ describe('the detector: one planted breach per form', () => {
         ['a type import from src/auth', "import type { A } from '../../auth/principal.js';"],
         ['a re-export from src/auth', "export { a } from '../../auth/bearer.js';"],
         ['a dynamic import from src/auth', "const m = import('../../auth/bearer.js');"],
+        ['a type query of src/auth', "let p: import('../../auth/principal.js').Who;"],
+        ['the session decorator', 'class C { f(@Session() s: unknown) {} }'],
+        ['the headers decorator', 'class C { f(@Headers() h: unknown) {} }'],
+        ['the whole header bag', 'f(req.headers);'],
+        ['the raw headers', 'f(req.rawHeaders);'],
+        ['the service principal', 'const p = req.servicePrincipal;'],
+        ['a Clerk token check', "import { verifyToken } from '@clerk/backend';"],
+        ['the house Clerk check', "import { verifyClerkToken } from '@kitchensink/clerk-verify';"],
     ])('%s', (_name, contents) => {
         expect(credentialReads(inPublicRead(contents))).not.toEqual([]);
     });
@@ -116,6 +156,7 @@ describe('the detector: one planted breach per form', () => {
         ['a comment', '// req.headers.authorization and the Principal are never read\nconst a = 1;'],
         ['an import from src/authors', "import { a } from '../../authors/dal/authorHandles.dal.js';"],
         ['a local variable named session', 'const session = 1;'],
+        ['a response header the handler sets', "class C { @Header('Cache-Control', 'no-store') f() {} }"],
     ])('stays green on %s', (_name, contents) => {
         expect(credentialReads(inPublicRead(contents))).toEqual([]);
     });

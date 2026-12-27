@@ -18,17 +18,18 @@ which does not exist yet and is never filled from `heldFromReaders`.
 
 The rule's inputs, each a required field of `OpenToWebInput`:
 
-| Input         | 021 rule               | Producer in 003A                                                   | Value until the producer ships |
-| ------------- | ---------------------- | ------------------------------------------------------------------ | ------------------------------ |
-| `visibility`  | rule 1                 | the recipe row                                                     | real                           |
-| `status`      | rule 2                 | the recipe row                                                     | real                           |
-| `deleted`     | rule 3                 | the recipe row                                                     | real                           |
-| `hold`        | rule 4 (`020-FR-057`)  | 020's hold Specification                                           | `unknown`                      |
-| `rightsLabel` | rule 5 (`016-FR-015c`) | 016's label Policy                                                 | `unknown`                      |
-| `licence`     | rule 6 (`021-FR-040`)  | 016's licence acceptance                                           | `unknown`                      |
-| `restriction` | rule 8                 | 016's notice and action decisions and its recipe hide record (§16) | fixed `none` (see below)       |
+| Input             | 021 rule               | Producer in 003A                                                   | Value until the producer ships |
+| ----------------- | ---------------------- | ------------------------------------------------------------------ | ------------------------------ |
+| `visibility`      | rule 1                 | the recipe row                                                     | real                           |
+| `status`          | rule 2                 | the recipe row                                                     | real                           |
+| `deletedAt`       | rule 3                 | the recipe row                                                     | real                           |
+| `heldFromReaders` | rule 4 (ADR-0105)      | the recipe row, through the read rule                              | real                           |
+| `hold`            | rule 4 (`020-FR-057`)  | 020's hold Specification                                           | `unknown`                      |
+| `rightsLabel`     | rule 5 (`016-FR-015c`) | 016's label Policy                                                 | `unknown`                      |
+| `licence`         | rule 6 (`021-FR-040`)  | 016's licence acceptance                                           | `unknown`                      |
+| `restriction`     | rule 8                 | 016's notice and action decisions and its recipe hide record (§16) | fixed `none` (see below)       |
 
-The rule is one function, `openToWeb`, over the row and the content readings; `contentOpen` in older text is this function. Rule 7 (author standing) is withdrawn (owner ruling 2026-11-21, spec FR-012), so the rule reads no account. A closed recipe never causes a call to food. While the feature ships dark, `contentOpen` always closes.
+The rule is one function, `openToWeb`, over the row and the content readings; `contentOpen` in older text is this function. Rule 7 (author standing) is withdrawn (owner ruling 2026-11-21, spec FR-012), so the rule reads no account. A closed recipe never causes a call to food. While the feature ships dark, `openToWeb` always closes.
 
 **The one fixed reading.** `restriction` is fixed at `none` until 016's notice and action decisions or its recipe hide record (`016` data-model §16) ships, because recipe-service has no takedown or
 restriction table today. `016` L121-01 makes it real, and that task blocks 016's takedown, the closure plan's U4b, and turning this feature on. The real reading is also read by `isRecipeViewableBy` and its SQL twins for non-owners (`016` data-model §16). That is the only case FR-002 allows while the closed state cannot happen yet.

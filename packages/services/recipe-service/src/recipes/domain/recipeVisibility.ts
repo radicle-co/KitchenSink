@@ -4,8 +4,8 @@
  * `./visibilityPolicy.ts`, which governs which visibility a recipe may HOLD).
  *
  * The rule (FR-003 / W8-a.3 / the collection-membership IDOR guard): a recipe is viewable by a signed-in
- * viewer who OWNS it, OR it is BOTH `public` AND `published`. Owners always see their own recipes
- * (including `private` and `draft`); everyone else sees only public, published ones. The draft term is a
+ * viewer who OWNS it, OR it is `public` AND `published` AND not held from readers (ADR-0105). Owners always see
+ * their own recipes (including `private` and `draft`); everyone else sees only public, published, unheld ones. The draft term is a
  * SECURITY boundary (decision 5) — a free-tier draft is `visibility='public'`, so the visibility clause
  * alone would leak it.
  *
@@ -39,8 +39,8 @@ export interface ViewableRecipeFields {
 export type RecipeViewer = { readonly kind: 'anonymous' } | { readonly kind: 'user'; readonly id: string };
 
 /**
- * Whether `viewer` is authorized to see `recipe`: true iff the viewer OWNS it, OR it is both `public`
- * AND `published`. A signed-out viewer owns nothing. The draft term (W8-a.3) is orthogonal to visibility —
+ * Whether `viewer` is authorized to see `recipe`: true iff the viewer OWNS it, OR it is `public`
+ * AND `published` AND not held from readers. A signed-out viewer owns nothing. The draft term (W8-a.3) is orthogonal to visibility —
  * a public draft is owner-only. Pure.
  */
 export function isRecipeViewableBy(recipe: ViewableRecipeFields, viewer: RecipeViewer): boolean {

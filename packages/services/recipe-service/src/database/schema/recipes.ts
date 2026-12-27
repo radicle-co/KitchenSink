@@ -195,6 +195,8 @@ export const recipes = pgTable(
         // The author's Clerk username — the public byline (0055). Same lifecycle as the display name beside it:
         // seeded at write time, corrected by the handle-sync fan-out, cleared to NULL on erasure (never a pseudonym).
         authorUsername: text('author_username'),
+        // 0104 — the cook erased their account. Nothing reads or writes it yet.
+        authorErased: boolean('author_erased').notNull().default(false),
 
         currentVersion: integer('current_version').notNull().default(1),
 
@@ -242,6 +244,11 @@ export const recipes = pgTable(
         ),
         // The incoherent pairing (a count with no average, or an average with no count) is unrepresentable.
         check('recipes_rating_aggregate_coherent', sql`(${table.ratingCount} = 0) = (${table.averageRating} IS NULL)`),
+        check(
+            'recipes_author_erased_is_anonymous',
+            sql`NOT ${table.authorErased}
+                OR (${table.ownerId} ~ '^erased_[0-9a-f]{32}$' AND ${table.authorDisplayName} IS NULL AND ${table.authorUsername} IS NULL)`,
+        ),
         check('recipes_visibility_check', sql`${table.visibility} IN ('public', 'private')`),
         check(
             'recipes_source_type_check',

@@ -20,12 +20,14 @@ import { planLanes } from '@kitchensink/e2e-plan';
 import type { FlowResult } from '@kitchensink/e2e-plan/recordedScreens';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
+import type { AndroidDevice } from './androidDevice.js';
 import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
 import type { StagedOneOffs } from './oneOffStage.js';
 import { fitLaneCount, flowSelector, flowsAllowedUnder, flowsBeyondNamed, laneSpecs } from './lanePlanning.js';
 import { laneRunnerEnv, type LaneChild } from './laneProcess.js';
+import type { IosDevice } from './iosLane.js';
 import type { DeviceAdapter, LanePlatform, LaneSpec, RunContext } from './laneTypes.js';
 import type { SharedServices } from './sharedServices.js';
 import { KILL_WAIT_MS, STOP_GRACE_MS, stopTargets, type StopSignal } from './stopGroups.js';
@@ -48,7 +50,17 @@ export interface LaneRunRequest {
     readonly textSize?: TextSize;
     /** Absent when the run names no locale: the door then makes no locale call at all. */
     readonly locale?: DeviceLocale;
+    /** The device class of each platform's lanes. */
+    readonly iosDevice: IosDevice;
+    readonly androidDevice: AndroidDevice;
 }
+
+/** Whether a run at this iOS class is a normal pass, one that may move the iOS green stamp. */
+const IOS_CLASS_STAMPS: Readonly<Record<IosDevice, boolean>> = { iphone: true, ipad: true, 'iphone-se': false };
+
+/** The green stamp carries no device class, so only a run at a platform's normal class may move it. */
+const classStamps = (request: LaneRunRequest, platform: LanePlatform): boolean =>
+    platform === 'ios' ? IOS_CLASS_STAMPS[request.iosDevice] : request.androidDevice === 'phone';
 
 /** Whether a request's selection is a list of named flows, rather than `all` or one answer per platform. */
 const isNamedSelection = (selection: LaneRunRequest['selection']): selection is readonly string[] =>
@@ -321,7 +333,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
     const textSize = request.textSize ?? 'default';
     const { locale } = request;
     // A run under any other text size or locale is evidence work: no rerun limit and no stamp.
-    const allDefault = textSize === 'default' && (locale ?? 'default') === 'default';
+    const defaultSettings = textSize === 'default' && (locale ?? 'default') === 'default';
 
     if (lock.reclaimedFrom !== undefined) {
         deps.log(
@@ -343,7 +355,7 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
         const planned = plans.filter((plan) => plan.flows.length > 0);
         // No rerun limit for a run at another size (N6): its flows are evidence work, and the limit's key carries no size.
         const refusals =
-            planned.length === 0 || !allDefault
+            planned.length === 0 || !defaultSettings
                 ? []
                 : (deps.checkRerun?.(planned.map((plan) => ({ platform: plan.adapter.platform, flows: plan.flows }))) ??
                   []);
@@ -375,21 +387,23 @@ export async function runLaneRun(deps: LaneRunDeps, request: LaneRunRequest): Pr
                       lock,
                       textSize,
                       locale,
-                      allDefault,
+                      defaultSettings,
+                      (platform) => classStamps(request, platform),
                       run,
                       plans.filter((plan) => plan.lanes.length > 0),
                       lanes,
                   );
 
         // A platform with nothing to run passed nothing, which is not a failure: its stamp may still move.
-        // A run at another size, or one whose size did not hold, moves no stamp: the stamp carries no size.
+        // A run at another size or class, or one whose size did not hold, moves no stamp: the stamp carries neither.
         for (const plan of plans.filter(
             (candidate) =>
                 candidate.lanes.length === 0 &&
                 candidate.oneOffs.length === 0 &&
                 !deps.aborted() &&
                 outcome.settingsHeld &&
-                allDefault,
+                defaultSettings &&
+                classStamps(request, candidate.adapter.platform),
         )) {
             await deps.settleStamp({
                 platform: plan.adapter.platform,
@@ -418,7 +432,8 @@ async function runPlanned(
     lock: HostLock,
     textSize: TextSize,
     locale: DeviceLocale | undefined,
-    allDefault: boolean,
+    defaultSettings: boolean,
+    stampsAt: (platform: LanePlatform) => boolean,
     run: RunContext,
     plans: readonly PlatformPlan[],
     lanes: readonly LaneSpec[],
@@ -458,7 +473,7 @@ async function runPlanned(
     let recorded = false;
     // A run at another size, or one whose size was not held to the end, tells the rerun limit nothing: its key carries
     // no size, so a largest failure would count against the default limit and a largest pass would clear a default one.
-    const outcomes = { allowed: allDefault };
+    const outcomes = { allowed: defaultSettings };
 
     /** Tell the rerun limit how every planned flow ended, once. */
     const recordRerun = (failedOf: (platform: LanePlatform, flow: string) => boolean): void => {
@@ -726,6 +741,10 @@ async function runPlanned(
         // A one-off is not part of the committed suite, so a run of one-offs earns the stamp nothing.
         for (const plan of plans.filter((candidate) => candidate.oneOffs.length === 0 && outcomes.allowed)) {
             const { platform } = plan.adapter;
+
+            if (!stampsAt(platform)) {
+                continue;
+            }
 
             await deps.settleStamp({
                 platform,

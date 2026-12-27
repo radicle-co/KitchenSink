@@ -15,10 +15,17 @@ import { NEVER_LOST, type DeviceAdapter, type LanePlatform, type LaneSpec, type 
 import type { TextSizeDriver, TextSizeLaneRecord } from '../textSizeGuard.js';
 import { textSizeValue, type TextSize } from '../textSizeValues.js';
 import type { HostLock } from '../hostLock.js';
-import { RERUN_REFUSED_EXIT, runLaneRun, type LaneRunDeps } from '../laneRun.js';
+import { RERUN_REFUSED_EXIT, runLaneRun as runClasses, type LaneRunDeps, type LaneRunRequest } from '../laneRun.js';
 import { laneRunRequest } from '../laneWiring.js';
 import { spawnRunner, type LaneChild } from '../laneProcess.js';
 import type { SharedServices } from '../sharedServices.js';
+
+/** A run of the default device classes, which is every case here that names none. */
+const runLaneRun = (
+    deps: LaneRunDeps,
+    request: Omit<LaneRunRequest, 'iosDevice' | 'androidDevice'> &
+        Partial<Pick<LaneRunRequest, 'iosDevice' | 'androidDevice'>>,
+): Promise<number> => runClasses(deps, { iosDevice: 'iphone', androidDevice: 'phone', ...request });
 import type { StopSignal } from '../stopGroups.js';
 
 const dirs: string[] = [];
@@ -2266,7 +2273,11 @@ describe('runLaneRun: a named-flows run never starts lanes on more flows than it
 
     // The bin builds every request through laneRunRequest, with a per-platform selection even for `--flows` (#662).
     const binRequest = (flows: readonly string[], platforms: readonly LanePlatform[]) =>
-        laneRunRequest({ requested: undefined, selection: flows }, platforms, { android: flows, ios: flows });
+        laneRunRequest(
+            { requested: undefined, selection: flows, iosDevice: 'iphone', androidDevice: 'phone' },
+            platforms,
+            { android: flows, ios: flows },
+        );
 
     it.each([['ios'], ['android'], ['android', 'ios']] as const)(
         'refuses the request the bin builds for --flows on %s, with no lane started (#662, the #686 gap)',

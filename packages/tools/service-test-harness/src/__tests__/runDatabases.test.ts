@@ -29,7 +29,7 @@ describe('the names of one LOCAL e2e run', () => {
     });
 
     it('can be a real per-PR name, whose suffix is digits only', () => {
-        expect(runUniqueName('kitchensink_food_pr')).toMatch(/^kitchensink_food_pr_[0-9]+$/u);
+        expect(runUniqueName('kitchensink_food_pr')).toMatch(/^kitchensink_food_pr_\d+$/u);
     });
 
     it('⛔ are refused past 63 bytes, where PostgreSQL would cut the token off without an error', () => {
@@ -62,7 +62,7 @@ describe('mintRunToken', () => {
     it('gives a fixed-width run of digits, different each time', () => {
         const tokens = Array.from({ length: 50 }, () => mintRunToken());
 
-        expect(tokens.every((token) => /^[0-9]{16}$/u.test(token))).toBe(true);
+        expect(tokens.every((token) => /^\d{16}$/u.test(token))).toBe(true);
         expect(new Set(tokens).size).toBeGreaterThan(45);
     });
 });

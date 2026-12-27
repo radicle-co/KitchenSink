@@ -437,7 +437,7 @@ describe('the bootstrap pass with a seeder role, against real PostgreSQL', () =>
                 await pool.end();
             }
 
-            const inside = new pg.Client({ connectionString: SERVER_URL?.replace(/\/[^/]*$/u, `/${DB.abs}`) });
+            const inside = new pg.Client({ connectionString: SERVER_URL.replace(/\/[^/]*$/u, `/${DB.abs}`) });
 
             await inside.connect();
 

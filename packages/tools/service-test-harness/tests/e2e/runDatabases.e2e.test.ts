@@ -59,7 +59,7 @@ describe('withRunDatabases', () => {
     });
 
     afterAll(async () => {
-        await master?.end();
+        await master.end();
     });
 
     /** Start a run whose token does not outlive the test. */
@@ -111,7 +111,7 @@ describe('withRunDatabases', () => {
             await expect(run.teardown()).rejects.toThrow(/cannot drop a template database/u);
 
             expect(process.exitCode).toBe(1);
-            expect(await carrying(run.token)).toEqual([stuck, `harness_run_owner_${run.token}`].sort());
+            expect(await carrying(run.token)).toEqual([`harness_run_owner_${run.token}`, stuck]);
         } finally {
             process.exitCode = exitCode;
             await superuser.query(`ALTER DATABASE "${stuck}" IS_TEMPLATE false`);
@@ -128,7 +128,9 @@ describe('withRunDatabases', () => {
         const onExit = process.listeners('exit').filter((listener) => !before.includes(listener));
 
         expect(onExit).toHaveLength(1);
-        onExit.forEach((listener) => listener(143));
+        onExit.forEach((listener) => {
+            listener(143);
+        });
 
         await expect.poll(async () => carrying(run.token), { timeout: 20_000, interval: 200 }).toEqual([]);
         await run.teardown();
@@ -146,7 +148,7 @@ describe('withRunDatabases', () => {
             }),
         ).rejects.toThrow('the setup failed');
 
-        expect(token).toMatch(/^[0-9]{16}$/u);
+        expect(token).toMatch(/^\d{16}$/u);
         expect(await carrying(token)).toEqual([]);
     });
 });

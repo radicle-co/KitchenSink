@@ -154,7 +154,7 @@ describe('per-PR database reaper against real PostgreSQL (ADR-0031)', () => {
         // A torn-down preview leaves sessions behind. Without `WITH (FORCE)` PostgreSQL answers
         // `55006 object_in_use`, the drop fails, and the database survives every subsequent sweep.
         const squatter = new pg.Pool({
-            connectionString: `${SERVER_URL?.replace(/\/[^/]*$/, '')}/${TARGET_FOOD}`,
+            connectionString: `${SERVER_URL.replace(/\/[^/]*$/, '')}/${TARGET_FOOD}`,
             max: 1,
         });
 

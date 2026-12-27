@@ -166,7 +166,7 @@ function namesUsedIn(file: ts.SourceFile): readonly (ts.Expression | string)[] {
             return [];
         }
 
-        if (statement[1] !== undefined && statement[1] !== '') {
+        if (statement[1] !== '') {
             return [statement[1]];
         }
 
@@ -177,20 +177,19 @@ function namesUsedIn(file: ts.SourceFile): readonly (ts.Expression | string)[] {
         // Assembled some other way, so its name cannot be read here. A sentence that only mentions the statement passes.
         return FORMATTED_NAME.test(literal.text) || ts.isArrayLiteralExpression(literal.parent) ? [literal.text] : [];
     });
-    const templates = collect(file, ts.isTemplateExpression).flatMap((template) =>
-        template.templateSpans.flatMap((span, index): readonly (ts.Expression | string)[] => {
-            const before = index === 0 ? template.head : template.templateSpans[index - 1]?.literal;
-            const statement = CREATE_DATABASE.exec(before?.text ?? '');
+    const templates = collect(file, ts.isTemplateExpression).flatMap((template) => {
+        const texts = [template.head, ...template.templateSpans.map(({ literal }) => literal)];
+
+        return template.templateSpans.flatMap((span, index): readonly (ts.Expression | string)[] => {
+            const statement = CREATE_DATABASE.exec(texts[index].text);
 
             if (statement === null) {
                 return [];
             }
 
-            const name = statement[1] ?? '';
-
-            return name === '' ? [span.expression] : [name];
-        }),
-    );
+            return [statement[1] === '' ? span.expression : statement[1]];
+        });
+    });
 
     return [
         ...collect(file, ts.isPropertyAssignment)

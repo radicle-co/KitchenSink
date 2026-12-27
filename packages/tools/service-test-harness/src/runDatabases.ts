@@ -144,7 +144,7 @@ export function assertRunOwnsDatabase(database: string): void {
  * @sideEffect The setup writes the token to the environment and prints it. The teardown drops databases and roles.
  */
 export function withRunDatabases(
-    prepare: () => Promise<void> = async () => undefined,
+    prepare: () => Promise<void> = () => Promise.resolve(),
 ): () => Promise<() => Promise<void>> {
     return async () => {
         const token = mintRunToken();
@@ -152,7 +152,9 @@ export function withRunDatabases(
         process.env[RUN_TOKEN_VARIABLE] = token;
         console.info(`this run's databases and roles carry the token ${token}`);
 
-        const dropInItsOwnProcess = (): void => startDropping(token);
+        const dropInItsOwnProcess = (): void => {
+            startDropping(token);
+        };
 
         const drop = async (): Promise<void> => {
             await dropRunDatabases(token);

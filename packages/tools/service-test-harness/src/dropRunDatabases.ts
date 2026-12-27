@@ -13,7 +13,7 @@ import pg from 'pg';
 import { adminServerUrl } from '#adminServer';
 
 /** Ten digits of Unix seconds and six random ones. Digits only, so a per-PR name built from it is a real one. */
-export const RUN_TOKEN = /^[0-9]{16}$/u;
+export const RUN_TOKEN = /^\d{16}$/u;
 
 /**
  * Drop every database, then every role, whose name carries `token`.

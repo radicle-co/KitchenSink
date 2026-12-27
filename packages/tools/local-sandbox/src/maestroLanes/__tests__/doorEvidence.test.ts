@@ -261,6 +261,14 @@ describe('evidenceContextOf', () => {
         expect(context.owed('android')).toEqual(['o']);
     });
 
+    it('names no pass record for a platform measured from nothing, or not measured at all', () => {
+        for (const choice of [{}, { planned: { previous: null } }]) {
+            const context = evidenceContextOf(run, ready, new Map([['android' as const, choice]]), whole);
+
+            expect(context.ownPassRecordCommit('android')).toBeUndefined();
+        }
+    });
+
     it('has no base for a diagnosis run, and claims nothing for a platform with no facts', () => {
         const context = evidenceContextOf(run, { kind: 'diagnosis', head: HEAD, reason: 'why' }, choices, whole);
 

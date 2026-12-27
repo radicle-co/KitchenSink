@@ -66,5 +66,6 @@ describe('what the start line records of a choice', () => {
         expect(recordedBaseOf({ selection: ['a'] })).toEqual(none);
         expect(recordedBaseOf(undefined)).toEqual(none);
         expect(recordedReasonsOf(undefined)).toEqual([]);
+        expect(recordedReasonsOf({ selection: ['a'] })).toEqual([]);
     });
 });

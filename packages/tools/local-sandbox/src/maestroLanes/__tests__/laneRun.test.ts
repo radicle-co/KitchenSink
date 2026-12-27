@@ -764,6 +764,40 @@ describe('runLaneRun — a platform’s run ends in the ledger only when it prov
         expect(events).toContain(`log android: not evidence: ${cause}`);
     });
 
+    it('names every cause, in one line', async () => {
+        const { events, deps } = harness({
+            record: ledgerEnds().record,
+            spawnLane: () => exited(1),
+            treeMoved: () => Promise.resolve('HEAD moved'),
+        });
+
+        await runLaneRun(deps, android);
+
+        expect(events).toContain('log android: not evidence: lane android-1 did not exit 0; HEAD moved');
+    });
+
+    it('says when the ledger cannot be written, and the run still ends', async () => {
+        const { events, deps } = harness({
+            record: {
+                start: () => undefined,
+                end: () => {
+                    throw new Error('disk full');
+                },
+            },
+        });
+
+        await expect(runLaneRun(deps, android)).resolves.toBe(0);
+        expect(events).toContain('log the run ledger was not written: disk full');
+    });
+
+    it('says nothing about a ledger to a run that keeps none', async () => {
+        const { events, deps } = harness();
+
+        await runLaneRun(deps, android);
+
+        expect(events.filter((event) => event.includes('ledger'))).toEqual([]);
+    });
+
     it('proves nothing when a text size was not held to the end', async () => {
         const { ends, record } = ledgerEnds();
         const harnessed = harness({
@@ -778,6 +812,7 @@ describe('runLaneRun — a platform’s run ends in the ledger only when it prov
         await runLaneRun(harnessed.deps, android);
 
         expect(ends.map((end) => end.proved)).toEqual([[]]);
+        expect(harnessed.events).toContain('log android: not evidence: a text size or locale did not hold');
     });
 
     it('proves the platform whose lanes exited 0 when only the other’s failed', async () => {

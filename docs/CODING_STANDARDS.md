@@ -872,7 +872,8 @@ when the pull request is ready. ADR-0111 holds the full reasoning.
   or locale did not hold, or HEAD or the tree moved while it ran: its run is left without an end line. The run must
   start from a base the rule accepts: the merge base with the fetched base, the branch's own pass record, or no base
   with the whole tier selected. It must pass every flow: a failed flow is never evidence, even when the same failure
-  is at the merge base. A flow that did not run is reported as "not run", never as "passed", and a skipped flow stops a run from being evidence.
+  is at the merge base. A flow that did not run is reported as "not run", never as "passed", and a skipped flow stops
+  a run from being evidence.
 - **Flows only the sandbox can run.** The runner's local filter (`MAESTRO_SANDBOX_ONLY_FLOWS` in `runMaestroFlows.sh`)
   leaves these flows out of a local run. They are not selected, not in the run's counts and not in its digest. The tier
   digest comes from the same filter, so a whole local run can still be evidence. The report names them "not run on this

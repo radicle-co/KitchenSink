@@ -18,6 +18,8 @@
  *   - **FR-038** — every read/write is keyed on the supplied `ownerId`.
  *     → asserted throughout
  */
+import type { SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, it, expect } from 'vitest';
 
 import type { RecipeDrizzle } from '../../../database/database.module.js';
@@ -105,11 +107,19 @@ describe('ErasureJobsDal.insertQueuedJob', () => {
 describe('ErasureJobsDal.findActiveJob', () => {
     it('returns the narrowed in-flight job', async () => {
         const fake = createFakeDb();
-        fake.enqueue([{ id: JOB_ID, status: 'running' }]);
+        fake.enqueue([{ id: JOB_ID, status: 'running', removedRecipeIds: null }]);
         const dal = new ErasureJobsDal(fake.db);
 
-        await expect(dal.findActiveJob(OWNER)).resolves.toEqual({ id: JOB_ID, status: 'running' });
+        await expect(dal.findActiveJob(OWNER)).resolves.toEqual({ id: JOB_ID, status: 'running', rowStepRan: false });
         expect(methodsOf(fake)).toEqual(['select', 'from', 'where', 'limit']);
+    });
+
+    it('says that the row step ran once the job holds a saved list, an empty one too', async () => {
+        const fake = createFakeDb();
+        fake.enqueue([{ id: JOB_ID, status: 'running', removedRecipeIds: [] }]);
+        const dal = new ErasureJobsDal(fake.db);
+
+        await expect(dal.findActiveJob(OWNER)).resolves.toMatchObject({ rowStepRan: true });
     });
 
     it('returns undefined when the owner has no in-flight job', async () => {
@@ -126,6 +136,29 @@ describe('ErasureJobsDal.findActiveJob', () => {
         const dal = new ErasureJobsDal(fake.db);
 
         await expect(dal.findActiveJob(OWNER)).rejects.toThrow(/completed/);
+    });
+});
+
+describe('ErasureJobsDal.replaceChoiceOnWaitingJob', () => {
+    const CHOICE = ['00000000-0000-4000-8000-0000000000d1'];
+
+    it('writes the cook’s choice only on THIS owner’s active job whose row step has not run', async () => {
+        const fake = makeFakeDrizzle<RecipeDrizzle>({ executeRows: () => [{ id: JOB_ID }] });
+        const dal = new ErasureJobsDal(fake.db);
+
+        await expect(dal.replaceChoiceOnWaitingJob(OWNER, CHOICE)).resolves.toBe(true);
+
+        const { sql: text, params } = new PgDialect().sqlToQuery(fake.calls[0]?.args[0] as SQL);
+        expect(text.replace(/\s+/g, ' ').trim()).toBe(
+            "UPDATE account_erasure_jobs SET publish_recipe_ids = $1::jsonb, trigger_source = 'user', actor = $2, confirmed_at = now() WHERE owner_id = $3 AND status IN ('queued', 'running') AND removed_recipe_ids IS NULL RETURNING id",
+        );
+        expect(params).toEqual([JSON.stringify(CHOICE), OWNER, OWNER]);
+    });
+
+    it('is false when no row took the choice', async () => {
+        const dal = new ErasureJobsDal(createFakeDb().db);
+
+        await expect(dal.replaceChoiceOnWaitingJob(OWNER, [])).resolves.toBe(false);
     });
 });
 

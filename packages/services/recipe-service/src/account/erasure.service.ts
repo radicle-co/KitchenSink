@@ -4,10 +4,11 @@
  * Sits between the controller (which supplies the verified owner key) and the {@link ErasureJobsDal} +
  * an injected {@link ErasureQueuePort}. It owns the rules neither of them does:
  *
- *  - **the C-007 outcome map** — in-flight job → `202` with the EXISTING job id (no second enqueue);
+ *  - **the C-007 outcome map** — in-flight job → `202` with the EXISTING job id (no second enqueue); a cook's request
+ *    also replaces that job's choice until the job's row step ran;
  *    prior `completed` job → `410 ALREADY_ERASED`; prior `failed` job → a fresh `202`. Note what is
- *    absent: there is no `409`. A duplicate erasure request is not a conflict to report, it is the same
- *    request again, and the honest answer is the job that is already doing the work.
+ *    absent: there is no `409`. A duplicate erasure request is not a conflict to report: the honest answer is the job
+ *    that is already doing the work.
  *  - **the confirmation phrase** — validated only when the client sends one, and before anything is
  *    written.
  *
@@ -223,11 +224,25 @@ export class ErasureService {
             }
 
             // The insert lost the race on `idx_erasure_jobs_active_owner` → a job is already in flight.
-            // That IS the idempotent answer: hand back that job, and do not enqueue again (R9).
+            // Hand back that job, and do not enqueue again (R9). A cook's request also puts its choice on the job first; a
+            // service holds no choice.
             const active = await this.jobs.findActiveJob(ownerId);
 
             if (active !== undefined) {
-                return { kind: 'accepted', jobId: active.id, status: active.status, created: false };
+                if (
+                    triggerSource === 'service' ||
+                    (await this.jobs.replaceChoiceOnWaitingJob(ownerId, publishRecipeIds))
+                ) {
+                    return { kind: 'accepted', jobId: active.id, status: active.status, created: false };
+                }
+
+                // The job ended or its row step ran in between. After the row step the first choice is carried out and stands;
+                // otherwise the loop makes a new job, so an accepted request never loses its choice.
+                const current = await this.jobs.findActiveJob(ownerId);
+
+                if (current?.rowStepRan === true) {
+                    return { kind: 'accepted', jobId: current.id, status: current.status, created: false };
+                }
             }
 
             // Neither a completed job, nor an insert, nor an in-flight job: the job we collided with

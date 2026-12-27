@@ -419,8 +419,8 @@ describe.each(['accountDangerZone.yaml', 'accountErasure.yaml'])('%s centres the
 });
 
 /**
- * The paste control's proof, kept after the swipe rules went: the assert is
- * two-sided (above Preview AND below the pinned header's scroller) and sits directly before the tap on the control.
+ * The paste control's proof, kept after the swipe rules went: the assert is two-sided (above Preview AND below the
+ * pinned header's scroller) and sits directly before the tap on the control.
  */
 function pasteProofProblems(source: string): readonly string[] {
     const found = footerAssertIn('recipes/pasteMatchChoose.yaml', source, 'Paste a list', 'Preview');

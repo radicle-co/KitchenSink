@@ -40,6 +40,7 @@ export interface SignOutAndVerify {
      * @throws {import('@commise/features-account').SignOutNotVerifiedError} When Clerk failed to load, or
      *   when the sign-out resolved WITHOUT ending the session — so the caller surfaces a localized failure
      *   instead of leaving the viewer silently signed in.
+     * @throws Also when another cook's session is the live one: see `signOutAndVerify`.
      * @sideEffect Destroys the Clerk session.
      */
     readonly signOutAndVerify: () => Promise<void>;

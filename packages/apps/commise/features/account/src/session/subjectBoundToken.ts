@@ -54,7 +54,7 @@ export function isSessionSubjectChangedError(error: unknown): error is SessionSu
  * @param identity - The identity client.
  * @returns The user id, or `undefined` when no session is loaded or signed in. Pure.
  */
-function liveSubjectOf(identity: SessionSubjectSource): string | undefined {
+export function liveSubjectOf(identity: SessionSubjectSource): string | undefined {
     return identity.session?.user?.id ?? undefined;
 }
 

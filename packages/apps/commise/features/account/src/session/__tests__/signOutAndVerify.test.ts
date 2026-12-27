@@ -34,7 +34,7 @@ function makeClient(overrides: Partial<SignOutVerificationClient> = {}) {
     return {
         status: 'ready' as SignOutVerificationClient['status'],
         loaded: true,
-        session: { id: 'sess_live' } as SignOutVerificationClient['session'],
+        session: { id: 'sess_live', user: null } as SignOutVerificationClient['session'],
         ...overrides,
     };
 }
@@ -110,7 +110,7 @@ describe('signOutAndVerify', () => {
 
         it('checks the post-condition AFTER the sign-out, not before', async () => {
             // The client starts SIGNED IN. An implementation that asserted before delegating would reject.
-            const client = makeClient({ session: { id: 'sess_before' } });
+            const client = makeClient({ session: { id: 'sess_before', user: null } });
             const signOut = makeRealSignOut(client);
 
             await expect(signOutAndVerify(client, signOut, ONLINE)).resolves.toBeUndefined();
@@ -162,8 +162,22 @@ describe('signOutAndVerify — the cook it is for', () => {
         expect(signOut).toHaveBeenCalledTimes(1);
     });
 
-    it('goes on when nobody is signed in any more', async () => {
+    // Clerk's `signOut()` ends every session the browser holds, not only this tab's, so with none live it is not asked.
+    it('does not ask Clerk to sign out when no session is live, and still ends the device session', async () => {
         const client = makeClient({ session: null });
+        const signOut = makeRealSignOut(client);
+        const endDeviceSession = vi.fn(async () => undefined);
+
+        await expect(signOutAndVerify(client, signOut, { ...FOR_A, endDeviceSession })).resolves.toBeUndefined();
+        expect(signOut).not.toHaveBeenCalled();
+        expect(endDeviceSession).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+        ['the SDK has not loaded', { loaded: false, session: null }],
+        ['a sign-out has begun', { loaded: true, session: undefined }],
+    ])('still delegates when %s', async (_name, state) => {
+        const client = makeClient(state);
         const signOut = makeRealSignOut(client);
 
         await expect(signOutAndVerify(client, signOut, FOR_A)).resolves.toBeUndefined();
@@ -187,7 +201,7 @@ describe('signOutAndVerify — offline', () => {
         ).rejects.toBeInstanceOf(SignOutNotVerifiedError);
         expect(signOut).not.toHaveBeenCalled();
         expect(endDeviceSession).not.toHaveBeenCalled();
-        expect(client.session).toEqual({ id: 'sess_live' });
+        expect(client.session).toEqual({ id: 'sess_live', user: null });
     });
 
     it('reads the connection when it is run, not when it was built', async () => {

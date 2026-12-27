@@ -71,6 +71,7 @@ export interface SignOutAndLeave {
      *
      * @throws When the device is offline, when Clerk failed to load, or when the sign-out resolved WITHOUT ending the session — so the
      *   caller surfaces a failure instead of navigating the viewer away from a session that is still live.
+     * @throws Also when another cook's session is the live one: see `signOutAndVerify`.
      * @sideEffect Destroys the Clerk session and replaces the current document.
      */
     readonly signOutAndLeave: () => Promise<void>;

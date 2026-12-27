@@ -279,3 +279,15 @@ describe.each([
         expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
     });
 });
+
+describe('account erasure (web) — with nobody signed in', () => {
+    it('opens no dialog when the row is pressed', async () => {
+        session.state.cook = undefined;
+        render(app(true));
+
+        fireEvent.click(row());
+        await settle(0);
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+});

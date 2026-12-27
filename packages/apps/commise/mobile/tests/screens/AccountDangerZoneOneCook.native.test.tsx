@@ -324,3 +324,15 @@ describe('account erasure (mobile) — another cook signs in while this cook’s
         expectUntouched('user_B');
     });
 });
+
+describe('account erasure (mobile) — with nobody signed in', () => {
+    it('opens no dialog when the row is pressed', async () => {
+        session.state.cook = undefined;
+        renderZone();
+
+        fireEvent.click(row());
+        await settle(0);
+
+        expect(screen.queryByRole('dialog')).toBeNull();
+    });
+});

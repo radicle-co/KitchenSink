@@ -26,7 +26,7 @@
  * throws instead, which callers surface as a retryable failure.
  */
 
-import { SessionSubjectChangedError } from './subjectBoundToken.js';
+import { liveSubjectOf, SessionSubjectChangedError } from './subjectBoundToken.js';
 
 /** The identity client's bootstrap status, as both platform SDKs report it (`ClerkStatus`). */
 export type SignOutClientStatus = 'degraded' | 'error' | 'loading' | 'ready';
@@ -41,8 +41,7 @@ export interface SignOutVerificationClient {
     /** Whether the client SDK has finished loading (`false` for the whole bootstrap window). */
     readonly loaded: boolean;
     /** The active session, if any. `undefined` before the SDK is attached, `null` once signed out. */
-    readonly session:
-        { readonly id: string; readonly user?: { readonly id: string } | null | undefined } | null | undefined;
+    readonly session: { readonly id: string; readonly user: { readonly id: string } | null } | null | undefined;
 }
 
 /**
@@ -64,7 +63,8 @@ export function isSignOutNotVerifiedError(error: unknown): error is SignOutNotVe
 }
 
 /**
- * End the viewer's session through the caller's load-safe `signOut`, then PROVE it ended.
+ * End the viewer's session through the caller's load-safe `signOut`, then PROVE it ended. With the client loaded and no
+ * session live, `signOut` is not called: Clerk's ends every session the browser holds, which can be another cook's.
  *
  * @param client - The identity client, read for the post-condition (pass `useClerk()`).
  * @param signOut - The SDK's LOAD-SAFE sign-out (`useAuth().signOut`), never the raw client method.
@@ -102,15 +102,17 @@ export async function signOutAndVerify(
         throw new SignOutNotVerifiedError('cannot sign out: the identity client failed to load');
     }
 
-    const live = client.session?.user?.id;
-
     // ADR-0054: read directly before the sign-out, because the session can change while a caller's earlier step runs.
-    // With nobody signed in there is no other cook's session to end, so it goes on.
+    const live = liveSubjectOf(client);
+
     if (cook !== undefined && live !== undefined && live !== cook) {
         throw new SessionSubjectChangedError();
     }
 
-    await signOut();
+    // `undefined` (not loaded, or a sign-out that has begun) still delegates: the load-safe wrapper waits (ADR-0009).
+    if (!(client.loaded && client.session === null)) {
+        await signOut();
+    }
 
     // ⚠️ DELIBERATE — ADR-0009. Not defensive noise: a sign-out that resolved without revoking anything is
     // the observed defect, and without this the viewer is told they left while their session is still live.

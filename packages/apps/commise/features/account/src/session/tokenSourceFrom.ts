@@ -22,7 +22,7 @@ export type ClerkGetToken = (options?: {
 /**
  * Adapt a Clerk `getToken` to a `TokenSource`.
  *
- * @param getToken - The session's `getToken` (the load-safe one from `useAuth()`).
+ * @param getToken - The mint, already bound to the cook the client is built for (see `useProfileServiceClient`).
  * @returns A token source that mints per request, forwards `forceRefresh` as `skipCache`, and never answers an empty token.
  * @throws {UnauthorizedError} (from the returned source) when the session yields no token, before any request is sent.
  * @sideEffect The returned source mints a token through Clerk.

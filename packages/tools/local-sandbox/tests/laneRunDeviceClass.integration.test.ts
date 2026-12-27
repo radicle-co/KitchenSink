@@ -144,6 +144,13 @@ describe('runLaneRun at a device class', () => {
         });
     });
 
+    it('settles no iOS stamp for an iPad, and keeps its rerun key', async () => {
+        await expect(run({ iosDevice: 'ipad', androidDevice: 'phone' })).resolves.toEqual({
+            stamped: ['android'],
+            recorded: ['android|', 'ios|ipad'],
+        });
+    });
+
     it('settles no Android stamp for a sized class, and records it under its own key', async () => {
         await expect(run({ iosDevice: 'iphone', androidDevice: 'phone-320x568' })).resolves.toEqual({
             stamped: ['ios'],

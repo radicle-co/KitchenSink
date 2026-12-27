@@ -55,12 +55,12 @@ export interface LaneRunRequest {
     readonly androidDevice: AndroidDevice;
 }
 
-/** Whether a run at this iOS class is a normal pass, one that may move the iOS green stamp. */
-const IOS_CLASS_STAMPS: Readonly<Record<IosDevice, boolean>> = { iphone: true, ipad: true, 'iphone-se': false };
-
-/** The green stamp carries no device class, so only a run at a platform's normal class may move it. */
+/**
+ * The green stamp carries no device class, so only a run at a platform's default class may move it: an iPad or a sized
+ * run proves nothing about the iPhone or the default phone.
+ */
 const classStamps = (request: LaneRunRequest, platform: LanePlatform): boolean =>
-    platform === 'ios' ? IOS_CLASS_STAMPS[request.iosDevice] : request.androidDevice === 'phone';
+    platform === 'ios' ? request.iosDevice === 'iphone' : request.androidDevice === 'phone';
 
 /** Whether a request's selection is a list of named flows, rather than `all` or one answer per platform. */
 const isNamedSelection = (selection: LaneRunRequest['selection']): selection is readonly string[] =>

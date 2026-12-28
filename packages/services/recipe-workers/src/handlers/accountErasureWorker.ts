@@ -1345,6 +1345,47 @@ export const sweepRecipeObjects = async (
     );
 
 /**
+ * Sweep the removed recipes one after another, and count what went from each bucket. It stops at the first failed recipe
+ * and throws that recipe's error, so the job stays open for a retry.
+ *
+ * Scoped, per removed recipe (U3a), never the owner prefix, so truly-public and donated media survive. The caller
+ * resolves both buckets up-front, so a media sweep never runs without the archive bucket it must also sweep.
+ *
+ * @param client - The S3 client.
+ * @param buckets - The media and version-archive buckets.
+ * @param recipes - The removed recipes with their prefixes, from the erasure plan.
+ * @returns The number of objects deleted from each bucket.
+ * @sideEffect Deletes objects from S3.
+ */
+const sweepRemovedRecipes = async (
+    client: S3Client,
+    buckets: ErasureBuckets,
+    recipes: ErasurePlan['recipes'],
+): Promise<{ readonly deletedMedia: number; readonly deletedArchives: number }> => {
+    let deletedMedia = 0;
+    let deletedArchives = 0;
+
+    for (const { prefixes } of recipes) {
+        const results = await sweepRecipeObjects(client, [buckets.media, buckets.archive], prefixes);
+        const sweepError = results.find((result) => result.error !== undefined)?.error;
+
+        if (sweepError) {
+            throw sweepError;
+        }
+
+        for (const result of results) {
+            if (result.bucket === buckets.media) {
+                deletedMedia += result.deleted;
+            } else {
+                deletedArchives += result.deleted;
+            }
+        }
+    }
+
+    return { deletedMedia, deletedArchives };
+};
+
+/**
  * Delete EVERY object under a test principal's whole owner prefix in one bucket (ADR-0040). Idempotent.
  *
  * **Owner-wide, deliberately — the opposite of {@link sweepRecipeObjects}' choice, for the opposite reason.** Erasure
@@ -1569,28 +1610,7 @@ const eraseAccount = async (
         // would delete kept media. The whole plan is made before the first storage call, so a refusal deletes nothing.
         const { removed, recipes, cdnPaths } = await readErasurePlan(db, ownerId);
 
-        // Scoped, per-removed-recipe sweep (U3a): both buckets, per recipe, so truly-public + donated media
-        // survive. Both buckets resolved up-front (see handler), so a per-recipe media sweep never runs
-        // without knowing the archive bucket it must also sweep.
-        let deletedMedia = 0;
-        let deletedArchives = 0;
-
-        for (const { prefixes } of recipes) {
-            const results = await sweepRecipeObjects(s3, [buckets.media, buckets.archive], prefixes);
-            const sweepError = results.find((result) => result.error !== undefined)?.error;
-
-            if (sweepError) {
-                throw sweepError;
-            }
-
-            for (const result of results) {
-                if (result.bucket === buckets.media) {
-                    deletedMedia += result.deleted;
-                } else {
-                    deletedArchives += result.deleted;
-                }
-            }
-        }
+        const { deletedMedia, deletedArchives } = await sweepRemovedRecipes(s3, buckets, recipes);
 
         // HAZ-051/067/039: purge the CloudFront edge cache for the owner's media prefix so a stale edge
         // object cannot keep serving a REMOVED recipe's photos after the S3 origin copies are gone — photos

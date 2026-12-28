@@ -5,11 +5,11 @@ import { lineSegments, stepDownStyle } from '../webLineFit.js';
 const SHY = '\u00ad';
 
 describe('stepDownStyle', () => {
-    // "Worcestershire." is the widest word, 7.53 em: at the 28 px role that is 13.19 rem.
+    // "Worcestershire." is the widest word, 7.53 em: at the 28 px role that is 13.20 rem.
     it('steps the focus line down to readingBody when the row is narrower than its widest word', () => {
         expect(stepDownStyle('Add Worcestershire.')).toEqual({
-            fontSize: 'clamp(1.125rem, calc((100cqi - 13.19rem + 0.01px) * 1000), 1.75rem)',
-            lineHeight: 'clamp(1.75rem, calc((100cqi - 13.19rem + 0.01px) * 1000), 2.25rem)',
+            fontSize: 'clamp(1.125rem, calc((100cqi - 13.20rem + 0.01px) * 1000), 1.75rem)',
+            lineHeight: 'clamp(1.75rem, calc((100cqi - 13.20rem + 0.01px) * 1000), 2.25rem)',
         });
     });
 });

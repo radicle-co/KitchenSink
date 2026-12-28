@@ -48,21 +48,23 @@ type Entry =
       }
     | { readonly notALabel: string };
 
-const RECIPES = 'packages/apps/commise/features/recipes/src';
-
 /** Keyed `<file>#<dictionary>.<path>`, without the locale. */
 const REGISTER: Readonly<Record<string, Entry>> = {
-    [`${RECIPES}/editor/messages.ts#editorMessages.index.photosShort`]: {
+    'packages/apps/commise/features/recipes/src/editor/messages.ts#editorMessages.index.photosShort': {
         // A link in the section index, not a Button: its width is the index's to hold.
         name: 'index.sections.photos',
     },
-    [`${RECIPES}/ingredientMatching/messages.ts#matchLineMessages.keepAsWrittenShort`]: {
+    'packages/apps/commise/features/recipes/src/ingredientMatching/messages.ts#matchLineMessages.keepAsWrittenShort': {
         name: 'keepAsWrittenName',
         // The designer's fallback (#678): this ghost button loses its glyph. Remove `tooWide` when that lands.
         button: { icon: true, outlined: false, tooWide: { ceiling: 313.5, issue: '#678' } },
     },
-    [`${RECIPES}/messages.ts#recipeMessages.card.ratingShort`]: { notALabel: 'the rating figure on a recipe card' },
-    [`${RECIPES}/messages.ts#recipeMessages.ingredientSearch.tooShort`]: { notALabel: 'a hint under the search field' },
+    'packages/apps/commise/features/recipes/src/messages.ts#recipeMessages.card.ratingShort': {
+        notALabel: 'the rating figure on a recipe card',
+    },
+    'packages/apps/commise/features/recipes/src/messages.ts#recipeMessages.ingredientSearch.tooShort': {
+        notALabel: 'a hint under the search field',
+    },
 };
 
 interface Message {
@@ -129,8 +131,9 @@ function brokenLabels(messages: readonly Message[], register: Readonly<Record<st
             return [];
         }
 
-        const [dictionary = ''] = id.split(/(?<=#[^.]+)\./u);
-        const key = id.slice(dictionary.length + 1);
+        const dot = id.indexOf('.', id.indexOf('#'));
+        const dictionary = id.slice(0, dot);
+        const key = id.slice(dot + 1);
         const locales = new Set(messages.filter((m) => m.dictionary === dictionary).map((m) => m.locale));
 
         // A dictionary that is gone would otherwise pass with no locale to check.
@@ -192,10 +195,13 @@ describe('the short labels of the apps', () => {
 
     it('are all registered, and the register names no key that is gone', () => {
         const found = [...new Set(messages.filter(isShortKey).map(idOf))];
+        const registered = Object.keys(REGISTER);
+        const byName = (a: string, b: string): number => a.localeCompare(b);
 
-        expect(found.sort((a, b) => a.localeCompare(b))).toEqual(
-            Object.keys(REGISTER).sort((a, b) => a.localeCompare(b)),
-        );
+        found.sort(byName);
+        registered.sort(byName);
+
+        expect(found).toEqual(registered);
     });
 
     it('exist in every locale and start the name of their control', () => {

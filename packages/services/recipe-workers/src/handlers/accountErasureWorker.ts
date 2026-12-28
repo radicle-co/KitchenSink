@@ -1577,10 +1577,10 @@ const eraseAccount = async (
 
         for (const { prefixes } of recipes) {
             const results = await sweepRecipeObjects(s3, [buckets.media, buckets.archive], prefixes);
-            const failed = results.find((result) => result.error !== undefined);
+            const sweepError = results.find((result) => result.error !== undefined)?.error;
 
-            if (failed) {
-                throw failed.error;
+            if (sweepError) {
+                throw sweepError;
             }
 
             for (const result of results) {

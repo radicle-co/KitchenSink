@@ -329,6 +329,19 @@ test.describe('the Data sources card', () => {
         }
 
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+        // A publisher's long word stays whole: the card's side padding does not grow with the text.
+        const lines = await cardOf(page, USDA_PUBLISHER)
+            .getByRole('heading')
+            .evaluate((node) => {
+                const words = node.textContent ?? '';
+                const range = document.createRange();
+                const text = node.firstChild ?? node;
+                range.setStart(text, words.indexOf('Department'));
+                range.setEnd(text, words.indexOf('Department') + 'Department'.length);
+
+                return range.getClientRects().length;
+            });
+        expect(lines).toBe(1);
     });
 
     test('at 390 and 200% text each date stays on one line', async ({ page }) => {

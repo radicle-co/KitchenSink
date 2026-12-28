@@ -100,9 +100,10 @@ export const DataSourceCard: FC<DataSourceCardProps> = ({ source }) => {
         // The section is the size container and has no padding: a container rule reads the inside width of the
         // container, so the painted box is its one child.
         <section aria-labelledby={headingId} className="@container/source">
+            {/* The side padding is in px, so enlarged text does not take the width its words need. */}
             {/* `break-word`: a source's own long words must wrap at 320 px and 200% text (§S16, "everything wraps"). */}
             <div
-                className={`${surfaceToneClass('paperRaised')} rounded-xl px-5 pt-5 pb-2 shadow-md ring-1 ring-raised-edge ring-inset [overflow-wrap:break-word] @min-[36rem]/source:px-7 @min-[36rem]/source:pt-6 @min-[36rem]/source:pb-3`}
+                className={`${surfaceToneClass('paperRaised')} rounded-xl px-[20px] pt-5 pb-2 shadow-md ring-1 ring-raised-edge ring-inset [overflow-wrap:break-word] @min-[36rem]/source:px-7 @min-[36rem]/source:pt-6 @min-[36rem]/source:pb-3`}
             >
                 <h2 id={headingId} className="text-section-title text-balance text-ink">
                     {source.publisher}

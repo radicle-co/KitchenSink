@@ -613,7 +613,7 @@ describe('RecipePhotoUploader — the camera path (A-010)', () => {
         await screen.findByRole('alert');
 
         expect(screen.getByRole('button', { name: 'Add photos' }).getAttribute('aria-disabled')).not.toBe('true');
-        // The wait covers a control still marked busy when the alert draws.
+        // The wait guards a later change that keeps the control busy after the alert draws.
         await waitFor(() =>
             expect(screen.getByRole('button', { name: 'Add photos' }).getAttribute('aria-busy')).toBeNull(),
         );
@@ -630,7 +630,7 @@ describe('RecipePhotoUploader — the camera path (A-010)', () => {
         render(<Managed recipeId="rec_1" />);
         takePhoto();
         await screen.findByRole('alert');
-        // The wait covers a control still marked busy when the alert draws.
+        // The wait guards a later change that keeps the control busy after the alert draws.
         await waitFor(() =>
             expect(screen.getByRole('button', { name: 'Add photos' }).getAttribute('aria-busy')).toBeNull(),
         );

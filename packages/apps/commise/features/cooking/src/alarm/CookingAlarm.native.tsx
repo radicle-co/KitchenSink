@@ -9,7 +9,7 @@
  * the end side (D114, D123).
  * The layout is a state of the window, read here. It tells its host when a ring is on screen so the cursor can move to
  * the group. When it has gone, it tells the host (`onFocusLost`), which decides where the cursor goes: there is
- * no snapshot to return to, and `FullScreenSheet` reports no dismissal on Android.
+ * no snapshot to return to.
  *
  * @pattern Decorator over `FullScreenSheet`, which owns the modal window and its safe-area padding
  */

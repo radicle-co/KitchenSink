@@ -521,6 +521,80 @@ describe('useFieldRevealHost — a focus (specSharedSystem.md §16.3)', () => {
         expect(seam.scrolls).toEqual([{ y: 28, animated: true }]);
     });
 
+    // A snackbar draws over the foot of the visible area: 44 dp of it and the 16 dp under it cover 60.
+    describe('under a snackbar', () => {
+        /** The host at 324 dp, with `footCover` of its foot covered. */
+        function covered(footCover: number, height = 324) {
+            const rendered = renderHook(({ cover }) => useFieldRevealHost({ current: scroller }, cover), {
+                initialProps: { cover: footCover },
+            });
+
+            act(() => {
+                rendered.result.current.onViewportLayout(layout(0, height));
+            });
+
+            return rendered;
+        }
+
+        it('scrolls a field the snackbar covers to one gap above it', async () => {
+            const rendered = covered(60);
+            // 248 dp and its gap fit in 324, and not in the 264 the snackbar leaves.
+            seam.measures = [{ top: 212, height: 48, offset: 100 }];
+
+            await act(async () => {
+                rendered.result.current.revealer({ kind: 'focus', field });
+                await Promise.resolve();
+            });
+
+            expect(seam.scrolls).toEqual([{ y: 104, animated: true }]);
+        });
+
+        it('scrolls nothing for the same field with no snackbar', async () => {
+            const rendered = covered(0);
+            seam.measures = [{ top: 212, height: 48, offset: 100 }];
+
+            await act(async () => {
+                rendered.result.current.revealer({ kind: 'focus', field });
+                await Promise.resolve();
+            });
+
+            expect(seam.measured).toBe(1);
+            expect(seam.scrolls).toEqual([]);
+        });
+
+        it('uses the whole visible area for a field too tall for what the snackbar leaves', async () => {
+            const rendered = covered(60, 120);
+            // 48 dp and its two gaps need 64, and the snackbar leaves 60: the field ends one gap above the area's end.
+            seam.measures = [{ top: 100, height: 48, offset: 0 }];
+
+            await act(async () => {
+                rendered.result.current.revealer({ kind: 'focus', field });
+                await Promise.resolve();
+            });
+
+            expect(seam.scrolls).toEqual([{ y: 36, animated: true }]);
+        });
+
+        it.each([
+            ['arrives', 0, 60],
+            ['leaves', 60, 0],
+        ])('checks nothing when the snackbar %s, so the cook’s own scrolling stays', async (_case, before, after) => {
+            const rendered = covered(before);
+            seam.measures = [{ top: 100, height: 48, offset: 0 }];
+            await act(async () => {
+                rendered.result.current.revealer({ kind: 'focus', field });
+                await Promise.resolve();
+            });
+
+            await act(async () => {
+                rendered.rerender({ cover: after });
+                await Promise.resolve();
+            });
+
+            expect(seam.measured).toBe(1);
+        });
+    });
+
     it('is dropped while an arrival is pending', async () => {
         const rendered = host(600);
         seam.measures = [{ top: 250, height: 48, offset: 500 }];

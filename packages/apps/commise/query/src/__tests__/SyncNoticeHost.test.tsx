@@ -3,7 +3,10 @@
  * parked record is not counted as syncing. The mapping itself is `syncNoticeState`'s, covered by its own suite.
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { useContext, useState, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { PageTopTakenContext } from '@commise/ui/sync-notice';
 
 import { makeSyncNoticeCopy } from '../__fixtures__/makeSyncNoticeCopy.js';
 import { SyncNoticeHost } from '../SyncNoticeHost.js';
@@ -254,5 +257,57 @@ describe('SyncNoticeHost under an open window', () => {
 
         // Kills: quiet in the app form, which has no window announcement and would be silent to the cook.
         expect(screen.getByRole('status', { name: 'Sync status' })).toBeDefined();
+    });
+});
+
+/** `docs/design/offlineNotice.md` §7: a notice above the page takes the top inset, and the page must not pad it again. */
+describe('SyncNoticeHost — the page below it', () => {
+    function Page(): JSX.Element {
+        const [opens, setOpens] = useState(0);
+
+        return (
+            <button
+                type="button"
+                onClick={() => {
+                    setOpens(opens + 1);
+                }}
+            >
+                {`top taken: ${String(useContext(PageTopTakenContext))}, opens: ${String(opens)}`}
+            </button>
+        );
+    }
+
+    const page = (
+        <SyncNoticeHost copy={copy}>
+            <Page />
+        </SyncNoticeHost>
+    );
+
+    it('⛔ tells the page the top is taken only while a notice shows, and never remounts it', () => {
+        const view = render(page);
+        fireEvent.click(screen.getByRole('button', { name: 'top taken: false, opens: 0' }));
+
+        world.offline = true;
+        view.rerender(
+            <SyncNoticeHost copy={copy}>
+                <Page />
+            </SyncNoticeHost>,
+        );
+        expect(screen.getByRole('button', { name: 'top taken: true, opens: 1' })).toBeTruthy();
+
+        world.offline = false;
+        view.rerender(
+            <SyncNoticeHost copy={copy}>
+                <Page />
+            </SyncNoticeHost>,
+        );
+        expect(screen.getByRole('button', { name: 'top taken: false, opens: 1' })).toBeTruthy();
+    });
+
+    it('tells the page so for the unreadable-work card too', () => {
+        world.unreadableCount = 1;
+        render(page);
+
+        expect(screen.getByRole('button', { name: 'top taken: true, opens: 0' })).toBeTruthy();
     });
 });

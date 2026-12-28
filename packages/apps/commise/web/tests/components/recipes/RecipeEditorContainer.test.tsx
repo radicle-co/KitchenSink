@@ -254,7 +254,9 @@ describe('RecipeEditorContainer (web)', () => {
         await waitFor(() => {
             expect(pushMock).toHaveBeenCalledWith('/en-US/recipes/rec_1');
         });
-        expect((await screen.findByText('Recipe published.')).closest('[role="status"]')).not.toBeNull();
+        expect(
+            (await screen.findByText('Recipe published. Only you can see it.')).closest('[role="status"]'),
+        ).not.toBeNull();
         expect(update).toHaveBeenCalledTimes(1);
         expect(update.mock.calls[0]?.[1]).toMatchObject({ status: 'published', expectedVersion: 2 });
     });

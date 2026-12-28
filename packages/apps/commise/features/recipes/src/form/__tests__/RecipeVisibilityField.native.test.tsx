@@ -12,7 +12,6 @@ import { fireEvent } from '@testing-library/dom';
 import { useState, type FC } from 'react';
 
 import { role, roleDark } from '@commise/ui/colors';
-import { dimmedOpacity } from '@commise/ui/scale';
 import { rgb, systemScheme } from '@commise/ui/testing/system-color-scheme';
 
 /** The accessibility events the field sends: `sendAccessibilityEvent(node, 'focus')` moves the screen-reader cursor. */
@@ -568,6 +567,25 @@ describe('RecipeVisibilityField (native) - an unavailable Public card and the fo
         />
     );
 
+    /** Every opacity below 1 from a node up to the group of cards: an ancestor's dims the node as much as its own does. */
+    const dimmedAncestry = (node: HTMLElement): readonly string[] => {
+        const found: string[] = [];
+
+        for (
+            let at: HTMLElement | null = node;
+            at !== null && at.getAttribute('role') !== 'radiogroup';
+            at = at.parentElement
+        ) {
+            const opacity = resolvedStyle(at, 'opacity');
+
+            if (opacity !== '' && Number(opacity) !== 1) {
+                found.push(opacity);
+            }
+        }
+
+        return found;
+    };
+
     it.each(['light', 'dark'] as const)(
         '⛔ draws the held Public as unavailable in the %s scheme: a muted border, a muted title, no opacity, the note at full strength',
         (scheme) => {
@@ -581,8 +599,7 @@ describe('RecipeVisibilityField (native) - an unavailable Public card and the fo
             // The opaque muted role, never an alpha (`colors.ts` rule 3): the colour changes, the opacity does not.
             expect(resolvedColour(screen.getByText(v.public), 'color')).toBe(rgb(theme.inkMuted));
             expect(resolvedColour(screen.getByText(v.private), 'color')).toBe(rgb(theme.ink));
-            expect(resolvedStyle(frameOf(v.public), 'opacity')).not.toBe(String(dimmedOpacity));
-            expect(resolvedStyle(screen.getByText(v.public), 'opacity')).not.toBe(String(dimmedOpacity));
+            expect(dimmedAncestry(screen.getByText(v.public))).toStrictEqual([]);
             // Still unavailable to a screen reader, and still not natively disabled.
             expect(handed.get(v.public)).toMatchObject({ disabled: true, nativelyDisabled: undefined });
             // The reason is the one thing on the card that must stay readable.
@@ -590,8 +607,8 @@ describe('RecipeVisibilityField (native) - an unavailable Public card and the fo
                 resolvedColour(screen.getByText(recipeActionMessages.en.publicRefusal.sourceConflict), 'color'),
             ).toBe(rgb(theme.inkMuted));
             expect(
-                resolvedStyle(screen.getByText(recipeActionMessages.en.publicRefusal.sourceConflict), 'opacity'),
-            ).not.toBe(String(dimmedOpacity));
+                dimmedAncestry(screen.getByText(recipeActionMessages.en.publicRefusal.sourceConflict)),
+            ).toStrictEqual([]);
         },
     );
 
@@ -663,6 +680,26 @@ describe('RecipeVisibilityField (native) - the reason on the refused Public card
         });
         expect(within(radio(v.public)).getAllByText(line)).toHaveLength(1);
         expect(screen.getByText(line).closest('[aria-live]')).toBeNull();
+    });
+
+    // Designer, 2026-11-17: the reason read as part of "Anyone can find it in Discover". The lock parts the two, and the
+    // hint, which is not true of a card that cannot be chosen, goes.
+    it('⛔ a refused card draws the lock before its reason, hidden from a screen reader, and no hint', () => {
+        render(<Harness initial={PRIVATE_DRAFT} paidFeatures="upsell" publicRefusal="policy.webPage" />);
+
+        const lock = radio(v.public).querySelector('[data-icon-name="lock"]');
+        const reason = within(radio(v.public)).getByText(lines.policyWebPage);
+
+        expect(lock?.closest('[aria-hidden="true"]')).toBeTruthy();
+        expect(lock?.compareDocumentPosition(reason)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(within(radio(v.public)).queryByText(v.publicHint)).toBeNull();
+    });
+
+    it('⛔ a card that can be chosen draws its hint and no lock', () => {
+        render(<Harness initial={PRIVATE_DRAFT} paidFeatures="upsell" publicRefusal="policy.webPage" />);
+
+        expect(radio(v.private).querySelector('[data-icon-name]')).toBeNull();
+        expect(within(radio(v.private)).getByText(v.privateHint)).toBeTruthy();
     });
 
     it('⛔ a "From another person" recipe (rule slots) refuses Public, and pressing it changes nothing and asks no confirm', () => {

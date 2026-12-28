@@ -1753,7 +1753,7 @@
                 </figure>
                 <figure class="fig">
                     <figcaption class="cap">
-                        All five, one at a time: a new snackbar replaces the one on screen, and the one it replaces
+                        All six, one at a time: a new snackbar replaces the one on screen, and the one it replaces
                         commits (an Undo window ends).
                     </figcaption>
                     <div class="frame" style="padding: 24px 24px 4px; max-width: 640px">
@@ -1765,6 +1765,19 @@
                                 <x-import
                                     component-from-global-scope="Commise.UndoSnackbar"
                                     message="Recipe published."
+                                    on-pause="{{noop}}"
+                                    on-resume="{{noop}}"
+                                ></x-import>
+                            </div>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px">
+                            <span style="font: 500 14px/20px var(--font-body); color: var(--ink-muted)"
+                                >After the editor publishes a private recipe</span
+                            >
+                            <div style="display: flex; justify-content: center">
+                                <x-import
+                                    component-from-global-scope="Commise.UndoSnackbar"
+                                    message="Recipe published. Only you can see it."
                                     on-pause="{{noop}}"
                                     on-resume="{{noop}}"
                                 ></x-import>
@@ -1828,7 +1841,7 @@
                     </div>
                 </figure></div
         ></x-dc>
-        <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1247}}'>
+        <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1341}}'>
             class Component extends DCLogic { renderVals(){ const h=window.React.createElement, C=window.Commise, noop=function(){};
              return {ic24:24,yes:true,no:false,noop:noop,unreadableTitle:"Some work on this device couldn’t be opened",unreadableBody:"We can’t show it or send it, and it can’t be recovered. Recipes saved to your account are safe. Check My recipes for your latest changes.",offlineTwo:{"kind": "offline", "title": "You’re offline", "body": "2 changes are saved on this device and will sync when you’re back online."},offlineNone:{"kind": "offline", "title": "You’re offline", "body": "Anything you change is saved on this device and syncs when you’re back online."},syncingTwo:{"kind": "syncing", "title": "Back online", "body": "Syncing 2 changes…"},hidden:{"kind": "hidden"},act2:{label:"Edit",onAction:noop},act3:{label:"Undo",onAction:noop},act4:{label:"Undo",onAction:noop},
               v0: false,

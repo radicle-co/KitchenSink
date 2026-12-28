@@ -12,8 +12,9 @@
  * the sign-in form's own control, which is now its ONLY entry point on mobile.
  *
  * ⛔ THE SIGNED-IN APP IS A COLUMN, NOT A BARE FRAGMENT: `SyncNoticeHost` — the offline / syncing notice and the
- * unreadable-work notice (ADR-0057) — is a sibling ABOVE the app, in flow, so the app simply gets less height while a
- * notice shows (`docs/design/offlineNotice.md` §7). Mobile mounted no host at all before, so a cook offline on a phone
+ * unreadable-work notice (ADR-0057) — draws them ABOVE the app, in flow, so the app simply gets less height while a
+ * notice shows (`docs/design/offlineNotice.md` §7). The app is the host's child, so its pages know the notice holds the top
+ * inset. Mobile mounted no host at all before, so a cook offline on a phone
  * was told nothing. It is signed-in only: the signed-out surfaces have no cook and no queue. `SyncProvider` sits above
  * `AuthGate` (in `RecipeServiceGate`), so the host reads a real queue here.
  *
@@ -132,10 +133,13 @@ export function AuthGate({ children }: AuthGateProps): JSX.Element {
         case 'authenticated':
             return (
                 <View style={styles.app}>
-                    <SyncNoticeHost copy={offline} form={noticeFormOf(focusedRoot)} />
-                    <SyncNoticeAnnouncement copy={offline} form={noticeFormOf(focusedRoot)}>
-                        <ReportFocusedRootRouteContext value={setFocusedRoot}>{children}</ReportFocusedRootRouteContext>
-                    </SyncNoticeAnnouncement>
+                    <SyncNoticeHost copy={offline} form={noticeFormOf(focusedRoot)}>
+                        <SyncNoticeAnnouncement copy={offline} form={noticeFormOf(focusedRoot)}>
+                            <ReportFocusedRootRouteContext value={setFocusedRoot}>
+                                {children}
+                            </ReportFocusedRootRouteContext>
+                        </SyncNoticeAnnouncement>
+                    </SyncNoticeHost>
                 </View>
             );
     }

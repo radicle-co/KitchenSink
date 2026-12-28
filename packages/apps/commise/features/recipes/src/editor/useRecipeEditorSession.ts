@@ -59,6 +59,7 @@ import {
 } from '../hooks/useRecipeEditor.js';
 import type { DraftStore } from './draftStore.js';
 import { outcomeOfExit, type EditorFinish, type FinishedOutcome } from './finishedOutcome.js';
+import { finishAnswerOf, raisesSomething, sameFinishAnswer } from './finishAnswer.js';
 import { createHold, type Hold } from './hold.js';
 import { previewRecipeOf } from './previewRecipe.js';
 import type { DraftKeep } from './saveStatus.js';
@@ -70,8 +71,7 @@ import { visibilityFollowUp } from './visibilityFollowUp.js';
 /** Where the editor's hand-offs go: the platform's router, behind the editor's own vocabulary. */
 export interface EditorNavigation {
     /**
-     * The recipe was published, or its changes saved: show it, and tell the cook which (E8: "Recipe published." or
-     * "Changes saved."). When its Private was refused the finish carries that too, and the recipe page says the recipe
+     * The recipe was published, or its changes saved: show it, and tell the cook which (E8, `finishedNoticeOf`). When its Private was refused the finish carries that too, and the recipe page says the recipe
      * stayed public, inline (`visibilityNoticeOf`).
      */
     readonly finished: (recipeId: string, finish: EditorFinish) => void;
@@ -116,8 +116,12 @@ export interface UseRecipeEditorSessionOptions {
 /** The preview sheet's state and the recipe it shows. */
 export interface EditorPreview {
     readonly open: boolean;
+    /** Whether its window has left the screen, so another may open: iOS shows one window at a time. */
+    readonly gone: boolean;
     readonly show: () => void;
     readonly hide: () => void;
+    /** The sheet reports that its window has left the screen. */
+    readonly dismissed: () => void;
     /** The draft as a recipe, for the sheet. */
     readonly recipe: RecipeDetail;
 }
@@ -158,7 +162,12 @@ export function useRecipeEditorSession(options: UseRecipeEditorSessionOptions): 
     const queryClient = useQueryClient();
     const setVisibility = useSetRecipeVisibility();
     const rebind = useRebindIngredientLine();
-    const [previewing, setPreviewing] = useState(false);
+    const [previewWindow, setPreviewWindow] = useState<'open' | 'leaving' | 'gone'>('gone');
+
+    const hidePreview = (): void => {
+        setPreviewWindow((now) => (now === 'open' ? 'leaving' : now));
+    };
+
     // Made before the editor and the paste, which each need the other: the paste writes it, a checkpoint reads it.
     const [pasteHold] = useState(createHold);
     // Raised by an open row editor, read by the editor's checkpoints: the row's Cancel must still have a line to put back.
@@ -181,6 +190,7 @@ export function useRecipeEditorSession(options: UseRecipeEditorSessionOptions): 
             navigation.finished(stored.id, {
                 outcome,
                 privateRefused: followUp.kind === 'refused' ? followUp.refusal : undefined,
+                staysPrivate: followUp.kind === 'none' && stored.visibility === RecipeVisibility.PRIVATE,
             }),
         );
     };
@@ -232,6 +242,20 @@ export function useRecipeEditorSession(options: UseRecipeEditorSessionOptions): 
         rowEditHold,
         privateRefusal,
     });
+
+    // Preview may be open while a Publish or Save changes is out. It closes when the answer has something to show, and not
+    // whenever the status leaves `finishing`: the status also moves between two steps of one Publish. Derived during render
+    // from the last answer (React's derived-state pattern): no effect.
+    const answer = finishAnswerOf(editor);
+    const [seenAnswer, setSeenAnswer] = useState(answer);
+
+    if (!sameFinishAnswer(answer, seenAnswer)) {
+        setSeenAnswer(answer);
+
+        if (raisesSomething(answer, seenAnswer)) {
+            hidePreview();
+        }
+    }
 
     const photos = useEditorPhotos({
         recipeId: editor.recipeId,
@@ -342,9 +366,16 @@ export function useRecipeEditorSession(options: UseRecipeEditorSessionOptions): 
         appendSteps: (instructions) => pasteDispatch({ kind: 'appendSteps', instructions }),
         photos,
         preview: {
-            open: previewing,
-            show: () => setPreviewing(true),
-            hide: () => setPreviewing(false),
+            open: previewWindow === 'open',
+            gone: previewWindow === 'gone',
+            show: () => {
+                setPreviewWindow('open');
+            },
+            hide: hidePreview,
+            // Only a leaving window goes: a late report of an earlier close says nothing about one opened since.
+            dismissed: () => {
+                setPreviewWindow((now) => (now === 'leaving' ? 'gone' : now));
+            },
             // What will be sent, as the field shows it (`effectiveVisibility`). A draft holds no slot, so it is previewed
             // under the refusals that apply to a draft (ADR-0073 section 12).
             recipe: previewRecipeOf({

@@ -1239,9 +1239,9 @@ These ship now with detail (owner). The full cook view (008 FR-032 to FR-035) fo
   `collections/messages.ts` `upsell.privateCollection` with the same two buttons. The decision "may this cook go private, or
   do we show the upsell?" lives in one place per side: `privateNeedsPremium` / `useGatedPrivate` in `features/recipes`, and
   `collectionVisibilityPolicy` in recipe-service.
-- **After a recipe's first publish:** the detail page opens with a snackbar "Recipe published." and **Add to a
-  collection**. It opens the **collection chooser sheet**: the picker of §5.3 turned around. Title "Add to a
-  collection". Rows are the cook's collections (48 px mosaic, name truncate:2, "{n} recipes") as whole-row
+- **After a recipe's first publish:** the detail page opens with a snackbar "Recipe published." (or, for a recipe
+  that is private, "Recipe published. Only you can see it.") and **Add to a collection**. It opens
+  the **collection chooser sheet**: the picker of §5.3 turned around. Title "Add to a collection". Rows are the cook's collections (48 px mosaic, name truncate:2, "{n} recipes") as whole-row
   checkboxes that save at once, with a **New collection** row first that opens §5.1's sheet and returns with the new
   collection checked. **Done** closes it. No collections: only the New collection row and the line "You have no
   collections yet." Keys NEW in `collections/messages.ts`: `chooser.title`, `chooser.newRow`, `chooser.empty`. After Save a copy from detail: the copy opens in the editor, because it needs an
@@ -1299,8 +1299,10 @@ These ship now with detail (owner). The full cook view (008 FR-032 to FR-035) fo
       `onFinished` on both the create and the edit route. `useFinishedNotice` stops passing the refusal to the
       snackbar. On both platforms the notice shows `serverRefusal ?? finishRefusal`, so the latest server answer wins.
       Device check owed on Android and iOS: case (1) is spoken once on arrival, and not again on a return.
-    - **The snackbar keeps the outcome.** `finishedNoticeOf` answers only `published` / `changesSaved` and ignores
-      the refusal, so "Recipe published." and its **Add to a collection** action still show.
+    - **The snackbar keeps the outcome.** `finishedNoticeOf` answers only `published` / `publishedPrivate` /
+      `changesSaved` and ignores the refusal, so "Recipe published." and its **Add to a collection** action still show.
+      `publishedPrivate` needs a recipe the server stored as private with no follow-up change of who can see it
+      (`EditorFinish.staysPrivate`). A refused Private ends public, so it never gets that sentence.
     - **Copy: no new keys.** All three cases use `actions/messages.ts` `visibility.privateRefused.final` / `.premium`
       ("This recipe is still public: it couldn’t be made private." / "This recipe is still public. Private recipes
       are part of Premium."). Delete `editor/messages.ts` `privateRefused.final` / `.premium`, since only the snackbar
@@ -1400,6 +1402,12 @@ phone 390                                        768 (@regular)                 
 - **Keyboard open (phones):** the section bar hides and the `ActionBar` unpins (`compactHeightLayout.md` A1: bars
   unpin past half the frame). The header stays, so one bar holds the top edge. Both return when the keyboard closes.
   The focused field scrolls to `block: 'nearest'` above the keyboard (`KeyboardAvoider` on native).
+- **Snackbar over the editor, native:** it sits 16 above the editor's foot. The foot is the keyboard's room plus the
+  pinned `ActionBar`, measured, so a fix line or a failure alert that makes the bar taller lifts the snackbar too.
+  While the bar scrolls with the form (keyboard up, or very large text), the snackbar sits 16 above the keyboard, or
+  above the screen's foot with no keyboard. The form's end padding then grows by the snackbar's height + 16, so the
+  cook can scroll the bar clear of it. A field that takes focus while a snackbar shows scrolls to 8 above it. A
+  field that does not fit there uses the whole form instead.
 
 ### 7.2 `SectionIndex` (`ui/src/sectionIndex/`)
 
@@ -1694,7 +1702,9 @@ Add an ingredient
 2. **Who can see it:** a radio group of two 56 px cards, **Public** ("Anyone can find it in Discover") and
    **Private** ("Only you can see it"). The default stays as it ships today. For a free-tier cook, Private shows a
    `premium` "Premium" badge, and choosing it opens the upsell sheet (§6.4 pattern). Nothing is pre-selected by the
-   upsell.
+   upsell. **A refused Public** (the recipe has to stay private) shows its reason in place of the hint: a 16 `lock` in
+   `ink-muted`, 4 before the text and 4 under "Public", centred on the reason's first line. The lock is decorative: the
+   reason is the option's description. No other note on these cards has a lock. Boards: `RecipeEditorRefusalNotice*`.
 3. **Ready line:** "Ready to publish." or "Fix {n} things to publish." (`meta`). The second is a link that activates
    the first section that needs it. When the recipe is ready but N ingredient lines have no match, the ready line reads
    "Ready to publish. {n} ingredient has no match, so its nutrition is left out." (plural: "{n} ingredients have no
@@ -1739,9 +1749,12 @@ Add an ingredient
       host's `pendingJump` and `held`, so the field's scroll lands last and `current` follows the scroll. Web's
       behaviour does not change, by construction.
     - No new copy keys.
-- **Publishing:** the primary shows its spinner and the bar locks.
+- **Publishing or saving:** the primary shows its spinner and refuses a second press. **Preview stays usable**, because
+  it only reads the draft, and offline the write can wait until the device reconnects. When the write is answered, an
+  open Preview closes. Any sheet or dialog that the answer opens waits until Preview is off the screen.
 - **Published:** the detail page opens. After a recipe's first publish, the snackbar says "Recipe published." with
   **Add to a collection** (§6.4). After a later publish, "Recipe published." alone.
+  When the recipe is private, both say "Recipe published. Only you can see it."
 - **Save changes:** writes one version, then the detail page opens with "Changes saved."
 - **Failure:** an inline alert above the `ActionBar`: "We couldn't publish. Your recipe is kept on this device. Try
   again." The device copy stays.
@@ -1756,7 +1769,7 @@ Add an ingredient
 | Device changes waiting (published) | the resume notice (§7.3)                                                                      |
 | Saving, saved, save failed         | the save status (§7.3)                                                                        |
 | Publish refused                    | field errors + index statuses + the bar line (§7.8)                                           |
-| Publishing                         | primary busy, bar locked                                                                      |
+| Publishing                         | primary busy, Preview usable                                                                  |
 | Conflict                           | the existing conflict view                                                                    |
 | Offline                            | identical behaviour. The save status reads "Saved on this device" until the write port drains |
 | Ingredient line states             | §7.5.1                                                                                        |
@@ -1790,7 +1803,7 @@ All NEW in `editor/messages.ts` unless named:
 | `publish` / `saveChanges`                                                                                               | Publish / Save changes                                                                                                                  |
 | `fixCount`                                                                                                              | Fix {count, plural, one {# thing} other {# things}} to publish                                                                          |
 | `ready`                                                                                                                 | Ready to publish.                                                                                                                       |
-| `published` / `addToCollection` / `changesSaved`                                                                        | Recipe published. / Add to a collection / Changes saved.                                                                                |
+| `published` / `publishedPrivate` / `addToCollection` / `changesSaved`                                                   | Recipe published. / Recipe published. Only you can see it. / Add to a collection / Changes saved.                                       |
 | `publishFailed`                                                                                                         | We couldn't publish. Your recipe is kept on this device. Try again.                                                                     |
 | `details.descriptionLimit`                                                                                              | Shorten the description to 256 characters or fewer to publish. Your draft still saves.                                                  |
 | `details.titleLimit`                                                                                                    | Shorten the title to 120 characters or fewer.                                                                                           |

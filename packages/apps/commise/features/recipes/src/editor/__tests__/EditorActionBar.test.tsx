@@ -22,6 +22,17 @@ const props: EditorActionBarProps = {
 };
 
 describe('EditorActionBar (web): large text and narrow widths', () => {
+    // Designer, 2026-11-17: offline, a finishing write waits for hours, and looking at the recipe changes nothing in it.
+    it('⛔ keeps Preview usable while the write is out, with the primary busy', async () => {
+        const onPreview = vi.fn();
+        render(<EditorActionBar {...props} busy onPreview={onPreview} />);
+
+        await userEvent.click(screen.getByRole('button', { name: 'Preview' }));
+
+        expect(onPreview).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('button', { name: /Publish/u }).getAttribute('aria-busy')).toBe('true');
+    });
+
     it('⛔ wraps its controls, so a row too wide for the bar stacks instead of overflowing', () => {
         render(<EditorActionBar {...props} />);
 

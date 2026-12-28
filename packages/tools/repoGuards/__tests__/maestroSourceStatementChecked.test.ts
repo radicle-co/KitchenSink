@@ -1,9 +1,11 @@
 /**
- * EVERY ANSWER TAP IN `recipes/sourceStatement.yaml` IS PROVED BY THE RADIO'S OWN STATE.
+ * EVERY ANSWER TAP IN `recipes/sourceStatement.yaml` AND `recipes/makePublicRefusal.yaml` IS PROVED BY THE RADIO'S OWN
+ * STATE.
  *
  * A tap on an answer clipped above the visible list (y < 0) reads as "scroll to top" on iOS and checks nothing, and the flow
  * went on to a later step that failed far from the cause. So each `tapOn` of an answer must be followed, before any other
- * tap, by an assertion that the SAME answer is `checked: true`.
+ * tap, by an assertion that the SAME answer is `checked: true`. On an iPhone the last answer also starts under the sheet's
+ * pinned footer, where a centre tap checks nothing: `makePublicRefusal` failed 40 s later, on a missing notice (#566).
  *
  * Parsed as YAML, never grepped, so a comment or a change of quoting cannot hide a tap.
  */
@@ -14,7 +16,11 @@ import { describe, expect, it } from 'vitest';
 
 import { FLOW_ROOT, REPO_ROOT, isRecord, parseFlow, textOf } from './maestroFlowYaml.js';
 
-const FLOW = join(REPO_ROOT, FLOW_ROOT, 'recipes', 'sourceStatement.yaml');
+/** Each flow that answers the sheet, with the answers it must tap for the guard to hold a subject. */
+const FLOWS = [
+    { flow: 'sourceStatement.yaml', taps: ['From a cookbook or magazine', 'From another person', 'I wrote this'] },
+    { flow: 'makePublicRefusal.yaml', taps: ['Publish privately', 'From a web page'] },
+] as const;
 
 /** The sheet's answers, as the cook reads them (`recipeActionMessages` `sourceStatement`). */
 const ANSWERS: readonly string[] = [
@@ -25,9 +31,10 @@ const ANSWERS: readonly string[] = [
     'Publish privately',
 ];
 
-/** The flow's commands, in order (the second YAML document, after the header). */
-function commands(): readonly unknown[] {
-    const body = parseFlow(FLOW, readFileSync(FLOW, 'utf8')).at(-1);
+/** A flow's commands, in order (the second YAML document, after the header). */
+function commands(flow: string): readonly unknown[] {
+    const file = join(REPO_ROOT, FLOW_ROOT, 'recipes', flow);
+    const body = parseFlow(file, readFileSync(file, 'utf8')).at(-1);
 
     return Array.isArray(body) ? body : [];
 }
@@ -71,18 +78,16 @@ const provesOnIos = (command: unknown): boolean =>
         (a) => a['text'] === 'radio button, checked' && ('above' in a || 'below' in a),
     );
 
-describe('sourceStatement.yaml proves each answer tap by the radio state', () => {
-    const list = commands();
+describe.each(FLOWS)('$flow proves each answer tap by the radio state', ({ flow, taps: expected }) => {
+    const list = commands(flow);
     const taps = list.flatMap((command, at) => {
         const answer = answerTapped(command);
 
         return answer === undefined ? [] : [{ answer, at }];
     });
 
-    it('taps at least the book, person and authored answers', () => {
-        expect(taps.map((tap) => tap.answer)).toEqual(
-            expect.arrayContaining(['From a cookbook or magazine', 'From another person', 'I wrote this']),
-        );
+    it('taps at least the answers it is here for', () => {
+        expect(taps.map((tap) => tap.answer)).toEqual(expect.arrayContaining([...expected]));
     });
 
     it.each(taps)('the tap on "$answer" is followed by its checked proof on Android', ({ answer, at }) => {

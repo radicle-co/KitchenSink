@@ -147,6 +147,28 @@ export interface VisibilityOption {
     readonly refused: boolean;
 }
 
+/** How a card is drawn. */
+export type VisibilityCardState = 'refused' | 'chosen' | 'resting';
+
+/**
+ * How a card is drawn, for both platform leaves: refused wins over chosen, because an unavailable card cannot be the one
+ * in force. Pure.
+ *
+ * @param option - The card.
+ * @param chosen - Whether the field shows it as the choice.
+ * @returns The card's one state.
+ */
+export const visibilityCardStateOf = (
+    option: Pick<VisibilityOption, 'refused'>,
+    chosen: boolean,
+): VisibilityCardState => {
+    if (option.refused) {
+        return 'refused';
+    }
+
+    return chosen ? 'chosen' : 'resting';
+};
+
 /** One way forward from a full set of private slots. */
 export interface SlotWay {
     readonly id: 'makePublic' | 'delete' | 'premium';

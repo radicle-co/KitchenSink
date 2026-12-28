@@ -1,7 +1,7 @@
 /**
  * @module @commise/features-recipes/editor — how the editor finished, and what the cook is told about it (E8; build spec
- * §7.8): "Recipe published." after a publish, "Changes saved." after Save changes. The editor hands the host the outcome
- * through `EditorNavigation.finished`; both apps show the snackbar straight away, and only a refused Private travels to
+ * §7.8): "Recipe published." after a publish ("Recipe published. Only you can see it." when it is private), "Changes saved."
+ * after Save changes. The editor hands the host the outcome through `EditorNavigation.finished`; both apps show the snackbar straight away, and only a refused Private travels to
  * the recipe page, in one query parameter.
  *
  * ⛔ The three outcomes and their words are defined HERE, once, for the editor (which names them), the web editor
@@ -25,12 +25,14 @@ export const FINISHED_OUTCOMES = ['firstPublish', 'published', 'changesSaved'] a
 export type FinishedOutcome = (typeof FINISHED_OUTCOMES)[number];
 
 /**
- * How the editor finished, and whether the cook's Private was refused there (`visibilityFollowUp`). `privateRefused` is
- * a REQUIRED key, so every finish states it.
+ * How the editor finished, whether the cook's Private was refused there (`visibilityFollowUp`), and whether the recipe
+ * stays private: the server's answer is private and no visibility change follows it. Every key is REQUIRED, so every
+ * finish states them.
  */
 export interface EditorFinish {
     readonly outcome: FinishedOutcome;
     readonly privateRefused: PrivateRefusal | undefined;
+    readonly staysPrivate: boolean;
 }
 
 /**
@@ -66,9 +68,13 @@ export function outcomeOfExit(
  */
 export function finishedNoticeOf(
     finish: EditorFinish,
-    messages: Pick<EditorMessages, 'published' | 'changesSaved'>,
+    messages: Pick<EditorMessages, 'published' | 'publishedPrivate' | 'changesSaved'>,
 ): string {
-    return finish.outcome === 'changesSaved' ? messages.changesSaved : messages.published;
+    if (finish.outcome === 'changesSaved') {
+        return messages.changesSaved;
+    }
+
+    return finish.staysPrivate ? messages.publishedPrivate : messages.published;
 }
 
 /**

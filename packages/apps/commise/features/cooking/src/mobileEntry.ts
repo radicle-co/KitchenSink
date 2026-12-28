@@ -3,7 +3,6 @@
  */
 export { CookingScreen } from './CookingScreen.native.js';
 export { cookingReadSourceOf, useCookingRead, type CookingReadSource } from './cookingRead.js';
-export { DockHeightContext } from './dockHeightContext.js';
 export type { CookingScreenProps } from './cookingViewProps.js';
 export { createAlarmSound } from './timer/createAlarmSound.native.js';
 export { TimerProvider, type TimerProviderProps } from './timer/TimerProvider.js';

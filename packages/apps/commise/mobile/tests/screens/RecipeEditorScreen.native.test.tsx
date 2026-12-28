@@ -346,6 +346,7 @@ describe('RecipeEditorScreen (native)', () => {
             expect(handlers.onFinished).toHaveBeenCalledWith('rec_1', {
                 outcome: 'firstPublish',
                 privateRefused: undefined,
+                staysPrivate: true,
             }),
         );
         expect(update).toHaveBeenCalledTimes(1);
@@ -387,6 +388,7 @@ describe('RecipeEditorScreen (native)', () => {
             expect(handlers.onFinished).toHaveBeenCalledWith('rec_1', {
                 outcome: 'firstPublish',
                 privateRefused: undefined,
+                staysPrivate: false,
             }),
         );
         await waitFor(() => expect(setVisibility).toHaveBeenCalledWith('rec_1', RecipeVisibility.PRIVATE, undefined));
@@ -502,6 +504,7 @@ describe('RecipeEditorScreen (native)', () => {
             expect(handlers.onFinished).toHaveBeenCalledWith('rec_failed_read', {
                 outcome: 'firstPublish',
                 privateRefused: undefined,
+                staysPrivate: false,
             }),
         );
         await waitFor(() =>

@@ -1,5 +1,5 @@
 /**
- * @module @commise/ui/popup-insets — how a task screen's own bottom bar (the cooking dock) tells the navigator how tall
+ * @module @commise/ui/popup-insets — how a task screen's own bottom bar (the cooking foot, the editor's action bar) tells the navigator how tall
  * it is, so the one snackbar host draws above it.
  *
  * The host sits above every screen and reads `PageFootContext`, so a screen cannot change it by providing a nested

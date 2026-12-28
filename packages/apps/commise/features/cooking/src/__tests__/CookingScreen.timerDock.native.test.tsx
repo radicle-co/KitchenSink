@@ -12,9 +12,9 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AccessibilityInfo } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ReportFootHeightContext } from '@commise/ui/popup-insets';
 
 import { makeCookingRecipe } from '../__fixtures__/makeCookingRecipe.js';
-import { DockHeightContext } from '../dockHeightContext.js';
 import { makeCookingWrapper } from '../__fixtures__/makeCookingWrapper.native.js';
 import { CookingScreen } from '../CookingScreen.native.js';
 
@@ -44,9 +44,9 @@ function setup(reportFoot: (height: number) => void = vi.fn()) {
     };
 
     render(
-        <DockHeightContext value={reportFoot}>
+        <ReportFootHeightContext value={reportFoot}>
             <CookingScreen read={read} recipeId="r1" onLeave={vi.fn()} onEdit={vi.fn()} onHome={vi.fn()} />
-        </DockHeightContext>,
+        </ReportFootHeightContext>,
         { wrapper: Wrapper },
     );
 
@@ -160,7 +160,8 @@ describe('CookingScreen (native): the timer dock', () => {
         await undo();
         layOutFoot(96);
 
-        expect(report.mock.calls).toEqual([[150], [96]]);
+        // The first 0 is the foot before its first layout; no 0 may follow a height while the screen is up.
+        expect(report.mock.calls).toEqual([[0], [150], [96]]);
     });
 
     it('a ring opens the alarm, and Stop alarm takes the timer away', () => {

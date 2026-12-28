@@ -230,7 +230,7 @@ export interface EditorSeed {
 
 /**
  * The edit lifecycle. `editing` is the form; `finishing` while a Publish or Save changes waits for its answer (the
- * primary is busy and the bar locks); `conflict` after a 409 with sides; `done` once the editor has handed off.
+ * primary is busy and Preview stays usable); `conflict` after a 409 with sides; `done` once the editor has handed off.
  */
 export type EditorState =
     | { readonly status: 'editing' }

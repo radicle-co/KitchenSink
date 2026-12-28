@@ -24,11 +24,8 @@
  * - A centred dialog (`presentation="dialog"` from the tablet width) has no bottom to drag to, so it keeps the window's own
  *   fade, with no engine. It slides in only when reduce motion is known to be off.
  * - The Modal stays mounted with `visible` false after the exit, because React Native plays the iOS slide-out only for a
- *   Modal still mounted with `visible={false}` and reports `onDismiss` only then, on iOS only (React Native 0.86
- *   `Modal.js`). So `onDismissed` comes from that `onDismiss` on iOS, and from an effect after the window leaves elsewhere
- *   (`docs/design/rowEditorBlueprint.md` decision 5). A report that lands while the window is up makes the next close
- *   unreported on iOS too, so the sheet reports that close itself. ⚠️ The iOS slide-out is owed a device check
- *   (`docs/design/rowEditorOpenDecisions.md` item 8).
+ *   Modal still mounted with `visible={false}`. `useWindowDismissal` says when the window has gone. ⚠️ The iOS slide-out is
+ *   owed a device check (`docs/design/rowEditorOpenDecisions.md` item 8).
  * - The panel is keyed on the sheet's opening, so each opening starts it fresh.
  *
  * Controlled by `open`, it fetches nothing and holds no domain state.
@@ -36,8 +33,8 @@
  * @pattern Adapter over the design-system `OverlayHost` and Tamagui's `Sheet` — the skeleton and the collapse are
  *     `BottomSheetPanel`'s Template Method.
  */
-import { useEffect, useEffectEvent, useState, type FC } from 'react';
-import { Platform, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { useEffect, useState, type FC } from 'react';
+import { Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KeyboardAvoider } from '../keyboardAvoider/KeyboardAvoider.native.js';
@@ -56,6 +53,7 @@ import { sheetAnimationType, sheetIsCentred } from './sheetPresentation.js';
 import { SheetEngine } from './SheetEngine.native.js';
 import { useOpenEdges } from './useOpenEdges.js';
 import { useSheetExit } from './useSheetExit.js';
+import { useWindowDismissal } from './useWindowDismissal.native.js';
 
 /**
  * @componentKind orchestration
@@ -97,34 +95,11 @@ export const Sheet: FC<SheetProps> = ({
     const windowOpen = open && !held;
     const { exiting, finishExit } = useSheetExit(windowOpen, !centred && engineLive && reduceMotion === false && !held);
     const visible = windowOpen || exiting;
-    const { opens, closes } = useOpenEdges(visible || held);
+    const onDismiss = useWindowDismissal({ visible, held, onDismissed });
     // The panel starts fresh at each opening of the SHEET, even one that comes while the last exit still plays.
     const panelKey = useOpenEdges(open).opens;
     // Where the cook last left the panel's scroll, for the opening it belongs to: a hold puts it back, a fresh opening does not.
     const [scrolled, setScrolled] = useState({ opening: 0, y: 0 });
-    // iOS: the close whose `onDismiss` has arrived. A repeated report of one close sets the same value, so it is not a
-    // second dismissal.
-    const [dismissedClose, setDismissedClose] = useState(0);
-    // iOS: the showing that a dismissal report reached while it was up. React Native's `Modal.js` sets `isRendered`
-    // false on every report and back to true only when `visible` turns true, so that showing's close unmounts the Modal
-    // at once and is never reported. The sheet reports it itself, as on Android, in the render that sees it.
-    const [strandedOpening, setStrandedOpening] = useState<number | undefined>(undefined);
-    const reportsDismissal = Platform.OS === 'ios';
-
-    if (reportsDismissal && !visible && strandedOpening === opens && dismissedClose !== closes) {
-        setDismissedClose(closes);
-    }
-
-    const dismissed = reportsDismissal ? dismissedClose : closes;
-    // The host's latest callback, read when the dismissal is reported; a new callback re-reports nothing.
-    const reportDismissed = useEffectEvent(() => onDismissed?.());
-
-    useEffect(() => {
-        if (dismissed > 0) {
-            reportDismissed();
-        }
-    }, [dismissed]);
-
     // @sideEffect Arms the fallback while an exit plays: a lost completion report must not leave a transparent window
     // blocking every touch behind it.
     useEffect(() => {
@@ -216,18 +191,7 @@ export const Sheet: FC<SheetProps> = ({
                 setShown((count) => count + 1);
                 onShown?.();
             }}
-            // A dismissal that lands while the window is up belongs to an earlier close, and strands this showing.
-            onDismiss={
-                reportsDismissal
-                    ? () => {
-                          if (visible) {
-                              setStrandedOpening(opens);
-                          } else {
-                              setDismissedClose(closes);
-                          }
-                      }
-                    : undefined
-            }
+            onDismiss={onDismiss}
         >
             <OverlayView
                 aria-hidden={exiting}

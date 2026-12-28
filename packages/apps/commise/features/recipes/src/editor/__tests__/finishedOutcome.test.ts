@@ -35,9 +35,24 @@ describe('outcomeOfExit', () => {
 
 describe('finishedNoticeOf', () => {
     it('says "Recipe published." for both publishes and "Changes saved." for a save', () => {
-        expect(finishedNoticeOf({ outcome: 'firstPublish', privateRefused: undefined }, m)).toBe('Recipe published.');
-        expect(finishedNoticeOf({ outcome: 'published', privateRefused: undefined }, m)).toBe('Recipe published.');
-        expect(finishedNoticeOf({ outcome: 'changesSaved', privateRefused: undefined }, m)).toBe('Changes saved.');
+        expect(finishedNoticeOf({ outcome: 'firstPublish', privateRefused: undefined, staysPrivate: false }, m)).toBe(
+            'Recipe published.',
+        );
+        expect(finishedNoticeOf({ outcome: 'published', privateRefused: undefined, staysPrivate: false }, m)).toBe(
+            'Recipe published.',
+        );
+        expect(finishedNoticeOf({ outcome: 'changesSaved', privateRefused: undefined, staysPrivate: false }, m)).toBe(
+            'Changes saved.',
+        );
+    });
+
+    // Designer, 2026-11-17: "Recipe published." beside a Private chip reads as a contradiction.
+    it.each([
+        ['firstPublish', 'Recipe published. Only you can see it.'],
+        ['published', 'Recipe published. Only you can see it.'],
+        ['changesSaved', 'Changes saved.'],
+    ] as const)('a finish that stays private: %s says "%s"', (outcome, sentence) => {
+        expect(finishedNoticeOf({ outcome, privateRefused: undefined, staysPrivate: true }, m)).toBe(sentence);
     });
 
     it.each(
@@ -47,10 +62,12 @@ describe('finishedNoticeOf', () => {
     )(
         '⛔ ignores a refusal: %s with %s still says how the editor finished (the page says the refusal inline)',
         (outcome, privateRefused) => {
-            expect(finishedNoticeOf({ outcome, privateRefused }, m)).toBe(
-                finishedNoticeOf({ outcome, privateRefused: undefined }, m),
+            expect(finishedNoticeOf({ outcome, privateRefused, staysPrivate: false }, m)).toBe(
+                finishedNoticeOf({ outcome, privateRefused: undefined, staysPrivate: false }, m),
             );
-            expect(finishedNoticeOf({ outcome, privateRefused }, m)).toMatch(/^(Recipe published|Changes saved)\.$/u);
+            expect(finishedNoticeOf({ outcome, privateRefused, staysPrivate: false }, m)).toMatch(
+                /^(Recipe published|Changes saved)\.$/u,
+            );
         },
     );
 });

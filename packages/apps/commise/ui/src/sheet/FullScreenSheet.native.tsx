@@ -32,6 +32,7 @@ import type { SurfaceTone } from '../surfaceTone/surfaceTone.js';
 import { ToneScope } from '../surfaceTone/ToneScope.native.js';
 import { useTheme } from '../theme/useTheme.native.js';
 import { sheetAnimationType } from './sheetPresentation.js';
+import { useWindowDismissal } from './useWindowDismissal.native.js';
 
 /**
  * The sheet's base edge padding, in dp, BEFORE the device's window insets are added. Exported so a test can
@@ -42,6 +43,12 @@ export const SHEET_PADDING = 20;
 
 /** Props for {@link FullScreenSheet}. */
 export interface FullScreenSheetProps {
+    /** Whether the sheet is up. Defaults to `true`, for a host that mounts it to open it. */
+    readonly open?: boolean;
+    /**
+     * Called once for each close, when the sheet is off the screen: the moment a host can open another window.
+     */
+    readonly onDismissed?: () => void;
     /**
      * Accessible name for the sheet's surface — the container consumers' assertions and assistive tech
      * address. Consumers still render their own visible heading inside.
@@ -68,10 +75,12 @@ export interface FullScreenSheetProps {
 /**
  * A full-screen modal sheet whose content clears the device's system bars.
  *
- * @param props - The accessible label, the dismissal callback, the surface tone and the sheet body.
+ * @param props - Whether it is up, the accessible label, the dismissal callbacks, the surface tone and the sheet body.
  * @returns The modal window wrapping an inset-padded surface.
  */
 export const FullScreenSheet: FC<FullScreenSheetProps> = ({
+    open = true,
+    onDismissed,
     label,
     onRequestClose,
     onShow,
@@ -81,10 +90,12 @@ export const FullScreenSheet: FC<FullScreenSheetProps> = ({
     const insets = useSafeAreaInsets();
     const reduceMotion = useReduceMotion();
     const theme = useTheme();
+    const onDismiss = useWindowDismissal({ visible: open, onDismissed });
 
     return (
         <OverlayHost
-            visible
+            visible={open}
+            onDismiss={onDismiss}
             onDismissRequest={() => onRequestClose()}
             onShow={onShow}
             animationType={sheetAnimationType(reduceMotion)}

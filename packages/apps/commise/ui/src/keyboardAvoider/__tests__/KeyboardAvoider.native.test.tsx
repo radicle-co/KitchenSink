@@ -12,6 +12,8 @@ import { createElement, type ComponentProps } from 'react';
 import { Text, type KeyboardAvoidingView as KeyboardAvoidingViewType } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { OverlayDepthContext } from '../../overlay/overlayDepthContext.js';
+import { PageTopOffsetContext } from '../../syncNotice/pageTopContext.js';
 import { KeyboardAvoider } from '../KeyboardAvoider.native.js';
 
 const state = vi.hoisted(() => ({
@@ -44,6 +46,33 @@ afterEach(() => {
 });
 
 describe('KeyboardAvoider (native)', () => {
+    // React Native reads the avoider's frame relative to its parent, so a page a notice pushes down padded too little.
+    it('⛔ counts the notices above the page, which push it down the window', () => {
+        render(
+            <PageTopOffsetContext value={107}>
+                <KeyboardAvoider>
+                    <Text>Body</Text>
+                </KeyboardAvoider>
+            </PageTopOffsetContext>,
+        );
+
+        expect(state.avoider?.keyboardVerticalOffset).toBe(107);
+    });
+
+    it('⛔ counts nothing inside a window, which starts at the top whatever shows on the page', () => {
+        render(
+            <PageTopOffsetContext value={107}>
+                <OverlayDepthContext value={1}>
+                    <KeyboardAvoider>
+                        <Text>Body</Text>
+                    </KeyboardAvoider>
+                </OverlayDepthContext>
+            </PageTopOffsetContext>,
+        );
+
+        expect(state.avoider?.keyboardVerticalOffset).toBe(0);
+    });
+
     it('pads the content up by the keyboard on iOS, where the keyboard overlays the window', () => {
         state.os = 'ios';
         render(

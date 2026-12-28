@@ -20,14 +20,13 @@
  */
 import { useBackIntercept } from '@commise/ui/back-intercept';
 import { Icon } from '@commise/ui/icon';
-import { useBottomEdge } from '@commise/ui/layout';
+import { useBottomEdge, usePageTopInset } from '@commise/ui/layout';
 import { EnterTransition } from '@commise/ui/motion';
 import { PressScale } from '@commise/ui/press-scale';
 import { useScreenReaderFocusOnSignal } from '@commise/ui/screen-reader-focus';
 import { Text } from '@commise/ui/text';
 import { useState, type FC, type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, type View as NativeView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styled, View, XStack, YStack } from 'tamagui';
 
 import type { PinnedIngredientsBarProps } from './PinnedIngredientsBar.js';
@@ -139,7 +138,7 @@ export const PinnedIngredientsBar: FC<
         readonly scrimLabel: string;
     }
 > = ({ facts, open, onOpenChange, scrimLabel, children }) => {
-    const { top } = useSafeAreaInsets();
+    const top = usePageTopInset();
     const bottomEdge = useBottomEdge();
     const { height: windowHeight } = useWindowDimensions();
     // The list's close takes the cursor back to the bar, which stays mounted: a counter of closes is the signal.

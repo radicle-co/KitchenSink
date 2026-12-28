@@ -16,6 +16,9 @@ import { makeEditorResult } from '../../__fixtures__/editorResult.js';
 import { makeFilledRecipeFormValues, makeQueueItem, withLineKeys } from '../../__fixtures__/index.js';
 import { titleFieldId } from '../../form/fieldIds.js';
 import { Input } from '@commise/ui/input';
+import { nativeTokens } from '@commise/ui/native';
+import { ReportFootHeightContext } from '@commise/ui/popup-insets';
+import { SnackbarClearanceContext } from '@commise/ui/snackbar';
 import { FoodResolutionStatus } from '@kitchensink/recipe-core';
 import type { RecipeFormErrors } from '../../form/validate.js';
 import type { UseRecipeEditorResult } from '../../hooks/useRecipeEditor.js';
@@ -31,6 +34,8 @@ const { keyboard, win, reveal } = vi.hoisted(() => ({
     // The scroller the editor hands the field reveal on its latest render.
     reveal: {
         scroller: undefined as { readonly current: unknown } | undefined,
+        // How much of the visible area's foot the editor says is covered.
+        footCover: undefined as number | undefined,
         // The reveal host the editor drew with on its latest render: the test reports the visible area through it.
         host: undefined as { readonly onViewportLayout: (event: LayoutChangeEvent) => void } | undefined,
     },
@@ -43,8 +48,9 @@ vi.mock('@commise/ui/field-reveal', async (importOriginal) => {
 
     return {
         ...actual,
-        useFieldRevealHost: (scroller: Parameters<typeof actual.useFieldRevealHost>[0]) => {
+        useFieldRevealHost: (...[scroller, footCover]: Parameters<typeof actual.useFieldRevealHost>) => {
             reveal.scroller = scroller;
+            reveal.footCover = footCover;
             // react-native-web's scroller never answers a native measure, so the host is handed one that has nothing to
             // measure: a target is then shown at once, which is what these cases are about.
             const host = actual.useFieldRevealHost({
@@ -84,6 +90,7 @@ afterEach(() => {
     keyboard.shown = false;
     win.width = undefined;
     reveal.scroller = undefined;
+    reveal.footCover = undefined;
     reveal.host = undefined;
     vi.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
 });
@@ -924,5 +931,145 @@ describe('the native editor while a finish waits for its photos', () => {
         render(view(makeEditorResult({ state: { status: 'done' } }), { photosAtRisk: true }));
 
         expect(screen.getByRole('heading', { name: 'Photos & publish' })).toBeTruthy();
+    });
+});
+
+/**
+ * The one snackbar host draws above what the editor holds at the foot of its screen (designer, 2026-11-17: "Source
+ * removed." covered Preview and Save changes). The editor reports how much that is: the pinned bar, and the keyboard's
+ * room. react-native-web lays nothing out, so each box's layout is sent by hand.
+ */
+describe('the foot the editor reports', () => {
+    const layOut = (node: Element | null | undefined, height: number): void => {
+        const handler: unknown =
+            node === null || node === undefined ? undefined : Reflect.get(node, '__reactLayoutHandler');
+
+        if (typeof handler !== 'function') {
+            throw new Error('The box carries no layout handler.');
+        }
+
+        act(() => {
+            Reflect.apply(handler, undefined, [{ nativeEvent: { layout: { x: 0, y: 0, width: 390, height } } }]);
+        });
+    };
+
+    /** The nearest box above `node` that listens for its layout, `skip` boxes further out. */
+    const listening = (node: Element, skip = 0): Element => {
+        let box: Element | null = node.parentElement;
+        let left = skip;
+
+        while (box !== null) {
+            if (Reflect.get(box, '__reactLayoutHandler') !== undefined) {
+                if (left === 0) {
+                    return box;
+                }
+
+                left -= 1;
+            }
+
+            box = box.parentElement;
+        }
+
+        throw new Error('No box above listens for its layout.');
+    };
+
+    const bar = (): Element => listening(screen.getByRole('group', { name: 'Recipe actions' }));
+    /** The editor's frame, then the box around it that the keyboard pads. */
+    const frame = (): Element => listening(screen.getByRole('button', { name: 'Close editor' }), 1);
+    const container = (): Element => listening(frame());
+
+    const mount = (editor: UseRecipeEditorResult = makeEditorResult()) => {
+        const report = vi.fn();
+        const tree = (of: UseRecipeEditorResult) => (
+            <ReportFootHeightContext value={report}>{view(of)}</ReportFootHeightContext>
+        );
+        const mounted = render(tree(editor));
+
+        return { report, unmount: mounted.unmount };
+    };
+
+    it('⛔ is the pinned bar`s height, again when the bar grows', () => {
+        const { report } = mount();
+        layOut(container(), 760);
+        layOut(frame(), 760);
+        layOut(bar(), 72);
+        expect(report).toHaveBeenLastCalledWith(72);
+
+        // A failure alert or large text makes the bar taller.
+        layOut(bar(), 180);
+        expect(report).toHaveBeenLastCalledWith(180);
+    });
+
+    it('⛔ is the keyboard`s room alone while the bar scrolls with the form', () => {
+        keyboard.shown = true;
+        const { report } = mount();
+        layOut(container(), 760);
+        layOut(frame(), 460);
+        layOut(bar(), 72);
+
+        expect(report).toHaveBeenLastCalledWith(300);
+    });
+
+    it('⛔ is the keyboard`s room and the bar beside the rail, where the bar stays pinned', () => {
+        keyboard.shown = true;
+        win.width = 1180;
+        const { report } = mount();
+        layOut(container(), 1100);
+        layOut(frame(), 700);
+        layOut(bar(), 72);
+
+        expect(report).toHaveBeenLastCalledWith(472);
+    });
+
+    it('counts no keyboard before both boxes are measured', () => {
+        const { report } = mount();
+        layOut(container(), 760);
+
+        expect(report).toHaveBeenLastCalledWith(0);
+    });
+
+    it('⛔ is 0 once the editor goes', () => {
+        const { report, unmount } = mount();
+        layOut(bar(), 72);
+        unmount();
+
+        expect(report).toHaveBeenLastCalledWith(0);
+    });
+});
+
+/** A bar that scrolls with the form cannot be lifted, so the form can scroll it clear of a snackbar instead. */
+describe('the end of the form under a snackbar', () => {
+    const endPadding = (clearance: number): string => {
+        render(<SnackbarClearanceContext value={clearance}>{view(makeEditorResult())}</SnackbarClearanceContext>);
+        const heading = screen.getByRole('heading', { name: 'Photos & publish' });
+        let box: HTMLElement | null = heading;
+
+        while (box !== null && !box.contains(screen.getByRole('heading', { name: 'Details' }))) {
+            box = box.parentElement;
+        }
+
+        return box === null ? '' : getComputedStyle(box).paddingBottom;
+    };
+
+    it.each([
+        ['the bar scrolls and a snackbar shows', true, 64, nativeTokens.spacing[7] + 64 + 16],
+        ['the bar scrolls and none shows', true, 0, nativeTokens.spacing[7]],
+        ['the bar is pinned, so the snackbar is above it', false, 64, nativeTokens.spacing[7]],
+    ])('%s', (_case, keyboardUp, clearance, expected) => {
+        keyboard.shown = keyboardUp;
+
+        expect(endPadding(clearance)).toBe(`${String(expected)}px`);
+    });
+
+    // The snackbar draws over the form's foot whether the bar is pinned or scrolls, so the field reveal counts it in both.
+    it.each([
+        ['the bar scrolls and a snackbar shows', true, 64, 64 + 16],
+        ['the bar is pinned and a snackbar shows', false, 64, 64 + 16],
+        ['none shows', true, 0, 0],
+    ])('tells the field reveal what the snackbar covers: %s', (_case, keyboardUp, clearance, expected) => {
+        keyboard.shown = keyboardUp;
+        render(<SnackbarClearanceContext value={clearance}>{view(makeEditorResult())}</SnackbarClearanceContext>);
+
+        expect(reveal.footCover).toBe(expected);
     });
 });

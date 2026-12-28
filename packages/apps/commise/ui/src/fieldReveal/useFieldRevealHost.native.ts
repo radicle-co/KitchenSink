@@ -25,7 +25,9 @@
  * (an open row editor's Done and Cancel): when the span from the field's top to the end's bottom fits, that span is
  * shown, so the actions land one gap above the keyboard; otherwise the field alone is, and the field wins. An arrival pending on the
  * same host wins (a focus is dropped while one waits, and an arrival replaces a held focus), and a list that is open
- * shows its own rows, so the focus waits for it to close.
+ * shows its own rows, so the focus waits for it to close. Where the caller says something covers the area's foot (a
+ * snackbar), the field is shown above it, unless the field does not fit there: then the whole area counts. That cover
+ * is read when a check runs, and its arriving or leaving runs none.
  *
  * A TARGET (`kind: 'target'`) is a field a refused Publish named: the host centres it in the visible area (`centreTarget`),
  * once, and then calls `onShown`, where the field moves the screen-reader cursor to itself. `onShown` runs whether or
@@ -54,7 +56,7 @@ import {
 import type { FieldRevealer, ListRequest, RevealRequest } from './fieldRevealContext.js';
 import { measureField, scrollContentTo, type RevealScroller } from './measureField.native.js';
 import type { RevealSpacerProps } from './RevealSpacer.native.js';
-import { focusSpanBottom, spanTarget, startSpanTarget } from './spanReveal.js';
+import { focusSpanBottom, spanFits, spanTarget, startSpanTarget } from './spanReveal.js';
 
 /** What the host renders with. */
 export interface FieldRevealHost {
@@ -76,10 +78,11 @@ type PendingRequest = Extract<RevealRequest, { readonly kind: 'arrival' | 'focus
  * Host field reveals for one scroller.
  *
  * @param scroller - The host's ref to its `ScrollView`.
+ * @param footCover - How much of the visible area's foot something drawn over it covers, for a focus only.
  * @returns The revealer, the scroller's layout handler and the space's props.
  * @sideEffect Measures a requesting field against the scroller, and scrolls it.
  */
-export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): FieldRevealHost {
+export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>, footCover = 0): FieldRevealHost {
     const [state, dispatch] = useReducer(revealReducer, REVEAL_CLOSED);
     // The visible area, and how many times it has got SHORTER: a held focus re-checks on each of those and on nothing
     // else, and counting them in state spares a ref to remember the last height.
@@ -180,6 +183,12 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
     const currentScroller = useEffectEvent((): RevealScroller | null => scroller.current);
     // Reads the visible area as it is when a measurement answers.
     const currentViewport = useEffectEvent((): number => viewport);
+    // The part of the visible area a focused field is shown in: above what covers the foot, when the field fits there.
+    const currentFocusViewport = useEffectEvent((top: number, bottom: number): number => {
+        const clear = viewport - footCover;
+
+        return spanFits({ top, bottom, viewport: clear, keep: REVEAL_GAP_DP }) ? clear : viewport;
+    });
 
     const arrival = pending?.kind === 'arrival' ? pending : null;
 
@@ -242,11 +251,12 @@ export function useFieldRevealHost(scroller: RefObject<RevealScroller | null>): 
                     return;
                 }
 
-                const viewportNow = currentViewport();
+                const fieldBottom = measure.top + measure.height;
+                const viewportNow = currentFocusViewport(measure.top, fieldBottom);
                 const endBottom = endMeasure === null ? null : endMeasure.top + endMeasure.height;
                 const bottom = focusSpanBottom({
                     top: measure.top,
-                    bottom: measure.top + measure.height,
+                    bottom: fieldBottom,
                     endBottom,
                     viewport: viewportNow,
                     keep: REVEAL_GAP_DP,

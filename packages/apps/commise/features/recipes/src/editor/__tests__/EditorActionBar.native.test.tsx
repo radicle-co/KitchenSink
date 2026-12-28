@@ -33,6 +33,17 @@ const props: EditorActionBarProps = {
 const barOf = (): HTMLElement | null => screen.getByRole('group', { name: 'Recipe actions' }).parentElement;
 
 describe('EditorActionBar (native): the bottom inset', () => {
+    // Designer, 2026-11-17: offline, a finishing write waits for hours, and looking at the recipe changes nothing in it.
+    it('⛔ keeps Preview usable while the write is out, with the primary busy', () => {
+        const onPreview = vi.fn();
+        render(<EditorActionBar {...props} busy onPreview={onPreview} />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+
+        expect(onPreview).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('button', { name: /Publish/u }).getAttribute('aria-busy')).toBe('true');
+    });
+
     it('clears the system navigation bar when the keyboard is down', () => {
         render(<EditorActionBar {...props} />);
 

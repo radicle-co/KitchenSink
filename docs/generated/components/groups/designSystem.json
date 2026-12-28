@@ -6,11 +6,11 @@
     "coverage": {
         "components": 112,
         "implementations": 176,
-        "props": 1652,
+        "props": 1657,
         "documentedComponents": 112,
         "implementationsWithModuleDoc": 176,
         "implementationsWithComponentDoc": 162,
-        "documentedProps": 1308,
+        "documentedProps": 1313,
         "implementationsWithKind": 144,
         "componentsWithPatternTag": 111,
         "crossPlatformComponents": 64
@@ -10719,7 +10719,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/keyboardAvoider/KeyboardAvoider.native.tsx",
                     "dir": "packages/apps/commise/ui/src/keyboardAvoider",
-                    "moduleDoc": "@commise/ui/keyboard-avoider — the one keyboard rule for a screen or a modal's content\n(`docs/design/compactHeightLayout.md` §9.2; `docs/design/ingredientSpecialization.md` §S8.1 \"Keyboard: where the\nsheet sits\"). The only module in the apps that renders React Native's `KeyboardAvoidingView`\n(`packages/tools/repoGuards/__tests__/keyboardAvoiderAdapterImports.test.ts`).\n\nThe content is padded up by the part of it the keyboard covers, on both platforms. On iOS the keyboard overlays the\nwindow. On Android this app's windows are edge to edge, the house `Modal`'s too (`navigationBarTranslucent`), and an\nedge-to-edge window is not resized for the keyboard (E2 I6). React Native 0.86's `KeyboardAvoidingView` measures the\noverlap from its own frame, so a window that does resize gets no padding and nothing is counted twice. That frame is\nread relative to its parent and the keyboard's position on the screen, so the avoider sits in a box that starts at\nthe top of the window: a screen's root, a `SafeAreaView` that pads rather than moves, or a modal's backdrop. ⚠️ On\nAndroid it pads only if React Native reports the keyboard while a modal window holds it, a device check owed.",
+                    "moduleDoc": "@commise/ui/keyboard-avoider — the one keyboard rule for a screen or a modal's content\n(`docs/design/compactHeightLayout.md` §9.2; `docs/design/ingredientSpecialization.md` §S8.1 \"Keyboard: where the\nsheet sits\"). The only module in the apps that renders React Native's `KeyboardAvoidingView`\n(`packages/tools/repoGuards/__tests__/keyboardAvoiderAdapterImports.test.ts`).\n\nThe content is padded up by the part of it the keyboard covers, on both platforms. On iOS the keyboard overlays the\nwindow. On Android this app's windows are edge to edge, the house `Modal`'s too (`navigationBarTranslucent`), and an\nedge-to-edge window is not resized for the keyboard (E2 I6). React Native 0.86's `KeyboardAvoidingView` measures the\noverlap from its own frame, so a window that does resize gets no padding and nothing is counted twice. That frame is\nread relative to its parent and the keyboard's position on the screen, so the avoider sits in a box that starts at\nthe top of the window: a screen's root, a `SafeAreaView` that pads rather than moves, or a modal's backdrop. A page a\nnotice pushes down starts lower, so the push is counted (`PageTopOffsetContext`); a modal is not pushed. ⚠️ On\nAndroid it pads only if React Native reports the keyboard while a modal window holds it, a device check owed.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -10740,6 +10740,15 @@
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
                     "props": [
+                        {
+                            "name": "onLayout",
+                            "type": "((event: LayoutChangeEvent) => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "The box's own layout. The padding is inside it, so its height does not change with the keyboard.",
+                            "declaredIn": "packages/apps/commise/ui/src/keyboardAvoider/KeyboardAvoider.native.tsx"
+                        },
                         {
                             "name": "style",
                             "type": "StyleProp<ViewStyle>",
@@ -21373,7 +21382,7 @@
                     "tags": [
                         {
                             "name": "param",
-                            "text": "props - The accessible label, the dismissal callback, the surface tone and the sheet body."
+                            "text": "props - Whether it is up, the accessible label, the dismissal callbacks, the surface tone and the sheet body."
                         },
                         {
                             "name": "returns",
@@ -21393,6 +21402,15 @@
                             "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
                         },
                         {
+                            "name": "onDismissed",
+                            "type": "(() => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Called once for each close, when the sheet is off the screen: the moment a host can open another window.",
+                            "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
+                        },
+                        {
                             "name": "onRequestClose",
                             "type": "() => void",
                             "typeDetail": null,
@@ -21408,6 +21426,15 @@
                             "required": false,
                             "defaultValue": null,
                             "description": "Called once the Modal is presented (`Modal.onShow`). A mount effect runs before then, so a host that moves the\nreading cursor into the sheet does it here (design §S8.1, §S16).",
+                            "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
+                        },
+                        {
+                            "name": "open",
+                            "type": "boolean",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": "true",
+                            "description": "Whether the sheet is up. Defaults to `true`, for a host that mounts it to open it.",
                             "declaredIn": "packages/apps/commise/ui/src/sheet/FullScreenSheet.native.tsx"
                         },
                         {
@@ -21647,7 +21674,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/sheet/Sheet.native.tsx",
                     "dir": "packages/apps/commise/ui/src/sheet",
-                    "moduleDoc": "@commise/ui/sheet — the native design-system `Sheet` (`docs/design/ingredientSpecialization.md` §S8.1).\n\nA bottom-anchored sheet on Tamagui's own `Sheet` (`SheetEngine`), inside the window `OverlayHost` opens, over a dimmed\nscrim, drawn edge to edge so the sheet can clear the status and navigation bars by their insets. Every close route asks\nthe host once and the host answers by changing `open`: Close, the overlay, a drag to the bottom, and Android back, which\nan open `Modal` delivers to `onRequestClose` itself (so `@commise/ui/back-intercept` never sees it).\n\n- The title takes screen-reader focus when the Modal SHOWS, every time. A mount effect runs before the Modal is on\n  screen, and a parent's effect after its children's, so `onShow` is the moment that works.\n- Focus back to the opener belongs to the host: React Native cannot read where the reading cursor was.\n- The keyboard: `KeyboardAvoider`, shared with the centred dialog frame, owns it. Tamagui's own keyboard movement is\n  off. ⚠️ The engine places the sheet from the window, not from the avoided box, so whether `KeyboardAvoider` lifts it is\n  owed a device check (a field in the collection sheet, and the Unit combobox).\n- The window stays up until the engine has finished the exit (`isFinishedClose`), with no animation of its own, so\n  the slide-out shows on both platforms; a fallback timer lets go if the engine never reports the end. An engine that has\n  reported no transition at all is not animating, so there is no exit to wait for. A Back during the exit\n  asks nothing: `open` is already false.\n- While the exit plays the sheet is hidden from the screen reader, so reading and focus can return to the opener at\n  once rather than when the animation ends. With reduce motion on or unknown there is no exit: the window leaves at\n  once, which also leaves no chance of an invisible window catching touches.\n- Every route has a caller: Back (the host), the scrim of a centred dialog, Close, the engine's own close, and the\n  screen-reader escape (`OverlayView`).\n- A centred dialog (`presentation=\"dialog\"` from the tablet width) has no bottom to drag to, so it keeps the window's own\n  fade, with no engine. It slides in only when reduce motion is known to be off.\n- The Modal stays mounted with `visible` false after the exit, because React Native plays the iOS slide-out only for a\n  Modal still mounted with `visible={false}` and reports `onDismiss` only then, on iOS only (React Native 0.86\n  `Modal.js`). So `onDismissed` comes from that `onDismiss` on iOS, and from an effect after the window leaves elsewhere\n  (`docs/design/rowEditorBlueprint.md` decision 5). A report that lands while the window is up makes the next close\n  unreported on iOS too, so the sheet reports that close itself. ⚠️ The iOS slide-out is owed a device check\n  (`docs/design/rowEditorOpenDecisions.md` item 8).\n- The panel is keyed on the sheet's opening, so each opening starts it fresh.\n\nControlled by `open`, it fetches nothing and holds no domain state.",
+                    "moduleDoc": "@commise/ui/sheet — the native design-system `Sheet` (`docs/design/ingredientSpecialization.md` §S8.1).\n\nA bottom-anchored sheet on Tamagui's own `Sheet` (`SheetEngine`), inside the window `OverlayHost` opens, over a dimmed\nscrim, drawn edge to edge so the sheet can clear the status and navigation bars by their insets. Every close route asks\nthe host once and the host answers by changing `open`: Close, the overlay, a drag to the bottom, and Android back, which\nan open `Modal` delivers to `onRequestClose` itself (so `@commise/ui/back-intercept` never sees it).\n\n- The title takes screen-reader focus when the Modal SHOWS, every time. A mount effect runs before the Modal is on\n  screen, and a parent's effect after its children's, so `onShow` is the moment that works.\n- Focus back to the opener belongs to the host: React Native cannot read where the reading cursor was.\n- The keyboard: `KeyboardAvoider`, shared with the centred dialog frame, owns it. Tamagui's own keyboard movement is\n  off. ⚠️ The engine places the sheet from the window, not from the avoided box, so whether `KeyboardAvoider` lifts it is\n  owed a device check (a field in the collection sheet, and the Unit combobox).\n- The window stays up until the engine has finished the exit (`isFinishedClose`), with no animation of its own, so\n  the slide-out shows on both platforms; a fallback timer lets go if the engine never reports the end. An engine that has\n  reported no transition at all is not animating, so there is no exit to wait for. A Back during the exit\n  asks nothing: `open` is already false.\n- While the exit plays the sheet is hidden from the screen reader, so reading and focus can return to the opener at\n  once rather than when the animation ends. With reduce motion on or unknown there is no exit: the window leaves at\n  once, which also leaves no chance of an invisible window catching touches.\n- Every route has a caller: Back (the host), the scrim of a centred dialog, Close, the engine's own close, and the\n  screen-reader escape (`OverlayView`).\n- A centred dialog (`presentation=\"dialog\"` from the tablet width) has no bottom to drag to, so it keeps the window's own\n  fade, with no engine. It slides in only when reduce motion is known to be off.\n- The Modal stays mounted with `visible` false after the exit, because React Native plays the iOS slide-out only for a\n  Modal still mounted with `visible={false}`. `useWindowDismissal` says when the window has gone. ⚠️ The iOS slide-out is\n  owed a device check (`docs/design/rowEditorOpenDecisions.md` item 8).\n- The panel is keyed on the sheet's opening, so each opening starts it fresh.\n\nControlled by `open`, it fetches nothing and holds no domain state.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -23851,7 +23878,7 @@
             "layer": "design-system",
             "dir": "packages/apps/commise/ui/src/syncNotice",
             "patterns": [
-                "Adapter over React Native's `View` and the safe-area insets",
+                "Adapter over a Tamagui-styled `View` and the safe-area insets",
                 "Adapter — the same contract as the native column, satisfied here by the document's own flow"
             ],
             "platforms": [
@@ -23905,6 +23932,15 @@
                             "defaultValue": null,
                             "description": "The notices, top to bottom.",
                             "declaredIn": "packages/apps/commise/ui/src/syncNotice/props.ts"
+                        },
+                        {
+                            "name": "onHeightChange",
+                            "type": "((height: number) => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Told how tall the stack is, at each change, so the page's keyboard arithmetic counts it. Native only: a web page is\nnot measured against a keyboard.",
+                            "declaredIn": "packages/apps/commise/ui/src/syncNotice/props.ts"
                         }
                     ],
                     "usesRefApi": [],
@@ -23916,7 +23952,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/ui/src/syncNotice/SyncNoticeStack.native.tsx",
                     "dir": "packages/apps/commise/ui/src/syncNotice",
-                    "moduleDoc": "@commise/ui/sync-notice — the native notice stack: the in-flow column above the navigator.\n\n⛔ IT TAKES THE TOP SAFE-AREA INSET WHILE A NOTICE SHOWS (`docs/design/offlineNotice.md` §7). Once mounted above the\nnavigator the notice is the topmost element, and a card drawn under the status bar drops out of the accessibility\nhierarchy (the reason `HomeScreen` pads its own top). The screens below still pad by the device inset themselves, so\nwhile a notice shows there is dead space under it on a notched device; that is the accepted cost until a shared\nremaining-inset provider exists. With nothing showing the column pads nothing and takes no space.\n\n⛔ IN FLOW, NEVER ABSOLUTE: a sibling in a column gives the screens below less height, so clipping is structurally\nimpossible.\n\nA render leaf: it renders its children and nothing else.",
+                    "moduleDoc": "@commise/ui/sync-notice — the native notice stack: the in-flow column above the navigator.\n\n⛔ IT TAKES THE TOP SAFE-AREA INSET WHILE A NOTICE SHOWS (`docs/design/offlineNotice.md` §7). Once mounted above the\nnavigator the notice is the topmost element, and a card drawn under the status bar drops out of the accessibility\nhierarchy. The page below pads no top meanwhile (`PageTopTakenContext`), so the gap under the last notice is this\ncolumn's own, stated here once. With nothing showing the column pads nothing and takes no space.\n\n⛔ IN FLOW, NEVER ABSOLUTE: a sibling in a column gives the screens below less height, so clipping is structurally\nimpossible.\n\nAn orchestration component: it measures its column and reports the height to its host.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -23924,14 +23960,14 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Adapter over React Native's `View` and the safe-area insets"
+                            "text": "Adapter over a Tamagui-styled `View` and the safe-area insets"
                         }
                     ],
                     "description": "The notices, in a column that owns the top inset while any of them shows.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -23954,11 +23990,22 @@
                             "defaultValue": null,
                             "description": "The notices, top to bottom.",
                             "declaredIn": "packages/apps/commise/ui/src/syncNotice/props.ts"
+                        },
+                        {
+                            "name": "onHeightChange",
+                            "type": "((height: number) => void)",
+                            "typeDetail": null,
+                            "required": false,
+                            "defaultValue": null,
+                            "description": "Told how tall the stack is, at each change, so the page's keyboard arithmetic counts it. Native only: a web page is\nnot measured against a keyboard.",
+                            "declaredIn": "packages/apps/commise/ui/src/syncNotice/props.ts"
                         }
                     ],
-                    "usesRefApi": [],
+                    "usesRefApi": [
+                        "useRef"
+                    ],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },

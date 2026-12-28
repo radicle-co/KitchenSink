@@ -258,22 +258,46 @@ vi.mock('../../src/screens/RecipeEditorScreen.js', () => ({
         recipeId?: string;
         section?: string;
         openPaste?: boolean;
-        onFinished: (id: string, finish: { outcome: string; privateRefused: string | undefined }) => void;
+        onFinished: (
+            id: string,
+            finish: { outcome: string; privateRefused: string | undefined; staysPrivate: boolean },
+        ) => void;
         onClose: () => void;
     }) =>
         props.recipeId === undefined
             ? stub(props.openPaste === true ? `Create wizard, pasting at ${props.section ?? 'top'}` : 'Create wizard', {
-                  Publish: () => props.onFinished('fresh', { outcome: 'firstPublish', privateRefused: undefined }),
-                  'Publish, Private refused': () =>
-                      props.onFinished('fresh', { outcome: 'firstPublish', privateRefused: 'final' }),
+                  Publish: () => {
+                      props.onFinished('fresh', {
+                          outcome: 'firstPublish',
+                          privateRefused: undefined,
+                          staysPrivate: false,
+                      });
+                  },
+                  'Publish, Private refused': () => {
+                      props.onFinished('fresh', {
+                          outcome: 'firstPublish',
+                          privateRefused: 'final',
+                          staysPrivate: false,
+                      });
+                  },
                   Cancel: props.onClose,
               })
             : stub(`Edit ${props.recipeId}`, {
                   'Cancel edit': props.onClose,
-                  'Save changes': () =>
-                      props.onFinished(props.recipeId ?? '', { outcome: 'changesSaved', privateRefused: undefined }),
-                  'Save changes, Private refused': () =>
-                      props.onFinished(props.recipeId ?? '', { outcome: 'changesSaved', privateRefused: 'premium' }),
+                  'Save changes': () => {
+                      props.onFinished(props.recipeId ?? '', {
+                          outcome: 'changesSaved',
+                          privateRefused: undefined,
+                          staysPrivate: false,
+                      });
+                  },
+                  'Save changes, Private refused': () => {
+                      props.onFinished(props.recipeId ?? '', {
+                          outcome: 'changesSaved',
+                          privateRefused: 'premium',
+                          staysPrivate: false,
+                      });
+                  },
               }),
 }));
 vi.mock('../../src/screens/CollectionFormScreen.js', () => ({

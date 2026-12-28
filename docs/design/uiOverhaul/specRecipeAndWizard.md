@@ -425,7 +425,7 @@ short sheet, not a full-height one.
    viewport-keyed two-column rule must not apply), in a read-only preview frame, `bg-card`, with a caption "This is how it
    will look." It shows ranges correctly, which fixes F3 by construction (the review label function goes).
 
-Publish (create) / Save changes (edit) is the bar's primary (§S1.1). Publish busy: spinner, bar locked. Publish
+Publish (create) / Save changes (edit) is the bar's primary (§S1.1). Publish busy: spinner, Preview still usable (`buildSpec.md` §7.8). Publish
 failed: inline alert above the bar. Conflict (409): the existing conflict view (`versions/RecipeConflictView*`).
 
 ## S7. Paste and parse (`parse/ParsePasteForm*`, `parse/ParseJobReview*`)

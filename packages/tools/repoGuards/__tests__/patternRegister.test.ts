@@ -213,6 +213,10 @@ const REF_SITES: Readonly<Record<string, RefSite>> = {
         verdict: 'sanctioned',
         why: 'One node handle, the trigger, for `.focus()` when a host requests focus (a level-triggered request, acknowledged once taken). `.focus()` has no declarative form, and Radix owns every other focus move.',
     },
+    'designSystem/syncNotice/SyncNoticeStack': {
+        verdict: 'sanctioned',
+        why: "One node handle, the notices' column, for `measure` in a layout effect: its height as it commits. `onLayout`, the declarative form, arrives with the page's own layout event, which is where React Native's keyboard box reads the offset this height feeds, so a notice that came or went under an open keyboard left the padding wrong by its height. The result goes to the host's state, never written during render.",
+    },
     'web/components/recipes/RecipePhotoUploaderContainer': {
         verdict: 'sanctioned-adjacent',
         why: 'Two file-input handles (one to reset `.value` — the only way to re-fire `change` for the same file — and one to open the picker programmatically) plus a fileId→Object-URL ledger revoked per item and on unmount. `createObjectURL`/`revokeObjectURL` is a two-call browser API whose lifetime React does not model, and the ledger never drives a render.',
@@ -459,6 +463,7 @@ const TRIGGER4_PENDING: readonly string[] = [
 const MIXED_KIND_IDS: readonly string[] = [
     'designSystem/largeTitleHeader/CondensedTitleBar',
     'designSystem/sheet/Sheet',
+    'designSystem/syncNotice/SyncNoticeStack',
     'featuresRecipes/collections/CollectionListFrame',
     'featuresRecipes/form/IngredientRow',
     'featuresRecipes/import/ImportModeChoice',

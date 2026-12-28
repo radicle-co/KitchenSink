@@ -1505,21 +1505,21 @@
       "x": 0,
       "y": 20593,
       "w": 390,
-      "h": 2505,
+      "h": 2533,
       "title": "Recipe editor, why Public is refused (mobile, iPhone 390)"
     },
     "RecipeEditorRefusalNoticeAndroid384.dc.html": {
       "x": 470,
       "y": 20593,
       "w": 384,
-      "h": 2512,
+      "h": 2540,
       "title": "Recipe editor, why Public is refused (mobile, Android 384)"
     },
     "RecipeEditorRefusalNoticeIpad820.dc.html": {
       "x": 934,
       "y": 20593,
       "w": 820,
-      "h": 2208,
+      "h": 2236,
       "title": "Recipe editor, why Public is refused (mobile, iPad 820)"
     },
     "RecipeEditorPublicCopyIphone390.dc.html": {
@@ -1582,21 +1582,21 @@
       "x": 0,
       "y": 27638,
       "w": 390,
-      "h": 7590,
+      "h": 7594,
       "title": "Recipe editor, a held public recipe’s save is blocked (mobile, iPhone 390)"
     },
     "RecipeEditorHeldSaveAndroid384.dc.html": {
       "x": 470,
       "y": 27638,
       "w": 384,
-      "h": 7577,
+      "h": 7581,
       "title": "Recipe editor, a held public recipe’s save is blocked (mobile, Android 384)"
     },
     "RecipeEditorHeldSaveIpad820.dc.html": {
       "x": 934,
       "y": 27638,
       "w": 820,
-      "h": 6641,
+      "h": 6645,
       "title": "Recipe editor, a held public recipe’s save is blocked (mobile, iPad 820)"
     },
     "RecipeEditorHeldSaveLargeTextIphone390.dc.html": {

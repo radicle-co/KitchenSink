@@ -19,7 +19,12 @@ import {
 } from '@kitchensink/recipe-core';
 import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
-import { recipeQueries, recipeServiceKeys, type RecipeServiceClient } from '@kitchensink/recipe-service-client';
+import {
+    recipeQueries,
+    recipeServiceKeys,
+    type RecipeServiceClient,
+    PrivateSlotsFullError,
+} from '@kitchensink/recipe-service-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -145,8 +150,40 @@ describe('useRecipeEditorSession — the hand-offs, through the navigation port'
         await settle();
 
         // E8: the hand-off names how the editor finished, for the snackbar the next page shows.
-        expect(nav.finished).toHaveBeenCalledWith('rec_9', { outcome: 'firstPublish', privateRefused: undefined });
+        expect(nav.finished).toHaveBeenCalledWith('rec_9', {
+            outcome: 'firstPublish',
+            privateRefused: undefined,
+            staysPrivate: false,
+        });
         await waitFor(() => expect(setVisibility).toHaveBeenCalledWith('rec_9', RecipeVisibility.PRIVATE, undefined));
+    });
+
+    it('⛔ a first publish the server answers private finishes as staying private', async () => {
+        const { result, port, nav } = mount({});
+
+        act(() => {
+            result.current.editor.setValues({
+                ...toRecipeFormValues(complete()),
+                visibility: RecipeVisibility.PRIVATE,
+            });
+        });
+        act(() => {
+            result.current.editor.publish('');
+        });
+        await settle();
+        act(() => {
+            port.sync(
+                port.lastSeq(),
+                complete({ status: RecipeStatus.PUBLISHED, visibility: RecipeVisibility.PRIVATE }),
+            );
+        });
+        await settle();
+
+        expect(nav.finished).toHaveBeenCalledExactlyOnceWith('rec_9', {
+            outcome: 'firstPublish',
+            privateRefused: undefined,
+            staysPrivate: true,
+        });
     });
 
     /**
@@ -193,6 +230,7 @@ describe('useRecipeEditorSession — the hand-offs, through the navigation port'
         expect(nav.finished).toHaveBeenCalledExactlyOnceWith('rec_9', {
             outcome: 'changesSaved',
             privateRefused: undefined,
+            staysPrivate: true,
         });
     });
 
@@ -226,6 +264,7 @@ describe('useRecipeEditorSession — the hand-offs, through the navigation port'
         expect(nav.finished).toHaveBeenCalledExactlyOnceWith('rec_9', {
             outcome: 'changesSaved',
             privateRefused: refusal,
+            staysPrivate: false,
         });
         expect(setVisibility).not.toHaveBeenCalled();
     });
@@ -254,6 +293,7 @@ describe('useRecipeEditorSession — the hand-offs, through the navigation port'
         expect(nav.finished).toHaveBeenCalledExactlyOnceWith('rec_9', {
             outcome: 'changesSaved',
             privateRefused: undefined,
+            staysPrivate: false,
         });
         await waitFor(() => expect(setVisibility).toHaveBeenCalledWith('rec_9', RecipeVisibility.PRIVATE, undefined));
     });
@@ -273,6 +313,150 @@ describe('useRecipeEditorSession — the hand-offs, through the navigation port'
         await settle();
 
         expect(port.submitted.at(-1)?.payload).toMatchObject({ input: { visibility: RecipeVisibility.PUBLIC } });
+    });
+
+    // Preview may be opened while a finishing write waits for the connection; its answer moves the cook on.
+    it('⛔ Preview opened while a save is out closes when the save is answered, and says when it has gone', async () => {
+        const stored = complete({ status: RecipeStatus.PUBLISHED });
+        const { result, port } = mount({ recipe: stored });
+
+        act(() => {
+            result.current.editor.setField('description', 'Creamier.');
+        });
+        act(() => {
+            result.current.editor.saveChanges('');
+        });
+        await settle();
+        act(() => {
+            result.current.preview.show();
+        });
+
+        expect(result.current.preview).toMatchObject({ open: true, gone: false });
+
+        act(() => {
+            port.sync(port.lastSeq(), { ...stored, currentVersion: 2 });
+        });
+        await settle();
+
+        expect(result.current.preview).toMatchObject({ open: false, gone: false });
+
+        act(() => {
+            result.current.preview.dismissed();
+        });
+
+        expect(result.current.preview).toMatchObject({ open: false, gone: true });
+    });
+
+    // REWRITTEN rule (review of the #301 follow-up): Preview closes on what the answer DID, never on a status that also
+    // moves between two steps of one Publish.
+    it('⛔ a draft save landing leaves Preview open while the Publish behind it is still out', async () => {
+        const stored = complete();
+        const { result, port } = mount({ recipe: stored });
+
+        act(() => {
+            result.current.editor.setField('description', 'Creamier.');
+        });
+        act(() => {
+            result.current.editor.checkpoint('sectionChange');
+        });
+        await settle();
+        act(() => {
+            port.claim(port.lastSeq());
+        });
+        act(() => {
+            result.current.editor.setField('description', 'Creamier still.');
+        });
+        act(() => {
+            result.current.editor.publish('');
+        });
+        await settle();
+        act(() => {
+            result.current.preview.show();
+        });
+        act(() => {
+            port.sync(port.lastSeq(), { ...stored, description: 'Creamier.', currentVersion: 2 });
+        });
+        await settle();
+
+        expect(port.submitted).toHaveLength(2);
+        expect(result.current.editor.state.status).toBe('finishing');
+        expect(result.current.preview.open).toBe(true);
+    });
+
+    it('⛔ a Private refused before the first Publish closes Preview, so its question can show', async () => {
+        const client = createFakeRecipeServiceClient();
+        let refuse: (error: Error) => void = vi.fn();
+        vi.spyOn(client, 'setRecipeVisibility').mockReturnValue(
+            new Promise((_resolve, reject) => {
+                refuse = reject;
+            }),
+        );
+        const { result } = mount({ recipe: complete({ visibility: RecipeVisibility.PUBLIC }) }, client);
+
+        act(() => {
+            result.current.editor.setValues({ ...result.current.editor.values, visibility: RecipeVisibility.PRIVATE });
+        });
+        act(() => {
+            result.current.editor.publish('');
+        });
+        await settle();
+        act(() => {
+            result.current.preview.show();
+        });
+        act(() => {
+            refuse(new PrivateSlotsFullError(50, 50));
+        });
+        await settle();
+
+        expect(result.current.editor.publishBlocked).toMatchObject({ kind: 'noSlot' });
+        expect(result.current.preview.open).toBe(false);
+    });
+
+    it('⛔ a save that parks closes Preview, and Preview can be opened again over the parked save', async () => {
+        const { result, port } = mount({ recipe: complete({ status: RecipeStatus.PUBLISHED }) });
+
+        act(() => {
+            result.current.editor.setField('description', 'Creamier.');
+        });
+        act(() => {
+            result.current.editor.saveChanges('');
+        });
+        await settle();
+        act(() => {
+            result.current.preview.show();
+        });
+        act(() => {
+            port.park(port.lastSeq());
+        });
+        await settle();
+
+        expect(result.current.editor.parked).toBeDefined();
+        expect(result.current.preview.open).toBe(false);
+
+        act(() => {
+            result.current.preview.show();
+        });
+
+        expect(result.current.preview.open).toBe(true);
+    });
+
+    it('⛔ a late report of an earlier close does not say an open Preview has gone', () => {
+        const { result } = mount({});
+
+        act(() => {
+            result.current.preview.show();
+        });
+        act(() => {
+            result.current.preview.hide();
+        });
+        act(() => {
+            result.current.preview.show();
+        });
+        act(() => {
+            result.current.preview.dismissed();
+        });
+
+        expect(result.current.preview).toMatchObject({ open: true, gone: false });
     });
 
     // Review S1: the preview shows what will be sent, as the field does - one answer (`effectiveVisibility`).

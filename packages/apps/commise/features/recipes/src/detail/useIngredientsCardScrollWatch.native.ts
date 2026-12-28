@@ -10,14 +10,14 @@
  * answer is a boolean in state, set on every scroll event but re-rendering only when it flips.
  *
  * Both events recompute the answer from the other's last value, so a card that changes height while the page is still (a
- * rotation, a text-size change, a refresh, a notice above it) is re-read at once and the bar never shows over the card. The
- * two last values live in a ref written ONLY inside the two handlers, never during render (a previous-value latch, as
- * `ScrollHost` keeps one).
+ * rotation, a text-size change, a refresh) is re-read at once and the bar never shows over the card. So does a changed
+ * top inset (a notice above the page takes it). The two last values live in a ref written ONLY inside the two handlers,
+ * never during render (a previous-value latch, as `ScrollHost` keeps one).
  *
  * @pattern Adapter over React Native's layout and scroll events — the handlers are the handle; the latch is the one place
  *     the two events meet.
  */
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 /** A layout event, with the only fields this hook reads (so `LayoutChangeEvent` fits it). */
 interface CardLayoutEvent {
@@ -42,7 +42,7 @@ export interface IngredientsCardScrollWatch {
 /**
  * Watch the ingredients card through the page's layout and scroll events.
  *
- * @param topInset - The top of the screen the card must clear, in points: the status bar's safe-area inset.
+ * @param topInset - The top of the screen the card must clear, in points (`usePageTopInset`).
  * @returns Whether the card has scrolled past, and the two handlers that feed it.
  */
 export function useIngredientsCardScrollWatch(topInset: number): IngredientsCardScrollWatch {
@@ -54,6 +54,8 @@ export function useIngredientsCardScrollWatch(topInset: number): IngredientsCard
 
         setScrolledPast(cardBottom !== undefined && offset + topInset >= cardBottom);
     }, [topInset]);
+    // @sideEffect Reads the latch again when the top inset changes, before the page is painted.
+    useLayoutEffect(settle, [settle]);
     const onCardLayout = useCallback(
         (event: CardLayoutEvent) => {
             const { y, height } = event.nativeEvent.layout;

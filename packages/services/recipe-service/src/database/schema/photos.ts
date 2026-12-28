@@ -29,6 +29,8 @@ export const recipePhotos = pgTable(
         // The cover-thumbnail rendition's object key (FOLLOW-UP-CR-001-A). NULL when the photo has no
         // thumbnail (pre-feature rows, or a degraded generation); the cover LATERALs COALESCE to `s3_key`.
         thumbnailKey: text('thumbnail_key'),
+        // The large copy's object key. NULL on a row written before the column; a row that has it has a small one too.
+        largeKey: text('large_key'),
         contentType: text('content_type').notNull(),
         sizeBytes: integer('size_bytes'),
         sortOrder: integer('sort_order').notNull().default(0),
@@ -38,6 +40,7 @@ export const recipePhotos = pgTable(
     (table) => [
         // Advisory only — the real cap is enforced in the service layer (COUNT + advisory lock).
         check('max_photos_per_recipe', sql`true`),
+        check('recipe_photos_large_needs_small', sql`${table.largeKey} IS NULL OR ${table.thumbnailKey} IS NOT NULL`),
         index('idx_recipe_photos_recipe_id').on(table.recipeId),
         // One S3 object, one row: a retried confirm must not make two rows that share (and delete) one object.
         uniqueIndex('uq_recipe_photos_s3_key').on(table.s3Key),

@@ -384,6 +384,8 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             s3_key: { type: 'text', notNull: true },
             // The cover-thumbnail rendition key (FOLLOW-UP-CR-001-A) — nullable (pre-feature / degraded rows).
             thumbnail_key: { type: 'text', notNull: false },
+            // The large copy — NULL on a row written before it.
+            large_key: { type: 'text', notNull: false },
             content_type: { type: 'text', notNull: true },
             size_bytes: { type: 'integer', notNull: false },
             sort_order: { type: 'integer', notNull: true },

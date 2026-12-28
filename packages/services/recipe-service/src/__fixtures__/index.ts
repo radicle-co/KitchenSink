@@ -230,6 +230,7 @@ export function makeRecipePhotoRow(overrides: Partial<RecipePhotoRow> = {}): Rec
         recipeId: '00000000-0000-4000-8000-00000000a001',
         s3Key: 'recipes/01J000000000000000000FREE0/00000000-0000-4000-8000-00000000a001/photos/photo-1',
         thumbnailKey: null,
+        largeKey: null,
         contentType: 'image/jpeg',
         sizeBytes: 2048,
         sortOrder: 0,

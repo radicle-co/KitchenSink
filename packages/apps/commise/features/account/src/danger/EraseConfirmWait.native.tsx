@@ -22,7 +22,7 @@ export const EraseConfirmWait: FC<ConfirmWaitProps> = ({ waits, ended, failed })
     const end = failed ? erase.recipesError : erase.recipesReady;
 
     return (
-        <XStack gap="$2" alignItems="flex-start">
+        <XStack gap="$2" alignItems="flex-start" position={waits ? 'relative' : 'absolute'}>
             {waits ? <Icon name="info" size={16} tone="inkMuted" /> : null}
             <YStack flex={1}>
                 <LiveRegion politeness="polite" typeRole="meta" tone="ink">

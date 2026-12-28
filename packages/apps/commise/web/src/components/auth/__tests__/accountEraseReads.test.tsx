@@ -12,7 +12,7 @@ import { RecipeStatus, RecipeVisibility, type Recipe } from '@kitchensink/recipe
 import { makeRecipe } from '@kitchensink/recipe-core/testing';
 import { ForbiddenError, recipeServiceKeys } from '@kitchensink/recipe-service-client';
 import { RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
-import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
+import { createFakeRecipeServiceClient, makePaginatedResponse } from '@kitchensink/recipe-service-client/testing';
 
 vi.mock('@clerk/nextjs', () => ({
     useClerk: () => ({ loaded: true, status: 'ready', session: null }),
@@ -42,13 +42,8 @@ const W = owned('W');
 const NEW = owned('NEW');
 const FOOD = owned('food', { holdsPrivateFood: true });
 
-const pageOf = (data: Recipe[], page = 1, hasMore = false, total = data.length) => ({
-    data,
-    page,
-    pageSize: 100,
-    hasMore,
-    total,
-});
+const pageOf = (data: Recipe[], page = 1, hasMore = false, total = data.length) =>
+    makePaginatedResponse(data, { page, pageSize: 100, hasMore, total });
 type Page = ReturnType<typeof pageOf>;
 
 /** The query client tells React on a later timer, so a screen read before it could not show a wrong answer. */
@@ -56,10 +51,7 @@ const afterTimers = (): Promise<void> => act(() => new Promise<void>((resolve) =
 
 /** An answer the case gives later. */
 function held(): { answer: Promise<Page>; give: (page: Page) => Promise<void> } {
-    let resolve: (page: Page) => void = () => undefined;
-    const answer = new Promise<Page>((onResolve) => {
-        resolve = onResolve;
-    });
+    const { promise: answer, resolve } = Promise.withResolvers<Page>();
 
     return {
         answer,

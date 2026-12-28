@@ -14,7 +14,7 @@
  * **The confirm waits for the recipes.** While they load it is not allowed, and `onConfirm` itself refuses, so a leaf
  * that forgets to disable sends nothing. Only a ticked recipe that is offered now is sent: none after a failed read.
  * The ticks themselves are never dropped, so a list that is read again holds them. A failed or running re-read of a
- * list that is already whole changes nothing here (the app's read keeps it `complete`).
+ * list that is already whole changes nothing here.
  *
  * @pattern State — the dialog's phrase and election as one headless hook, with `onConfirm` as its one Command over
  *     `useErasureSequence`
@@ -122,7 +122,7 @@ export function useAccountEraseFlow({
         election,
         canConfirm,
         waitsForRecipes,
-        waitEnded: waited && election.state !== 'loading',
+        waitEnded: waited && phraseConfirmed && election.state !== 'loading',
         selectedRecipeIds,
         onToggleRecipe,
         phrase,

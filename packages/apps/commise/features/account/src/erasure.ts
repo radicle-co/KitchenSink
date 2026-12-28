@@ -42,7 +42,7 @@ const DELETED_REASONS = ['hidden', 'privateFood'] as const;
 export type ErasureDeletedReason = (typeof DELETED_REASONS)[number];
 
 /** What becomes of one of the owner's recipes when the account is erased. */
-export type ErasurePlace =
+type ErasurePlace =
     | { readonly kind: 'stays' }
     | { readonly kind: 'offered' }
     | { readonly kind: 'deleted'; readonly reason: ErasureDeletedReason };

@@ -427,6 +427,7 @@ export class RecipeServiceClient {
      * `GET /api/v1/recipes` — list the caller's recipes (paginated).
      *
      * @param params - Pagination + sort.
+     * @param options - `signal`, which cancels the request.
      * @returns A paginated page of recipes.
      * @throws {UnauthorizedError} on auth failure.
      * @sideEffect Performs an authenticated HTTP request.

@@ -177,6 +177,18 @@ describe('useAccountEraseFlow', () => {
         expect(result.current.waitEnded).toBe(false);
     });
 
+    it('takes back the end of a wait while the phrase is wrong', () => {
+        const { result, reads } = setup({ recipes: { state: 'loading', loaded: 0 } });
+
+        act(() => result.current.onPhraseChange(PHRASE));
+        reads(complete([]));
+        act(() => result.current.onPhraseChange('ERASE'));
+        expect(result.current.waitEnded).toBe(false);
+
+        act(() => result.current.onPhraseChange(PHRASE));
+        expect(result.current.waitEnded).toBe(true);
+    });
+
     it('toggles a recipe in and out of the election', () => {
         const { result } = setup();
 

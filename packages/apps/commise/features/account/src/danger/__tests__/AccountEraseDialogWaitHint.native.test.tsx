@@ -1,6 +1,6 @@
 /**
  * The waiting reason is the confirm button's description (`accessibilityHint`). react-native-web maps a hint to nothing
- * in the DOM, so `Pressable` is stood in for and its props are read, as `ButtonDescription.native.test.tsx` does.
+ * in the DOM, so `Pressable` is stood in for and its props are read.
  */
 import { cleanup } from '@testing-library/react';
 import { render } from '@commise/ui/testing/tamagui';

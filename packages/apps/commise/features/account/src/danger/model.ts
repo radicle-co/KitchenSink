@@ -23,7 +23,7 @@ export interface DonatableRecipe {
 }
 
 /**
- * The donate election as the dialog draws it. Recipes exist only once every page of the owner's list is in, so no
+ * The donate election as the host draws it. Recipes exist only once every page of the owner's list is in, so no
  * leaf can draw or send a part of it.
  */
 export type EraseElection =
@@ -69,7 +69,7 @@ export interface AccountEraseDialogProps {
     /** Whether only the read of the recipes keeps the confirm action waiting. */
     readonly waitsForRecipes: boolean;
     /** How a wait that was on the screen ended, so that it is said once. It selects words only. */
-    readonly waitEnd?: 'complete' | 'failed';
+    readonly waitEnd?: Exclude<EraseElection['state'], 'loading'>;
     /** The confirmation phrase the user has typed so far (controlled). */
     readonly phrase: string;
     /** Report a change to the typed confirmation phrase. */

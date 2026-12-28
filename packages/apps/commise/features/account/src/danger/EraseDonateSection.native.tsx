@@ -8,7 +8,7 @@ import type { FC, ReactNode } from 'react';
 import { accountDangerMessages } from './messages.js';
 
 /**
- * The section. It returns a fragment: `DialogContent` sets the gap between its direct children.
+ * The section. It returns a fragment.
  *
  * @componentKind render
  */

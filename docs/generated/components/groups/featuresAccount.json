@@ -152,8 +152,8 @@
                             "name": "waitEnd",
                             "type": "enum",
                             "typeDetail": [
-                                "\"complete\"",
-                                "\"failed\""
+                                "\"failed\"",
+                                "\"complete\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -289,8 +289,8 @@
                             "name": "waitEnd",
                             "type": "enum",
                             "typeDetail": [
-                                "\"complete\"",
-                                "\"failed\""
+                                "\"failed\"",
+                                "\"complete\""
                             ],
                             "required": false,
                             "defaultValue": null,
@@ -637,7 +637,7 @@
                             "text": "@commise/features-account/danger — `EraseDonateList` (native): the recipes a cook may keep public, as checkbox rows, or the line that says there are none."
                         }
                     ],
-                    "description": "The list. It returns its rows without a box: `DialogContent` sets the gap between its direct children.",
+                    "description": "The list. It returns its rows without a box.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -735,7 +735,7 @@
                             "text": "@commise/features-account/danger — `EraseDonateSection` (native): the heading and help of the choice to keep recipes public, around what the host nests."
                         }
                     ],
-                    "description": "The section. It returns a fragment: `DialogContent` sets the gap between its direct children.",
+                    "description": "The section. It returns a fragment.",
                     "tags": [
                         {
                             "name": "componentKind",

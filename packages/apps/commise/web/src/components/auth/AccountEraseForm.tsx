@@ -6,9 +6,8 @@
  * ERASURE is the IRREVERSIBLE action: `POST /api/v1/account/erasure` permanently destroys the account and its
  * personal data. Distinct from CLOSURE (`AccountCloseForm`). This is
  * the orchestrational half of the orchestration/render split: it owns the recipe fetch (the donate-election
- * source), the erasure mutation ("Command"), and the ephemeral form state, and hands them to the pure,
- * cross-platform `AccountEraseDialog` (`@commise/features-account/danger`) which owns the render + the phrase
- * gate. The recipe fetch is deferred until the flow opens — a settings-page viewer who never erases pays for
+ * source), the erasure mutation ("Command"), and the ephemeral form state. It nests the parts of the election in the
+ * pure, cross-platform `AccountEraseDialog` (`@commise/features-account/danger`). The recipe fetch is deferred until the flow opens — a settings-page viewer who never erases pays for
  * no recipe list.
  *
  * The confirmation phrase sent is the viewer's typed input (guaranteed by the dialog's gate to satisfy
@@ -33,7 +32,8 @@
  * would be a lie; the only outstanding action is leaving the session.
  *
  * @pattern Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure
- *     Command, and hands both to the pure cross-platform `AccountEraseDialog`. The flow hook owns the phrase gate.
+ *     Command, and nests the election's parts in the pure cross-platform `AccountEraseDialog`. The flow hook owns the
+ *     phrase gate.
  */
 import { useAuth } from '@clerk/nextjs';
 import { useMessages } from '@commise/i18n/react';

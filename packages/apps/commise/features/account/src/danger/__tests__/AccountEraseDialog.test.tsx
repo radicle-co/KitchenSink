@@ -360,7 +360,7 @@ describe('AccountEraseDialog (web) — recipes that hold a private food (private
     });
 
     it('adds nothing when no recipe holds a private food', () => {
-        renderDialog({ children: donate([makeDonatableRecipe()]) });
+        renderDialog({ children: <EraseDeletedRecipes groups={[]} /> });
 
         expect(screen.queryByText('These will be deleted')).toBeNull();
     });

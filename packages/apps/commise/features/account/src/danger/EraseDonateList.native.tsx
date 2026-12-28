@@ -12,7 +12,7 @@ import { accountDangerMessages } from './messages.js';
 import type { DonateListProps } from './model.js';
 
 /**
- * The list. It returns its rows without a box: `DialogContent` sets the gap between its direct children.
+ * The list. It returns its rows without a box.
  *
  * @componentKind render
  */

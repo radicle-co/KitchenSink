@@ -6,8 +6,9 @@
  *     design-system `ConfirmDialog` with the recoverable `close` copy, then `deleteMe` + sign-out via the
  *     shared `useDeleteAccount` hook.
  *   - ERASE MY DATA — irreversible (GDPR erasure). Driven through the SAME cross-platform, phrase-gated,
- *     donate-election `AccountEraseDialog` the web app uses (`@commise/features-account/danger`); this is the
- *     orchestrational half (recipe fetch + erasure mutation + form state), the dialog is the render half.
+ *     `AccountEraseDialog` the web app uses (`@commise/features-account/danger`); this is the orchestrational half
+ *     (recipe fetch + erasure mutation + form state, and the parts of the donate election), the dialog is the render
+ *     half.
  *
  * The mobile counterpart of the web `AccountCloseForm` + `AccountEraseForm`. All copy is localized
  * (`accountDangerMessages`), never hard-coded.

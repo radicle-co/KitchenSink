@@ -934,7 +934,8 @@ Session 2026-11-15.)_
 - **FR-016**: On a phone with the app installed, a link to a public page MUST open the app:
     - Signed in: the recipe or creator screen the app already has, with every action a signed-in reader has.
     - Signed out: the **public view**, a read-only screen with the same content and states as the web page, plus
-      sign-in and sign-up controls.
+      sign-in and sign-up controls. The one other destination is the Data sources sheet, which the source line of the
+      public view opens.
     - Closing the public view, or opening the app with no link, MUST land on sign-in (`001-FR-045a`).
     - The owner approved this public view on 2026-10-27 ("Read-only view"), for links only.
     - The public view is a link destination, not a landing screen. It MUST be reachable only through a link. The auth
@@ -1232,7 +1233,8 @@ Session 2026-11-15.)_
 #### G. Abuse, scraping, rate limits, caching and CDN
 
 - **FR-060**: Signed-out surfaces MUST serve one recipe per address, and one creator page per address with at most 24
-  recipes per page. There MUST be no signed-out search, browse, feed, list, bulk or export endpoint. The sitemap is the
+  recipes per page. There MUST be no signed-out search, browse, feed, list, bulk or export endpoint. "No list" means no
+  list of recipes: the list of public food data sources is not one. The sitemap is the
   only list, and it lists addresses only. _(Amended 2026-11-03, ADR-0082.)_ No surface slices public recipes by source site or book. _(Amended 2026-11-03, owner ruling O12, ADR-0082.)_ There is NO public bulk download and
   NO public API of the open layers for now. This is decided. A later ruling is needed to build one, and it would carry
   only the open layers (Commise's CC BY-SA text, CC BY cooks' recipes, public domain text) with their credit, and
@@ -1268,6 +1270,7 @@ Session 2026-11-15.)_
       giver's permission.
     - the cook's display name in the author line where FR-024 allows it, and the other creator profile fields the cook set only while they have an active profile
     - the rating total and count
+    - where a number comes from the food catalog, the line that says so and its link to the Data sources page
     - _(added 2026-11-09, owner ruling on 003A Q6)_ on a full public page and public view, the recipe's comments, each
       with its commenter's display name (an erased commenter shows "a former member", `016-FR-037`), as a signed-in reader sees them. A commenter agrees that the comment and the
       name are public (`016-FR-012c`)

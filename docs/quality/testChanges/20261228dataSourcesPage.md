@@ -30,3 +30,51 @@ TEST-CHANGE: `packages/apps/commise/web/src/app/[locale]/__tests__/accountPagesM
 - reason: as above, for the data sources rows of the shared table.
 - coverage: the other three routes' metadata is still compared exactly, with no `robots`.
 - reviewer: qse
+
+## The token sheet gains the public page's tokens
+
+TEST-CHANGE: `packages/apps/commise/ui/src/tokens/__tests__/webTokens.snapshot.test.ts`
+
+- kind: assertionEdit
+- reason: The sheet is exact, and the public page adds its own tokens in both themes. No older line changes.
+- coverage: The same snapshot, which now holds the new lines too.
+- reviewer: qse
+
+## The two button labels on the phone's sign-in screen
+
+TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/login.native.test.tsx`
+
+- kind: assertionEdit
+- reason: The label is read from `authSurfaceMessages`, which the web header uses too. The word and the queries are the
+  same.
+- coverage: `authSurfaceMessages.test.ts` pins the word.
+- reviewer: qse
+
+## The two button labels on the phone's sign-up screen
+
+TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/signup.native.test.tsx`
+
+- kind: assertionEdit
+- reason: The labels are read from `authSurfaceMessages`. The words and the queries are the same.
+- coverage: `authSurfaceMessages.test.ts` pins the words.
+- reviewer: qse
+
+## The label on the phone's complete-sign-up screen
+
+TEST-CHANGE: `packages/apps/commise/mobile/tests/screens/CompleteSignUpScreen.native.test.tsx`
+
+- kind: assertionEdit
+- reason: The label is read from `authSurfaceMessages`. The word and the query are the same.
+- coverage: `authSurfaceMessages.test.ts` pins the word.
+- reviewer: qse
+
+## Two ref entries for the public page
+
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/patternRegister.test.ts`
+
+- kind: specialCase
+- reason: The guard lists every ref site with a verdict. The public header hands node handles to the two hooks that watch
+  the page, and the frame chooser asks whether focus is inside a frame that is about to leave. Two entries were added. No
+  assertion changed.
+- coverage: `usePageScrolled.test.tsx`, `useSharesOneRow.test.tsx` and the focus rows of `SourcesRouteContent.test.tsx`.
+- reviewer: qse

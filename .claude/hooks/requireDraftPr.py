@@ -4,22 +4,34 @@
 The command arrives as JSON on stdin. Exit 2 refuses it and stderr says what to run instead; exit 0 passes it. It runs
 on every Bash call, so input it cannot read is refused only when that input names a creation.
 
-Known limits, not refused: `gh api`, a `gh alias`, a script that runs `gh` itself, and the GitHub web page.
+Known limits, not refused: `gh api`, a `gh alias`, a script that runs `gh` itself, the GitHub web page, and lines a
+quoted `<<X` hides up to a line that is `X`. Refused though it creates nothing: an unquoted `echo gh pr create`.
 """
 
 import json
-import os
 import re
 import shlex
 import sys
+from pathlib import PurePosixPath
 
 CREATION = re.compile(r"\bpr\s+(create|new)\b")
 # What gh's flag parser (pflag) reads as true. Anything else after `=` is a refusal.
 TRUE = {"1", "t", "T", "TRUE", "true", "True"}
 # Flags of `gh pr create` that take a value, so the next word, or the rest of a short cluster, is not a flag.
 VALUE_LONG = {
-    "--title", "--body", "--body-file", "--base", "--head", "--assignee", "--label", "--milestone", "--project",
-    "--reviewer", "--template", "--recover", "--repo",
+    "--title",
+    "--body",
+    "--body-file",
+    "--base",
+    "--head",
+    "--assignee",
+    "--label",
+    "--milestone",
+    "--project",
+    "--reviewer",
+    "--template",
+    "--recover",
+    "--repo",
 }
 VALUE_SHORT = set("tbFBHalmprTR")
 SHELLS = {"bash", "sh", "zsh", "dash"}
@@ -146,7 +158,7 @@ def is_draft(flags: list[str]) -> bool:
 def creation_flags(words: list[str]) -> list[str] | None:
     """The arguments after `gh ... pr ... create`, or None when this command creates no pull request."""
     for start, word in enumerate(words):
-        if os.path.basename(word) != "gh":
+        if PurePosixPath(word).name != "gh":
             continue
         subcommand: list[str] = []
         index = start + 1
@@ -168,7 +180,7 @@ def opens_ready(command: str) -> bool:
         flags = creation_flags(words)
         if flags is not None and not is_draft(flags):
             return True
-        names = [os.path.basename(word) for word in words]
+        names = [PurePosixPath(word).name for word in words]
         for at, word in enumerate(words):
             # A string another shell will run: `bash -c '...'`, `eval "..."`, or `ssh host '...'`.
             if (
@@ -190,6 +202,7 @@ def asked_for(command: str) -> str:
 
 
 def opens_ready_safely(command: str) -> bool:
+    """Whether the command opens a ready pull request; a command that cannot be read does not."""
     try:
         return opens_ready(command)
     except ValueError:
@@ -197,6 +210,7 @@ def opens_ready_safely(command: str) -> bool:
 
 
 def main() -> int:
+    """Judge the tool call on stdin: 2 refuses it, 0 passes it."""
     raw = sys.stdin.read()
     try:
         command = json.loads(raw)["tool_input"]["command"]
@@ -206,8 +220,11 @@ def main() -> int:
     except Exception as error:  # noqa: BLE001 - a hook that crashes must not pass a creation
         if not CREATION.search(raw):
             return 0
-        print(f"requireDraftPr could not read this command ({error}). Open the pull request with a plain "
-              "`gh pr create --draft`.", file=sys.stderr)
+        print(
+            f"requireDraftPr could not read this command ({error}). Open the pull request with a plain "
+            "`gh pr create --draft`.",
+            file=sys.stderr,
+        )
         return 2
     if not refused:
         return 0

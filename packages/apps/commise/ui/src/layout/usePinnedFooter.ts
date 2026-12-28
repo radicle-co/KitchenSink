@@ -11,6 +11,8 @@
  * declarative read. Without a `ResizeObserver` (a server render, an old browser) nothing is measured and the footer
  * stays pinned, as it always was, which is also what the first client render shows, so hydration agrees.
  *
+ * - A leaf with nothing pinned above its scroll region (`top: 'none'`, the web erase dialog, whose title scrolls) has
+ *   no top node: the top row measures 0 and is not observed.
  * - The frame is an element (the Sheet) or the viewport (the wizard, whose band is stuck to the page's top); a viewport
  *   frame is measured again on the window's `resize`.
  * - A footer laid out in the top row's own flow is counted there once (`pinnedFooterMeasureOf`).
@@ -122,6 +124,7 @@ function focusedControl<Control>(footer: HTMLElement, carry: FooterFocusCarry<Co
  */
 export function usePinnedFooter<Control = never>(options: PinnedFooterOptions<Control> = {}): PinnedFooter<Control> {
     const viewport = options.frame === 'viewport';
+    const topless = options.top === 'none';
     const [nodes, setNodes] = useState(NO_NODES);
     const [state, setState] = useState<PinningState<Control>>({ measure: UNMEASURED_FOOTER, refocus: null });
     // Created ONCE: a callback ref with a new identity each render is detached and re-attached on every render, and
@@ -146,7 +149,7 @@ export function usePinnedFooter<Control = never>(options: PinnedFooterOptions<Co
     useEffect(() => {
         const { frame, pinnedTop, footer } = nodes;
 
-        if ((!viewport && frame === null) || pinnedTop === null || footer === null) {
+        if ((!viewport && frame === null) || (!topless && pinnedTop === null) || footer === null) {
             return undefined;
         }
 
@@ -156,9 +159,10 @@ export function usePinnedFooter<Control = never>(options: PinnedFooterOptions<Co
 
         const remeasure = (): void => {
             const next = pinnedFooterMeasureOf({
-                topHeight: heightOf(pinnedTop),
+                topHeight: pinnedTop === null ? 0 : heightOf(pinnedTop),
                 footerHeight: heightOf(footer),
-                footerInTop: pinnedTop.contains(footer) && getComputedStyle(footer).position !== 'fixed',
+                footerInTop:
+                    pinnedTop !== null && pinnedTop.contains(footer) && getComputedStyle(footer).position !== 'fixed',
                 frameHeight: frame === null || viewport ? document.documentElement.clientHeight : heightOf(frame),
             });
             // Read now: once this measure moves the footer, the node that holds focus is gone.
@@ -181,7 +185,9 @@ export function usePinnedFooter<Control = never>(options: PinnedFooterOptions<Co
             observer.observe(frame);
         }
 
-        observer.observe(pinnedTop);
+        if (pinnedTop !== null) {
+            observer.observe(pinnedTop);
+        }
         observer.observe(footer);
 
         if (viewport) {
@@ -195,7 +201,7 @@ export function usePinnedFooter<Control = never>(options: PinnedFooterOptions<Co
                 window.removeEventListener('resize', remeasure);
             }
         };
-    }, [nodes, viewport]);
+    }, [nodes, viewport, topless]);
 
     return {
         unpinned: isFooterUnpinned(state.measure),

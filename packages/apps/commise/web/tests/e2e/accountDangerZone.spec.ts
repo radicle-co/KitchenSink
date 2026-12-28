@@ -217,7 +217,7 @@ for (const { name, width, height } of ERASE_WINDOWS) {
         const cancel = dialog.getByRole('button', { name: 'Cancel' });
         const erase = dialog.getByRole('button', { name: 'Erase my data' });
 
-        await phrase.focus();
+        await phrase.scrollIntoViewIfNeeded();
         await expect(phrase).toBeInViewport({ ratio: 1 });
         await expectFieldClearOfFoot(dialog, phrase);
         await expect(warning).not.toBeInViewport();

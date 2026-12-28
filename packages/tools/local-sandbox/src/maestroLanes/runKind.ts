@@ -3,8 +3,6 @@
  * to run them under another text size or locale, is a `oneOff`, and a diagnosis run stays a diagnosis whatever it was
  * told.
  */
-import type { AndroidDevice } from './androidDevice.js';
-import type { IosDevice } from './iosLane.js';
 import type { LaneArgs } from './lanePlanning.js';
 import type { ReadyVerdict } from './readyGate.js';
 
@@ -21,17 +19,14 @@ export const isDefaultDisplay = ({ textSize, locale }: Pick<LaneArgs, 'textSize'
  */
 export const runKindOf = (
     verdict: Exclude<ReadyVerdict['kind'], 'refused'>,
-    args: Pick<LaneArgs, 'selection' | 'oneOffs' | 'textSize' | 'locale'> & {
-        readonly iosDevice?: IosDevice;
-        readonly androidDevice?: AndroidDevice;
-    },
+    args: Pick<LaneArgs, 'selection' | 'oneOffs' | 'textSize' | 'locale' | 'iosDevice' | 'androidDevice'>,
 ): 'tier' | 'oneOff' | 'diagnosis' => {
     if (verdict === 'diagnosis') {
         return 'diagnosis';
     }
 
     // A run at another device class is never evidence for the default one (po, A1-27).
-    const otherClass = (args.iosDevice ?? 'iphone') !== 'iphone' || (args.androidDevice ?? 'phone') !== 'phone';
+    const otherClass = args.iosDevice !== 'iphone' || args.androidDevice !== 'phone';
     const partial = args.oneOffs !== undefined || typeof args.selection !== 'string' || otherClass;
 
     return partial || !isDefaultDisplay(args) ? 'oneOff' : 'tier';

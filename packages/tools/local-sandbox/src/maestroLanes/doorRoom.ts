@@ -8,8 +8,7 @@ import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 import { bookRoom, type RoomAnswer, type RoomProbe } from '@kitchensink/e2e-plan/hostRoom';
 import type { LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 
-import { IOS_LANE_COSTS } from './iosAdapter.js';
-import type { IosDevice } from './iosLane.js';
+import { IOS_LANE_COSTS, type IosDevice } from './iosLane.js';
 import type { AndroidHost } from './lanePlanning.js';
 import { hasWork, type Selection } from './laneRun.js';
 import type { LanePlatform } from './laneTypes.js';

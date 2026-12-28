@@ -872,10 +872,6 @@ async function runPlanned(
         )) {
             const { platform } = plan.adapter;
 
-            if (!stampAllowed(platform)) {
-                continue;
-            }
-
             await deps.settleStamp({
                 platform,
                 flows: plan.flows,

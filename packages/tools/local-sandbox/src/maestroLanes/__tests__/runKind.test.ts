@@ -24,7 +24,7 @@ describe('runKindOf', () => {
         ['ready', { selection: 'all', androidDevice: 'phone-360x640' }, 'oneOff'],
         ['ready', { selection: 'all', androidDevice: 'phone' }, 'tier'],
     ] as const)('for a %s verdict and %o gives %s', (verdict, args, kind) => {
-        expect(runKindOf(verdict, args)).toBe(kind);
+        expect(runKindOf(verdict, { iosDevice: 'iphone', androidDevice: 'phone', ...args })).toBe(kind);
     });
 });
 

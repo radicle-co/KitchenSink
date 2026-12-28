@@ -13,12 +13,11 @@
 import path from 'node:path';
 
 import type { LaneCost } from '@kitchensink/e2e-plan';
-import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 
 import { createIosLocaleDriver } from './iosLocale.js';
 import { createIosTextSizeDriver } from './iosTextSize.js';
 import { createMacShotLister, macShotFolder } from './shotFiles.js';
-import { IOS_MAX_LANES, laneSimulatorName, tunnelsFromManifest, type IosDevice } from './iosLane.js';
+import { IOS_LANE_COSTS, IOS_MAX_LANES, laneSimulatorName, tunnelsFromManifest, type IosDevice } from './iosLane.js';
 import type { DeviceAdapter, HostFacts, LaneSpec, RunContext } from './laneTypes.js';
 import type { HostPorts } from './stackFacts.js';
 import { MAC_DIR, MacSession, macPathsOf, remote, type MacShell } from './macSession.js';
@@ -44,12 +43,6 @@ const DELETED_AFTER_RUN: Readonly<Record<IosDevice, boolean>> = { iphone: false,
 const HEX = /^[0-9a-f]+$/u;
 
 const RUNNER = 'packages/apps/commise/mobile/tests/e2e/runMaestroFlows.sh';
-
-export const IOS_LANE_COSTS: Readonly<Record<IosDevice, LaneCost>> = {
-    iphone: laneCosts.iphone,
-    ipad: laneCosts.ipad,
-    'iphone-se': laneCosts.iphone,
-};
 
 export class IosAdapter implements DeviceAdapter {
     readonly platform = 'ios' as const;

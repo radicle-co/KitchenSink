@@ -232,7 +232,7 @@ const rawHandler = async (): Promise<void> => {
                         ownerId,
                         recipeId,
                         bucket,
-                        error: error instanceof Error ? error.message : String(error),
+                        error: error instanceof Error ? error.message : JSON.stringify(error),
                     });
                 }
             }

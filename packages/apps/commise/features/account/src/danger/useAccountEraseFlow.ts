@@ -80,7 +80,7 @@ export function useAccountEraseFlow({
 
     const election = electionOf(recipes);
     const phraseConfirmed = confirmsErasurePhrase(phrase);
-    const waitsForRecipes = phraseConfirmed && election.state === 'loading';
+    const waitsForRecipes = phraseConfirmed && election.state === 'loading' && !sequence.isPending;
     const canConfirm = phraseConfirmed && election.state !== 'loading' && !sequence.isPending;
 
     const [waitShownWhileLoading, setWaitShownWhileLoading] = useState(false);
@@ -99,6 +99,8 @@ export function useAccountEraseFlow({
         if (!canConfirm) {
             return;
         }
+
+        setWaitShownWhileLoading(false);
 
         const offeredIds = new Set(election.state === 'complete' ? election.offered.map((recipe) => recipe.id) : []);
 

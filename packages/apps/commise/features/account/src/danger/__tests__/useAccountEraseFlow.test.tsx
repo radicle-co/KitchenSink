@@ -189,6 +189,51 @@ describe('useAccountEraseFlow', () => {
         expect(result.current.waitEnded).toBe(true);
     });
 
+    it('does not wait, or say a wait ended, while an erase runs on a list that is read again', () => {
+        const eraseRecipes = vi.fn(() => new Promise<undefined>(() => undefined));
+        const { result, reads } = setup({ recipes: { state: 'failed' }, steps: { eraseRecipes } });
+
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        act(() => {
+            result.current.onConfirm();
+        });
+        act(() => {
+            reads({ state: 'loading', loaded: 0 });
+        });
+
+        expect(result.current.waitsForRecipes).toBe(false);
+
+        act(() => {
+            reads(complete([recipe('a')]));
+        });
+
+        expect(result.current.waitEnded).toBe(false);
+    });
+
+    it('forgets that it waited once the erase is pressed, also after the erase ends', async () => {
+        const eraseRecipes = vi.fn(() => Promise.reject(new Error('refused')));
+        const { result, reads } = setup({ recipes: { state: 'loading', loaded: 0 }, steps: { eraseRecipes } });
+
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        act(() => {
+            reads(complete([recipe('a')]));
+        });
+        expect(result.current.waitEnded).toBe(true);
+
+        act(() => {
+            result.current.onConfirm();
+        });
+        await waitFor(() => {
+            expect(result.current.submitError).toBe(true);
+        });
+
+        expect(result.current.waitEnded).toBe(false);
+    });
+
     it('toggles a recipe in and out of the election', () => {
         const { result } = setup();
 

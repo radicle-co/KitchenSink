@@ -40,7 +40,8 @@ import type { NextFunction, Response } from 'express';
 
 import { apiError } from '../common/apiError.js';
 
-import { isDeployedStage, settingFromEnv } from '../config/env.schema.js';
+import { headerValue, trustedProxyHopsFromEnv } from '../common/clientAddress.js';
+import { settingFromEnv } from '../config/env.schema.js';
 import { AuthLoadShedder, type AuthLoadShedderOptions } from './AuthLoadShedder.js';
 import { extractBearer } from './bearer.js';
 import type { AuthenticatedRequest } from './authenticatedPrincipal.js';
@@ -56,8 +57,7 @@ import type { AuthenticatedRequest } from './authenticatedPrincipal.js';
  * pre-verification cap wherever it was while the flood continues. The API validates the same three
  * variables at boot, so a typo must not mean "the API refuses to start while the guard ignores you".
  *
- * The trusted hop count is the one knob a deployed task may NOT leave unset. Without it the shedder keys every caller
- * on the address of the proxy in front of it, so one client's bad tokens shed every other client.
+ * The trusted hop count is read by `trustedProxyHopsFromEnv`, which every per-address bound shares.
  *
  * @returns The configured shedder options; each field `undefined` when its variable is unset.
  * @throws {Error} naming the variable when one is set to a value the schema rejects, or when
@@ -65,20 +65,11 @@ import type { AuthenticatedRequest } from './authenticatedPrincipal.js';
  * @sideEffect Reads `process.env`.
  */
 export function authShedderConfigFromEnv(): AuthLoadShedderOptions {
-    const trustedProxyHops = settingFromEnv('FOOD_TRUSTED_PROXY_HOPS');
-
-    if (trustedProxyHops === undefined && isDeployedStage(settingFromEnv('STAGE'))) {
-        throw new Error(
-            'FOOD_TRUSTED_PROXY_HOPS is unset on a deployed stage. FoodServiceStack sets it from the proxy chain; ' +
-                'without it the auth shedder would key every caller on the proxy address.',
-        );
-    }
-
     return {
         maxConcurrent: settingFromEnv('FOOD_AUTH_MAX_CONCURRENT_VERIFICATIONS'),
         shedThreshold: settingFromEnv('FOOD_AUTH_SHED_THRESHOLD'),
         shedWindowMs: settingFromEnv('FOOD_AUTH_SHED_WINDOW_MS'),
-        trustedProxyHops,
+        trustedProxyHops: trustedProxyHopsFromEnv(),
     };
 }
 
@@ -136,7 +127,7 @@ export class FoodAuthGuard implements NestMiddleware {
      */
     public async use(req: AuthenticatedRequest, _res: Response, next: NextFunction): Promise<void> {
         const sourceKey = this.shedder.sourceKey({
-            xForwardedFor: this.headerValue(req.headers['x-forwarded-for']),
+            xForwardedFor: headerValue(req.headers['x-forwarded-for']),
             ip: req.ip,
         });
 
@@ -205,10 +196,5 @@ export class FoodAuthGuard implements NestMiddleware {
         };
 
         next();
-    }
-
-    /** Normalize an Express header value (string | string[] | undefined) to a single string. Pure. */
-    private headerValue(value: string | string[] | undefined): string | undefined {
-        return Array.isArray(value) ? value[0] : value;
     }
 }

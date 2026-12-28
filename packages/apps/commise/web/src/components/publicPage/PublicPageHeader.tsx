@@ -55,10 +55,10 @@ export const PublicPageHeader: FC<PublicPageHeaderProps> = ({ returnPath }) => {
                     <span data-public-press="">{home.title}</span>
                 </Link>
                 <div ref={linksRef} data-public-links="">
-                    <Link href={signInPathFor(locale, returnPath) as Route}>
+                    <Link href={signInPathFor(locale, returnPath)}>
                         <span data-public-press="">{signInAction}</span>
                     </Link>
-                    <Link href={signUpPathFor(locale, returnPath) as Route}>
+                    <Link href={signUpPathFor(locale, returnPath)}>
                         <span data-public-press="">{createAccountAction}</span>
                     </Link>
                 </div>

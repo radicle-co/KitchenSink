@@ -466,7 +466,7 @@ export type {
 // native entry is `./data-sources/mobile`, because its props differ.
 export { DataSourcesScreen } from './dataSources/DataSourcesScreen.js';
 // The read, its states and the words, for the web page that anybody may read, which draws its own frame.
-export { DataSourcesStates } from './dataSources/DataSourcesStates.js';
+export { dataSourcesStateOf } from './dataSources/dataSourcesStateOf.js';
 export { useDataSourcesView } from './dataSources/useDataSourcesView.js';
 export { dataSourcesMessages } from './dataSources/messages.js';
 // The one-page editor (UI overhaul slice 7): the web view (the native leaf resolves at bundle time), its section

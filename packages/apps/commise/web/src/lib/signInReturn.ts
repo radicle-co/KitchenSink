@@ -19,6 +19,7 @@
  *
  * Pure.
  */
+import type { Route } from 'next';
 import { BASE_PATH } from './basePath';
 
 /** The longest return path honoured. Far above any real route, below anything that could be a payload. */
@@ -146,11 +147,11 @@ function authPathFor(
     locale: string,
     returnPath: string | undefined,
     basePath: string,
-): string {
-    const authPage = `/${locale}/${page}`;
+): Route {
     const target = safeReturnPath(returnPath, locale, basePath);
+    const query = target === undefined ? '' : `?redirect_url=${encodeURIComponent(target)}`;
 
-    return target === undefined ? authPage : `${authPage}?redirect_url=${encodeURIComponent(target)}`;
+    return `/${locale}/${page}${query}` as Route;
 }
 
 /**
@@ -163,7 +164,7 @@ function authPathFor(
  * @returns A bare app path (Next's `redirect` prepends the basePath), e.g.
  *     `/en-US/sign-in?redirect_url=%2Fen-US%2Fcollections`.
  */
-export function signInPathFor(locale: string, returnPath: string | undefined, basePath: string = BASE_PATH): string {
+export function signInPathFor(locale: string, returnPath: string | undefined, basePath: string = BASE_PATH): Route {
     return authPathFor('sign-in', locale, returnPath, basePath);
 }
 
@@ -176,6 +177,6 @@ export function signInPathFor(locale: string, returnPath: string | undefined, ba
  * @param basePath - The preview basePath to strip; defaults to the build's.
  * @returns A bare app path, e.g. `/en-US/sign-up?redirect_url=%2Fen-US%2Fcollections`.
  */
-export function signUpPathFor(locale: string, returnPath: string | undefined, basePath: string = BASE_PATH): string {
+export function signUpPathFor(locale: string, returnPath: string | undefined, basePath: string = BASE_PATH): Route {
     return authPathFor('sign-up', locale, returnPath, basePath);
 }

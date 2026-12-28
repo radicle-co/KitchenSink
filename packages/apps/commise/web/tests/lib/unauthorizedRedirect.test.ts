@@ -307,7 +307,7 @@ describe('redirectToSignInOnce on a page that anybody may read', () => {
 
         expect(recovery.redirectToSignInOnce()).toBe(false);
         expect(mockNavigateTo).not.toHaveBeenCalled();
-        expect(sessionStorage.length).toBe(0);
+        expect(sessionStorage).toHaveLength(0);
     });
 
     it('still navigates from a page that needs a session', () => {

@@ -4,9 +4,9 @@
  * The `/legal/sources` page for a person without an account (003A-DATASOURCES2): the public header, then the title, the
  * two sentences and the read's state. No app shell, because the shell reads the cook's profile.
  *
- * @pattern Headless hook — the frame takes the read's kind for the sea; `DataSourcesStates` draws its states
+ * @pattern Headless hook — this frame holds the read's one state, which places the sea; `dataSourcesStateOf` draws its states
  */
-import { DataSourcesStates, useDataSourcesView } from '@commise/features-recipes';
+import { dataSourcesStateOf, useDataSourcesView } from '@commise/features-recipes';
 import { useRouteLocale } from '@commise/i18n/react';
 import type { FC } from 'react';
 
@@ -23,7 +23,7 @@ import { PublicDataSourcesPage } from './PublicDataSourcesPage';
  * @componentKind orchestration
  */
 export const PublicSourcesContent: FC = () => {
-    const { view, recoveries } = useDataSourcesView();
+    const { view, failures, recoveries, onRetry } = useDataSourcesView();
     const locale = useRouteLocale();
 
     // With a list the sea stands behind its first card; with none it ends the page, below the words.
@@ -33,7 +33,7 @@ export const PublicSourcesContent: FC = () => {
             <PublicDataSourcesPage headingFocusSignal={recoveries}>
                 <div data-public-list="">
                     {view.kind === 'loaded' && <PublicSeaBehindList />}
-                    <DataSourcesStates />
+                    {dataSourcesStateOf({ view, failures, onRetry })}
                 </div>
             </PublicDataSourcesPage>
             {view.kind !== 'loaded' && <PublicSeaAtFoot />}

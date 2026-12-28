@@ -32,11 +32,11 @@ const PSEUDO_PATH = `${BASE_PATH}/${PSEUDO_LOCALE}/legal/sources`;
  *
  * @sideEffect Stubs the food routes, sizes the window and navigates.
  */
-async function open(page: Page, width: number, height = 800, address = route('/legal/sources')): Promise<void> {
+async function open(page: Page, width: number, height = 800, pseudo = false): Promise<void> {
     await mockFoodApi(page);
     await page.route('**/api/v1/foods/sources', (request) => request.fulfill({ json: LONG_LIST }));
     await page.setViewportSize({ width, height });
-    await page.goto(address);
+    await page.goto(pseudo ? PSEUDO_PATH : route('/legal/sources'));
     await expect(page.getByRole('main').getByRole('region').first()).toBeVisible();
 }
 
@@ -244,62 +244,101 @@ test.describe('the public header’s contrast (AE2)', () => {
             const links = await page.getByRole('banner').getByRole('link').all();
 
             for (const scrolled of [false, true]) {
-                await page.evaluate(
-                    (top) => {
-                        window.scrollTo(0, top);
-                    },
-                    scrolled ? 400 : 0,
-                );
-
-                await expect
-                    .poll(() =>
-                        page.evaluate(
-                            () => document.querySelector('[data-public-fade]')?.getAttribute('data-scrolled') ?? null,
-                        ),
-                    )
-                    .toBe(String(scrolled));
+                await scrollAndAwaitFade(page, scrolled);
 
                 for (const ground of GROUNDS) {
-                    const where = `${ground}, ${scrolled ? 'scrolled' : 'at the top'}`;
-
-                    await paintBehind(page, ground);
-                    const header = await readHeader(page);
-
-                    if (!scrolled) {
-                        // The painted box is really under the header: the page beside the capsule has its color.
-                        const [beside] = await pixels(page, header.capsule.x - 4, middleOf(header.capsule).y);
-
-                        // Not exactly the ground: the capsule's own shadow falls there. A card over it would be far off.
-                        expect(contrastRatio(beside, ground), `the ground itself, ${where}`).toBeLessThan(1.2);
-                    }
-
-                    const hide = await page.addStyleTag({
-                        content:
-                            'header a, header a > span { color: transparent !important; } header a > span[aria-hidden] { visibility: hidden; }',
-                    });
-
-                    for (const [index, part] of header.parts.entries()) {
-                        const { x, y } = middleOf(part);
-                        const [mixed] = await pixels(page, x, y);
-
-                        expect(
-                            contrastRatio(header.inkColors[index], mixed),
-                            `part ${String(index)} over ${where}`,
-                        ).toBeGreaterThanOrEqual(index === 0 ? 3 : 4.5);
-                    }
-
-                    if (ground === '#000' || ground === '#fff') {
-                        for (const [index, link] of links.entries()) {
-                            await expectFocusAndPress(page, link, header.inkColors[index + 1], where);
-                        }
-                    }
-
-                    await removeStyle(hide);
+                    await expectReadableOver(page, ground, scrolled, links);
                 }
             }
         });
     }
 });
+
+/**
+ * Scrolls to the top or well down the page, and waits for the fade to say the same.
+ *
+ * @sideEffect Scrolls the window.
+ */
+async function scrollAndAwaitFade(page: Page, scrolled: boolean): Promise<void> {
+    await page.evaluate(
+        (top) => {
+            window.scrollTo(0, top);
+        },
+        scrolled ? 400 : 0,
+    );
+
+    await expect
+        .poll(() =>
+            page.evaluate(() => document.querySelector('[data-public-fade]')?.getAttribute('data-scrolled') ?? null),
+        )
+        .toBe(String(scrolled));
+}
+
+/**
+ * The painted box is really under the header: the page beside the capsule has its color.
+ *
+ * @sideEffect Takes a screenshot.
+ */
+async function expectGroundBehind(page: Page, header: Header, ground: string, where: string): Promise<void> {
+    const [beside] = await pixels(page, header.capsule.x - 4, middleOf(header.capsule).y);
+
+    // Not exactly the ground: the capsule's own shadow falls there. A card over it would be far off.
+    expect(contrastRatio(beside, ground), `the ground itself, ${where}`).toBeLessThan(1.2);
+}
+
+/**
+ * Each part of the header reads against what is mixed behind it. The caller has hidden the words.
+ *
+ * @sideEffect Takes screenshots.
+ */
+async function expectPartsRead(page: Page, header: Header, where: string): Promise<void> {
+    for (const [index, part] of header.parts.entries()) {
+        const { x, y } = middleOf(part);
+        const [mixed] = await pixels(page, x, y);
+
+        expect(
+            contrastRatio(header.inkColors[index], mixed),
+            `part ${String(index)} over ${where}`,
+        ).toBeGreaterThanOrEqual(index === 0 ? 3 : 4.5);
+    }
+}
+
+/**
+ * Over one ground: the ground is really there, each part of the header reads against it, and over black and white so
+ * do the focus line and the pressed word of each link.
+ *
+ * @sideEffect Paints behind the header, adds and removes a style, and focuses and presses the links.
+ */
+async function expectReadableOver(
+    page: Page,
+    ground: string,
+    scrolled: boolean,
+    links: readonly Locator[],
+): Promise<void> {
+    const where = `${ground}, ${scrolled ? 'scrolled' : 'at the top'}`;
+
+    await paintBehind(page, ground);
+    const header = await readHeader(page);
+
+    if (!scrolled) {
+        await expectGroundBehind(page, header, ground, where);
+    }
+
+    const hide = await page.addStyleTag({
+        content:
+            'header a, header a > span { color: transparent !important; } header a > span[aria-hidden] { visibility: hidden; }',
+    });
+
+    await expectPartsRead(page, header, where);
+
+    if (ground === '#000' || ground === '#fff') {
+        for (const [index, link] of links.entries()) {
+            await expectFocusAndPress(page, link, header.inkColors[index + 1], where);
+        }
+    }
+
+    await removeStyle(hide);
+}
 
 /**
  * A link's focus line reads against the glass beside it, and its word against the pressed shape behind it.
@@ -463,7 +502,7 @@ test.describe('the public header’s sizes (AE4)', () => {
     }
 
     test('at 320 with longer words it stands in two rows, the logo still 30', async ({ page }) => {
-        await open(page, 320, 800, PSEUDO_PATH);
+        await open(page, 320, 800, true);
         await expect(page.getByRole('link', { name: pseudoString('Create account') })).toBeVisible();
         const header = await readHeader(page);
 
@@ -659,13 +698,13 @@ const roomForFocus = (page: Page): Promise<string> =>
     page.getByRole('heading', { level: 1 }).evaluate((title) => getComputedStyle(title).scrollMarginTop);
 
 test.describe('large text and narrow windows (AE6)', () => {
-    for (const [language, address] of [
-        ['en', route('/legal/sources')],
-        [PSEUDO_LOCALE, PSEUDO_PATH],
+    for (const [language, pseudo] of [
+        ['en', false],
+        [PSEUDO_LOCALE, true],
     ] as const) {
         test(`${language}: every width and text size keeps its words, and only one row stays`, async ({ page }) => {
             test.slow();
-            await open(page, 320, 800, address);
+            await open(page, 320, 800, pseudo);
             const session = await page.context().newCDPSession(page);
 
             for (const width of [320, 390, 768, 1280]) {

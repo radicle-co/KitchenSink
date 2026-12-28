@@ -15,7 +15,6 @@
  * @sideEffect Reads the request's Clerk session; throws Next's `notFound()` / `redirect()` control-flow errors.
  */
 import { auth } from '@clerk/nextjs/server';
-import type { Route } from 'next';
 import { notFound, redirect } from 'next/navigation';
 
 import { isRoutableLocale } from '@/lib/i18n';
@@ -55,7 +54,7 @@ export async function requireSignedIn(locale: string, returnPath: string): Promi
     const { userId, getToken } = await auth();
 
     if (!userId) {
-        redirect(signInPathFor(locale, returnPath) as Route);
+        redirect(signInPathFor(locale, returnPath));
     }
 
     return { userId, getToken };

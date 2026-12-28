@@ -10,11 +10,11 @@ import { usePageScrolled } from '../usePageScrolled';
 
 /** Stands in for the browser's observer: the test says whether the sentinel is in view. */
 class StandInObserver {
-    static latest: StandInObserver | undefined;
+    static readonly all: StandInObserver[] = [];
     disconnected = false;
 
     constructor(private readonly callback: (entries: { isIntersecting: boolean }[]) => void) {
-        StandInObserver.latest = this;
+        StandInObserver.all.push(this);
     }
 
     observe(): void {}
@@ -32,6 +32,7 @@ afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    StandInObserver.all.length = 0;
 });
 
 describe('usePageScrolled', () => {
@@ -43,16 +44,16 @@ describe('usePageScrolled', () => {
 
         expect(result.current).toBe(false);
         act(() => {
-            StandInObserver.latest?.report(false);
+            StandInObserver.all.at(-1)?.report(false);
         });
         expect(result.current).toBe(true);
         act(() => {
-            StandInObserver.latest?.report(true);
+            StandInObserver.all.at(-1)?.report(true);
         });
         expect(result.current).toBe(false);
         expect(listen.mock.calls.filter(([type]) => type === 'scroll')).toEqual([]);
 
         unmount();
-        expect(StandInObserver.latest?.disconnected).toBe(true);
+        expect(StandInObserver.all.at(-1)?.disconnected).toBe(true);
     });
 });

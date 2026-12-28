@@ -289,6 +289,20 @@ describe('/legal/sources, the public frame', () => {
         expect(await screen.findByRole('heading', { level: 2, name: SOURCE.publisher })).toBeTruthy();
     });
 
+    it('gives the title focus when a retry succeeds, as Try again leaves with the failure', async () => {
+        let status = 429;
+
+        await drawPublic(() => (status === 429 ? new Response('', { status }) : Response.json({ sources: [SOURCE] })));
+        const retry = await screen.findByRole('button', { name: 'Try again' });
+
+        retry.focus();
+        status = 200;
+        fireEvent.click(retry);
+        await screen.findByRole('heading', { level: 2, name: SOURCE.publisher });
+
+        expect(document.activeElement).toBe(title());
+    });
+
     it('offline says that it loads on its own, with no Try again', async () => {
         onlineManager.setOnline(false);
 

@@ -4,14 +4,14 @@
     "packageName": "@commise/features-account",
     "layer": "feature",
     "coverage": {
-        "components": 12,
-        "implementations": 23,
+        "components": 13,
+        "implementations": 24,
         "props": 108,
-        "documentedComponents": 12,
-        "implementationsWithModuleDoc": 23,
-        "implementationsWithComponentDoc": 22,
+        "documentedComponents": 13,
+        "implementationsWithModuleDoc": 24,
+        "implementationsWithComponentDoc": 24,
         "documentedProps": 80,
-        "implementationsWithKind": 18,
+        "implementationsWithKind": 19,
         "componentsWithPatternTag": 4,
         "crossPlatformComponents": 11
     },
@@ -26,6 +26,7 @@
             "patterns": [
                 "Adapter over `@commise/ui/dialog-frame`.",
                 "Adapter over `@radix-ui/react-dialog` for the modal semantics.",
+                "Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,\n    `DialogContent`, `DialogFooter`, `DialogActions`) and chooses between them from its own state, so each part keeps\n    one job.",
                 "State — the `election` union draws one slot of the same dialog, with the same actions in every state."
             ],
             "platforms": [
@@ -41,7 +42,7 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog — the WEB account-erasure dialog (CR-002 / U4b).\n\nA controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,\nbackdrop-click dismiss, and the `role=\"dialog\"` + `aria-labelledby`/`aria-describedby` wiring from its\n`Title`/`Description` parts, so this leaf only supplies the Commise visual language, the donate election,\nand the phrase gate. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the explicit\nCancel button uses — one exit path, not two.\n\nWhether the confirm action is enabled is `canConfirm`, decided once in the flow for both platforms.\n\nThe frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`\npanel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The\nwarning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say\n\"permanently\" and \"cannot be undone\", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix\n`Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the donate election and the phrase).",
+                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog — the WEB account-erasure dialog (CR-002 / U4b).\n\nA controlled `Dialog` built on `@radix-ui/react-dialog` — Radix owns focus-trapping, Escape-to-dismiss,\nbackdrop-click dismiss, and the `role=\"dialog\"` + `aria-labelledby`/`aria-describedby` wiring from its\n`Title`/`Description` parts, so this leaf only supplies the Commise visual language, the donate election,\nand the phrase gate. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the explicit\nCancel button uses — one exit path, not two.\n\nThe leaf decides nothing about the confirm action: its caller says whether it may be pressed (`canConfirm`) and\nwhether it waits for the recipes, so the two platforms cannot gate differently.\n\nThe frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`\npanel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The\nwarning is not painted red end to end; a `dangerText` glyph stands beside it, and its words already say\n\"permanently\" and \"cannot be undone\", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix\n`Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the donate election and the phrase).\n\nThe foot (the buttons, with the busy line and the error line above them) is the scroller's last child, always. It is\n`sticky` at the bottom while the buttons are at most half of the dialog, and scrolls with the body when they are\ntaller, so at a low window the phrase field can still be brought whole into view (`compactHeightLayout.md` §3.2). The\nrule reads the buttons, not the error line, so a refused press never unpins the foot. The scroller opts out of scroll\nanchoring: else the browser holds the buttons still when the error line appears above them, and on a window about 150\npx high the whole line is pushed out of view.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -193,7 +194,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog\n(CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the\nSAME controlled, render contract, phrase gate, and donate election as the web leaf, so the two\nplatforms can never drift on behaviour or on which inputs enable the destructive confirm.\n\nRenders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because\nunder `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.\n\nThe window, the scrim, the safe area, the keyboard and the card are the design system's `DialogFrame`\n(`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,\nwith nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it.",
+                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog\n(CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the\nSAME controlled, render contract, phrase gate, and donate election as the web leaf, so the two\nplatforms can never drift on behaviour or on which inputs enable the destructive confirm.\n\nRenders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because\nunder `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.\n\nThe window, the scrim, the safe area, the keyboard and the card are the design system's `DialogFrame`\n(`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,\nwith nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it. On a card too low\nto hold the phrase field and the two buttons together, the buttons are the last item of the scroller, so the cook\nreaches both by scrolling. The busy line and the error line sit at the end of the content, under the phrase field,\nso the footer holds only the buttons and never changes height when an erase is refused.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -205,14 +206,18 @@
                         },
                         {
                             "name": "pattern",
+                            "text": "Compound Components — the dialog nests the design system's `DialogFrame` parts (`DialogBody`,\n    `DialogContent`, `DialogFooter`, `DialogActions`) and chooses between them from its own state, so each part keeps\n    one job."
+                        },
+                        {
+                            "name": "pattern",
                             "text": "State — the `election` union draws one slot of the same dialog, with the same actions in every state."
                         }
                     ],
-                    "description": "",
+                    "description": "The erase dialog of one opening: it composes the design system's `DialogFrame` around the body and the footer in\n`Parts`, and it refuses dismissal while an erasure is submitting.",
                     "tags": [
                         {
                             "name": "componentKind",
-                            "text": "render"
+                            "text": "orchestration"
                         }
                     ],
                     "detectedBy": "react-docgen-typescript",
@@ -338,7 +343,7 @@
                     ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
-                    "kind": "render"
+                    "kind": "orchestration"
                 }
             ]
         },
@@ -417,14 +422,14 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWait.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWait` (native): why the confirm action waits, and the word\nthat the wait is over. Two regions, both mounted and empty before there is anything to say (Android speaks only a\nchange of a region that exists): one is seen, one is only heard, so neither ever switches between the two.",
+                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWait` (native): what is said aloud while the confirm action\nwaits, and when the wait is over. The visible line is `EraseConfirmWaitLine`. The words are spoken by one hidden\nregion in the content, mounted and empty before there is anything to say: Android speaks only a change of a region\nthat exists, and the footer mounts again when it moves into the scroller.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "@commise/features-account/danger — `EraseConfirmWait` (native): why the confirm action waits, and the word"
+                            "text": "@commise/features-account/danger — `EraseConfirmWait` (native): what is said aloud while the confirm action"
                         }
                     ],
-                    "description": "The waiting line and the spoken end of the wait.",
+                    "description": "What a screen reader hears: the waiting line, then the end of the wait.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -462,6 +467,49 @@
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         }
                     ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                }
+            ]
+        },
+        {
+            "id": "featuresAccount/danger/EraseConfirmWaitLine",
+            "name": "EraseConfirmWaitLine",
+            "group": "featuresAccount",
+            "packageName": "@commise/features-account",
+            "layer": "feature",
+            "dir": "packages/apps/commise/features/account/src/danger",
+            "patterns": [],
+            "platforms": [
+                "native"
+            ],
+            "crossPlatform": false,
+            "propsDiverge": false,
+            "documented": true,
+            "implementations": [
+                {
+                    "name": "EraseConfirmWaitLine",
+                    "platform": "native",
+                    "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWaitLine.native.tsx",
+                    "dir": "packages/apps/commise/features/account/src/danger",
+                    "moduleDoc": "@commise/features-account/danger — `EraseConfirmWaitLine` (native): why the confirm action waits, as plain\ntext in the dialog's footer.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "@commise/features-account/danger — `EraseConfirmWaitLine` (native): why the confirm action waits, as plain"
+                        }
+                    ],
+                    "description": "The waiting line, drawn only while the confirm action waits.",
+                    "tags": [
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"

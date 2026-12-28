@@ -7,9 +7,8 @@
  * and the phrase gate. `onOpenChange(false)` (Escape + backdrop) maps onto the same `onCancel` the explicit
  * Cancel button uses — one exit path, not two.
  *
- * The confirm action is enabled ONLY when {@link confirmsErasurePhrase} accepts the typed phrase and no
- * submit is in flight — the SAME predicate the native leaf uses, so the two platforms gate identically and
- * neither can enable a confirmation the server would `400`.
+ * The leaf decides nothing about the confirm action: its caller says whether it may be pressed (`canConfirm`) and
+ * whether it waits for the recipes, so the two platforms cannot gate differently.
  *
  * The frame and type roles are the Close dialog's (`@commise/ui` `ConfirmDialog`): a `rounded-lg` `paper-overlay`
  * panel, a `section-title` title, a `body` / `inkMuted` description, the design-system `Input` and buttons. The
@@ -24,8 +23,7 @@
  * anchoring: else the browser holds the buttons still when the error line appears above them, and on a window about 150
  * px high the whole line is pushed out of view.
  *
- * @pattern Adapter over `@radix-ui/react-dialog` for the modal semantics, around a Specification —
- *     `confirmsErasurePhrase` — that is the whole gate on the destructive confirm.
+ * @pattern Adapter over `@radix-ui/react-dialog` for the modal semantics.
  * @pattern State — the `election` union draws one slot of the same dialog, with the same actions in every state.
  */
 import { Button } from '@commise/ui/button';

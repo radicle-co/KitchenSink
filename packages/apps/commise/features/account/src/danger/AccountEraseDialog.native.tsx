@@ -36,7 +36,8 @@ import { useState, type FC } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ACCOUNT_ERASURE_CONFIRMATION_PHRASE } from '../erasure.js';
-import { EraseConfirmWaitAnnouncer, EraseConfirmWaitLine } from './EraseConfirmWait.native.js';
+import { EraseConfirmWait } from './EraseConfirmWait.native.js';
+import { EraseConfirmWaitLine } from './EraseConfirmWaitLine.native.js';
 import { EraseDeletedRecipes } from './EraseDeletedRecipes.native.js';
 import { EraseRecipesWait } from './EraseRecipesWait.native.js';
 import { accountDangerMessages } from './messages.js';
@@ -223,11 +224,7 @@ const Parts: FC<Omit<AccountEraseDialogProps, 'open'>> = ({
                         {erase.phrasePrompt.replace('{phrase}', ACCOUNT_ERASURE_CONFIRMATION_PHRASE)}
                     </DesignText>
                     <PhraseField phrase={phrase} onPhraseChange={onPhraseChange} />
-                    <EraseConfirmWaitAnnouncer
-                        waits={waitsForRecipes}
-                        ended={waitEnded}
-                        failed={election.state === 'failed'}
-                    />
+                    <EraseConfirmWait waits={waitsForRecipes} ended={waitEnded} failed={election.state === 'failed'} />
                     {submitting ? (
                         <LiveRegion politeness="polite" typeRole="meta" tone="inkMuted">
                             {erase.busyLabel}

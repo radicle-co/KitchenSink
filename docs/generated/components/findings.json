@@ -3,9 +3,9 @@
     "counts": {
         "boolean-prop-selects-subtree": 8,
         "cross-platform-props-diverge": 33,
-        "missing-component-doc": 164,
+        "missing-component-doc": 163,
         "missing-module-doc": 24,
-        "platform-singleton": 122,
+        "platform-singleton": 123,
         "ref-api": 24,
         "undeclared-kind": 177,
         "undocumented-prop": 250
@@ -6469,12 +6469,14 @@
             ]
         },
         {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "featuresAccount/danger/AccountEraseDialog",
-            "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
+            "rule": "platform-singleton",
+            "severity": "review",
+            "component": "featuresAccount/danger/EraseConfirmWaitLine",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWaitLine.native.tsx",
+            "message": "a package that ships to both platforms has only one leaf of this component",
+            "evidence": [
+                "native"
+            ]
         },
         {
             "rule": "undocumented-prop",

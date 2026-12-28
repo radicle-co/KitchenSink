@@ -455,14 +455,17 @@ test('the waiting line takes none of the typed phrase field at 320 x 568 and 200
     }).toPass({ timeout: 5000 });
 });
 
-test('the pinned foot and its waiting line leave the typed phrase field clear at 320 x 700 and 200% text', async ({
+test('the waiting line unpins a foot that would cover the typed phrase field at 320 x 800 and 200% text', async ({
     page,
 }) => {
-    const { dialog, phrase } = await openWaitingErase(page, 700);
-    await phrase.pressSequentially('ERASE MY DATA');
+    const { dialog, phrase } = await openWaitingErase(page, 800);
+    // The last letter is held back: without the line the buttons alone are under half, so the foot is pinned.
+    await phrase.pressSequentially('ERASE MY DAT');
+    await expect.poll(() => isFootPinned(dialog)).toBe(true);
+    await phrase.pressSequentially('A');
     await expect(phrase).toBeFocused();
     await expect(dialog.getByText(WAIT_LINE).first()).toBeVisible();
-    expect(await isFootPinned(dialog)).toBe(true);
+    await expect.poll(() => isFootPinned(dialog)).toBe(false);
 
     await expect(async () => {
         const [field, card] = await Promise.all([phrase.boundingBox(), dialog.boundingBox()]);

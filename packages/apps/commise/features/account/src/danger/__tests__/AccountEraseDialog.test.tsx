@@ -375,11 +375,12 @@ afterEach(() => {
 let restoreRects: (() => void) | undefined;
 
 /**
- * The dialog is the frame, the foot is the box two above the actions row, and the buttons' box is the one above it.
+ * The dialog is the frame. Above the actions row stand the buttons' box, then the measured box (the waiting line and
+ * the buttons), then the foot. `measured` is the buttons' own height when a case states none.
  *
  * @sideEffect Replaces `getBoundingClientRect` until `afterEach` restores it.
  */
-function layout(sizes: { frame: number; buttons: number; whole: number }): void {
+function layout(sizes: { frame: number; buttons: number; measured?: number; whole: number }): void {
     restoreRects?.();
     restoreRects = stubBoundingRects((element) => {
         if (element.getAttribute('role') === 'dialog') {
@@ -390,7 +391,11 @@ function layout(sizes: { frame: number; buttons: number; whole: number }): void 
             return { width: 320, height: sizes.buttons };
         }
 
-        return element.querySelector(':scope > * > [data-dialog-actions]') === null
+        if (element.querySelector(':scope > * > [data-dialog-actions]') !== null) {
+            return { width: 320, height: sizes.measured ?? sizes.buttons };
+        }
+
+        return element.querySelector(':scope > * > * > [data-dialog-actions]') === null
             ? undefined
             : { width: 320, height: sizes.whole };
     });
@@ -413,8 +418,8 @@ afterEach(() => {
  * The actions stay on screen (owner ruling 2026-12-13) and never take the whole card (WCAG 2.4.11, designer must-fix
  * 2026-12-28): at 200% text on a 320 px window the body outgrows the card, and a foot over half of the card scrolls as
  * the LAST item of the scroller instead of covering the field. Else it is `sticky` at the scroller's bottom. The foot
- * is the same node either way, so focus stays and the error is not read out twice. The rule reads the BUTTONS' height,
- * not the error line's, so a refused press never unpins the foot.
+ * is the same node either way, so focus stays and the error is not read out twice. The rule reads the height of the
+ * waiting line and the buttons, not the error line's, so a refused press never unpins the foot.
  *
  * jsdom lays nothing out, so the heights are stated: the dialog is the frame, the foot and its buttons' box each report
  * the height their role has in the case.
@@ -425,7 +430,7 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
     const foot = (): HTMLElement => {
         const actions = screen.getByRole('button', { name: 'Cancel' }).closest('[data-dialog-actions]');
 
-        return actions?.parentElement?.parentElement as HTMLElement;
+        return actions?.parentElement?.parentElement?.parentElement as HTMLElement;
     };
 
     it('scrolls the phrase field with the body, and the field is not in the foot', () => {
@@ -469,6 +474,15 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         expect(scroller(foot())?.style.scrollPaddingBottom).toBe('');
     });
 
+    it('scrolls the foot with the body when the waiting line and the buttons together are over half', () => {
+        layout({ frame: 264, buttons: 100, measured: 200, whole: 200 });
+        renderDialog({ phrase: PHRASE, election: { state: 'loading', loaded: 0 }, waitsForRecipes: true });
+        report();
+
+        // Kills: measuring the buttons alone, which leaves a foot that covers the field.
+        expect(foot().className).not.toContain('sticky');
+    });
+
     it('keeps the foot pinned, with scroll padding of its whole height, when the buttons are exactly half', () => {
         layout({ frame: 264, buttons: 132, whole: 180 });
         renderDialog({ phrase: PHRASE });
@@ -478,7 +492,7 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         expect(scroller(foot())?.style.scrollPaddingBottom).toBe('180px');
     });
 
-    it('stays pinned when the error arrives and the whole foot is over half, because only the buttons count', () => {
+    it('stays pinned when the error arrives and the whole foot is over half, because the error line does not count', () => {
         const base: AccountEraseDialogProps = {
             open: true,
             election: makeCompleteElection(),

@@ -16,12 +16,12 @@
  * "permanently" and "cannot be undone", so colour is never the only cue (`buildSpec.md` §10). It stays a Radix
  * `Dialog`, not the `AlertDialog` under `ConfirmDialog`, because it holds a form (the donate election and the phrase).
  *
- * The foot (the buttons, with the busy line and the error line above them) is the scroller's last child, always. It is
- * `sticky` at the bottom while the buttons are at most half of the dialog, and scrolls with the body when they are
- * taller, so at a low window the phrase field can still be brought whole into view (`compactHeightLayout.md` §3.2). The
- * rule reads the buttons, not the error line, so a refused press never unpins the foot. The scroller opts out of scroll
- * anchoring: else the browser holds the buttons still when the error line appears above them, and on a window about 150
- * px high the whole line is pushed out of view.
+ * The foot (the buttons, with the busy line, the error line and the waiting line above them) is the scroller's last
+ * child, always. It is `sticky` at the bottom while the waiting line and the buttons are at most half of the dialog,
+ * and scrolls with the body when they are taller, so at a low window the phrase field can still be brought whole into
+ * view (`compactHeightLayout.md` §3.2). The rule does not read the error line, so a refused press never unpins the
+ * foot. The scroller opts out of scroll anchoring: else the browser holds the buttons still when the error line appears
+ * above them, and on a window about 150 px high the whole line is pushed out of view.
  *
  * @pattern Adapter over `@radix-ui/react-dialog` for the modal semantics.
  * @pattern State — the `election` union draws one slot of the same dialog, with the same actions in every state.
@@ -78,10 +78,11 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
 }) => {
     const { erase } = useMessages(accountDangerMessages);
     const selected = new Set(selectedRecipeIds);
-    // The foot is the scroller's last item. It is `sticky` at the scroller's bottom while the buttons are at most half
-    // of the dialog, and scrolls with the body when they are taller (`docs/design/compactHeightLayout.md` §3.2). Only
-    // the buttons are measured, so a refused press, which adds an error line, never unpins it. The foot's whole height
-    // is the snackbar's lift and the scroll padding while pinned, so neither Cancel nor Erase is covered.
+    // The foot is the scroller's last item. It is `sticky` at the scroller's bottom while the waiting line and the
+    // buttons are at most half of the dialog, and scrolls with the body when they are taller
+    // (`docs/design/compactHeightLayout.md` §3.2). The error line is not measured, so a refused press never unpins it.
+    // The foot's whole height is the snackbar's lift and the scroll padding while pinned, so neither Cancel nor Erase
+    // is covered.
     const { unpinned, frameRef, footerRef } = usePinnedFooter({ top: 'none' });
     const [foot, setFoot] = useState<HTMLElement | null>(null);
     const footHeight = useRenderedHeight(foot, 0);
@@ -203,34 +204,36 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                                         {erase.error}
                                     </p>
                                 ) : null}
-                                <EraseConfirmWait
-                                    {...(waitLine === undefined ? {} : { line: waitLine })}
-                                    spoken={waitEnded ? waitEndText : ''}
-                                />
-                                <div ref={footerRef} className="px-6 pb-6 pt-2">
-                                    <DialogActions sideBySideFrom={400}>
-                                        <Button
-                                            variant="secondary"
-                                            icon="x"
-                                            width="fill"
-                                            disabled={submitting}
-                                            onPress={onCancel}
-                                        >
-                                            {erase.cancel}
-                                        </Button>
-                                        <Button
-                                            {...(waitLine === undefined ? {} : { description: waitLine })}
-                                            variant="destructive"
-                                            tone="confirm"
-                                            icon="trash"
-                                            width="fill"
-                                            busy={submitting}
-                                            disabled={!canConfirm}
-                                            onPress={onConfirm}
-                                        >
-                                            {erase.confirm}
-                                        </Button>
-                                    </DialogActions>
+                                <div ref={footerRef}>
+                                    <EraseConfirmWait
+                                        {...(waitLine === undefined ? {} : { line: waitLine })}
+                                        spoken={waitEnded ? waitEndText : ''}
+                                    />
+                                    <div className="px-6 pb-6 pt-2">
+                                        <DialogActions sideBySideFrom={400}>
+                                            <Button
+                                                variant="secondary"
+                                                icon="x"
+                                                width="fill"
+                                                disabled={submitting}
+                                                onPress={onCancel}
+                                            >
+                                                {erase.cancel}
+                                            </Button>
+                                            <Button
+                                                {...(waitLine === undefined ? {} : { description: waitLine })}
+                                                variant="destructive"
+                                                tone="confirm"
+                                                icon="trash"
+                                                width="fill"
+                                                busy={submitting}
+                                                disabled={!canConfirm}
+                                                onPress={onConfirm}
+                                            >
+                                                {erase.confirm}
+                                            </Button>
+                                        </DialogActions>
+                                    </div>
                                 </div>
                             </div>
                         </div>

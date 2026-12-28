@@ -51,7 +51,7 @@ describe('erasure statement order with the read rule', () => {
 
         expect(flip).toBeGreaterThan(-1);
         expect(flip).toBeLessThan(del);
-        expect(statements[del]?.text).toMatch(/ returning id$/i);
+        expect(statements[del]?.text).toMatch(/ returning id, media_key$/i);
         expect(statements.some((s) => /^select id from recipes/i.test(s.text))).toBe(false);
 
         for (const index of [flip, del]) {

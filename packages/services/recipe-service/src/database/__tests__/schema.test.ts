@@ -20,6 +20,7 @@ import {
     recipePhotos,
     recipeRatings,
     authorHandles,
+    ownerMediaKeys,
     recipeVersions,
     recipeVersionPendingArchives,
     collections,
@@ -145,6 +146,7 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             author_username: { type: 'text', notNull: false },
             // 0104 — marks a recipe whose cook erased their account.
             author_erased: { type: 'boolean', notNull: true },
+            media_key: { type: 'uuid', notNull: true },
             status: { type: 'text', notNull: true },
             // ADR-0058 — nullable: NULL exactly while the recipe has never been published. Set and kept by the 0053
             // trigger, which `tests/e2e/draftVersions.e2e.test.ts` proves against a real Postgres.
@@ -477,6 +479,14 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
         });
     });
 
+    it('owner_media_keys', () => {
+        expect(getTableName(ownerMediaKeys)).toBe('owner_media_keys');
+        expectColumns(ownerMediaKeys, {
+            owner_id: { type: 'varchar(255)', notNull: true },
+            media_key: { type: 'uuid', notNull: true },
+        });
+    });
+
     it('account_erasure_jobs (T122)', () => {
         expect(getTableName(accountErasureJobs)).toBe('account_erasure_jobs');
         expectColumns(accountErasureJobs, {
@@ -488,6 +498,7 @@ describe('recipe-service schema — table contracts (T011–T014, T118, T119, T1
             // CR-002 / U3b+U3a: the durable DONATE election + the captured removed-recipe set (crash-convergence).
             publish_recipe_ids: { type: 'jsonb', notNull: false },
             removed_recipe_ids: { type: 'jsonb', notNull: false },
+            removed_media_keys: { type: 'jsonb', notNull: false },
             // CR-002 / U4a (migration 0018): the R8 audit fields — who/what triggered the erasure and when
             // it was confirmed. trigger_source is NOT NULL (default 'user'); actor/confirmed_at are nullable
             // (backfilled for pre-0018 rows, always written by the app on new rows).

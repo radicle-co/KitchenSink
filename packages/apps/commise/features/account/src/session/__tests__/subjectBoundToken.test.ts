@@ -222,6 +222,57 @@ describe('SessionSubjectChangedError', () => {
     });
 });
 
+describe('subjectBoundToken — a mint that yields no token', () => {
+    // No token carries no right, so `null` is handed back for the caller's own "not signed in" path.
+    it.each([
+        ['the session ended before it was asked for', null],
+        ['no session has loaded', undefined],
+    ] as const)('hands null back when %s', async (_name, session) => {
+        const token = subjectBoundToken(
+            'user_A',
+            { session },
+            vi.fn(() => Promise.resolve(null)),
+        );
+
+        await expect(token(false)).resolves.toBeNull();
+    });
+
+    it('hands null back when the session ended while it was being made', async () => {
+        const client = identity('user_A');
+        const mint = vi.fn(() => {
+            client.session = null;
+
+            return Promise.resolve(null);
+        });
+
+        await expect(subjectBoundToken('user_A', client, mint)(false)).resolves.toBeNull();
+    });
+
+    it('hands null back when another cook signed in while nothing was being made', async () => {
+        const client = identity('user_A');
+        const mint = vi.fn(() => {
+            client.session = { user: { id: 'user_B' } };
+
+            return Promise.resolve(null);
+        });
+
+        await expect(subjectBoundToken('user_A', client, mint)(false)).resolves.toBeNull();
+    });
+
+    it('still refuses a real token when another cook is live after the mint', async () => {
+        const client = identity(null);
+        const mint = vi.fn(() => {
+            client.session = { user: { id: 'user_B' } };
+
+            return Promise.resolve('tok-B');
+        });
+
+        await expect(subjectBoundToken('user_A', client, mint)(false)).rejects.toBeInstanceOf(
+            SessionSubjectChangedError,
+        );
+    });
+});
+
 describe('TokenMintFailedError', () => {
     it('is an Error with its own name and guard, carries the cause, and names no user', () => {
         const cause = new Error('offline');

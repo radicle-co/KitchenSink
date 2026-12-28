@@ -24,11 +24,23 @@ export interface AccountEraseControl {
 }
 
 /**
+ * The state belongs to one cook: it starts anew, closed and without a message, whenever the cook changes.
+ *
+ * @param cook - The signed-in cook, or `undefined` when nobody is signed in.
  * @returns The erase row's state and transitions.
  */
-export function useAccountEraseControl(): AccountEraseControl {
+export function useAccountEraseControl(cook: string | undefined): AccountEraseControl {
+    const [seen, setSeen] = useState(cook);
     const [open, setOpen] = useState(false);
     const [exitFailed, setExitFailed] = useState(false);
+
+    // Adjusted during render (React's "store information from previous renders" pattern), so no effect draws the last
+    // cook's dialog or message first.
+    if (cook !== seen) {
+        setSeen(cook);
+        setOpen(false);
+        setExitFailed(false);
+    }
 
     return {
         open,

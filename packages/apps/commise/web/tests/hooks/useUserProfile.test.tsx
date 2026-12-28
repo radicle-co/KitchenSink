@@ -19,7 +19,9 @@ const { useAuthMock, redirectToSignInOnceMock } = vi.hoisted(() => ({
     redirectToSignInOnceMock: vi.fn(),
 }));
 
-vi.mock('@clerk/nextjs', () => ({ useAuth: useAuthMock }));
+// No live session is loaded in these cases, so the client is bound to the first cook it mints for.
+const clerk = vi.hoisted(() => ({ session: undefined }));
+vi.mock('@clerk/nextjs', () => ({ useAuth: useAuthMock, useClerk: () => clerk }));
 vi.mock('@/lib/unauthorizedRedirect', () => ({ redirectToSignInOnce: redirectToSignInOnceMock }));
 
 import { makeUserProfile, makeUserProfileAccount, makeUserProfileUser } from '@commise/features-account/testing';

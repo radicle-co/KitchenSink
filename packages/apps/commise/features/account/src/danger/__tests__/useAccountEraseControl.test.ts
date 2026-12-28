@@ -10,14 +10,14 @@ import { useAccountEraseControl } from '../useAccountEraseControl.js';
 
 describe('useAccountEraseControl', () => {
     it('starts closed with no exit failure', () => {
-        const { result } = renderHook(() => useAccountEraseControl());
+        const { result } = renderHook(() => useAccountEraseControl('user_A'));
 
         expect(result.current.open).toBe(false);
         expect(result.current.exitFailed).toBe(false);
     });
 
     it('opens and closes the dialog', () => {
-        const { result } = renderHook(() => useAccountEraseControl());
+        const { result } = renderHook(() => useAccountEraseControl('user_A'));
 
         act(() => result.current.openDialog());
         expect(result.current.open).toBe(true);
@@ -27,12 +27,35 @@ describe('useAccountEraseControl', () => {
     });
 
     it('dismisses the dead dialog and records the failure when the exit fails after an accepted erasure', () => {
-        const { result } = renderHook(() => useAccountEraseControl());
+        const { result } = renderHook(() => useAccountEraseControl('user_A'));
 
         act(() => result.current.openDialog());
         act(() => result.current.onExitFailed());
 
         expect(result.current.open).toBe(false);
         expect(result.current.exitFailed).toBe(true);
+    });
+
+    it.each([
+        ['another cook', ['user_B']],
+        ['nobody, then the same cook', [undefined, 'user_A']],
+    ] as const)('starts anew, closed and without a message, for %s', (_name, cooks) => {
+        const first: { cook: string | undefined } = { cook: 'user_A' };
+        const { result, rerender } = renderHook(({ cook }) => useAccountEraseControl(cook), { initialProps: first });
+        act(() => {
+            result.current.openDialog();
+        });
+        act(() => {
+            result.current.onExitFailed();
+        });
+        act(() => {
+            result.current.openDialog();
+        });
+
+        for (const cook of cooks) {
+            rerender({ cook });
+            expect(result.current.open).toBe(false);
+            expect(result.current.exitFailed).toBe(false);
+        }
     });
 });

@@ -73,7 +73,8 @@ Validation:
 _(PR #481 review, 2026-11-26.)_ A photo's address is its stored key (ADR-0064): `recipes/{owner media key}/{recipe media key}/photos/{object id}`, and its thumbnail is the same plus `.thumb.jpg`. Its check copy (`020` data-model §1, `check_key`) is the same plus `.check.jpg`.
 
 - All three are random version 4 UUIDs (`gen_random_uuid()` in SQL, `randomUUID()` from `node:crypto` in Node), never v7, because a v7 UUID carries its creation time: `owner_media_keys.media_key` (one per owner id), `recipes.media_key` (one per recipe, `UNIQUE`), and the object id made at upload. `owner_media_keys` has no time column.
-- Every photo uses this form, signed in and signed out, and version archives use the same prefix. Neither the row id nor the owner id appears in it.
+- Migrations `0105` and `0106` make the keys. `0106` adds the table `owner_media_keys` (an `owner_id` and its `media_key`, nothing else) and the column `recipes.media_key`, fills both for existing rows, and has a trigger make the cook's row with the first recipe. `0105` adds `account_erasure_jobs.removed_media_keys`, an object from recipe id to that recipe's media key, or null for a recipe removed without one. Erasure, the sweeper, the test reset, the edge purge and version reads cover this form and the owner-id form.
+- Every photo uses this form, signed in and signed out, and version archives use the same prefix. Neither the row id nor the owner id appears in it. No writer uses this form until U15's second PR.
 - Before erasure, a cook's photos share their owner media key, which names no one. At erasure, each kept recipe gets fresh keys and fresh object ids (closure plan U3b, Photos).
 
 ## Erased owner

@@ -566,7 +566,8 @@ honoured on Android only. So a field's error reaches a screen reader as its `acc
   the arrival (a row that just landed above the field, `ingredientArrival.md`) already shows the field. A focus that
   comes while an arrival is pending is dropped, and an arrival replaces a focus the host held.
 - A screen with no host keeps the default `revealNothing` (Null Object), so nothing changes there. Hosts:
-  `RecipeEditorView.native.tsx` (already) and `AuthScreenFrame` (new, `buildSpec.md` §8.1). Because the visible area
+  `RecipeEditorView.native.tsx` (already), `AuthScreenFrame` (new, `buildSpec.md` §8.1) and `DialogBody.native.tsx`
+  (the dialog card's one scroller, for a text field in a dialog). Because the visible area
   is the scroller's own height, which ends at a pinned bar or the keyboard top, the bar is never counted twice.
 - ⚠️ A new `kind` is a contract change to `@commise/ui/field-reveal`. Raise it with `staff-architect` at review.
 

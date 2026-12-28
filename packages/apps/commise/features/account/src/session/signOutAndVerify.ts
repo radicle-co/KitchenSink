@@ -26,6 +26,8 @@
  * throws instead, which callers surface as a retryable failure.
  */
 
+import { liveSubjectOf, SessionSubjectChangedError } from './subjectBoundToken.js';
+
 /** The identity client's bootstrap status, as both platform SDKs report it (`ClerkStatus`). */
 export type SignOutClientStatus = 'degraded' | 'error' | 'loading' | 'ready';
 
@@ -39,7 +41,7 @@ export interface SignOutVerificationClient {
     /** Whether the client SDK has finished loading (`false` for the whole bootstrap window). */
     readonly loaded: boolean;
     /** The active session, if any. `undefined` before the SDK is attached, `null` once signed out. */
-    readonly session: { readonly id: string } | null | undefined;
+    readonly session: { readonly id: string; readonly user: { readonly id: string } | null } | null | undefined;
 }
 
 /**
@@ -61,11 +63,13 @@ export function isSignOutNotVerifiedError(error: unknown): error is SignOutNotVe
 }
 
 /**
- * End the viewer's session through the caller's load-safe `signOut`, then PROVE it ended.
+ * End the viewer's session through the caller's load-safe `signOut`, then PROVE it ended. With the client loaded and no
+ * session live, `signOut` is not called: Clerk's ends every session the browser holds, which can be another cook's.
  *
  * @param client - The identity client, read for the post-condition (pass `useClerk()`).
  * @param signOut - The SDK's LOAD-SAFE sign-out (`useAuth().signOut`), never the raw client method.
- * @param device - What the command reads from and does to the device.
+ * @param device - Who the command is for, and what it reads from and does to the device.
+ * @param device.cook - The cook this sign-out is for (`useAuth().userId`), or `undefined` when not yet known.
  * @param device.isOnline - Whether the device has a connection, read when the command runs (pass TanStack's
  *   `onlineManager.isOnline`, the app's one connection signal). Offline, the command refuses before it delegates
  *   (ADR-0068): Clerk cannot end the session at the server, and the attempt leaves it in its loading state for good.
@@ -74,15 +78,20 @@ export function isSignOutNotVerifiedError(error: unknown): error is SignOutNotVe
  *   leaving happens after it. Its failure is not the command's.
  * @throws {SignOutNotVerifiedError} When the device is offline, when the client failed to load, or when the sign-out
  *   resolved WITHOUT ending the session — so the caller reports a failure instead of telling the viewer they left.
+ * @throws {SessionSubjectChangedError} When another cook's session is the live one; nobody is signed out.
  * @throws Whatever `signOut` rejects with, unchanged, so a transport failure is not disguised as a no-op.
  * @sideEffect Destroys the viewer's session at the identity provider.
  */
 export async function signOutAndVerify(
     client: SignOutVerificationClient,
     signOut: () => Promise<void>,
-    device: { readonly isOnline: () => boolean; readonly endDeviceSession?: () => Promise<void> },
+    device: {
+        readonly cook: string | undefined;
+        readonly isOnline: () => boolean;
+        readonly endDeviceSession?: () => Promise<void>;
+    },
 ): Promise<void> {
-    const { isOnline, endDeviceSession } = device;
+    const { cook, isOnline, endDeviceSession } = device;
 
     if (!isOnline()) {
         throw new SignOutNotVerifiedError('cannot sign out: the device is offline');
@@ -93,7 +102,17 @@ export async function signOutAndVerify(
         throw new SignOutNotVerifiedError('cannot sign out: the identity client failed to load');
     }
 
-    await signOut();
+    // ADR-0054: read directly before the sign-out, because the session can change while a caller's earlier step runs.
+    const live = liveSubjectOf(client);
+
+    if (cook !== undefined && live !== undefined && live !== cook) {
+        throw new SessionSubjectChangedError();
+    }
+
+    // `undefined` (not loaded, or a sign-out that has begun) still delegates: the load-safe wrapper waits (ADR-0009).
+    if (!(client.loaded && client.session === null)) {
+        await signOut();
+    }
 
     // ⚠️ DELIBERATE — ADR-0009. Not defensive noise: a sign-out that resolved without revoking anything is
     // the observed defect, and without this the viewer is told they left while their session is still live.

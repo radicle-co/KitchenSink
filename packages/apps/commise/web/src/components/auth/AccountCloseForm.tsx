@@ -59,6 +59,8 @@ export function AccountCloseForm() {
 }
 
 /**
+ * The close row and its confirmation, for as long as one cook is signed in.
+ *
  * @componentKind orchestration
  */
 function AccountCloseOfCook() {

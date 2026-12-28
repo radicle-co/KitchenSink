@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /**
- * A running erasure or account closure acts for ONE cook (ADR-0054), on the phone. The app's real gate, clients, token source, sign-out
- * command and query client run; only `fetch`, Clerk and device storage are doubled. One session object changes, as
- * Clerk's live session does, and each case compares the whole list of erase requests that left, each with its bearer.
+ * A running erasure or account closure acts for ONE cook (ADR-0054), on the phone. The app's real gate, clients, token
+ * source, sign-out command and query client run; only `fetch`, Clerk and device storage are doubled. One session object
+ * changes, as Clerk's live session does, and each case compares the whole list of erase and close requests that left,
+ * each with its bearer.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';

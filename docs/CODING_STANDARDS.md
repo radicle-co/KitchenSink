@@ -907,11 +907,12 @@ narrowing, the path of the row table it edits, named in ADR-0086 section 4), fol
   approval or a pull request comment `approved: <reviewer> <head sha>`.
 
 `<blob>` is what `git rev-parse HEAD:<repo path>` prints for the file as the pull request leaves it, or `absent` for a
-file it deletes or renames. A later edit of the file changes the blob, so the line must be written again. CI's repository
-guards (`testChangeRecords`) refuse, without such a line: a deleted test file, or one renamed out of the test paths; an
-added skip or `.only`; a net loss of assertions; a screen row table that loses a screen or a row; and a change to
-`narrowings.json`. They do not see an assertion weakened at the same count, a special case or a removed step that asserts
-nothing, and they cannot judge a record's honesty: reviewers hold all of the rules above.
+file it deletes or renames out of the test paths. A renamed test is recorded under its new path. A later edit of the
+file changes the blob, so the line must be written again. CI's repository guards (`testChangeRecords`) refuse, without
+such a line: a deleted test file, or one renamed out of the test paths; an added skip or `.only`; a net loss of
+assertions; a screen row table that loses a screen or a row; and a change to `narrowings.json`. They do not see an
+assertion weakened at the same count, a special case or a removed step that asserts nothing, and they cannot judge a
+record's honesty: reviewers hold all of the rules above.
 
 A record covers only the test changes in the pull request that adds the record file. A record already on main covers
 nothing in a later pull request: a later change to the same test file needs a new record in that pull request.

@@ -8,16 +8,21 @@
 
 import { execFileSync } from 'node:child_process';
 
+import { parseRecordFile, RECORD_SHAPE } from './testChangeRecord.js';
+
 const MAIN = 'origin/main';
 const RECORDS = 'docs/quality/testChanges';
-/** Where a test lives: a change to such a path is a change to a test. */
-const TEST_PATHS: readonly RegExp[] = [
+/**
+ * Where a change to a file is a change to a test. Wider than `serviceSources.isTestFile`, which picks the files a guard
+ * reads: a helper under `tests/` or a Maestro flow can weaken a test without being one, and Python has tests too.
+ */
+const CHANGE_TEST_PATHS: readonly RegExp[] = [
     /\.(test|spec)\.[cm]?[jt]sx?$/u,
     /(^|\/)(__tests__|tests?|\.maestro)\//u,
     /(^|\/)test_[^/]+\.py$/u,
     /_test\.py$/u,
 ];
-const isTest = (path: string): boolean => TEST_PATHS.some((pattern) => pattern.test(path));
+const isTest = (path: string): boolean => CHANGE_TEST_PATHS.some((pattern) => pattern.test(path));
 /** The tables that say which screens a spec or a flow reaches; a row that loses one runs the test less often. */
 const ROW_TABLES: ReadonlySet<string> = new Set([
     'packages/apps/commise/mobile/tests/e2e/maestroFlowScreens.tsv',
@@ -33,17 +38,6 @@ const SKIPS: readonly RegExp[] = [
 const isSkip = (line: string): boolean => SKIPS.some((pattern) => pattern.test(line));
 const ASSERTION = /\bexpect\(|\bassert\w*/gu;
 const COMMENT_LINE = /^[+-]\s*(\/\/|#|\*|\/\*)/u;
-const RECORD_LINE = /^\s*(?:[-*]\s+)?TEST-CHANGE:\s+`?([^\s`]+)`?\s+blob=([0-9a-f]{40}|absent)\b/u;
-const KINDS: ReadonlySet<string> = new Set([
-    'delete',
-    'skip',
-    'loosen',
-    'specialCase',
-    'assertionEdit',
-    'narrowing',
-    'removal',
-]);
-const FIELDS = ['kind', 'reason', 'coverage', 'reviewer'] as const;
 /** Whatever this machine's git config says, a diff reads the same. */
 const PLAIN_DIFF = ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '-M'] as const;
 
@@ -54,10 +48,9 @@ interface Changed {
     readonly to: string;
 }
 
-/** One way a change weakens a test, and the paths a record may name. */
+/** One way a change weakens a test, and the path a record must name. */
 interface Weakening {
-    /** The path first; after it, a rename's old name. */
-    readonly paths: readonly string[];
+    readonly path: string;
     readonly kind: 'narrowing' | 'deleted' | 'skip' | 'assertions';
     readonly detail?: string;
 }
@@ -130,26 +123,38 @@ function codeLines(git: Git, base: string, head: string, { from, to }: Changed):
     return hunk < 0 ? [] : patch.slice(hunk).filter((line) => /^[+-]/u.test(line) && !COMMENT_LINE.test(line));
 }
 
-/** Each row's screens, by its spec or flow. */
+/**
+ * Each row's screens, by its spec or flow. It refuses what `parseCoverage` (e2ePlan's `coverageTable.ts`) refuses, since
+ * a second row for a flow could hide a narrowing. That function is the home to switch to when e2ePlan next changes; an
+ * export of its own today would select every device flow.
+ */
 function rowsOf(table: string): ReadonlyMap<string, ReadonlySet<string>> {
-    return new Map(
-        table
-            .split('\n')
-            .filter((line) => line.trim().length > 0 && !line.startsWith('#'))
-            .map((line) => {
-                const [id = '', screens = ''] = line.split('\t');
+    const rows = new Map<string, ReadonlySet<string>>();
 
-                return [
-                    id,
-                    new Set(
-                        screens
-                            .split(',')
-                            .map((screen) => screen.trim())
-                            .filter(Boolean),
-                    ),
-                ] as const;
-            }),
-    );
+    for (const [index, line] of table.split('\n').entries()) {
+        if (line.trim() === '' || line.startsWith('#')) {
+            continue;
+        }
+
+        const fields = line.split('\t');
+        const [id = '', screens = ''] = fields;
+
+        if (id.trim() === '' || fields.length !== 2 || rows.has(id)) {
+            throw new Error(`Row table line ${String(index + 1)}: one row per test, as an id, a tab and screens.`);
+        }
+
+        rows.set(
+            id,
+            new Set(
+                screens
+                    .split(',')
+                    .map((screen) => screen.trim())
+                    .filter(Boolean),
+            ),
+        );
+    }
+
+    return rows;
 }
 
 /** The rows that are gone, or reach fewer screens. `*` reaches every screen. */
@@ -168,7 +173,7 @@ function narrowedRows(before: string, after: string): readonly string[] {
 /** The row tables that lose a screen or a row, and any change to the narrowing entries. */
 function narrowings(git: Git, base: string, head: string, { from, to }: Changed): readonly Weakening[] {
     if (from === NARROWINGS || to === NARROWINGS) {
-        return [{ paths: [NARROWINGS], kind: 'narrowing' }];
+        return [{ path: NARROWINGS, kind: 'narrowing' }];
     }
 
     if (!ROW_TABLES.has(from)) {
@@ -179,19 +184,19 @@ function narrowings(git: Git, base: string, head: string, { from, to }: Changed)
         blobAt(git, rev, from) === 'absent' ? '' : git(['show', `${rev}:${from}`]);
     const rows = narrowedRows(contentAt(base), contentAt(head));
 
-    return rows.length > 0 ? [{ paths: [from], kind: 'narrowing', detail: rows.join(', ') }] : [];
+    return rows.length > 0 ? [{ path: from, kind: 'narrowing', detail: rows.join(', ') }] : [];
 }
 
 /** One changed test file that stays a test: the lines its diff adds and removes. */
 interface TestDiff {
-    /** Its name, then its old name when the change renames it. */
-    readonly paths: readonly string[];
+    /** Its name at the head. A record must name this one: a rename's old name pins none of the new content. */
+    readonly path: string;
     readonly added: readonly string[];
     readonly removed: readonly string[];
 }
 
 function testDiff(git: Git, base: string, head: string, change: Changed): TestDiff {
-    const { from, to } = change;
+    const { to } = change;
 
     if (blobAt(git, head, to) === 'absent') {
         throw new Error(`The changed test file ${to} cannot be read at ${head}.`);
@@ -200,7 +205,7 @@ function testDiff(git: Git, base: string, head: string, change: Changed): TestDi
     const lines = codeLines(git, base, head, change);
 
     return {
-        paths: from === to ? [to] : [to, from],
+        path: to,
         added: lines.filter((line) => line.startsWith('+')),
         removed: lines.filter((line) => line.startsWith('-')),
     };
@@ -223,7 +228,7 @@ function lostAssertions(diffs: readonly TestDiff[]): readonly Weakening[] {
     const net = counts.reduce((sum, { lost, gained }) => sum + lost - gained, 0);
 
     return net > 0
-        ? counts.filter(({ lost, gained }) => lost > gained).map(({ paths }) => ({ paths, kind: 'assertions' }))
+        ? counts.filter(({ lost, gained }) => lost > gained).map(({ path }) => ({ path, kind: 'assertions' }))
         : [];
 }
 
@@ -233,7 +238,7 @@ function weakenings(
     base: string,
     head: string,
     changed: readonly Changed[],
-    covered: (paths: readonly string[]) => boolean,
+    covered: (path: string) => boolean,
 ): readonly Weakening[] {
     const diffs = changed
         .filter(({ status, to }) => status !== 'D' && isTest(to))
@@ -241,57 +246,21 @@ function weakenings(
 
     return [
         ...changed.flatMap((change) => narrowings(git, base, head, change)),
-        ...changed.filter(isGone).map(({ from }): Weakening => ({ paths: [from], kind: 'deleted' })),
-        ...diffs.filter(({ added }) => added.some(isSkip)).map(({ paths }): Weakening => ({ paths, kind: 'skip' })),
-        ...lostAssertions(diffs.filter(({ paths }) => !covered(paths))),
+        ...changed.filter(isGone).map(({ from }): Weakening => ({ path: from, kind: 'deleted' })),
+        ...diffs.filter(({ added }) => added.some(isSkip)).map(({ path }): Weakening => ({ path, kind: 'skip' })),
+        ...lostAssertions(diffs.filter(({ path }) => !covered(path))),
     ];
 }
 
-/** Each `name: value` line of one record entry, bulleted or not. */
-function fieldsOf(entry: string): ReadonlyMap<string, string> {
-    return new Map(
-        entry.split('\n').map((line) => {
-            const [name = '', ...value] = line
-                .trim()
-                .replace(/^[-*] /u, '')
-                .split(':');
-
-            return [name, value.join(':').trim()] as const;
-        }),
-    );
-}
-
-/**
- * The blob each recorded path names, from the record files this change adds. A line with a missing field, or an unknown
- * kind, is no record.
- */
+/** The blob each recorded path names, from the record files this change adds. */
 function records(git: Git, head: string, changed: readonly Changed[]): ReadonlyMap<string, readonly string[]> {
     const found = new Map<string, string[]>();
     const added = changed.filter(
         ({ status, to }) => status === 'A' && to.startsWith(`${RECORDS}/`) && to.endsWith('.md'),
     );
 
-    for (const { to } of added) {
-        const lines = git(['show', `${head}:${to}`]).split('\n');
-
-        for (const [at, line] of lines.entries()) {
-            const match = RECORD_LINE.exec(line);
-
-            if (match === null) {
-                continue;
-            }
-
-            const [, path = '', blob = ''] = match;
-
-            const rest = lines.slice(at + 1);
-            const end = rest.findIndex((next) => next.startsWith('#') || next.includes('TEST-CHANGE:'));
-            const entry = (end < 0 ? rest : rest.slice(0, end)).join('\n');
-            const values = fieldsOf(entry);
-
-            if (FIELDS.every((field) => (values.get(field) ?? '') !== '') && KINDS.has(values.get('kind') ?? '')) {
-                found.set(path, [...(found.get(path) ?? []), blob]);
-            }
-        }
+    for (const { path, blob } of added.flatMap(({ to }) => parseRecordFile(git(['show', `${head}:${to}`])))) {
+        found.set(path, [...(found.get(path) ?? []), blob]);
     }
 
     return found;
@@ -322,24 +291,19 @@ export function testChangeProblems(repo: string): string[] {
     const base = git(['merge-base', MAIN, head]).trim();
     const changed = changedPaths(git, base, head);
     const recorded = records(git, head, changed);
-    const blobsNamed = (paths: readonly string[]) =>
-        paths.flatMap((path) => (recorded.get(path) ?? []).map((blob) => ({ path, blob })));
-    const covered = (paths: readonly string[]): boolean =>
-        blobsNamed(paths).some(({ path, blob }) => blob === blobAt(git, head, path));
+    const covered = (path: string): boolean => (recorded.get(path) ?? []).includes(blobAt(git, head, path));
 
-    const problems = weakenings(git, base, head, changed, covered).flatMap(({ paths, kind, detail }) => {
-        if (covered(paths)) {
+    const problems = weakenings(git, base, head, changed, covered).flatMap(({ path, kind, detail }) => {
+        if (covered(path)) {
             return [];
         }
 
-        const stale = blobsNamed(paths).at(0);
+        const stale = recorded.get(path)?.[0];
         const why =
-            stale === undefined
-                ? 'no record'
-                : `record blob ${stale.blob} is not the head's ${blobAt(git, head, stale.path)}`;
+            stale === undefined ? 'no record' : `record blob ${stale} is not the head's ${blobAt(git, head, path)}`;
         const rows = detail === undefined ? '' : ` (${detail})`;
 
-        return [`${paths[0] ?? ''}: ${kind}: ${why}${rows}`];
+        return [`${path}: ${kind}: ${why}${rows}`];
     });
 
     return problems.length === 0
@@ -347,7 +311,6 @@ export function testChangeProblems(repo: string): string[] {
         : [
               ...problems,
               `${String(problems.length)} uncovered test change(s): in a new file under ${RECORDS}/, write ` +
-                  '`TEST-CHANGE: <path> blob=<git rev-parse HEAD:path, or absent>` with kind, reason, coverage and ' +
-                  'reviewer.',
+                  `${RECORD_SHAPE}.`,
           ];
 }

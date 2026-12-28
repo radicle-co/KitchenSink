@@ -11,6 +11,8 @@ import type { Reached } from '../src/reachability.js';
 const APP = 'packages/apps/commise/mobile/src';
 const ORPHAN = `${APP}/orphan.ts`;
 const SCREEN = `${APP}/screen.ts`;
+const SHARED = 'packages/apps/commise/mobile/src/webOnlyToTheGraph.ts';
+const ROOT = `${APP}/root.ts`;
 const ASSET = `${APP}/picture.png`;
 const SERVICE = 'packages/services/identity/src/a.ts';
 
@@ -39,8 +41,12 @@ const plan = (files: readonly string[], problems: string[] = []) =>
     planChange(
         files,
         async () => ({
-            web: tier('web', {}),
-            mobile: tier('mobile', { [SCREEN]: reached(['/a']) }, problems),
+            web: tier('web', { [SHARED]: reached(['/a']) }),
+            mobile: tier(
+                'mobile',
+                { [SCREEN]: reached(['/a']), [ROOT]: { ...reached([]), roots: ['the app entry'] } },
+                problems,
+            ),
             serviceDirs: ['packages/services/identity'],
             isTestSupport: () => false,
             isBundleCandidate: (file) => file.startsWith(`${APP}/`) && file.endsWith('.ts'),
@@ -59,7 +65,12 @@ describe('a plan whose only reason for every flow is a file the graph cannot pla
         });
     });
 
+    it('asks the bundle about a file only the web graph holds', async () => {
+        expect((await plan([SHARED, ORPHAN])).unbundled?.files).toEqual([ORPHAN, SHARED].sort());
+    });
+
     it.each([
+        ['a file the phone graph holds and that reaches every screen', [ORPHAN, ROOT]],
         ['another file that is not a source file', [ORPHAN, ASSET]],
         ['a service file', [ORPHAN, SERVICE]],
         ['a root file', [ORPHAN, 'package.json']],

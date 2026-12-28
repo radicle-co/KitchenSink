@@ -84,6 +84,11 @@ describe('runInGroup', () => {
         rmSync(dir, { recursive: true, force: true });
     });
 
+    it('resolves a command that succeeds, and rejects one that cannot start', async () => {
+        await expect(runInGroup('true', [], {})).resolves.toBeUndefined();
+        await expect(runInGroup('/no/such/command', [], {})).rejects.toThrow(/ENOENT/u);
+    });
+
     it('rejects a command that fails', async () => {
         await expect(runInGroup('false', [], {})).rejects.toThrow(/exit/u);
     });
@@ -102,6 +107,12 @@ describe('withSourceRule', () => {
 
         expect(result.mobile).toEqual({ kind: 'some', ids: ['f'] });
         expect(result.skipped).toEqual(['docs/a.md', ORPHAN]);
+    });
+
+    it('names the cleared files in order when the plan skipped nothing else', async () => {
+        const unsorted = { ...plan, skipped: undefined, unbundled: { files: ['b/src/x.ts', 'a/src/x.ts'], ids: [] } };
+
+        expect((await withSourceRule(unsorted, async () => [APP], log)).skipped).toEqual(['a/src/x.ts', 'b/src/x.ts']);
     });
 
     it('keeps every flow when the bundle holds one of the files', async () => {

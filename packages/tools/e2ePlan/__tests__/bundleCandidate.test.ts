@@ -7,6 +7,8 @@ describe('isBundleCandidatePath', () => {
         'packages/apps/commise/mobile/src/a.ts',
         'packages/apps/commise/features/core/src/deep/a.native.tsx',
         'packages/shared/recipe-core/src/a.js',
+        'packages/clients/recipe/src/a.ts',
+        'packages/shared/a/src/types.d.ts.helpers/b.ts',
     ])('takes %s', (file) => {
         expect(isBundleCandidatePath(file)).toBe(true);
     });
@@ -16,6 +18,9 @@ describe('isBundleCandidatePath', () => {
         'packages/apps/commise/mobile/metro.config.cjs',
         'packages/apps/commise/mobile/plugins/a.ts',
         'packages/apps/commise/mobile/src/a.d.ts',
+        'packages/apps/commise/mobile/src/a.d.mts',
+        'vendor/packages/shared/a/src/b.ts',
+        'packages/shared/a/src/b.ts.snap',
         'packages/apps/commise/mobile/src/a.json',
         'packages/tools/esbuild/src/a.ts',
         'packages/services/identity/src/a.ts',

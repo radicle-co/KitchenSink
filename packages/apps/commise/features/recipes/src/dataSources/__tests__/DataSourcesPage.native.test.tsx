@@ -174,4 +174,18 @@ describe.each(['light', 'dark'] as const)('DataSourcesPage (native) — the %s s
         expect(getComputedStyle(screen.getByText(m.intro)).color).toBe(rgb(colours.ink));
         expect(getComputedStyle(screen.getByText(m.closeMatchNote)).color).toBe(rgb(colours.inkMuted));
     });
+
+    // The source cards are `paperRaised`, which would vanish on the sheet's default `paper`.
+    it('paints the sheet with the canvas', () => {
+        systemScheme.current = scheme;
+        render(
+            <DataSourcesPage onRequestClose={() => undefined} headingFocusSignal={0}>
+                {null}
+            </DataSourcesPage>,
+        );
+
+        expect(getComputedStyle(screen.getByLabelText(dataSourcesMessages.en.title)).backgroundColor).toBe(
+            rgb((scheme === 'dark' ? roleDark : role).canvas),
+        );
+    });
 });

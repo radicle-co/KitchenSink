@@ -66,7 +66,9 @@ describe('useRenderedHeight', () => {
         render(<Probe initial={99} />);
         screen.getByTestId('box').dataset['height'] = '0';
         act(() => {
-            observers.forEach((o) => o.report());
+            observers.forEach((o) => {
+                o.report();
+            });
         });
 
         expect(screen.getByTestId('box').textContent).toBe('0');

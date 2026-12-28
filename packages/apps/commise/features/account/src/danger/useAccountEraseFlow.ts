@@ -83,11 +83,10 @@ export function useAccountEraseFlow({
     const waitsForRecipes = phraseConfirmed && election.state === 'loading';
     const canConfirm = phraseConfirmed && election.state !== 'loading' && !sequence.isPending;
 
-    // Whether the waiting line was on the screen when the read last ran. It stops following once the read ends.
-    const [waited, setWaited] = useState(false);
+    const [waitShownWhileLoading, setWaitShownWhileLoading] = useState(false);
 
-    if (election.state === 'loading' && waited !== waitsForRecipes) {
-        setWaited(waitsForRecipes);
+    if (election.state === 'loading' && waitShownWhileLoading !== waitsForRecipes) {
+        setWaitShownWhileLoading(waitsForRecipes);
     }
 
     const onToggleRecipe = (recipeId: string): void => {
@@ -122,7 +121,7 @@ export function useAccountEraseFlow({
         election,
         canConfirm,
         waitsForRecipes,
-        waitEnded: waited && phraseConfirmed && election.state !== 'loading',
+        waitEnded: waitShownWhileLoading && phraseConfirmed && election.state !== 'loading',
         selectedRecipeIds,
         onToggleRecipe,
         phrase,

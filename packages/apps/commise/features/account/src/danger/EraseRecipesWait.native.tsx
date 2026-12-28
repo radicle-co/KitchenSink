@@ -11,13 +11,14 @@ import type { FC } from 'react';
 import { YStack } from 'tamagui';
 
 import { accountDangerMessages } from './messages.js';
+import type { RecipesWaitProps } from './model.js';
 
 /**
  * The wait, with how far it is once the first page says how many there are.
  *
  * @componentKind render
  */
-export const EraseRecipesWait: FC<{ readonly loaded: number; readonly total?: number }> = ({ loaded, total }) => {
+export const EraseRecipesWait: FC<RecipesWaitProps> = ({ loaded, total }) => {
     const { erase } = useMessages(accountDangerMessages);
 
     return (

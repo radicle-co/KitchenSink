@@ -92,11 +92,11 @@ function renderZone(): ReturnType<typeof render> {
     return render(<AccountDangerZone />, { wrapper: wrapper as never });
 }
 
-const makeOwned = (id: string, title: string, visibility: 'public' | 'private'): Recipe =>
+const makeOwned = (id: string, title: string, visibility: RecipeVisibility): Recipe =>
     makeRecipe({
         id,
         title,
-        visibility: visibility === 'public' ? RecipeVisibility.PUBLIC : RecipeVisibility.PRIVATE,
+        visibility,
         status: RecipeStatus.PUBLISHED,
     });
 
@@ -303,7 +303,10 @@ describe('AccountDangerZone (native) — close (recoverable)', () => {
 
 describe('AccountDangerZone (native) — erase (irreversible)', () => {
     it('offers only owner-only recipes for the donate election', () => {
-        setRecipes([makeOwned('pub', 'Public Published', 'public'), makeOwned('priv', 'Private Published', 'private')]);
+        setRecipes([
+            makeOwned('pub', 'Public Published', RecipeVisibility.PUBLIC),
+            makeOwned('priv', 'Private Published', RecipeVisibility.PRIVATE),
+        ]);
         renderZone();
 
         fireEvent.click(screen.getByRole('button', { name: 'Erase my data' }));
@@ -314,7 +317,7 @@ describe('AccountDangerZone (native) — erase (irreversible)', () => {
 
     /** Drive the erasure flow to its confirmed state, with `priv` elected for donation. */
     function confirmErasure(): void {
-        setRecipes([makeOwned('priv', 'Private Published', 'private')]);
+        setRecipes([makeOwned('priv', 'Private Published', RecipeVisibility.PRIVATE)]);
         renderZone();
 
         fireEvent.click(screen.getByRole('button', { name: 'Erase my data' }));

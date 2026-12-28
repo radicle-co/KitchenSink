@@ -29,6 +29,9 @@ export type EraseElection =
     | { readonly state: 'failed' }
     | ({ readonly state: 'complete' } & ErasureLists<DonatableRecipe>);
 
+/** Props for the `EraseRecipesWait` leaves. */
+export type RecipesWaitProps = Omit<Extract<EraseElection, { readonly state: 'loading' }>, 'state'>;
+
 /** Props for the `EraseDeletedRecipes` leaves. */
 export type DeletedRecipesProps = { readonly groups: ErasureLists<DonatableRecipe>['deleted'] };
 

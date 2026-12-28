@@ -46,7 +46,6 @@ vi.mock('@clerk/nextjs', () => ({
 const { navigateTo } = vi.hoisted(() => ({ navigateTo: vi.fn() }));
 vi.mock('@/lib/navigation', () => ({ navigateTo }));
 
-/** What the double of the owner-list read answers. */
 type ReadDouble = { state: 'loading'; loaded: number } | { state: 'complete'; recipes: unknown[] };
 
 const recipesState = vi.hoisted((): { current: ReadDouble } => ({ current: { state: 'complete', recipes: [] } }));

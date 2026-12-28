@@ -225,9 +225,11 @@ test('P6: a short page whose last line the bar covers gets room, without moving'
     await expect(last).toBeVisible();
     // The window as tall as the page, so nothing overflows and only the covered content can ask for room. The bar is
     // the visibility one, which leaves the list as long as it was.
-    const content = await page.evaluate(() => document.documentElement.scrollHeight);
-    await page.setViewportSize({ width: 375, height: content });
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(content);
+    const height = (): Promise<number> => page.evaluate(() => document.documentElement.scrollHeight);
+    // A window 200 px tall lays the page out shorter than a tall one does, so measure again once it is tall.
+    await page.setViewportSize({ width: 375, height: await height() });
+    await page.setViewportSize({ width: 375, height: await height() });
+    expect(await height()).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
 
     await page.getByRole('button', { name: 'More actions for Weeknight dinners' }).click();
     await page.getByRole('menuitem', { name: /^Make (private|public)$/u }).click();
@@ -416,7 +418,8 @@ test('P10: a taller bar, a resize and the bar leaving never cover or move a clea
     await expect(clear).toBeFocused();
     await expectClearOfBar(clear, page);
 
-    await page.setViewportSize({ width: 667, height: 375 });
+    // Sideways, and still under the 600 px breakpoint: past it the list is drawn anew and focus is gone.
+    await page.setViewportSize({ width: 568, height: 320 });
     await expect(clear).toBeFocused();
     await expectClearOfBar(clear, page);
     await page.setViewportSize({ width: 375, height: 667 });

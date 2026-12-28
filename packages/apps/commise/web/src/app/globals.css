@@ -218,68 +218,6 @@
         }
     }
 
-    /* 3. Three rules that each go back to solid. ⛔ Never `no-preference` or `not (reduce)` around the glass: Safari and
-       Firefox answer no to both forms. */
-    @media (prefers-reduced-transparency: reduce) {
-        [data-public-capsule] {
-            background: var(--color-paper-raised);
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-            box-shadow: var(--capsule-shadow);
-        }
-
-        [data-public-capsule]::before {
-            display: none;
-        }
-    }
-
-    @media (prefers-contrast: more) {
-        [data-public-capsule] {
-            background: var(--color-paper-raised);
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-            box-shadow: none;
-            outline: 1px solid var(--color-ink);
-            outline-offset: -1px;
-        }
-
-        [data-public-capsule]::before {
-            display: none;
-        }
-    }
-
-    @media (forced-colors: active) {
-        [data-public-capsule] {
-            background: Canvas;
-            -webkit-backdrop-filter: none;
-            backdrop-filter: none;
-            box-shadow: none;
-            outline: 1px solid CanvasText;
-            outline-offset: -1px;
-        }
-
-        [data-public-capsule]::before {
-            display: none;
-        }
-
-        [data-public-capsule] a {
-            color: LinkText;
-        }
-
-        [data-public-capsule] a:focus-visible {
-            outline-color: Highlight;
-        }
-
-        [data-public-logo-mark] {
-            forced-color-adjust: none;
-            background: LinkText;
-        }
-
-        [data-public-fade] {
-            background: Canvas;
-        }
-    }
-
     [data-public-capsule] a {
         display: inline-flex;
         align-items: center;
@@ -382,6 +320,68 @@
         }
     }
 
+    /* 3. Three rules that each go back to solid. ⛔ Never `no-preference` or `not (reduce)` around the glass: Safari and
+       Firefox answer no to both forms. */
+    @media (prefers-reduced-transparency: reduce) {
+        [data-public-capsule] {
+            background: var(--color-paper-raised);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            box-shadow: var(--capsule-shadow);
+        }
+
+        [data-public-capsule]::before {
+            display: none;
+        }
+    }
+
+    @media (prefers-contrast: more) {
+        [data-public-capsule] {
+            background: var(--color-paper-raised);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            box-shadow: none;
+            outline: 1px solid var(--color-ink);
+            outline-offset: -1px;
+        }
+
+        [data-public-capsule]::before {
+            display: none;
+        }
+    }
+
+    @media (forced-colors: active) {
+        [data-public-capsule] {
+            background: Canvas;
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+            box-shadow: none;
+            outline: 1px solid CanvasText;
+            outline-offset: -1px;
+        }
+
+        [data-public-capsule]::before {
+            display: none;
+        }
+
+        [data-public-capsule] a {
+            color: LinkText;
+        }
+
+        [data-public-capsule] a:focus-visible {
+            outline-color: Highlight;
+        }
+
+        [data-public-logo-mark] {
+            forced-color-adjust: none;
+            background: LinkText;
+        }
+
+        [data-public-fade] {
+            --public-page-top: Canvas;
+        }
+    }
+
     /* The page of a public web page: its ground fills the window, also when the page is short. The capsule sticks
        inside this box, so it takes no `overflow`, `transform`, `filter` or `opacity`. */
     [data-public-page] {
@@ -434,6 +434,10 @@
     }
 
     @media (width >= 62.5rem) {
+        [data-public-list] {
+            margin-top: 0.25rem;
+        }
+
         [data-public-sea] {
             position: fixed;
             top: auto;

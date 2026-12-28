@@ -1,9 +1,9 @@
 /**
  * @module @commise/features-recipes/dataSources — native Data sources CARD (render; plan R55, design §S16).
  *
- * The React Native twin of `DataSourceCard.tsx`: the same model, the same order, the term always stacked above its
- * value (a phone is narrower than 24rem at 200% text, §S18). React Native has no declarative link, so opening one is a
- * platform call, injected as `onOpen` and defaulting to `openExternalUrl` — the house adapter every link that leaves
+ * The React Native twin of `DataSourceCard.tsx`: the same model, the same order and the same rule for a term beside or
+ * above its value (`sourceCardLayoutOf`), read from the window. React Native has no declarative link, so opening one is
+ * a platform call, injected as `onOpen` and defaulting to `openExternalUrl`, the house adapter every link that leaves
  * the app goes through.
  *
  * ⛔ The credit renders word for word, in a `Text` of its own that carries its language (`accessibilityLanguage`), so
@@ -11,49 +11,117 @@
  * recorded, not papered over with a translation.
  */
 import { useMessages } from '@commise/i18n/react';
-import { nativeTokens } from '@commise/ui/native';
-import { useTheme } from '@commise/ui/theme';
+import { contentWidthOf } from '@commise/ui/container-class';
+import { Elevated } from '@commise/ui/elevation';
+import { cappedFontScale } from '@commise/ui/font-scale-cap';
+import { PressScale } from '@commise/ui/press-scale';
+import { Text } from '@commise/ui/text';
+import { ToneScope } from '@commise/ui/tone-scope';
 import type { FC, ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions } from 'react-native';
+import { styled, View } from 'tamagui';
 
 import { openExternalUrl } from '../detail/openExternalUrl.native.js';
 import { dataSourcesMessages } from './messages.js';
-import { dataSourceCardModel, type DataSourceCardNativeProps, type DataSourceLink } from './model.js';
+import {
+    dataSourceCardModel,
+    sourceCardLayoutOf,
+    type DataSourceCardNativeProps,
+    type DataSourceLink,
+    type SourceCardLayout,
+} from './model.js';
 
-/** A link that leaves the app: 48 dp tall or more, underlined, its glyph silent. */
+/** The term column, at text scale 1, of each layout that has one. */
+const TERM_WIDTH: Readonly<Record<SourceCardLayout, number | undefined>> = {
+    stacked: undefined,
+    beside: 64,
+    roomy: 80,
+};
+
+// `Elevated` is the view that has the fill, or Android draws no shadow.
+const CardFrame = styled(Elevated, {
+    name: 'DataSourceCard',
+    level: 'md',
+    backgroundColor: '$paperRaised',
+    borderRadius: '$xl',
+    borderWidth: 1,
+    borderColor: '$raisedEdge',
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: '$2',
+
+    variants: {
+        layout: {
+            stacked: {},
+            beside: {},
+            roomy: { paddingHorizontal: 28, paddingTop: '$5', paddingBottom: '$3' },
+        } satisfies Record<SourceCardLayout, object>,
+    } as const,
+});
+
+const Row = styled(View, {
+    name: 'DataSourceRow',
+
+    variants: {
+        layout: {
+            stacked: { flexDirection: 'column' },
+            beside: { flexDirection: 'row', columnGap: '$3' },
+            roomy: { flexDirection: 'row', columnGap: '$3' },
+        } satisfies Record<SourceCardLayout, object>,
+        divided: { true: { borderTopWidth: 1, borderTopColor: '$lineDivider' } },
+        // The credit's tinted fill reaches past the text and gives the reach back as padding.
+        tinted: { true: { backgroundColor: '$accentTint', borderRadius: '$md' } },
+    } as const,
+});
+
+/** A link's touch box, and the box of a licence that is not a link: one line of `label` in 48. */
+const TouchBox = styled(View, {
+    name: 'DataSourceTouchBox',
+    minHeight: 48,
+    paddingVertical: 14,
+});
+
+/**
+ * A link that leaves the app: its words underlined, its arrow silent and bound to the last word.
+ *
+ * @componentKind render
+ */
 const ExternalLink: FC<{
     readonly link: DataSourceLink;
     readonly onOpen: (href: string) => void;
     readonly children: string;
-}> = ({ link, onOpen, children }) => {
-    const { colors } = useTheme();
-
-    return (
-        <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={link.accessibleName}
-            style={styles.linkTouch}
-            onPress={() => onOpen(link.href)}
-        >
-            <Text style={[styles.link, { color: colors.actionText }]}>
-                {children}
-                <Text aria-hidden> ↗</Text>
+}> = ({ link, onOpen, children }) => (
+    <PressScale accessibilityRole="link" accessibilityLabel={link.accessibleName} onPress={() => onOpen(link.href)}>
+        <TouchBox>
+            {/* A `Text` starts as `body` in `ink`, also inside another one, so each names its role and colour. */}
+            <Text typeRole="label" color="$actionText">
+                <Text typeRole="label" color="$actionText" textDecorationLine="underline">
+                    {children}
+                </Text>
+                <Text typeRole="label" color="$actionText" aria-hidden>
+                    {'\u00a0↗'}
+                </Text>
             </Text>
-        </Pressable>
-    );
-};
+        </TouchBox>
+    </PressScale>
+);
 
-/** One term, stacked above its value. */
-const Entry: FC<{ readonly term: string; readonly children: ReactNode }> = ({ term, children }) => {
-    const { colors } = useTheme();
-
-    return (
-        <View style={styles.entry}>
-            <Text style={[styles.term, { color: colors.inkMuted }]}>{term}</Text>
+/**
+ * One term and its value: beside each other, or the value under the term, as `layout` says.
+ *
+ * @componentKind render
+ */
+const TermColumn: FC<{
+    readonly width: number | undefined;
+    readonly paddingTop?: number;
+    readonly children: ReactNode;
+}> = ({ width, paddingTop, children }) => (
+    <View width={width} paddingTop={paddingTop}>
+        <Text typeRole="meta" color="$inkMuted">
             {children}
-        </View>
-    );
-};
+        </Text>
+    </View>
+);
 
 /**
  * One cited source (native): its heading, names, edition, licence, credit, conversion note and website.
@@ -65,63 +133,77 @@ const Entry: FC<{ readonly term: string; readonly children: ReactNode }> = ({ te
 export const DataSourceCard: FC<DataSourceCardNativeProps> = ({ source, onOpen = openExternalUrl }) => {
     const messages = useMessages(dataSourcesMessages);
     const card = dataSourceCardModel(source, messages);
-    const { colors } = useTheme();
-    const value = [styles.value, { color: colors.ink }];
+    const { width, fontScale } = useWindowDimensions();
+    const scale = cappedFontScale(fontScale);
+    const layout = sourceCardLayoutOf(contentWidthOf(width), scale);
+    const termWidth = TERM_WIDTH[layout] === undefined ? undefined : TERM_WIDTH[layout] * scale;
+    const reach = layout === 'roomy' ? '$3' : '$2';
+    const valueColumn = { flexGrow: 1, flexShrink: 1, minWidth: 0 } as const;
 
     return (
-        <View style={[styles.card, { backgroundColor: colors.surfaceMuted, borderColor: colors.lineDivider }]}>
-            <Text accessibilityRole="header" style={[styles.heading, { color: colors.ink }]}>
-                {source.publisher}
-            </Text>
-            <Text style={[styles.name, { color: colors.ink }]}>{source.name}</Text>
-            <Entry term={messages.editionLabel}>
-                <Text style={value}>{source.edition}</Text>
-            </Entry>
-            <Entry term={messages.licenceLabel}>
-                {card.licence === null ? (
-                    <Text style={value}>{source.licenceName}</Text>
-                ) : (
-                    <ExternalLink link={card.licence} onOpen={onOpen}>
-                        {source.licenceName}
-                    </ExternalLink>
-                )}
-            </Entry>
-            <Entry term={messages.creditLabel}>
-                {/* Its own `Text`, so it can carry its language: VoiceOver reads it in that language (WCAG 2.2 SC
-                    3.1.2). `accessibilityLanguage` is iOS-only; Android has no equivalent and reads it in the app's. */}
-                <Text accessibilityLanguage={source.attributionLanguage} style={value}>
-                    {source.attribution}
+        <ToneScope tone="paperRaised">
+            <CardFrame layout={layout}>
+                <Text typeRole="sectionTitle" role="heading" aria-level={2}>
+                    {source.publisher}
                 </Text>
-            </Entry>
-            {source.converted && (
-                <Text style={[styles.note, { color: colors.inkMuted }]}>{messages.convertedNote}</Text>
-            )}
-            {card.homepage !== null && (
-                <ExternalLink link={card.homepage} onOpen={onOpen}>
-                    {messages.homepageLink}
-                </ExternalLink>
-            )}
-        </View>
+                <Text typeRole="body" marginTop="$1">
+                    {source.name}
+                </Text>
+                <View marginTop="$4">
+                    <Row layout={layout} divided paddingVertical="$3">
+                        <TermColumn width={termWidth}>{messages.editionLabel}</TermColumn>
+                        <View {...valueColumn}>
+                            <Text typeRole="meta">{source.edition}</Text>
+                        </View>
+                    </Row>
+                    {/* No padding of its own: the link brings the height, and the term gets the top of it. */}
+                    <Row layout={layout} divided>
+                        <TermColumn width={termWidth} paddingTop={14}>
+                            {messages.licenceLabel}
+                        </TermColumn>
+                        {/* Stacked, the value moves up by the link's padding, to stand directly under the term. */}
+                        <View {...valueColumn} marginTop={layout === 'stacked' ? -14 : undefined}>
+                            {card.licence === null ? (
+                                <TouchBox>
+                                    <Text typeRole="meta">{source.licenceName}</Text>
+                                </TouchBox>
+                            ) : (
+                                <ExternalLink link={card.licence} onOpen={onOpen}>
+                                    {source.licenceName}
+                                </ExternalLink>
+                            )}
+                        </View>
+                    </Row>
+                    <Row
+                        layout={layout}
+                        tinted
+                        paddingVertical="$3"
+                        marginHorizontal={layout === 'roomy' ? -12 : -8}
+                        paddingHorizontal={reach}
+                    >
+                        <TermColumn width={termWidth}>{messages.creditLabel}</TermColumn>
+                        <View {...valueColumn}>
+                            {/* Its own `Text`, so it can carry its language: VoiceOver reads it in that language
+                                (WCAG 2.2 SC 3.1.2). `accessibilityLanguage` is iOS-only. */}
+                            <Text typeRole="meta" accessibilityLanguage={source.attributionLanguage}>
+                                {source.attribution}
+                            </Text>
+                        </View>
+                    </Row>
+                </View>
+                {source.converted && (
+                    <Text typeRole="meta" color="$inkMuted" marginTop="$3">
+                        {messages.convertedNote}
+                    </Text>
+                )}
+                {card.homepage !== null && (
+                    <View marginTop="$1">
+                        <ExternalLink link={card.homepage} onOpen={onOpen}>
+                            {messages.homepageLink}
+                        </ExternalLink>
+                    </View>
+                )}
+            </CardFrame>
+        </ToneScope>
     );
 };
-
-const styles = StyleSheet.create({
-    // `surfaceMuted` and a hairline, not the sheet's own surface: a card of the same colour as the sheet is invisible.
-    card: {
-        borderRadius: nativeTokens.radius.lg,
-        borderWidth: StyleSheet.hairlineWidth,
-        padding: nativeTokens.spacing[4],
-        gap: nativeTokens.spacing[2],
-    },
-    heading: { ...nativeTokens.type.sectionTitle },
-    // The dataset's name: `body` 600 (§9.2).
-    name: { ...nativeTokens.type.body, fontFamily: nativeTokens.fontFace.body.semibold },
-    entry: { gap: nativeTokens.spacing[1] },
-    term: { ...nativeTokens.type.caption },
-    value: { ...nativeTokens.type.meta },
-    note: { ...nativeTokens.type.meta },
-    // 48 dp, the §S16 floor for a link that leaves the app; the text may wrap inside it.
-    linkTouch: { minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start', flexShrink: 1 },
-    // Underlined, so the affordance is not colour alone (SC 1.4.1).
-    link: { ...nativeTokens.type.meta, textDecorationLine: 'underline' },
-});

@@ -194,6 +194,8 @@ describe('useLibraryReading while the list is covered', () => {
     it.each(['fetching', 'paused'] as const)(
         'reads again on the return when a save landed while a %s read was open under the cover',
         async (state) => {
+            // `online` mode is what parks a read before its first try, so it can wait for the network.
+            queryClient.setDefaultOptions({ queries: { retry: false, networkMode: 'online' } });
             const reads = listRecipes().mockResolvedValue(answer('a'));
             const hook = mount({ covered: false });
             await flush();
@@ -328,10 +330,11 @@ describe('useLibraryReading while the list is covered', () => {
         returnTo(hook);
         await flush();
         hook.rerender({ covered: true });
+        // No read may answer from here, so a list that was dropped cannot quietly come back with the server's rows.
+        holdReads();
         await flush(TEN_MINUTES);
 
         act(() => applyRecipeDeleted(queryClient, 'gone'));
-        holdReads();
 
         expect(returnTo(hook)).toEqual(['a']);
     });

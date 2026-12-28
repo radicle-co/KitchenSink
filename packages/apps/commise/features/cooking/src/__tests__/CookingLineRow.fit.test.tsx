@@ -73,7 +73,7 @@ describe('Up next at large text', () => {
         const [first, second] = [...(block?.querySelectorAll('p') ?? [])].slice(1);
 
         expect(block?.className).toContain('[container-type:inline-size]');
-        expect(first?.style.fontSize).toContain('100cqi - 13.2');
+        expect(first?.style.fontSize).toContain('100cqi - 0rem - 13.2');
         expect(first?.textContent).toContain('\u00ad');
         expect(second?.textContent).toContain('\u00ad');
         expect(second?.style.fontSize).toBe('');

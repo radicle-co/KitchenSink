@@ -20,9 +20,6 @@ import { LINE_TYPE } from './focusLineType.js';
 /** The id of the focus line's row, so focus can be sent to it when the row it was on goes away. */
 export const COOKING_FOCUS_LINE_ID = 'cooking-focus-line';
 
-/** The row's `px-2`, both sides, which the text is narrower than the wrapper by. */
-const ROW_PADDING_REM = 1;
-
 /**
  * The web cooking line row. The wrapper is the size container, set in the line's unstepped role, so the hanging indent
  * is kept only when the column beside the box holds 8 em. Below that the box floats at the start of the first line and
@@ -31,7 +28,7 @@ const ROW_PADDING_REM = 1;
  * @componentKind render
  */
 export const CookingLineRow: FC<CookingLineRowProps> = ({ line, emphasis }) => {
-    const stepped = emphasis === 'focus' ? stepDownStyle(line.text, ROW_PADDING_REM) : undefined;
+    const stepped = emphasis === 'focus' ? stepDownStyle(line.text, 'var(--cooking-inset)') : undefined;
     // The floated box is at most one DRAWN line tall, or a stepped-down line's second line is indented too.
     const boxLimit: CSSProperties & Record<'--cooking-line', string | undefined> = {
         '--cooking-line': stepped?.lineHeight,
@@ -47,7 +44,7 @@ export const CookingLineRow: FC<CookingLineRowProps> = ({ line, emphasis }) => {
                 aria-label={line.text}
                 style={boxLimit}
                 onClick={line.onToggle}
-                className={`block min-h-11 w-full items-start rounded-md px-2 py-2 text-start [&>:first-child]:float-start [&>:first-child]:me-3 [&>:first-child]:max-h-(--cooking-line) ${LINE_TYPE[emphasis].webHangingClassName} ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
+                className={`block min-h-11 w-full [--cooking-inset:1rem] items-start rounded-md px-2 py-2 text-start [&>:first-child]:float-start [&>:first-child]:me-3 [&>:first-child]:max-h-(--cooking-line) ${LINE_TYPE[emphasis].webHangingClassName} ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
             >
                 <CheckBoxGlyph checked={line.checked} textRole={LINE_TYPE[emphasis].nativeTypeRole} />
                 <span

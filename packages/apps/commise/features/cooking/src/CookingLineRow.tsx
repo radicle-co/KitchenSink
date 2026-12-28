@@ -11,7 +11,7 @@ import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import { FOCUS_RING_CLASS } from '@commise/ui/focus-ring';
 import { stepDownStyle } from '@commise/ui/line-fit/web';
 import { PRESS_FILL_CLASS } from '@commise/ui/surface-tone';
-import type { FC } from 'react';
+import type { CSSProperties, FC } from 'react';
 
 import { CookingLineText } from './CookingLineText.js';
 import type { CookingLineRowProps } from './cookingViewProps.js';
@@ -30,24 +30,33 @@ const ROW_PADDING_REM = 1;
  *
  * @componentKind render
  */
-export const CookingLineRow: FC<CookingLineRowProps> = ({ line, emphasis }) => (
-    <div className={`[container-type:inline-size] ${LINE_TYPE[emphasis].webClassName}`}>
-        <button
-            type="button"
-            id={emphasis === 'focus' ? COOKING_FOCUS_LINE_ID : undefined}
-            role="checkbox"
-            aria-checked={line.checked}
-            aria-label={line.text}
-            onClick={line.onToggle}
-            className={`block min-h-11 w-full items-start rounded-md px-2 py-2 text-start [&>:first-child]:float-start [&>:first-child]:me-3 ${LINE_TYPE[emphasis].webHangingClassName} ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
-        >
-            <CheckBoxGlyph checked={line.checked} textRole={LINE_TYPE[emphasis].nativeTypeRole} />
-            <span
-                className={`block min-w-0 flex-1 font-body ${LINE_TYPE[emphasis].webClassName} ${line.checked ? 'text-ink-muted' : 'text-ink'}`}
-                style={emphasis === 'focus' ? stepDownStyle(line.text, ROW_PADDING_REM) : undefined}
+export const CookingLineRow: FC<CookingLineRowProps> = ({ line, emphasis }) => {
+    const stepped = emphasis === 'focus' ? stepDownStyle(line.text, ROW_PADDING_REM) : undefined;
+    // The floated box is at most one DRAWN line tall, or a stepped-down line's second line is indented too.
+    const boxLimit: CSSProperties & Record<'--cooking-line', string | undefined> = {
+        '--cooking-line': stepped?.lineHeight,
+    };
+
+    return (
+        <div className={`[container-type:inline-size] ${LINE_TYPE[emphasis].webClassName}`}>
+            <button
+                type="button"
+                id={emphasis === 'focus' ? COOKING_FOCUS_LINE_ID : undefined}
+                role="checkbox"
+                aria-checked={line.checked}
+                aria-label={line.text}
+                style={boxLimit}
+                onClick={line.onToggle}
+                className={`block min-h-11 w-full items-start rounded-md px-2 py-2 text-start [&>:first-child]:float-start [&>:first-child]:me-3 [&>:first-child]:max-h-(--cooking-line) ${LINE_TYPE[emphasis].webHangingClassName} ${PRESS_FILL_CLASS.pointer} ${FOCUS_RING_CLASS.inset}`}
             >
-                <CookingLineText text={line.text} />
-            </span>
-        </button>
-    </div>
-);
+                <CheckBoxGlyph checked={line.checked} textRole={LINE_TYPE[emphasis].nativeTypeRole} />
+                <span
+                    className={`block min-w-0 flex-1 font-body ${LINE_TYPE[emphasis].webClassName} ${line.checked ? 'text-ink-muted' : 'text-ink'}`}
+                    style={stepped}
+                >
+                    <CookingLineText text={line.text} />
+                </span>
+            </button>
+        </div>
+    );
+};

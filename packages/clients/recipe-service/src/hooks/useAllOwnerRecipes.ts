@@ -17,7 +17,7 @@ type OwnerRecipesRead =
           readonly state: 'loading';
           /** How many recipes are in. */
           readonly loaded: number;
-          /** How many there are. Absent before the first page. */
+          /** How many there are. Absent before the first page, and once the list was whole. */
           readonly total?: number;
       }
     | { readonly state: 'failed' }

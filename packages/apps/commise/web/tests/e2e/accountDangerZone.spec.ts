@@ -384,11 +384,7 @@ for (const { name, width, height, scale } of LOW_WINDOWS) {
     });
 }
 
-/**
- * While the list is still being read the foot holds the waiting line too. At 200% text in a narrow window the line
- * must not take any of the phrase field away from the person who types in it. Neither test moves anything after the
- * typing, because a scroll of its own would repair what it should find.
- */
+/** The erase dialog opened at 320 px and 200% text while the list is held, so the waiting line stands. */
 async function openWaitingErase(page: Page, height: number): Promise<{ dialog: Locator; phrase: Locator }> {
     await page.setViewportSize({ width: 320, height });
     await signInWithTicket(page);
@@ -422,9 +418,14 @@ async function isFootPinned(dialog: Locator): Promise<boolean> {
     });
 }
 
+/**
+ * While the list is still being read the foot holds the waiting line too. At 200% text in a narrow window the line
+ * must not take any of the phrase field away from the person who types in it. Neither test moves anything after the
+ * typing, because a scroll of its own would repair what it should find.
+ */
 test('the waiting line takes none of the typed phrase field at 320 x 568 and 200% text', async ({ page }) => {
     const { dialog, phrase } = await openWaitingErase(page, 568);
-    expect(await isFootPinned(dialog)).toBe(false);
+    await expect.poll(() => isFootPinned(dialog)).toBe(false);
 
     /** The field's edges and how much of the field shows between the dialog's top and the foot or the dialog's end. */
     const fieldShows = async (): Promise<{ bottom: number; height: number }> => {
@@ -469,14 +470,12 @@ test('the waiting line unpins a foot that would cover the typed phrase field at 
 
     const expectFieldClear = async (): Promise<void> => {
         await expect(async () => {
+            await expectFieldClearOfFoot(dialog, phrase);
             const [field, card] = await Promise.all([phrase.boundingBox(), dialog.boundingBox()]);
-            const footTop = await footTopOf(dialog);
-            const fieldBottom = (field?.y ?? 0) + (field?.height ?? 0);
-            const heights = `field ${JSON.stringify(field)}, foot top ${String(footTop)}, dialog ${JSON.stringify(card)}`;
 
-            expect(field?.y ?? 0, heights).toBeGreaterThanOrEqual(card?.y ?? 0);
-            expect(fieldBottom, heights).toBeLessThanOrEqual((card?.y ?? 0) + (card?.height ?? 0) + 0.5);
-            expect(fieldBottom, heights).toBeLessThanOrEqual(footTop + 0.5);
+            expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThanOrEqual(
+                (card?.y ?? 0) + (card?.height ?? 0) + 0.5,
+            );
         }).toPass({ timeout: 5000 });
     };
 

@@ -380,6 +380,7 @@ describe('the erase dialog — a re-read while it stays open', () => {
             );
             await afterTimers();
         };
+
         const recover = (): void => {
             delete service.down;
         };
@@ -560,7 +561,12 @@ describe('the erase dialog — a re-read while it stays open', () => {
 
         expect(list.mock.calls.length).toBeGreaterThanOrEqual(calls + 3);
         expect(changes).toEqual([]);
-        expect(screen.getAllByText(WAIT, { selector: HEARD })).toEqual(lines);
+        const again = screen.getAllByText(WAIT, { selector: HEARD });
+        expect(again).toHaveLength(lines.length);
+
+        for (const [index, node] of again.entries()) {
+            expect(node).toBe(lines[index]);
+        }
 
         recover();
         await after(REREAD_MS);

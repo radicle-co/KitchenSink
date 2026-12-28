@@ -516,7 +516,10 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
         rerender(<AccountEraseDialog {...base} submitError />);
         report();
 
-        expect(screen.getByRole('alert')).toBeTruthy();
+        const measured = screen.getByRole('button', { name: 'Cancel' }).closest('[data-dialog-actions]')
+            ?.parentElement?.parentElement;
+
+        expect(measured?.contains(screen.getByRole('alert'))).toBe(false);
         expect(foot().className).toContain('sticky');
     });
 
@@ -556,6 +559,34 @@ describe('AccountEraseDialog (web) — the foot is the last item of the scroller
 
     it('scrolls nothing when the foot is not pinned', () => {
         expect(growFootWhileFocused(() => screen.getByLabelText('Confirmation phrase'), 250)).toEqual([]);
+    });
+
+    it('brings the focused phrase field clear again when the wait ends and the foot pins over it', () => {
+        const base: AccountEraseDialogProps = {
+            open: true,
+            election: { state: 'loading', loaded: 0 },
+            canConfirm: false,
+            waitsForRecipes: true,
+            waitEnded: false,
+            selectedRecipeIds: [],
+            onToggleRecipe: noop,
+            phrase: PHRASE,
+            onPhraseChange: noop,
+            onConfirm: noop,
+            onCancel: noop,
+        };
+        layout({ frame: 264, buttons: 100, measured: 200, whole: 200 });
+        const { rerender } = render(<AccountEraseDialog {...base} />);
+        report();
+        screen.getByLabelText('Confirmation phrase').focus();
+        scrolled.mockClear();
+
+        layout({ frame: 264, buttons: 100, whole: 100 });
+        rerender(<AccountEraseDialog {...base} election={makeCompleteElection()} waitsForRecipes={false} waitEnded />);
+        report();
+
+        expect(foot().className).toContain('sticky');
+        expect(scrolled.mock.contexts).toContain(screen.getByLabelText('Confirmation phrase'));
     });
 
     it('keeps Cancel focused, and the same node, when the foot starts to scroll', () => {

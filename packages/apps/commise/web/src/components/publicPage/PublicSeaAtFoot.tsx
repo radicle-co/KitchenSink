@@ -7,6 +7,8 @@ import type { FC } from 'react';
 import { Waves } from './Waves';
 
 /**
+ * The sea that ends a page with no list.
+ *
  * @returns The sea, with nothing for a screen reader.
  * @componentKind render
  */

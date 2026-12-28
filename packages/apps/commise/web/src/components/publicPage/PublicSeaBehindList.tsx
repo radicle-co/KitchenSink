@@ -7,6 +7,8 @@ import type { FC } from 'react';
 import { Waves } from './Waves';
 
 /**
+ * The sea behind the first card of a list.
+ *
  * @returns The sea, with nothing for a screen reader.
  * @componentKind render
  */

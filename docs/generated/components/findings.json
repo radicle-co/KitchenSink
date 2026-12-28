@@ -3,7 +3,7 @@
     "counts": {
         "boolean-prop-selects-subtree": 9,
         "cross-platform-props-diverge": 34,
-        "missing-component-doc": 167,
+        "missing-component-doc": 162,
         "missing-module-doc": 24,
         "platform-singleton": 122,
         "ref-api": 26,
@@ -7190,22 +7190,6 @@
             ]
         },
         {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "web/app/[locale]/legal/sources/PublicDataSourcesPage",
-            "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/PublicDataSourcesPage.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
-        },
-        {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "web/app/[locale]/legal/sources/PublicSourcesContent",
-            "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/PublicSourcesContent.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
-        },
-        {
             "rule": "missing-module-doc",
             "severity": "gap",
             "component": "web/app/[locale]/legal/sources/SourcesContent",
@@ -7222,14 +7206,6 @@
             "evidence": [
                 "packages/apps/commise/web/src/app/[locale]/legal/sources/SourcesContent.tsx#SourcesContent"
             ]
-        },
-        {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "web/app/[locale]/legal/sources/SourcesRouteContent",
-            "sourcePath": "packages/apps/commise/web/src/app/[locale]/legal/sources/SourcesRouteContent.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
         },
         {
             "rule": "missing-component-doc",
@@ -8058,22 +8034,6 @@
             "evidence": [
                 "useRef"
             ]
-        },
-        {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "web/components/publicPage/PublicSeaAtFoot",
-            "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSeaAtFoot.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
-        },
-        {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "web/components/publicPage/PublicSeaBehindList",
-            "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSeaBehindList.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
         },
         {
             "rule": "missing-component-doc",

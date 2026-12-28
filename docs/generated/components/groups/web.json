@@ -9,7 +9,7 @@
         "props": 110,
         "documentedComponents": 96,
         "implementationsWithModuleDoc": 76,
-        "implementationsWithComponentDoc": 69,
+        "implementationsWithComponentDoc": 74,
         "documentedProps": 67,
         "implementationsWithKind": 48,
         "componentsWithPatternTag": 41,
@@ -595,7 +595,7 @@
                     "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
                     "moduleDoc": "The frame of the public Data sources page (003A-DATASOURCES2): the title and the two sentences, then the read's state.",
                     "moduleTags": [],
-                    "description": "",
+                    "description": "The public page's title and two sentences, then the read's state.",
                     "tags": [
                         {
                             "name": "param",
@@ -667,7 +667,7 @@
                             "text": "Headless hook — the frame takes the read's kind for the sea; `DataSourcesStates` draws its states"
                         }
                     ],
-                    "description": "",
+                    "description": "The public Data sources page on its read, with the header and the sea.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -745,7 +745,7 @@
                             "text": "State — the session, read in one place, selects which frame is drawn"
                         }
                     ],
-                    "description": "",
+                    "description": "Draws the cook's page for a session and the public page without one.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -4251,7 +4251,7 @@
                             "text": "publicPage/PublicSeaAtFoot — the still sea that ends a page with no list, below the words."
                         }
                     ],
-                    "description": "",
+                    "description": "The sea that ends a page with no list.",
                     "tags": [
                         {
                             "name": "returns",
@@ -4298,7 +4298,7 @@
                             "text": "publicPage/PublicSeaBehindList — the still sea behind the first card of a list."
                         }
                     ],
-                    "description": "",
+                    "description": "The sea behind the first card of a list.",
                     "tags": [
                         {
                             "name": "returns",

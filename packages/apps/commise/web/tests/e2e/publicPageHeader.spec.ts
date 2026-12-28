@@ -251,7 +251,13 @@ test.describe('the public header’s contrast (AE2)', () => {
                     scrolled ? 400 : 0,
                 );
 
-                await expect(page.locator('[data-public-fade]')).toHaveAttribute('data-scrolled', String(scrolled));
+                await expect
+                    .poll(() =>
+                        page.evaluate(
+                            () => document.querySelector('[data-public-fade]')?.getAttribute('data-scrolled') ?? null,
+                        ),
+                    )
+                    .toBe(String(scrolled));
 
                 for (const ground of GROUNDS) {
                     const where = `${ground}, ${scrolled ? 'scrolled' : 'at the top'}`;
@@ -550,7 +556,7 @@ test.describe('room for focus and taps (AE5)', () => {
             document.addEventListener(
                 'click',
                 (event) => {
-                    got.page = (event.target as Element).closest('main') !== null;
+                    got.page = event.target instanceof Element && event.target.closest('main') !== null;
                 },
                 { capture: true, once: true },
             );

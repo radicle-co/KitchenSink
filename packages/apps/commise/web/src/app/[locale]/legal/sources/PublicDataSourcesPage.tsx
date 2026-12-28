@@ -17,6 +17,8 @@ export interface PublicDataSourcesPageProps {
 }
 
 /**
+ * The public page's title and two sentences, then the read's state.
+ *
  * @param props - The read's state and when the heading takes focus.
  * @returns The page's `main`.
  * @componentKind render

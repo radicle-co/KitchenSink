@@ -18,6 +18,8 @@ import { PublicSeaBehindList } from '@/components/publicPage/PublicSeaBehindList
 import { PublicDataSourcesPage } from './PublicDataSourcesPage';
 
 /**
+ * The public Data sources page on its read, with the header and the sea.
+ *
  * @componentKind orchestration
  */
 export const PublicSourcesContent: FC = () => {

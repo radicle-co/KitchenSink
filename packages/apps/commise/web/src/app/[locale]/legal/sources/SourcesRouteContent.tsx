@@ -15,6 +15,8 @@ import { PublicSourcesContent } from './PublicSourcesContent';
 import { SourcesContent } from './SourcesContent';
 
 /**
+ * Draws the cook's page for a session and the public page without one.
+ *
  * @componentKind orchestration
  */
 export const SourcesRouteContent: FC = () => {

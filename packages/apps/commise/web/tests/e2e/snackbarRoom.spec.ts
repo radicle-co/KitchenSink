@@ -423,7 +423,7 @@ test('P10: a taller bar, a resize and the bar leaving never cover or move a clea
     await expect(clear).toBeFocused();
     await expectClearOfBar(clear, page);
 
-    // Sideways, and still under the 600 px breakpoint: past it the list is drawn anew and focus is gone.
+    // Sideways, and still under 600 px: past it the focused button loses focus (issue 765), so AE10 stops short.
     await page.setViewportSize({ width: 568, height: 320 });
     await expect(clear).toBeFocused();
     await expectClearOfBar(clear, page);
@@ -497,4 +497,28 @@ test('P12: a press on a half-covered control acts without scrolling; Tab to it r
     await page.getByRole('button', { name: 'More actions for Soup' }).focus();
     await tabTo(page, control);
     await expectClearOfBar(control, page);
+});
+
+test('cooking, a wide window at 200% text: Tab to Next with the bar showing does not move the page', async ({
+    page,
+}) => {
+    await setBrowserFontSize(page, 32);
+    await page.setViewportSize({ width: 1700, height: 900 });
+    // A long step 2, so the region has to scroll.
+    const long = 'Stir the pot and taste it, then stir it again. '.repeat(40);
+    await seed(page, 0, [ROAST_STEPS[0]!, { ...ROAST_STEPS[1]!, instruction: long }, ROAST_STEPS[2]!]);
+    await startTimer(page);
+    await page.getByRole('button', { name: /^Cancel / }).press('Enter');
+    await expect(undoButton(page)).toBeVisible();
+    await bar(page).hover();
+    const foot = page.getByRole('navigation');
+    const next = foot.getByRole('button', { name: /^Next step/u });
+
+    await foot.getByRole('button', { name: /^Back to step/u }).focus();
+    const before = await boxOf(next);
+    await page.keyboard.press('Tab');
+
+    await expect(next).toBeFocused();
+    expect(await scrollY(page)).toBe(0);
+    expect(await boxOf(next)).toStrictEqual(before);
 });

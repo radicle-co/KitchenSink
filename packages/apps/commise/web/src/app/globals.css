@@ -429,7 +429,7 @@
 
     @media (width >= 40rem) {
         [data-public-sea='list'] {
-            top: -206px;
+            top: max(-206px, calc(30.1vw - 437px));
         }
     }
 

@@ -1,12 +1,14 @@
 /**
  * CL-651 on native: no word of a cooking line is cut or broken unmarked. The step body fits each line to the row width
- * it is handed: it drops the hanging indent in a narrow column, steps the focus line down to `readingBody`, and soft
+ * it reads from the device: it drops the hanging indent in a narrow column, steps the focus line down to `readingBody`, and soft
  * hyphenates a word too wide even there.
  */
 import { checkBoxSideAt } from '@commise/ui/check-box-glyph';
+import { spacing } from '@commise/ui/scale';
 import { ARIA_HIDDEN_CONTENT, renderWithTamagui } from '@commise/ui/testing/tamagui';
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { CATALOG_LANGUAGES } from '@kitchensink/recipe-core/locales/route-locales';
+import { useState, type FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const viewport = vi.hoisted(() => ({ width: 390, side: 0 }));
@@ -23,7 +25,7 @@ vi.mock('react-native', async (importOriginal) => {
     return { ...actual, useWindowDimensions: () => ({ ...actual.useWindowDimensions(), width: viewport.width }) };
 });
 
-import { cookingRowWidth, LINE_GAP } from '../cookingLayout.js';
+import { cookingRowWidth, LINE_GAP, STEP_GUTTER } from '../cookingLayout.js';
 import { CookingStep } from '../CookingStep.native.js';
 import type { CookingLineView } from '../cookingViewProps.js';
 
@@ -64,6 +66,25 @@ const textOf = (name: string): HTMLElement => {
 /** Whether the box is set inline at the start of the text, which the row does in a narrow column. */
 const isInline = (name: string): boolean => textOf(name).childElementCount > 0;
 
+/** The step, drawn again on a press, as a change of window width draws it. */
+const Redrawn: FC = () => {
+    const [drawn, setDrawn] = useState(0);
+
+    return (
+        <>
+            <button type="button" onClick={() => setDrawn(drawn + 1)}>
+                redraw
+            </button>
+            <CookingStep
+                label="Step 2 of 4"
+                track={{ total: 4, position: 2 }}
+                focus={line('Add Worcestershire.')}
+                then={[]}
+            />
+        </>
+    );
+};
+
 describe('cookingRowWidth', () => {
     it.each([
         [360, 328],
@@ -79,6 +100,13 @@ describe('cookingRowWidth', () => {
     // In landscape the frame pads the side safe areas, which the row does not get; the two panes follow the window.
     it('takes the side safe areas off the step column', () => {
         expect(cookingRowWidth(874, 124)).toBe(418);
+    });
+});
+
+// Each pair is one length spelled twice: the number the fit subtracts, and the token the screen draws.
+describe('the native row lengths', () => {
+    it.each([STEP_GUTTER, LINE_GAP])('$token draws the length the row width subtracts', ({ px, token }) => {
+        expect(px).toBe(spacing[Number(token.slice(1)) as keyof typeof spacing]);
     });
 });
 
@@ -140,10 +168,25 @@ describe('CookingStep at large text (native)', () => {
 
     // 358 holds the word at 56; less 62 of side safe area a side, it does not.
     it('fits to the row the side safe areas leave', () => {
-        viewport.side = 62;
+        // One side of 12 would leave 346, which holds the 341 wide word; both leave 334, which does not.
+        viewport.side = 12;
         draw('temperature.', 358, 2);
 
         expect(getComputedStyle(textOf('temperature.')).fontSize).toBe('36px');
+    });
+
+    // A screen reader on the row keeps its place when a rotation or a text size change moves the box.
+    it('keeps the same checkbox when the row gives up its hanging indent', () => {
+        viewport.width = 390;
+        renderWithTamagui(<Redrawn />, 'light', 1);
+        const before = screen.getByRole('checkbox');
+        expect(isInline('Add Worcestershire.')).toBe(false);
+
+        viewport.width = 200;
+        fireEvent.click(screen.getByText('redraw'));
+
+        expect(isInline('Add Worcestershire.')).toBe(true);
+        expect(screen.getByRole('checkbox')).toBe(before);
     });
 
     it('fits Up next by the same rule', () => {

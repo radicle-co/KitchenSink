@@ -52,15 +52,19 @@ describe('fitLine', () => {
 
 describe('where a line may wrap', () => {
     // A no-break space is not a place to wrap, nor is a hyphen before a digit (UAX 14, LB25).
-    it.each(['350\u00a0°F/180\u00a0°C', '2\u00a0tablespoons', '2\u2007tablespoons', '2\u202ftablespoons', '350-375°F'])(
-        'measures %j as one word',
-        (unit) => {
-            const width = wordWidthEm(unit) * 56;
+    it.each([
+        '350\u00a0°F/180\u00a0°C',
+        '2\u00a0tablespoons',
+        '2\u2007tablespoons',
+        '2\u202ftablespoons',
+        '2\ufefftablespoons',
+        '350-375°F',
+    ])('measures %j as one word', (unit) => {
+        const width = wordWidthEm(unit) * 56;
 
-            expect(fitLine(unit, width, 'readingLarge', 2).typeRole).toBe('readingLarge');
-            expect(fitLine(unit, width - 0.01, 'readingLarge', 2).typeRole).toBe('readingBody');
-        },
-    );
+        expect(fitLine(unit, width, 'readingLarge', 2).typeRole).toBe('readingLarge');
+        expect(fitLine(unit, width - 0.01, 'readingLarge', 2).typeRole).toBe('readingBody');
+    });
 });
 
 describe('softHyphenate', () => {

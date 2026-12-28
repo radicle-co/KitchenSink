@@ -31,7 +31,9 @@ const VALUE_FLAGS = [
     ...['title', 'body', 'body-file', 'base', 'head', 'assignee', 'label', 'milestone', 'project', 'reviewer'],
     ...['template', 'recover', 'repo'],
 ].map((name) => [`--${name}`, '--draft'] as const);
-const SHORT_VALUE_FLAGS = [...'tbFBHalmprTR'].map((letter) => [`-${letter}`, '-d'] as const);
+const SHORT_VALUE_FLAGS = ['t', 'b', 'F', 'B', 'H', 'a', 'l', 'm', 'p', 'r', 'T', 'R'].map(
+    (letter) => [`-${letter}`, '-d'] as const,
+);
 
 /** `[command, the command the refusal asks for]`. */
 const REFUSED: readonly (readonly [string, string])[] = [

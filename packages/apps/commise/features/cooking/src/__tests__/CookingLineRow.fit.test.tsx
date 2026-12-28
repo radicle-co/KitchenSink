@@ -48,7 +48,7 @@ describe('CookingLineRow at large text', () => {
     it('steps only the focus line down, by the width inside the row padding', () => {
         const { unmount } = render(<CookingLineRow line={lineOf(LINE)} emphasis="focus" />);
 
-        expect(textOf(screen.getByRole('checkbox')).style.fontSize).toContain('100cqi - 1rem - 13.2');
+        expect(textOf(screen.getByRole('checkbox')).style.fontSize).toContain('100cqi - var(--cooking-inset) - 13.2');
         unmount();
 
         render(<CookingLineRow line={lineOf(LINE)} emphasis="other" />);
@@ -88,6 +88,18 @@ describe('CookingLineRow box beside a stepped-down line', () => {
         const row = screen.getByRole('checkbox');
 
         expect(row.className).toContain('[&>:first-child]:max-h-(--cooking-line)');
-        expect(row.style.getPropertyValue('--cooking-line')).toContain('100cqi - 1rem - 13.2');
+        expect(row.style.getPropertyValue('--cooking-line')).toContain('100cqi - var(--cooking-inset) - 13.2');
+    });
+});
+
+describe('CookingLineRow step down in a hanging row', () => {
+    // Beside the box the words have the box and the gap less room, so the step down must count them.
+    it('counts the padding alone, and the box and gap too once the hanging indent applies', () => {
+        render(<CookingLineRow line={lineOf(LINE)} emphasis="focus" />);
+
+        const row = screen.getByRole('checkbox');
+
+        expect(row.className).toContain('[--cooking-inset:1rem]');
+        expect(row.className).toContain('@min-[calc(8em_+_3.125rem)]:[--cooking-inset:3.125rem]');
     });
 });

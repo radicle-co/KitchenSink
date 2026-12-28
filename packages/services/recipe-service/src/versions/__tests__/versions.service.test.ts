@@ -15,7 +15,8 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
-import { VersionsService, versionArchiveKey } from '../versions.service.js';
+import { VersionsService } from '../versions.service.js';
+import type { RecipeMediaKeysDal } from '../dal/recipeMediaKeys.dal.js';
 import type { VersionsDal } from '../dal/versions.dal.js';
 import type { PendingArchivesDal, EnqueueArchiveInput } from '../dal/pendingArchives.dal.js';
 import type { VersionArchiveReader } from '../versionArchive.storage.js';
@@ -24,7 +25,7 @@ import type { RecipesService } from '../../recipes/recipes.service.js';
 import type { Principal } from '../../auth/principal.js';
 import { makeVersionRow } from '../../__fixtures__/index.js';
 import { notOwner, recipeNotFound, versionLineUnrestorable } from '../../recipes/recipe.error.js';
-import { RecipeErrorCode, type RecipeSnapshot } from '@kitchensink/recipe-core';
+import { RecipeErrorCode, type RecipeSnapshot, parseMediaKey } from '@kitchensink/recipe-core';
 import type { RecipeVersionRow } from '../../database/schema/index.js';
 import { FAKE_TX } from '../../recipes/__fixtures__/recipesDal.fixture.js';
 import type { RecipeTx } from '../../database/unitOfWork.js';
@@ -89,8 +90,25 @@ beforeEach(() => {
     lineRestorer = fakeLineRestorer();
 });
 
+const OWNER_KEY = parseMediaKey('6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c');
+const RECIPE_KEY = parseMediaKey('0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d');
+
+/** A media-keys reader that answers the two fixed keys. */
+function fakeMediaKeys(
+    findByRecipe = vi.fn().mockResolvedValue({ ownerKey: OWNER_KEY, recipeKey: RECIPE_KEY }),
+): Pick<RecipeMediaKeysDal, 'findByRecipe'> {
+    return { findByRecipe };
+}
+
 function makeService(dal: VersionsDal, pending: FakePendingArchives = fakePendingArchives()): VersionsService {
-    return new VersionsService(dal, NOOP_RECIPES, pending as unknown as PendingArchivesDal, noArchive(), lineRestorer);
+    return new VersionsService(
+        dal,
+        NOOP_RECIPES,
+        pending as unknown as PendingArchivesDal,
+        noArchive(),
+        lineRestorer,
+        fakeMediaKeys(),
+    );
 }
 
 describe('VersionsService.createSnapshot', () => {
@@ -169,7 +187,7 @@ describe('VersionsService.createSnapshot', () => {
         );
 
         // The row carries versionNumber because that is what the archive object is KEYED by (ARCH-BE-3)
-        // — the worker builds `recipeVersionArchiveKey` from it without re-reading the version row.
+        // — the worker builds `versionArchiveKeyUnder` from it without re-reading the version row.
         // ONE call carrying every over-retention version, in the same transaction as the version row —
         // the Outbox contract: the record of the debt commits with the row that incurs it.
         expect(pending.enqueueMany).toHaveBeenCalledTimes(1);
@@ -309,6 +327,7 @@ describe('VersionsService.restore', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         const result = await service.restore(PRINCIPAL, RECIPE_ID, 3, CALLER);
@@ -342,6 +361,37 @@ describe('VersionsService.restore', () => {
         expect(result).toEqual({ recipe: RESTORED_RECIPE, restoredFromVersion: 3, currentVersion: 6 });
     });
 
+    it('restores a pruned version that the archive holds under the owner-id form only', async () => {
+        const read = vi
+            .fn()
+            .mockResolvedValueOnce(undefined)
+            .mockResolvedValueOnce({ versionNumber: 3, snapshot: TARGET_SNAPSHOT });
+        const update = vi.fn().mockResolvedValue(RESTORED_RECIPE);
+        const recipes = fakeRecipes({ update });
+        const service = new VersionsService(
+            fakeDal({ findByRecipeAndVersion: vi.fn().mockResolvedValue(undefined) }),
+            recipes,
+            fakePendingArchives() as unknown as PendingArchivesDal,
+            noArchive(read),
+            lineRestorer,
+            fakeMediaKeys(),
+        );
+
+        await service.restore(PRINCIPAL, RECIPE_ID, 3, CALLER);
+
+        expect(read.mock.calls).toEqual([
+            [`recipes/${OWNER_KEY}/${RECIPE_KEY}/versions/3.json`],
+            [`recipes/${OWNER}/${RECIPE_ID}/versions/3.json`],
+        ]);
+        expect(update).toHaveBeenCalledWith(
+            PRINCIPAL,
+            RECIPE_ID,
+            expect.objectContaining({ title: 'Old Title' }),
+            CALLER,
+            expect.anything(),
+        );
+    });
+
     it('⛔ writes NOTHING when a line cannot be restored — the 409 comes before the recipe update', async () => {
         const target = makeVersionRow({ id: 'v-3', recipeId: RECIPE_ID, versionNumber: 3, snapshot: TARGET_SNAPSHOT });
         const recipes = fakeRecipes();
@@ -352,6 +402,7 @@ describe('VersionsService.restore', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(),
             fakeLineRestorer(vi.fn().mockRejectedValue(refusal)),
+            fakeMediaKeys(),
         );
 
         await expect(service.restore(PRINCIPAL, RECIPE_ID, 3, CALLER)).rejects.toBe(refusal);
@@ -371,6 +422,7 @@ describe('VersionsService.restore', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         // ⚠️ REWRITTEN. The restorer is still the editor of the new version, but the handle is derived by
@@ -398,6 +450,7 @@ describe('VersionsService.restore', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         await expect(service.restore(PRINCIPAL, RECIPE_ID, 3, CALLER)).rejects.toMatchObject({
@@ -414,6 +467,7 @@ describe('VersionsService.restore', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         await expect(service.restore(PRINCIPAL, RECIPE_ID, 99, CALLER)).rejects.toMatchObject({
@@ -435,6 +489,7 @@ describe('VersionsService.restore', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         await service.restore(PRINCIPAL, RECIPE_ID, 3, CALLER);
@@ -474,9 +529,73 @@ describe('VersionsService.restore', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         await expect(service.restore(PRINCIPAL, RECIPE_ID, 3, CALLER)).rejects.toThrow('version row refused');
+    });
+});
+
+describe('VersionsService — an archived version is read under either key form', () => {
+    const OWNER = '01J000000000000000000FREE0';
+    const RECIPE_ID = 'r-1';
+    const NEW_KEY = `recipes/${OWNER_KEY}/${RECIPE_KEY}/versions/2.json`;
+    const OLD_KEY = `recipes/${OWNER}/${RECIPE_ID}/versions/2.json`;
+    const archived = { versionNumber: 2, snapshot: SNAPSHOT };
+
+    /** A service whose database has pruned the version, so only the archive can answer. */
+    const archiveOnly = (read: ReturnType<typeof vi.fn>, mediaKeys = fakeMediaKeys()): VersionsService =>
+        new VersionsService(
+            fakeDal({ findByRecipeAndVersion: vi.fn().mockResolvedValue(undefined) }),
+            {
+                findReadableRecipe: vi.fn().mockResolvedValue({ ownerId: OWNER, currentVersion: 12 }),
+            } as unknown as RecipesService,
+            fakePendingArchives() as unknown as PendingArchivesDal,
+            noArchive(read),
+            lineRestorer,
+            mediaKeys,
+        );
+
+    it('asks the media-key form first, and not the owner-id form when it answers', async () => {
+        const read = vi.fn().mockResolvedValue(archived);
+
+        await expect(archiveOnly(read).get(OWNER, RECIPE_ID, 2)).resolves.toBe(archived);
+
+        expect(read.mock.calls).toEqual([[NEW_KEY]]);
+    });
+
+    it('asks the owner-id form only after the media-key form has no object', async () => {
+        const read = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValueOnce(archived);
+
+        await expect(archiveOnly(read).get(OWNER, RECIPE_ID, 2)).resolves.toBe(archived);
+
+        expect(read.mock.calls).toEqual([[NEW_KEY], [OLD_KEY]]);
+    });
+
+    it('throws a storage error of the first read, and does not fall through', async () => {
+        const read = vi.fn().mockRejectedValue(new Error('AccessDenied'));
+
+        await expect(archiveOnly(read).get(OWNER, RECIPE_ID, 2)).rejects.toThrow('AccessDenied');
+
+        expect(read).toHaveBeenCalledTimes(1);
+    });
+
+    it('reads no media key when the database holds the version', async () => {
+        const findByRecipe = vi.fn();
+        const service = new VersionsService(
+            fakeDal({ findByRecipeAndVersion: vi.fn().mockResolvedValue(makeVersionRow()) }),
+            {
+                findReadableRecipe: vi.fn().mockResolvedValue({ ownerId: OWNER, currentVersion: 2 }),
+            } as unknown as RecipesService,
+            fakePendingArchives() as unknown as PendingArchivesDal,
+            noArchive(),
+            lineRestorer,
+            fakeMediaKeys(findByRecipe),
+        );
+
+        await service.get(OWNER, RECIPE_ID, 2);
+
+        expect(findByRecipe).not.toHaveBeenCalled();
     });
 });
 
@@ -492,6 +611,7 @@ describe('VersionsService.list', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         await expect(service.list(OWNER, 'r-1')).resolves.toHaveLength(1);
@@ -507,6 +627,7 @@ describe('VersionsService.list', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         await expect(service.list('01JSTRANGER0000000000000000', 'r-1')).rejects.toMatchObject({
@@ -532,6 +653,7 @@ describe('VersionsService.get', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         const result = await service.get(OWNER, RECIPE_ID, 2);
@@ -550,6 +672,7 @@ describe('VersionsService.get', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         await expect(service.get(OWNER, RECIPE_ID, 99)).rejects.toMatchObject({
@@ -564,13 +687,14 @@ describe('VersionsService.get', () => {
         const recipes = {
             findReadableRecipe: vi.fn().mockResolvedValue({ ownerId: OWNER, currentVersion: 12 }),
         } as unknown as RecipesService;
-        const read = vi.fn().mockResolvedValue(archivedVersion);
+        const read = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValueOnce(archivedVersion);
         const service = new VersionsService(
             fakeDal({ findByRecipeAndVersion: vi.fn().mockResolvedValue(undefined) }),
             recipes,
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(read),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         const result = await service.get(OWNER, RECIPE_ID, 2);
@@ -590,24 +714,12 @@ describe('VersionsService.get', () => {
             fakePendingArchives() as unknown as PendingArchivesDal,
             noArchive(vi.fn().mockResolvedValue(undefined)),
             lineRestorer,
+            fakeMediaKeys(),
         );
 
         await expect(service.get(OWNER, RECIPE_ID, 99)).rejects.toMatchObject({
             code: RecipeErrorCode.RECIPE_NOT_FOUND,
         });
-    });
-
-    it('builds a deterministic per-owner, per-recipe, per-version key', () => {
-        const row = makeVersionRow({ createdBy: 'owner-9', recipeId: 'r-1', versionNumber: 7 });
-        expect(versionArchiveKey(row)).toBe('recipes/owner-9/r-1/versions/7.json');
-    });
-
-    // GDPR (verticals-8): the archive MUST live under the owner prefix `recipes/{ownerId}/` that account
-    // erasure sweeps — otherwise version archives survive a user's deletion. Dropping the owner segment
-    // (the old key) fails this invariant.
-    it('is under the owner prefix that GDPR erasure deletes', () => {
-        const row = makeVersionRow({ createdBy: 'owner-9', recipeId: 'r-1', versionNumber: 7 });
-        expect(versionArchiveKey(row).startsWith('recipes/owner-9/')).toBe(true);
     });
 });
 

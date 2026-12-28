@@ -146,6 +146,12 @@ describe('mapRecipe', () => {
         );
     });
 
+    it('exports two recipes that differ only in their media key alike, so the key never leaves', () => {
+        const other = makeRecipeRow({ mediaKey: '3c2b1a0f-9e8d-4c7b-a6f5-4e3d2c1b0a9f' });
+
+        expect(mapRecipe(other)).toStrictEqual(mapRecipe(makeRecipeRow()));
+    });
+
     it('leaves an active recipe deletedAt null', () => {
         expect(mapRecipe(makeRecipeRow()).deletedAt).toBeNull();
     });

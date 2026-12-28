@@ -54,6 +54,8 @@ export interface DoorOptions {
     readonly pr?: 'none' | Readonly<Record<string, unknown>>;
     /** Fields laid over the selector's plan. */
     readonly plan?: Readonly<Record<string, unknown>>;
+    /** The selector exits with a failure. */
+    readonly plannerFails?: boolean;
     /** The sources the app's exported bundle lists; unset, `expo export` fails. */
     readonly bundled?: readonly string[];
     /** The selector sends the door a SIGTERM and then stays busy, as a slow planner does when the run is stopped. */
@@ -127,6 +129,7 @@ export function runDoor(argv: readonly string[], options: DoorOptions = {}) {
                       'exit 0',
                   ]
                 : []),
+            ...(options.plannerFails === true ? ['exit 1'] : []),
             'case "$*" in',
             `  "tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform android"|"tsx "*"/e2ePlan/bin/plan.ts --json --repo "*" --platform ios") echo '${JSON.stringify({ ...JSON.parse(EMPTY_PLAN), ...options.plan })}' ;;`,
             '  *) echo "unexpected npx call: $*" >&2; exit 97 ;;',

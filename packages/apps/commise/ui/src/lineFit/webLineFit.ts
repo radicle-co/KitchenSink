@@ -49,15 +49,17 @@ export function lineSegments(text: string): readonly LineSegment[] {
  * size being set.
  *
  * @param text - The line.
+ * @param insetRem - Padding between the container and the text, both sides together.
  * @returns The two style values.
  */
-export function stepDownStyle(text: string): { readonly fontSize: string; readonly lineHeight: string } {
+export function stepDownStyle(text: string, insetRem = 0): { readonly fontSize: string; readonly lineHeight: string } {
     const widestEm = Math.max(0, ...text.split(BREAKS).map(wordWidthEm));
     const { readingBody: body, readingLarge: large } = typeRole;
     // Rounded up, so a rounded width never calls a word that is too wide a fit.
     const widestRem = (Math.ceil((widestEm * large.size * 100) / 16) / 100).toFixed(2);
     // Negative once the word is wider than the container, so the clamp takes its floor.
-    const spare = `calc((100cqi - ${widestRem}rem + 0.01px) * 1000)`;
+    const inset = insetRem === 0 ? '' : ` - ${String(insetRem)}rem`;
+    const spare = `calc((100cqi${inset} - ${widestRem}rem + 0.01px) * 1000)`;
     const stepped = (from: number, to: number): string => `clamp(${pxToRemUnit(from)}, ${spare}, ${pxToRemUnit(to)})`;
 
     return { fontSize: stepped(body.size, large.size), lineHeight: stepped(body.lineHeight, large.lineHeight) };

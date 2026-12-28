@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { CookingLineRow } from '../CookingLineRow.js';
+import { CookingStep } from '../CookingStep.js';
 import type { CookingLineView } from '../cookingViewProps.js';
 
 /** CL-651: a row never cuts a word or breaks one unmarked, and gives up its hanging indent when its column is narrow. */
@@ -47,11 +48,34 @@ describe('CookingLineRow at large text', () => {
     it('steps only the focus line down, by the width inside the row padding', () => {
         const { unmount } = render(<CookingLineRow line={lineOf(LINE)} emphasis="focus" />);
 
-        expect(textOf(screen.getByRole('checkbox')).style.fontSize).toContain('100cqi - 1rem - 13.20rem');
+        expect(textOf(screen.getByRole('checkbox')).style.fontSize).toContain('100cqi - 1rem - 13.2');
         unmount();
 
         render(<CookingLineRow line={lineOf(LINE)} emphasis="other" />);
 
         expect(textOf(screen.getByRole('checkbox')).style.fontSize).toBe('');
+    });
+});
+
+describe('Up next at large text', () => {
+    it('steps its lead down by the width of its own block, and breaks a wide word with soft hyphens', () => {
+        const lead = 'Add Worcestershire.';
+        render(
+            <CookingStep
+                label="Step 2 of 6"
+                track={{ total: 6, position: 2 }}
+                then={[]}
+                upNext={{ overline: 'Up next · step 3', lead, rest: ['Whisk the Worcestershire in.'] }}
+            />,
+        );
+
+        const block = screen.getByText('Up next · step 3').parentElement;
+        const [first, second] = [...(block?.querySelectorAll('p') ?? [])].slice(1);
+
+        expect(block?.className).toContain('[container-type:inline-size]');
+        expect(first?.style.fontSize).toContain('100cqi - 13.2');
+        expect(first?.textContent).toContain('\u00ad');
+        expect(second?.textContent).toContain('\u00ad');
+        expect(second?.style.fontSize).toBe('');
     });
 });

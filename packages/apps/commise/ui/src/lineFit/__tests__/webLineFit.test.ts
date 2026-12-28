@@ -27,4 +27,11 @@ describe('lineSegments', () => {
         expect(segments[1]?.text).toContain(SHY);
         expect(segments.map(({ text }) => text.replaceAll(SHY, '')).join('')).toBe('Add Worcestershire now');
     });
+
+    it.each(['350\u00a0°F/180\u00a0°C', '350-375°F'])('keeps %j in one piece', (unit) => {
+        const [segment, ...others] = lineSegments(unit, 1);
+
+        expect(others).toEqual([]);
+        expect(segment?.wide).toBe(true);
+    });
 });

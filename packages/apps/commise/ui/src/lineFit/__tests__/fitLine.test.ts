@@ -49,6 +49,19 @@ describe('fitLine', () => {
     });
 });
 
+describe('where a line may wrap', () => {
+    // A no-break space is not a place to wrap, nor is a hyphen before a digit (UAX 14, LB25).
+    it.each(['350\u00a0°F/180\u00a0°C', '2\u00a0tablespoons', '2\u2007tablespoons', '2\u202ftablespoons', '350-375°F'])(
+        'measures %j as one word',
+        (unit) => {
+            const width = wordWidthEm(unit) * 56;
+
+            expect(fitLine(unit, width, 'readingLarge', 2).typeRole).toBe('readingLarge');
+            expect(fitLine(unit, width - 0.01, 'readingLarge', 2).typeRole).toBe('readingBody');
+        },
+    );
+});
+
 describe('softHyphenate', () => {
     it('breaks an English word at its pattern points', () => {
         expect(softHyphenate('temperature', 5)).toBe(`tem${SHY}per${SHY}a${SHY}ture`);
@@ -67,6 +80,21 @@ describe('softHyphenate', () => {
         for (const piece of pieces) {
             expect(piece).not.toBe('');
             expect(wordWidthEm(`${piece}-`)).toBeLessThanOrEqual(3);
+        }
+    });
+
+    it.each([
+        ['joined', '\u{1F468}\u200d\u{1F373}'],
+        ['flag', '\u{1F1EE}\u{1F1F9}'],
+        ['skin tone', '\u{1F44D}\u{1F3FD}'],
+        ['subdivision flag', '\u{1F3F4}\u{E0067}\u{E0062}\u{E007F}'],
+    ])('keeps a %s emoji whole', (_name, emoji) => {
+        const pieces = softHyphenate(`aaaa${emoji.repeat(4)}aaaa`, 1).split(SHY);
+
+        expect(pieces.join('').split(emoji)).toHaveLength(5);
+
+        for (const piece of pieces) {
+            expect(piece.replaceAll(emoji, '')).toMatch(/^a*$/);
         }
     });
 

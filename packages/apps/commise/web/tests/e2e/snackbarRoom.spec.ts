@@ -452,10 +452,12 @@ test('P11: a control the cook scrolled under the bar is not pulled back when the
     await page.mouse.move(10, 100);
     await page.mouse.wheel(0, -gap);
     await expect.poll(async () => (await boxOf(control)).y).toBeGreaterThanOrEqual((await boxOf(bar(page))).y - 1);
+
     const under = async (): Promise<void> => {
         const { y, height } = await boxOf(control);
         expect(y + height).toBeGreaterThan((await boxOf(bar(page))).y);
     };
+
     await under();
     const { height } = await boxOf(bar(page));
 

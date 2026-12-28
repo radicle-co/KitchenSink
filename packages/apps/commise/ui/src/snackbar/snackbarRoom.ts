@@ -241,14 +241,17 @@ export function createSnackbarRoom(): SnackbarRoom {
         revealing = null;
         pressed = event.target instanceof Node ? event.target : null;
     };
+
     const onPressEnd = (): void => {
         revealing = null;
         pressed = null;
     };
+
     // A window that regains focus says `focusin` for the control it left, which is no focus move.
     const onWindowBlur = (): void => {
         away = document.activeElement;
     };
+
     const onFocusIn = (event: Event): void => {
         const returning = event.target === away;
         const control = focused();

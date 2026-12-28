@@ -10,7 +10,7 @@ import { typeRole } from '../tokens/typography.js';
 import { BREAKS } from './breaks.js';
 import { HANGING_INDENT_MIN_EM, type LineRole } from './fitLine.js';
 import { softHyphenate } from './softHyphenate.js';
-import { wordWidthEm } from './wordWidth.js';
+import { widestWordEm, wordWidthEm } from './wordWidth.js';
 
 /** A piece of a line: plain text, or one word that may have to break. */
 export interface LineSegment {
@@ -58,7 +58,7 @@ export function lineSegments(text: string, wideEm: number): readonly LineSegment
  * @returns The size, or nothing when the class's own size already holds every word.
  */
 export function hangingThresholdStyle(text: string, role: LineRole): { readonly fontSize: string } | undefined {
-    const widestEm = Math.max(0, ...text.split(BREAKS).map(wordWidthEm));
+    const widestEm = widestWordEm(text);
 
     if (widestEm <= HANGING_INDENT_MIN_EM) {
         return undefined;
@@ -82,7 +82,7 @@ export function stepDownStyle(
     text: string,
     inset = '0rem',
 ): { readonly fontSize: string; readonly lineHeight: string } {
-    const widestEm = Math.max(0, ...text.split(BREAKS).map(wordWidthEm));
+    const widestEm = widestWordEm(text);
     const { readingBody: body, readingLarge: large } = typeRole;
     // Rounded up, so a rounded width never calls a word that is too wide a fit.
     const widestRem = (Math.ceil((widestEm * large.size * 100) / 16) / 100).toFixed(2);

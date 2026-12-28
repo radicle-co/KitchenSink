@@ -8,22 +8,19 @@
  * what it is handed and reports presses. The track is decoration: the place in the top bar says the same thing, so it is
  * hidden from assistive tech. Up next is read-only text, never a control.
  *
- * It also fits each line to the row width it reads from the device (CL-651): the row that draws it (hanging or inline
- * box), the role, and where a word too wide may break.
+ * It also fits Up next's read-only text to the row width it reads from the device (CL-651).
  *
- * @pattern Strategy — `fitRow` picks which line row is composed
+ * @pattern Policy — Up next is fitted by the shared line-fit rule
  */
 import { Button } from '@commise/ui/button';
-import { fitLine, fitRow } from '@commise/ui/line-fit';
+import { fitLine } from '@commise/ui/line-fit';
 import { Text } from '@commise/ui/text';
 import type { FC } from 'react';
 import { styled, XStack, YStack } from 'tamagui';
 
-import { LINE_GAP, STEP_GUTTER } from './cookingLayout.js';
+import { STEP_GUTTER } from './cookingLayout.js';
 import { CookingLineRow } from './CookingLineRow.native.js';
-import { CookingLineRowInline } from './CookingLineRowInline.native.js';
-import { LineCheckbox } from './LineCheckbox.native.js';
-import type { CookingLineView, CookingStepProps } from './cookingViewProps.js';
+import type { CookingStepProps } from './cookingViewProps.js';
 import { LINE_TYPE } from './focusLineType.js';
 import { useCookingLineFit } from './useCookingLineFit.native.js';
 
@@ -81,22 +78,6 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
     const fit = (text: string, emphasis: 'focus' | 'other') =>
         fitLine(text, rowWidth, LINE_TYPE[emphasis].nativeTypeRole, textScale);
 
-    const rowOf = (line: CookingLineView, emphasis: 'focus' | 'other') => {
-        const fitted = fitRow(line.text, rowWidth, LINE_TYPE[emphasis].nativeTypeRole, textScale, LINE_GAP.px);
-        const Layout = fitted.hanging ? CookingLineRow : CookingLineRowInline;
-
-        return (
-            <LineCheckbox
-                // The focus slot keeps one key, so its checkbox stays mounted as the focus moves.
-                key={emphasis === 'focus' ? 'focus' : line.key}
-                line={line}
-                {...(emphasis === 'focus' ? { focusRequested, onFocusHandled } : {})}
-            >
-                <Layout checked={line.checked} typeRole={fitted.typeRole} drawnText={fitted.text} />
-            </LineCheckbox>
-        );
-    };
-
     const lead = upNext === undefined ? undefined : fit(upNext.lead, 'focus');
 
     return (
@@ -123,7 +104,9 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
                             {ticked.show.label}
                         </Button>
                     </XStack>
-                    {ticked.expanded ? ticked.lines.map((line) => rowOf(line, 'other')) : null}
+                    {ticked.expanded
+                        ? ticked.lines.map((line) => <CookingLineRow key={line.key} line={line} emphasis="other" />)
+                        : null}
                 </YStack>
             )}
             {lineOf === undefined ? null : (
@@ -131,8 +114,17 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
                     {lineOf}
                 </Text>
             )}
-            {focus === undefined ? null : rowOf(focus, 'focus')}
-            {then.map((line) => rowOf(line, 'other'))}
+            {focus === undefined ? null : (
+                <CookingLineRow
+                    line={focus}
+                    emphasis="focus"
+                    focusRequested={focusRequested}
+                    onFocusHandled={onFocusHandled}
+                />
+            )}
+            {then.map((line) => (
+                <CookingLineRow key={line.key} line={line} emphasis="other" />
+            ))}
             {children}
             {upNext === undefined || lead === undefined ? null : (
                 <YStack gap="$2" paddingTop="$2">
@@ -142,12 +134,14 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
                     <Text typeRole={lead.typeRole} color="$ink">
                         {lead.text}
                     </Text>
-                    {upNext.rest.map((text, index) => (
-                        // The next step's later lines in order; their index is their identity within Up next.
-                        <Text key={`${String(index)}:${text}`} typeRole="readingBody" color="$ink">
-                            {fit(text, 'other').text}
-                        </Text>
-                    ))}
+                    {upNext.rest
+                        .map((text) => fit(text, 'other'))
+                        .map(({ typeRole, text }, index) => (
+                            // The next step's later lines in order; their index is their identity within Up next.
+                            <Text key={`${String(index)}:${text}`} typeRole={typeRole} color="$ink">
+                                {text}
+                            </Text>
+                        ))}
                 </YStack>
             )}
         </YStack>

@@ -193,7 +193,7 @@ const REF_SITES: Readonly<Record<string, RefSite>> = {
         verdict: 'sanctioned',
         why: 'One node handle, the field, for a host focus request (the step the editor has just added): `.focus()` on web and `TextInput.focus()` on native, neither of which has a declarative form. The same level-triggered request, acknowledged once taken, that Input, Button and Combobox take. On native the same node is also the one the field reveal host measures to hold the field in view, and the one the screen-reader cursor moves to when the screen names the field.',
     },
-    'featuresCooking/LineCheckbox': {
+    'featuresCooking/CookingLineRow': {
         verdict: 'sanctioned',
         why: "One node handle, the row's press control, for a host focus request: after a line is ticked the next unticked line takes the screen-reader cursor (designer D13). `moveScreenReaderFocus` has no declarative form; the request is the house level (`useFocusRequest`) the screen's focus recovery lowers on acknowledgement, the same one Button takes. Web needs no handle, because its recovery finds the row by id.",
     },
@@ -461,6 +461,7 @@ const MIXED_KIND_IDS: readonly string[] = [
     'designSystem/largeTitleHeader/CondensedTitleBar',
     'designSystem/sheet/Sheet',
     'featuresAccount/danger/AccountEraseDialog',
+    'featuresCooking/CookingLineRow',
     'featuresCooking/CookingStep',
     'featuresRecipes/collections/CollectionListFrame',
     'featuresRecipes/form/IngredientRow',
@@ -470,8 +471,8 @@ const MIXED_KIND_IDS: readonly string[] = [
     'featuresRecipes/versions/VersionPreviewModal',
 ];
 
-// TEST-CHANGE (CL-651): CookingStep joined MIXED_KIND_IDS. The native step body picks the line layout and is
-// orchestration; the web leaf stays render. The ref-site entry moved from CookingLineRow to LineCheckbox with the ref.
+// TEST-CHANGE (CL-651): CookingStep and CookingLineRow joined MIXED_KIND_IDS. The native row picks its layout and the
+// native step body fits Up next, so both are orchestration; the web leaves stay render.
 // TEST-CHANGE (KINDS): RedactedAnalytics (Vercel's `Analytics` is not ours), RecipeHero (its photo parts take no
 // children) and RecipeNutritionSlot (it switches on a reading it is handed) left DECLARED_ORCHESTRATION: read from
 // their bodies, none performs an orchestration act, so each is now `@componentKind render`.

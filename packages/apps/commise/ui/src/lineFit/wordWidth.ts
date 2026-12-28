@@ -3,7 +3,7 @@
  *
  * @pattern Adapter over the generated table — text in, em out
  */
-import { SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
+import { BREAKS, SOFT_HYPHEN, ZERO_WIDTH_SPACE } from './breaks.js';
 import { ADVANCES, CHARS, KERN_PAIRS, KERNS, UNITS_PER_EM } from './lineWidths.generated.js';
 
 const advances: ReadonlyMap<string, number> = new Map(
@@ -35,4 +35,9 @@ export function wordWidthEm(word: string): number {
     }
 
     return units / UNITS_PER_EM;
+}
+
+/** The width in em of a line's widest word. Pure. */
+export function widestWordEm(text: string): number {
+    return Math.max(0, ...text.split(BREAKS).map(wordWidthEm));
 }

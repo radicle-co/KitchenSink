@@ -11,14 +11,14 @@ import type { FC } from 'react';
 import { XStack } from 'tamagui';
 
 import { LINE_GAP } from './cookingLayout.js';
-import type { CookingLineLayoutProps } from './CookingLineRow.native.js';
+import type { CookingLineLayoutProps } from './CookingLineRowHanging.native.js';
 
 /**
  * The native cooking line with the box inline.
  *
  * Orchestration because the design system's `Text` is handed an element child, the spacer.
  *
- * @pattern Strategy — the inline layout of a line, which `CookingStep` picks over the hanging one
+ * @pattern Strategy — the inline layout of a line, for a column too narrow to indent
  *
  * @componentKind orchestration
  */

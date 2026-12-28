@@ -13,7 +13,7 @@ import { grownScale } from '../text/scaledType.js';
 import { typeRole } from '../tokens/typography.js';
 import { BREAKS } from './breaks.js';
 import { softHyphenate } from './softHyphenate.js';
-import { wordWidthEm } from './wordWidth.js';
+import { widestWordEm, wordWidthEm } from './wordWidth.js';
 
 /** The roles a cooking line is set in. */
 export type LineRole = 'readingLarge' | 'readingBody';
@@ -42,14 +42,16 @@ export function fitLine(
     role: LineRole,
     scale: number,
 ): { readonly typeRole: LineRole; readonly text: string } {
-    const words = text.split(BREAKS);
     const fits = (word: string, size: number): boolean => wordWidthEm(word) * size <= rowWidth;
-    const fitted = words.every((word) => fits(word, sizeOf(role, scale))) ? role : 'readingBody';
+    const fitted = widestWordEm(text) * sizeOf(role, scale) <= rowWidth ? role : 'readingBody';
     const size = sizeOf(fitted, scale);
 
     return {
         typeRole: fitted,
-        text: words.map((word) => (fits(word, size) ? word : softHyphenate(word, rowWidth / size))).join(''),
+        text: text
+            .split(BREAKS)
+            .map((word) => (fits(word, size) ? word : softHyphenate(word, rowWidth / size)))
+            .join(''),
     };
 }
 
@@ -89,8 +91,7 @@ export function fitRow(
     const fitted = fitLine(text, rowWidth, role, scale);
     const size = sizeOf(fitted.typeRole, scale);
     const hanging =
-        keepsHangingIndent(columnOf(role), role, scale) &&
-        text.split(BREAKS).every((word) => wordWidthEm(word) * size <= columnOf(fitted.typeRole));
+        keepsHangingIndent(columnOf(role), role, scale) && widestWordEm(text) * size <= columnOf(fitted.typeRole);
 
     return { hanging, ...fitted };
 }

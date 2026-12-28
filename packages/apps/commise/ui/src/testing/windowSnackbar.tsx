@@ -46,21 +46,23 @@ export function SnackbarProbe(): JSX.Element {
 }
 
 /**
- * The snackbar's status region in one web window, and a check of the layout around it. A web window holds exactly two
- * `status` elements: the announcement slot, then the snackbar's own region as its next sibling and the last element
- * child of the window (the offline notice speaks through the slot). It throws unless all three hold, so every row that
+ * The snackbar's status region in one web window, and a check of the layout around it. A web window ends in exactly two
+ * sibling `status` elements: the announcement slot, then the snackbar's own region as its next sibling and the last
+ * element child of the window (the offline notice speaks through the slot). A `status` deeper in the window belongs to
+ * its content and is not counted. It throws unless all three hold, so every row that
  * reads the region also fails when the slot is missing, doubled, nested in the region or placed after it. Never find
  * the region by its text: a snackbar written into the slot would pass.
  *
  * @param win - The window's element (its dialog, or the box a `WindowScope` sits in).
  * @param options - The `getAllByRole` options, for a window that is hidden from the accessibility tree.
  * @returns The snackbar's region.
- * @throws Error when the window's two status elements are not laid out as the outlet draws them: the slot, then the
+ * @throws Error when the status elements beside the region are not laid out as the outlet draws them: the slot, then the
  *     region, last.
  */
 export function snackbarRegionOf(win: HTMLElement, options?: ByRoleOptions): HTMLElement {
-    const statuses = within(win).getAllByRole('status', options);
-    const region = present(statuses.at(-1), 'the snackbar region');
+    const all = within(win).getAllByRole('status', options);
+    const region = present(all.at(-1), 'the snackbar region');
+    const statuses = all.filter((status) => status.parentElement === region.parentElement);
 
     if (statuses.length !== 2) {
         throw new Error(`Expected the slot and the region, found ${String(statuses.length)} status elements.`);

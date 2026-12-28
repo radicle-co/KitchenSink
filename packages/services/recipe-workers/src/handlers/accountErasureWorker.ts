@@ -1300,7 +1300,7 @@ export const sweepRecipeObjects = async (
 /**
  * Delete EVERY object under a test principal's whole owner prefix in one bucket (ADR-0040). Idempotent.
  *
- * **Owner-wide, deliberately — the opposite of {@link eraseRecipeObjects}' choice, for the opposite reason.** Erasure
+ * **Owner-wide, deliberately — the opposite of {@link sweepRecipeObjects}' choice, for the opposite reason.** Erasure
  * keeps truly-public recipes, so it must not touch the owner prefix. A test-principal purge keeps NOTHING, and an
  * owner-prefix sweep also reaches what a per-recipe sweep cannot: an object orphaned under the owner by a late
  * write whose recipe row is already gone.
@@ -1313,7 +1313,7 @@ export const sweepRecipeObjects = async (
  * @param client - The S3 client.
  * @param bucket - The bucket to sweep.
  * @param ownerId - The test principal whose objects are purged.
- * @param ownerKey - The principal's media key, when they have one: that prefix is emptied too.
+ * @param ownerKey - The principal's media key, or null when they have none; its prefix is emptied too.
  * @returns The number of objects deleted.
  * @throws {InvalidErasureMessageError} When `ownerId` is not a valid ULID.
  * @throws When S3 reports a per-key delete failure.
@@ -1323,7 +1323,7 @@ export const eraseOwnerObjects = async (
     client: S3Client,
     bucket: string,
     ownerId: string,
-    ownerKey: MediaKey | null = null,
+    ownerKey: MediaKey | null,
 ): Promise<number> => {
     if (!isAppUserUlid(ownerId)) {
         throw new InvalidErasureMessageError(`ownerId must be a valid ULID to sweep the owner prefix in ${bucket}`);
@@ -1570,7 +1570,7 @@ const eraseAccount = async (
         // wildcard invalidation costs the same ONE path regardless of retry count, so gating it here would
         // silently let a genuinely-failed-and-retried invalidation never get resent.
         //
-        // A failure here still throws — exactly like a failed `eraseRecipeObjects` call — and is caught
+        // A failure here still throws — exactly like a failed `sweepRecipeObjects` result — and is caught
         // below, recorded as a non-terminal error, and rethrown for SQS to redeliver. The job can never be
         // marked `completed` while the CDN purge REQUEST has not been successfully submitted, but — unlike
         // before this fix — that requirement no longer holds the ACTUAL data deletion hostage: both S3

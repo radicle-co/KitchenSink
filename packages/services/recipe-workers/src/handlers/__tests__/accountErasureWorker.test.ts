@@ -73,7 +73,6 @@ import {
     claimErasureJob,
     claimTestResetJob,
     eraseOwnerObjects,
-    eraseRecipeObjects,
     eraseRecipeRows,
     eraseRowsForJob,
     handler,
@@ -88,6 +87,8 @@ import {
     purgeTestPrincipalRows,
     recordErasureJobError,
     recordTestResetJobError,
+    sweepRecipeObjects,
+    type RecipeSweepResult,
     testResetJobExistsForUser,
 } from '../accountErasureWorker.js';
 import {
@@ -251,9 +252,20 @@ async function measureErase(): Promise<{ count: number; deleteAt: number }> {
     return { count: statements.length, deleteAt };
 }
 
-/** The list UPDATE as rendered: ADDED to the job's list, never written over it. */
+/** The job UPDATE as rendered: ids and media keys are ADDED to what the job holds, never written over it. */
 const ADD_TO_LIST_TEXT =
-    "UPDATE account_erasure_jobs SET removed_recipe_ids = COALESCE(removed_recipe_ids, '[]'::jsonb) || $1::jsonb, updated_at = now() WHERE owner_id = $2 AND status IN ('queued', 'running')";
+    "UPDATE account_erasure_jobs SET removed_recipe_ids = COALESCE(removed_recipe_ids, '[]'::jsonb) || $1::jsonb, removed_media_keys = COALESCE( removed_media_keys, (SELECT jsonb_object_agg(e.id, 'null'::jsonb) FROM jsonb_array_elements_text(removed_recipe_ids) AS e(id)), '{}'::jsonb) || $2::jsonb, updated_at = now() WHERE owner_id = $3 AND status IN ('queued', 'running')";
+
+/** The read of what every erasure of a cook deleted, as rendered. */
+const READ_RECORDS_TEXT =
+    'SELECT job.removed_recipe_ids, job.removed_media_keys, cook.media_key AS owner_media_key FROM account_erasure_jobs AS job LEFT JOIN owner_media_keys AS cook ON cook.owner_id = job.owner_id WHERE job.owner_id = $1';
+
+/** Version 4 UUIDs for the media keys a fake returns. */
+const OWNER_MEDIA_KEY = '6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c';
+const RECIPE_MEDIA_KEY = '0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d';
+
+/** A row the recipe DELETE returns. */
+const deletedRow = (id: string): { id: string; media_key: string } => ({ id, media_key: RECIPE_MEDIA_KEY });
 
 /** Index in the {@link timeline} of the first entry matching `pattern`, or -1. */
 const timelineIndex = (pattern: RegExp): number => timeline.findIndex((entry) => pattern.test(entry));
@@ -342,7 +354,7 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
             control.enqueue({ rows: [] });
         }
 
-        control.enqueue({ rows: ids.map((id) => ({ id })) });
+        control.enqueue({ rows: ids.map(deletedRow) });
     };
 
     it('runs every statement inside ONE transaction so a crash cannot half-erase', async () => {
@@ -454,7 +466,7 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         // The removed set is the negation of the kept set. Scoping by visibility alone (dropping the status axis) would
         // wrongly SPARE a public-visibility DRAFT — leaving it orphaned under an erased owner.
         // ADR-0105: a recipe held from readers is not truly public, so it is in the removed set (qse TEST-CHANGE).
-        expect(removal?.text).toBe(`DELETE FROM recipes WHERE ${OWNER_ONLY_TEXT(1, 2)} RETURNING id`);
+        expect(removal?.text).toBe(`DELETE FROM recipes WHERE ${OWNER_ONLY_TEXT(1, 2)} RETURNING id, media_key`);
         expect(removal?.params).toEqual([OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
         // The ids come from the delete itself: a SELECT of their own could see other rows than the delete does.
         expect(control.statements().some((s) => /^select id from recipes/i.test(s.text))).toBe(false);
@@ -474,7 +486,11 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
 
         expect(persist).toBeGreaterThan(removal);
         expect(statements[persist]?.text).toBe(ADD_TO_LIST_TEXT);
-        expect(statements[persist]?.params).toEqual([JSON.stringify([REMOVED_A, REMOVED_B]), OWNER]);
+        expect(statements[persist]?.params).toEqual([
+            JSON.stringify([REMOVED_A, REMOVED_B]),
+            JSON.stringify({ [REMOVED_A]: RECIPE_MEDIA_KEY, [REMOVED_B]: RECIPE_MEDIA_KEY }),
+            OWNER,
+        ]);
     });
 
     it('saves an EMPTY list too, so a cook with nothing to remove still has one', async () => {
@@ -485,7 +501,7 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
 
         const persist = control.statements().find((s) => /set removed_recipe_ids/i.test(s.text));
 
-        expect(persist?.params).toEqual(['[]', OWNER]);
+        expect(persist?.params).toEqual(['[]', '{}', OWNER]);
     });
 
     it('returns the removed id set', async () => {
@@ -636,7 +652,7 @@ describe('eraseRecipeRows (CR-002 / U3 — SCOPED, owner-only erasure)', () => {
         // that preserves truly-public + donated recipes. A plain `DELETE ... WHERE owner_id` (the OLD
         // behaviour) would drop the NOT-the-kept-set guard and delete the KEPT recipes too.
         expect(del?.text).toMatch(/delete from recipes where owner_id = \$\d/i);
-        expect(del?.text).toBe(`DELETE FROM recipes WHERE ${OWNER_ONLY_TEXT(1, 2)} RETURNING id`);
+        expect(del?.text).toBe(`DELETE FROM recipes WHERE ${OWNER_ONLY_TEXT(1, 2)} RETURNING id, media_key`);
         expect(del?.params).toEqual([OWNER, JSON.stringify(PRIVATE_ONLY_SOURCE_KEYS)]);
         // The exact text also places `deleted_at` INSIDE the negation: beside it, a deleted private recipe (and its
         // cascade) would stay behind while the job reports success (data-model.md §Hard purge).
@@ -1030,14 +1046,17 @@ describe('erasure job lifecycle', () => {
             const control = createFakeDb();
             control.enqueue({ rows: [{ id: 'job-1' }] });
 
-            await markErasureJobCompleted(control.db, 'job-1', ['rec-1', 'rec-2'], OWNER);
+            const removed = ['rec-1', 'rec-2'].map((recipeId) => ({ recipeId, mediaKey: null }));
+
+            await markErasureJobCompleted(control.db, 'job-1', removed, OWNER);
 
             const [statement] = control.statements();
             expect(statement.text).toBe(
-                "UPDATE account_erasure_jobs SET status = 'completed', removed_recipe_ids = $1::jsonb, last_error = NULL, updated_at = now() WHERE id = $2 AND status <> 'failed' AND COALESCE(removed_recipe_ids, '[]'::jsonb) <@ $3::jsonb RETURNING id",
+                "UPDATE account_erasure_jobs SET status = 'completed', removed_recipe_ids = $1::jsonb, removed_media_keys = $2::jsonb, last_error = NULL, updated_at = now() WHERE id = $3 AND status <> 'failed' AND COALESCE(removed_recipe_ids, '[]'::jsonb) <@ $4::jsonb RETURNING id",
             );
             const swept = JSON.stringify(['rec-1', 'rec-2']);
-            expect(statement.params).toEqual([swept, 'job-1', swept]);
+            const keys = JSON.stringify({ 'rec-1': null, 'rec-2': null });
+            expect(statement.params).toEqual([swept, keys, 'job-1', swept]);
         });
 
         it('rejects by name when no row was completed', async () => {
@@ -1090,7 +1109,7 @@ describe('erasure job lifecycle', () => {
     });
 });
 
-describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () => {
+describe('sweepRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () => {
     /** The removed recipe whose object subtree is swept — the per-recipe prefix `recipes/{owner}/{recipe}/`. */
     const REC = '00000000-0000-4000-8000-0000000000f1';
     const PFX = `recipes/01JOWNER/${REC}/`;
@@ -1106,6 +1125,18 @@ describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
         Deleted: keys.map((Key) => ({ Key })),
     });
 
+    /** Sweep the one prefix in one bucket, and give its result. */
+    const sweep = async (send: unknown, bucket = 'media-bucket'): Promise<RecipeSweepResult> => {
+        const prefix = { recipeId: REC, form: 'old', prefix: PFX } as const;
+        const [result] = await sweepRecipeObjects(asClient(send), [bucket], [prefix]);
+
+        if (!result) {
+            throw new Error('the sweep gave no result');
+        }
+
+        return result;
+    };
+
     it('sweeps ONE recipe’s prefix (recipes/{owner}/{recipe}/), not the owner prefix, and returns the count', async () => {
         const send = vi
             .fn()
@@ -1115,7 +1146,7 @@ describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
             })
             .mockResolvedValueOnce(deleteOk(`${PFX}photos/a.jpg`, `${PFX}versions/1.json`));
 
-        const deleted = await eraseRecipeObjects(asClient(send), 'media-bucket', '01JOWNER', REC);
+        const { deleted } = await sweep(send);
 
         expect(deleted).toBe(2);
         expect(send).toHaveBeenCalledTimes(2);
@@ -1135,30 +1166,14 @@ describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
     it('returns 0 and issues no delete when the prefix is empty (Contents absent)', async () => {
         const send = vi.fn().mockResolvedValueOnce({ IsTruncated: false });
 
-        const deleted = await eraseRecipeObjects(asClient(send), 'media-bucket', '01JOWNER', REC);
+        const result = await sweep(send);
 
-        expect(deleted).toBe(0);
+        expect(result).toEqual({ bucket: 'media-bucket', deleted: 0 });
         expect(send).toHaveBeenCalledTimes(1);
         expect(commandName(send.mock.calls[0][0])).toBe('ListObjectsV2');
     });
 
-    it('refuses a blank owner rather than sweeping an unscoped prefix', async () => {
-        const send = vi.fn();
-
-        await expect(eraseRecipeObjects(asClient(send), 'media-bucket', '', REC)).rejects.toThrow(/ownerId/);
-        expect(send).not.toHaveBeenCalled();
-    });
-
-    it('refuses a blank recipe id rather than collapsing toward the owner-wide prefix (would delete KEPT media)', async () => {
-        const send = vi.fn();
-
-        // A blank recipeId would widen the sweep toward `recipes/{owner}/`, deleting a surviving public
-        // recipe's photos — the exact regression the scoped sweep prevents. Refuse it.
-        await expect(eraseRecipeObjects(asClient(send), 'media-bucket', '01JOWNER', '')).rejects.toThrow(/recipeId/);
-        expect(send).not.toHaveBeenCalled();
-    });
-
-    it('throws when S3 reports per-key delete errors — a 200 with Errors is NOT success', async () => {
+    it('reports an error when S3 reports per-key delete errors — a 200 with Errors is NOT success', async () => {
         const send = vi
             .fn()
             .mockResolvedValueOnce({
@@ -1170,12 +1185,10 @@ describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
                 Errors: [{ Key: `${PFX}photos/locked.jpg`, Code: 'AccessDenied', Message: 'Access Denied' }],
             });
 
-        await expect(eraseRecipeObjects(asClient(send), 'media-bucket', '01JOWNER', REC)).rejects.toThrow(
-            /AccessDenied/,
-        );
+        expect(String((await sweep(send)).error)).toContain('AccessDenied');
     });
 
-    it('names the bucket and a failed key when a batch delete partially fails', async () => {
+    it('names the bucket and recipe, never a key or S3’s message, when a batch delete partially fails', async () => {
         const send = vi
             .fn()
             .mockResolvedValueOnce({ Contents: [{ Key: `${PFX}photos/locked.jpg` }], IsTruncated: false })
@@ -1183,9 +1196,12 @@ describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
                 Errors: [{ Key: `${PFX}photos/locked.jpg`, Code: 'AccessDenied', Message: 'Access Denied' }],
             });
 
-        await expect(eraseRecipeObjects(asClient(send), 'archive-bucket', '01JOWNER', REC)).rejects.toThrow(
-            /archive-bucket/,
-        );
+        const message = String((await sweep(send, 'archive-bucket')).error);
+
+        expect(message).toContain('archive-bucket');
+        expect(message).toContain(REC);
+        expect(message).not.toContain('locked.jpg');
+        expect(message).not.toContain('Access Denied');
     });
 
     it('treats an empty Errors array as a clean success', async () => {
@@ -1194,7 +1210,7 @@ describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
             .mockResolvedValueOnce({ Contents: [{ Key: `${PFX}photos/a.jpg` }], IsTruncated: false })
             .mockResolvedValueOnce({ Deleted: [{ Key: `${PFX}photos/a.jpg` }], Errors: [] });
 
-        await expect(eraseRecipeObjects(asClient(send), 'media-bucket', '01JOWNER', REC)).resolves.toBe(1);
+        await expect(sweep(send)).resolves.toEqual({ bucket: 'media-bucket', deleted: 1 });
     });
 
     it('skips keyless list entries and never sends an empty delete batch', async () => {
@@ -1206,7 +1222,7 @@ describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
             })
             .mockResolvedValueOnce(deleteOk(`${PFX}photos/only.jpg`));
 
-        const deleted = await eraseRecipeObjects(asClient(send), 'media-bucket', '01JOWNER', REC);
+        const { deleted } = await sweep(send);
 
         expect(deleted).toBe(1);
         expect(deleteKeys(send.mock.calls[1][0])).toEqual([`${PFX}photos/only.jpg`]);
@@ -1215,9 +1231,9 @@ describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
     it('does not issue a delete for a page whose entries are all keyless', async () => {
         const send = vi.fn().mockResolvedValueOnce({ Contents: [{ Key: undefined }, {}], IsTruncated: false });
 
-        const deleted = await eraseRecipeObjects(asClient(send), 'media-bucket', '01JOWNER', REC);
+        const result = await sweep(send);
 
-        expect(deleted).toBe(0);
+        expect(result).toEqual({ bucket: 'media-bucket', deleted: 0 });
         expect(send).toHaveBeenCalledTimes(1);
         expect(commandName(send.mock.calls[0][0])).toBe('ListObjectsV2');
     });
@@ -1236,7 +1252,7 @@ describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
             Promise.resolve(cmd.command === 'ListObjectsV2' ? pages[listCall++] : {}),
         );
 
-        const deleted = await eraseRecipeObjects(asClient(send), 'media-bucket', '01JOWNER', REC);
+        const { deleted } = await sweep(send);
 
         expect(deleted).toBe(3);
         expect(send).toHaveBeenCalledTimes(4);
@@ -1255,18 +1271,85 @@ describe('eraseRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
             })
             .mockResolvedValueOnce(deleteOk(`${PFX}photos/a`));
 
-        const deleted = await eraseRecipeObjects(asClient(send), 'media-bucket', '01JOWNER', REC);
+        const { deleted } = await sweep(send);
 
         expect(deleted).toBe(1);
         expect(send).toHaveBeenCalledTimes(2);
     });
 
-    it('propagates a downstream S3 failure so the record is retried (no partial success swallowed)', async () => {
-        const send = vi.fn().mockRejectedValueOnce(new Error('S3 unavailable'));
+    /** A refused S3 call, as the SDK raises it: the code is the error's name, and the message names the object. */
+    const refused = (message: string): Error => Object.assign(new Error(message), { name: 'AccessDenied' });
 
-        await expect(eraseRecipeObjects(asClient(send), 'media-bucket', '01JOWNER', REC)).rejects.toThrow(
-            'S3 unavailable',
+    it('returns a refused LIST for the caller to act on, with S3’s code and without the prefix or a cause', async () => {
+        const send = vi.fn().mockRejectedValueOnce(refused(`denied on ${PFX}`));
+
+        const { deleted, error } = await sweep(send);
+
+        expect(deleted).toBe(0);
+        expect(String(error)).toContain('S3 failed to delete');
+        expect(String(error)).toContain('media-bucket: AccessDenied');
+        expect(String(error)).not.toContain(PFX);
+        expect(error).not.toHaveProperty('cause');
+    });
+
+    it('returns a refused DELETE with S3’s code and without the prefix', async () => {
+        const send = vi
+            .fn()
+            .mockResolvedValueOnce({ Contents: [{ Key: `${PFX}photos/a.jpg` }], IsTruncated: false })
+            .mockRejectedValueOnce(refused(`denied on ${PFX}photos/a.jpg`));
+
+        const message = String((await sweep(send)).error);
+
+        expect(message).toContain('S3 failed to delete');
+        expect(message).toContain('media-bucket: AccessDenied');
+        expect(message).not.toContain(PFX);
+    });
+
+    // A3: the sweep of one recipe runs its forms and buckets at the same time.
+    it('starts all four sweeps before the first ends, and one failing leaves the other three to delete', async () => {
+        const keyed = `recipes/${OWNER_MEDIA_KEY}/${RECIPE_MEDIA_KEY}/`;
+        const release: Array<() => void> = [];
+        const send = vi.fn((command: unknown) => {
+            if (commandName(command) !== 'ListObjectsV2') {
+                return Promise.resolve({});
+            }
+
+            const { Bucket, Prefix = '' } = listInput(command);
+
+            return new Promise((resolve, reject) => {
+                release.push(() => {
+                    if (Bucket === 'media-bucket' && Prefix === keyed) {
+                        reject(refused('denied'));
+                    } else {
+                        resolve({ Contents: [{ Key: `${Prefix}a.jpg` }], IsTruncated: false });
+                    }
+                });
+            });
+        });
+
+        const running = sweepRecipeObjects(
+            asClient(send),
+            ['media-bucket', 'archive-bucket'],
+            [
+                { recipeId: REC, form: 'old', prefix: PFX },
+                { recipeId: REC, form: 'new', prefix: keyed },
+            ],
         );
+
+        expect(release).toHaveLength(4);
+        release.forEach((end) => {
+            end();
+        });
+
+        const results = await running;
+
+        expect(results.map(({ bucket, deleted }) => `${bucket} ${String(deleted)}`)).toEqual([
+            'media-bucket 1',
+            'archive-bucket 1',
+            'media-bucket 0',
+            'archive-bucket 1',
+        ]);
+        expect(results.filter((result) => result.error !== undefined)).toHaveLength(1);
     });
 });
 
@@ -1312,10 +1395,11 @@ describe('handler', () => {
         db.enqueue({ rows: [{ publishRecipeIds: claimed.publishRecipeIds ?? [] }] }); // the choice
 
         for (let i = 0; i < erase.count; i += 1) {
-            db.enqueue({ rows: i === erase.deleteAt ? removedIds.map((id) => ({ id })) : [] });
+            db.enqueue({ rows: i === erase.deleteAt ? removedIds.map(deletedRow) : [] });
         }
 
-        db.enqueue({ rows: listedIds.map((id) => ({ id })) });
+        // A job with no media keys recorded, so these sweeps are of the owner-id form only.
+        db.enqueue({ rows: [{ removed_recipe_ids: listedIds, removed_media_keys: null, owner_media_key: null }] });
         db.enqueue({ rows: [{ id: 'job-1' }] });
     };
 
@@ -1493,6 +1577,7 @@ describe('handler', () => {
         const swept = JSON.stringify([REMOVED_1]);
         expect(control.statements().find((s) => /status = 'completed'/i.test(s.text))?.params).toEqual([
             swept,
+            JSON.stringify({ [REMOVED_1]: null }),
             'job-1',
             swept,
         ]);
@@ -1530,13 +1615,11 @@ describe('handler', () => {
 
         await runHandler(makeErasureEvent({ ownerId: OWNER }));
 
-        const read = all.statements().find((s) => /^select distinct/i.test(s.text));
-        expect(read?.text).toBe(
-            'SELECT DISTINCT jsonb_array_elements_text(removed_recipe_ids) AS id FROM account_erasure_jobs WHERE owner_id = $1',
-        );
+        const read = all.statements().find((s) => /^select job\.removed/i.test(s.text));
+        expect(read?.text).toBe(READ_RECORDS_TEXT);
         expect(read?.params).toEqual([OWNER]);
-        expect(all.txStatements().some((s) => /^select distinct/i.test(s.text))).toBe(false);
-        expect(timelineIndex(/^db:select distinct/i)).toBeGreaterThan(timelineIndex(/^db:delete from recipes/i));
+        expect(all.txStatements().some((s) => /^select job\.removed/i.test(s.text))).toBe(false);
+        expect(timelineIndex(/^db:select job\.removed/i)).toBeGreaterThan(timelineIndex(/^db:delete from recipes/i));
         const prefixes = s3Send.mock.calls.map((call) => listInput(call[0]).Prefix);
         expect(prefixes).toEqual([
             `recipes/${OWNER}/${REMOVED_1}/`,
@@ -1544,6 +1627,88 @@ describe('handler', () => {
             `recipes/${OWNER}/${REMOVED_2}/`,
             `recipes/${OWNER}/${REMOVED_2}/`,
         ]);
+    });
+
+    /** Seed a run whose one removed recipe has a media key, so it is swept in both forms. */
+    const seedKeyed = (record: Record<string, unknown> = {}): FakeDbControl => {
+        const keyed = createFakeDb();
+        keyed.enqueue(claimRow());
+        keyed.enqueue({ rows: [] }); // handle lock
+        keyed.enqueue({ rows: [{ id: 'job-1' }] }); // job lock
+        keyed.enqueue({ rows: [{ publishRecipeIds: [] }] }); // the choice
+
+        for (let i = 0; i < erase.count; i += 1) {
+            keyed.enqueue({ rows: i === erase.deleteAt ? [deletedRow(REMOVED_1)] : [] });
+        }
+
+        keyed.enqueue({
+            rows: [
+                {
+                    removed_recipe_ids: [REMOVED_1],
+                    removed_media_keys: { [REMOVED_1]: RECIPE_MEDIA_KEY },
+                    owner_media_key: OWNER_MEDIA_KEY,
+                    ...record,
+                },
+            ],
+        });
+        keyed.enqueue({ rows: [{ id: 'job-1' }] });
+        vi.mocked(getRecipeDbMock).mockReturnValue(keyed.db as never);
+
+        return keyed;
+    };
+
+    it('touches no object and does not complete when a removed id has no media key entry', async () => {
+        const good = '00000000-0000-4000-8000-0000000000e1';
+        const bad = '00000000-0000-4000-8000-0000000000e2';
+        const keyed = seedKeyed({ removed_recipe_ids: [good, bad], removed_media_keys: { [good]: RECIPE_MEDIA_KEY } });
+
+        await expect(runHandler(makeErasureEvent({ ownerId: OWNER }))).rejects.toThrow(bad);
+
+        expect(s3Send).not.toHaveBeenCalled();
+        expect(cdnInvalidate).not.toHaveBeenCalled();
+        expect(keyed.statements().some((s) => /status = 'completed'/i.test(s.text))).toBe(false);
+        expect(keyed.statements().find((s) => /set last_error/i.test(s.text))?.params[0]).toContain(bad);
+    });
+
+    it('sweeps a keyed recipe in both forms and both buckets, then purges both CDN paths', async () => {
+        seedKeyed();
+
+        await runHandler(makeErasureEvent({ ownerId: OWNER }));
+
+        const swept = s3Send.mock.calls.map((call) => {
+            const { Bucket, Prefix } = listInput(call[0]);
+
+            return `${Bucket ?? ''} ${Prefix ?? ''}`;
+        });
+        const keyedPrefix = `recipes/${OWNER_MEDIA_KEY}/${RECIPE_MEDIA_KEY}/`;
+        expect(swept.sort()).toEqual(
+            [
+                `archive-bucket recipes/${OWNER}/${REMOVED_1}/`,
+                `archive-bucket ${keyedPrefix}`,
+                `media-bucket recipes/${OWNER}/${REMOVED_1}/`,
+                `media-bucket ${keyedPrefix}`,
+            ].sort(),
+        );
+        expect(cdnInvalidate).toHaveBeenCalledWith([`/recipes/${OWNER}/*`, `/recipes/${OWNER_MEDIA_KEY}/*`]);
+    });
+
+    it('does not complete the job when one new-form sweep of the four fails, and still runs the other three', async () => {
+        const keyed = seedKeyed();
+        s3Send.mockImplementation((command: unknown) => {
+            const { Bucket, Prefix } = listInput(command);
+
+            return Bucket === 'media-bucket' && Prefix?.includes(RECIPE_MEDIA_KEY)
+                ? Promise.reject(new Error(`denied on ${Prefix}`))
+                : Promise.resolve({ IsTruncated: false });
+        });
+
+        const outcome = await runHandler(makeErasureEvent({ ownerId: OWNER })).catch((e: unknown) => e);
+
+        expect(String(outcome)).toContain('(new form) from media-bucket');
+        expect(String(outcome)).not.toContain(RECIPE_MEDIA_KEY);
+        expect(outcome).not.toHaveProperty('cause');
+        expect(s3Send).toHaveBeenCalledTimes(4);
+        expect(keyed.statements().some((s) => /status = 'completed'/i.test(s.text))).toBe(false);
     });
 
     it('does not write last_error on a job that is no longer this run’s', async () => {
@@ -1620,10 +1785,11 @@ describe('handler', () => {
         s3Send.mockReset();
         s3Send.mockRejectedValue(new Error('S3 down'));
 
-        await expect(runHandler(makeErasureEvent({ ownerId: OWNER }))).rejects.toThrow('S3 down');
+        await expect(runHandler(makeErasureEvent({ ownerId: OWNER }))).rejects.toThrow(/S3 failed to delete/);
 
         const annotation = control.statements().find((s) => /last_error/i.test(s.text));
-        expect(annotation?.params[0]).toContain('S3 down');
+        expect(annotation?.params[0]).toContain('S3 failed to delete');
+        expect(annotation?.params[0]).not.toContain('recipes/');
         expect(annotation?.params[1]).toBe('job-1');
         expect(control.statements().some((s) => /status = 'completed'/i.test(s.text))).toBe(false);
     });
@@ -1674,7 +1840,9 @@ describe('handler', () => {
         s3Send.mockReset();
         s3Send.mockRejectedValue(new Error('S3 down'));
 
-        await expect(runHandler(makeErasureEvent({ ownerId: OWNER }, { ownerId: OWNER_2 }))).rejects.toThrow('S3 down');
+        await expect(runHandler(makeErasureEvent({ ownerId: OWNER }, { ownerId: OWNER_2 }))).rejects.toThrow(
+            /S3 failed to delete/,
+        );
         // Second record must not have been processed after the first threw.
         expect(getRecipeDbMock).toHaveBeenCalledTimes(1);
     });
@@ -2088,7 +2256,7 @@ describe('eraseOwnerObjects (ADR-0040 — the whole owner prefix, for a purge th
             .mockResolvedValueOnce({ Contents: [{ Key: `recipes/${OWNER}/b/versions/1.json` }], IsTruncated: false })
             .mockResolvedValueOnce({});
 
-        expect(await eraseOwnerObjects(asClient(send), 'media-bucket', OWNER)).toBe(2);
+        expect(await eraseOwnerObjects(asClient(send), 'media-bucket', OWNER, null)).toBe(2);
 
         const lists = send.mock.calls.filter((call) => commandName(call[0]) === 'ListObjectsV2');
         expect(lists.map((call) => listInput(call[0]).Prefix)).toEqual([`recipes/${OWNER}/`, `recipes/${OWNER}/`]);
@@ -2102,7 +2270,7 @@ describe('eraseOwnerObjects (ADR-0040 — the whole owner prefix, for a purge th
     ])('refuses an owner that is %s rather than widening the prefix toward the whole bucket', async (_label, owner) => {
         const send = vi.fn();
 
-        await expect(eraseOwnerObjects(asClient(send), 'media-bucket', owner)).rejects.toThrow(/ULID/);
+        await expect(eraseOwnerObjects(asClient(send), 'media-bucket', owner, null)).rejects.toThrow(/ULID/);
         expect(send).not.toHaveBeenCalled();
     });
 
@@ -2112,7 +2280,7 @@ describe('eraseOwnerObjects (ADR-0040 — the whole owner prefix, for a purge th
             .mockResolvedValueOnce({ Contents: [{ Key: `recipes/${OWNER}/a/1.jpg` }], IsTruncated: false })
             .mockResolvedValueOnce({ Errors: [{ Key: `recipes/${OWNER}/a/1.jpg`, Code: 'AccessDenied' }] });
 
-        await expect(eraseOwnerObjects(asClient(send), 'media-bucket', OWNER)).rejects.toThrow(/AccessDenied/);
+        await expect(eraseOwnerObjects(asClient(send), 'media-bucket', OWNER, null)).rejects.toThrow(/AccessDenied/);
     });
 });
 
@@ -2216,12 +2384,14 @@ describe('handler — the test-principal reset path (ADR-0040)', () => {
      * @param control - The fake to seed.
      * @sideEffect Enqueues results on the fake.
      */
-    const seedReset = (control: FakeDbControl): void => {
+    const seedReset = (control: FakeDbControl, keyRows: unknown[] = []): void => {
         control.enqueue({ rows: [{ id: 'reset-1', attempts: 1 }] }, { rows: [{ exists: 1 }] });
 
         for (let i = 0; i < purgeStatementCount; i += 1) {
             control.enqueue({ rows: [] });
         }
+
+        control.enqueue({ rows: keyRows }); // the principal's media key
 
         // The completion's `RETURNING id`: this invocation still holds its claim.
         control.enqueue({ rows: [{ id: 'reset-1' }] });
@@ -2250,6 +2420,27 @@ describe('handler — the test-principal reset path (ADR-0040)', () => {
     afterEach(() => {
         delete process.env['RECIPE_MEDIA_BUCKET'];
         delete process.env['RECIPE_ARCHIVE_BUCKET'];
+    });
+
+    it('empties both key forms in both buckets and purges both CDN paths for a principal with a media key', async () => {
+        const keyed = createFakeDb();
+        seedReset(keyed, [{ media_key: OWNER_MEDIA_KEY }]);
+        vi.mocked(getRecipeDbMock).mockReturnValue(keyed.db as never);
+
+        await runHandler(makeTestPrincipalResetEvent({ ownerId: OWNER }));
+
+        const swept = s3Send.mock.calls.map((call) => {
+            const { Bucket, Prefix } = listInput(call[0]);
+
+            return `${Bucket ?? ''} ${Prefix ?? ''}`;
+        });
+        expect(swept).toEqual([
+            `media-bucket recipes/${OWNER}/`,
+            `media-bucket recipes/${OWNER_MEDIA_KEY}/`,
+            `archive-bucket recipes/${OWNER}/`,
+            `archive-bucket recipes/${OWNER_MEDIA_KEY}/`,
+        ]);
+        expect(cdnInvalidate).toHaveBeenCalledWith([`/recipes/${OWNER}/*`, `/recipes/${OWNER_MEDIA_KEY}/*`]);
     });
 
     it('claims the job, re-checks the registry, purges, sweeps both buckets, purges the CDN, THEN completes', async () => {
@@ -2362,11 +2553,14 @@ describe('handler — the test-principal reset path (ADR-0040)', () => {
         s3Send.mockReset();
         s3Send.mockRejectedValue(new Error('S3 down'));
 
-        await expect(runHandler(makeTestPrincipalResetEvent({ ownerId: OWNER }))).rejects.toThrow('S3 down');
+        await expect(runHandler(makeTestPrincipalResetEvent({ ownerId: OWNER }))).rejects.toThrow(
+            /S3 failed to delete/,
+        );
 
         const annotation = control.statements().find((s) => /last_error = /i.test(s.text));
         expect(annotation?.text).toMatch(/^update test_reset_jobs/i);
-        expect(annotation?.params[0]).toContain('S3 down');
+        expect(annotation?.params[0]).toContain('S3 failed to delete');
+        expect(annotation?.params[0]).not.toContain('recipes/');
         expect(control.statements().some((s) => /status = 'completed'/i.test(s.text))).toBe(false);
         expect(cdnInvalidate).not.toHaveBeenCalled();
     });

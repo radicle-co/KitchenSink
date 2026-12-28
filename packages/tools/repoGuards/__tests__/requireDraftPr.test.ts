@@ -1,5 +1,5 @@
 /**
- * The repository hook `.claude/hooks/requireDraftPr.py` refuses a `gh` command that would open a pull request ready for
+ * The repository hook `packages/tools/repoGuards/hooks/requireDraftPr.py` refuses a `gh` command that would open a pull request ready for
  * review. It runs as a PreToolUse hook on Bash: the command arrives as JSON on stdin, and exit 2 refuses it.
  */
 
@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import { repoRoot } from './serviceSources.js';
 
-const HOOK = join(repoRoot, '.claude/hooks/requireDraftPr.py');
+const HOOK = join(repoRoot, 'packages/tools/repoGuards/hooks/requireDraftPr.py');
 
 /** Runs the hook on one stdin text, with nothing of this process's environment but the path to python3. */
 function hook(stdin: string): { status: number | null; stderr: string } {
@@ -168,12 +168,12 @@ function runsTheHook({ hooks }: Settings): boolean {
     return (hooks?.PreToolUse ?? []).some(
         ({ matcher = '*', hooks: commands }) =>
             (matcher === '*' || matcher === '' || new RegExp(`^(?:${matcher})$`, 'u').test('Bash')) &&
-            commands.some(({ command = '' }) => command.includes('.claude/hooks/requireDraftPr.py')),
+            commands.some(({ command = '' }) => command.includes('packages/tools/repoGuards/hooks/requireDraftPr.py')),
     );
 }
 
 describe('the hook’s wiring', () => {
-    const command = 'python3 "$CLAUDE_PROJECT_DIR"/.claude/hooks/requireDraftPr.py';
+    const command = 'python3 "$CLAUDE_PROJECT_DIR"/packages/tools/repoGuards/hooks/requireDraftPr.py';
     const wiredAs = (matcher: string, run = command): Settings => ({
         hooks: { PreToolUse: [{ matcher, hooks: [{ command: run }] }] },
     });

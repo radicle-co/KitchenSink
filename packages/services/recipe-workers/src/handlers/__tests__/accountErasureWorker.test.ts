@@ -1488,7 +1488,7 @@ describe('handler', () => {
             const two = createFakeDb();
             seedRecord(two, claimRow(), [REMOVED_1, REMOVED_2]);
             control = two;
-            vi.mocked(getRecipeDbMock).mockReturnValue(two.db as never);
+            vi.mocked(getRecipeDbMock).mockReturnValue(two.db);
         });
 
         it('logs the number of objects deleted from each bucket, over all the recipes', async () => {
@@ -1503,7 +1503,7 @@ describe('handler', () => {
 
                 return Promise.resolve({
                     IsTruncated: false,
-                    Contents: names.map((name) => ({ Key: `${Prefix}${name}` })),
+                    Contents: names.map((name) => ({ Key: `${Prefix ?? ''}${name}` })),
                 });
             });
 
@@ -1513,6 +1513,7 @@ describe('handler', () => {
                 'recipe account data erased',
                 expect.objectContaining({ deletedMedia: 4, deletedArchives: 2 }),
             );
+            logged.mockRestore();
         });
 
         it('stops at the first failed recipe: the next one is not listed and the job is not completed', async () => {

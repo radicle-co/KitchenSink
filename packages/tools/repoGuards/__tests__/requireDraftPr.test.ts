@@ -15,6 +15,7 @@ const HOOK = join(repoRoot, '.claude/hooks/requireDraftPr.py');
 
 /** Runs the hook on one stdin text, with nothing of this process's environment but the path to python3. */
 function hook(stdin: string): { status: number | null; stderr: string } {
+    // eslint-disable-next-line sonarjs/no-os-command-from-path -- python3 is found on PATH in a developer shell and in CI
     return spawnSync('python3', ['-I', HOOK], {
         input: stdin,
         encoding: 'utf8',

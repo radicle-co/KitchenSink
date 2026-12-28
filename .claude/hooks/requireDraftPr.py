@@ -68,12 +68,12 @@ def one_line_per_command(command: str) -> str:
     return "".join(out)
 
 
-def segments(command: str) -> list:
+def segments(command: str) -> list[list[str]]:
     """The words of each simple command. Raises ValueError on an unbalanced quote."""
     lexer = shlex.shlex(one_line_per_command(without_heredocs(command)), posix=True, punctuation_chars=True)
     lexer.whitespace_split = True
     lexer.commenters = ""
-    found = [[]]
+    found: list[list[str]] = [[]]
     for token in lexer:
         if token and set(token) <= set(";&|()"):
             found.append([])
@@ -82,7 +82,7 @@ def segments(command: str) -> list:
     return found
 
 
-def is_draft(flags: list) -> bool:
+def is_draft(flags: list[str]) -> bool:
     """Whether the arguments of `create` leave the draft flag true. The last occurrence wins."""
     draft, index = False, 0
     while index < len(flags):
@@ -113,12 +113,13 @@ def is_draft(flags: list) -> bool:
     return draft
 
 
-def creation_flags(words: list) -> list:
+def creation_flags(words: list[str]) -> list[str] | None:
     """The arguments after `gh ... pr ... create`, or None when this command creates no pull request."""
     for start, word in enumerate(words):
         if os.path.basename(word) != "gh":
             continue
-        subcommand, index = [], start + 1
+        subcommand: list[str] = []
+        index = start + 1
         while index < len(words) and len(subcommand) < 2:
             if words[index] in ("-R", "--repo"):
                 index += 1

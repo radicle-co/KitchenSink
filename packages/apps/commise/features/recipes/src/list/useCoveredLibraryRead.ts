@@ -21,16 +21,19 @@ import { useEffect, useState } from 'react';
 import { useLibraryState } from '../hooks/useLibraryState.js';
 import type { LibraryRead } from './useRecipeLibraryControls.js';
 
-/** Mark a stored read as out of date without reading it: the return does the read. */
-const mark = (queryClient: QueryClient, queryHash: string): void => {
-    const query = queryClient.getQueryCache().get(queryHash);
+/**
+ * Mark a stored read as out of date without reading it: the return does the read.
+ *
+ * @sideEffect Marks a query in the cache.
+ */
+const mark = (queryClient: QueryClient, queryHash: string): void =>
+    queryClient.getQueryCache().get(queryHash)?.invalidate();
 
-    if (query !== undefined) {
-        void queryClient.invalidateQueries({ queryKey: query.queryKey, exact: true, refetchType: 'none' });
-    }
-};
-
-/** Mark a stored read that is older than its staleness window. */
+/**
+ * Mark a stored read that is older than its staleness window.
+ *
+ * @sideEffect Marks a query in the cache.
+ */
 const markIfOld = (queryClient: QueryClient, queryHash: string, staleTime: LibraryRead['staleTime']): void => {
     // The library read states a number; any other form marks, which costs one read and hides nothing.
     if (
@@ -57,7 +60,7 @@ export function useCoveredLibraryRead(
     offline: boolean,
 ): { readonly resting: boolean; readonly hasRested: boolean } {
     const queryClient = useQueryClient();
-    // Listened on the list's OWN stored read, not the family: a newer read on another screen must not keep an emptied
+    // Judged on the list's OWN stored read, not the family: a newer read on another screen must not keep an emptied
     // list resting.
     const populated = useLibraryState([], read.queryKey) === 'populated';
     const resting = covered && populated;

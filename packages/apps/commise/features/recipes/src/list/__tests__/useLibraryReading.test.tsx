@@ -5,7 +5,11 @@
  * behind `useDeferredValue`. The previous library stays on screen until the new order lands.
  */
 import { makeRecipe } from '@kitchensink/recipe-core/testing';
-import { applyRecipeDeleted, RecipeServiceProvider } from '@kitchensink/recipe-service-client/hooks';
+import {
+    applyRecipeCreated,
+    applyRecipeDeleted,
+    RecipeServiceProvider,
+} from '@kitchensink/recipe-service-client/hooks';
 import { recipeQueries, recipeServiceKeys } from '@kitchensink/recipe-service-client';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 import { focusManager, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -134,10 +138,9 @@ describe('useLibraryReading while the list is covered', () => {
         return drawn[before];
     };
 
-    /** What `applyRecipeCreated` does to the list. */
+    /** A save, through the app's own cache rule. */
     const save = async (): Promise<void> => {
-        // Not awaited: an uncovered list would refetch, and a held read never answers.
-        act(() => void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.recipeLists }));
+        act(() => applyRecipeCreated(queryClient));
         await flush();
     };
 

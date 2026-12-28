@@ -24,8 +24,7 @@
  *
  * ⚠️ PAGES ARE BATCHED SEPARATELY, and that is a decision rather than an accident of the signature. An infinite
  * surface (discovery) accumulates results; batching every accumulated id as ONE request would change the id set — and
- * therefore the query key — on every "load more", so every chip already on screen would fall back to its skeleton and
- * the whole set would be re-fetched. One query per page keeps each page's answer and asks food only about the recipes
+ * therefore the query key — on every "load more", so the whole set would be re-fetched. One query per page keeps each page's answer and asks food only about the recipes
  * that are new. A non-paged surface passes a single page.
  *
  * ⚠️ THE CAP IS THE CONTRACT'S, and this hook does NOT truncate to it. A page above the published 500-id maximum is
@@ -141,7 +140,7 @@ function toBatchReading(result: BatchResult): RecipeNutritionBatchReading {
 function knownFigures(client: QueryClient, recipeIds: readonly string[]): RecipeNutritionResponse | undefined {
     const newestFirst = client
         .getQueryCache()
-        .findAll({ queryKey: [...recipeServiceKeys.recipes, 'nutrition'] })
+        .findAll({ queryKey: recipeServiceKeys.recipeNutritions })
         .sort((a, b) => b.state.dataUpdatedAt - a.state.dataUpdatedAt)
         .map((query) => query.state.data as RecipeNutritionResponse | undefined);
     const known = recipeIds.flatMap((recipeId) => {

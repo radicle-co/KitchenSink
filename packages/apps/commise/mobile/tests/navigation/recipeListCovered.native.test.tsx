@@ -17,10 +17,15 @@ import { createAppQueryClient } from '@commise/query';
 import { renderWithRecipeClient } from '@commise/test-utils';
 import type { Recipe } from '@kitchensink/recipe-core';
 import { ForbiddenError, recipeQueries } from '@kitchensink/recipe-service-client';
-import { applyRecipeCreated, useDeleteRecipe, useRecipeServiceClient } from '@kitchensink/recipe-service-client/hooks';
+import {
+    applyRecipeCreated,
+    applyRecipeUpdated,
+    useDeleteRecipe,
+    useRecipeServiceClient,
+} from '@kitchensink/recipe-service-client/hooks';
 import { createFakeRecipeServiceClient } from '@kitchensink/recipe-service-client/testing';
 
-import { makePublicRecipe, makeRecipePage } from '../__fixtures__/recipes.js';
+import { makePublicRecipe, makeRecipeDetail, makeRecipePage } from '../__fixtures__/recipes.js';
 
 vi.mock('@sentry/react-native', () => ({ captureException: vi.fn() }));
 vi.mock('@clerk/expo', () => ({ useAuth: () => ({ userId: 'user_1' }) }));
@@ -117,7 +122,7 @@ vi.mock('../../src/screens/RecipeEditorScreen.js', () => ({
                     server.recipes = server.recipes.map((entry) =>
                         entry.id === PASTA.id ? { ...entry, title: 'Sunday Pasta' } : entry,
                     );
-                    applyRecipeCreated(queryClient);
+                    void applyRecipeUpdated(queryClient, makeRecipeDetail({ id: PASTA.id, title: 'Sunday Pasta' }));
                 })}
                 {action('Editor closes', onClose)}
             </View>
@@ -345,13 +350,18 @@ describe('a deleted recipe on the return', () => {
 });
 
 describe('a covered list that a delete leaves empty', () => {
-    it('reads again while it is still covered', async () => {
+    /** Leave the list, holding only the pasta, covered by Home. */
+    async function coverPastaOnlyList(): Promise<void> {
         server.recipes = [PASTA];
         renderWithRecipeClient(<AppRoot />, client, { queryClient });
         tab('Recipes');
         await screen.findByRole('link', { name: 'Weeknight Pasta' });
         tab('Home');
         await flush();
+    }
+
+    it('reads again while it is still covered', async () => {
+        await coverPastaOnlyList();
         const before = libraryReads();
 
         press('Home deletes the pasta');
@@ -362,12 +372,7 @@ describe('a covered list that a delete leaves empty', () => {
     // A newer Home read with recipes keeps the LIBRARY "populated" while this list is empty, so only the list's own read
     // can say that it must wake.
     it('reads again although a newer Home read still holds recipes', async () => {
-        server.recipes = [PASTA];
-        renderWithRecipeClient(<AppRoot />, client, { queryClient });
-        tab('Recipes');
-        await screen.findByRole('link', { name: 'Weeknight Pasta' });
-        tab('Home');
-        await flush();
+        await coverPastaOnlyList();
         press('Home creates the soup');
         await flush();
         const before = libraryReads();

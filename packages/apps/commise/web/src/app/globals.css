@@ -234,15 +234,15 @@
         outline-offset: -2px;
     }
 
-    /* The pressed shape lies behind the word only, never behind the logo. */
+    /* The pressed shape lies behind the word only, never behind the logo. A shadow gives it its room, so the word's box
+       is the same pressed or not, and large text cannot make one box lie over another. 5px is under a link's padding. */
     [data-public-press] {
-        margin: -0.25rem -0.375rem;
-        padding: 0.25rem 0.375rem;
         border-radius: 9999px;
     }
 
     [data-public-capsule] a:active > [data-public-press] {
         background: color-mix(in srgb, var(--color-ink) 8%, transparent);
+        box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-ink) 8%, transparent);
     }
 
     [data-public-capsule] [data-public-home] {

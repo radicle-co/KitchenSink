@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { makeRecipeDetail } from '@kitchensink/recipe-core/testing';
 
 import { hasDoublePrefix, isRoute, pathnameOf, route } from './utils/basePath';
@@ -161,41 +161,73 @@ test.describe('account danger zone — closure vs erasure (CR-002/U4b)', () => {
 });
 
 /**
- * The field ends above the foot and starts inside the dialog. `toBeInViewport` cannot say this: a sticky foot that lies
- * OVER the field leaves the field's ratio at 1, so the boxes are compared. The foot's top is the topmost of the error
- * line (when there is one) and the two buttons, less the foot's 8 px top padding.
+ * The foot's top edge: the error line's top when there is one (its box carries the foot's top padding), else the
+ * topmost button less that 8 px padding.
  */
-async function expectFieldClearOfFoot(dialog: Locator, phrase: Locator): Promise<void> {
+async function footTopOf(dialog: Locator): Promise<number> {
+    const alert = dialog.getByRole('alert');
+
+    if ((await alert.count()) > 0) {
+        return (await alert.boundingBox())?.y ?? 0;
+    }
+
     const tops: number[] = [];
 
-    for (const part of [
-        dialog.getByRole('button', { name: 'Erase my data' }),
-        dialog.getByRole('button', { name: 'Cancel' }),
-        dialog.getByRole('alert'),
-    ]) {
-        const box = (await part.count()) > 0 ? await part.boundingBox() : null;
+    for (const name of ['Erase my data', 'Cancel']) {
+        const box = await dialog.getByRole('button', { name }).boundingBox();
 
         if (box !== null) {
             tops.push(box.y);
         }
     }
 
+    return Math.min(...tops) - 8;
+}
+
+/**
+ * The field ends above the foot and starts inside the dialog. `toBeInViewport` cannot say this: a sticky foot that lies
+ * OVER the field leaves the field's ratio at 1, so the boxes are compared. Half a pixel is allowed for rounding, since
+ * a focus scroll puts the field exactly at the foot's top.
+ */
+async function expectFieldClearOfFoot(dialog: Locator, phrase: Locator): Promise<void> {
     const field = await phrase.boundingBox();
     const card = await dialog.boundingBox();
     expect(field).not.toBeNull();
     expect(card).not.toBeNull();
-    expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThanOrEqual(Math.min(...tops) - 8);
+    expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThanOrEqual((await footTopOf(dialog)) + 0.5);
     expect(field?.y ?? 0).toBeGreaterThanOrEqual(card?.y ?? 0);
+}
+
+/**
+ * Scroll the body by the wheel until the field is partly under the foot: the state in which a keyboard focus must
+ * scroll it clear. A field wholly out of view is centred by the browser whatever the scroll padding, so only a partly
+ * covered one tells a scroller with scroll padding from one without.
+ */
+async function scrollFieldPartlyUnderFoot(page: Page, dialog: Locator, phrase: Locator): Promise<void> {
+    await dialog.hover();
+
+    for (let step = 0; step < 100; step += 1) {
+        const field = await phrase.boundingBox();
+        const top = await footTopOf(dialog);
+
+        if (field !== null && field.y < top && field.y + field.height > top + 2) {
+            return;
+        }
+
+        await page.mouse.wheel(0, 10);
+    }
+
+    throw new Error('the field never lay partly under the foot');
 }
 
 /**
  * The erase dialog keeps its actions on screen at 200% zoom (WCAG 1.4.4, 1.4.10; owner ruling 2026-12-13): in a short
  * window (a 1280 x 720 window at 200%, and the 320 px reflow width) the body outgrows the card, so the body scrolls and
- * Cancel and "Erase my data" stay whole in the viewport, wherever the body is scrolled to, because they sit under the
- * scrolling box. The proof is what a person sees, with no class and no path into the markup: with the phrase field
- * scrolled into view it is whole and the warning's first line is not; with the warning scrolled into view the warning's
- * top is whole and the field is not; and both buttons are whole each time. Geometry needs a real browser; jsdom has no
- * layout.
+ * Cancel and "Erase my data" stay whole in the viewport, wherever the body is scrolled to, because they are pinned at
+ * the bottom of the scrolling box, its last item. The proof is what a person sees, with no class and no path into the
+ * markup: with the phrase field scrolled into view it is whole and the warning's first line is not; with the warning
+ * scrolled into view the warning's top is whole and the field is not; and both buttons are whole each time. Geometry
+ * needs a real browser; jsdom has no layout.
  */
 const ERASE_WINDOWS = [
     { name: '200% zoom of a 1280 x 720 window', width: 640, height: 360 },
@@ -229,6 +261,16 @@ for (const { name, width, height } of ERASE_WINDOWS) {
         await expect(phrase).not.toBeInViewport({ ratio: 1 });
         await expect(cancel).toBeInViewport({ ratio: 1 });
         await expect(erase).toBeInViewport({ ratio: 1 });
+
+        // Back to the field from the buttons by keyboard: the browser scrolls it clear of the pinned foot by the
+        // scroller's scroll padding (SC 2.4.11). Radix opens the dialog with the field focused, so a second `focus()`
+        // on it would do nothing.
+        await scrollFieldPartlyUnderFoot(page, dialog, phrase);
+        await cancel.focus();
+        await page.keyboard.press('Shift+Tab');
+        await expect(phrase).toBeFocused();
+        await expect(phrase).toBeInViewport({ ratio: 1 });
+        await expectFieldClearOfFoot(dialog, phrase);
     });
 }
 
@@ -245,7 +287,7 @@ const LOW_WINDOWS = [
 ] as const;
 
 for (const { name, width, height, scale } of LOW_WINDOWS) {
-    test(`the erase dialog lets the field, the prompt and each button be brought whole into view, before and after a refused erase, at ${name}`, async ({
+    test(`the erase dialog brings field, prompt and buttons whole into view, also after a refusal, at ${name}`, async ({
         page,
     }) => {
         await page.setViewportSize({ width, height });
@@ -265,14 +307,17 @@ for (const { name, width, height, scale } of LOW_WINDOWS) {
         await page.getByRole('button', { name: 'Erase my data' }).click();
         const dialog = page.getByRole('dialog', { name: 'Erase my data' });
         const phrase = dialog.getByLabel('Confirmation phrase');
-        const prompt = dialog.getByText('ERASE MY DATA', { exact: false }).first();
+        const prompt = dialog.getByText('To confirm, type ERASE MY DATA below.');
         const cancel = dialog.getByRole('button', { name: 'Cancel' });
         const erase = dialog.getByRole('button', { name: 'Erase my data' });
         await phrase.fill('ERASE MY DATA');
 
         const checkEachWhole = async (): Promise<void> => {
             for (const target of [phrase, prompt, erase, cancel]) {
-                await target.focus();
+                if (target !== prompt) {
+                    await target.focus();
+                }
+
                 await target.scrollIntoViewIfNeeded();
                 await expect(target).toBeInViewport({ ratio: 1 });
             }
@@ -283,12 +328,16 @@ for (const { name, width, height, scale } of LOW_WINDOWS) {
 
         await checkEachWhole();
 
+        // From the end of the dialog, press Erase: the refused erase's whole error line shows with no scroll. Without
+        // `overflow-anchor: none` the browser holds the buttons still and pushes the new line above the card.
+        await cancel.scrollIntoViewIfNeeded();
         await erase.click();
-        await expect(dialog.getByRole('alert')).toBeVisible({ timeout: 30_000 });
-        if (height >= 640) {
-            // A card with room shows the whole error without a scroll.
-            await expect(dialog.getByRole('alert')).toBeInViewport({ ratio: 1 });
-        }
+        const alert = dialog.getByRole('alert');
+        await expect(alert).toBeVisible({ timeout: 30_000 });
+        const line = await alert.boundingBox();
+        const card = await dialog.boundingBox();
+        expect((line?.y ?? 0) + 8).toBeGreaterThanOrEqual(card?.y ?? 0);
+        expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual((card?.y ?? 0) + (card?.height ?? 0));
 
         await checkEachWhole();
     });

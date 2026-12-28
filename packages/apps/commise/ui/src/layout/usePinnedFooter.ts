@@ -99,6 +99,29 @@ const sameMeasure = (a: PinnedFooterMeasure, b: PinnedFooterMeasure): boolean =>
     a.pinnedTop === b.pinnedTop && a.footer === b.footer && a.frame === b.frame;
 
 /**
+ * The heights the rule reads, measured from the mounted nodes. A missing top node measures 0.
+ *
+ * @param nodes - The mounted nodes; the footer is mounted.
+ * @param viewport - Whether the viewport is the frame.
+ * @returns The measure.
+ * @sideEffect Reads the nodes' layout and the footer's computed position.
+ */
+function measureNodes(nodes: Nodes, viewport: boolean): PinnedFooterMeasure {
+    const { frame, pinnedTop, footer } = nodes;
+
+    if (footer === null) {
+        return UNMEASURED_FOOTER;
+    }
+
+    return pinnedFooterMeasureOf({
+        topHeight: pinnedTop === null ? 0 : heightOf(pinnedTop),
+        footerHeight: heightOf(footer),
+        footerInTop: pinnedTop !== null && pinnedTop.contains(footer) && getComputedStyle(footer).position !== 'fixed',
+        frameHeight: frame === null || viewport ? document.documentElement.clientHeight : heightOf(frame),
+    });
+}
+
+/**
  * The footer control that has focus now, or `null` when focus is anywhere else.
  *
  * @param footer - The footer's node.
@@ -158,13 +181,7 @@ export function usePinnedFooter<Control = never>(options: PinnedFooterOptions<Co
         }
 
         const remeasure = (): void => {
-            const next = pinnedFooterMeasureOf({
-                topHeight: pinnedTop === null ? 0 : heightOf(pinnedTop),
-                footerHeight: heightOf(footer),
-                footerInTop:
-                    pinnedTop !== null && pinnedTop.contains(footer) && getComputedStyle(footer).position !== 'fixed',
-                frameHeight: frame === null || viewport ? document.documentElement.clientHeight : heightOf(frame),
-            });
+            const next = measureNodes(nodes, viewport);
             // Read now: once this measure moves the footer, the node that holds focus is gone.
             const focused = focusedIn(footer);
 

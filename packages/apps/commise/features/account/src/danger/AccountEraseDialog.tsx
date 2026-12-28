@@ -20,7 +20,9 @@
  * The foot (the buttons, with the busy line and the error line above them) is the scroller's last child, always. It is
  * `sticky` at the bottom while the buttons are at most half of the dialog, and scrolls with the body when they are
  * taller, so at a low window the phrase field can still be brought whole into view (`compactHeightLayout.md` §3.2). The
- * rule reads the buttons, not the error line, so a refused press never unpins the foot.
+ * rule reads the buttons, not the error line, so a refused press never unpins the foot. The scroller opts out of scroll
+ * anchoring: else the browser holds the buttons still when the error line appears above them, and on a window about 150
+ * px high the whole line is pushed out of view.
  *
  * @pattern Adapter over `@radix-ui/react-dialog` for the modal semantics, around a Specification —
  *     `confirmsErasurePhrase` — that is the whole gate on the destructive confirm.
@@ -130,7 +132,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                         put while this box scrolls. */}
                     <WindowScope footHeight={unpinned ? undefined : footHeight}>
                         <div
-                            className="flex min-h-0 flex-col overflow-y-auto rounded-lg"
+                            className="flex min-h-0 flex-col overflow-y-auto rounded-lg [overflow-anchor:none]"
                             style={unpinned ? undefined : { scrollPaddingBottom: `${String(footHeight)}px` }}
                         >
                             <div className="flex shrink-0 flex-col gap-4 px-6 pb-3 pt-6">
@@ -185,7 +187,7 @@ export const AccountEraseDialog: FC<AccountEraseDialogProps> = ({
                             </div>
                             <div
                                 ref={setFoot}
-                                data-testid="dialogFooter"
+
                                 className={`${FOOT_CLASS}${unpinned ? '' : ' sticky bottom-0'}`}
                             >
                                 {submitting ? (

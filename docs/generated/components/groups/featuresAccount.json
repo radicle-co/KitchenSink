@@ -6,11 +6,11 @@
     "coverage": {
         "components": 13,
         "implementations": 24,
-        "props": 108,
+        "props": 106,
         "documentedComponents": 13,
         "implementationsWithModuleDoc": 24,
         "implementationsWithComponentDoc": 24,
-        "documentedProps": 80,
+        "documentedProps": 77,
         "implementationsWithKind": 19,
         "componentsWithPatternTag": 4,
         "crossPlatformComponents": 11
@@ -194,7 +194,7 @@
                     "platform": "native",
                     "sourcePath": "packages/apps/commise/features/account/src/danger/AccountEraseDialog.native.tsx",
                     "dir": "packages/apps/commise/features/account/src/danger",
-                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog\n(CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the\nSAME controlled, render contract, phrase gate, and donate election as the web leaf, so the two\nplatforms can never drift on behaviour or on which inputs enable the destructive confirm.\n\nRenders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because\nunder `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.\n\nThe window, the scrim, the safe area, the keyboard and the card are the design system's `DialogFrame`\n(`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,\nwith nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it. On a card too low\nto hold the phrase field and the two buttons together, the buttons are the last item of the scroller, so the cook\nreaches both by scrolling. The busy line and the error line sit at the end of the content, under the phrase field,\nso the footer holds only the buttons and never changes height when an erase is refused.",
+                    "moduleDoc": "@commise/features-account/danger/AccountEraseDialog.native — the NATIVE account-erasure dialog\n(CR-002 / U4b). The React Native leaf of `AccountEraseDialog` — the\nSAME controlled, render contract and donate election as the web leaf, so the two platforms can never drift\non behaviour. The flow hook decides when the destructive confirm is enabled.\n\nRenders nothing while `open` is false: the frame returns early rather than toggling `Modal`'s `visible`, because\nunder `react-native-web` a `Modal` keeps its portal content mounted across a `visible` toggle.\n\nThe window, the scrim, the safe area, the keyboard and the card are the design system's `DialogFrame`\n(`docs/design/compactHeightLayout.md` §9): sideways, the keyboard used to cover the phrase field and both actions,\nwith nothing to move them. Taps persist through the keyboard, so the first tap on Erase presses it. On a card too low\nto hold the phrase field and the two buttons together, the buttons are the last item of the scroller, so the cook\nreaches both by scrolling. The busy line and the error line sit at the end of the content, under the phrase field,\nso a refused erase never changes the footer's height. The footer holds the buttons and, while they wait for the\nrecipes, the line that says why.",
                     "moduleTags": [
                         {
                             "name": "module",
@@ -360,7 +360,7 @@
                 "native"
             ],
             "crossPlatform": true,
-            "propsDiverge": false,
+            "propsDiverge": true,
             "documented": true,
             "implementations": [
                 {
@@ -386,30 +386,21 @@
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "ended",
-                            "type": "boolean",
+                            "name": "line",
+                            "type": "string",
                             "typeDetail": null,
-                            "required": true,
+                            "required": false,
                             "defaultValue": null,
-                            "description": "Whether a shown wait has ended.",
+                            "description": "The line seen while the confirm action waits.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         },
                         {
-                            "name": "failed",
-                            "type": "boolean",
+                            "name": "spoken",
+                            "type": "string",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Whether it ended without the recipes.",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "waits",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Whether the waiting line shows.",
+                            "description": "What is heard besides it: the end of a shown wait, else empty.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         }
                     ],
@@ -440,30 +431,12 @@
                     "exportKind": "named",
                     "props": [
                         {
-                            "name": "ended",
-                            "type": "boolean",
+                            "name": "spoken",
+                            "type": "string",
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Whether a shown wait has ended.",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "failed",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Whether it ended without the recipes.",
-                            "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
-                        },
-                        {
-                            "name": "waits",
-                            "type": "boolean",
-                            "typeDetail": null,
-                            "required": true,
-                            "defaultValue": null,
-                            "description": "Whether the waiting line shows.",
+                            "description": "What is heard besides it: the end of a shown wait, else empty.",
                             "declaredIn": "packages/apps/commise/features/account/src/danger/model.ts"
                         }
                     ],
@@ -500,7 +473,7 @@
                             "text": "@commise/features-account/danger — `EraseConfirmWaitLine` (native): why the confirm action waits, as plain"
                         }
                     ],
-                    "description": "The waiting line, drawn only while the confirm action waits.",
+                    "description": "The waiting line.",
                     "tags": [
                         {
                             "name": "componentKind",
@@ -509,7 +482,17 @@
                     ],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
-                    "props": [],
+                    "props": [
+                        {
+                            "name": "line",
+                            "type": "string",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "",
+                            "declaredIn": null
+                        }
+                    ],
                     "usesRefApi": [],
                     "booleanPropsSelectingSubtree": [],
                     "kind": "render"

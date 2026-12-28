@@ -2220,7 +2220,7 @@
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/auth",
             "patterns": [
-                "Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure\n    Command, and hands both to the pure cross-platform `AccountEraseDialog`, which owns the phrase gate."
+                "Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure\n    Command, and hands both to the pure cross-platform `AccountEraseDialog`. The flow hook owns the phrase gate."
             ],
             "platforms": [
                 "web"
@@ -2242,7 +2242,7 @@
                         },
                         {
                             "name": "pattern",
-                            "text": "Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure\n    Command, and hands both to the pure cross-platform `AccountEraseDialog`, which owns the phrase gate."
+                            "text": "Orchestration half of the orchestration/render split — it owns the deferred recipe fetch and the erasure\n    Command, and hands both to the pure cross-platform `AccountEraseDialog`. The flow hook owns the phrase gate."
                         }
                     ],
                     "description": "",

@@ -2,13 +2,13 @@
     "schemaVersion": 2,
     "counts": {
         "boolean-prop-selects-subtree": 8,
-        "cross-platform-props-diverge": 33,
+        "cross-platform-props-diverge": 34,
         "missing-component-doc": 163,
         "missing-module-doc": 24,
         "platform-singleton": 123,
         "ref-api": 24,
         "undeclared-kind": 177,
-        "undocumented-prop": 250
+        "undocumented-prop": 251
     },
     "findings": [
         {
@@ -6469,6 +6469,17 @@
             ]
         },
         {
+            "rule": "cross-platform-props-diverge",
+            "severity": "review",
+            "component": "featuresAccount/danger/EraseConfirmWait",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWait.tsx",
+            "message": "the web and native leaves declare different prop names",
+            "evidence": [
+                "web: line spoken",
+                "native: spoken"
+            ]
+        },
+        {
             "rule": "platform-singleton",
             "severity": "review",
             "component": "featuresAccount/danger/EraseConfirmWaitLine",
@@ -6476,6 +6487,16 @@
             "message": "a package that ships to both platforms has only one leaf of this component",
             "evidence": [
                 "native"
+            ]
+        },
+        {
+            "rule": "undocumented-prop",
+            "severity": "gap",
+            "component": "featuresAccount/danger/EraseConfirmWaitLine",
+            "sourcePath": "packages/apps/commise/features/account/src/danger/EraseConfirmWaitLine.native.tsx",
+            "message": "props carry no JSDoc description",
+            "evidence": [
+                "line"
             ]
         },
         {

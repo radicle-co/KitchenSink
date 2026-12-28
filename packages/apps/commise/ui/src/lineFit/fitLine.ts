@@ -1,14 +1,64 @@
+/**
+ * @module @commise/ui/line-fit — how a cooking line is drawn so that no word is cut or broken unmarked (CL-651). A line
+ * whose longest word is wider than its row drops from `readingLarge` to `readingBody`, never lower; a word too wide even
+ * there gets soft hyphens. Separately, a row whose column beside the box is narrow drops its hanging indent.
+ *
+ * Pure: a width in and a role out, so no screen measures after layout.
+ *
+ * @pattern Policy — one pure rule for both platforms
+ */
+import { grownScale } from '../text/scaledType.js';
+import { typeRole } from '../tokens/typography.js';
+import { softHyphenate } from './softHyphenate.js';
+import { wordWidthEm } from './wordWidth.js';
+
+/** The roles a cooking line is set in. */
 export type LineRole = 'readingLarge' | 'readingBody';
 
+/** The fewest em of its own size the column beside the box holds before the row gives up its hanging indent. */
+const HANGING_INDENT_MIN_EM = 8;
+
+/** Where a line may wrap: white space, and after a hyphen or a dash. Captured, so joining gives the text back. */
+const BREAKS = /(\s+|(?<=[-\u2013\u2014]))/u;
+
+/** The size a role is drawn at under a system text scale. Pure. */
+const sizeOf = (role: LineRole, scale: number): number => typeRole[role].size * grownScale(role, scale);
+
+/**
+ * The role a line is set in and the text to draw.
+ *
+ * @param text - The line.
+ * @param rowWidth - The whole row's width, in points.
+ * @param role - The role the line has when its words fit.
+ * @param scale - The system text scale.
+ * @returns The role, and the text with soft hyphens in the words that cannot fit.
+ */
 export function fitLine(
     text: string,
     rowWidth: number,
     role: LineRole,
     scale: number,
-): { typeRole: LineRole; text: string } {
-    return { typeRole: role, text: `${text}${String(rowWidth * scale * 0)}` };
+): { readonly typeRole: LineRole; readonly text: string } {
+    const words = text.split(BREAKS);
+    const fits = (word: string, size: number): boolean => wordWidthEm(word) * size <= rowWidth;
+    const fitted = words.every((word) => fits(word, sizeOf(role, scale))) ? role : 'readingBody';
+    const size = sizeOf(fitted, scale);
+
+    return {
+        typeRole: fitted,
+        text: words.map((word) => (fits(word, size) ? word : softHyphenate(word, rowWidth / size))).join(''),
+    };
 }
 
+/**
+ * Whether a row keeps its hanging indent, decided on the role the line has before any step down, so a smaller line never
+ * brings the indent back.
+ *
+ * @param columnWidth - The width beside the box, in points.
+ * @param role - The line's unstepped role.
+ * @param scale - The system text scale.
+ * @returns `true` when the column holds at least 8 em.
+ */
 export function keepsHangingIndent(columnWidth: number, role: LineRole, scale: number): boolean {
-    return role === 'readingLarge' && columnWidth * scale < 0;
+    return columnWidth >= HANGING_INDENT_MIN_EM * sizeOf(role, scale);
 }

@@ -50,8 +50,8 @@ const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
  */
 const REQUIRED_PYTHON_SCRIPTS = ['lint:python', 'format:python', 'format:check:python', 'typecheck:python'] as const;
 
-/** The one directory every Python check must cover: the tree this repository authors. */
-const OWN_SOURCE_ROOT = 'packages';
+/** The directories every Python check must cover: the trees whose Python this repository ships or runs. */
+const OWN_SOURCE_ROOTS = ['packages', '.claude/hooks'] as const;
 
 /** The pinned dev toolchain, and the config both tools read. */
 const DEV_REQUIREMENTS = 'requirementsDev.txt';
@@ -68,9 +68,11 @@ function trackedFiles(): readonly string[] {
         .filter((line) => line.length > 0);
 }
 
-/** Committed `.py` files under `packages/` — the Python this repository authors, as opposed to vendors. */
+/** Committed `.py` files under {@link OWN_SOURCE_ROOTS}. */
 export function ownPythonSources(tracked: readonly string[]): readonly string[] {
-    return tracked.filter((file) => file.startsWith(`${OWN_SOURCE_ROOT}/`) && file.endsWith('.py'));
+    return tracked.filter(
+        (file) => OWN_SOURCE_ROOTS.some((root) => file.startsWith(`${root}/`)) && file.endsWith('.py'),
+    );
 }
 
 /** A required check the root manifest does not declare, or declares against something narrower than ours. */
@@ -84,12 +86,12 @@ export function findMissingPythonScripts(scripts: Readonly<Record<string, string
 
         // The TARGET is what makes coverage structural. A check aimed at one file or one workspace passes
         // for as long as nobody adds Python somewhere else, which is the failure this whole guard exists
-        // to make impossible — so the target must be the whole authored tree.
-        if (!new RegExp(`(^| )${OWN_SOURCE_ROOT}( |$)`).test(command)) {
-            return [`\`${name}\` does not target \`${OWN_SOURCE_ROOT}\` — it cannot cover Python added elsewhere`];
-        }
+        // to make impossible — so each target must be a whole tree.
+        const targets = command.split(' ');
 
-        return [];
+        return OWN_SOURCE_ROOTS.filter((root) => !targets.includes(root)).map(
+            (root) => `\`${name}\` does not target \`${root}\` — it cannot cover Python added there`,
+        );
     });
 }
 
@@ -208,12 +210,15 @@ describe('the rules themselves detect the absence they exist to detect', () => {
         expect(findMissingPythonScripts({})).toHaveLength(4);
         expect(
             findMissingPythonScripts({
-                'lint:python': 'ruff check packages/services/ingredient-parser',
-                'format:python': 'ruff format packages',
-                'format:check:python': 'ruff format --check packages',
+                'lint:python': 'ruff check packages/services/ingredient-parser .claude/hooks',
+                'format:python': 'ruff format packages .claude/hooks',
+                'format:check:python': 'ruff format --check packages .claude/hooks',
                 'typecheck:python': 'mypy packages',
             }),
-        ).toEqual(['`lint:python` does not target `packages` — it cannot cover Python added elsewhere']);
+        ).toEqual([
+            '`lint:python` does not target `packages` — it cannot cover Python added there',
+            '`typecheck:python` does not target `.claude/hooks` — it cannot cover Python added there',
+        ]);
     });
 
     it('flags a declared check that no workflow step invokes, and never demands CI run the WRITER', () => {

@@ -514,7 +514,11 @@ describe('PhotosService.confirm', () => {
 
         const lines = warn.mock.calls.map(([line]) => String(line));
         warn.mockRestore();
-        expect(lines).toEqual([expect.stringContaining(`A picture was refused (${reason}).`)]);
+        // An unreadable picture's line goes on with the image library's own words.
+        const words = reason === 'unreadable' ? ' \\S[\\s\\S]*' : '';
+        expect(lines).toEqual([
+            expect.stringMatching(new RegExp(`^A picture was refused \\(${reason}\\)\\.${words}$`, 'u')),
+        ]);
         expect(lines.join()).not.toContain(RECIPE_ID);
     });
 

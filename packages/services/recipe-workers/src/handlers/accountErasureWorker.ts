@@ -6,11 +6,11 @@ import { DeleteObjectsCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/c
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
     PRIVATE_ONLY_SOURCE_KEYS_JSON,
-    cdnOwnerPrefixInvalidationPath,
+    cdnPrefixInvalidationPath,
     erasureQueueMessageKind,
-    ownerMediaPrefix,
+    ownerIdPrefix,
     pseudonymizedAuthorHandle,
-    recipeMediaPrefix,
+    recipeIdPrefix,
     type AccountErasureMessage,
     type CdnInvalidationPort,
     type TestPrincipalResetMessage,
@@ -89,7 +89,7 @@ import { logger } from '../common/logger.js';
  * The message contract — re-exported from `@kitchensink/recipe-core` rather than declared here, and kept
  * exported because this module's tests and callers already address it here.
  *
- * It moved out for the same reason {@link ownerMediaPrefix} did: it now has a PRODUCER in another package
+ * It moved out for the same reason {@link ownerIdPrefix} did: it now has a PRODUCER in another package
  * (`recipe-service`'s `ErasureService` enqueues on `POST /api/v1/account/erasure`) as well as this consumer,
  * and a wire contract that each side declares its own copy of is a contract that drifts. One definition,
  * imported by both.
@@ -139,7 +139,7 @@ const s3 = new S3Client({});
 
 /**
  * Presence guard used INSIDE the sweep ({@link eraseRecipeObjects}) as a last-ditch check: a non-blank
- * string keeps `ownerMediaPrefix` from collapsing to the bucket-wide `recipes/`. Its callers pass ids that
+ * string keeps `ownerIdPrefix` from collapsing to the bucket-wide `recipes/`. Its callers pass ids that
  * were already ULID-validated at the message boundary ({@link isAppUserUlid} in {@link parseErasureMessage})
  * or read straight from the DB, so this is the interior belt to the boundary's braces.
  */
@@ -165,11 +165,11 @@ const isAppUserUlid = (value: unknown): value is string => typeof value === 'str
  * Parse and shape an SQS record body into a typed erasure message.
  *
  * `ownerId` is validated rather than cast, because a blank or missing owner is this worker's worst
- * input: it is not a crash, it is a SILENT FALSE ERASURE. `ownerMediaPrefix('')` is `recipes//`, which
+ * input: it is not a crash, it is a SILENT FALSE ERASURE. `ownerIdPrefix('')` is `recipes//`, which
  * prefix-matches no real key, and `DELETE … WHERE owner_id = ''` matches no row — so an unvalidated
  * blank owner would sweep nothing, delete nothing, and mark the job `completed`, leaving the row
  * asserting that a user's data was erased when nothing was touched. Rejecting here keeps `completed`
- * honest. (The blast radius is contained either way: the trailing slash in `ownerMediaPrefix` stops a
+ * honest. (The blast radius is contained either way: the trailing slash in `ownerIdPrefix` stops a
  * blank owner from widening into a bucket-wide prefix.)
  *
  * `requestedAt` is deliberately NOT validated: it is observational — logged, never acted on — so a guard
@@ -247,7 +247,7 @@ const readTestPrincipalResetMessage = (parsed: unknown): TestPrincipalResetMessa
  * when they don't: an owner-less key escaped the sweep and survived a right-to-erasure request. The
  * containment invariant is tested in `@kitchensink/recipe-core`.
  */
-export { ownerMediaPrefix };
+export { ownerIdPrefix };
 
 /**
  * Claim the owner's outstanding erasure job, marking it `running` and counting the attempt.
@@ -1233,8 +1233,8 @@ export const purgeTestPrincipalRows = async (
  * Delete every object of ONE removed recipe from one bucket (CR-002 / U3a). Idempotent — an empty prefix
  * yields nothing to delete, which is exactly what a replay over an already-swept recipe should cost.
  *
- * **Scoped per recipe, NOT per owner.** The sweep prefix is {@link recipeMediaPrefix}
- * (`recipes/{ownerId}/{recipeId}/`), not {@link ownerMediaPrefix} — because erasure now KEEPS the owner's
+ * **Scoped per recipe, NOT per owner.** The sweep prefix is {@link recipeIdPrefix}
+ * (`recipes/{ownerId}/{recipeId}/`), not {@link ownerIdPrefix} — because erasure now KEEPS the owner's
  * truly-public + donated recipes, and sweeping the whole owner prefix would delete a surviving recipe's
  * photos and version archives. The caller invokes this once per removed recipe, per bucket (media, then
  * version-archive), because both buckets key that recipe's objects under the same per-recipe prefix
@@ -1271,7 +1271,7 @@ export const eraseRecipeObjects = async (
         throw new InvalidErasureMessageError(`recipeId must be a non-empty string to sweep ${bucket}`);
     }
 
-    return deleteObjectsUnderPrefix(client, bucket, recipeMediaPrefix(ownerId, recipeId));
+    return deleteObjectsUnderPrefix(client, bucket, recipeIdPrefix(ownerId, recipeId));
 };
 
 /**
@@ -1300,7 +1300,7 @@ export const eraseOwnerObjects = async (client: S3Client, bucket: string, ownerI
         throw new InvalidErasureMessageError(`ownerId must be a valid ULID to sweep the owner prefix in ${bucket}`);
     }
 
-    return deleteObjectsUnderPrefix(client, bucket, ownerMediaPrefix(ownerId));
+    return deleteObjectsUnderPrefix(client, bucket, ownerIdPrefix(ownerId));
 };
 
 /**
@@ -1497,7 +1497,7 @@ const eraseAccount = async (
         // take minutes; polling it to completion inside a single Lambda invocation is not how any other
         // step here works either) — see hazard-analysis.md's HAZ-051/067 mitigation text for the honest
         // residual this leaves.
-        await cdn.invalidate([cdnOwnerPrefixInvalidationPath(ownerId)]);
+        await cdn.invalidate([cdnPrefixInvalidationPath(ownerIdPrefix(ownerId))]);
 
         await markErasureJobCompleted(db, job.id, sweepRecipeIds, ownerId);
 
@@ -1592,7 +1592,7 @@ const resetTestPrincipal = async (
         const deletedMedia = await eraseOwnerObjects(s3, buckets.media, ownerId);
         const deletedArchives = await eraseOwnerObjects(s3, buckets.archive, ownerId);
 
-        await cdn.invalidate([cdnOwnerPrefixInvalidationPath(ownerId)]);
+        await cdn.invalidate([cdnPrefixInvalidationPath(ownerIdPrefix(ownerId))]);
 
         if (!(await markTestResetJobCompleted(db, job))) {
             // Not an error to record or a delivery to fail: the sweeper handed this claim to a newer delivery, which

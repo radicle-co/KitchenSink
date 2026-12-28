@@ -16,7 +16,7 @@
  * Ownership is ALWAYS the app-user ULID, never the Clerk `sub` (D2).
  */
 import { forwardRef, Inject, Injectable } from '@nestjs/common';
-import { recipeVersionArchiveKey } from '@kitchensink/recipe-core';
+import { recipeIdPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
 import type { RecipeSnapshot, RecipeVersion } from '@kitchensink/recipe-core';
 
 import { VersionsDal, type CreateSnapshotInput } from './dal/versions.dal.js';
@@ -48,21 +48,11 @@ export interface RestoreVersionResult {
 export const VERSIONS_DAL = 'VERSIONS_DAL';
 
 /**
- * Deterministic S3 object key for a version archive: one immutable object per recipe/version.
- *
- * A thin row→parts adapter over the shared {@link recipeVersionArchiveKey} — the scheme itself now has
- * exactly one home (`@kitchensink/recipe-core`'s `recipeObjectKeys`), shared with the version-archive
- * and account-erasure workers. That unification is ARCH-BE-3, and it settled the service/worker split
- * onto `versionNumber` (the client-facing address) over the internal `versionId`. The owner-prefix
- * containment that GDPR erasure depends on (verticals-8) is enforced and tested there; this function
- * only maps the persistence row onto it, since recipe-core must not know the DB row shape. Pure.
+ * Deterministic S3 object key for a version archive: one immutable object per recipe/version, in the owner-id
+ * form that writers use. The scheme lives in `@kitchensink/recipe-core`; this only maps the row onto it. Pure.
  */
 export function versionArchiveKey(row: RecipeVersionRow): string {
-    return recipeVersionArchiveKey({
-        ownerId: row.createdBy,
-        recipeId: row.recipeId,
-        versionNumber: row.versionNumber,
-    });
+    return versionArchiveKeyUnder(recipeIdPrefix(row.createdBy, row.recipeId), row.versionNumber);
 }
 
 /** Map a persisted `recipe_versions` row to the `RecipeVersion` wire contract. Pure. */
@@ -155,7 +145,7 @@ export class VersionsService {
         // S3 archive, keyed under the recipe OWNER's prefix (where the archive worker wrote it). The user
         // never sees S3; Preview/Compare therefore work for ALL versions, not just the last-10 DB window.
         const archived = await this.archiveReader.read(
-            recipeVersionArchiveKey({ ownerId: recipe.ownerId, recipeId, versionNumber }),
+            versionArchiveKeyUnder(recipeIdPrefix(recipe.ownerId, recipeId), versionNumber),
         );
 
         if (archived) {
@@ -200,7 +190,7 @@ export class VersionsService {
             snapshot = target.snapshot as RecipeSnapshot;
         } else {
             const archived = await this.archiveReader.read(
-                recipeVersionArchiveKey({ ownerId: current.ownerId, recipeId, versionNumber }),
+                versionArchiveKeyUnder(recipeIdPrefix(current.ownerId, recipeId), versionNumber),
             );
 
             if (!archived) {

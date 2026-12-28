@@ -2,7 +2,7 @@ import type { SQSHandler, SQSRecord } from 'aws-lambda';
 
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { recipeVersionArchiveKey } from '@kitchensink/recipe-core';
+import { recipeIdPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
 import type { RecipeVersion } from '@kitchensink/recipe-core';
 import { sql } from 'drizzle-orm';
 
@@ -84,11 +84,7 @@ export const parseArchiveMessage = (record: SQSRecord): RecipeVersionArchiveMess
  * recipe via the `(recipe_id, version_number)` index. Hence the message must now carry the number.
  */
 export const snapshotObjectKey = (message: RecipeVersionArchiveMessage): string =>
-    recipeVersionArchiveKey({
-        ownerId: message.ownerId,
-        recipeId: message.recipeId,
-        versionNumber: message.versionNumber,
-    });
+    versionArchiveKeyUnder(recipeIdPrefix(message.ownerId, message.recipeId), message.versionNumber);
 
 /**
  * Load the version row from `kitchensink_recipes` and serialize the archive body.

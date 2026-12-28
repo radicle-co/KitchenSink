@@ -10,7 +10,7 @@
  * ids, `ON CONFLICT (id) DO NOTHING`) rather than create-via-API-then-delete: it inserts the `recipes`
  * row directly at `current_version = 1` and deliberately writes NO `recipe_versions` row for it — the
  * "evicted past the DB retention window" state the async version-archive worker would otherwise produce
- * — then PUTs the immutable snapshot to the S3 archive bucket at the shared `recipeVersionArchiveKey`
+ * — then PUTs the immutable snapshot to the S3 archive bucket at the shared `versionArchiveKeyUnder`
  * (the SAME key `versions.service.ts`'s S3 fallback reads, so this can never drift from the read side).
  *
  * `versionArchiveRead.load.js` addresses this fixture via the FIXED `ARCHIVE_FIXTURE_RECIPE_ID`
@@ -26,7 +26,7 @@
 import pg from 'pg';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
-import { recipeVersionArchiveKey } from '@kitchensink/recipe-core';
+import { recipeIdPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
 
 const { Pool } = pg;
 
@@ -70,7 +70,7 @@ export async function prepareArchiveFixture(pool: pg.Pool, s3: S3Client, bucket:
         ARCHIVE_FIXTURE_RECIPE_ID,
     ]);
 
-    // 3) PUT the immutable snapshot at the shared `recipeVersionArchiveKey` — the same key
+    // 3) PUT the immutable snapshot at the shared `versionArchiveKeyUnder` — the same key
     //    `versions.service.ts`'s S3 fallback reads.
     const archivedVersion = {
         id: ARCHIVED_VERSION_ID,
@@ -89,11 +89,7 @@ export async function prepareArchiveFixture(pool: pg.Pool, s3: S3Client, bucket:
         createdBy: ARCHIVE_FIXTURE_OWNER,
         createdAt: new Date().toISOString(),
     };
-    const key = recipeVersionArchiveKey({
-        ownerId: ARCHIVE_FIXTURE_OWNER,
-        recipeId: ARCHIVE_FIXTURE_RECIPE_ID,
-        versionNumber: 1,
-    });
+    const key = versionArchiveKeyUnder(recipeIdPrefix(ARCHIVE_FIXTURE_OWNER, ARCHIVE_FIXTURE_RECIPE_ID), 1);
 
     await s3.send(
         new PutObjectCommand({

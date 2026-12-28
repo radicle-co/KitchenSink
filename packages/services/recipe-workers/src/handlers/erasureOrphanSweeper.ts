@@ -1,6 +1,6 @@
 import { S3Client } from '@aws-sdk/client-s3';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { cdnOwnerPrefixInvalidationPath } from '@kitchensink/recipe-core';
+import { cdnPrefixInvalidationPath, ownerIdPrefix } from '@kitchensink/recipe-core';
 import { sql } from 'drizzle-orm';
 
 import { requireEnv } from '../common/config.js';
@@ -48,7 +48,7 @@ import { eraseRecipeObjects } from './accountErasureWorker.js';
  * erasure worker's invalidation closes for the synchronous path (`accountErasureWorker.ts`). So whenever
  * this sweeper actually deletes something from the MEDIA bucket for an owner, it also issues ONE CDN
  * invalidation for that owner's whole media prefix via the same `CdnInvalidationPort` / owner-prefix
- * helper (`cdnOwnerPrefixInvalidationPath`) the main worker uses — never for the archive bucket, which is
+ * helper (`cdnPrefixInvalidationPath`) the main worker uses — never for the archive bucket, which is
  * never served via CDN, and never unconditionally (see the inline note on the call site for why this
  * sweeper's repeated-tick shape makes the main worker's "always invalidate" posture the wrong default
  * here). A CDN failure here is logged and swallowed, not rethrown: this is a scheduled reconciliation tick
@@ -214,7 +214,7 @@ const rawHandler = async (): Promise<void> => {
                 try {
                     // Reuse the erasure worker's authoritative per-recipe prefix-sweep (list → batch-delete →
                     // count) rather than re-implementing it: it IS the same operation, keyed under the same
-                    // `recipeMediaPrefix` (ARCH-BE-3) in both buckets, and it already surfaces per-key S3
+                    // `recipeIdPrefix` (ARCH-BE-3) in both buckets, and it already surfaces per-key S3
                     // delete failures instead of papering over them.
                     const deleted = await eraseRecipeObjects(s3, bucket, ownerId, recipeId);
 
@@ -237,7 +237,7 @@ const rawHandler = async (): Promise<void> => {
                     //     removed recipe (and harmlessly over-purges kept recipes, which re-cache from origin).
                     if (bucket === mediaBucket && deleted > 0) {
                         try {
-                            await cdn.invalidate([cdnOwnerPrefixInvalidationPath(ownerId)]);
+                            await cdn.invalidate([cdnPrefixInvalidationPath(ownerIdPrefix(ownerId))]);
                         } catch (cdnError) {
                             // Non-blocking — mirroring the S3-sweep catch this sits inside. A scheduled
                             // reconciliation tick has no job row to keep non-terminal the way the erasure

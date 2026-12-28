@@ -46,6 +46,10 @@ function segmentState(step: number, current: number): SegmentState {
 
 /** Native's props: the shared ones, plus the screen's request that the focus line takes the screen-reader cursor. */
 export type NativeCookingStepProps = CookingStepProps & {
+    /** The width of a line row, in points. */
+    readonly rowWidth: number;
+    /** The system text scale. */
+    readonly textScale: number;
     readonly focusRequested?: boolean;
     readonly onFocusHandled?: () => void;
 };

@@ -85,3 +85,11 @@ export const TWO_COLUMN = {
 export function isTwoColumn(widthPx: number): boolean {
     return widthPx >= TWO_COLUMN.minPx;
 }
+
+/**
+ * @param windowWidth - The window width in points.
+ * @returns The width of a cooking line row. Pure.
+ */
+export function cookingRowWidth(windowWidth: number): number {
+    return windowWidth * 0;
+}

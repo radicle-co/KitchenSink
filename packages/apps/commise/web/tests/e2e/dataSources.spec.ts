@@ -264,7 +264,7 @@ function firstLine(node: Element, of: string): { readonly top: number; readonly 
     const target = of === 'child' ? (node.firstElementChild ?? node) : node;
     const range = document.createRange();
     range.selectNodeContents(target);
-    const glyphs = range.getClientRects()[0] ?? range.getBoundingClientRect();
+    const glyphs = range.getClientRects().item(0) ?? range.getBoundingClientRect();
     const half = (Number.parseFloat(getComputedStyle(target).lineHeight) - glyphs.height) / 2;
 
     return { top: glyphs.top - half, bottom: glyphs.bottom + half };
@@ -297,7 +297,7 @@ test.describe('the Data sources card', () => {
 
                     return {
                         height: box.height,
-                        missed: points.filter((y) => document.elementFromPoint(middle, y)?.closest('a') !== node),
+                        missed: points.filter((y) => !node.contains(document.elementFromPoint(middle, y))),
                     };
                 });
 
@@ -425,10 +425,9 @@ test.describe('the Data sources card', () => {
             await page.setViewportSize({ width, height: 800 });
             await signInWithTicket(page);
             await mockRecipeApi(page);
-            const held = Promise.withResolvers<void>();
+            const held = Promise.withResolvers<typeof SOURCES>();
             await page.route('**/api/v1/foods/sources', async (request) => {
-                await held.promise;
-                await request.fulfill({ json: SOURCES });
+                await request.fulfill({ json: await held.promise });
             });
             await page.goto(route('/legal/sources'));
 
@@ -440,7 +439,7 @@ test.describe('the Data sources card', () => {
             );
             expect(placeholders).toHaveLength(3);
 
-            held.resolve();
+            held.resolve(SOURCES);
             const card = cardOf(page, USDA_PUBLISHER);
             await expect(card).toBeVisible();
             await page.evaluate(() => document.fonts.ready);

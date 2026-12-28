@@ -136,7 +136,7 @@ export const DataSourceCard: FC<DataSourceCardProps> = ({ source }) => {
                         </dd>
                     </Entry>
                 </dl>
-                {source.converted && <p className="mt-3 text-meta text-ink-muted">{messages.convertedNote}</p>}
+                {source.converted ? <p className="mt-3 text-meta text-ink-muted">{messages.convertedNote}</p> : null}
                 {card.homepage !== null && (
                     <div className="mt-1 text-meta">
                         <ExternalLink link={card.homepage}>{messages.homepageLink}</ExternalLink>

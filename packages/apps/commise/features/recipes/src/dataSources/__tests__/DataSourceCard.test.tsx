@@ -174,7 +174,7 @@ describe('DataSourceCard (web)', () => {
         cleanup();
 
         const { container } = render(
-            <DataSourceCard source={makeDataSource({ licenceUrl: 'javascript:alert(1)', homepage: 'ftp://x' })} />,
+            <DataSourceCard source={makeDataSource({ licenceUrl: 'javascript:alert(1)', homepage: 'tel:+1' })} />,
         );
 
         expect(linkBox).toContain('py-3');

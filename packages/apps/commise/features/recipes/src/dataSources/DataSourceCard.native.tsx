@@ -201,11 +201,11 @@ export const DataSourceCard: FC<DataSourceCardNativeProps> = ({ source, onOpen =
                         </ValueColumn>
                     </Row>
                 </View>
-                {source.converted && (
+                {source.converted ? (
                     <Text typeRole="meta" color="$inkMuted" marginTop="$3">
                         {messages.convertedNote}
                     </Text>
-                )}
+                ) : null}
                 {card.homepage !== null && (
                     <View marginTop="$1">
                         <ExternalLink link={card.homepage} onOpen={onOpen}>

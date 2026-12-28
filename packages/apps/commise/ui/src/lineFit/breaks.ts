@@ -6,7 +6,7 @@
 export const SOFT_HYPHEN = '\u00ad';
 
 /**
- * Where a line may wrap: white space other than the three no-break spaces, after a dash, and after a hyphen that no
+ * Where a line may wrap: white space other than the four no-break spaces, after a dash, and after a hyphen that no
  * digit follows (UAX 14, LB25). Captured, so joining gives the text back.
  */
-export const BREAKS = /((?:(?![\u00a0\u2007\u202f])\s)+|(?<=-)(?!\d)|(?<=[\u2013\u2014]))/u;
+export const BREAKS = /((?:(?![\u00a0\u2007\u202f\ufeff])\s)+|(?<=-)(?!\d)|(?<=[\u2013\u2014]))/u;

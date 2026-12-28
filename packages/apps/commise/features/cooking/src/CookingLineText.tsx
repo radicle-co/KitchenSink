@@ -2,10 +2,21 @@
  * @module CookingLineText — the words of a cooking line on web. A word that could be wider than its row is set apart
  * with soft hyphens: it moves to the next line whole, and breaks only when it is wider than the line (CL-651).
  */
-import { lineSegments } from '@commise/ui/line-fit/web';
+import { lineSegments, readingBodyEms } from '@commise/ui/line-fit/web';
+import { spacing } from '@commise/ui/scale';
 import type { FC } from 'react';
 
-import { WIDE_WORD_EM } from './cookingLayout.js';
+/** The narrowest web page: 320 CSS px (WCAG 1.4.10) less an allowance for a classic scrollbar. */
+const NARROWEST_PAGE_PX = 320 - 20;
+
+/** The web text scale the width is worked out at (WCAG 1.4.4). */
+const TEXT_SCALE = 2;
+
+/** `px-2`, both sides, on the step and on the row. */
+const LINE_PADDING_PX = 2 * 2 * spacing[2] * TEXT_SCALE;
+
+/** The widest word, in em, that the narrowest row always holds. A word no wider never has to break. */
+const WIDE_WORD_EM = readingBodyEms(NARROWEST_PAGE_PX - LINE_PADDING_PX, TEXT_SCALE);
 
 /**
  * The words of a line.

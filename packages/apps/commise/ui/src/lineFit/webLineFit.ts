@@ -19,6 +19,10 @@ export interface LineSegment {
     readonly start: number;
 }
 
+/** A CSS width in em of `readingBody` under a web text scale, which grows all text alike. Pure. */
+export const readingBodyEms = (widthPx: number, textScale: number): number =>
+    widthPx / (typeRole.readingBody.size * textScale);
+
 /**
  * The line cut at the words that could be wider than a row, which carry soft hyphens. Pure.
  *

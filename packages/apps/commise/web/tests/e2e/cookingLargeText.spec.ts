@@ -94,7 +94,7 @@ async function laterLineStarts(row: Locator): Promise<readonly number[]> {
     const inked = characters.filter(({ char, top }) => char.trim() !== '' && char !== '\u00ad' && !Number.isNaN(top));
     const starts = inked.filter((next, index) => index > 0 && startsLine(inked[index - 1] as Drawn, next));
 
-    return starts.map(({ left }) => left - (inked[0] as Drawn).left);
+    return starts.map(({ left }) => left - inked[0].left);
 }
 
 async function openCooking(page: Page): Promise<void> {

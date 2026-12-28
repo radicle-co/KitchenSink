@@ -39,7 +39,7 @@ const isSkip = (line: string): boolean => SKIPS.some((pattern) => pattern.test(l
 const ASSERTION = /\bexpect\(|\bassert\w*/gu;
 const COMMENT_LINE = /^[+-]\s*(\/\/|#|\*|\/\*)/u;
 /** Whatever this machine's git config says, a diff reads the same. */
-const PLAIN_DIFF = ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '-M'] as const;
+const PLAIN_DIFF = ['diff', '--no-color', '--no-ext-diff', '--no-textconv'] as const;
 
 /** One changed path: its status letter, its old path, and its new path (the same unless renamed). */
 interface Changed {
@@ -61,7 +61,8 @@ type Git = (args: readonly string[]) => string;
 function gitIn(repo: string): Git {
     return (args) =>
         // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH in a developer shell and in CI
-        execFileSync('git', ['-c', 'core.quotepath=off', ...args], {
+        // Renames, and never copies, whatever the machine says: a copy's diff would repeat its source's lines.
+        execFileSync('git', ['-c', 'diff.renames=true', ...args], {
             cwd: repo,
             encoding: 'utf8',
             maxBuffer: 1 << 26,
@@ -104,7 +105,7 @@ function changedPaths(git: Git, base: string, head: string): readonly Changed[] 
     for (let at = 0; at < fields.length;) {
         const [code = '', from = '', renamedTo = ''] = fields.slice(at, at + 3);
         const status = code.charAt(0);
-        const renamed = status === 'R' || status === 'C';
+        const renamed = status === 'R';
 
         changed.push({ status, from, to: renamed ? renamedTo : from });
         at += renamed ? 3 : 2;
@@ -197,10 +198,6 @@ interface TestDiff {
 
 function testDiff(git: Git, base: string, head: string, change: Changed): TestDiff {
     const { to } = change;
-
-    if (blobAt(git, head, to) === 'absent') {
-        throw new Error(`The changed test file ${to} cannot be read at ${head}.`);
-    }
 
     const lines = codeLines(git, base, head, change);
 

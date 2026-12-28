@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+    git,
     commit,
     repoWith,
     blob,
@@ -79,6 +80,35 @@ const CHANGES: readonly Change[] = [
         after: { [TEST]: `${ONE}// expect(b).toBe(2);\n` },
         path: TEST,
         problem: /: assertions: /u,
+    },
+    ...(
+        [
+            ['a `#` comment', 'pkg/test_a.py', 'assert a\n    assert b\n', 'assert a\n    # assert b\n'],
+            ['a lost Python assert', 'pkg/test_a.py', 'assert a\nassert b\n', 'assert a\n'],
+            ['a lost unittest assert', 'pkg/test_a.py', 'self.assertEqual(a, 1)\n', 'pass\n'],
+            ['a one-line block comment', TEST, TWO, `${ONE}/* expect(b).toBe(2); */\n`],
+            ['a block comment over lines', TEST, TWO, `${ONE}/*\n * expect(b).toBe(2);\n */\n`],
+        ] as const
+    ).map(([name, path, before, after]) => ({
+        name,
+        before: { [path]: before },
+        after: { [path]: after },
+        path,
+        problem: /: assertions: /u,
+    })),
+    {
+        name: 'a narrowing entry file that appears',
+        before: { [TEST]: ONE },
+        after: { [NARROWINGS]: '[]\n' },
+        path: NARROWINGS,
+        problem: /: narrowing: /u,
+    },
+    {
+        name: 'a file renamed to the narrowing entry file',
+        before: { 'packages/apps/commise/mobile/tests/e2e/old.json': '[]\n' },
+        after: { 'packages/apps/commise/mobile/tests/e2e/old.json': null, [NARROWINGS]: '[]\n' },
+        path: NARROWINGS,
+        problem: /: narrowing: /u,
     },
     {
         name: 'a narrowing entry file renamed away',
@@ -193,6 +223,77 @@ describe('what a record covers', () => {
         commit(repo, { [RECORD]: line(TEST, blob(repo, TEST)) });
 
         expect(testChangeProblems(repo)).toEqual([]);
+    });
+
+    it.each([
+        'pkg/a.test.ts',
+        'pkg/a.spec.ts',
+        'pkg/a.test.tsx',
+        'pkg/a.test.js',
+        'pkg/a.test.mjs',
+        'pkg/__tests__/helper.ts',
+        'pkg/tests/helper.ts',
+        'pkg/test/helper.ts',
+    ])('counts %s as a test', (path) => {
+        const repo = repoWith({ [path]: TWO });
+
+        commit(repo, { [path]: null });
+
+        expect(testChangeProblems(repo)).toEqual(refused(`^${path}: deleted: `));
+    });
+
+    it('reads the same diff whatever the machine’s git config says', () => {
+        const filler = 'const a = 1;\nconst b = 2;\nconst c = 3;\n';
+        const moved = 'pkg/__tests__/moved.test.ts';
+        const repo = repoWith({ [TEST]: TWO, [OTHER]: `${filler}${ONE}`, '.gitattributes': '*.ts diff=hide\n' });
+
+        for (const [key, value] of [
+            ['color.ui', 'always'],
+            ['diff.external', 'false'],
+            ['diff.hide.textconv', 'true'],
+            ['diff.renames', 'false'],
+        ]) {
+            git(repo, 'config', key, value);
+        }
+
+        commit(repo, { [TEST]: ONE, [OTHER]: null, [moved]: `${filler}${ONE}` });
+
+        expect(testChangeProblems(repo)).toEqual(refused(`^${TEST}: assertions: `));
+    });
+
+    it('reads a copy as a new file when the machine’s git config detects copies', () => {
+        const filler = 'const a = 1;\nconst b = 2;\nconst c = 3;\n'.repeat(4);
+        const repo = repoWith({ [TEST]: `${filler}${TWO}` });
+
+        git(repo, 'config', 'diff.renames', 'copies');
+        commit(repo, { [TEST]: `${filler}${ONE}`, 'pkg/__tests__/0copy.test.ts': `${filler}const d = 4;\n` });
+
+        expect(testChangeProblems(repo)).toEqual(refused(`^${TEST}: assertions: `));
+    });
+
+    it('takes nothing from a record file outside the records folder', () => {
+        const repo = repoWith({ [TEST]: TWO });
+
+        commit(repo, { [TEST]: ONE });
+        commit(repo, { 'docs/notes.md': line(TEST, blob(repo, TEST)) });
+
+        expect(testChangeProblems(repo)).toEqual(lost);
+    });
+
+    it('takes a row that only loses the space after a comma as unchanged', () => {
+        const repo = repoWith({ [FLOWS]: 'flowA\tHomeScreen, ListScreen\n' });
+
+        commit(repo, { [FLOWS]: 'flowA\tHomeScreen,ListScreen\n' });
+
+        expect(testChangeProblems(repo)).toEqual([]);
+    });
+
+    it('names every row of a row table that is deleted', () => {
+        const repo = repoWith({ [FLOWS]: ROWS });
+
+        commit(repo, { [FLOWS]: null });
+
+        expect(testChangeProblems(repo)).toEqual(refused(': narrowing: .*flowA, flowB', ': deleted: '));
     });
 
     it('takes nothing from a record file that is not markdown', () => {
@@ -324,6 +425,7 @@ describe('what a record covers', () => {
     });
 
     it.each([
+        ['a row with no id', '\tHomeScreen\n'],
         ['two rows for one flow', 'flowA\tHomeScreen\nflowA\tHomeScreen,ListScreen\n'],
         ['a row with no tab', 'flowA HomeScreen\n'],
         ['a row with a third column', 'flowA\tHomeScreen\tListScreen\n'],

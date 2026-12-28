@@ -47,6 +47,14 @@ describe('parseRecordFile', () => {
         ]);
     });
 
+    it('reads `*` bullets and indented fields', () => {
+        const text = `* TEST-CHANGE: a.test.ts blob=absent\n  * kind: delete\n  * reason: r\n  * coverage: c\n  * reviewer: qse\n`;
+
+        expect(parseRecordFile(text)).toEqual([
+            { path: 'a.test.ts', blob: 'absent', kind: 'delete', reason: 'r', coverage: 'c', reviewer: 'qse' },
+        ]);
+    });
+
     it('reads no record from a line without a blob', () => {
         const text = 'TEST-CHANGE: a.test.ts\nkind: skip\nreason: r\ncoverage: c\nreviewer: qse\n';
 

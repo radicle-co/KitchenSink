@@ -29,10 +29,11 @@ const SKIPS = [
     ['test.describe', 'fixme'],
 ].map((parts) => `${parts.join('.')}(`);
 const X_SKIPS = ['it(', 'describe(', 'test('].map((name) => ['x', name].join(''));
-/** Python's two ways, each in one of the two names pytest collects. */
+/** Python's ways, in the two file names pytest collects. */
 const PYTHON_SKIPS = [
     ['pkg/test_a.py', ['@pytest', 'mark', 'skip'].join('.')],
     ['pkg/a_test.py', ['@unittest', 'skip("x")'].join('.')],
+    ['pkg/test_b.py', ['@pytest', 'mark', 'xfail'].join('.')],
 ] as const;
 
 const TWO = 'expect(a).toBe(1);\nexpect(b).toBe(2);\n';

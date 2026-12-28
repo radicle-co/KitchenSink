@@ -420,7 +420,7 @@ describe('PhotosService.confirm', () => {
     });
 
     it('waits for the write that goes on when the other failed, before it removes', async () => {
-        const second = deferred<void>();
+        const second = deferred<boolean>();
         const putObject = vi.fn().mockRejectedValueOnce(new Error('S3 5xx')).mockReturnValueOnce(second.promise);
         const storage = fakeStorage({ putObject });
         const answer = catchError(serviceWith(fakeDal(), storage).confirm(OWNER, RECIPE_ID, keyFor()));
@@ -430,7 +430,7 @@ describe('PhotosService.confirm', () => {
         });
         await new Promise((resolve) => setImmediate(resolve));
         expect(storage.deleteObject).not.toHaveBeenCalled();
-        second.resolve();
+        second.resolve(true);
         await answer;
 
         expect(deleted(storage)).toEqual(namesOf(keyFor()));

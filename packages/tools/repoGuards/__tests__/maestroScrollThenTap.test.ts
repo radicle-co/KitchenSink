@@ -40,8 +40,11 @@ import {
     namesFlow,
     parseFlow,
     textOf,
+    SHARED_STEP,
+    isSharedStep,
+    AT,
+    flow,
 } from './maestroFlowYaml.js';
-import { SHARED_STEP, isSharedStep, AT, flow } from './maestroFlowYaml.js';
 
 /**
  * How many bare pairs the suite held when the shared step was introduced (136 found, 6 already centred). The floor

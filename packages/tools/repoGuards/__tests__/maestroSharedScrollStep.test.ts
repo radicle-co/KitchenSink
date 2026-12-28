@@ -7,7 +7,6 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { parseAllDocuments } from 'yaml';
 import {
     FLOW_ROOT,
     REPO_ROOT,
@@ -21,7 +20,7 @@ import {
 
 /** The `runFlow` blocks at the top level of a flow source, in order. Pure. */
 const topLevelBlocks = (source: string): ReadonlyArray<Record<string, unknown>> => {
-    const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
+    const steps = parseFlow(SHARED_STEP_FILE, source).at(-1);
 
     return (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
         const run = isRecord(step) ? step['runFlow'] : undefined;
@@ -440,7 +439,7 @@ function selectedIds(source: string): readonly string[] {
         }
     };
 
-    walk(parseAllDocuments(source).at(-1)?.toJS());
+    walk(parseFlow(SHARED_STEP_FILE, source).at(-1));
 
     return [...new Set(ids)];
 }

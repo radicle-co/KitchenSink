@@ -6,7 +6,8 @@
  * serves that), so a box never reports a CHANGE of size here (react-native-web's own `View` does, through
  * `testing/resizeObserver`). A footer that moves needs a size change after mount, and no platform double in
  * `testing/` drives one for a Tamagui box, so this helper reads the `onLayout` prop off React's fiber: that of the
- * nearest component above a DOM node, as far as the components that draw that one node, and calls it. That keeps the WIRING under test: which node reports which height. The height is the only part of the event
+ * nearest component above a DOM node, as far as the components that draw that one node, and calls it. That keeps the
+ * WIRING under test: which node reports which height. The height is the only part of the event
  * that the design system reads.
  *
  * @pattern Test Double (Stub) — serves a layout report from outside, to the handler a component declared
@@ -108,8 +109,8 @@ interface BoxStub {
 
 /**
  * Make a stub that serves the dialog boxes' heights through `getBoundingClientRect`, which is what a Tamagui box reads
- * when it mounts. It is the house `stubBoundingRects` with a rule for the dialog's boxes, so there is one double of that
- * API. The one place that knows how a test lays boxes out, so each footer test does not repeat it.
+ * when it mounts. It is the house `stubBoundingRects` with a rule for the dialog's boxes, so there is one double of
+ * that API. The one place that knows how a test lays boxes out, so each footer test does not repeat it.
  *
  * @sideEffect `install` replaces `Element.prototype.getBoundingClientRect` until `restore` is called.
  * @returns The stub.

@@ -61,3 +61,6 @@ recipe with a key is listed four times, not twice.
 
 - TEST-CHANGE: `packages/services/recipe-workers/__tests__/integration/accountErasureHandler.integration.test.ts`
 - TEST-CHANGE: `packages/services/recipe-workers/__tests__/integration/accountErasureHeld.integration.test.ts`
+
+The mocks of `repeatedErasure.e2e.test.ts` moved, unchanged in behaviour, to `erasureHarness.ts`, which the new
+media-key e2e shares. That file's entry above covers it.

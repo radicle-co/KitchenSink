@@ -30,42 +30,15 @@ const { dbHolder, cloudFrontSend } = vi.hoisted(() => ({
     cloudFrontSend: vi.fn(),
 }));
 
-vi.mock('../../../src/common/db.js', () => ({
-    getRecipeDb: (): NodePgDatabase => {
-        if (dbHolder.db === undefined) {
-            throw new Error('test setup: the recipe database handle was not initialised');
-        }
+vi.mock('../../../src/common/db.js', async () => (await import('./erasureHarness.js')).holderDbModule(dbHolder));
 
-        return dbHolder.db;
-    },
-}));
+vi.mock('@aws-sdk/client-cloudfront', async () =>
+    (await import('./erasureHarness.js')).cloudFrontModule(cloudFrontSend),
+);
 
-vi.mock('@aws-sdk/client-cloudfront', () => ({
-    CloudFrontClient: vi.fn(function () {
-        return { send: cloudFrontSend };
-    }),
-    CreateInvalidationCommand: vi.fn(function (input: unknown) {
-        return { input };
-    }),
-}));
-
-vi.mock('@aws-sdk/client-s3', async (importOriginal) => {
-    const actual = await importOriginal<typeof S3Module>();
-
-    class LocalStackS3Client extends actual.S3Client {
-        constructor(config: ConstructorParameters<typeof actual.S3Client>[0] = {}) {
-            super({
-                ...config,
-                endpoint: process.env['S3_ENDPOINT'],
-                forcePathStyle: true,
-                region: process.env['AWS_REGION'] ?? 'us-east-1',
-                credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
-            });
-        }
-    }
-
-    return { ...actual, S3Client: LocalStackS3Client };
-});
+vi.mock('@aws-sdk/client-s3', async (importOriginal) =>
+    (await import('./erasureHarness.js')).localStackS3Module(await importOriginal<typeof S3Module>()),
+);
 
 import {
     claimErasureJob,

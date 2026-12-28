@@ -87,7 +87,8 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
 
         return (
             <LineCheckbox
-                key={line.key}
+                // The focus slot keeps one key, so its checkbox stays mounted as the focus moves.
+                key={emphasis === 'focus' ? 'focus' : line.key}
                 line={line}
                 {...(emphasis === 'focus' ? { focusRequested, onFocusHandled } : {})}
             >

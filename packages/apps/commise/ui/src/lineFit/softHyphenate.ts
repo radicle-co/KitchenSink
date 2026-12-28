@@ -1,7 +1,6 @@
 /**
  * @module lineFit/softHyphenate — soft hyphens (U+00AD) for a word that cannot fit its row, the one hyphenation
- * mechanism on every platform. English patterns give the break points (the one catalog language, which a cooking test
- * holds); a piece they leave too wide breaks between letters.
+ * mechanism on every platform. English patterns give the break points; a piece they leave too wide breaks between letters.
  */
 import { hyphenateSync } from 'hyphen/en-us';
 

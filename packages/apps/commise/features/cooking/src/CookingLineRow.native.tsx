@@ -2,8 +2,6 @@
  * @module CookingLineRow — the layout of one native cooking line with a hanging indent: the box in its own column beside
  * every line of the words. It is at least the platform touch floor tall, and the design system's glyph draws the box,
  * owning its slot and its size by the role of the line, so the box sits on the first line however the text wraps.
- *
- * `CookingStep` puts it inside `LineCheckbox` and hands it the role and words as it fitted them.
  */
 import { CheckBoxGlyph } from '@commise/ui/check-box-glyph';
 import { touchFloor } from '@commise/ui/layout';

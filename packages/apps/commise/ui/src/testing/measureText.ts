@@ -51,8 +51,7 @@ export function asLoadedFace(face: string): LoadedFace {
 }
 
 /**
- * The parsed font for a registered face, read once. The width fit tests and the line-width table generator
- * (`lineFit/lineWidthsSource.ts`) both read a face through it.
+ * The parsed font for a registered face, read once.
  * @sideEffect Reads the face's font file from disk, and caches the parsed font.
  * @param face - A face the app loads, for example `Inter_500Medium`.
  * @returns The parsed font.

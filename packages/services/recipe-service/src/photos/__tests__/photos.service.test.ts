@@ -36,6 +36,8 @@ import {
     UnsupportedMediaTypeException,
 } from '@nestjs/common';
 import sharp from 'sharp';
+import { DrizzleQueryError } from 'drizzle-orm';
+import { DatabaseError } from 'pg';
 
 import {
     MAX_UPLOAD_BYTES,
@@ -458,12 +460,36 @@ describe('PhotosService.confirm', () => {
         expect(mockCaptureException.mock.calls).toEqual([[failure]]);
     });
 
-    it('fails with the fault of the removal when the removal itself cannot run (500)', async () => {
-        const blocked = new Error('canceling statement due to lock timeout');
+    /** A fault of the database with this SQLSTATE, as the ORM throws it. */
+    function databaseFault(code: string): DrizzleQueryError {
+        const cause = new DatabaseError('refused', 0, 'error');
+        cause.code = code;
+
+        return new DrizzleQueryError('select', [], cause);
+    }
+
+    it('answers 500 when the removal does not get the lock, and removes nothing', async () => {
+        const blocked = databaseFault('55P03');
         const dal = fakeDal({ removeUnlessSaved: vi.fn().mockRejectedValue(blocked) });
         const storage = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(GARBAGE) });
+        mockCaptureException.mockClear();
 
         await expect(serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, keyFor())).rejects.toBe(blocked);
+
+        expect(mockCaptureException).not.toHaveBeenCalled();
+        expect(storage.deleteObject).not.toHaveBeenCalled();
+    });
+
+    it('keeps the first answer when the removal fails for another reason, and reports it', async () => {
+        const fault = databaseFault('57P01');
+        const dal = fakeDal({ removeUnlessSaved: vi.fn().mockRejectedValue(fault) });
+        const storage = fakeStorage({ readAtMost: vi.fn().mockResolvedValue(GARBAGE) });
+        mockCaptureException.mockClear();
+
+        const error = await catchError(serviceWith(dal, storage).confirm(OWNER, RECIPE_ID, keyFor()));
+
+        expect(error).toBeInstanceOf(UnprocessableEntityException);
+        expect(mockCaptureException.mock.calls).toEqual([[fault]]);
     });
 
     // The two limits run on the real clock: a store call that never answers must still give the lock back.
@@ -978,6 +1004,25 @@ describe('PhotosService.confirm — the deadline and the one picture at a time',
 
         expect(call.outcome()).toMatchObject({ id: row.id });
         expect(storage.deleteObject).not.toHaveBeenCalled();
+    });
+
+    it('gives up at the deadline on a file check that never answers', async () => {
+        const pictures = handEndedPictures();
+        const storage = fakeStorage({ exists: vi.fn(() => new Promise<boolean>(() => undefined)) });
+        const create = vi.fn<PhotosDal['create']>(async (_input, guard) => {
+            await guard.filesPresent();
+
+            return makeRecipePhotoRow();
+        });
+        const call = start(serviceWith(fakeDal({ create }), storage), keyFor());
+
+        await pass(4500);
+        pictures.end(0);
+        await pass(0);
+        expect(call.outcome()).toBe('running');
+        await pass(500);
+
+        expect(call.outcome()).toBeInstanceOf(Error);
     });
 
     it('stops the writes at the deadline, and both have ended before the first removal', async () => {

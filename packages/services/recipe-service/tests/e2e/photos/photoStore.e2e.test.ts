@@ -9,6 +9,7 @@ import pg from 'pg';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { ADVISORY_LOCK_CLASSES } from '@kitchensink/db-schema-guard';
 import { recipePhotoKeyPrefix, recipePhotoLargeKey, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
@@ -304,6 +305,45 @@ describe('two calls for one upload, one of them failing', () => {
                 await real.putObject(input, signal);
             },
         });
+
+    it('answers 500 within 8.5 seconds while another holder never gives up the recipe’s lock', async () => {
+        const recipeId = await newRecipe();
+        const key = await upload(recipeId, picture);
+        const holder = await admin.connect();
+        await holder.query('SELECT pg_advisory_lock($1, hashtext($2))', [ADVISORY_LOCK_CLASSES.recipePhoto, recipeId]);
+        const startedAt = Date.now();
+
+        const answer = await confirm(recipeId, key);
+        const took = Date.now() - startedAt;
+        holder.release(true);
+
+        expect(answer.status).toBe(500);
+        expect(took).toBeLessThan(8500);
+        expect(await rows(recipeId)).toEqual([]);
+    });
+
+    // An insert of the same name that is not committed yet makes this one wait on the unique index.
+    it('gives an insert that never answers a time limit, and leaves nothing behind', async () => {
+        const recipeId = await newRecipe();
+        const key = await upload(recipeId, picture);
+        const holder = await admin.connect();
+        await holder.query('BEGIN');
+        await holder.query(`INSERT INTO recipe_photos (recipe_id, s3_key, content_type) VALUES ($1, $2, 'image/png')`, [
+            recipeId,
+            key,
+        ]);
+        const startedAt = Date.now();
+
+        const answer = await confirm(recipeId, key);
+        const took = Date.now() - startedAt;
+        await holder.query('ROLLBACK');
+        holder.release();
+
+        expect(answer.status).toBe(500);
+        expect(took).toBeLessThan(4000);
+        expect(await rows(recipeId)).toEqual([]);
+        expect(await names(recipeId)).toEqual([]);
+    });
 
     it('the removal holds the lock first: neither call saves, and nothing is left', async () => {
         const recipeId = await newRecipe();

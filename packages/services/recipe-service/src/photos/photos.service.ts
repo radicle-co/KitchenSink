@@ -49,6 +49,7 @@ import {
 import { PhotosDal } from './dal/photos.dal.js';
 import { resolvePhotoView } from './photoView.js';
 import { isPhotoCopyError, makePhotoCopies, PHOTO_COPY_CONTENT_TYPE, type PhotoCopies } from './photoCopies.js';
+import { postgresErrorOf } from '../database/postgresError.js';
 import { boundedBy } from '../common/boundedBy.js';
 import { RecipesService } from '../recipes/recipes.service.js';
 import type { RecipePhotoRow } from '../database/schema/index.js';
@@ -93,6 +94,8 @@ const CONFIRM_DEADLINE_MS = 5000;
 
 /** The longest the storage calls made under the recipe's photo lock may take, in milliseconds. */
 const STORAGE_UNDER_LOCK_MS = 1500;
+/** The SQLSTATE of a lock that was not free in time. */
+const LOCK_NOT_AVAILABLE = '55P03';
 
 /** Runtime configuration the photos vertical needs (the CloudFront base for the `RecipePhoto` cdn url). */
 export interface PhotosConfig {
@@ -399,7 +402,7 @@ export class PhotosService {
         // Not bounded by the deadline: an insert that was sent is waited for, and its result counts.
         return this.dal.create(
             { recipeId, s3Key: key, thumbnailKey, largeKey, contentType, sizeBytes: bytes.length },
-            { signal, remainingMs: () => deadline.at - Date.now(), filesPresent: () => this.allStored(names) },
+            { signal, remainingMs: () => deadline.at - Date.now(), filesPresent: () => this.allStored(names, signal) },
         );
     }
 
@@ -427,8 +430,8 @@ export class PhotosService {
     }
 
     /** Whether every one of these names holds an object. @sideEffect One S3 request per name. */
-    private async allStored(names: readonly string[]): Promise<boolean> {
-        const signal = AbortSignal.timeout(STORAGE_UNDER_LOCK_MS);
+    private async allStored(names: readonly string[], deadline: AbortSignal): Promise<boolean> {
+        const signal = AbortSignal.any([deadline, AbortSignal.timeout(STORAGE_UNDER_LOCK_MS)]);
         const found = await Promise.all(
             names.map((name) => boundedBy(signal, () => this.storage.exists(name, signal))),
         );
@@ -439,7 +442,10 @@ export class PhotosService {
     /**
      * Remove the three names of a failed upload, unless a saved photo holds one of them.
      *
+     * A removal that fails for another reason is reported, and the first answer stands.
+     *
      * @returns The row of this upload when it was saved, else `undefined`.
+     * @throws The database's fault when the recipe's lock is not free.
      * @sideEffect Takes the recipe's photo lock and deletes S3 objects.
      */
     private async removeUpload(recipeId: string, key: string): Promise<RecipePhotoRow | undefined> {
@@ -455,7 +461,14 @@ export class PhotosService {
             });
         } catch (error) {
             this.logger.error(`A failed upload on recipe ${recipeId} was not removed. ${messageOf(error)}`);
-            throw error;
+
+            if (postgresErrorOf(error)?.code === LOCK_NOT_AVAILABLE) {
+                throw error;
+            }
+
+            Sentry.captureException(error);
+
+            return undefined;
         }
     }
 

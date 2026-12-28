@@ -70,3 +70,12 @@ describe('ledgerBaseOf: why there is no base', () => {
         });
     });
 });
+
+describe('ledgerBaseOf: a merge base that is no commit', () => {
+    it('says the planner named it', () => {
+        expect(ledgerBaseOf({ kind: 'mergeBase', commit: 'main' }, null)).toEqual({
+            kind: 'none',
+            reason: 'the planner named a merge base that is no commit',
+        });
+    });
+});

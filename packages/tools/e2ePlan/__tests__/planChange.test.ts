@@ -321,3 +321,15 @@ describe('planChange', () => {
         expect(plan.web.kind).toBe('all');
     });
 });
+
+describe('planChange: the narrowed set offered for the bundle check', () => {
+    it('offers to clear only the files the phone graph cannot place, not one that is the web`s own', async () => {
+        const web = model('web', { 'src/page.tsx': reached({ screens: ['/a'] }) });
+        const mobile = model('mobile', {}, [], (file) => file === 'src/page.tsx');
+        const loader = async () => ({ ...(await load(web, mobile)()), isBundleCandidate: () => true });
+
+        const plan = await planChange(['src/orphan.ts', 'src/page.tsx'], loader, { fullSuite: false });
+
+        expect(plan.unbundled).toEqual({ files: ['src/orphan.ts'], mobile: { kind: 'some', picks: [] } });
+    });
+});

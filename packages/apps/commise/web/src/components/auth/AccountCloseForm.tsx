@@ -35,6 +35,7 @@
  *     holding a live session.
  */
 import { useState } from 'react';
+import { useAuth } from '@clerk/nextjs';
 import { useMessages } from '@commise/i18n/react';
 import { useClosureSequence } from '@commise/features-account';
 import { accountDangerMessages, closeConfirmOf, closeRowOf } from '@commise/features-account/danger';
@@ -46,9 +47,21 @@ import { LogoutButton } from '@/components/auth/LogoutButton';
 import { useSignOutAndLeave } from '@/components/auth/useSignOutAndLeave';
 
 /**
+ * One closure per cook (ADR-0054): a row that stayed mounted would show the next cook this one's confirmation and
+ * outcome, and would take the next cook's client.
+ *
  * @componentKind orchestration
  */
 export function AccountCloseForm() {
+    const { userId } = useAuth();
+
+    return <AccountCloseOfCook key={userId ?? ''} />;
+}
+
+/**
+ * @componentKind orchestration
+ */
+function AccountCloseOfCook() {
     const { close } = useMessages(accountDangerMessages);
     const client = useProfileServiceClient();
     const [open, setOpen] = useState(false);

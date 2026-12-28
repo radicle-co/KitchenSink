@@ -113,9 +113,23 @@ function AccountEraseFlow({
 /**
  * The account danger-zone controls (close + erase) for the mobile account surface.
  *
+ * One zone per cook (ADR-0054): a zone that stayed mounted would show the next cook this one's confirmation and
+ * outcome, and would take the next cook's client.
+ *
  * @componentKind orchestration
  */
 export function AccountDangerZone(): JSX.Element {
+    const { userId } = useAuth();
+
+    return <DangerZoneOfCook key={userId ?? ''} />;
+}
+
+/**
+ * The two controls, for as long as one cook is signed in.
+ *
+ * @componentKind orchestration
+ */
+function DangerZoneOfCook(): JSX.Element {
     const { close, erase } = useMessages(accountDangerMessages);
     const profile = useMessages(profileMessages);
     const { colors } = useTheme();
@@ -175,13 +189,8 @@ export function AccountDangerZone(): JSX.Element {
                 onKeep={() => setCloseOpen(false)}
             />
 
-            {/* One flow per cook (ADR-0054): a flow that stayed mounted would take the next cook's clients. */}
             {eraseControl.open && cook !== undefined ? (
-                <AccountEraseFlow
-                    key={cook}
-                    onClose={eraseControl.closeDialog}
-                    onExitFailed={eraseControl.onExitFailed}
-                />
+                <AccountEraseFlow onClose={eraseControl.closeDialog} onExitFailed={eraseControl.onExitFailed} />
             ) : null}
 
             {/* The erasure SUCCEEDED; only leaving failed. The copy says exactly that, and the recovery is the

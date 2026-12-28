@@ -9,7 +9,7 @@
 import { palette, tint } from './colors.js';
 
 /** The names, each with its value in one theme. */
-export interface PublicPageTokens {
+export type PublicPageTokens = {
     /** The page's ground, a ramp that the page's own CSS paints. Not a `--background-image-*` utility. */
     readonly 'public-ground': string;
     /** The three waves, from the back to the front. */
@@ -30,7 +30,7 @@ export interface PublicPageTokens {
     readonly 'capsule-shade': string;
     /** The edge of light around the glass. */
     readonly 'capsule-edge': string;
-}
+};
 
 /** The edge of light: its colour at both ends, and at the middle. */
 function edgeOfLight(end: string, middle: string): string {

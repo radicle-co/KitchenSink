@@ -41,7 +41,7 @@ vi.mock('@clerk/nextjs', () => ({
     useAuth: () => ({
         isSignedIn: useSyncExternalStore(session.subscribe, () => session.state.isSignedIn),
         userId: null,
-        getToken: async () => null,
+        getToken: () => Promise.resolve(null),
     }),
     useClerk: () => ({}),
 }));
@@ -86,14 +86,10 @@ function pageResult(): Promise<ReactElement> {
     return page({ params: Promise.resolve({ locale: 'en-US' }) });
 }
 
-/** Draws what `page.tsx` returns, and answers a second drawing of its new result in the same root. */
-async function draw(): Promise<{ readonly redraw: () => Promise<void> }> {
-    const client = new FoodServiceClient({ baseUrl: 'https://food.test' });
-
-    vi.spyOn(client, 'listSources').mockResolvedValue({ sources: [SOURCE] });
-
-    const queryClient = new QueryClient();
-    const tree = (result: ReactElement): ReactElement => (
+/** The providers the route stands in, around what `page.tsx` returns. */
+const providersFor =
+    (client: FoodServiceClient, queryClient: QueryClient) =>
+    (result: ReactElement): ReactElement => (
         <LocaleProvider locale="en-US">
             <QueryClientProvider client={queryClient}>
                 <FoodServiceProvider client={client} subject={undefined}>
@@ -102,6 +98,14 @@ async function draw(): Promise<{ readonly redraw: () => Promise<void> }> {
             </QueryClientProvider>
         </LocaleProvider>
     );
+
+/** Draws what `page.tsx` returns, and answers a second drawing of its new result in the same root. */
+async function draw(): Promise<{ readonly redraw: () => Promise<void> }> {
+    const client = new FoodServiceClient({ baseUrl: 'https://food.test' });
+
+    vi.spyOn(client, 'listSources').mockResolvedValue({ sources: [SOURCE] });
+
+    const tree = providersFor(client, new QueryClient());
     const view = render(tree(await pageResult()));
 
     await screen.findByRole('heading', { level: 2, name: SOURCE.publisher });
@@ -204,20 +208,14 @@ describe('/legal/sources, the public frame', () => {
     /** Draws the public page over a server that answers `respond`, and counts what the page asked it. */
     async function drawPublic(respond: () => Response): Promise<{ readonly asked: () => number }> {
         session.state.isSignedIn = false;
-        const fetch = vi.fn(async () => respond());
+        const fetch = vi.fn(() => Promise.resolve().then(respond));
         const result = await pageResult();
 
         render(
-            <LocaleProvider locale="en-US">
-                <QueryClientProvider client={createAppQueryClient()}>
-                    <FoodServiceProvider
-                        client={new FoodServiceClient({ baseUrl: 'https://food.test', fetch })}
-                        subject={undefined}
-                    >
-                        {result}
-                    </FoodServiceProvider>
-                </QueryClientProvider>
-            </LocaleProvider>,
+            providersFor(
+                new FoodServiceClient({ baseUrl: 'https://food.test', fetch }),
+                createAppQueryClient(),
+            )(result),
         );
 
         return { asked: () => fetch.mock.calls.length };

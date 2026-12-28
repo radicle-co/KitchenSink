@@ -3,7 +3,7 @@
  * The header's logo is a small copy of the logo file, not a drawing (003A-DATASOURCES2): the same outline, cut to the
  * logo and scaled. Only its opacity is used, as a mask.
  */
-import { readFileSync, statSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
@@ -24,8 +24,8 @@ describe('logoMark', () => {
 
     it('has the opacity of the original, cut to the logo and scaled to the same size', async () => {
         const { width, height } = await sharp(COPY).metadata();
-        const copy = await sharp(readFileSync(COPY)).extractChannel('alpha').raw().toBuffer();
-        const original = await sharp(readFileSync(ORIGINAL))
+        const copy = await sharp(COPY).extractChannel('alpha').raw().toBuffer();
+        const original = await sharp(ORIGINAL)
             .extract(LOGO_BOX)
             .resize(width, height)
             .extractChannel('alpha')

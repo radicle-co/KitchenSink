@@ -95,7 +95,7 @@ describe('/legal/sources, signed out', () => {
     it('draws the page, with no auth() call and no redirect', async () => {
         const { default: page } = await import('../[locale]/legal/sources/page');
 
-        await expect(page(here as never)).resolves.toBeTruthy();
+        await expect(page(here)).resolves.toBeTruthy();
         expect(mockedAuth).not.toHaveBeenCalled();
     });
 });

@@ -12,9 +12,14 @@ const WAVES = [
 ] as const;
 
 /** A wave that runs past both edges of the drawing and closes below it. */
-const wavePath = ({ top, crest, length, shift }: (typeof WAVES)[number]): string =>
-    `M${String(-shift)} ${String(top)}q${String(length / 2)} ${String(-crest)} ${String(length)} 0` +
-    `${`t${String(length)} 0`.repeat(Math.floor(1700 / length))}V${String(top + 420)}H${String(-shift)}Z`;
+const wavePath = ({ top, crest, length, shift }: (typeof WAVES)[number]): string => {
+    const nextCrest = `t${String(length)} 0`;
+
+    return (
+        `M${String(-shift)} ${String(top)}q${String(length / 2)} ${String(-crest)} ${String(length)} 0` +
+        `${nextCrest.repeat(Math.floor(1700 / length))}V${String(top + 420)}H${String(-shift)}Z`
+    );
+};
 
 /**
  * The drawing, anchored at its lower right.

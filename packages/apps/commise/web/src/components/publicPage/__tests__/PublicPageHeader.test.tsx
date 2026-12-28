@@ -77,7 +77,7 @@ describe('PublicPageHeader', () => {
         expect([fade, capsule].map((part) => part?.getAttribute('data-one-row'))).toEqual(['true', 'true']);
 
         act(() => {
-            watched.get(sentinel as Element)?.([{ isIntersecting: false }]);
+            watched.get(sentinel)?.([{ isIntersecting: false }]);
         });
 
         expect(fade?.getAttribute('data-scrolled')).toBe('true');

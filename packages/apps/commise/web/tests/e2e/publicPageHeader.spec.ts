@@ -151,7 +151,7 @@ async function pixels(page: Page, x: number, y: number, width = 1): Promise<read
             return Array.from({ length: count }, (_, at) => {
                 const [red, green, blue] = [0, 1, 2].map((channel) => String(data?.[at * 4 + channel]));
 
-                return `rgb(${String(red)}, ${String(green)}, ${String(blue)})`;
+                return `rgb(${red ?? ''}, ${green ?? ''}, ${blue ?? ''})`;
             });
         },
         { base64: shot.toString('base64'), count: width },
@@ -172,6 +172,16 @@ function paintBehind(page: Page, background: string): Promise<void> {
         capsule.before(under);
     }, background);
 }
+
+/** Takes away a style that the test added. */
+const removeStyle = (style: Awaited<ReturnType<Page['addStyleTag']>>): Promise<void> =>
+    style.evaluate((element) => {
+        element.parentNode?.removeChild(element);
+    });
+
+/** Doubles the root font, as zoom of text alone does, and answers the style so that it can be taken away. */
+const largeRootFont = (page: Page): ReturnType<Page['addStyleTag']> =>
+    page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
 
 test.describe('the public header over the page', () => {
     for (const width of [390, 768]) {
@@ -275,9 +285,7 @@ test.describe('the public header’s contrast (AE2)', () => {
                         }
                     }
 
-                    await hide.evaluate((style) => {
-                        style.parentNode?.removeChild(style);
-                    });
+                    await removeStyle(hide);
                 }
             }
         });
@@ -455,8 +463,7 @@ test.describe('the public header’s sizes (AE4)', () => {
     });
 });
 
-/** The first link of a card, which the card's own name scopes. */
-const cardLinks = (page: Page, card: number): Locator => page.getByRole('main').getByRole('region').nth(card);
+const cardAt = (page: Page, card: number): Locator => page.getByRole('main').getByRole('region').nth(card);
 
 /** The top and bottom of an element in the window. */
 const edges = (target: Locator): Promise<{ readonly top: number; readonly bottom: number }> =>
@@ -472,7 +479,7 @@ const scrollY = (page: Page): Promise<number> => page.evaluate(() => window.scro
 test.describe('room for focus and taps (AE5)', () => {
     test('Shift+Tab onto a link that lies under the capsule brings it out whole', async ({ page }) => {
         await open(page, 390, 640);
-        const card = cardLinks(page, 2);
+        const card = cardAt(page, 2);
         const first = card.getByRole('link').first();
         const second = card.getByRole('link').nth(1);
 
@@ -631,12 +638,10 @@ test.describe('large text and narrow windows (AE6)', () => {
 
                 // The second way to large text: the root font alone, as page zoom of text does.
                 await session.send('Page.setFontSizes', { fontSizes: { standard: 16 } });
-                const style = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+                const style = await largeRootFont(page);
 
                 await expectShape(page, `${String(width)} at a root font of 200%`);
-                await style.evaluate((element) => {
-                    element.parentNode?.removeChild(element);
-                });
+                await removeStyle(style);
             }
         });
     }
@@ -646,13 +651,11 @@ test.describe('large text and narrow windows (AE6)', () => {
         const room = await roomForFocus(page);
 
         expect(await expectShape(page, 'at first')).toBe(true);
-        const style = await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+        const style = await largeRootFont(page);
 
         expect(await expectShape(page, 'large')).toBe(false);
         expect(await roomForFocus(page)).toBe('0px');
-        await style.evaluate((element) => {
-            element.parentNode?.removeChild(element);
-        });
+        await removeStyle(style);
         expect(await expectShape(page, 'small again')).toBe(true);
         expect(await roomForFocus(page)).toBe(room);
 

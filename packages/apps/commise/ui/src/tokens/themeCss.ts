@@ -247,7 +247,7 @@ function difficultyDeclarations(tones: Readonly<Record<Difficulty, Tone>>): read
 
 /** One `--{name}: {value};` declaration per public-page token, its key being the whole name. Pure. */
 function publicPageDeclarations(tokens: PublicPageTokens): readonly string[] {
-    return Object.entries(tokens).map(([name, value]) => `    --${name}: ${String(value)};`);
+    return Object.entries(tokens).map(([name, value]) => `    --${name}: ${value};`);
 }
 
 /**

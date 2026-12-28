@@ -2,8 +2,7 @@
 
 /**
  * @module publicPage/PublicPageHeader — the header of a web page that anybody may read (003A-DATASOURCES2): the logo
- * with the name, "Sign in" and "Create account". It imports nothing from the sign-in library, because a public recipe
- * page uses it and must not load that library.
+ * with the name, "Sign in" and "Create account". It imports nothing from the sign-in library.
  */
 import { useMessages, useRouteLocale } from '@commise/i18n/react';
 import type { Route } from 'next';
@@ -25,7 +24,10 @@ export interface PublicPageHeaderProps {
 /**
  * Three siblings, so that the fade can stand between the page and the floating capsule: a sentinel at the top of the
  * page, the fade, and the capsule. The page's box is their direct parent. The look is in `globals.css`, keyed on the
- * data attributes.
+ * data attributes. It holds refs because only the browser knows whether the page has moved and whether the row has
+ * wrapped.
+ *
+ * @pattern Observer — two hooks watch the sentinel and the row
  *
  * @param props - The page to come back to.
  * @returns The header.
@@ -34,8 +36,6 @@ export interface PublicPageHeaderProps {
 export const PublicPageHeader: FC<PublicPageHeaderProps> = ({ returnPath }) => {
     const { publicPage, home } = useMessages(webMessages);
     const locale = useRouteLocale();
-    // Refs, because only the browser knows whether the page has moved and whether the row has wrapped.
-    // @pattern Observer
     const sentinelRef = useRef<HTMLDivElement>(null);
     const capsuleRef = useRef<HTMLElement>(null);
     const logoRef = useRef<HTMLAnchorElement>(null);

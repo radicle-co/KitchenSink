@@ -13,7 +13,7 @@ class StandInObserver {
     static latest: StandInObserver | undefined;
     disconnected = false;
 
-    constructor(private readonly callback: IntersectionObserverCallback) {
+    constructor(private readonly callback: (entries: { isIntersecting: boolean }[]) => void) {
         StandInObserver.latest = this;
     }
 
@@ -24,7 +24,7 @@ class StandInObserver {
     }
 
     report(isIntersecting: boolean): void {
-        this.callback([{ isIntersecting } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+        this.callback([{ isIntersecting }]);
     }
 }
 

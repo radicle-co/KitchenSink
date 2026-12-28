@@ -12,7 +12,7 @@
         "implementationsWithComponentDoc": 70,
         "documentedProps": 67,
         "implementationsWithKind": 47,
-        "componentsWithPatternTag": 40,
+        "componentsWithPatternTag": 41,
         "crossPlatformComponents": 0
     },
     "components": [
@@ -705,7 +705,7 @@
                     "dir": "packages/apps/commise/web/src/app/[locale]/legal/sources",
                     "moduleDoc": "",
                     "moduleTags": [],
-                    "description": "The `/legal/sources` route content (curated U25, design §S16), the Data sources page inside the shared shell.\nKept out of `page.tsx` so the route segment exports only Next.js-valid fields. The page reads food-service directly\nthrough the app-wide `FoodServiceProvider` (plan 002 S5).\n\nA client component for one reason: the way back to Profile (`buildSpec.md` §9.2) is the router's, and a function\ncannot cross from the server page. Profile is where the page is reached from, so it is where Back goes.\n\n⚠️ The address is a one-way door: the attribution the licences require points here, and people bookmark it.",
+                    "description": "The signed-in cook's `/legal/sources` (curated U25, design §S16), the Data sources page inside the shared shell.\nKept out of `page.tsx` so the route segment exports only Next.js-valid fields. The page reads food-service directly\nthrough the app-wide `FoodServiceProvider` (plan 002 S5).\n\nA client component for one reason: the way back to Profile (`buildSpec.md` §9.2) is the router's, and a function\ncannot cross from the server page. Profile is where the page is reached from, so it is where Back goes.\n\n⚠️ The address is a one-way door: the attribution the licences require points here, and people bookmark it.",
                     "tags": [],
                     "detectedBy": "react-docgen-typescript",
                     "exportKind": "named",
@@ -4162,7 +4162,9 @@
             "packageName": "@commise/web",
             "layer": "app",
             "dir": "packages/apps/commise/web/src/components/publicPage",
-            "patterns": [],
+            "patterns": [
+                "Observer — two hooks watch the sentinel and the row"
+            ],
             "platforms": [
                 "web"
             ],
@@ -4175,15 +4177,19 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicPageHeader.tsx",
                     "dir": "packages/apps/commise/web/src/components/publicPage",
-                    "moduleDoc": "publicPage/PublicPageHeader — the header of a web page that anybody may read (003A-DATASOURCES2): the logo\nwith the name, \"Sign in\" and \"Create account\". It imports nothing from the sign-in library, because a public recipe\npage uses it and must not load that library.",
+                    "moduleDoc": "publicPage/PublicPageHeader — the header of a web page that anybody may read (003A-DATASOURCES2): the logo\nwith the name, \"Sign in\" and \"Create account\". It imports nothing from the sign-in library.",
                     "moduleTags": [
                         {
                             "name": "module",
                             "text": "publicPage/PublicPageHeader — the header of a web page that anybody may read (003A-DATASOURCES2): the logo"
                         }
                     ],
-                    "description": "Three siblings, so that the fade can stand between the page and the floating capsule: a sentinel at the top of the\npage, the fade, and the capsule. The page's box is their direct parent. The look is in `globals.css`, keyed on the\ndata attributes.",
+                    "description": "Three siblings, so that the fade can stand between the page and the floating capsule: a sentinel at the top of the\npage, the fade, and the capsule. The page's box is their direct parent. The look is in `globals.css`, keyed on the\ndata attributes. It holds refs because only the browser knows whether the page has moved and whether the row has\nwrapped.",
                     "tags": [
+                        {
+                            "name": "pattern",
+                            "text": "Observer — two hooks watch the sentinel and the row"
+                        },
                         {
                             "name": "param",
                             "text": "props - The page to come back to."

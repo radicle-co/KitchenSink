@@ -399,7 +399,7 @@ export class PhotosService {
      *
      * A photo has three names (original, small copy, large copy) and a delete covers all three. The large
      * name is always worked out from the original's. The small one is the row's, else worked out. Deleting a
-     * name that holds no object is a no-op in S3.
+     * name that holds no object does no harm.
      *
      * Deliberately best-effort with respect to the HTTP response: the DB row is ALREADY gone by the time
      * this runs, so the user-visible delete has already succeeded — there is no sane way to "roll back" a

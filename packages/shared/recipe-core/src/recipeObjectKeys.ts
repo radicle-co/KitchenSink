@@ -137,8 +137,8 @@ export function recipePhotoOriginalKey(ownerId: string, recipeId: string, object
  * `.thumb.jpg`, not a sibling folder, on purpose: the variant is DERIVED from the original key by
  * appending, which is what makes {@link recipePhotoThumbnailKey}'s containment structural rather than
  * coincidental (see below). The `.jpg` records the format the recipe service writes the thumbnail in;
- * because the resolved key is persisted per row (`recipe_photos.thumbnail_key`), never recomputed from
- * the format, the service can evolve the format without orphaning existing objects.
+ * because the resolved key is persisted per row (`recipe_photos.thumbnail_key`), the service can evolve
+ * the format without orphaning existing objects. A delete works the name out only for a row that has none.
  */
 export const RECIPE_PHOTO_THUMBNAIL_SUFFIX = '.thumb.jpg';
 

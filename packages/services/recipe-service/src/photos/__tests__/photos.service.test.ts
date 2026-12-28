@@ -365,17 +365,14 @@ describe('PhotosService.list', () => {
     });
 });
 
-/** Every object name the storage was asked to delete, order free. */
+/** Every object name the storage was asked to delete, in call order: original, small, large. */
 function deletedKeys(storage: PhotoStoragePort): string[] {
-    return vi
-        .mocked(storage.deleteObject)
-        .mock.calls.map(([key]) => key)
-        .sort();
+    return vi.mocked(storage.deleteObject).mock.calls.map(([key]) => key);
 }
 
 /** The paths of each clearing request, one entry per request. */
 function clearedPaths(cdn: CdnInvalidationPort): string[][] {
-    return vi.mocked(cdn.invalidate).mock.calls.map(([paths]) => [...paths].sort());
+    return vi.mocked(cdn.invalidate).mock.calls.map(([paths]) => paths);
 }
 
 /** Delete one photo whose row holds these names, and return what was removed and cleared. */
@@ -421,12 +418,12 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
 
     it('removes and clears all three names of a photo whose row holds no thumbnail name', async () => {
         const s3Key = keyFor('orig');
-        const names = [s3Key, recipePhotoThumbnailKey(s3Key), recipePhotoLargeKey(s3Key)].sort();
+        const names = [s3Key, recipePhotoThumbnailKey(s3Key), recipePhotoLargeKey(s3Key)];
 
         const { deleted, cleared } = await deleteRow(s3Key, null);
 
         expect(deleted).toEqual(names);
-        // ONE clearing request: CloudFront bills and rate-limits per request, not per path.
+        // ONE clearing request, with all three paths.
         expect(cleared).toEqual([names.map((name) => `/${name}`)]);
     });
 
@@ -434,19 +431,9 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
         const s3Key = keyFor('orig');
         // Not the worked-out small name, so this row tells the two sources apart.
         const stored = `${s3Key}.stored-small.jpg`;
-        const names = [s3Key, stored, recipePhotoLargeKey(s3Key)].sort();
+        const names = [s3Key, stored, recipePhotoLargeKey(s3Key)];
 
         const { deleted, cleared } = await deleteRow(s3Key, stored);
-
-        expect(deleted).toEqual(names);
-        expect(cleared).toEqual([names.map((name) => `/${name}`)]);
-    });
-
-    it('gives three names for a row with a small name and no large name', async () => {
-        const s3Key = keyFor('orig');
-        const names = [s3Key, recipePhotoThumbnailKey(s3Key), recipePhotoLargeKey(s3Key)].sort();
-
-        const { deleted, cleared } = await deleteRow(s3Key, recipePhotoThumbnailKey(s3Key));
 
         expect(deleted).toEqual(names);
         expect(cleared).toEqual([names.map((name) => `/${name}`)]);
@@ -519,9 +506,11 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
         // The origin object is genuinely gone; only the CDN edge cache may still serve it until TTL expiry
         // (the accepted HAZ-039 residual) — that must not surface as a failed delete request to the caller.
         await expect(service.delete(OWNER, RECIPE_ID, 'p-1')).resolves.toBeUndefined();
-        expect(deletedKeys(storage)).toEqual(
-            [row.s3Key, recipePhotoThumbnailKey(row.s3Key), recipePhotoLargeKey(row.s3Key)].sort(),
-        );
+        expect(deletedKeys(storage)).toEqual([
+            row.s3Key,
+            recipePhotoThumbnailKey(row.s3Key),
+            recipePhotoLargeKey(row.s3Key),
+        ]);
         expect(cdn.invalidate).toHaveBeenCalledTimes(1);
     });
 });

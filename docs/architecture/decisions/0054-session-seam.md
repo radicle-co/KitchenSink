@@ -47,8 +47,8 @@ Food-service already had a strict RFC 9110 parser for the same field.
       clerk-js to load.
     - The first cook a client mints for claims a client that was built while nobody was signed in. This keeps the
       window before the identity client names its cook working.
-    - The identity client is bound the same way (`useProfileServiceClient`). Signed out, with an empty token, it hands
-      the empty token back instead of throwing, and no request goes out.
+    - The identity client is bound the same way (`useProfileServiceClient`). A mint that yields no token gets
+      `null` back instead of a refusal, and no request goes out.
     - The sign-out command refuses when another cook's session is live, and does not call Clerk's sign-out when none is.
       Clerk's sign-out ends every session of the browser, so a browser with two cooks signed in at once is not covered,
       and neither is a change of cook between the check and Clerk's own sign-out.

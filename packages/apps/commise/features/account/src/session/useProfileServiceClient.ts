@@ -48,7 +48,7 @@ export function useProfileServiceClient({
         const mint = subjectBoundToken(subject, identity, async (skipCache) => {
             const token = await getToken({ ...(template === undefined ? {} : { template }), skipCache });
 
-            return token ?? '';
+            return token ?? null;
         });
 
         return build(tokenSourceFrom(async (options) => mint(options?.skipCache ?? false)));

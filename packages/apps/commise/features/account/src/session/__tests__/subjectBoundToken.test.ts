@@ -223,26 +223,29 @@ describe('SessionSubjectChangedError', () => {
 });
 
 describe('subjectBoundToken — a mint that yields no token', () => {
-    // An empty text carries no right, so it is handed back for the caller's own "not signed in" path.
-    it('hands an empty token back when the session ended before it was minted', async () => {
+    // No token carries no right, so `null` is handed back for the caller's own "not signed in" path.
+    it.each([
+        ['the session ended before it was asked for', null],
+        ['no session has loaded', undefined],
+    ] as const)('hands null back when %s', async (_name, session) => {
         const token = subjectBoundToken(
             'user_A',
-            identity(null),
-            vi.fn(() => Promise.resolve('')),
+            { session },
+            vi.fn(() => Promise.resolve(null)),
         );
 
-        await expect(token(false)).resolves.toBe('');
+        await expect(token(false)).resolves.toBeNull();
     });
 
-    it('hands an empty token back when the session ended while it was being made', async () => {
+    it('hands null back when the session ended while it was being made', async () => {
         const client = identity('user_A');
         const mint = vi.fn(() => {
             client.session = null;
 
-            return Promise.resolve('');
+            return Promise.resolve(null);
         });
 
-        await expect(subjectBoundToken('user_A', client, mint)(false)).resolves.toBe('');
+        await expect(subjectBoundToken('user_A', client, mint)(false)).resolves.toBeNull();
     });
 
     it('still refuses a real token when another cook is live after the mint', async () => {

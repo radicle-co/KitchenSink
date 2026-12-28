@@ -66,10 +66,10 @@ export function liveSubjectOf(identity: SessionSubjectSource): string | undefine
  * @returns The token.
  * @throws {TokenMintFailedError} With the mint's own rejection as its `cause`. @sideEffect Mints a token.
  */
-async function mintTranslated(
-    mint: (forceRefresh: boolean) => Promise<string>,
+async function mintTranslated<Token extends string | null>(
+    mint: (forceRefresh: boolean) => Promise<Token>,
     forceRefresh: boolean,
-): Promise<string> {
+): Promise<Token> {
     try {
         return await mint(forceRefresh);
     } catch (error) {
@@ -83,19 +83,19 @@ async function mintTranslated(
  * @param subject - The cook the client is built for (Clerk `userId`), or `undefined` when nobody was signed in.
  * @param identity - The identity client, read for its live session on every call (pass `useClerk()`).
  * @param mint - The platform's token mint; `forceRefresh` asks it to skip its cache.
- * @returns The bound mint. With nobody signed in, an empty token is returned as it is, for the caller to read as "not
- *   signed in". It rejects with {@link SessionSubjectChangedError} when the live session is not the cook's, before or
+ * @returns The bound mint. A mint that yields `null` gets `null` back, unchecked, for the caller to read as "not signed
+ *   in". It rejects with {@link SessionSubjectChangedError} when the live session is not the cook's, before or
  *   after minting, and with {@link TokenMintFailedError} (the failure as its `cause`) when `mint` itself rejects.
  */
-export function subjectBoundToken(
+export function subjectBoundToken<Token extends string | null>(
     subject: string | undefined,
     identity: SessionSubjectSource,
-    mint: (forceRefresh: boolean) => Promise<string>,
-): (forceRefresh: boolean) => Promise<string> {
+    mint: (forceRefresh: boolean) => Promise<Token>,
+): (forceRefresh: boolean) => Promise<Token> {
     let owner = subject;
 
     /** @sideEffect Mints a token, and claims an unclaimed client for the cook it was minted for. */
-    return async (forceRefresh: boolean): Promise<string> => {
+    return async (forceRefresh: boolean): Promise<Token> => {
         const before = liveSubjectOf(identity);
 
         // No session loaded yet is not a refusal: the mint is what waits for the identity client to load.
@@ -105,8 +105,8 @@ export function subjectBoundToken(
 
         const token = await mintTranslated(mint, forceRefresh);
 
-        // Signed out, with no token: an empty text carries no right, and the checks below would name the wrong failure.
-        if (token === '' && identity.session === null) {
+        // No token carries no right, and the checks below would name the wrong failure.
+        if (token === null) {
             return token;
         }
 

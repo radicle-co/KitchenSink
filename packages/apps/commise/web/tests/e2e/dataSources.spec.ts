@@ -333,7 +333,7 @@ test.describe('the Data sources card', () => {
         const lines = await cardOf(page, USDA_PUBLISHER)
             .getByRole('heading')
             .evaluate((node) => {
-                const words = node.textContent ?? '';
+                const words = node.textContent;
                 const range = document.createRange();
                 const text = node.firstChild ?? node;
                 range.setStart(text, words.indexOf('Department'));

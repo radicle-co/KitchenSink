@@ -275,29 +275,40 @@ export function createSnackbarRoom(): SnackbarRoom {
         }
     };
 
+    let listening = false;
+    let listeningForFocus = false;
+
     /** Listens for what can change an answer, and only while there is one to change. */
     function listen(): void {
         const showing = height > 0;
         const holding = showing || [...held.values()].some((room) => room > 0);
 
-        toggle(holding, 'scroll', onScroll);
-        toggle(showing, 'focusin', onFocusIn);
-        toggle(showing, 'pointerdown', onPointerDown);
-        toggle(showing, 'pointercancel', onPressEnd);
-        toggle(showing, 'keydown', onPressEnd);
-        toggle(showing, 'wheel', onCookAct);
-        toggle(showing, 'touchstart', onCookAct);
+        // Only the changes: other code on the document must not see this add and remove listeners at every look.
+        if (holding !== listening) {
+            listening = holding;
+            toggle(holding, 'scroll', onScroll);
 
-        if (showing) {
-            window.addEventListener('blur', onWindowBlur);
-        } else {
-            window.removeEventListener('blur', onWindowBlur);
+            if (holding) {
+                window.addEventListener('resize', onResize);
+            } else {
+                window.removeEventListener('resize', onResize);
+            }
         }
 
-        if (holding) {
-            window.addEventListener('resize', onResize);
-        } else {
-            window.removeEventListener('resize', onResize);
+        if (showing !== listeningForFocus) {
+            listeningForFocus = showing;
+            toggle(showing, 'focusin', onFocusIn);
+            toggle(showing, 'pointerdown', onPointerDown);
+            toggle(showing, 'pointercancel', onPressEnd);
+            toggle(showing, 'keydown', onPressEnd);
+            toggle(showing, 'wheel', onCookAct);
+            toggle(showing, 'touchstart', onCookAct);
+
+            if (showing) {
+                window.addEventListener('blur', onWindowBlur);
+            } else {
+                window.removeEventListener('blur', onWindowBlur);
+            }
         }
 
         watch(holding);

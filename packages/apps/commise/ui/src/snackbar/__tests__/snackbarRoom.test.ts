@@ -825,3 +825,18 @@ describe('snackbar room: a second bar starts afresh', () => {
         expect(control.scrollIntoView).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('snackbar room: it touches the document’s listeners only when that changes', () => {
+    it('adds and removes nothing while no bar has shown', () => {
+        const added = vi.spyOn(document, 'addEventListener');
+        const removed = vi.spyOn(document, 'removeEventListener');
+        // An earlier row's spy is reused, with its calls.
+        added.mockClear();
+        removed.mockClear();
+        page(2000);
+        room.update(bar, 0);
+        room.update(bar, 0);
+
+        expect([...added.mock.calls, ...removed.mock.calls]).toEqual([]);
+    });
+});

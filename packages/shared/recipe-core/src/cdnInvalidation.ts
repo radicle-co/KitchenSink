@@ -10,7 +10,7 @@
  * invalidation, a deleted or erased photo can keep being served from the CDN until the object's TTL
  * expires — a real residual-exposure window for a right-to-erasure request or an ordinary photo delete.
  *
- * Two pieces of knowledge live here, for the same reason {@link ownerMediaPrefix}'s producer/consumer
+ * Two pieces of knowledge live here, for the same reason the key scheme's producer/consumer
  * split does: a contract declared separately by each side is a contract that drifts.
  *  - {@link CdnInvalidationPort} — the narrow "issue an invalidation for these paths" seam BOTH packages
  *    implement their own real (`@aws-sdk/client-cloudfront`) adapter against, mirroring how each package
@@ -18,12 +18,10 @@
  *    `photos.storage.ts` vs recipe-workers' direct `S3Client` calls in `accountErasureWorker.ts`) — the
  *    two packages are different runtimes (a NestJS DI app vs plain Lambda handlers), so the CONTRACT is
  *    shared here while each adapter stays local to its own dependency-injection/construction style.
- *  - {@link cdnPathForKey} / {@link cdnOwnerPrefixInvalidationPath} — pure derivations from the SAME S3
+ *  - {@link cdnPathForKey} / {@link cdnPrefixInvalidationPath} — pure derivations from the SAME S3
  *    key scheme `recipeObjectKeys.ts` already owns, so a CDN invalidation path can never independently
  *    drift from the S3 prefix the erasure sweep actually deletes.
  */
-import { ownerMediaPrefix } from './recipeObjectKeys.js';
-
 /**
  * The narrow CDN-invalidation seam both packages' real adapters implement (against
  * `@aws-sdk/client-cloudfront`'s `CreateInvalidationCommand`) and both packages' tests fake.
@@ -54,18 +52,12 @@ export function cdnPathForKey(key: string): string {
 }
 
 /**
- * The CloudFront wildcard invalidation path covering an owner's ENTIRE recipe-media prefix —
- * `/recipes/{ownerId}/*`. Used by GDPR account erasure, where invalidating one path per object would be
- * both more expensive and no more correct than a single wildcard over the same prefix the S3 sweep
- * ({@link ownerMediaPrefix}) already deletes by.
+ * The CloudFront wildcard invalidation path over one owner's whole media prefix. Account erasure purges one
+ * such path per key form; one wildcard is cheaper than, and as correct as, one path per object.
  *
- * Derived from {@link ownerMediaPrefix} by appending — never re-spelled — so this path can never
- * independently drift from the exact prefix the erasure sweep sweeps: the same structural-containment
- * relationship `recipePhotoKeyPrefix` has to `ownerMediaPrefix` (see `recipeObjectKeys.ts`). Pure.
- *
- * @param ownerId - The app-user ULID being erased.
- * @returns The wildcard CloudFront invalidation path for the owner's whole media prefix.
+ * @param ownerPrefix - A finished, slash-terminated owner prefix, from `ownerIdPrefix` or `ownerMediaPrefix`.
+ * @returns The wildcard invalidation path. Pure.
  */
-export function cdnOwnerPrefixInvalidationPath(ownerId: string): string {
-    return `/${ownerMediaPrefix(ownerId)}*`;
+export function cdnPrefixInvalidationPath(ownerPrefix: string): string {
+    return `/${ownerPrefix}*`;
 }

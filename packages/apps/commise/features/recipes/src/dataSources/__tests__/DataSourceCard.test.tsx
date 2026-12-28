@@ -153,7 +153,7 @@ describe('DataSourceCard (web)', () => {
         expect(classesOf(screen.getByRole('heading').parentElement)).toEqual(
             expect.arrayContaining(['bg-paper-raised', 'rounded-xl', 'shadow-md', 'ring-1', 'ring-raised-edge']),
         );
-        expect(classesOf(edition?.parentElement)).toEqual(
+        expect(classesOf(edition.parentElement)).toEqual(
             expect.arrayContaining([
                 'grid',
                 'border-t',

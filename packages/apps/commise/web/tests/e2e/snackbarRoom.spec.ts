@@ -292,7 +292,36 @@ for (const size of [
     });
 }
 
-test('P9: the foot scroll padding is a length, the tab bar’s reserve plus the bar’s block', async ({ page }) => {
+for (const [name, size, font] of [
+    ['a phone at default text', { width: 390, height: 844 }, 16],
+    ['a wide window at 200% text', { width: 1700, height: 900 }, 32],
+] as const) {
+    test(`AE20: on ${name} the bars stay where they are when the content scrolls`, async ({ page }) => {
+        await setBrowserFontSize(page, font);
+        await page.setViewportSize(size);
+        await seed(page, 6);
+        await openCollection(page);
+        const navigation = page.getByRole('navigation').first();
+        const bars = await boxOf(navigation);
+
+        await scrollToEnd(page);
+        await expect.poll(() => scrollY(page)).toBeGreaterThan(0);
+        expect(await boxOf(navigation)).toStrictEqual(bars);
+
+        await page.goto(route(`/recipes/${ROAST_ID}/cook`));
+        const next = page.getByRole('navigation').getByRole('button', { name: /^Next step/u });
+        const foot = await boxOf(next);
+
+        await next.evaluate((node) => {
+            const region = node.ownerDocument.querySelector('[data-snackbar-region]');
+            region?.scrollTo(0, region.scrollHeight);
+            window.scrollTo(0, node.ownerDocument.documentElement.scrollHeight);
+        });
+        expect(await boxOf(next)).toStrictEqual(foot);
+    });
+}
+
+test('P9:the foot scroll padding is a length, the tab bar’s reserve plus the bar’s block', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await seed(page);
     await openCollection(page);

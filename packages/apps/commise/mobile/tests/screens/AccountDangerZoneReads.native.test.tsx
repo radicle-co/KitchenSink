@@ -17,16 +17,16 @@ import { createFakeRecipeServiceClient, makePaginatedResponse } from '@kitchensi
 
 vi.mock('@clerk/expo', () => ({
     useClerk: () => ({ loaded: true, status: 'ready', session: null }),
-    useAuth: () => ({ signOut: vi.fn(async () => undefined), userId: 'user_cook' }),
+    useAuth: () => ({ signOut: vi.fn(() => Promise.resolve(undefined)), userId: 'user_cook' }),
 }));
 vi.mock('../../src/hooks/useSignOutAndVerify.js', () => ({
-    useSignOutAndVerify: () => ({ signOutAndVerify: vi.fn(async () => undefined) }),
+    useSignOutAndVerify: () => ({ signOutAndVerify: vi.fn(() => Promise.resolve(undefined)) }),
 }));
 vi.mock('../../src/storage/storeReviewRecord.js', () => ({
-    nativeStoreReviewRecord: { clear: vi.fn(async () => undefined) },
+    nativeStoreReviewRecord: { clear: vi.fn(() => Promise.resolve(undefined)) },
 }));
 vi.mock('../../src/hooks/useProfileServiceClient.js', () => ({
-    useProfileServiceClient: () => ({ eraseMe: async () => undefined }),
+    useProfileServiceClient: () => ({ eraseMe: () => Promise.resolve(undefined) }),
 }));
 
 const { AccountDangerZone } = await import('../../src/components/account/AccountDangerZone.js');
@@ -94,7 +94,16 @@ const open = (): void => {
 };
 
 /** The dialog's confirm: the last control of that name, after the row that opened the dialog. */
-const confirm = (): HTMLElement => screen.getAllByRole('button', { name: 'Erase my data', hidden: true }).at(-1)!;
+const confirm = (): HTMLElement => {
+    const button = screen.getAllByRole('button', { name: 'Erase my data', hidden: true }).at(-1);
+
+    if (button === undefined) {
+        throw new Error('no confirm button');
+    }
+
+    return button;
+};
+
 const blocked = (): boolean => confirm().hasAttribute('disabled') || confirm().getAttribute('aria-disabled') === 'true';
 
 const typePhrase = (): void => {
@@ -110,21 +119,31 @@ const ticked = (id: string): boolean => {
 };
 
 const tick = (id: string): void => {
-    fireEvent.click(box(id)!);
+    const element = box(id);
+
+    if (element === null) {
+        throw new Error(`no checkbox for ${id}`);
+    }
+
+    fireEvent.click(element);
 };
 
 const waiting = (): boolean => screen.queryByText(WAIT, { selector: '[role="status"], [aria-live]' }) !== null;
 
 const sentIds = async (erase: ReturnType<typeof setup>['erase']): Promise<readonly string[] | undefined> => {
     fireEvent.click(confirm());
-    await vi.waitFor(() => expect(erase).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => {
+        expect(erase).toHaveBeenCalledTimes(1);
+    });
 
-    return erase.mock.calls[0]?.[0].publishRecipeIds;
+    return erase.mock.calls.at(0)?.[0].publishRecipeIds;
 };
 
 const reread = async (queryClient: ReturnType<typeof setup>['queryClient']): Promise<void> => {
-    await act(async () => {
+    await act(() => {
         void queryClient.invalidateQueries({ queryKey: recipeServiceKeys.recipeLists });
+
+        return Promise.resolve();
     });
     await afterTimers();
 };
@@ -142,6 +161,7 @@ afterEach(() => {
     cleanup();
     onlineManager.setOnline(true);
     focusManager.setFocused(undefined);
+    vi.useRealTimers();
     vi.restoreAllMocks();
 });
 
@@ -166,7 +186,9 @@ describe('the erase dialog — the first read', () => {
 
         await last.give(pageOf([NEW], 3, false, 4));
 
-        await vi.waitFor(() => expect(blocked()).toBe(false));
+        await vi.waitFor(() => {
+            expect(blocked()).toBe(false);
+        });
         expect(waiting()).toBe(false);
         expect(screen.getByLabelText<HTMLInputElement>('Confirmation phrase').value).toBe(PHRASE);
         expect(box('X')).not.toBeNull();
@@ -180,6 +202,27 @@ describe('the erase dialog — the first read', () => {
         await screen.findAllByText(FAILED);
 
         expect(await sentIds(erase)).toEqual([]);
+    });
+
+    it('AE3: an error the client tries again waits between the tries, and fails after the last', async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        // The retry delay is jittered: the longest one keeps the first retry after the first look.
+        vi.spyOn(Math, 'random').mockReturnValue(0.999);
+        const { list } = setup();
+        list.mockRejectedValue(new Error('server down'));
+        open();
+        typePhrase();
+        await act(() => vi.advanceTimersByTimeAsync(100));
+
+        expect(list).toHaveBeenCalledTimes(1);
+        expect(blocked()).toBe(true);
+        expect(screen.queryByText(FAILED)).toBeNull();
+
+        await act(() => vi.advanceTimersByTimeAsync(60_000));
+
+        expect(list).toHaveBeenCalledTimes(3);
+        expect(screen.getAllByText(FAILED)).not.toHaveLength(0);
+        expect(blocked()).toBe(false);
     });
 
     it('AE3: a failed second page draws no part of either list', async () => {
@@ -200,15 +243,29 @@ describe('the erase dialog — the first read', () => {
         onlineManager.setOnline(false);
         open();
         typePhrase();
-        await vi.waitFor(() => expect(listQuery(queryClient)?.state.fetchStatus).toBe('paused'), { timeout: 5000 });
+        await vi.waitFor(
+            () => {
+                expect(listQuery(queryClient)?.state.fetchStatus).toBe('paused');
+            },
+            { timeout: 5000 },
+        );
 
         expect(blocked()).toBe(true);
         expect(waiting()).toBe(true);
         expect(screen.queryByText(/no private recipes/i)).toBeNull();
 
-        await act(async () => onlineManager.setOnline(true));
+        await act(() => {
+            onlineManager.setOnline(true);
 
-        await vi.waitFor(() => expect(blocked()).toBe(false), { timeout: 5000 });
+            return Promise.resolve();
+        });
+
+        await vi.waitFor(
+            () => {
+                expect(blocked()).toBe(false);
+            },
+            { timeout: 5000 },
+        );
         expect(box('X')).not.toBeNull();
     });
 
@@ -223,15 +280,29 @@ describe('the erase dialog — the first read', () => {
             .mockResolvedValue(pageOf([W], 2, false, 2));
         open();
         typePhrase();
-        await vi.waitFor(() => expect(listQuery(queryClient)?.state.fetchStatus).toBe('paused'), { timeout: 5000 });
+        await vi.waitFor(
+            () => {
+                expect(listQuery(queryClient)?.state.fetchStatus).toBe('paused');
+            },
+            { timeout: 5000 },
+        );
         await afterTimers();
 
         expect(pageCalls(list, 2)).toBe(1);
         expect(blocked()).toBe(true);
 
-        await act(async () => onlineManager.setOnline(true));
+        await act(() => {
+            onlineManager.setOnline(true);
 
-        await vi.waitFor(() => expect(blocked()).toBe(false), { timeout: 5000 });
+            return Promise.resolve();
+        });
+
+        await vi.waitFor(
+            () => {
+                expect(blocked()).toBe(false);
+            },
+            { timeout: 5000 },
+        );
         expect(box('W')).not.toBeNull();
     });
 
@@ -247,7 +318,7 @@ describe('the erase dialog — the first read', () => {
 
     it('a recipe on two pages is one row and one id', async () => {
         const { list, erase } = setup();
-        list.mockResolvedValueOnce(pageOf([X, W], 1, true, 2)).mockResolvedValueOnce(pageOf([W], 2, false, 2));
+        list.mockResolvedValueOnce(pageOf([X, W], 1, true, 3)).mockResolvedValueOnce(pageOf([W], 2, false, 3));
         open();
         typePhrase();
         await vi.waitFor(() => expect(box('W')).not.toBeNull());
@@ -269,7 +340,9 @@ describe('the erase dialog — a re-read while it stays open', () => {
         tick('X');
 
         await reread(queryClient);
-        await vi.waitFor(() => expect(listQuery(queryClient)?.state.status).toBe('error'));
+        await vi.waitFor(() => {
+            expect(listQuery(queryClient)?.state.status).toBe('error');
+        });
 
         expect(ticked('X')).toBe(true);
         expect(screen.getByText('These will be deleted')).toBeTruthy();
@@ -291,7 +364,9 @@ describe('the erase dialog — a re-read while it stays open', () => {
         tick('W');
 
         await reread(queryClient);
-        await vi.waitFor(() => expect(listQuery(queryClient)?.state.status).toBe('error'));
+        await vi.waitFor(() => {
+            expect(listQuery(queryClient)?.state.status).toBe('error');
+        });
 
         expect(screen.queryByText(FAILED)).toBeNull();
         expect(await sentIds(erase)).toEqual(['W']);
@@ -323,10 +398,10 @@ describe('the erase dialog — a re-read while it stays open', () => {
 
         await reread(queryClient);
         await screen.findAllByText(FAILED);
-        const calls = list.mock.calls.length;
         await afterTimers();
 
-        expect(list.mock.calls.length).toBe(calls);
+        // The first list, the re-read's first page, and the second page that failed.
+        expect(list).toHaveBeenCalledTimes(3);
         expect(box('X')).toBeNull();
         expect(await sentIds(erase)).toEqual([]);
     });
@@ -347,9 +422,11 @@ describe('the erase dialog — a re-read while it stays open', () => {
         await reread(queryClient);
         await screen.findAllByText(FAILED);
 
-        await act(async () => {
+        await act(() => {
             focusManager.setFocused(false);
             focusManager.setFocused(true);
+
+            return Promise.resolve();
         });
         await afterTimers();
 
@@ -360,10 +437,14 @@ describe('the erase dialog — a re-read while it stays open', () => {
 
         await again.give(pageOf([NEW, X], 1, true, 3));
 
-        await vi.waitFor(() => expect(blocked()).toBe(false));
+        await vi.waitFor(() => {
+            expect(blocked()).toBe(false);
+        });
         expect(ticked('X')).toBe(true);
         expect(ticked('W')).toBe(true);
-        expect([...((await sentIds(erase)) ?? [])].sort()).toEqual(['W', 'X']);
+        const ids = await sentIds(erase);
+        expect(ids).toHaveLength(2);
+        expect(ids).toEqual(expect.arrayContaining(['W', 'X']));
     });
 });
 
@@ -441,7 +522,9 @@ describe('the erase dialog — each opening reads anew', () => {
             .mockReturnValueOnce(next.answer)
             .mockResolvedValue(pageOf([W], 2, false, 3));
         open();
-        await vi.waitFor(() => expect(pageCalls(list, 2)).toBe(1));
+        await vi.waitFor(() => {
+            expect(pageCalls(list, 2)).toBe(1);
+        });
         await close();
         await reread(queryClient);
 

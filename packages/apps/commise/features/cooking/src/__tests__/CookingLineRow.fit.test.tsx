@@ -1,0 +1,57 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { CookingLineRow } from '../CookingLineRow.js';
+import type { CookingLineView } from '../cookingViewProps.js';
+
+/** CL-651: a row never cuts a word or breaks one unmarked, and gives up its hanging indent when its column is narrow. */
+const LINE = 'Add Worcestershire.';
+
+const lineOf = (text: string): CookingLineView => ({ key: '0', text, checked: false, onToggle: vi.fn() });
+
+const textOf = (checkbox: HTMLElement): HTMLElement => {
+    const text = checkbox.lastElementChild;
+
+    if (!(text instanceof HTMLElement)) {
+        throw new Error('The row draws no text.');
+    }
+
+    return text;
+};
+
+describe('CookingLineRow at large text', () => {
+    it('is named by the line itself, though the drawn word carries soft hyphens', () => {
+        render(<CookingLineRow line={lineOf(LINE)} emphasis="focus" />);
+
+        const row = screen.getByRole('checkbox', { name: LINE });
+
+        expect(textOf(row).textContent).toContain('\u00ad');
+        expect(textOf(row).textContent?.replaceAll('\u00ad', '')).toBe(LINE);
+    });
+
+    it.each([
+        ['focus', 'text-reading-large', '@min-[calc(8em_+_3.125rem)]:flex'],
+        ['other', 'text-reading-body', '@min-[calc(8em_+_2.875rem)]:flex'],
+    ] as const)('keeps the %s hanging indent only from an 8 em column, read on the unstepped size', (...args) => {
+        const [emphasis, size, query] = args;
+        render(<CookingLineRow line={lineOf(LINE)} emphasis={emphasis} />);
+
+        const row = screen.getByRole('checkbox');
+
+        expect(row.parentElement?.className).toContain('[container-type:inline-size]');
+        expect(row.parentElement?.className).toContain(size);
+        expect(row.className).toContain(query);
+        expect(row.className).toContain('[&>:first-child]:float-start');
+    });
+
+    it('steps only the focus line down, by the width inside the row padding', () => {
+        const { unmount } = render(<CookingLineRow line={lineOf(LINE)} emphasis="focus" />);
+
+        expect(textOf(screen.getByRole('checkbox')).style.fontSize).toContain('100cqi - 1rem - 13.20rem');
+        unmount();
+
+        render(<CookingLineRow line={lineOf(LINE)} emphasis="other" />);
+
+        expect(textOf(screen.getByRole('checkbox')).style.fontSize).toBe('');
+    });
+});

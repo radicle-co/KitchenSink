@@ -95,7 +95,9 @@ const footPadding = (page: Page): Promise<string> =>
     page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom);
 
 const scrollToEnd = (page: Page): Promise<void> =>
-    page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    page.evaluate(() => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+    });
 
 const snackbarRoom = (page: Page): Promise<string> =>
     page.evaluate(() => document.documentElement.style.getPropertyValue('--snackbar-room'));
@@ -329,7 +331,7 @@ for (const size of [
         const read = () =>
             page.evaluate(() => ({
                 width: document.documentElement.clientWidth,
-                main: document.querySelector('main')?.getBoundingClientRect().toJSON(),
+                mainWidth: document.querySelector('main')?.getBoundingClientRect().width,
                 y: window.scrollY,
             }));
         const before = await read();
@@ -339,7 +341,7 @@ for (const size of [
         const after = await read();
 
         expect({ width: after.width, y: after.y }).toStrictEqual({ width: before.width, y: before.y });
-        expect(after.main.width).toBe(before.main.width);
+        expect(after.mainWidth).toBe(before.mainWidth);
         const main = await boxOf(page.getByRole('main'));
         const drawn = await boxOf(bar(page));
 
@@ -442,7 +444,9 @@ test('P10: a taller bar, a resize and the bar leaving never cover or move a clea
     await expect(undoButton(page)).toHaveCount(0, { timeout: 15_000 });
     expect((await boxOf(clear)).y).toBeCloseTo(top, 0);
     // The room is given back once a scroll shows none of it.
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => {
+        window.scrollTo(0, 0);
+    });
     await expect.poll(() => snackbarRoom(page)).toBe('0px');
 });
 
@@ -506,7 +510,11 @@ test('cooking, a wide window at 200% text: Tab to Next with the bar showing does
     await page.setViewportSize({ width: 1700, height: 900 });
     // A long step 2, so the region has to scroll.
     const long = 'Stir the pot and taste it, then stir it again. '.repeat(40);
-    await seed(page, 0, [ROAST_STEPS[0]!, { ...ROAST_STEPS[1]!, instruction: long }, ROAST_STEPS[2]!]);
+    await seed(
+        page,
+        0,
+        ROAST_STEPS.map((step, index) => (index === 1 ? { ...step, instruction: long } : step)),
+    );
     await startTimer(page);
     await page.getByRole('button', { name: /^Cancel / }).press('Enter');
     await expect(undoButton(page)).toBeVisible();

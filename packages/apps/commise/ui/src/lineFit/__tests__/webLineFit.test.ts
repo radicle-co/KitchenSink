@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest';
+
+import { lineSegments, stepDownStyle } from '../webLineFit.js';
+
+const SHY = '\u00ad';
+
+describe('stepDownStyle', () => {
+    // "Worcestershire." is the widest word, 7.53 em: at the 28 px role that is 13.18 rem.
+    it('steps the focus line down to readingBody when the row is narrower than its widest word', () => {
+        expect(stepDownStyle('Add Worcestershire.')).toEqual({
+            fontSize: 'clamp(1.125rem, calc((100cqi - 13.18rem + 0.01px) * 1000), 1.75rem)',
+            lineHeight: 'clamp(1.75rem, calc((100cqi - 13.18rem + 0.01px) * 1000), 2.25rem)',
+        });
+    });
+});
+
+describe('lineSegments', () => {
+    it('leaves a line of short words as one piece', () => {
+        expect(lineSegments('Stir the pan.')).toEqual([{ text: 'Stir the pan.', wide: false }]);
+    });
+
+    it('sets apart, with soft hyphens, only a word that could be wider than a row', () => {
+        const segments = lineSegments('Add Worcestershire now');
+
+        expect(segments.map(({ wide }) => wide)).toEqual([false, true, false]);
+        expect(segments[1]?.text).toContain(SHY);
+        expect(segments.map(({ text }) => text.replaceAll(SHY, '')).join('')).toBe('Add Worcestershire now');
+    });
+});

@@ -31,7 +31,7 @@ TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/useAcc
 TEST-CHANGE: `packages/apps/commise/features/account/src/danger/__tests__/AccountEraseDialog.test.tsx`
 
 - kind: assertionEdit
-- reason: the dialog takes the read state and no longer checks the phrase itself. A group of one private-food recipe now has the singular sentence.
+- reason: the dialog takes the read state and no longer checks the phrase itself. A group of one private-food recipe now has the singular sentence. The measured box now holds the waiting line and the buttons, so two helpers go one level up; no expected value changes, and one new row fails when the buttons alone are measured.
 - coverage: this file, and the phrase rule in the flow test. With a spoken region that is drawn only when it has text, the row for both empty regions fails.
 - reviewer: qse
 

@@ -467,14 +467,23 @@ test('the waiting line unpins a foot that would cover the typed phrase field at 
     await expect(dialog.getByText(WAIT_LINE).first()).toBeVisible();
     await expect.poll(() => isFootPinned(dialog)).toBe(false);
 
-    await expect(async () => {
-        const [field, card] = await Promise.all([phrase.boundingBox(), dialog.boundingBox()]);
-        const footTop = await footTopOf(dialog);
-        const fieldBottom = (field?.y ?? 0) + (field?.height ?? 0);
-        const heights = `field ${JSON.stringify(field)}, foot top ${String(footTop)}, dialog ${JSON.stringify(card)}`;
+    const expectFieldClear = async (): Promise<void> => {
+        await expect(async () => {
+            const [field, card] = await Promise.all([phrase.boundingBox(), dialog.boundingBox()]);
+            const footTop = await footTopOf(dialog);
+            const fieldBottom = (field?.y ?? 0) + (field?.height ?? 0);
+            const heights = `field ${JSON.stringify(field)}, foot top ${String(footTop)}, dialog ${JSON.stringify(card)}`;
 
-        expect(field?.y ?? 0, heights).toBeGreaterThanOrEqual(card?.y ?? 0);
-        expect(fieldBottom, heights).toBeLessThanOrEqual((card?.y ?? 0) + (card?.height ?? 0) + 0.5);
-        expect(fieldBottom, heights).toBeLessThanOrEqual(footTop + 0.5);
-    }).toPass({ timeout: 5000 });
+            expect(field?.y ?? 0, heights).toBeGreaterThanOrEqual(card?.y ?? 0);
+            expect(fieldBottom, heights).toBeLessThanOrEqual((card?.y ?? 0) + (card?.height ?? 0) + 0.5);
+            expect(fieldBottom, heights).toBeLessThanOrEqual(footTop + 0.5);
+        }).toPass({ timeout: 5000 });
+    };
+
+    await expectFieldClear();
+
+    // The way back: the line goes, and the foot pins again under the field.
+    await phrase.press('Backspace');
+    await expect.poll(() => isFootPinned(dialog)).toBe(true);
+    await expectFieldClear();
 });

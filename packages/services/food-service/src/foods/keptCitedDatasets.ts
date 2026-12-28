@@ -1,12 +1,5 @@
 /**
- * `KeptCitedDatasets` — the cited-dataset read, kept for a minute. The data sources list needs no sign-in, and a new
- * query string misses the network's cache, so without this a flood of them would read the database once each. The list
- * changes only with a seed.
- *
- * One entry, and callers that ask at the same moment share one read. A failed read is not kept.
- *
- * @pattern Proxy — a caching stand-in with the one method the service uses on the Repository
- * @module
+ * @module foods/keptCitedDatasets — see {@link KeptCitedDatasets}.
  */
 import { LRUCache, type Perf } from 'lru-cache';
 
@@ -19,6 +12,15 @@ const KEPT_MS = 60_000;
 /** The one entry's key. */
 const KEY = 'cited';
 
+/**
+ * The cited-dataset read, kept for a minute. The data sources list needs no sign-in, and a new
+ * query string misses the network's cache, so without this a flood of them would read the database once each. The list
+ * changes only with a seed.
+ *
+ * One entry, and callers that ask at the same moment share one read. A failed read is not kept.
+ *
+ * @pattern Proxy — a caching stand-in with the one method the service uses on the Repository
+ */
 export class KeptCitedDatasets implements Pick<CitedSourcesDao, 'listCitedDatasets'> {
     private readonly kept: LRUCache<typeof KEY, CitedDataset[]>;
 

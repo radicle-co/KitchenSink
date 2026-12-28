@@ -200,7 +200,7 @@ export const EDGE_POLICY: Readonly<Record<SharedListenerService, EdgeServicePoli
     // Identity sits directly in the Clerk auth path and every response is per-user. Three reviewers argued
     // against fronting it at all; the owner ruled to keep it, and U17 cuts it over LAST.
     identity: { ownerScopedDefault: false, sharedCachePathPatterns: [] },
-    // The three caller-independent reads: nutrition (U8), the catalog search (plan 002 R40, S3) and the public data
+    // The caller-independent reads: nutrition (U8), the catalog search (plan 002 R40, S3) and the public data
     // sources list (ADR-0114). Every other food route reads the caller, and `edgeSharedCacheRoutes.test.ts` proves no pattern here reaches one.
     //
     // Both the canonical path and the DEPRECATED `/v1` alias (ADR-0011) are listed: the alias is live in

@@ -3,6 +3,8 @@
  * to run them under another text size or locale, is a `oneOff`, and a diagnosis run stays a diagnosis whatever it was
  * told.
  */
+import { DEFAULT_ANDROID_DEVICE } from './androidDevice.js';
+import { DEFAULT_IOS_DEVICE } from './iosLane.js';
 import type { LaneArgs } from './lanePlanning.js';
 import type { ReadyVerdict } from './readyGate.js';
 
@@ -26,7 +28,7 @@ export const runKindOf = (
     }
 
     // A run at another device class is never evidence for the default one (po, A1-27).
-    const otherClass = args.iosDevice !== 'iphone' || args.androidDevice !== 'phone';
+    const otherClass = args.iosDevice !== DEFAULT_IOS_DEVICE || args.androidDevice !== DEFAULT_ANDROID_DEVICE;
     const partial = args.oneOffs !== undefined || typeof args.selection !== 'string' || otherClass;
 
     return partial || !isDefaultDisplay(args) ? 'oneOff' : 'tier';

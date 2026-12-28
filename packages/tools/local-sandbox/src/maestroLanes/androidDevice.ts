@@ -5,10 +5,15 @@
  *
  * @pattern Value-object helpers over a closed class, the Android counterpart of `IOS_DEVICES`
  */
+
+/** The class words, the usual phone first. */
 export const ANDROID_DEVICES = ['phone', 'phone-320x568', 'phone-360x640'] as const;
 
 /** One class word of a run's Android lanes. */
 export type AndroidDevice = (typeof ANDROID_DEVICES)[number];
+
+/** The class a run has when it names none: the shared lane AVD. Every other class is sized. */
+export const DEFAULT_ANDROID_DEVICE = 'phone' satisfies AndroidDevice;
 
 /** An AVD as `ensure-avd` takes it. */
 export interface AndroidAvd {
@@ -24,7 +29,7 @@ export interface AvdSettings {
     /** The shared lane AVD's hardware: screen, density, cores, RAM, disk. */
     readonly avdConfig: readonly string[];
     /** Each sized class's AVD name, and only the screen settings it replaces. */
-    readonly sizedAvds: Readonly<Record<Exclude<AndroidDevice, 'phone'>, AndroidAvd>>;
+    readonly sizedAvds: Readonly<Record<Exclude<AndroidDevice, typeof DEFAULT_ANDROID_DEVICE>, AndroidAvd>>;
 }
 
 /** Whether a word from the command line is a class. Pure. */
@@ -36,7 +41,7 @@ const keyOf = (setting: string): string => setting.slice(0, setting.indexOf('=')
 
 /** The AVD a class runs on: the shared one as stated, or a sized one over the same hardware. Pure. */
 export function androidAvdOf(device: AndroidDevice, settings: AvdSettings): AndroidAvd {
-    if (device === 'phone') {
+    if (device === DEFAULT_ANDROID_DEVICE) {
         return { name: settings.avd, config: settings.avdConfig };
     }
 

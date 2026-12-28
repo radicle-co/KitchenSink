@@ -11,6 +11,8 @@ import {
 } from '../lanePlanning.js';
 
 const ANDROID = (index: number): string => `emulator-${5554 + 2 * index}`;
+import { ANDROID_DEVICES, DEFAULT_ANDROID_DEVICE } from '../androidDevice.js';
+import { IOS_DEVICES, IOS_SIZED } from '../iosLane.js';
 
 describe('laneSpecs — what each lane is', () => {
     it('gives lane k its device, port 7000+k and its own state folder and manifest', () => {
@@ -376,5 +378,18 @@ describe('flowsBeyondNamed: the flows a named run holds beyond what was asked', 
 
     it('does not take a spine flow for a named one: a widened answer with the spine still returns the extras', () => {
         expect(flowsBeyondNamed(['a'], ['a', 'b', 'c'], ['b'])).toEqual(['c']);
+    });
+});
+
+describe('parseLaneArgs — every class that is not the usual one names its flows', () => {
+    const sized = [
+        ...IOS_DEVICES.filter((device) => IOS_SIZED[device]).map((device) => ['ios', '--ios-device', device] as const),
+        ...ANDROID_DEVICES.filter((device) => device !== DEFAULT_ANDROID_DEVICE).map(
+            (device) => ['android', '--android-device', device] as const,
+        ),
+    ];
+
+    it.each(sized)('refuses on %s %s %s with no named flows', (platform, flag, device) => {
+        expect(() => parseLaneArgs(['--platform', platform, flag, device], {})).toThrow(/can select nothing/u);
     });
 });

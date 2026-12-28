@@ -2,7 +2,7 @@
  * The lane run over the REAL rerun door and its history file, at each device class: a sized run settles no green stamp
  * on its platform and counts its failures under its own key.
  */
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -13,6 +13,7 @@ import type { LaneChild } from '../src/maestroLanes/laneProcess.js';
 import { runLaneRun, type LaneRunDeps, type LaneRunRequest } from '../src/maestroLanes/laneRun.js';
 import { NEVER_LOST, type DeviceAdapter, type LanePlatform } from '../src/maestroLanes/laneTypes.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';
+import { readRerunHistory } from '../src/maestroLanes/rerunHistoryStore.js';
 
 const dirs: string[] = [];
 
@@ -124,7 +125,7 @@ async function run(classes: Pick<LaneRunRequest, 'iosDevice' | 'androidDevice'>)
 
     await runLaneRun(deps, request(classes));
 
-    const { entries } = JSON.parse(readFileSync(historyFile, 'utf8')) as { entries: Record<string, unknown> };
+    const { entries } = readRerunHistory(historyFile, () => undefined);
     const recorded = Object.keys(entries)
         .map((key) => key.split('|').slice(0, 2).join('|'))
         .sort((a, b) => a.localeCompare(b));

@@ -17,7 +17,14 @@ import type { LaneCost } from '@kitchensink/e2e-plan';
 import { createIosLocaleDriver } from './iosLocale.js';
 import { createIosTextSizeDriver } from './iosTextSize.js';
 import { createMacShotLister, macShotFolder } from './shotFiles.js';
-import { IOS_LANE_COSTS, IOS_MAX_LANES, laneSimulatorName, tunnelsFromManifest, type IosDevice } from './iosLane.js';
+import {
+    IOS_LANE_COSTS,
+    IOS_MAX_LANES,
+    IOS_SIZED,
+    laneSimulatorName,
+    tunnelsFromManifest,
+    type IosDevice,
+} from './iosLane.js';
 import type { DeviceAdapter, HostFacts, LaneSpec, RunContext } from './laneTypes.js';
 import type { HostPorts } from './stackFacts.js';
 import { MAC_DIR, MacSession, macPathsOf, remote, type MacShell } from './macSession.js';
@@ -36,9 +43,6 @@ export interface IosAdapterOptions {
     /** Where the lane says which device it got. */
     readonly log: (line: string) => void;
 }
-
-/** Whether the run deletes a class's Simulators when it ends. The shared lanes stay for the next run. */
-const DELETED_AFTER_RUN: Readonly<Record<IosDevice, boolean>> = { iphone: false, ipad: false, 'iphone-se': true };
 
 const HEX = /^[0-9a-f]+$/u;
 
@@ -186,7 +190,7 @@ export class IosAdapter implements DeviceAdapter {
 
     async teardownHost(): Promise<void> {
         try {
-            if (this.made && DELETED_AFTER_RUN[this.options.device]) {
+            if (this.made && IOS_SIZED[this.options.device]) {
                 await this.session.laneHost('delete-class', this.options.device);
             }
         } finally {

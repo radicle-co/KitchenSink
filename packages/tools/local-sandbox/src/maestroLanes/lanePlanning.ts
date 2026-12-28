@@ -8,8 +8,8 @@ import { parseArgs } from 'node:util';
 
 import { maestroSlotForShard } from '@kitchensink/e2e-fixtures/testPool';
 
-import { ANDROID_DEVICES, isAndroidDevice, type AndroidDevice } from './androidDevice.js';
-import { IOS_DEVICES, isIosDevice, type IosDevice } from './iosLane.js';
+import { ANDROID_DEVICES, DEFAULT_ANDROID_DEVICE, isAndroidDevice, type AndroidDevice } from './androidDevice.js';
+import { DEFAULT_IOS_DEVICE, IOS_DEVICES, IOS_SIZED, isIosDevice, type IosDevice } from './iosLane.js';
 import type { LanePlatform, LaneSpec } from './laneTypes.js';
 import { DEVICE_LOCALES, isDeviceLocale, type DeviceLocale } from './localeValues.js';
 import { isTextSize, type TextSize } from './textSizeValues.js';
@@ -272,17 +272,19 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
         throw new Error(`maestro:lanes: MAESTRO_LANE_STAGGER_SECONDS '${stagger}' is not a whole number of seconds`);
     }
 
-    const iosDevice = iosDeviceOf(parsed.values['ios-device'] ?? env['E2E_IOS_DEVICE'] ?? 'iphone');
+    const iosDevice = iosDeviceOf(parsed.values['ios-device'] ?? env['E2E_IOS_DEVICE'] ?? DEFAULT_IOS_DEVICE);
 
-    if (iosDevice !== 'iphone' && !chosen.includes('ios')) {
+    if (iosDevice !== DEFAULT_IOS_DEVICE && !chosen.includes('ios')) {
         throw new Error(
             `maestro:lanes: --ios-device/E2E_IOS_DEVICE ${iosDevice} is iOS only: add --platform ios or both`,
         );
     }
 
-    const androidDevice = androidDeviceOf(parsed.values['android-device'] ?? env['E2E_ANDROID_DEVICE'] ?? 'phone');
+    const androidDevice = androidDeviceOf(
+        parsed.values['android-device'] ?? env['E2E_ANDROID_DEVICE'] ?? DEFAULT_ANDROID_DEVICE,
+    );
 
-    if (androidDevice !== 'phone' && !chosen.includes('android')) {
+    if (androidDevice !== DEFAULT_ANDROID_DEVICE && !chosen.includes('android')) {
         throw new Error(
             `maestro:lanes: --android-device/E2E_ANDROID_DEVICE ${androidDevice} is Android only: add --platform android or both`,
         );
@@ -292,8 +294,8 @@ export function parseLaneArgs(argv: readonly string[], env: Readonly<Record<stri
     // select nothing and pass, having run no flow at that size. An iPad run starts as it did before the sizes.
     const named = flows === true || oneOffs.length > 0 || env['FULL_SUITE'] === '1';
     const sized = [
-        iosDevice === 'iphone-se' ? `--ios-device/E2E_IOS_DEVICE ${iosDevice}` : undefined,
-        androidDevice === 'phone' ? undefined : `--android-device/E2E_ANDROID_DEVICE ${androidDevice}`,
+        IOS_SIZED[iosDevice] ? `--ios-device/E2E_IOS_DEVICE ${iosDevice}` : undefined,
+        androidDevice === DEFAULT_ANDROID_DEVICE ? undefined : `--android-device/E2E_ANDROID_DEVICE ${androidDevice}`,
     ].find((asked) => asked !== undefined);
 
     if (!named && sized !== undefined) {
@@ -344,7 +346,7 @@ export type AndroidHost = 'mac' | 'wsl';
  * the Mac lane scripts only: the WSL path is a second copy in bash, and nested emulators crash Windows. Pure.
  */
 export function refusalForAndroidDevice(device: AndroidDevice, androidHost: AndroidHost): string | undefined {
-    return device === 'phone' || androidHost === 'mac'
+    return device === DEFAULT_ANDROID_DEVICE || androidHost === 'mac'
         ? undefined
         : `maestro:lanes: --android-device/E2E_ANDROID_DEVICE ${device} runs on the Mac: unset LOCAL_MAESTRO_ANDROID_ON`;
 }

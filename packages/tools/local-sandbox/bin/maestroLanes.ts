@@ -45,7 +45,7 @@ import { selectionDigest } from '@kitchensink/e2e-plan/runLedger';
 import { runPlan } from '@kitchensink/e2e-plan/runPlan';
 import { repoKeyOf, settleStamp, stateRoot, type Env } from '@kitchensink/e2e-plan/stampRun';
 
-import { androidAvdOf } from '../src/maestroLanes/androidDevice.js';
+import { androidAvdOf, DEFAULT_ANDROID_DEVICE } from '../src/maestroLanes/androidDevice.js';
 import { createAndroidAdapter } from '../src/maestroLanes/androidAdapter.js';
 import { consolePort } from '../src/maestroLanes/androidSerials.js';
 import { createMacAndroidHost } from '../src/maestroLanes/macAndroidHost.js';
@@ -232,7 +232,7 @@ function adapterFor(
     };
 
     // Only the Mac host makes a sized AVD; the WSL host boots the shared one.
-    const avd = androidAvdOf(settings.androidOn === 'mac' ? devices.androidDevice : 'phone', settings);
+    const avd = androidAvdOf(settings.androidOn === 'mac' ? devices.androidDevice : DEFAULT_ANDROID_DEVICE, settings);
     const host =
         settings.androidOn === 'mac'
             ? createMacAndroidHost({

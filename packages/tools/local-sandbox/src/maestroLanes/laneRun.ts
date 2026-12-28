@@ -20,10 +20,10 @@ import { planLanes } from '@kitchensink/e2e-plan';
 import type { FlowResult } from '@kitchensink/e2e-plan/recordedScreens';
 import type { Env } from '@kitchensink/e2e-plan/stampRun';
 
-import type { AndroidDevice } from './androidDevice.js';
+import { DEFAULT_ANDROID_DEVICE, type AndroidDevice } from './androidDevice.js';
 import { isDefaultDisplay } from './runKind.js';
 import { failureEvidenceDir, pruneFailureRuns } from './failureEvidence.js';
-import type { IosDevice } from './iosLane.js';
+import { DEFAULT_IOS_DEVICE, type IosDevice } from './iosLane.js';
 import { PHASE_RECORD_FILE } from './phaseRecord.js';
 import { flowResultLines, notPassed } from './flowResultLines.js';
 import type { HostLock } from './hostLock.js';
@@ -62,7 +62,7 @@ export interface LaneRunRequest {
  * run proves nothing about the iPhone or the default phone.
  */
 const classStamps = (request: LaneRunRequest, platform: LanePlatform): boolean =>
-    platform === 'ios' ? request.iosDevice === 'iphone' : request.androidDevice === 'phone';
+    platform === 'ios' ? request.iosDevice === DEFAULT_IOS_DEVICE : request.androidDevice === DEFAULT_ANDROID_DEVICE;
 
 /** Whether a request's selection is a list of named flows, rather than `all` or one answer per platform. */
 const isNamedSelection = (selection: LaneRunRequest['selection']): selection is readonly string[] =>

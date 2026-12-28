@@ -10,7 +10,7 @@
  */
 import { z } from 'zod';
 
-import type { AndroidDevice } from './androidDevice.js';
+import { DEFAULT_ANDROID_DEVICE, type AndroidDevice } from './androidDevice.js';
 
 /** Failed runs of one key after which the next run is refused. */
 const RERUN_LIMIT = 2;
@@ -57,7 +57,7 @@ interface RerunKeyParts {
  *   its keys are the same as before there were Android classes.
  */
 export function rerunKey(parts: RerunKeyParts): string {
-    const android = parts.androidDevice === 'phone' ? '' : parts.androidDevice;
+    const android = parts.androidDevice === DEFAULT_ANDROID_DEVICE ? '' : parts.androidDevice;
     const device = parts.platform === 'ios' ? (parts.device ?? '') : android;
 
     return [parts.platform, device, parts.flowId, parts.head, parts.digest].join('|');

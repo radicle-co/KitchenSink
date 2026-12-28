@@ -41,6 +41,12 @@ export const IOS_DEVICES = ['iphone', 'ipad', 'iphone-se'] as const;
 
 export type IosDevice = (typeof IOS_DEVICES)[number];
 
+/** The class a run has when it names none: the one whose passes count and move the green stamp. */
+export const DEFAULT_IOS_DEVICE = 'iphone' satisfies IosDevice;
+
+/** A sized class is made for one run: the run names its flows, and its Simulators are deleted when it ends. */
+export const IOS_SIZED: Readonly<Record<IosDevice, boolean>> = { iphone: false, ipad: false, 'iphone-se': true };
+
 /** What one lane of each class needs of the Mac. The SE runs the iPhone's runtime, so it costs the same. */
 export const IOS_LANE_COSTS: Readonly<Record<IosDevice, LaneCost>> = {
     iphone: laneCosts.iphone,

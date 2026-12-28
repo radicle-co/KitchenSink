@@ -1530,6 +1530,38 @@ Enforced by `packages/tools/repoGuards/__tests__/patternRegister.test.ts`, over 
 substantive reason, so a new ref cannot land untriaged and a removed one cannot leave a stale exemption
 behind.
 
+### 11.3 Button labels never wrap (owner rulings 2026-12-12 and 2026-12-13)
+
+Every button, on web, iOS and Android, follows these rules at every text size the person can choose.
+
+1. A button label is always on one line. No label wraps to a second line.
+2. A button has one height per text size. A long label never makes a button taller. The buttons in a row have the
+   same height. All buttons grow together when the person picks a larger text size.
+3. When the full label does not fit, the button shows its short label. The short label is its own localized string
+   in every locale. It is never the full label cut with an ellipsis. Every button whose full label can fail to fit
+   at 320 CSS px at 200% text, or at 300 dp or pt at font scale 2, has a `*Short` message key or a fallback recorded
+   under rule 5.
+4. The accessible name is always the full label. The words of the visible short label start the accessible name
+   (WCAG 2.5.3, Label in Name).
+5. When the short label also does not fit, the designer picks the fallback for that button's context and records it
+   in the feature's design decision. Allowed fallbacks include:
+    - the row's buttons move to separate lines, each at its own width;
+    - an icon with the full label as its accessible name (secondary actions with a known glyph only);
+    - a build check that holds every locale's short label to the narrowest supported width.
+6. These are forbidden on every button, in every context:
+    - a label that wraps;
+    - a button that runs off the screen, is clipped, or needs a horizontal scroll;
+    - a button that is taller, or has bigger label text, on a phone or tablet than on desktop at the same text size
+      (width is not covered: a full-width phone button is allowed);
+    - an ellipsis, a line clamp, a smaller font, `adjustsFontSizeToFit`, or `nowrap` on the visible label.
+7. The shared Button chooses between the full and the short label (an orchestration step; plan 0017 builds it as
+   `FitLabel`). A caller passes both strings as data, never measures a label, and never passes a prop that selects
+   which label shows (11.1). The choice is valid only where layout sets the button's width.
+
+**Enforced by:** rule 6's size part by `buttonWebSizeNoBreakpoint.test.ts` and `buttonNativeSizeNoMedia.test.ts` in
+`packages/tools/repoGuards/__tests__/`. The other rules are checked in review. Existing buttons that do not yet follow
+these rules are tracked in issue #678.
+
 ---
 
 ## 12. Environment Variables

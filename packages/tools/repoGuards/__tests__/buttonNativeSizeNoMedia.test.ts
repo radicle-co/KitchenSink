@@ -21,6 +21,7 @@ const WINDOW_READS = new Set(['useMedia', 'useWindowDimensions', 'Dimensions']);
 /** Every window read and media prop name in a module. */
 function mediaReads(fileName: string, source: string): readonly string[] {
     const found: string[] = [];
+
     const visit = (node: ts.Node): void => {
         if (ts.isIdentifier(node) && WINDOW_READS.has(node.text)) {
             found.push(node.text);

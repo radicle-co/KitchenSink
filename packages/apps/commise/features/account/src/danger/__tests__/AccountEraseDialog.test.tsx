@@ -354,21 +354,17 @@ let restoreRects: (() => void) | undefined;
 function layout(sizes: { frame: number; buttons: number; whole: number }): void {
     restoreRects?.();
     restoreRects = stubBoundingRects((element) => {
-        const actions = element.querySelector('[data-dialog-actions]');
-
         if (element.getAttribute('role') === 'dialog') {
             return { width: 320, height: sizes.frame };
         }
 
-        if (actions === null) {
-            return undefined;
-        }
-
-        if (actions.parentElement === element) {
+        if (element.querySelector(':scope > [data-dialog-actions]') !== null) {
             return { width: 320, height: sizes.buttons };
         }
 
-        return actions.parentElement?.parentElement === element ? { width: 320, height: sizes.whole } : undefined;
+        return element.querySelector(':scope > * > [data-dialog-actions]') === null
+            ? undefined
+            : { width: 320, height: sizes.whole };
     });
 }
 
@@ -397,6 +393,7 @@ afterEach(() => {
  */
 describe('AccountEraseDialog (web) — the foot is the last item of the scroller', () => {
     const scroller = (element: HTMLElement): HTMLElement | null => element.closest('.overflow-y-auto');
+
     const foot = (): HTMLElement => {
         const actions = screen.getByRole('button', { name: 'Cancel' }).closest('[data-dialog-actions]');
 

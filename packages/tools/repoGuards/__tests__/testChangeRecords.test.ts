@@ -249,6 +249,37 @@ describe('what a record covers', () => {
         expect(testChangeProblems(repo)).toEqual([]);
     });
 
+    it('does not let the record of a renamed file’s old name cover the new one', () => {
+        const filler = 'const a = 1;\nconst b = 2;\nconst c = 3;\n';
+        const repo = repoWith({ [TEST]: `${filler}${TWO}` });
+
+        commit(repo, { [TEST]: null, [OTHER]: `${filler}${ONE}` });
+        commit(repo, { [RECORD]: line(TEST, 'absent') });
+
+        expect(testChangeProblems(repo)).toEqual(refused(`^${OTHER}: assertions: no record`));
+    });
+
+    it('does not let the gains of a recorded file hide the loss of another', () => {
+        const repo = repoWith({ [TEST]: ONE, [OTHER]: TWO });
+
+        commit(repo, { [TEST]: TWO, [OTHER]: ONE });
+        commit(repo, { [RECORD]: line(TEST, blob(repo, TEST)) });
+
+        expect(testChangeProblems(repo)).toEqual(refused(`^${OTHER}: assertions: `));
+    });
+
+    it.each([
+        ['two rows for one flow', 'flowA\tHomeScreen\nflowA\tHomeScreen,ListScreen\n'],
+        ['a row with no tab', 'flowA HomeScreen\n'],
+        ['a row with a third column', 'flowA\tHomeScreen\tListScreen\n'],
+    ])('throws on %s, which could hide a narrowing', (_name, table) => {
+        const repo = repoWith({ [FLOWS]: ROWS });
+
+        commit(repo, { [FLOWS]: table });
+
+        expect(() => testChangeProblems(repo)).toThrow(/line \d/u);
+    });
+
     it('takes a row that only moves to another line as unchanged', () => {
         const repo = repoWith({ [FLOWS]: ROWS });
 

@@ -31,7 +31,9 @@ import { useAuth } from '@clerk/expo';
 
 import { useAvatarUpload } from '../../src/hooks/useAvatarUpload.js';
 
-vi.mock('@clerk/expo', () => ({ useAuth: vi.fn() }));
+// No live session is loaded in these cases, so the client is bound to the first cook it mints for.
+const { clerk } = vi.hoisted(() => ({ clerk: { session: undefined } }));
+vi.mock('@clerk/expo', () => ({ useAuth: vi.fn(), useClerk: () => clerk }));
 
 const useAuthMock = vi.mocked(useAuth);
 const getToken = vi.fn(async () => 'native-token');

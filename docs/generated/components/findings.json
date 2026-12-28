@@ -3,7 +3,7 @@
     "counts": {
         "boolean-prop-selects-subtree": 9,
         "cross-platform-props-diverge": 33,
-        "missing-component-doc": 164,
+        "missing-component-doc": 163,
         "missing-module-doc": 24,
         "platform-singleton": 123,
         "ref-api": 24,
@@ -7764,14 +7764,6 @@
             "severity": "gap",
             "component": "web/components/app/ShellBackToTop",
             "sourcePath": "packages/apps/commise/web/src/components/app/ShellBackToTop.tsx",
-            "message": "the component declaration has no JSDoc summary",
-            "evidence": []
-        },
-        {
-            "rule": "missing-component-doc",
-            "severity": "gap",
-            "component": "web/components/auth/AccountCloseForm",
-            "sourcePath": "packages/apps/commise/web/src/components/auth/AccountCloseForm.tsx",
             "message": "the component declaration has no JSDoc summary",
             "evidence": []
         },

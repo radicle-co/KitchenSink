@@ -10,8 +10,9 @@
  * `@commise/ui`'s theme), and the same reservation is `--foot-reserve` (`globals.css`, keyed on the bar), which the
  * document's `scroll-padding-bottom` adds, so a focused last card is never hidden (SC 2.4.11). A page adds the
  * showing snackbar's room to that foot; a focused task's `<main>` reserves nothing, and its content holds the room
- * (`@commise/ui`'s `snackbarRoom`). `data-snackbar-page` tells the snackbar host that this is the page. `--bottom-chrome` — the tab bar's height, 0 from `nav` and
- * on a focused task — is what the floating button, "Back to top" and the snackbar stand on.
+ * (`@commise/ui`'s `snackbarRoom`). `data-snackbar-page` tells the snackbar host that this is the page.
+ * `--bottom-chrome` — the tab bar's height, 0 from `nav` and on a focused task — is what the floating button,
+ * "Back to top" and the snackbar stand on.
  *
  * A pushed page (`PushedPageFrame`) pins a Back bar over the top below `nav`. `<main>` takes the bar's height as its top
  * padding on such a page (`--main-top`, `globals.css`), so the notice below sits under the bar, and it offers the frame a
@@ -127,7 +128,8 @@ export function HomeChrome({
                         ? // The task's frame runs edge to edge and owns its gutter: `main`'s gutter and top padding drew the
                           // editor as an inset card (F15). Its own bar is `sticky` in the form column, so it already
                           // takes its place in the flow and pads the safe area itself: `main` reserves nothing (E21).
-                          // The frame holds the snackbar's room itself: room under `main` would lift its bar under the snackbar.
+                          // The frame holds the snackbar's room itself: room under `main` would lift its bar under the
+                          // snackbar.
                           ''
                         : 'px-4 pt-[var(--main-top)] medium:px-6 nav:px-8 nav:pb-[calc(--spacing(8)+var(--snackbar-room,0px))] pb-[calc(var(--bottom-chrome)+var(--fab-reserved-bottom)+var(--snackbar-room,0px))]'
                 }`}

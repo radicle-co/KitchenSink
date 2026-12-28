@@ -11,7 +11,7 @@
  *
  * It writes `--snackbar-block` on the document element (the padding the bar takes) and `--snackbar-room` on each
  * scroller (the space added at its end), always as `<n>px`. A marked page uses `--snackbar-room` exactly once, above
- * whatever holds its foot; a region gets it from the web app's global CSS.
+ * anything the snackbar stands on; a region gets it from the web app's global CSS.
  *
  * @pattern Mediator — one controller between the measured bar and the page's scrollers
  */
@@ -309,7 +309,7 @@ export function createSnackbarRoom(): SnackbarRoom {
             region = nextRegion;
             height = nextHeight;
 
-            // What was looked at under an earlier bar is stale: nothing listened since it left.
+            // A look made before this bar came may be stale: without a bar, focus moves are not followed.
             if (firstShow) {
                 under = null;
             }

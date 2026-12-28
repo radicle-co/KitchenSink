@@ -3,9 +3,21 @@
  * the source folder of an app or a shared package. A tool or infrastructure file can change how the
  * app is built without ever being in it, so none is a candidate.
  */
-export const isBundleCandidatePath = (file: string): boolean =>
-    /^packages\/(?:apps\/commise|shared)\/(?:[^/]+\/)+src\/(?:[^/]+\/)*[^/]+\.[cm]?[jt]sx?$/u.test(file) &&
-    !/\.d\.[cm]?ts$/u.test(file);
+export const isBundleCandidatePath = (file: string): boolean => {
+    // Segments, not one pattern: two repeated groups that both take `src/` backtrack on a hostile name.
+    const [packages, group, ...rest] = file.split('/');
+    const inside = group === 'apps' && rest[0] === 'commise' ? rest.slice(1) : group === 'shared' ? rest : undefined;
+
+    return (
+        packages === 'packages' &&
+        inside !== undefined &&
+        !inside.includes('') &&
+        // After the package's own folder, and before the file itself.
+        inside.slice(1, -1).includes('src') &&
+        /[^/]\.[cm]?[jt]sx?$/u.test(file) &&
+        !/\.d\.[cm]?ts$/u.test(file)
+    );
+};
 
 /** A source every bundle of the app lists, so its absence means the map's paths are not what we read them as. */
 export const APP_ENTRY = 'packages/apps/commise/mobile/App.tsx';

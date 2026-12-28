@@ -36,6 +36,17 @@ describe('isBundleCandidatePath', () => {
     });
 });
 
+describe('isBundleCandidatePath on a hostile name', () => {
+    // A branch can hold any file name. A pattern that can split `src/` two ways takes seconds on this one.
+    it('answers in linear time', () => {
+        const name = `packages/shared/a/${'src/'.repeat(40_000)}.`;
+        const started = performance.now();
+
+        expect(isBundleCandidatePath(name)).toBe(false);
+        expect(performance.now() - started).toBeLessThan(500);
+    });
+});
+
 describe('absentFromBundle', () => {
     it('is true for a file the bundle does not list', () => {
         expect(absentFromBundle([ORPHAN], [APP, SIBLING])).toBe(true);

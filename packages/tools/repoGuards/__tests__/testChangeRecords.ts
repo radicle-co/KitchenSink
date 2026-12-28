@@ -3,7 +3,7 @@
  * narrows a test needs a record, added by the same change, whose blob equals the file's blob at the judged head.
  *
  * Limits: it cannot prove who wrote a record or that it is honest (GATE and the reviewer's approval do that), and it
- * does not see a weaker assertion at the same count.
+ * does not see a weaker assertion at the same count. Section 7.1b lists the forms of skip it does not see.
  */
 
 import { execFileSync } from 'node:child_process';
@@ -31,7 +31,7 @@ export const ROW_TABLES: ReadonlySet<string> = new Set([
 const NARROWINGS = 'packages/apps/commise/mobile/tests/e2e/narrowings.json';
 /** Each way to skip or narrow a test: vitest and Playwright, the `x` aliases, and Python's two. */
 const SKIPS: readonly RegExp[] = [
-    /\b(it|test|describe)\.(skip|todo|skipIf|runIf|only|fails|fixme)\b/u,
+    /\b(it|test|describe)(\.\w+)*\.(skip|todo|skipIf|runIf|only|fails|fixme)\b/u,
     /\bx(it|describe|test)\(/u,
     /pytest\.mark\.(skip|xfail)|unittest\.skip/u,
 ];

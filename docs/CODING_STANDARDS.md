@@ -920,6 +920,9 @@ nothing in a later pull request: a later change to the same test file needs a ne
 A reviewer rejects a record whose `reason:` does not match the diff, or whose `coverage:` names no test that fails when
 the behaviour is weakened. A diff that only adds tests or assertions needs no record.
 
+The CI check does not see `ctx.skip()`, a test config's `exclude` or `testIgnore`, or an assertion inside a `/* */` block
+whose lines do not start with `*`. The reviewer looks for these.
+
 ### Test File Location
 
 Two regimes, matching the [§1 File Naming](#1-file-naming) split. Pick by the package the test lives in.

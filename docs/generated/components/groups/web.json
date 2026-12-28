@@ -4244,11 +4244,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSeaAtFoot.tsx",
                     "dir": "packages/apps/commise/web/src/components/publicPage",
-                    "moduleDoc": "publicPage/PublicSeaAtFoot — the still sea that ends a page with no list, below the words. `globals.css` sets where it stands.",
+                    "moduleDoc": "publicPage/PublicSeaAtFoot — the still sea that ends a page with no list, below the words.\n`globals.css` sets where it stands.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "publicPage/PublicSeaAtFoot — the still sea that ends a page with no list, below the words. `globals.css` sets where it stands."
+                            "text": "publicPage/PublicSeaAtFoot — the still sea that ends a page with no list, below the words."
                         }
                     ],
                     "description": "",
@@ -4291,11 +4291,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/web/src/components/publicPage/PublicSeaBehindList.tsx",
                     "dir": "packages/apps/commise/web/src/components/publicPage",
-                    "moduleDoc": "publicPage/PublicSeaBehindList — the still sea behind the first card of a list. `globals.css` sets where it stands.",
+                    "moduleDoc": "publicPage/PublicSeaBehindList — the still sea behind the first card of a list.\n`globals.css` sets where it stands.",
                     "moduleTags": [
                         {
                             "name": "module",
-                            "text": "publicPage/PublicSeaBehindList — the still sea behind the first card of a list. `globals.css` sets where it stands."
+                            "text": "publicPage/PublicSeaBehindList — the still sea behind the first card of a list."
                         }
                     ],
                     "description": "",

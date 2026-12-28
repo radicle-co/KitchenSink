@@ -147,9 +147,9 @@ describe('RecipeWriteCacheObserver', () => {
         expect(client.getQueryData(key)).toEqual({ data: [{ id: 'rec_1' }, { id: 'rec_2' }], total: 2 });
 
         await act(async () => {
-            resolvers.forEach((resolve) =>
-                resolve({ outcome: 'ok', serverId: 'rec_1', answer: { kind: 'recipeDeleted', id: 'rec_1' } }),
-            );
+            resolvers.forEach((resolve) => {
+                resolve({ outcome: 'ok', serverId: 'rec_1', answer: { kind: 'recipeDeleted', id: 'rec_1' } });
+            });
             await sent;
         });
 

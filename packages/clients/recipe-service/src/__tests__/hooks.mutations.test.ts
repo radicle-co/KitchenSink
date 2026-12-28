@@ -595,7 +595,9 @@ describe('useDeleteRecipe: the deleted recipe leaves every stored list at once (
 
         await remove(harness, 'gone');
         await act(async () => {
-            resolvers.forEach((resolve) => resolve({ pages: [page(['gone', 'kept'], 2)], pageParams: [1] }));
+            resolvers.forEach((resolve) => {
+                resolve({ pages: [page(['gone', 'kept'], 2)], pageParams: [1] });
+            });
             await oldRead;
         });
 
@@ -611,7 +613,9 @@ describe('useDeleteRecipe: the deleted recipe leaves every stored list at once (
             .catch(() => undefined);
 
         applyRecipeDeleted(queryClient, 'gone');
-        resolvers.forEach((resolve) => resolve(page(['gone', 'kept'], 2)));
+        resolvers.forEach((resolve) => {
+            resolve(page(['gone', 'kept'], 2));
+        });
         await read;
 
         expect(queryClient.getQueryData(LIBRARY_BY_EDIT)).toBeUndefined();

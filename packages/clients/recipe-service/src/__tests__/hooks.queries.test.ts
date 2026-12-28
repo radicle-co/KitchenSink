@@ -895,7 +895,9 @@ describe('useAllOwnerRecipes', () => {
 
         const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
 
-        await waitFor(() => expect(result.current).toEqual({ state: 'complete', recipes: [...page1, ...page2] }));
+        await waitFor(() => {
+            expect(result.current).toEqual({ state: 'complete', recipes: [...page1, ...page2] });
+        });
         const signal = { signal: expect.any(AbortSignal) };
         expect(listRecipes).toHaveBeenNthCalledWith(1, { pageSize: 100, page: 1 }, signal);
         expect(listRecipes).toHaveBeenNthCalledWith(2, { pageSize: 100, page: 2 }, signal);
@@ -912,7 +914,9 @@ describe('useAllOwnerRecipes', () => {
         const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
 
         expect(result.current).toEqual({ state: 'loading', loaded: 0 });
-        await waitFor(() => expect(result.current).toEqual({ state: 'loading', loaded: 1, total: 2 }));
+        await waitFor(() => {
+            expect(result.current).toEqual({ state: 'loading', loaded: 1, total: 2 });
+        });
     });
 
     it('hands the request the signal of its own query, so cancelling the query stops it', async () => {
@@ -920,24 +924,30 @@ describe('useAllOwnerRecipes', () => {
         const listRecipes = vi.spyOn(client, 'listRecipes').mockReturnValue(new Promise(() => undefined));
 
         const { queryClient } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
-        await waitFor(() => expect(listRecipes).toHaveBeenCalled());
+        await waitFor(() => {
+            expect(listRecipes).toHaveBeenCalled();
+        });
         await queryClient.cancelQueries();
 
-        expect(listRecipes.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+        expect(listRecipes.mock.calls.at(0)?.[1]?.signal?.aborted).toBe(true);
     });
 
     it('pages on through three pages that answer at once', async () => {
         const client = makeGuardedClient();
         const recipes = ['r1', 'r2', 'r3'].map((id) => makeRecipe({ id }));
-        vi.spyOn(client, 'listRecipes').mockImplementation(async (params) => {
+        vi.spyOn(client, 'listRecipes').mockImplementation((params) => {
             const page = params?.page ?? 1;
 
-            return makePaginatedResponse(recipes.slice(page - 1, page), { hasMore: page < recipes.length, page });
+            return Promise.resolve(
+                makePaginatedResponse(recipes.slice(page - 1, page), { hasMore: page < recipes.length, page }),
+            );
         });
 
         const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
 
-        await waitFor(() => expect(result.current).toEqual({ state: 'complete', recipes }));
+        await waitFor(() => {
+            expect(result.current).toEqual({ state: 'complete', recipes });
+        });
     });
 
     it('keeps each recipe once when two pages hold it, the first time it comes', async () => {
@@ -953,7 +963,9 @@ describe('useAllOwnerRecipes', () => {
 
         const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
 
-        await waitFor(() => expect(result.current).toEqual({ state: 'complete', recipes: [first, second, third] }));
+        await waitFor(() => {
+            expect(result.current).toEqual({ state: 'complete', recipes: [first, second, third] });
+        });
     });
 
     it('surfaces an error without a partial-complete claim', async () => {
@@ -962,7 +974,9 @@ describe('useAllOwnerRecipes', () => {
 
         const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
 
-        await waitFor(() => expect(result.current).toEqual({ state: 'failed' }));
+        await waitFor(() => {
+            expect(result.current).toEqual({ state: 'failed' });
+        });
     });
 
     it('STOPS paging when a page after the first fails, instead of re-fetching it forever', async () => {
@@ -977,7 +991,9 @@ describe('useAllOwnerRecipes', () => {
 
         const { result } = renderRecipeHook(() => useAllOwnerRecipes(), { client });
 
-        await waitFor(() => expect(result.current).toEqual({ state: 'failed' }));
+        await waitFor(() => {
+            expect(result.current).toEqual({ state: 'failed' });
+        });
 
         // Page 1 + exactly one failed attempt at page 2. A loop shows up here as an ever-growing call count.
         await new Promise((resolve) => setTimeout(resolve, 50));

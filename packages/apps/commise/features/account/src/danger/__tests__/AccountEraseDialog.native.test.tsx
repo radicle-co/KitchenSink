@@ -271,7 +271,9 @@ describe('AccountEraseDialog (native) — confirm / cancel', () => {
         const onCancel = vi.fn();
         renderDialog({ onCancel });
 
-        act(() => windowProps.last?.onRequestClose?.(MODAL_CLOSE_EVENT));
+        act(() => {
+            windowProps.last?.onRequestClose?.(MODAL_CLOSE_EVENT);
+        });
 
         expect(onCancel).toHaveBeenCalledTimes(1);
     });
@@ -280,7 +282,9 @@ describe('AccountEraseDialog (native) — confirm / cancel', () => {
         const onCancel = vi.fn();
         renderDialog({ phrase: PHRASE, submitting: true, onCancel });
 
-        act(() => windowProps.last?.onRequestClose?.(MODAL_CLOSE_EVENT));
+        act(() => {
+            windowProps.last?.onRequestClose?.(MODAL_CLOSE_EVENT);
+        });
 
         expect(windowProps.last?.onRequestClose).toBeDefined();
         expect(onCancel).not.toHaveBeenCalled();
@@ -538,7 +542,8 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
 
         // One is the line beside the buttons, one is only heard.
         const said = screen.getAllByText(WAIT);
-        expect(said.map((node) => node.closest('[aria-live]') !== null).sort()).toEqual([false, true]);
+        expect(said.map((node) => node.closest('[aria-live]') !== null)).toHaveLength(2);
+        expect(said.map((node) => node.closest('[aria-live]') !== null)).toEqual(expect.arrayContaining([false, true]));
     });
 
     it('holds no count before the first page', () => {
@@ -567,7 +572,10 @@ describe('AccountEraseDialog (native) — waiting for the recipes', () => {
         expect(screen.queryByText(READY)).toBeNull();
         // One stands in the list's place, one is only heard.
         const said = screen.getAllByText(/couldn’t load your recipes/i);
-        expect(said.map((node) => node.closest('[aria-live], [role="status"]') !== null).sort()).toEqual([false, true]);
+        expect(said.map((node) => node.closest('[aria-live], [role="status"]') !== null)).toHaveLength(2);
+        expect(said.map((node) => node.closest('[aria-live], [role="status"]') !== null)).toEqual(
+            expect.arrayContaining([false, true]),
+        );
     });
 
     it('holds one spoken region, empty, before there is anything to say, and speaks into it', () => {

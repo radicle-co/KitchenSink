@@ -628,7 +628,10 @@ describe('AccountEraseDialog (web) — waiting for the recipes', () => {
         expect(screen.queryByText(READY)).toBeNull();
         // One stands in the list's place, one is only heard.
         const said = screen.getAllByText(/couldn’t load your recipes/i);
-        expect(said.map((node) => node.closest('[aria-live], [role="status"]') !== null).sort()).toEqual([false, true]);
+        expect(said.map((node) => node.closest('[aria-live], [role="status"]') !== null)).toHaveLength(2);
+        expect(said.map((node) => node.closest('[aria-live], [role="status"]') !== null)).toEqual(
+            expect.arrayContaining([false, true]),
+        );
     });
 
     it('holds both spoken regions, empty, before there is anything to say, and speaks into those', () => {

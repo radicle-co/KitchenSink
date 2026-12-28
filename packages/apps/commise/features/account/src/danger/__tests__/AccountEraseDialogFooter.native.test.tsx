@@ -275,9 +275,9 @@ describe('the erase dialog’s waiting line', () => {
     const READY = 'Your recipes have loaded. You can erase your data now.';
 
     const spoken = (): HTMLElement => {
-        const [region] = Array.from(document.body.querySelectorAll<HTMLElement>('[aria-live="polite"]'));
+        const region = document.body.querySelector<HTMLElement>('[aria-live="polite"]');
 
-        if (region === undefined) {
+        if (region === null) {
             throw new Error('no spoken region');
         }
 

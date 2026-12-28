@@ -45,9 +45,9 @@ const PHRASE = 'ERASE MY DATA';
 
 function setup(over: { steps?: Partial<ErasureSteps>; recipes?: FlowRecipes } = {}) {
     const steps: ErasureSteps = {
-        eraseRecipes: vi.fn(async () => undefined),
-        eraseAccount: vi.fn(async () => undefined),
-        leave: vi.fn(async () => undefined),
+        eraseRecipes: vi.fn(() => Promise.resolve(undefined)),
+        eraseAccount: vi.fn(() => Promise.resolve(undefined)),
+        leave: vi.fn(() => Promise.resolve(undefined)),
         recipesAlreadyErased: () => false,
         ...over.steps,
     };
@@ -100,8 +100,12 @@ describe('useAccountEraseFlow', () => {
         const { result, steps } = setup({ recipes: { state: 'loading', loaded: 0 } });
 
         expect(result.current.waitsForRecipes).toBe(false);
-        act(() => result.current.onPhraseChange(PHRASE));
-        act(() => result.current.onConfirm());
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        act(() => {
+            result.current.onConfirm();
+        });
 
         expect(result.current.canConfirm).toBe(false);
         expect(result.current.waitsForRecipes).toBe(true);
@@ -111,8 +115,12 @@ describe('useAccountEraseFlow', () => {
     it('sends nothing when confirm is called with a wrong phrase', () => {
         const { result, steps } = setup();
 
-        act(() => result.current.onPhraseChange('ERASE'));
-        act(() => result.current.onConfirm());
+        act(() => {
+            result.current.onPhraseChange('ERASE');
+        });
+        act(() => {
+            result.current.onConfirm();
+        });
 
         expect(result.current.canConfirm).toBe(false);
         expect(steps.eraseRecipes).not.toHaveBeenCalled();
@@ -121,10 +129,16 @@ describe('useAccountEraseFlow', () => {
     it('sends no tick after a failed read, and sends the ticks again once the list is whole', async () => {
         const { result, reads, steps } = setup();
 
-        act(() => result.current.onToggleRecipe('a'));
-        act(() => result.current.onPhraseChange(PHRASE));
+        act(() => {
+            result.current.onToggleRecipe('a');
+        });
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
         reads({ state: 'failed' });
-        act(() => result.current.onConfirm());
+        act(() => {
+            result.current.onConfirm();
+        });
 
         await waitFor(() =>
             expect(steps.eraseRecipes).toHaveBeenLastCalledWith({
@@ -132,9 +146,13 @@ describe('useAccountEraseFlow', () => {
                 publishRecipeIds: [],
             }),
         );
-        await waitFor(() => expect(result.current.submitting).toBe(false));
+        await waitFor(() => {
+            expect(result.current.submitting).toBe(false);
+        });
         reads(complete([recipe('a')]));
-        act(() => result.current.onConfirm());
+        act(() => {
+            result.current.onConfirm();
+        });
 
         await waitFor(() =>
             expect(steps.eraseRecipes).toHaveBeenLastCalledWith({
@@ -147,10 +165,16 @@ describe('useAccountEraseFlow', () => {
     it('sends only ticked recipes that are still offered', async () => {
         const { result, reads, steps } = setup();
 
-        act(() => result.current.onToggleRecipe('a'));
-        act(() => result.current.onPhraseChange(PHRASE));
+        act(() => {
+            result.current.onToggleRecipe('a');
+        });
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
         reads(complete([recipe('a', { holdsPrivateFood: true })]));
-        act(() => result.current.onConfirm());
+        act(() => {
+            result.current.onConfirm();
+        });
 
         await waitFor(() =>
             expect(steps.eraseRecipes).toHaveBeenCalledWith({ confirmationPhrase: PHRASE, publishRecipeIds: [] }),
@@ -160,7 +184,9 @@ describe('useAccountEraseFlow', () => {
     it.each(['complete', 'failed'] as const)('says the wait ended when a waited-for read ends %s', (end) => {
         const { result, reads } = setup({ recipes: { state: 'loading', loaded: 0 } });
 
-        act(() => result.current.onPhraseChange(PHRASE));
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
         expect(result.current.waitEnded).toBe(false);
         reads(end === 'complete' ? complete([]) : { state: 'failed' });
 
@@ -170,8 +196,12 @@ describe('useAccountEraseFlow', () => {
     it('says no end of a wait that was not showing', () => {
         const { result, reads } = setup({ recipes: { state: 'loading', loaded: 0 } });
 
-        act(() => result.current.onPhraseChange(PHRASE));
-        act(() => result.current.onPhraseChange('ERASE'));
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        act(() => {
+            result.current.onPhraseChange('ERASE');
+        });
         reads(complete([]));
 
         expect(result.current.waitEnded).toBe(false);
@@ -180,12 +210,18 @@ describe('useAccountEraseFlow', () => {
     it('takes back the end of a wait while the phrase is wrong', () => {
         const { result, reads } = setup({ recipes: { state: 'loading', loaded: 0 } });
 
-        act(() => result.current.onPhraseChange(PHRASE));
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
         reads(complete([]));
-        act(() => result.current.onPhraseChange('ERASE'));
+        act(() => {
+            result.current.onPhraseChange('ERASE');
+        });
         expect(result.current.waitEnded).toBe(false);
 
-        act(() => result.current.onPhraseChange(PHRASE));
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
         expect(result.current.waitEnded).toBe(true);
     });
 
@@ -237,19 +273,29 @@ describe('useAccountEraseFlow', () => {
     it('toggles a recipe in and out of the election', () => {
         const { result } = setup();
 
-        act(() => result.current.onToggleRecipe('a'));
+        act(() => {
+            result.current.onToggleRecipe('a');
+        });
         expect(result.current.selectedRecipeIds).toEqual(['a']);
 
-        act(() => result.current.onToggleRecipe('a'));
+        act(() => {
+            result.current.onToggleRecipe('a');
+        });
         expect(result.current.selectedRecipeIds).toEqual([]);
     });
 
     it('sends the typed phrase and the election to the recipe step, then the account step, then leaves', async () => {
         const { result, steps } = setup();
 
-        act(() => result.current.onToggleRecipe('a'));
-        act(() => result.current.onPhraseChange(PHRASE));
-        act(() => result.current.onConfirm());
+        act(() => {
+            result.current.onToggleRecipe('a');
+        });
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        act(() => {
+            result.current.onConfirm();
+        });
 
         await waitFor(() => expect(steps.leave).toHaveBeenCalledOnce());
         expect(steps.eraseRecipes).toHaveBeenCalledWith({ confirmationPhrase: PHRASE, publishRecipeIds: ['a'] });
@@ -260,11 +306,17 @@ describe('useAccountEraseFlow', () => {
         let finish: () => void = () => undefined;
         const { result, steps } = setup({ steps: { leave: () => new Promise<void>((resolve) => (finish = resolve)) } });
 
-        act(() => result.current.onPhraseChange(PHRASE));
-        act(() => result.current.onConfirm());
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        act(() => {
+            result.current.onConfirm();
+        });
         await waitFor(() => expect(result.current.submitting).toBe(true));
         expect(result.current.canConfirm).toBe(false);
-        act(() => result.current.onConfirm());
+        act(() => {
+            result.current.onConfirm();
+        });
 
         act(() => finish());
         await waitFor(() => expect(result.current.submitting).toBe(false));
@@ -277,8 +329,12 @@ describe('useAccountEraseFlow', () => {
     ])('owns a failed %s step as its submit error and does not report an exit failure', async (_step, steps) => {
         const { result, onExitFailed } = setup({ steps });
 
-        act(() => result.current.onPhraseChange(PHRASE));
-        act(() => result.current.onConfirm());
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        act(() => {
+            result.current.onConfirm();
+        });
 
         await waitFor(() => expect(result.current.submitError).toBe(true));
         expect(onExitFailed).not.toHaveBeenCalled();
@@ -289,8 +345,12 @@ describe('useAccountEraseFlow', () => {
             steps: { leave: vi.fn(async () => Promise.reject(new Error('stuck'))) },
         });
 
-        act(() => result.current.onPhraseChange(PHRASE));
-        act(() => result.current.onConfirm());
+        act(() => {
+            result.current.onPhraseChange(PHRASE);
+        });
+        act(() => {
+            result.current.onConfirm();
+        });
 
         await waitFor(() => expect(onExitFailed).toHaveBeenCalledOnce());
         expect(result.current.submitError).toBe(false);
@@ -299,7 +359,9 @@ describe('useAccountEraseFlow', () => {
     it('cancels through the caller', () => {
         const { result, onCancel } = setup();
 
-        act(() => result.current.onCancel());
+        act(() => {
+            result.current.onCancel();
+        });
 
         expect(onCancel).toHaveBeenCalledOnce();
     });

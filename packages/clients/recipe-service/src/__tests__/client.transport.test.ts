@@ -303,10 +303,12 @@ describe('RecipeServiceClient — request timeout (bounded wait)', () => {
         // The double never answers, so the call is left to its own timeout.
         void client.listRecipes({}, { signal: caller.signal }).catch(() => undefined);
 
-        await vi.waitFor(() => expect(callsOf(fetchMock)).toHaveLength(1));
+        await vi.waitFor(() => {
+            expect(callsOf(fetchMock)).toHaveLength(1);
+        });
         caller.abort();
 
-        expect(callsOf(fetchMock)[0]![0].signal.aborted).toBe(true);
+        expect(callsOf(fetchMock).at(0)?.[0].signal.aborted).toBe(true);
     });
 
     it('bounds the wait by DEFAULT, not only when a caller passes timeoutMs', async () => {

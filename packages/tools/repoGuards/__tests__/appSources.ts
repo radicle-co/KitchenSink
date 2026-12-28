@@ -13,9 +13,12 @@
  * Reading is by the TypeScript PARSER, never a regex over text: a comment that names a forbidden class is not a use, and
  * a URL in a string cannot open a comment that swallows the code after it.
  */
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
 import ts from 'typescript';
 
-import { presentFiles } from './serviceSources.js';
+import { presentFiles, repoRoot } from './serviceSources.js';
 
 /** The directories and file shapes no app guard reads: tests, fixtures, build output, native projects. */
 export const APP_SOURCE_EXCLUDED =
@@ -143,4 +146,45 @@ export function splitToken(token: string): {
     const base = (parts.at(-1) ?? '').replace(/^!|!$/gu, '');
 
     return { variants: parts.slice(0, -1), base };
+}
+
+/** The file a relative `.js` specifier names, taking the first suffix that exists. */
+function resolveImport(from: string, specifier: string, suffixes: readonly string[], root: string): string {
+    const stem = path.posix.join(path.posix.dirname(from), specifier.replace(/\.jsx?$/u, ''));
+    const found = suffixes.map((suffix) => `${stem}${suffix}`).find((file) => existsSync(path.join(root, file)));
+
+    if (found === undefined) {
+        throw new Error(`${from} imports ${specifier}, which names no file`);
+    }
+
+    return found;
+}
+
+/**
+ * The roots and every module they reach by a relative import or re-export. An aliased import is NOT followed.
+ *
+ * @param roots - Repo-relative module paths.
+ * @param platform - `native` prefers a `.native.ts(x)` leaf, as Metro does.
+ * @param root - The directory the paths are relative to.
+ * @returns Repo-relative paths, sorted.
+ * @sideEffect Reads the working tree.
+ */
+export function importClosure(
+    roots: readonly string[],
+    platform: 'web' | 'native' = 'web',
+    root: string = repoRoot,
+): readonly string[] {
+    const suffixes = [...(platform === 'native' ? ['.native.ts', '.native.tsx'] : []), '.ts', '.tsx'];
+    const seen = new Set(roots);
+
+    // A Set's iterator also visits what is added while it runs.
+    for (const file of seen) {
+        const { importedFiles } = ts.preProcessFile(readFileSync(path.join(root, file), 'utf8'));
+
+        for (const { fileName } of importedFiles.filter((imported) => imported.fileName.startsWith('.'))) {
+            seen.add(resolveImport(file, fileName, suffixes, root));
+        }
+    }
+
+    return [...seen].sort();
 }

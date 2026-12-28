@@ -1,22 +1,31 @@
 /**
  * The native Button draws one height and one label size at every window size (`docs/CODING_STANDARDS.md` §11.3, rule 6).
- * No module of the shared Button may read the window or write a Tamagui media prop (any `$`-prefixed property or
- * attribute NAME; a `'$ink'` token VALUE is not one). The web leaf's rule is its own component test.
+ * Neither the native Button nor any module it reaches by a relative import may read the window or write a Tamagui
+ * media prop (any `$`-prefixed property or attribute NAME; a `'$ink'` token VALUE is not one). An aliased import is not
+ * followed. The web leaf's rule is `buttonWebSizeNoBreakpoint.test.ts`.
  *
  * @pattern Fitness Function over the source of the shared Button
  */
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { appSourceModules, parseModule } from './appSources.js';
+import { importClosure, parseModule } from './appSources.js';
 import { repoRoot } from './serviceSources.js';
 
 const BUTTON_DIRECTORY = 'packages/apps/commise/ui/src/button';
 
 const WINDOW_READS = new Set(['useMedia', 'useWindowDimensions', 'Dimensions']);
+
+/** Every window read and media prop name in the modules the roots reach. */
+function mediaReadsFrom(roots: readonly string[], root: string): readonly string[] {
+    return importClosure(roots, 'native', root).flatMap((file) =>
+        mediaReads(file, readFileSync(path.join(root, file), 'utf8')).map((read) => `${file}  ${read}`),
+    );
+}
 
 /** Every window read and media prop name in a module. */
 function mediaReads(fileName: string, source: string): readonly string[] {
@@ -62,19 +71,36 @@ describe('the media read reader', () => {
     });
 });
 
-describe('the shared Button reads no window size', () => {
-    const modules = appSourceModules([BUTTON_DIRECTORY]);
+describe('a read in an imported module', () => {
+    it('is found through the import, on the native leaf', () => {
+        const root = mkdtempSync(path.join(tmpdir(), 'buttonMedia-'));
 
-    it('reads the native leaf and its label (a vacuous pass would hide the rule)', () => {
-        expect(modules).toContain(`${BUTTON_DIRECTORY}/Button.native.tsx`);
-        expect(modules).toContain(`${BUTTON_DIRECTORY}/ButtonLabel.native.tsx`);
+        try {
+            writeFileSync(path.join(root, 'Button.native.tsx'), `export { Label } from './Label.js';`);
+            writeFileSync(path.join(root, 'Label.tsx'), `export const Label = 1;`);
+            writeFileSync(path.join(root, 'Label.native.tsx'), `export const Label = useWindowDimensions();`);
+
+            expect(mediaReadsFrom(['Button.native.tsx'], root)).toEqual(['Label.native.tsx  useWindowDimensions']);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+});
+
+describe('the shared Button reads no window size', () => {
+    const ROOT = `${BUTTON_DIRECTORY}/Button.native.tsx`;
+
+    it('reads the label and what sizes it (a vacuous pass would hide the rule)', () => {
+        expect(importClosure([ROOT], 'native')).toEqual(
+            expect.arrayContaining([
+                `${BUTTON_DIRECTORY}/ButtonLabel.native.tsx`,
+                'packages/apps/commise/ui/src/text/Text.native.tsx',
+                'packages/apps/commise/ui/src/layout/touchFloor.native.ts',
+            ]),
+        );
     });
 
-    it('writes no media prop and reads no window in any module', () => {
-        const offenders = modules.flatMap((file) =>
-            mediaReads(file, readFileSync(path.join(repoRoot, file), 'utf8')).map((read) => `${file}  ${read}`),
-        );
-
-        expect(offenders).toEqual([]);
+    it('writes no media prop and reads no window in any module it reaches', () => {
+        expect(mediaReadsFrom([ROOT], repoRoot)).toEqual([]);
     });
 });

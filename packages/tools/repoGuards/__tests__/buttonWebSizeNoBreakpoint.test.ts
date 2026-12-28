@@ -2,19 +2,18 @@
  * The web Button draws one height and one label size at every viewport width (`docs/CODING_STANDARDS.md` §11.3, rule 6).
  *
  * Read: every string of the Button's web modules and of everything they import relatively, so a class composed from
- * another module is read too. A height or text utility may carry a state variant only: every other variant (a
+ * another module is read too. An aliased (non-relative) import is NOT followed. A height or text utility may carry a state variant only: every other variant (a
  * breakpoint, a container query, a media query) is refused, so a form nobody listed here fails closed. Horizontal
  * padding may vary: width is not covered. The native leaf's rule is `buttonNativeSizeNoMedia.test.ts`.
  *
  * @pattern Fitness Function over the source of the shared Button
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { classTokensOf, splitToken, stringLikeTexts } from './appSources.js';
+import { classTokensOf, importClosure, splitToken, stringLikeTexts } from './appSources.js';
 import { repoRoot } from './serviceSources.js';
 
 const BUTTON_DIRECTORY = 'packages/apps/commise/ui/src/button';
@@ -30,34 +29,6 @@ function variesByViewport(token: string): boolean {
     const { variants, base } = splitToken(token);
 
     return SIZE_UTILITY.test(base) && variants.some((variant) => !STATE_VARIANT.test(variant));
-}
-
-/** The `.ts` or `.tsx` file a relative `.js` specifier names. */
-function resolveImport(from: string, specifier: string): string {
-    const stem = path.posix.join(path.posix.dirname(from), specifier.replace(/\.jsx?$/u, ''));
-    const found = [`${stem}.ts`, `${stem}.tsx`].find((file) => existsSync(path.join(repoRoot, file)));
-
-    if (found === undefined) {
-        throw new Error(`${from} imports ${specifier}, which names no file`);
-    }
-
-    return found;
-}
-
-/** The roots and every module they reach by a relative import. */
-function importClosure(roots: readonly string[]): readonly string[] {
-    const seen = new Set(roots);
-
-    // A Set's iterator also visits what is added while it runs.
-    for (const file of seen) {
-        const { importedFiles } = ts.preProcessFile(readFileSync(path.join(repoRoot, file), 'utf8'));
-
-        for (const { fileName } of importedFiles.filter((imported) => imported.fileName.startsWith('.'))) {
-            seen.add(resolveImport(file, fileName));
-        }
-    }
-
-    return [...seen].sort();
 }
 
 const tokensIn = (file: string): readonly string[] =>

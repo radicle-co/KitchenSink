@@ -22,6 +22,7 @@ import { styled, XStack, YStack } from 'tamagui';
 import { LINE_GAP, STEP_GUTTER } from './cookingLayout.js';
 import { CookingLineRow } from './CookingLineRow.native.js';
 import { CookingLineRowInline } from './CookingLineRowInline.native.js';
+import { LineCheckbox } from './LineCheckbox.native.js';
 import type { CookingLineView, CookingStepProps } from './cookingViewProps.js';
 import { LINE_TYPE } from './focusLineType.js';
 import { useCookingLineFit } from './useCookingLineFit.native.js';
@@ -82,16 +83,16 @@ export const CookingStep: FC<NativeCookingStepProps> = ({
 
     const rowOf = (line: CookingLineView, emphasis: 'focus' | 'other') => {
         const fitted = fitRow(line.text, rowWidth, LINE_TYPE[emphasis].nativeTypeRole, textScale, LINE_GAP.px);
-        const Row = fitted.hanging ? CookingLineRow : CookingLineRowInline;
+        const Layout = fitted.hanging ? CookingLineRow : CookingLineRowInline;
 
         return (
-            <Row
+            <LineCheckbox
                 key={line.key}
                 line={line}
-                typeRole={fitted.typeRole}
-                drawnText={fitted.text}
                 {...(emphasis === 'focus' ? { focusRequested, onFocusHandled } : {})}
-            />
+            >
+                <Layout checked={line.checked} typeRole={fitted.typeRole} drawnText={fitted.text} />
+            </LineCheckbox>
         );
     };
 

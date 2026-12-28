@@ -10,6 +10,7 @@ import { withPlatformOs } from '@commise/ui/testing/platform-os';
 import { ARIA_HIDDEN_CONTENT, pressScaleOf, render, resolvedStyle } from '@commise/ui/testing/tamagui';
 import { cleanup, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { FC } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const press = vi.hoisted(() => ({ pressed: false }));
@@ -23,14 +24,29 @@ vi.mock('react-native', async (importOriginal) => {
     return { ...actual, Pressable: pressedPressable(actual, () => press.pressed) };
 });
 
-import { CookingLineRow } from '../CookingLineRow.native.js';
-import { CookingLineRowInline } from '../CookingLineRowInline.native.js';
+import { CookingLineRow as HangingLayout, type CookingLineLayoutProps } from '../CookingLineRow.native.js';
+import { CookingLineRowInline as InlineLayout } from '../CookingLineRowInline.native.js';
+import { LineCheckbox, type LineCheckboxProps } from '../LineCheckbox.native.js';
 import { LINE_TYPE } from '../focusLineType.js';
 import type { CookingLineView } from '../cookingViewProps.js';
 import { glyphCount } from '@commise/ui/testing/button-pill';
 import { tallestMinHeight } from './utils/buttonPill.js';
 
 const user = userEvent.setup({ delay: null });
+
+/** A layout inside its checkbox, as `CookingStep` composes a row. */
+const rowOf = (Layout: FC<CookingLineLayoutProps>) => {
+    const Row: FC<Pick<LineCheckboxProps, 'line'> & Omit<CookingLineLayoutProps, 'checked'>> = ({ line, ...drawn }) => (
+        <LineCheckbox line={line}>
+            <Layout checked={line.checked} {...drawn} />
+        </LineCheckbox>
+    );
+
+    return Row;
+};
+
+const CookingLineRow = rowOf(HangingLayout);
+const CookingLineRowInline = rowOf(InlineLayout);
 
 interface Face {
     readonly fontFamily: string;

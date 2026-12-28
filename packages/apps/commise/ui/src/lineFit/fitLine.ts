@@ -23,14 +23,14 @@ export const HANGING_INDENT_MIN_EM = 8;
 /** The size a role is drawn at under a system text scale. Pure. */
 const sizeOf = (role: LineRole, scale: number): number => typeRole[role].size * grownScale(role, scale);
 
-/** A width in em of a role's size under a text scale. Pure. */
-export const emsAcross = (width: number, role: LineRole, scale: number): number => width / sizeOf(role, scale);
+/** The width the box and its gap take beside a line, which a hanging row's column loses. Pure. */
+export const boxRoomAt = (role: LineRole, scale: number, gap: number): number => checkBoxSideAt(role, scale) + gap;
 
 /**
  * The role a line is set in and the text to draw.
  *
  * @param text - The line.
- * @param rowWidth - The whole row's width, in points.
+ * @param rowWidth - The width the words are drawn in, in points: the row, or the column beside the box.
  * @param role - The role the line has when its words fit.
  * @param scale - The system text scale.
  * @returns The role, and the text with soft hyphens in the words that cannot fit.
@@ -83,7 +83,7 @@ export function fitRow(
     scale: number,
     gap: number,
 ): { readonly hanging: boolean; readonly typeRole: LineRole; readonly text: string } {
-    const columnOf = (drawn: LineRole): number => rowWidth - checkBoxSideAt(drawn, scale) - gap;
+    const columnOf = (drawn: LineRole): number => rowWidth - boxRoomAt(drawn, scale, gap);
     const hanging = keepsHangingIndent(columnOf(role), role, scale);
 
     if (!hanging) {

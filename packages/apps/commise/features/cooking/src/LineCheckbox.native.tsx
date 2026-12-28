@@ -1,5 +1,6 @@
 /**
- * @module LineCheckbox — the one checkbox a native cooking line row is, around whichever layout draws it.
+ * @module LineCheckbox — the one checkbox a native cooking line row is, around whichever layout draws it. It keeps its
+ * identity when the layout changes, so a screen reader on the row keeps its place.
  *
  * The press is the house `PressScale` with the checkbox role and its checked state, so a held row shrinks like every other
  * house control and a screen reader says "checked" or "not checked". The row is named by the line's own text, because
@@ -17,8 +18,11 @@ import type { CookingLineRowProps } from './cookingViewProps.js';
 
 /** The line, the screen's request for the screen-reader cursor, and what draws the row. */
 export type LineCheckboxProps = Pick<CookingLineRowProps, 'line'> & {
+    /** The screen asks this row to take the screen-reader cursor. */
     readonly focusRequested?: boolean;
+    /** Acknowledges the request, once taken. */
     readonly onFocusHandled?: () => void;
+    /** The layout that draws the line. */
     readonly children: ReactNode;
 };
 
@@ -26,6 +30,7 @@ export type LineCheckboxProps = Pick<CookingLineRowProps, 'line'> & {
  * The row's one checkbox, named by the line's own text.
  *
  * @pattern Adapter — the press handle wraps the platform's screen-reader focus event, an external system with no declarative form
+ * @pattern Decorator — adds the press, the role, the state and the name around any line layout
  *
  * @componentKind render
  */

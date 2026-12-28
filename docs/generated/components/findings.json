@@ -8,7 +8,7 @@
         "platform-singleton": 126,
         "ref-api": 24,
         "undeclared-kind": 177,
-        "undocumented-prop": 250
+        "undocumented-prop": 249
     },
     "findings": [
         {
@@ -6736,7 +6736,7 @@
             "message": "the web and native leaves declare different prop names",
             "evidence": [
                 "web: emphasis line",
-                "native: drawnText focusRequested line onFocusHandled typeRole"
+                "native: checked drawnText typeRole"
             ]
         },
         {
@@ -6746,8 +6746,7 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRow.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
-                "focusRequested",
-                "onFocusHandled"
+                "checked"
             ]
         },
         {
@@ -6767,8 +6766,7 @@
             "sourcePath": "packages/apps/commise/features/cooking/src/CookingLineRowInline.native.tsx",
             "message": "props carry no JSDoc description",
             "evidence": [
-                "focusRequested",
-                "onFocusHandled"
+                "checked"
             ]
         },
         {
@@ -6956,17 +6954,6 @@
             "message": "refs are near-forbidden; permitted only to wrap an external non-declarative system",
             "evidence": [
                 "useRef"
-            ]
-        },
-        {
-            "rule": "undocumented-prop",
-            "severity": "gap",
-            "component": "featuresCooking/LineCheckbox",
-            "sourcePath": "packages/apps/commise/features/cooking/src/LineCheckbox.native.tsx",
-            "message": "props carry no JSDoc description",
-            "evidence": [
-                "focusRequested",
-                "onFocusHandled"
             ]
         },
         {

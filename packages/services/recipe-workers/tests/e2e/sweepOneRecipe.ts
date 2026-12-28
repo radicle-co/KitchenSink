@@ -25,7 +25,7 @@ export const sweepOneRecipe = async (
     }
 
     if (result.error !== undefined) {
-        throw new Error('the sweep of one recipe failed', { cause: result.error });
+        throw result.error;
     }
 
     return result.deleted;

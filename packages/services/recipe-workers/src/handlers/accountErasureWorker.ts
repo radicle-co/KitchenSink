@@ -28,6 +28,7 @@ import {
     erasedObjectPrefixes,
     ownerMediaKeyOf,
     removedRecipesOf,
+    type ErasurePlan,
     type ErasureRecord,
     type RemovedPrefix,
     type RemovedRecipe,
@@ -356,7 +357,7 @@ export const readErasureRecords = async (db: NodePgDatabase, ownerId: string): P
  * @returns The whole plan, made before the first storage call.
  * @sideEffect Reads `account_erasure_jobs` and `owner_media_keys`.
  */
-export const readErasurePlan = async (db: NodePgDatabase, ownerId: string) => {
+export const readErasurePlan = async (db: NodePgDatabase, ownerId: string): Promise<ErasurePlan> => {
     const { jobs, ownerKey } = await readErasureRecords(db, ownerId);
     const removed = removedRecipesOf(ownerId, jobs);
 
@@ -1304,7 +1305,7 @@ export const purgeTestPrincipalRows = async (
 export interface RecipeSweepResult {
     readonly bucket: string;
     readonly deleted: number;
-    readonly error?: unknown;
+    readonly error?: Error;
 }
 
 /**
@@ -1331,7 +1332,12 @@ export const sweepRecipeObjects = async (
                     const what = `recipe ${recipeId} (${form} form)`;
 
                     return { bucket, deleted: await deleteObjectsUnderPrefix(client, bucket, prefix, what) };
-                } catch (error) {
+                } catch (thrown) {
+                    const error =
+                        thrown instanceof Error
+                            ? thrown
+                            : new Error('a sweep threw a value that is no Error', { cause: thrown });
+
                     return { bucket, deleted: 0, error };
                 }
             }),

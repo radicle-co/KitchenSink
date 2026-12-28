@@ -35,6 +35,13 @@ export interface RemovedPrefix {
     readonly prefix: string;
 }
 
+/** What one erasure sweeps and purges: each removed recipe with its prefixes, and the CDN paths over their media. */
+export interface ErasurePlan {
+    readonly removed: readonly RemovedRecipe[];
+    readonly recipes: readonly { readonly recipeId: string; readonly prefixes: readonly RemovedPrefix[] }[];
+    readonly cdnPaths: string[];
+}
+
 /** The records of a removed recipe cannot say where its objects are. It names ids, never a key. */
 export class ErasureMediaKeyError extends Error {
     constructor(

@@ -8,6 +8,7 @@ import { getRecipeDb } from '../common/db.js';
 import { initObservability, withObservability } from '../common/observability.js';
 import { logger } from '../common/logger.js';
 import { emitMetric } from '../common/metrics.js';
+import type { ErasurePlan } from '../common/removedRecipeObjects.js';
 import { readErasurePlan, sweepRecipeObjects } from './accountErasureWorker.js';
 
 /**
@@ -180,7 +181,7 @@ const rawHandler = async (): Promise<void> => {
     let orphansDeleted = 0;
 
     for (const ownerId of owners) {
-        let plan: Awaited<ReturnType<typeof readErasurePlan>>;
+        let plan: ErasurePlan;
 
         // One cook's unreadable records must not strand the next cook's reconciliation.
         try {
@@ -213,7 +214,7 @@ const rawHandler = async (): Promise<void> => {
                         ownerId,
                         recipeId,
                         bucket,
-                        error: error instanceof Error ? error.message : JSON.stringify(error),
+                        error: error.message,
                     });
                 }
             }

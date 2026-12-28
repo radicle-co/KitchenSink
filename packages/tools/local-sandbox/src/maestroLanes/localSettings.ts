@@ -8,13 +8,10 @@
  */
 import { z } from 'zod';
 
+import type { AvdSettings } from './androidDevice.js';
 import type { AndroidHost } from './lanePlanning.js';
 
-export interface LocalSettings {
-    /** The lane AVD's name, on the Mac and on WSL. */
-    readonly avd: string;
-    /** The lane AVD's hardware as `key=value` config.ini settings: screen, density, cores, RAM, disk. */
-    readonly avdConfig: readonly string[];
+export interface LocalSettings extends AvdSettings {
     /** The system image the AVD is made from, for the ABI of the host that boots it. */
     avdImage(abi: 'x86_64' | 'arm64-v8a'): string;
     /** Where Android emulators run. */
@@ -50,12 +47,25 @@ const consumerPattern = z
     .refine((source) => source.includes('{name}'), { message: 'has no {name} slot' })
     .refine((source) => compiles(source.replace('{name}', 'name')), { message: 'is not a pattern' });
 
+/** A sized AVD's name: the shape `androidLaneHost.sh delete-avd` accepts, so the shared lane AVD can never be one. */
+const sizedAvdName = z.string().regex(/^ks_size_\d+x\d+$/u);
+
+/** A sized AVD's screen: exactly the three config.ini keys it replaces in the lane AVD's hardware. */
+const sizedScreen = z
+    .string()
+    .regex(/^hw\.lcd\.width=\d+,hw\.lcd\.height=\d+,hw\.lcd\.density=\d+$/u)
+    .transform((list) => list.split(','));
+
 /** An HTTP origin. A bare `z.url()` reads `localhost:3001` as a URL whose scheme is `localhost:`. */
 const origin = z.url({ protocol: /^https?$/u });
 
 const schema = z
     .object({
         LOCAL_MAESTRO_AVD: z.string().min(1),
+        LOCAL_MAESTRO_SIZE_320X568_AVD: sizedAvdName,
+        LOCAL_MAESTRO_SIZE_320X568_SCREEN: sizedScreen,
+        LOCAL_MAESTRO_SIZE_360X640_AVD: sizedAvdName,
+        LOCAL_MAESTRO_SIZE_360X640_SCREEN: sizedScreen,
         // The same shape `androidLaneHost.sh` accepts for `ensure-avd`, so a setting it would refuse is refused here first.
         LOCAL_MAESTRO_AVD_CONFIG: z
             .string()
@@ -72,7 +82,11 @@ const schema = z
         LOCAL_MAESTRO_WORKER_PATTERN: pattern,
         LOCAL_MAESTRO_CONSUMER_PATTERN: consumerPattern,
     })
-    .strict();
+    .strict()
+    // Two classes on one AVD would reap, rewrite and delete each other's device.
+    .refine((facts) => facts.LOCAL_MAESTRO_SIZE_320X568_AVD !== facts.LOCAL_MAESTRO_SIZE_360X640_AVD, {
+        message: 'the sized AVD rows name one AVD',
+    });
 
 /**
  * Parse `local_maestro_settings`' output.
@@ -111,6 +125,16 @@ export function parseLocalSettings(text: string): LocalSettings {
     return {
         avd: facts.LOCAL_MAESTRO_AVD,
         avdConfig: facts.LOCAL_MAESTRO_AVD_CONFIG,
+        sizedAvds: {
+            'phone-320x568': {
+                name: facts.LOCAL_MAESTRO_SIZE_320X568_AVD,
+                config: facts.LOCAL_MAESTRO_SIZE_320X568_SCREEN,
+            },
+            'phone-360x640': {
+                name: facts.LOCAL_MAESTRO_SIZE_360X640_AVD,
+                config: facts.LOCAL_MAESTRO_SIZE_360X640_SCREEN,
+            },
+        },
         avdImage: (abi) => facts.LOCAL_MAESTRO_AVD_IMAGE.replace('{abi}', abi),
         androidOn: facts.LOCAL_MAESTRO_ANDROID_ON,
         macRecipePort: facts.LOCAL_MAESTRO_MAC_RECIPE_PORT,

@@ -1,5 +1,5 @@
 /**
- * The rerun limit as the door uses it: keys from the platform, the iOS device, the flow, HEAD and the digest of the
+ * The rerun limit as the door uses it: keys from the platform, its device class, the flow, HEAD and the digest of the
  * flow file; one line for each refused flow; and the history file, read once after the lanes are planned and
  * written once when they are done. The host lock the door already holds serialises two doors, so a read, a run and a
  * write never interleave.
@@ -12,6 +12,7 @@
  */
 import { ONE_OFF_DIR } from '@kitchensink/e2e-plan/maestroFlows';
 
+import { DEFAULT_ANDROID_DEVICE, type AndroidDevice } from './androidDevice.js';
 import type { LaneRunDeps } from './laneRun.js';
 import { readRerunHistory, writeRerunHistory } from './rerunHistoryStore.js';
 import { failuresOf, recordOutcomes, rerunDecision, rerunKey, type RerunHistory } from './rerunLimit.js';
@@ -24,6 +25,7 @@ export interface RerunDoorPorts {
     /** The digest of a flow's own YAML file in the working tree. */
     digestOf: (flow: string) => string;
     readonly iosDevice: string;
+    readonly androidDevice: AndroidDevice;
     /** `MAESTRO_PROBLEM`: the reference a problem report was filed under. */
     readonly reference?: string;
     /** The time now, ISO 8601. */
@@ -55,11 +57,15 @@ export function createRerunDoor(ports: RerunDoorPorts): RerunDoor {
         const key = rerunKey({
             platform,
             device: ports.iosDevice,
+            androidDevice: ports.androidDevice,
             flowId: keyedFlow(flow),
             head: ports.head,
             digest: ports.digestOf(flow),
         });
-        const device = platform === 'ios' ? ` ${ports.iosDevice}` : '';
+        const named = platform === 'ios' ? ports.iosDevice : ports.androidDevice;
+        // iOS always names its class; Android names only a sized one.
+        const usual = platform === 'android' && named === DEFAULT_ANDROID_DEVICE;
+        const device = usual ? '' : ` ${named}`;
         labels.set(key, `${flow} (${platform}${device})`);
 
         return key;

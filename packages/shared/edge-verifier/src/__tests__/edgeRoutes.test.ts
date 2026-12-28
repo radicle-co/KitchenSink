@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
     EDGE_PRINCIPAL_HEADER,
     PASSTHROUGH_PATH_PATTERNS,
+    PUBLIC_READ_PATH_PATTERNS,
     isPassthroughRequest,
     matchesPathPattern,
 } from '../edgeRoutes.js';
@@ -75,5 +76,16 @@ describe('the cache-partition header name', () => {
     it('is a lower-case custom header, so the cache key and the origin agree on it', () => {
         expect(EDGE_PRINCIPAL_HEADER).toBe(EDGE_PRINCIPAL_HEADER.toLowerCase());
         expect(EDGE_PRINCIPAL_HEADER).toMatch(/^x-[a-z0-9-]+$/);
+    });
+});
+
+describe('the public reads, served with no verifier (ADR-0114)', () => {
+    it('lists exactly the data sources list on food, and nothing on the other services', () => {
+        // Pinned: an entry here is a route a stranger reaches, so a new one is a decision, never a convenience.
+        expect(PUBLIC_READ_PATH_PATTERNS).toEqual({
+            identity: [],
+            food: ['/api/v1/foods/sources', '/v1/foods/sources'],
+            recipe: [],
+        });
     });
 });

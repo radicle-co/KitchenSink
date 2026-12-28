@@ -2,68 +2,47 @@
 //
 // @loadTier deployed-capable — it only READS, needs no fixture a preview lacks, and an empty catalog is a valid answer
 //
-// WHY THIS NEEDS A TIMED TIER. The route aggregates over the whole citation table on every request (one GROUP BY with
-// a semi-join into the value table, `src/foods/dao/citedSources.dao.ts`), and nothing caches it at the origin. Its cost
-// therefore grows with the catalog, not with the request. `tests/e2e/dataSources.e2e.test.ts` proves the rule one
-// request at a time and can say nothing about that. If the read ever went per-dataset (an `await` in a loop) or lost
-// its semi-join to a full join, this scenario is where it shows.
+// WHAT IT PROVES: the route holds this rate with a well-formed answer and no refusal. The service keeps the answer
+// for a minute, so few requests reach the database and no percentile here says anything about the query's own cost.
 //
 // ⚠️ NO SUCCESS CRITERION NAMES THIS ROUTE, so the latency bar is DERIVED, not quoted: it is one read, so it must beat
 // SC-001's single-read budget (`READ_P95_MS`), and it is gated only on the calibrated substrate (`whenSubstrate`). What
 // gates on EVERY profile is correctness a slow machine cannot cause: `200`, the published shape, no source listed
-// twice, every entry carrying the words the page shows, and a request without a token answered `401`, never `2xx`.
+// twice, and every entry carrying the words the page shows.
 //
-//   npm run test:load:tokens
+// WHY THE RATE IS FIXED. The route needs no token and is capped at 300 requests a minute for each address
+// (`PUBLIC_READ_PER_ADDRESS_LIMIT`), and a load generator is one address. So the script asks at a constant 4 a second,
+// which is 240 a minute, whatever the answer time.
+//
 //   k6 run tests/load/dataSources.load.js
 //
 // A threshold breach exits k6 non-zero and fails the invoking job.
 
 import http from 'k6/http';
-import { check, sleep } from 'k6';
+import { check } from 'k6';
 import { Trend } from 'k6/metrics';
-import { SharedArray } from 'k6/data';
 
-import {
-    BASE_URL,
-    PEAK_VUS,
-    READ_P95_MS,
-    SUMMARY_TREND_STATS,
-    authHeaders,
-    forIteration,
-    loadTokens,
-    rampStages,
-    whenSubstrate,
-} from './lib/common.js';
-
-const sessionTokens = new SharedArray('session-tokens', () => loadTokens().users);
+import { BASE_URL, READ_P95_MS, SUMMARY_TREND_STATS, whenSubstrate } from './lib/common.js';
 
 const listTrend = new Trend('food_sources_list_duration', true);
-
-// The unauthenticated probe is a correctness check, not load; a few VUs keep it from dominating the run.
-const anonymousPeak = Math.max(1, Math.ceil(PEAK_VUS / 10));
 
 export const options = {
     summaryTrendStats: SUMMARY_TREND_STATS,
     scenarios: {
         list: {
-            executor: 'ramping-vus',
+            executor: 'constant-arrival-rate',
             exec: 'listPath',
-            startVUs: 0,
-            stages: rampStages(PEAK_VUS),
+            rate: 4,
+            timeUnit: '1s',
+            duration: '2m',
+            preAllocatedVUs: 4,
+            maxVUs: 20,
             tags: { op: 'list' },
-        },
-        anonymous: {
-            executor: 'ramping-vus',
-            exec: 'anonymousPath',
-            startVUs: 0,
-            stages: rampStages(anonymousPeak),
-            tags: { op: 'anonymous' },
         },
     },
     thresholds: {
         // Correctness — carried on every profile.
         'checks{op:list}': ['rate>0.99'],
-        'checks{op:anonymous}': ['rate>0.99'],
         'http_req_failed{op:list}': ['rate<0.01'],
         // Latency — the derived bar (see the header), in force only on the calibrated substrate.
         ...whenSubstrate({
@@ -105,27 +84,13 @@ function isListing(res) {
     );
 }
 
-/** One signed-in read, as the Data sources page makes it. */
+/** One read with no token, as a reader's browser makes it. */
 export function listPath() {
     const res = http.get(`${BASE_URL}/api/v1/foods/sources`, {
-        headers: authHeaders(forIteration(sessionTokens)),
+        headers: { Accept: 'application/json' },
         tags: { operation: 'listSources' },
     });
 
     listTrend.add(res.timings.duration);
     check(res, { 'the listing is well-formed': (r) => isListing(r) });
-    sleep(1);
-}
-
-/** A read with no token: the route is authenticated like every food route (FR-035), so it must answer `401`. */
-export function anonymousPath() {
-    // `401` is the expected answer, so it must not count toward `http_req_failed`.
-    const res = http.get(`${BASE_URL}/api/v1/foods/sources`, {
-        headers: { Accept: 'application/json' },
-        tags: { operation: 'listSourcesAnonymous' },
-        responseCallback: http.expectedStatuses(401),
-    });
-
-    check(res, { 'a request without a token is refused with 401': (r) => r.status === 401 });
-    sleep(1);
 }

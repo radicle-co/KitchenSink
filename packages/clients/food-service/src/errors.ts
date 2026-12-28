@@ -274,9 +274,9 @@ export function isRateLimitedError(error: unknown): error is RateLimitedError {
 }
 
 /**
- * `429 REQUESTER_LIMIT_REACHED` — this caller reached its own limit on resolve and the remote pick: the per-minute cap
- * or the hourly source budget (row editor item 10). A cook reads it as "your limit, back at {time}", never as the source
- * being busy ({@link FetchUnavailableError}).
+ * `429 REQUESTER_LIMIT_REACHED` — this caller reached its own limit: the per-minute cap or the hourly source budget
+ * on resolve and the remote pick, or one address's per-minute cap on the public data sources list. A cook reads it
+ * as "your limit, back at {time}", never as the source being busy ({@link FetchUnavailableError}).
  *
  * It is a {@link RateLimitedError}, so a caller that knows only the wider type still reads a per-caller refusal. Only
  * the published code produces it: a `429` without the code stays a plain {@link RateLimitedError}, so another kind of

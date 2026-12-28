@@ -5,6 +5,7 @@
  *
  * Collect rows with `ps -axo pid=,pgid=,time=,rss=,args=`. macOS has no `times` column, so CPU is read from `time`.
  */
+import { DEFAULT_IOS_DEVICE, IOS_DEVICES, type IosDevice } from './iosLane.js';
 import type { PsRow } from './laneUsage.js';
 
 /**
@@ -77,4 +78,12 @@ export function androidLaneProcesses(
     const mine = new RegExp(`(^|\\s)-port ${port}(\\s|$)|(^|[\\s=])${home}(/|\\s|$)`, 'u');
 
     return rows.filter((row) => mine.test(row.args));
+}
+
+/** What the usage watcher watches: the Android emulators, or the Simulators of the class word it was given. Pure. */
+export function usageTargetOf(argv: readonly string[]): { platform: 'android' | 'ios'; iosDevice: IosDevice } {
+    return {
+        platform: argv.includes('android') ? 'android' : 'ios',
+        iosDevice: IOS_DEVICES.find((device) => argv.includes(device)) ?? DEFAULT_IOS_DEVICE,
+    };
 }

@@ -4,7 +4,9 @@
 #
 #   androidLaneHost.sh doctor <image>                      the SDK tools and the system image are present
 #   androidLaneHost.sh ensure-avd <name> <image> [K=V...]  create the AVD once, then set each K=V in its config.ini
-#   androidLaneHost.sh reap <name>                         kill an earlier run's emulators of this AVD (by pid file)
+#   androidLaneHost.sh reap <name>...                      kill an earlier run's emulators of these AVDs (by pid file);
+#                                                          one call for every name, since it removes each pid file it reads
+#   androidLaneHost.sh delete-avd <name>                   delete a sized AVD (ks_size_<w>x<h>); refuses any other name
 #   androidLaneHost.sh boot <name> <port>                  start a cold, read-only, windowless emulator; returns at once
 #   androidLaneHost.sh install <serial> <apk>              adb install -r -t
 #   androidLaneHost.sh stop <port>                         ask the emulator to quit, then make sure it did
@@ -34,6 +36,7 @@ need() {
 
 PLAIN='^[A-Za-z0-9._-]+$'
 IMAGE_RE='^system-images;android-[0-9]+;[a-z_]+;[a-z0-9_-]+$'
+SIZED_AVD_RE='^ks_size_[0-9]+x[0-9]+$'
 SERIAL_RE='^emulator-[0-9]{4}$'
 APK_RE='^[A-Za-z0-9._/@%+=:,-]+\.apk$'
 SETTING_RE='^[A-Za-z0-9._]+=[A-Za-z0-9._ /-]*$'
@@ -93,18 +96,35 @@ case "${1:-}" in
         done
         ;;
     reap)
-        name="${2:?name}"
-        need 'AVD name' "$name" "$PLAIN"
+        shift
+        [ "$#" -gt 0 ] || die 'reap needs at least one AVD name'
+        for name in "$@"; do
+            need 'AVD name' "$name" "$PLAIN"
+        done
         mkdir -p "$LANES_DIR"
         for pidfile in "$LANES_DIR"/emulator-*.pid; do
             [ -f "$pidfile" ] || continue
             pid="$(cat "$pidfile")"
-            # a recycled pid is somebody else's process: only an emulator of THIS AVD is ours to kill
-            if [[ "$pid" =~ ^[0-9]+$ ]] && ps -p "$pid" -o args= 2>/dev/null | grep -q -F -- "-avd $name"; then
-                stop_pid "$pid"
+            # a recycled pid is somebody else's process: only an emulator of a listed AVD is ours to kill
+            if [[ "$pid" =~ ^[0-9]+$ ]]; then
+                args="$(ps -p "$pid" -o args= 2>/dev/null || true)"
+                for name in "$@"; do
+                    if [[ "$args " == *"-avd $name "* ]]; then
+                        stop_pid "$pid"
+                        break
+                    fi
+                done
             fi
             rm -f "$pidfile"
         done
+        ;;
+    delete-avd)
+        name="${2:?name}"
+        # The refusal is the safety: no caller bug can delete the shared lane AVD.
+        need 'AVD name' "$name" "$SIZED_AVD_RE"
+        if [ -d "$AVD_HOME/$name.avd" ]; then
+            avdmanager delete avd -n "$name"
+        fi
         ;;
     boot)
         name="${2:?name}" emu_port="${3:?port}"

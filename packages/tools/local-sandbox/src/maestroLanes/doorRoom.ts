@@ -8,7 +8,7 @@ import { laneCosts } from '@kitchensink/e2e-plan/laneCosts';
 import { bookRoom, type RoomAnswer, type RoomProbe } from '@kitchensink/e2e-plan/hostRoom';
 import type { LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 
-import type { IosDevice } from './iosLane.js';
+import { IOS_LANE_COSTS, type IosDevice } from './iosLane.js';
 import type { AndroidHost } from './lanePlanning.js';
 import { hasWork, type Selection } from './laneRun.js';
 import type { LanePlatform } from './laneTypes.js';
@@ -67,7 +67,7 @@ export function laneNeed(
     iosDevice: IosDevice = 'iphone',
 ): { cpus: number; memBytes: number } {
     const androidCost = androidHost === 'mac' ? laneCosts.macAndroid : laneCosts.android;
-    const costs = platforms.map((platform) => (platform === 'ios' ? laneCosts[iosDevice] : androidCost));
+    const costs = platforms.map((platform) => (platform === 'ios' ? IOS_LANE_COSTS[iosDevice] : androidCost));
 
     return {
         cpus: Math.max(...costs.map((cost) => cost.cpus)),

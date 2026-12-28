@@ -127,8 +127,8 @@ export function HomeChrome({
                         ? // The task's frame runs edge to edge and owns its gutter: `main`'s gutter and top padding drew the
                           // editor as an inset card (F15). Its own bar is `sticky` in the form column, so it already
                           // takes its place in the flow and pads the safe area itself: `main` reserves nothing (E21).
-                          // The one thing it adds is the snackbar's room, over no reserve.
-                          'pb-[calc(0px+var(--snackbar-room,0px))]'
+                          // The frame holds the snackbar's room itself: room under `main` would lift its bar under the bar.
+                          ''
                         : 'px-4 pt-[var(--main-top)] medium:px-6 nav:px-8 nav:pb-[calc(--spacing(8)+var(--snackbar-room,0px))] pb-[calc(var(--bottom-chrome)+var(--fab-reserved-bottom)+var(--snackbar-room,0px))]'
                 }`}
             >

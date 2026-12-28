@@ -794,6 +794,37 @@ describe('the action bar unpins past half the viewport (A1)', () => {
         expect(bar().className).toContain('sticky');
         expect(screen.getByRole('button', { name: /^Sections\. Current:/u })).toBeTruthy();
     });
+
+    /** The one block that holds the snackbar's room in the form column (#642). */
+    const roomBlock = (): Element => {
+        const blocks = document.querySelectorAll('[class*="--snackbar-room"]');
+        expect(blocks).toHaveLength(1);
+        const block = blocks.item(0);
+        // It adds only the room: its negative margin cancels the column's gap.
+        expect(block.className.split(/\s+/u)).toEqual(['-mt-10', 'h-[var(--snackbar-room,0px)]']);
+        expect(block.getAttribute('aria-hidden')).toBe('true');
+        expect(bar().parentElement?.className).toContain('gap-10');
+
+        return block;
+    };
+
+    it('holds the snackbar room above the pinned bar, so the bar stays under the snackbar', () => {
+        vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+        render(view(makeEditorResult()));
+
+        expect(bar().previousElementSibling).toBe(roomBlock());
+    });
+
+    it('holds the room under the unpinned bar, and the bar is the same element across the change', () => {
+        vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+        render(view(makeEditorResult()));
+        const before = bar();
+        layOut({ header: 56, bar: 121, viewport: 300 });
+        reportSizes();
+
+        expect(bar()).toBe(before);
+        expect(bar().nextElementSibling).toBe(roomBlock());
+    });
 });
 
 /**

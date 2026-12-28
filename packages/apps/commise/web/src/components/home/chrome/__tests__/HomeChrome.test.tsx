@@ -141,14 +141,12 @@ describe('HomeChrome (web)', () => {
      * E21: the editor's action bar is `sticky bottom-0` inside its form column, so it already takes its own place in the
      * flow. A bottom padding on `<main>` left 96 px of canvas under it at the end of the page.
      */
-    it('⛔ reserves only the snackbar’s room at the foot of a focused task: its own bar owns the foot', () => {
+    it('⛔ reserves nothing at the foot of a focused task: its own bar owns the foot', () => {
         renderChrome({ focusedTask: true });
 
         const main = screen.getByRole('main').className.split(/\s+/u);
 
-        expect(main.filter((utility) => /^(?:\S+:)?pb-/u.test(utility))).toStrictEqual([
-            'pb-[calc(0px+var(--snackbar-room,0px))]',
-        ]);
+        expect(main.filter((utility) => /^(?:\S+:)?pb-/u.test(utility))).toStrictEqual([]);
     });
 
     // REWRITTEN for the designer ruling of 2026-11-01 (`nativeBoards/designAnswers.md`): the room for the floating

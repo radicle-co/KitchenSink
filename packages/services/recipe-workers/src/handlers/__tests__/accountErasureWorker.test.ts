@@ -1137,6 +1137,20 @@ describe('sweepRecipeObjects (CR-002 / U3a — per-removed-recipe sweep)', () =>
         return result;
     };
 
+    /** Throws the value as it is: a storage client that fails before it returns a promise. */
+    const throwValue = (value: unknown): never => {
+        throw value;
+    };
+
+    it('gives an Error that holds the value when the sweep threw something that is no Error', async () => {
+        const send = vi.fn().mockImplementation(() => throwValue('a bare string'));
+
+        const { error } = await sweep(send);
+
+        expect(error).toBeInstanceOf(Error);
+        expect(error?.cause).toBe('a bare string');
+    });
+
     it('sweeps ONE recipe’s prefix (recipes/{owner}/{recipe}/), not the owner prefix, and returns the count', async () => {
         const send = vi
             .fn()

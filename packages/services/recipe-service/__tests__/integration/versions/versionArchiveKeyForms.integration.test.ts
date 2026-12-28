@@ -58,9 +58,9 @@ const aggregate: RecipeAggregate = {
 };
 
 /** What the media-keys join answers. */
-const keyRows = vi.fn();
-const read = vi.fn();
-const update = vi.fn(async () => aggregate);
+const keyRows = vi.fn<() => Promise<{ ownerKey: string; recipeKey: string }[]>>();
+const read = vi.fn<(key: string) => Promise<typeof ARCHIVED | undefined>>();
+const update = vi.fn(() => Promise.resolve(aggregate));
 
 /** The Drizzle client, answering only the one query no DAL double covers. */
 const database = { select: () => ({ from: () => ({ innerJoin: () => ({ where: () => keyRows() }) }) }) };
@@ -72,7 +72,7 @@ const call = (method: string, path: string): Promise<Response> =>
 
 const get = () => call('GET', `/api/v1/recipes/${RECIPE_ID}/versions/1`);
 const restore = () => call('POST', `/api/v1/recipes/${RECIPE_ID}/versions/1/restore`);
-const keysRead = () => read.mock.calls.map(([key]) => key as string);
+const keysRead = () => read.mock.calls.map(([key]) => key);
 
 beforeAll(async () => {
     booted = await bootMockedRecipeApp({
@@ -91,12 +91,15 @@ beforeAll(async () => {
             {
                 provide: VERSIONS_DAL,
                 useValue: {
-                    findByRecipeAndVersion: async () => undefined,
-                    createSnapshot: async () => undefined,
-                    findVersionsBeyondRetention: async () => [],
+                    findByRecipeAndVersion: () => Promise.resolve(undefined),
+                    createSnapshot: () => Promise.resolve(undefined),
+                    findVersionsBeyondRetention: () => Promise.resolve([]),
                 },
             },
-            { provide: RecipeSourceEvidenceDal, useValue: { insert: async () => undefined, list: async () => [] } },
+            {
+                provide: RecipeSourceEvidenceDal,
+                useValue: { insert: () => Promise.resolve(undefined), list: () => Promise.resolve([]) },
+            },
             { provide: VERSION_ARCHIVE_READER, useValue: { read } },
         ],
     });
@@ -112,20 +115,20 @@ afterAll(async () => {
 });
 
 describe.each([
-    ['GET', get, 200],
-    ['restore', restore, 200],
-] as const)('%s of a version that only the archive holds (integration)', (_name, send, ok) => {
+    ['GET', get],
+    ['restore', restore],
+] as const)('%s of a version that only the archive holds (integration)', (_name, send) => {
     it('reads the media-key form and stops there when it holds the object', async () => {
         read.mockResolvedValue(ARCHIVED);
 
-        expect((await send()).status).toBe(ok);
+        expect((await send()).status).toBe(200);
         expect(keysRead()).toEqual([NEW_FORM]);
     });
 
     it('reads the owner-id form only after the media-key form holds no object', async () => {
         read.mockResolvedValueOnce(undefined).mockResolvedValueOnce(ARCHIVED);
 
-        expect((await send()).status).toBe(ok);
+        expect((await send()).status).toBe(200);
         expect(keysRead()).toEqual([NEW_FORM, OLD_FORM]);
     });
 

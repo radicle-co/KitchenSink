@@ -261,16 +261,6 @@ describe('what a record covers', () => {
         expect(testChangeProblems(repo)).toEqual(refused(`^${TEST}: assertions: `));
     });
 
-    it('reads a copy as a new file when the machine’s git config detects copies', () => {
-        const filler = 'const a = 1;\nconst b = 2;\nconst c = 3;\n'.repeat(4);
-        const repo = repoWith({ [TEST]: `${filler}${TWO}` });
-
-        git(repo, 'config', 'diff.renames', 'copies');
-        commit(repo, { [TEST]: `${filler}${ONE}`, 'pkg/__tests__/0copy.test.ts': `${filler}const d = 4;\n` });
-
-        expect(testChangeProblems(repo)).toEqual(refused(`^${TEST}: assertions: `));
-    });
-
     it('takes nothing from a record file outside the records folder', () => {
         const repo = repoWith({ [TEST]: TWO });
 

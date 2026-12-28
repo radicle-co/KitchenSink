@@ -60,8 +60,8 @@ type Git = (args: readonly string[]) => string;
 /** @sideEffect Runs git in `repo`; throws when git fails, so no unreadable answer passes. */
 function gitIn(repo: string): Git {
     return (args) =>
-        // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH in a developer shell and in CI
         // Renames, and never copies, whatever the machine says: a copy's diff would repeat its source's lines.
+        // eslint-disable-next-line sonarjs/no-os-command-from-path -- git is found on PATH in a developer shell and in CI
         execFileSync('git', ['-c', 'diff.renames=true', ...args], {
             cwd: repo,
             encoding: 'utf8',

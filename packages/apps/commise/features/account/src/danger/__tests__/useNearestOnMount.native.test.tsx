@@ -1,14 +1,18 @@
 /**
- * An element shows itself once when it mounts, if it is hidden (a refused erase's error line, which the cook must see
- * without a scroll): it sends the reveal host one `nearest` request on mount and releases it on unmount. A re-render
- * sends nothing more, so a footer that moves around it does not scroll the dialog a second time.
+ * An element shows itself once, when it first reports its layout, if it is hidden (a refused erase's error line, which
+ * the cook must see without a scroll). It waits for that report because Android runs the host's scroll before it mounts
+ * the new content in the same batch, so a request sent at mount meets the old, shorter content. It sends the reveal
+ * host one `nearest` request at the first report and releases it on unmount. Later reports and re-renders send
+ * nothing more, so a footer that moves around it does not scroll the dialog a second time. These rows prove WHEN the
+ * request goes; only a phone proves the native order.
  */
-import { cleanup } from '@testing-library/react';
+import { act, cleanup } from '@testing-library/react';
 import { type FC, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { FieldRevealContext, type FieldRevealer } from '@commise/ui/field-reveal';
+import { reportHeightOf } from '@commise/ui/testing/layout-report';
 import { render } from '@commise/ui/testing/tamagui';
 
 import { useNearestOnMount } from '../useNearestOnMount.native.js';
@@ -26,60 +30,77 @@ function hosted() {
     return { release, revealer, Host };
 }
 
-/** An element that spreads the hook's node onto its box. */
+/** An element that spreads the hook's node and layout handler onto its box. */
 const Line: FC = () => {
-    const node = useNearestOnMount();
+    const line = useNearestOnMount();
 
-    return <View ref={node} testID="line" />;
+    return <View {...line} testID="line" />;
 };
 
+/** Mount the line in a host, and report a layout for it as the device does. */
+function mounted() {
+    const hostFor = hosted();
+    const rendered = render(
+        <hostFor.Host>
+            <Line />
+        </hostFor.Host>,
+    );
+    const report = (height = 40): void => {
+        act(() => {
+            reportHeightOf(rendered.getByTestId('line'), height);
+        });
+    };
+
+    return { ...hostFor, ...rendered, report };
+}
+
 describe('useNearestOnMount', () => {
-    it('sends one nearest request carrying the element’s own node when it mounts', () => {
-        const { revealer, Host } = hosted();
-        const { getByTestId } = render(
-            <Host>
-                <Line />
-            </Host>,
-        );
+    it('L1: sends nothing while the element is mounted and has not reported its layout', () => {
+        const { revealer } = mounted();
+
+        expect(revealer).not.toHaveBeenCalled();
+    });
+
+    it('L2: sends one nearest request carrying the element’s own node at its first layout report', () => {
+        const { getByTestId, report, revealer } = mounted();
+
+        report();
 
         expect(revealer).toHaveBeenCalledExactlyOnceWith({ kind: 'nearest', field: getByTestId('line') });
     });
 
-    it('asks once, however often the element re-renders', () => {
-        const { revealer, Host } = hosted();
-        const { rerender } = render(
-            <Host>
-                <Line />
-            </Host>,
-        );
+    it('L3: asks once, however often the element reports again or re-renders', () => {
+        const { Host, rerender, report, revealer } = mounted();
 
+        report();
+        report(60);
         rerender(
             <Host>
                 <Line />
             </Host>,
         );
-        rerender(
-            <Host>
-                <Line />
-            </Host>,
-        );
+        report(80);
 
         expect(revealer).toHaveBeenCalledTimes(1);
     });
 
-    it('releases the request when the element unmounts', () => {
-        const { release, revealer, Host } = hosted();
-        const { unmount } = render(
-            <Host>
-                <Line />
-            </Host>,
-        );
+    it('L4: sends no request when it unmounts before its first report, and releases it when it unmounts after', () => {
+        const before = mounted();
 
-        expect(release).not.toHaveBeenCalled();
+        before.unmount();
 
-        unmount();
+        expect(before.revealer).not.toHaveBeenCalled();
+        expect(before.release).not.toHaveBeenCalled();
 
-        expect(revealer).toHaveBeenCalledTimes(1);
-        expect(release).toHaveBeenCalledTimes(1);
+        const after = mounted();
+
+        after.report();
+
+        expect(after.release).not.toHaveBeenCalled();
+
+        after.unmount();
+
+        expect(after.revealer).toHaveBeenCalledTimes(1);
+        expect(after.release).toHaveBeenCalledTimes(1);
     });
 });

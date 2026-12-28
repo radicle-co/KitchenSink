@@ -11,7 +11,13 @@
  */
 import { FieldRevealContext } from '@commise/ui/field-reveal';
 import { useContext, useEffect, useEffectEvent, useRef, type RefObject } from 'react';
-import type { View } from 'react-native';
+import type { LayoutChangeEvent, View } from 'react-native';
+
+/** What the hook hands the element: its node and its layout handler. */
+export interface UseNearestOnMount {
+    readonly ref: RefObject<View | null>;
+    readonly onLayout: (event: LayoutChangeEvent) => void;
+}
 
 /** Releases nothing: what an element with no node to measure hands back. */
 const RELEASE_NOTHING = (): void => undefined;
@@ -21,10 +27,10 @@ const RELEASE_NOTHING = (): void => undefined;
  * native node, which has no declarative form, so the hook keeps the node the element hands back (the
  * `useRevealedField` shape).
  *
- * @returns The `ref` to put on the element's `View`.
+ * @returns The `ref` and the `onLayout` to put on the element's `View`.
  * @sideEffect Sends a request to the host's revealer, and releases it.
  */
-export function useNearestOnMount(): RefObject<View | null> {
+export function useNearestOnMount(): UseNearestOnMount {
     const node = useRef<View>(null);
     const reveal = useContext(FieldRevealContext);
     // Reads the node and the host's revealer as they are on mount; only the mount sends a request.
@@ -34,5 +40,5 @@ export function useNearestOnMount(): RefObject<View | null> {
 
     useEffect(() => request(), []);
 
-    return node;
+    return { ref: node, onLayout: (_event: LayoutChangeEvent): void => undefined };
 }

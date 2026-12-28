@@ -130,10 +130,10 @@ const ErrorLine: FC = () => {
  * @componentKind orchestration
  */
 const RevealedErrorLine: FC = () => {
-    const node = useNearestOnMount();
+    const line = useNearestOnMount();
 
     return (
-        <View ref={node}>
+        <View {...line}>
             <ErrorLine />
         </View>
     );

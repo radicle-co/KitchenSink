@@ -123,6 +123,18 @@ function layOut(heights: DialogBoxHeights): void {
     });
 }
 
+/** The box around a node reports its layout, as a layout pass does once the content is on screen. */
+function reportAround(node: HTMLElement, height = 40): void {
+    act(() => {
+        reportHeightOf(node.parentElement as HTMLElement, height);
+    });
+}
+
+/** The refused erase's line reports its layout. */
+const reportErrorLine = (height = 40): void => {
+    reportAround(alertLine(), height);
+};
+
 describe('the erase dialog’s answer lines sit at the end of the content', () => {
     it('draws the busy line under the phrase field, in the scroller, and not in the footer', () => {
         show({ submitting: true });
@@ -160,6 +172,7 @@ describe('the erase dialog’s answer lines sit at the end of the content', () =
 describe('the error line shows itself only after a press in this opening was refused', () => {
     it('stays at the title when the dialog opens with an error already there', () => {
         show({ submitError: true });
+        reportErrorLine();
 
         expect(nearestRequests()).toBe(0);
     });
@@ -168,10 +181,15 @@ describe('the error line shows itself only after a press in this opening was ref
         const change = show();
 
         fireEvent.click(erase());
+        reportAround(screen.getByText('Erasing…'));
 
         expect(nearestRequests()).toBe(0);
 
         change({ submitting: false, submitError: true });
+
+        expect(nearestRequests()).toBe(0);
+
+        reportErrorLine();
 
         expect(nearestRequests()).toBe(1);
         const field = spy.revealer.mock.calls.find(([request]) => request.kind === 'nearest')?.[0].field;
@@ -179,14 +197,26 @@ describe('the error line shows itself only after a press in this opening was ref
         expect(field instanceof HTMLElement && field.contains(alertLine())).toBe(true);
     });
 
+    it('L1: asks nothing while the refused erase’s line is mounted and has not reported its layout', () => {
+        const change = show();
+
+        fireEvent.click(erase());
+        change({ submitting: false, submitError: true });
+
+        expect(alertLine()).toBeTruthy();
+        expect(nearestRequests()).toBe(0);
+    });
+
     it('retrying from an old error asks once, after the second refusal is shown', () => {
         const change = show({ submitError: true });
 
         fireEvent.click(erase());
+        reportAround(screen.getByText('Erasing…'));
 
         expect(nearestRequests()).toBe(0);
 
         change({ submitting: false, submitError: true });
+        reportErrorLine();
 
         expect(nearestRequests()).toBe(1);
     });
@@ -196,8 +226,10 @@ describe('the error line shows itself only after a press in this opening was ref
 
         fireEvent.click(erase());
         change({ submitting: false, submitError: true });
+        reportErrorLine();
         change({ open: false });
         change({ open: true, submitError: true });
+        reportErrorLine();
 
         expect(nearestRequests()).toBe(1);
     });
@@ -209,6 +241,7 @@ describe('a footer that moves around the error line', () => {
 
         fireEvent.click(erase());
         change({ submitting: false, submitError: true });
+        reportErrorLine();
         const line = alertLine();
 
         layOut({ card: 126, content: 300, footer: 152 });

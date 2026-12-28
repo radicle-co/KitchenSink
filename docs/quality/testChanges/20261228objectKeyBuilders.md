@@ -64,3 +64,12 @@ recipe with a key is listed four times, not twice.
 
 The mocks of `repeatedErasure.e2e.test.ts` moved, unchanged in behaviour, to `erasureHarness.ts`, which the new
 media-key e2e shares. That file's entry above covers it.
+
+The media-keys e2e applies its two migrations over rows that exist, on a scratch database, so it joins the files that
+may reach the stand-in master.
+
+- TEST-CHANGE: `packages/tools/repoGuards/__tests__/integrationSubjectRole.test.ts`
+
+Comments only, no assertion: they named a function that is gone.
+
+- TEST-CHANGE: `packages/services/recipe-workers/infra/__tests__/RecipeWorkersStack.test.ts`

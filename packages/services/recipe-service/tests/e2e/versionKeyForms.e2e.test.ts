@@ -3,7 +3,7 @@
  * The media-key form is read first. A second cook's recipe stands in the tables, so a read of the media keys that
  * ignored its join or its filter would take the other cook's keys.
  */
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { parseMediaKey, recipeIdPrefix, recipeMediaPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -23,6 +23,8 @@ describe('archived versions under both key forms (e2e, assembled app)', () => {
     let booted: BootedRecipeApp;
     let pool: pg.Pool;
     let s3: S3Client;
+    /** Every object this file wrote: the bucket is shared with the other suites. */
+    const written: string[] = [];
 
     beforeAll(async () => {
         booted = await bootRecipeApp({ databaseUrl: roleDb.appUrl, devAuthUserId: OWNER });
@@ -43,6 +45,11 @@ describe('archived versions under both key forms (e2e, assembled app)', () => {
     afterAll(async () => {
         await pool.query('DELETE FROM recipes WHERE owner_id IN ($1, $2)', [OWNER, OTHER_OWNER]);
         await pool.end();
+
+        for (const Key of written) {
+            await s3.send(new DeleteObjectCommand({ Bucket: VERSIONS_BUCKET, Key }));
+        }
+
         s3.destroy();
         await booted?.close();
     });
@@ -86,10 +93,12 @@ describe('archived versions under both key forms (e2e, assembled app)', () => {
 
     /** An archived version 1 titled `title`, stored under `prefix`. */
     async function archive(recipeId: string, prefix: string, title: string): Promise<void> {
+        const key = versionArchiveKeyUnder(prefix, 1);
+        written.push(key);
         await s3.send(
             new PutObjectCommand({
                 Bucket: VERSIONS_BUCKET,
-                Key: versionArchiveKeyUnder(prefix, 1),
+                Key: key,
                 ContentType: 'application/json',
                 Body: JSON.stringify({
                     id: '00000000-0000-4000-8000-0000000000e1',

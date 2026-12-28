@@ -20,6 +20,7 @@ import {
     ownerIdPrefix,
     recipeIdPrefix,
     recipePhotoKeyPrefix,
+    recipePhotoLargeKey,
     recipePhotoOriginalKey,
     recipePhotoThumbnailKey,
     RECIPE_PHOTO_THUMBNAIL_SUFFIX,
@@ -198,6 +199,15 @@ describe('recipePhotoThumbnailKey', () => {
     });
 });
 
+describe('recipePhotoLargeKey', () => {
+    // The name is stored in rows and public addresses, so it is pinned as a literal and not as the constant.
+    it('is the original key followed by .large.jpg', () => {
+        const original = photoKey(OWNER);
+
+        expect(recipePhotoLargeKey(original)).toBe(`${original}.large.jpg`);
+    });
+});
+
 describe('the GDPR containment invariant (verticals-8)', () => {
     it('puts EVERY archive key under its owner erasure prefix', () => {
         // THE load-bearing assertion of this module. Account erasure sweeps exactly
@@ -245,6 +255,12 @@ describe('the GDPR containment invariant (verticals-8)', () => {
             const thumbnail = recipePhotoThumbnailKey(photoKey(ownerId));
 
             expect(thumbnail.startsWith(ownerIdPrefix(ownerId))).toBe(true);
+        }
+    });
+
+    it('puts EVERY large-copy key under its owner erasure prefix', () => {
+        for (const ownerId of [OWNER, '01JOTHER000000000000000B', 'a']) {
+            expect(recipePhotoLargeKey(photoKey(ownerId)).startsWith(ownerIdPrefix(ownerId))).toBe(true);
         }
     });
 

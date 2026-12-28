@@ -550,7 +550,7 @@ describe('PhotosService.confirm', () => {
         let askedAt = 0;
         const storage = fakeStorage({
             exists: vi.fn<PhotoStoragePort['exists']>(() => {
-                askedAt ||= Date.now();
+                askedAt ||= performance.now();
 
                 return new Promise<boolean>(() => undefined);
             }),
@@ -566,7 +566,7 @@ describe('PhotosService.confirm', () => {
         expect(isDeadlineExceededError(error)).toBe(true);
         expect(storage.exists).toHaveBeenCalled();
         // The check's own limit of 1.5 s, not the request's deadline of 5 s.
-        expect(Date.now() - askedAt).toBeLessThan(3000);
+        expect(performance.now() - askedAt).toBeLessThan(3000);
         expect(deleted(storage)).toEqual(namesOf(keyFor()));
     });
 
@@ -576,7 +576,7 @@ describe('PhotosService.confirm', () => {
         const storage = fakeStorage({
             readAtMost: vi.fn().mockResolvedValue(GARBAGE),
             deleteObject: vi.fn<PhotoStoragePort['deleteObject']>(() => {
-                askedAt ||= Date.now();
+                askedAt ||= performance.now();
 
                 return new Promise<void>(() => undefined);
             }),
@@ -585,7 +585,7 @@ describe('PhotosService.confirm', () => {
         const error = await catchError(serviceWith(fakeDal(), storage).confirm(OWNER, RECIPE_ID, keyFor()));
 
         // The removal's own limit of 1.5 s.
-        expect(Date.now() - askedAt).toBeLessThan(3000);
+        expect(performance.now() - askedAt).toBeLessThan(3000);
         expect(error).toBeInstanceOf(UnprocessableEntityException);
     });
 

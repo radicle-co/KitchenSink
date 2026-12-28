@@ -4,7 +4,7 @@ TEST-CHANGE: `packages/tools/e2ePlan/__tests__/impactPolicy.test.ts` blob=18b7d0
 
 TEST-CHANGE: `packages/tools/e2ePlan/__tests__/greenStamp.test.ts` blob=671efbaedeb3f2c13f2f3ecc6251c20fc89ab248
 
-TEST-CHANGE: `packages/tools/e2ePlan/tests/e2eImpactClassification.integration.test.ts` blob=8e4b65d958ce2588a8892347184ae620eb66f896
+TEST-CHANGE: `packages/tools/e2ePlan/tests/e2eImpactClassification.integration.test.ts` blob=a79774d9547e895e22b2630bf9e3054608182438
 
 TEST-CHANGE: `packages/tools/e2ePlan/tests/e2eZeroList.integration.test.ts` blob=absent
 

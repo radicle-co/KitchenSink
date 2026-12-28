@@ -2,7 +2,7 @@ import type { SQSHandler, SQSRecord } from 'aws-lambda';
 
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { recipeVersionArchiveKey } from '@kitchensink/recipe-core';
+import { recipeIdPrefix, versionArchiveKeyUnder } from '@kitchensink/recipe-core';
 import type { RecipeVersion } from '@kitchensink/recipe-core';
 import { sql } from 'drizzle-orm';
 
@@ -78,17 +78,13 @@ export const parseArchiveMessage = (record: SQSRecord): RecipeVersionArchiveMess
  * Deterministic S3 object key for a recipe version snapshot — the shared `recipeObjectKeys` scheme
  * (ARCH-BE-3), which this worker previously disagreed with.
  *
- * It keyed on the internal `versionId` UUID while `recipe-service`'s `versionArchiveKey` keyed on the
+ * It keyed on the internal `versionId` UUID while `recipe-service`'s key keyed on the
  * client-facing `versionNumber`, so the two would archive the same snapshot to two different objects.
  * The service's scheme won: `versionNumber` is how the API addresses a version and is unique within a
  * recipe via the `(recipe_id, version_number)` index. Hence the message must now carry the number.
  */
 export const snapshotObjectKey = (message: RecipeVersionArchiveMessage): string =>
-    recipeVersionArchiveKey({
-        ownerId: message.ownerId,
-        recipeId: message.recipeId,
-        versionNumber: message.versionNumber,
-    });
+    versionArchiveKeyUnder(recipeIdPrefix(message.ownerId, message.recipeId), message.versionNumber);
 
 /**
  * Load the version row from `kitchensink_recipes` and serialize the archive body.

@@ -7,7 +7,7 @@
  * three sinks that all matter —
  *
  *  1. `SELECT … WHERE id = ${versionId}` and `DELETE FROM recipe_versions WHERE id = ${versionId}`;
- *  2. the S3 `PutObject` **Key**, via `recipeVersionArchiveKey({ ownerId, recipeId, versionNumber })`; and
+ *  2. the S3 `PutObject` **Key**, via `versionArchiveKeyUnder(recipeIdPrefix(ownerId, recipeId), versionNumber)`; and
  *  3. the GDPR archive-resurrection guard, `SELECT EXISTS(… WHERE owner_id = ${ownerId})`.
  *
  * Sink 3 is why this is a security control and not tidiness. That guard FAILS OPEN on a malformed owner: an

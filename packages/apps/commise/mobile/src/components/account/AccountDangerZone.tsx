@@ -32,6 +32,7 @@
  * @pattern Orchestration half of the orchestration/render split for both danger actions — it owns the recipe fetch
  *     and the close and erasure Commands, and hands each to the shared cross-platform render half.
  */
+import { useAuth } from '@clerk/expo';
 import { useMessages } from '@commise/i18n/react';
 import { type ErasureSteps } from '@commise/features-account';
 import {
@@ -112,9 +113,23 @@ function AccountEraseFlow({
 /**
  * The account danger-zone controls (close + erase) for the mobile account surface.
  *
+ * One zone per cook (ADR-0054): a zone that stayed mounted would show the next cook this one's confirmation and
+ * outcome, and would take the next cook's client.
+ *
  * @componentKind orchestration
  */
 export function AccountDangerZone(): JSX.Element {
+    const { userId } = useAuth();
+
+    return <DangerZoneOfCook key={userId ?? ''} />;
+}
+
+/**
+ * The two controls, for as long as one cook is signed in.
+ *
+ * @componentKind orchestration
+ */
+function DangerZoneOfCook(): JSX.Element {
     const { close, erase } = useMessages(accountDangerMessages);
     const profile = useMessages(profileMessages);
     const { colors } = useTheme();
@@ -123,9 +138,13 @@ export function AccountDangerZone(): JSX.Element {
     // A failed close and a failed exit say different things: the account is still open, or it IS closed.
     const row = closeRowOf(deleteAccount, close);
     const [closeOpen, setCloseOpen] = useState(false);
+    const { userId } = useAuth();
+    const cook = userId ?? undefined;
+    // With no cook the client has no owner: the first to sign in would take a paused close (ADR-0054).
+    const confirming = closeOpen && cook !== undefined;
     // The erasure was accepted but the exit failed: the shared control dismisses the now-dead dialog and shows the
     // alert + its recovery instead.
-    const eraseControl = useAccountEraseControl();
+    const eraseControl = useAccountEraseControl(cook);
 
     return (
         <View style={styles.container}>
@@ -164,7 +183,7 @@ export function AccountDangerZone(): JSX.Element {
 
             <ConfirmDialog
                 {...closeConfirmOf(close)}
-                open={closeOpen}
+                open={confirming}
                 onConfirm={() => {
                     setCloseOpen(false);
                     deleteAccount.mutate();
@@ -172,9 +191,9 @@ export function AccountDangerZone(): JSX.Element {
                 onKeep={() => setCloseOpen(false)}
             />
 
-            {eraseControl.open && (
+            {eraseControl.open && cook !== undefined ? (
                 <AccountEraseFlow onClose={eraseControl.closeDialog} onExitFailed={eraseControl.onExitFailed} />
-            )}
+            ) : null}
 
             {/* The erasure SUCCEEDED; only leaving failed. The copy says exactly that, and the recovery is the
                 sign-out control — never a prompt to retry an erasure that already happened. */}

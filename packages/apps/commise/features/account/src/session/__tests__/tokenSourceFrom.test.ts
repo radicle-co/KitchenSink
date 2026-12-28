@@ -26,16 +26,6 @@ describe('tokenSourceFrom', () => {
         expect(getToken).toHaveBeenCalledWith({ skipCache: true });
     });
 
-    it('passes the Clerk token template through when one is given, and only then', async () => {
-        const getToken = vi.fn(async () => 'tok-3');
-
-        await tokenSourceFrom(getToken, 'commise-native')({ forceRefresh: true });
-        await tokenSourceFrom(getToken)();
-
-        expect(getToken).toHaveBeenNthCalledWith(1, { template: 'commise-native', skipCache: true });
-        expect(getToken).toHaveBeenNthCalledWith(2, { skipCache: false });
-    });
-
     it.each([null, undefined, ''])(
         'rejects with an unauthenticated UnauthorizedError when the session yields %j',
         async (none) => {

@@ -70,6 +70,8 @@ const MASTER_CONSUMERS: readonly string[] = [
     'packages/services/recipe-service/tests/e2e/database/recipeOriginExpand.e2e.test.ts',
     // Recipe's erasure marker suite: it provisions a scratch database at migration 0103 to apply 0104 over.
     'packages/services/recipe-service/tests/e2e/database/recipeAuthorErased.e2e.test.ts',
+    // Recipe's media-keys suite: it provisions a scratch database at migration 0104 to apply 0105 and 0106 over.
+    'packages/services/recipe-service/tests/e2e/database/mediaKeys.e2e.test.ts',
 ];
 
 /**

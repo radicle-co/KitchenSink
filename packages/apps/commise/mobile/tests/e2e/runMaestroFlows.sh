@@ -283,6 +283,7 @@ recipes:recipes/pasteList
 recipes:recipes/pasteListSettle
 recipes:recipes/pasteMatchChoose
 recipes:recipes/pastePublishOpenChoices
+recipes:recipes/scrollStepHeaderClear
 recipes:recipes/sourceFromPaste
 recipes:recipes/sourceStatement
 recipes:recipes/sourceStatementPaidSite

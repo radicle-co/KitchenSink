@@ -49,6 +49,9 @@ const runHandler = handler as unknown as (event: SQSEvent) => Promise<void>;
 const OWNER = '01JQ8N2X4RBV6WK3ZT5Y7A9C0P';
 const DELETED = '00000000-0000-4000-8000-00000000e001';
 const EARLIER = '00000000-0000-4000-8000-00000000e002';
+const OWNER_KEY = '6f1c2b7a-3d4e-4f5a-9b6c-7d8e9f0a1b2c';
+const DELETED_KEY = '0a9b8c7d-6e5f-4a3b-8c2d-1e0f9a8b7c6d';
+const EARLIER_KEY = '3c2b1a0f-9e8d-4c7b-a6f5-4e3d2c1b0a9f';
 
 /** The statements the order assertion names, by their leading text; every other statement is left out of the trace. */
 const TRACED: ReadonlyArray<readonly [string, RegExp]> = [
@@ -58,11 +61,11 @@ const TRACED: ReadonlyArray<readonly [string, RegExp]> = [
     ['job lock', /^select id from account_erasure_jobs .* for update$/i],
     ['choice', /^update account_erasure_jobs as job/i],
     ['donate', /^update recipes set visibility/i],
-    ['delete recipes', /^delete from recipes where .* returning id$/i],
+    ['delete recipes', /^delete from recipes where .* returning id, media_key$/i],
     ['add to list', /^update account_erasure_jobs set removed_recipe_ids = coalesce/i],
     ['commit', /^commit/i],
     ['rollback', /^rollback$/i],
-    ['read lists', /^select distinct jsonb_array_elements_text/i],
+    ['read lists', /^select job\.removed_recipe_ids, job\.removed_media_keys/i],
     ['complete', /^update account_erasure_jobs set status = 'completed'/i],
     ['note error', /^update account_erasure_jobs set last_error/i],
 ];
@@ -73,8 +76,17 @@ function recordingPool(completed: readonly unknown[], lock: readonly unknown[] =
         [/^update account_erasure_jobs set status = 'running'/i, [{ id: 'job-1' }]],
         [/^select id from account_erasure_jobs/i, lock],
         [/^update account_erasure_jobs as job/i, [{ publishRecipeIds: [] }]],
-        [/^delete from recipes where/i, [{ id: DELETED }]],
-        [/^select distinct/i, [{ id: DELETED }, { id: EARLIER }]],
+        [/^delete from recipes where/i, [{ id: DELETED, media_key: DELETED_KEY }]],
+        [
+            /^select job\.removed_recipe_ids/i,
+            [
+                {
+                    removed_recipe_ids: [DELETED, EARLIER],
+                    removed_media_keys: { [DELETED]: DELETED_KEY, [EARLIER]: EARLIER_KEY },
+                    owner_media_key: OWNER_KEY,
+                },
+            ],
+        ],
         [/^update account_erasure_jobs set status = 'completed'/i, completed],
     ];
 
@@ -119,9 +131,14 @@ const rowStep = [
     'commit',
     'pool: read lists',
 ];
-const sweep = [DELETED, EARLIER].flatMap((id) => [
+const sweep = [
+    [DELETED, DELETED_KEY],
+    [EARLIER, EARLIER_KEY],
+].flatMap(([id, key]) => [
     `s3 media recipes/${OWNER}/${id}/`,
     `s3 archive recipes/${OWNER}/${id}/`,
+    `s3 media recipes/${OWNER_KEY}/${key}/`,
+    `s3 archive recipes/${OWNER_KEY}/${key}/`,
 ]);
 
 describe('account erasure — the order of one run', () => {

@@ -20,7 +20,7 @@ import {
     useProfileServiceClient as useSharedProfileServiceClient,
 } from '@commise/features-account';
 import type { TokenSource } from '@commise/features-account';
-import { useAuth as useIdpAuth } from '@clerk/expo';
+import { useAuth as useIdpAuth, useClerk } from '@clerk/expo';
 
 import { NATIVE_JWT_TEMPLATE } from '../auth/nativeToken.js';
 import { env } from '../config/env.js';
@@ -39,7 +39,14 @@ const buildMobileClient = (token: TokenSource): ProfileServiceClient =>
  * avatar presign accept a cached one — and a missing token throws before any request.
  */
 export function useProfileServiceClient(): ProfileServiceClient {
-    const { getToken } = useIdpAuth();
+    const { getToken, userId } = useIdpAuth();
+    const clerk = useClerk();
 
-    return useSharedProfileServiceClient({ getToken, build: buildMobileClient, template: NATIVE_JWT_TEMPLATE });
+    return useSharedProfileServiceClient({
+        getToken,
+        subject: userId ?? undefined,
+        identity: clerk,
+        build: buildMobileClient,
+        template: NATIVE_JWT_TEMPLATE,
+    });
 }

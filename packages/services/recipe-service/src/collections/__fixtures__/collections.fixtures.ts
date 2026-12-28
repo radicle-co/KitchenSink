@@ -74,6 +74,7 @@ export function makeRecipeRow(overrides: Partial<RecipeRow> = {}): RecipeRow {
         authorDisplayName: null,
         authorUsername: null,
         authorErased: false,
+        mediaKey: '7b0f6f0e-2a5a-4c1d-9b6e-1f2a3b4c5d6e',
         currentVersion: 1,
         ingredientNamesText: 'flour water salt',
         searchVector: null,

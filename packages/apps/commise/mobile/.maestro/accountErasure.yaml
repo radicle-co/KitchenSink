@@ -44,7 +44,8 @@
 #
 # ## Selector notes
 #
-# Text/accessibility-label only, per this suite's convention (no testIDs exist anywhere in `.maestro`).
+# Text/accessibility-label, plus ONE testID, `dialogFooter`, which anchors the phrase field's scroll on the box that
+# holds both buttons (a button's words also name the title and the trigger).
 #
 # ⚠️ `erase.title`, `erase.trigger` and `erase.confirm` are all the literal string 'Erase my data', so with
 # the dialog open the bare text is ambiguous. The confirm is disambiguated by POSITION — it is the only one
@@ -122,6 +123,7 @@ appId: ${APP_ID}
       env:
           TARGET: 'Erase my data'
           DIRECTION: DOWN
+          TALL_LIFT: true
 
 - assertVisible: 'Erase my data'
 - tapOn: 'Erase my data'
@@ -131,7 +133,13 @@ appId: ${APP_ID}
 # fixture may hold no owner-only recipes) — what matters to this story is that the section is presented
 # before anything is destroyed.
 - assertVisible: '.*cannot be undone.*'
-- assertVisible: 'Choose recipes to keep public'
+# At the largest text the dialog's body is taller than the card and scrolls under the pinned actions, so the election
+# heading and the phrase field are scrolled to; the scroll is the check, and it fails when its target never appears.
+- scrollUntilVisible:
+      element: 'Choose recipes to keep public'
+      direction: DOWN
+      timeout: 20000
+- runFlow: recipes/common/settleAfterScroll.yaml
 
 # The gate is CLOSED until the exact phrase is typed. Asserted as state, not by tapping a control that must
 # not fire: a tap that wrongly succeeded here would erase the account and then be indistinguishable from the
@@ -140,11 +148,29 @@ appId: ${APP_ID}
       text: 'Erase my data'
       enabled: false
 
+# A plain scroll, not `scrollIntoTapView`: that step's lifts are for page chrome, and a tab bar behind the dialog would
+# make it swipe the dialog. The field's top must end above the footer (`dialogFooter`), which holds both buttons, pinned
+# or, on a card too low, as the last item of the scroller. That proves the top only: a field cut at its bottom edge
+# still passes, and the typed phrase opening the gate is the proof that the tap landed.
+- scrollUntilVisible:
+      element:
+          text: 'Confirmation phrase'
+          above:
+              id: 'dialogFooter'
+      direction: DOWN
+      timeout: 20000
+      centerElement: true
+- runFlow: recipes/common/settleAfterScroll.yaml
+- assertVisible:
+      text: 'Confirmation phrase'
+      above:
+          id: 'dialogFooter'
 - tapOn: 'Confirmation phrase'
 - inputText: 'ERASE MY DATA'
-# Close the keyboard first: on iOS the dialog's actions sit behind it, still counted as visible, and the confirm tap
-# typed an `I` into the phrase instead (run 38433716728). The field has no submit, so its return key only blurs it.
-- pressKey: Enter
+# The keyboard stays up. While the footer is pinned it is outside the scroller; once it has moved into the scroller the
+# first tap depends on `keyboardShouldPersistTaps="handled"`. Maestro does not retry a tap by default
+# (`retryIfNoChange: false` in the run's commands.json), so a first tap that only closed the keyboard fails here, at the
+# tap, instead of passing on a second try.
 
 # Confirm — the irreversible action. See the selector note above for why this is position-qualified.
 - tapOn:

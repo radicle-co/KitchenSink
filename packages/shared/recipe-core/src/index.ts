@@ -163,14 +163,16 @@ export {
 } from './recipeRequestBounds.js';
 export {
     RECIPE_PHOTO_THUMBNAIL_SUFFIX,
+    ownerIdPrefix,
     ownerMediaPrefix,
+    recipeIdPrefix,
     recipeMediaPrefix,
     recipePhotoKeyPrefix,
+    recipePhotoLargeKey,
     recipePhotoOriginalKey,
     recipePhotoThumbnailKey,
-    recipeVersionArchiveKey,
+    versionArchiveKeyUnder,
 } from './recipeObjectKeys.js';
-export type { RecipeVersionArchiveKeyParts } from './recipeObjectKeys.js';
 // NOTE: `recipeDatabaseName.ts` is deliberately NOT re-exported here. It is reachable ONLY as
 // `@kitchensink/recipe-core/database-name` — see that module's doc comment for the reason (CDK infra apps
 // that run as COMPILED JavaScript cannot load this barrel).
@@ -203,7 +205,7 @@ export type {
     ServiceErasureJwtClaims,
     ServiceErasureTokenClaims,
 } from './serviceErasureToken.js';
-export { cdnOwnerPrefixInvalidationPath, cdnPathForKey } from './cdnInvalidation.js';
+export { cdnPrefixInvalidationPath, cdnPathForKey } from './cdnInvalidation.js';
 export type { CdnInvalidationPort } from './cdnInvalidation.js';
 export {
     foodId,
@@ -211,13 +213,15 @@ export {
     isFoodId,
     isIngredientId,
     isRecipeId,
+    isMediaKey,
     isS3Key,
+    parseMediaKey,
     isUserId,
     recipeId,
     s3Key,
     userId,
 } from './ids.js';
-export type { FoodId, IngredientId, RecipeId, S3Key, UserId } from './ids.js';
+export type { FoodId, IngredientId, MediaKey, RecipeId, S3Key, UserId } from './ids.js';
 export { makeViewer } from './viewer.js';
 export type { Viewer } from './viewer.js';
 export { canClone, canRate, isOwner } from './recipeAccessPolicy.js';

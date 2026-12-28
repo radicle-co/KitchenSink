@@ -6,16 +6,16 @@ import { DeleteObjectsCommand, ListObjectsV2Command, S3Client } from '@aws-sdk/c
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import {
     PRIVATE_ONLY_SOURCE_KEYS_JSON,
-    cdnOwnerPrefixInvalidationPath,
     erasureQueueMessageKind,
+    ownerIdPrefix,
     ownerMediaPrefix,
     pseudonymizedAuthorHandle,
-    recipeMediaPrefix,
+    type MediaKey,
     type AccountErasureMessage,
     type CdnInvalidationPort,
     type TestPrincipalResetMessage,
 } from '@kitchensink/recipe-core';
-import { sql } from 'drizzle-orm';
+import { DrizzleQueryError, sql } from 'drizzle-orm';
 import { isValid as isValidUlid } from 'ulidx';
 
 import { requireEnv } from '../common/config.js';
@@ -23,6 +23,16 @@ import { createCloudFrontInvalidation, distributionIdFromEnv } from '../common/c
 import { getRecipeDb } from '../common/db.js';
 import { initObservability, withObservability } from '../common/observability.js';
 import { logger } from '../common/logger.js';
+import {
+    cdnMediaPaths,
+    erasedObjectPrefixes,
+    ownerMediaKeyOf,
+    removedRecipesOf,
+    type ErasurePlan,
+    type ErasureRecord,
+    type RemovedPrefix,
+    type RemovedRecipe,
+} from '../common/removedRecipeObjects.js';
 
 /**
  * SQS-triggered account-erasure worker (GDPR right-to-erasure, C-007 / D7 / CR-002). VPC-attached DB
@@ -68,7 +78,7 @@ import { logger } from '../common/logger.js';
  * per-removed-recipe sweep loses that: the recipe ids come from `recipes`, and after (2) those rows are
  * gone, so a replay could no longer learn which recipes' objects to sweep. So the removed ids are added to
  * `account_erasure_jobs.removed_recipe_ids` inside the very transaction that deletes the rows (2). Every run reads the
- * lists of ALL of the cook's jobs after that commit ({@link readRemovedRecipeIds}), so a later job also sweeps what an
+ * lists of ALL of the cook's jobs after that commit ({@link readErasurePlan}), so a later job also sweeps what an
  * earlier one could not, and `completed` requires all of them swept ({@link markErasureJobCompleted}).
  * (data-model.md's original S3-first order was forced by exactly this row-enumerated-keys constraint; we
  * keep rows-first by persisting the ids instead of inverting the order.)
@@ -89,7 +99,7 @@ import { logger } from '../common/logger.js';
  * The message contract — re-exported from `@kitchensink/recipe-core` rather than declared here, and kept
  * exported because this module's tests and callers already address it here.
  *
- * It moved out for the same reason {@link ownerMediaPrefix} did: it now has a PRODUCER in another package
+ * It moved out for the same reason {@link ownerIdPrefix} did: it now has a PRODUCER in another package
  * (`recipe-service`'s `ErasureService` enqueues on `POST /api/v1/account/erasure`) as well as this consumer,
  * and a wire contract that each side declares its own copy of is a contract that drifts. One definition,
  * imported by both.
@@ -138,14 +148,6 @@ const MAX_LAST_ERROR_LENGTH = 1000;
 const s3 = new S3Client({});
 
 /**
- * Presence guard used INSIDE the sweep ({@link eraseRecipeObjects}) as a last-ditch check: a non-blank
- * string keeps `ownerMediaPrefix` from collapsing to the bucket-wide `recipes/`. Its callers pass ids that
- * were already ULID-validated at the message boundary ({@link isAppUserUlid} in {@link parseErasureMessage})
- * or read straight from the DB, so this is the interior belt to the boundary's braces.
- */
-const isValidOwnerId = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';
-
-/**
  * A fresh `erased_` token (`erased_` and 32 hex characters), derived from nothing, that stands in for one account's id.
  *
  * @sideEffect Reads the system's random source.
@@ -165,11 +167,11 @@ const isAppUserUlid = (value: unknown): value is string => typeof value === 'str
  * Parse and shape an SQS record body into a typed erasure message.
  *
  * `ownerId` is validated rather than cast, because a blank or missing owner is this worker's worst
- * input: it is not a crash, it is a SILENT FALSE ERASURE. `ownerMediaPrefix('')` is `recipes//`, which
+ * input: it is not a crash, it is a SILENT FALSE ERASURE. `ownerIdPrefix('')` is `recipes//`, which
  * prefix-matches no real key, and `DELETE … WHERE owner_id = ''` matches no row — so an unvalidated
  * blank owner would sweep nothing, delete nothing, and mark the job `completed`, leaving the row
  * asserting that a user's data was erased when nothing was touched. Rejecting here keeps `completed`
- * honest. (The blast radius is contained either way: the trailing slash in `ownerMediaPrefix` stops a
+ * honest. (The blast radius is contained either way: the trailing slash in `ownerIdPrefix` stops a
  * blank owner from widening into a bucket-wide prefix.)
  *
  * `requestedAt` is deliberately NOT validated: it is observational — logged, never acted on — so a guard
@@ -247,7 +249,7 @@ const readTestPrincipalResetMessage = (parsed: unknown): TestPrincipalResetMessa
  * when they don't: an owner-less key escaped the sweep and survived a right-to-erasure request. The
  * containment invariant is tested in `@kitchensink/recipe-core`.
  */
-export { ownerMediaPrefix };
+export { ownerIdPrefix };
 
 /**
  * Claim the owner's outstanding erasure job, marking it `running` and counting the attempt.
@@ -306,26 +308,67 @@ export const erasureJobExistsForOwner = async (
     return result.rows.length > 0;
 };
 
+/** Every erasure job of a cook, and the cook's media key as stored. */
+export interface ErasureRecords {
+    readonly jobs: readonly ErasureRecord[];
+    readonly ownerKey: string | null;
+}
+
 /**
- * Every recipe id that any erasure of this cook deleted: the saved lists of all their jobs, whatever each job's state.
+ * What every erasure of this cook deleted: the saved ids and media keys of all their jobs, whatever each job's state.
  * A list holds only ids of rows that a committed erasure deleted, so a recipe the cook keeps is never in one.
  *
- * ⛔ Read AFTER the row transaction commits, so the list holds this run's own ids. A run beside this one can commit after
- * this read; {@link markErasureJobCompleted} then refuses to complete.
+ * ⛔ Read AFTER the row transaction commits, so the lists hold this run's own ids. A run beside this one can commit after
+ * this read; {@link markErasureJobCompleted} then refuses to complete. It reads each job's whole map and never picks
+ * single values with `->`, which gives NULL both for a null entry and for no entry.
  *
  * @param db - The recipe database handle.
  * @param ownerId - The owner being erased.
- * @returns The ids, each once.
- * @sideEffect Reads `account_erasure_jobs`.
+ * @returns The jobs' records and the cook's media key.
+ * @sideEffect Reads `account_erasure_jobs` and `owner_media_keys`.
  */
-export const readRemovedRecipeIds = async (db: NodePgDatabase, ownerId: string): Promise<string[]> => {
-    const result = await db.execute<{ id: string }>(sql`
-        SELECT DISTINCT jsonb_array_elements_text(removed_recipe_ids) AS id
-        FROM account_erasure_jobs
-        WHERE owner_id = ${ownerId}
+export const readErasureRecords = async (db: NodePgDatabase, ownerId: string): Promise<ErasureRecords> => {
+    const result = await db.execute<{
+        removed_recipe_ids: string[] | null;
+        removed_media_keys: Record<string, unknown> | null;
+        owner_media_key: string | null;
+    }>(sql`
+        SELECT job.removed_recipe_ids, job.removed_media_keys, cook.media_key AS owner_media_key
+        FROM account_erasure_jobs AS job
+        LEFT JOIN owner_media_keys AS cook ON cook.owner_id = job.owner_id
+        WHERE job.owner_id = ${ownerId}
     `);
 
-    return result.rows.map((row) => row.id);
+    return {
+        jobs: result.rows.map((row) => ({
+            removedRecipeIds: row.removed_recipe_ids,
+            removedMediaKeys: row.removed_media_keys,
+        })),
+        ownerKey: result.rows[0]?.owner_media_key ?? null,
+    };
+};
+
+/**
+ * What to sweep and purge for an erased cook: the removed recipes, each one's prefixes, and the CDN paths over their
+ * media. It throws before any object is touched when the cook's records cannot say where the objects are.
+ *
+ * @param db - The recipe database handle.
+ * @param ownerId - The erased owner.
+ * @returns The whole plan, made before the first storage call.
+ * @sideEffect Reads `account_erasure_jobs` and `owner_media_keys`.
+ */
+export const readErasurePlan = async (db: NodePgDatabase, ownerId: string): Promise<ErasurePlan> => {
+    const { jobs, ownerKey } = await readErasureRecords(db, ownerId);
+    const removed = removedRecipesOf(ownerId, jobs);
+
+    return {
+        removed,
+        recipes: removed.map((recipe) => ({
+            recipeId: recipe.recipeId,
+            prefixes: erasedObjectPrefixes(ownerId, ownerKey, [recipe]),
+        })),
+        cdnPaths: cdnMediaPaths(ownerId, ownerKey),
+    };
 };
 
 /**
@@ -356,7 +399,7 @@ export const hasCompletedErasureJob = async (db: NodePgDatabase, ownerId: string
  *
  * @param db - The recipe database handle.
  * @param jobId - The claimed job's id.
- * @param sweptRecipeIds - The recipe ids whose objects this run removed.
+ * @param swept - The recipes whose objects this run removed, with their media keys.
  * @param ownerId - The owner being erased, for the refusal.
  * @throws {ErasureJobNotActiveError} When the job was not completed.
  * @sideEffect Updates `account_erasure_jobs`.
@@ -364,16 +407,18 @@ export const hasCompletedErasureJob = async (db: NodePgDatabase, ownerId: string
 export const markErasureJobCompleted = async (
     db: NodePgDatabase<Record<string, never>>,
     jobId: string,
-    sweptRecipeIds: readonly string[],
+    swept: readonly RemovedRecipe[],
     ownerId: string,
 ): Promise<void> => {
-    const swept = JSON.stringify([...sweptRecipeIds]);
+    const ids = JSON.stringify(swept.map((recipe) => recipe.recipeId));
+    const keys = JSON.stringify(Object.fromEntries(swept.map((recipe) => [recipe.recipeId, recipe.mediaKey])));
     const result = await db.execute(sql`
         UPDATE account_erasure_jobs
-        SET status = 'completed', removed_recipe_ids = ${swept}::jsonb, last_error = NULL, updated_at = now()
+        SET status = 'completed', removed_recipe_ids = ${ids}::jsonb, removed_media_keys = ${keys}::jsonb,
+            last_error = NULL, updated_at = now()
         WHERE id = ${jobId}
           AND status <> 'failed'
-          AND COALESCE(removed_recipe_ids, '[]'::jsonb) <@ ${swept}::jsonb
+          AND COALESCE(removed_recipe_ids, '[]'::jsonb) <@ ${ids}::jsonb
         RETURNING id
     `);
 
@@ -419,6 +464,24 @@ export const recordErasureJobError = async (
         SET last_error = ${lastErrorText(error)}, updated_at = now()
         WHERE id = ${jobId}
     `);
+};
+
+/**
+ * A failed statement's error without its params. Drizzle's message lists them, and erasure's writes bind the media
+ * keys, which must reach neither `last_error` nor a log. The statement text and the SQLSTATE stay.
+ *
+ * @param error - The thrown value.
+ * @returns The same value, unless it is Drizzle's query error. Pure.
+ */
+const withoutStatementParams = (error: unknown): unknown => {
+    if (!(error instanceof DrizzleQueryError)) {
+        return error;
+    }
+
+    const cause: unknown = error.cause;
+    const code = typeof cause === 'object' && cause !== null && 'code' in cause ? cause.code : undefined;
+
+    return new Error(`Failed query (SQLSTATE ${typeof code === 'string' ? code : 'unknown'}): ${error.query}`);
 };
 
 /**
@@ -918,13 +981,22 @@ export const eraseRecipeRows = async (
         //    donated survive.
         //    The ids come from the delete itself. A SELECT of their own could see other rows than the delete does at READ
         //    COMMITTED, and then a recipe is deleted with no saved id, or kept while its files go.
-        const removed = await tx.execute<{ id: string }>(sql`DELETE FROM recipes WHERE ${ownerOnly} RETURNING id`);
+        const removed = await tx.execute<{ id: string; media_key: string }>(
+            sql`DELETE FROM recipes WHERE ${ownerOnly} RETURNING id, media_key`,
+        );
         const removedRecipeIds = removed.rows.map((row) => row.id);
+        const removedKeys = JSON.stringify(Object.fromEntries(removed.rows.map((row) => [row.id, row.media_key])));
 
-        // 6a. The ids are ADDED to the job's list, in this transaction, so no row is deleted without its id being saved.
+        // 6a. The ids and media keys are ADDED to the job, in this transaction, so no row is deleted without them being
+        //     saved. A job that already lists ids but holds no keys gets a null entry for each of those first, so
+        //     every listed id has an entry. The expression reads the list as it was before this UPDATE.
         await tx.execute(sql`
             UPDATE account_erasure_jobs
             SET removed_recipe_ids = COALESCE(removed_recipe_ids, '[]'::jsonb) || ${JSON.stringify(removedRecipeIds)}::jsonb,
+                removed_media_keys = COALESCE(
+                    removed_media_keys,
+                    (SELECT jsonb_object_agg(e.id, 'null'::jsonb) FROM jsonb_array_elements_text(removed_recipe_ids) AS e(id)),
+                    '{}'::jsonb) || ${removedKeys}::jsonb,
                 updated_at = now()
             WHERE owner_id = ${ownerId}
               AND status IN ('queued', 'running')
@@ -1229,55 +1301,96 @@ export const purgeTestPrincipalRows = async (
     });
 };
 
+/** One form of one removed recipe in one bucket: how many objects went, or why none were counted. */
+export interface RecipeSweepResult {
+    readonly bucket: string;
+    readonly deleted: number;
+    readonly error?: Error;
+}
+
 /**
- * Delete every object of ONE removed recipe from one bucket (CR-002 / U3a). Idempotent — an empty prefix
- * yields nothing to delete, which is exactly what a replay over an already-swept recipe should cost.
- *
- * **Scoped per recipe, NOT per owner.** The sweep prefix is {@link recipeMediaPrefix}
- * (`recipes/{ownerId}/{recipeId}/`), not {@link ownerMediaPrefix} — because erasure now KEEPS the owner's
- * truly-public + donated recipes, and sweeping the whole owner prefix would delete a surviving recipe's
- * photos and version archives. The caller invokes this once per removed recipe, per bucket (media, then
- * version-archive), because both buckets key that recipe's objects under the same per-recipe prefix
- * (ARCH-BE-3), by design, so one per-recipe prefix scan reaches everything the recipe owns in that bucket.
- *
- * The `recipeId` guard is safety-critical: a blank `recipeId` would collapse the prefix toward the
- * owner-wide `recipes/{ownerId}/` and sweep KEPT recipes' media, so a blank owner OR recipe is refused.
- *
- * A page is always a safe batch: `ListObjectsV2` returns at most 1000 keys and `DeleteObjects` accepts
- * at most 1000, so the batch can never overflow the API limit.
+ * Delete every object of ONE removed recipe, in every key form and bucket at the same time (CR-002 / U3a). Idempotent:
+ * an empty prefix yields nothing to delete. Each prefix is per RECIPE, never per owner, because erasure keeps the
+ * owner's public recipes. It waits for all of them, so one failure never hides or stops the others; the caller decides
+ * what a failure means.
  *
  * @param client - The S3 client.
- * @param bucket - The bucket to sweep.
- * @param ownerId - The owner whose (removed) recipe is swept.
- * @param recipeId - The removed recipe whose object subtree is swept.
- * @returns The number of objects deleted.
- * @throws {InvalidErasureMessageError} When `ownerId` or `recipeId` is blank — defence in depth. This
- *   function is what actually issues the deletes, so it enforces its own precondition, and a blank
- *   `recipeId` must never widen the sweep into a kept recipe's (or the whole owner's) media.
- * @throws When S3 reports a per-key delete failure — see the `Errors` check below.
+ * @param buckets - The buckets to sweep.
+ * @param prefixes - The recipe's prefixes, from `erasedObjectPrefixes`.
+ * @returns One result per prefix and bucket.
  * @sideEffect Deletes objects from S3.
  */
-export const eraseRecipeObjects = async (
+export const sweepRecipeObjects = async (
     client: S3Client,
-    bucket: string,
-    ownerId: string,
-    recipeId: string,
-): Promise<number> => {
-    if (!isValidOwnerId(ownerId)) {
-        throw new InvalidErasureMessageError(`ownerId must be a non-empty string to sweep ${bucket}`);
+    buckets: readonly string[],
+    prefixes: readonly RemovedPrefix[],
+): Promise<readonly RecipeSweepResult[]> =>
+    Promise.all(
+        prefixes.flatMap(({ recipeId, form, prefix }) =>
+            buckets.map(async (bucket): Promise<RecipeSweepResult> => {
+                try {
+                    const what = `recipe ${recipeId} (${form} form)`;
+
+                    return { bucket, deleted: await deleteObjectsUnderPrefix(client, bucket, prefix, what) };
+                } catch (thrown) {
+                    return {
+                        bucket,
+                        deleted: 0,
+                        error:
+                            thrown instanceof Error
+                                ? thrown
+                                : new Error('a sweep threw a value that is no Error', { cause: thrown }),
+                    };
+                }
+            }),
+        ),
+    );
+
+/**
+ * Sweep the removed recipes one after another, and count what went from each bucket. It stops at the first failed recipe
+ * and throws that recipe's error, so the job stays open for a retry.
+ *
+ * Scoped, per removed recipe (U3a), never the owner prefix, so truly-public and donated media survive. The caller
+ * resolves both buckets up-front, so a media sweep never runs without the archive bucket it must also sweep.
+ *
+ * @param client - The S3 client.
+ * @param buckets - The media and version-archive buckets.
+ * @param recipes - The removed recipes with their prefixes, from the erasure plan.
+ * @returns The number of objects deleted from each bucket.
+ * @sideEffect Deletes objects from S3.
+ */
+const sweepRemovedRecipes = async (
+    client: S3Client,
+    buckets: ErasureBuckets,
+    recipes: ErasurePlan['recipes'],
+): Promise<{ readonly deletedMedia: number; readonly deletedArchives: number }> => {
+    let deletedMedia = 0;
+    let deletedArchives = 0;
+
+    for (const { prefixes } of recipes) {
+        const results = await sweepRecipeObjects(client, [buckets.media, buckets.archive], prefixes);
+        const sweepError = results.find((result) => result.error !== undefined)?.error;
+
+        if (sweepError) {
+            throw sweepError;
+        }
+
+        for (const result of results) {
+            if (result.bucket === buckets.media) {
+                deletedMedia += result.deleted;
+            } else {
+                deletedArchives += result.deleted;
+            }
+        }
     }
 
-    if (!isValidOwnerId(recipeId)) {
-        throw new InvalidErasureMessageError(`recipeId must be a non-empty string to sweep ${bucket}`);
-    }
-
-    return deleteObjectsUnderPrefix(client, bucket, recipeMediaPrefix(ownerId, recipeId));
+    return { deletedMedia, deletedArchives };
 };
 
 /**
  * Delete EVERY object under a test principal's whole owner prefix in one bucket (ADR-0040). Idempotent.
  *
- * **Owner-wide, deliberately — the opposite of {@link eraseRecipeObjects}' choice, for the opposite reason.** Erasure
+ * **Owner-wide, deliberately — the opposite of {@link sweepRecipeObjects}' choice, for the opposite reason.** Erasure
  * keeps truly-public recipes, so it must not touch the owner prefix. A test-principal purge keeps NOTHING, and an
  * owner-prefix sweep also reaches what a per-recipe sweep cannot: an object orphaned under the owner by a late
  * write whose recipe row is already gone.
@@ -1290,17 +1403,34 @@ export const eraseRecipeObjects = async (
  * @param client - The S3 client.
  * @param bucket - The bucket to sweep.
  * @param ownerId - The test principal whose objects are purged.
+ * @param ownerKey - The principal's media key, or null when they have none; its prefix is emptied too.
  * @returns The number of objects deleted.
  * @throws {InvalidErasureMessageError} When `ownerId` is not a valid ULID.
  * @throws When S3 reports a per-key delete failure.
  * @sideEffect Deletes objects from S3.
  */
-export const eraseOwnerObjects = async (client: S3Client, bucket: string, ownerId: string): Promise<number> => {
+export const eraseOwnerObjects = async (
+    client: S3Client,
+    bucket: string,
+    ownerId: string,
+    ownerKey: MediaKey | null,
+): Promise<number> => {
     if (!isAppUserUlid(ownerId)) {
         throw new InvalidErasureMessageError(`ownerId must be a valid ULID to sweep the owner prefix in ${bucket}`);
     }
 
-    return deleteObjectsUnderPrefix(client, bucket, ownerMediaPrefix(ownerId));
+    let deleted = await deleteObjectsUnderPrefix(client, bucket, ownerIdPrefix(ownerId), 'the owner prefix (old form)');
+
+    if (ownerKey !== null) {
+        deleted += await deleteObjectsUnderPrefix(
+            client,
+            bucket,
+            ownerMediaPrefix(ownerKey),
+            'the owner prefix (new form)',
+        );
+    }
+
+    return deleted;
 };
 
 /**
@@ -1309,26 +1439,46 @@ export const eraseOwnerObjects = async (client: S3Client, bucket: string, ownerI
  *
  * A page is always a safe batch: `ListObjectsV2` returns at most 1000 keys and `DeleteObjects` accepts at most 1000.
  *
+ * ⛔ A failure's text goes to the logs and to `last_error`, so it holds `what`, the bucket and S3's error code, never
+ * the prefix, a key or S3's own message (which can name the object), and it carries no `cause` for a logger to follow.
+ * A refused call's error keeps the code as its `name`, so a caller can still tell one refusal from another.
+ *
  * @param client - The S3 client.
  * @param bucket - The bucket to sweep.
  * @param prefix - The already-validated key prefix.
+ * @param what - What is being swept, with no key in it.
  * @returns The number of objects deleted.
- * @throws When S3 reports a per-key delete failure.
+ * @throws When S3 refuses a call or reports a per-key delete failure.
  * @sideEffect Deletes objects from S3.
  */
-const deleteObjectsUnderPrefix = async (client: S3Client, bucket: string, prefix: string): Promise<number> => {
+const deleteObjectsUnderPrefix = async (
+    client: S3Client,
+    bucket: string,
+    prefix: string,
+    what: string,
+): Promise<number> => {
+    const failure = (detail: string): Error =>
+        new Error(`account-erasure-worker: S3 failed to delete ${what} from ${bucket}: ${detail}`);
+    const safely = <T>(call: Promise<T>): Promise<T> =>
+        call.catch((error: unknown) => {
+            const code = error instanceof Error ? error.name : 'unknown error';
+
+            throw Object.assign(failure(code), { name: code });
+        });
     let deleted = 0;
     let continuationToken: string | undefined;
 
     do {
-        const listed = await client.send(
-            new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken }),
+        const listed = await safely(
+            client.send(
+                new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix, ContinuationToken: continuationToken }),
+            ),
         );
         const objects = (listed.Contents ?? []).flatMap((entry) => (entry.Key ? [{ Key: entry.Key }] : []));
 
         if (objects.length > 0) {
-            const result = await client.send(
-                new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: objects } }),
+            const result = await safely(
+                client.send(new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: objects } })),
             );
 
             // `DeleteObjects` is a BATCH api: S3 answers 200 and reports per-key failures in `Errors`
@@ -1338,11 +1488,8 @@ const deleteObjectsUnderPrefix = async (client: S3Client, bucket: string, prefix
             // SQS, where a transient failure retries and a persistent one (e.g. an object-lock or a
             // policy denial) surfaces in the DLQ instead of being papered over.
             if (result.Errors && result.Errors.length > 0) {
-                const [first] = result.Errors;
-
-                throw new Error(
-                    `account-erasure-worker: S3 failed to delete ${result.Errors.length} of ${objects.length} object(s) ` +
-                        `from ${bucket} under ${prefix} — first failure: ${first?.Key} (${first?.Code}: ${first?.Message})`,
+                throw failure(
+                    `${String(result.Errors.length)} of ${String(objects.length)} object(s), first ${result.Errors[0]?.Code ?? 'no code'}`,
                 );
             }
 
@@ -1353,6 +1500,19 @@ const deleteObjectsUnderPrefix = async (client: S3Client, bucket: string, prefix
     } while (continuationToken);
 
     return deleted;
+};
+
+/**
+ * The cook's stored media key, or null for a cook who never had a recipe.
+ *
+ * @sideEffect Reads `owner_media_keys`.
+ */
+const readOwnerMediaKey = async (db: NodePgDatabase, ownerId: string): Promise<string | null> => {
+    const result = await db.execute<{ media_key: string }>(
+        sql`SELECT media_key FROM owner_media_keys WHERE owner_id = ${ownerId}`,
+    );
+
+    return result.rows[0]?.media_key ?? null;
 };
 
 /** The two buckets an owner's objects live in — both keyed under the same owner prefix (ARCH-BE-3). */
@@ -1449,19 +1609,10 @@ const eraseAccount = async (
         await eraseRowsForJob(db, ownerId, job.id);
 
         // Read after the commit: every recipe that any erasure of this cook deleted, never the owner-wide prefix, which
-        // would delete kept media.
-        const sweepRecipeIds = await readRemovedRecipeIds(db, ownerId);
+        // would delete kept media. The whole plan is made before the first storage call, so a refusal deletes nothing.
+        const { removed, recipes, cdnPaths } = await readErasurePlan(db, ownerId);
 
-        // Scoped, per-removed-recipe sweep (U3a): both buckets, per recipe, so truly-public + donated media
-        // survive. Both buckets resolved up-front (see handler), so a per-recipe media sweep never runs
-        // without knowing the archive bucket it must also sweep.
-        let deletedMedia = 0;
-        let deletedArchives = 0;
-
-        for (const recipeId of sweepRecipeIds) {
-            deletedMedia += await eraseRecipeObjects(s3, buckets.media, ownerId, recipeId);
-            deletedArchives += await eraseRecipeObjects(s3, buckets.archive, ownerId, recipeId);
-        }
+        const { deletedMedia, deletedArchives } = await sweepRemovedRecipes(s3, buckets, recipes);
 
         // HAZ-051/067/039: purge the CloudFront edge cache for the owner's media prefix so a stale edge
         // object cannot keep serving a REMOVED recipe's photos after the S3 origin copies are gone — photos
@@ -1488,7 +1639,7 @@ const eraseAccount = async (
         // wildcard invalidation costs the same ONE path regardless of retry count, so gating it here would
         // silently let a genuinely-failed-and-retried invalidation never get resent.
         //
-        // A failure here still throws — exactly like a failed `eraseRecipeObjects` call — and is caught
+        // A failure here still throws — exactly like a failed `sweepRecipeObjects` result — and is caught
         // below, recorded as a non-terminal error, and rethrown for SQS to redeliver. The job can never be
         // marked `completed` while the CDN purge REQUEST has not been successfully submitted, but — unlike
         // before this fix — that requirement no longer holds the ACTUAL data deletion hostage: both S3
@@ -1497,9 +1648,9 @@ const eraseAccount = async (
         // take minutes; polling it to completion inside a single Lambda invocation is not how any other
         // step here works either) — see hazard-analysis.md's HAZ-051/067 mitigation text for the honest
         // residual this leaves.
-        await cdn.invalidate([cdnOwnerPrefixInvalidationPath(ownerId)]);
+        await cdn.invalidate(cdnPaths);
 
-        await markErasureJobCompleted(db, job.id, sweepRecipeIds, ownerId);
+        await markErasureJobCompleted(db, job.id, removed, ownerId);
 
         logger.info('recipe account data erased', {
             ownerId,
@@ -1507,7 +1658,9 @@ const eraseAccount = async (
             deletedMedia,
             deletedArchives,
         });
-    } catch (error) {
+    } catch (thrown) {
+        const error = withoutStatementParams(thrown);
+
         // A job that is no longer this run's gets no note: it would replace the sweeper's text, or mark a completed job.
         if (isErasureJobNotActiveError(error)) {
             logger.warn('account-erasure-worker: the erasure job cannot be acted on', {
@@ -1588,11 +1741,13 @@ const resetTestPrincipal = async (
         await purgeTestPrincipalRows(db, ownerId);
 
         // Rows first, then BOTH buckets' whole owner prefix, then the CDN — for the reasons `eraseAccount` records:
-        // real deletion never waits on an edge-cache purge.
-        const deletedMedia = await eraseOwnerObjects(s3, buckets.media, ownerId);
-        const deletedArchives = await eraseOwnerObjects(s3, buckets.archive, ownerId);
+        // real deletion never waits on an edge-cache purge. The purge keeps the principal's media key.
+        const stored = await readOwnerMediaKey(db, ownerId);
+        const ownerKey = ownerMediaKeyOf(ownerId, stored);
+        const deletedMedia = await eraseOwnerObjects(s3, buckets.media, ownerId, ownerKey);
+        const deletedArchives = await eraseOwnerObjects(s3, buckets.archive, ownerId, ownerKey);
 
-        await cdn.invalidate([cdnOwnerPrefixInvalidationPath(ownerId)]);
+        await cdn.invalidate(cdnMediaPaths(ownerId, stored));
 
         if (!(await markTestResetJobCompleted(db, job))) {
             // Not an error to record or a delivery to fail: the sweeper handed this claim to a newer delivery, which

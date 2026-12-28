@@ -74,7 +74,8 @@ origin, authorizes the write. It is a separate function from `resolveCorsPolicy`
 finds service adopters.
 
 **7. Erased photos are really gone.** Versioning stays on, and a lifecycle rule expires noncurrent versions after one day and
-removes expired delete markers. Without it, a deleted object stays recoverable in the bucket.
+removes expired delete markers. Without it, a deleted object stays recoverable in the bucket. The archive
+bucket has the same rule, and no rule removes a current version.
 
 **8. URLs are composed at read time from a stored key.** The recipe service already stores keys and composes them with
 `resolveCdnUrl`; its base now comes from `MEDIA_CDN_URL`, required on a deployed task and, locally, the unsigned LocalStack bucket in

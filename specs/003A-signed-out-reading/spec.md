@@ -163,7 +163,8 @@ Close it. Sign-in shows. Repeat signed in: the recipe screen shows.
 **Acceptance Scenarios**:
 
 1. **Given** the app is installed and the person is signed out, **When** they tap a public recipe link, **Then** the app
-   opens the public view for that recipe, with no tab bar and no other destination (`021-FR-016`).
+   opens the public view for that recipe, with no tab bar and no other destination than the Data sources sheet
+   (`021-FR-016`).
 2. **Given** the public view is open, **When** the person closes it or presses Back, **Then** they land on sign-in.
    Pressing Back again leaves the app.
 3. **Given** the person is signed in, **When** they tap the link, **Then** the app opens its own recipe screen for that
@@ -467,7 +468,8 @@ The 021 Sessions of 2026-10-27 to 2026-11-04 were read first, and nothing settle
   (`GET /api/v1/public/{locale}/recipes/{id}`).
 - **FR-015b** _(owner 2026-11-20, amended 2026-12-08, ADR-0107)_: The app's default route locale is `en-US`. A locale is the catalog language `en` plus the person's region. Every web address whose first segment is `en`, or `en-` plus two letters that are not a route locale (`isRouteLocale`, so `/en-XK/` passes), MUST redirect (`307`, owner 2026-11-21) to the same path under the negotiated locale, app-wide, and no redirect target is redirected again. A first segment in the wrong case is folded first: if the folded segment is a route locale, it MUST redirect to that canonical case, and otherwise it takes the negotiated redirect, so no address is redirected twice. The redirect MUST send `Cache-Control: private, no-store` and `Vercel-CDN-Cache-Control: no-store`. A browser or a phone whose first readable region is `IC`, `EA`, `AC`, `TA` or `DG` gets `en-001`. A region with no English formats in CLDR formats as `en-001`. The message catalogs stay keyed `en`. The native app resolves `en` plus the device's region, and `en-US` when the device has none.
 - **FR-016**: Signed-out traffic MUST be rate-limited per client address at the edge of each system that serves it: the
-  web host and the API distribution (`021-FR-063`). It MUST NOT count against the per-user throttle, and it MUST NOT
+  web host and the API distribution (`021-FR-063`). One exception: the limit on the public data sources list is counted in
+  the service, not at the edge (ADR-0114). Signed-out traffic MUST NOT count against the per-user throttle, and it MUST NOT
   fall into a bucket that every signed-out reader shares. A rate-limit answer MUST NOT set a cookie or run a challenge
   that sets one. The web server's page renders MAY carry a secret, rotated header that lifts only the API's
   per-address limit and grants no read (owner ruling 2026-11-09, Q4). The page rule is held as code (plan unit U11).

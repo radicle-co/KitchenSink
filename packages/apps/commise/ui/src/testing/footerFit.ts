@@ -9,6 +9,7 @@
  */
 import type { DialogActionsShares, DialogActionsSideBySideFrom } from '../dialogActions/props.js';
 import { nativeTokens } from '../tokens/native.js';
+import { nativeButtonChrome } from './buttonWidth.js';
 import type { FooterAction } from './footerFitTypes.js';
 import { asLoadedFace, measureTextWidth } from './measureText.js';
 
@@ -19,13 +20,14 @@ export const FOOTER_THRESHOLDS = [400, 440, 600] as const satisfies readonly Dia
 const LABEL_GROWTH = 1.35;
 
 const GAP = nativeTokens.spacing[3];
-const GLYPH = 20 + nativeTokens.spacing[2];
 
 /** The web button's chrome: `md:px-5`, 20 px each side, and the two 1 px borders. */
 export const WEB_CHROME = 2 * 20 + 2;
 
-/** The native button's chrome: 12 pt each side and the two 1 px borders. */
-export const NATIVE_CHROME = 2 * nativeTokens.spacing[3] + 2;
+/** The native button's chrome without a glyph: its padding and its outline. */
+export const NATIVE_CHROME = nativeButtonChrome({ icon: false, outlined: true }, 1);
+/** The glyph and its gap, which web and native draw alike. */
+const GLYPH = nativeButtonChrome({ icon: true, outlined: true }, 1) - NATIVE_CHROME;
 const { fontFamily, fontSize } = nativeTokens.type.cardTitle;
 
 /** One button's width on one line, in px, its label grown by `growth` and wearing one platform's `chrome`. Pure. */

@@ -107,7 +107,7 @@ Each is argued in [research.md](research.md), with the rejected alternatives and
 - **The `PublicRecipeView` wire contract**, parsed by native builds in the wild.
 - **The token contracts**: the issuer and the audience, the algorithm, the key, and the two internal routes.
 - **The cache key**: the rule in FR-015 (owner 2026-11-20).
-- **The CloudFront behaviour path and the WAF association** on the recipe distribution. Both read `PUBLIC_READ_PATH_PATTERNS`, `/api/v1/public/*/recipes/*` only.
+- **The CloudFront behaviour path and the WAF association** on the recipe distribution. Both read `PUBLIC_READ_PATH_PATTERNS`, where recipe's entry is `/api/v1/public/*/recipes/*`. Food has its own entry (ADR-0114), and only the web ACL is for recipe alone.
 
 Two-way doors: the cache durations, the rate thresholds, and `noindex` until 021 section C (which `021-FR-020a` owes
 the removal of).
@@ -187,7 +187,7 @@ packages/services/food-service/
   src/foods/foods.module.ts, src/config/env.schema.ts C
   infra/lib/FoodServiceStack.ts                       C  public key from SSM
 packages/shared/recipe-core/src/publicReaderToken.ts  N
-packages/shared/edge-verifier/src/edgeRoutes.ts       C  PUBLIC_READ_PATH_PATTERNS = ['/api/v1/public/*/recipes/*'], recipe only; the behaviour and the WAF rule both read it
+packages/shared/edge-verifier/src/edgeRoutes.ts       C  PUBLIC_READ_PATH_PATTERNS = recipe's entry ['/api/v1/public/*/recipes/*']; food has its own entry (ADR-0114); only the WAF rule is recipe's alone
 packages/clients/food-service/src/client.ts           C  apiPrefix
 packages/clients/recipe-service/src/publicRecipes.ts  N  plus queries.ts and hooks.ts (C)
 packages/schemas/recipe                               C  regenerated copies
@@ -275,7 +275,7 @@ the first gate opens. e2e uses no fakes, so Playwright and Maestro cannot show a
 | Guard                                               | Change                                                                                                                                                            |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `recipe-service/src/__tests__/app.module.test.ts`   | The exact set of `AuthMiddleware` exclusions gains the public GET. Its doc comment says why                                                                       |
-| `edgeRoutes.test.ts` (edge-verifier)                | `PUBLIC_READ_PATH_PATTERNS` is recipe only. The handler's global list does not change                                                                             |
+| `edgeRoutes.test.ts` (edge-verifier)                | `PUBLIC_READ_PATH_PATTERNS` gains recipe's entry. The handler's global list does not change                                                                       |
 | `EdgeStack.test.ts`                                 | The behaviour exists only on recipe, with no function and `CACHING_DISABLED`. It forwards no `Authorization`, cookie or query. WAF on recipe only                 |
 | `edgeSharedCacheRoutes.test.ts`                     | Pins that the public path is not a shared-cache path, so adding a cache later must change this test on purpose                                                    |
 | `bearerOnlyPrecondition.test.ts`                    | No change. Stays green with no waiver                                                                                                                             |

@@ -50,7 +50,7 @@ import { useTheme } from '../theme/useTheme.native.js';
 import { PressScale } from '../pressScale/index.js';
 import { moveScreenReaderFocus } from '../screenReaderFocus/moveScreenReaderFocus.native.js';
 import { dimmedOpacity } from '../tokens/scale.js';
-import { BUTTON_LABEL_ROLE, glyphToneOf, surfaceOf, type ButtonProps } from './props.js';
+import { BUTTON_GLYPH_SIZE, BUTTON_LABEL_ROLE, glyphToneOf, surfaceOf, type ButtonProps } from './props.js';
 import { pillToneOf, type ButtonSurface } from './pillTone.js';
 import { BUTTON_PILL_LAYOUT, buttonSurfacePaint } from './surfacePaint.native.js';
 import { ButtonLabel } from './ButtonLabel.native.js';
@@ -137,7 +137,12 @@ export const Button: FC<ButtonProps> = (props) => {
                 {busy || icon === undefined ? (
                     <Spinner color={theme.colors[glyphRole]} scaleWith={{ role: BUTTON_LABEL_ROLE }} />
                 ) : (
-                    <Icon name={icon} size={20} tone={glyphRole} scaleWith={{ role: BUTTON_LABEL_ROLE }} />
+                    <Icon
+                        name={icon}
+                        size={BUTTON_GLYPH_SIZE}
+                        tone={glyphRole}
+                        scaleWith={{ role: BUTTON_LABEL_ROLE }}
+                    />
                 )}
             </View>
         ) : null;

@@ -59,8 +59,6 @@ beforeAll(async () => {
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
 const after = (path: string, tier: 'web' | 'mobile'): Kind => classifyPath(path, tier)?.kind ?? 'graph';
-/** The graph runs everything for a path it cannot place, so it is as large as `global`. */
-const size = (kind: Kind): number => (kind === 'irrelevant' ? 0 : 1);
 
 describe('the replay of the merged paths', () => {
     it('reads the whole set of paths', () => {
@@ -73,15 +71,28 @@ describe('the replay of the merged paths', () => {
     });
 
     it('leaves every web answer as it was', () => {
-        expect(paths.filter((path) => size(after(path, 'web')) !== size(before(path)))).toEqual([]);
+        expect(paths.filter((path) => after(path, 'web') !== before(path))).toEqual([]);
     });
 
-    it('makes no phone answer larger', () => {
-        expect(paths.filter((path) => size(after(path, 'mobile')) > size(before(path)))).toEqual([]);
+    // `graph` may narrow where `global` cannot, so only these two moves off the old answer are allowed.
+    it('moves a phone answer only to nothing, or from the graph to everything for a declared workflow', () => {
+        const moved = paths.filter((path) => {
+            const answer = after(path, 'mobile');
+
+            return (
+                answer !== before(path) &&
+                answer !== 'irrelevant' &&
+                !(answer === 'global' && before(path) === 'graph' && DEVICE_WORKFLOWS.includes(path))
+            );
+        });
+
+        expect(moved).toEqual([]);
     });
 
     it('narrows only the nothing-list and the workflows that reach no device run', () => {
-        const narrowed = paths.filter((path) => size(after(path, 'mobile')) < size(before(path)));
+        const narrowed = paths.filter(
+            (path) => after(path, 'mobile') === 'irrelevant' && before(path) !== 'irrelevant',
+        );
         const undeclared = (path: string): boolean =>
             path.startsWith('.github/workflows/') && !DEVICE_WORKFLOWS.includes(path);
 

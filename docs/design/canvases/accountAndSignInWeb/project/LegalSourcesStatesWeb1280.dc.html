@@ -17,22 +17,11 @@
                 font: 500 14px/20px var(--font-body) !important;
                 color: var(--ink-muted);
             }
-            .wm {
-                font-family: var(--font-display);
-                font-weight: 600;
-                font-size: 16px;
-                line-height: 20px;
-
-                color: var(--ink);
-            }
             input,
             textarea,
             select,
             button {
                 font-size: 16px;
-            }
-            .sr-only {
-                font-size: 14px !important;
             }
             /* Sidebar: the active item is --surface-muted with a steel icon, no bar (spec, Patterns). */
             a[aria-current='page'] {
@@ -120,13 +109,13 @@
                                     </p>
                                     <div aria-hidden="true" style="display: flex; flex-direction: column; gap: 12px">
                                         <div
-                                            style="height: 160px; border-radius: 16px; background: var(--surface-muted)"
+                                            style="height: 326px; border-radius: var(--radius-xl); background: var(--surface-muted)"
                                         ></div>
                                         <div
-                                            style="height: 160px; border-radius: 16px; background: var(--surface-muted)"
+                                            style="height: 326px; border-radius: var(--radius-xl); background: var(--surface-muted)"
                                         ></div>
                                         <div
-                                            style="height: 160px; border-radius: 16px; background: var(--surface-muted)"
+                                            style="height: 326px; border-radius: var(--radius-xl); background: var(--surface-muted)"
                                         ></div>
                                     </div>
                                 </div>
@@ -290,7 +279,7 @@
                 </div>
             </main>
         </x-dc>
-        <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1300}}'>
+        <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1871}}'>
             class Component extends DCLogic { renderVals(){ return { noop: function(){}, back: { label: 'Back to Profile', parent: 'Profile', onPress: function(){}, href: '#' } }; } }
         </script>
     </body>

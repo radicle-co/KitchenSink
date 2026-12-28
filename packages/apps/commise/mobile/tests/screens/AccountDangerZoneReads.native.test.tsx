@@ -332,10 +332,36 @@ describe('the erase dialog — the first read', () => {
 });
 
 describe('the erase dialog — a re-read while it stays open', () => {
-    it('AE16: a failed re-read keeps the list, the deleted list and the tick', async () => {
-        const { list, erase, queryClient } = setup();
-        const hidden = owned('hidden', { visibility: RecipeVisibility.PUBLIC, hiddenReason: 'moderation' });
-        list.mockResolvedValueOnce(pageOf([X, FOOD, hidden])).mockImplementation(refused);
+    const REREAD_MS = 10_000;
+    const HEARD = '[role="status"], [aria-live]';
+    const READY = 'Your recipes have loaded. You can erase your data now.';
+
+    const after = (ms: number): Promise<void> =>
+        act(async () => {
+            await vi.advanceTimersByTimeAsync(ms);
+        });
+
+    const useFalseClock = (): void => {
+        vi.useFakeTimers({ shouldAdvanceTime: true });
+        // The retry delay is jittered: the longest one, so a case can count the tries.
+        vi.spyOn(Math, 'random').mockReturnValue(0.999);
+    };
+
+    const nothingToChoose = (): void => {
+        expect(box('X')).toBeNull();
+        expect(screen.queryByText('These will be deleted')).toBeNull();
+        expect(screen.queryByText(FAILED)).toBeNull();
+        expect(screen.queryByText(/no private recipes/i)).toBeNull();
+        expect(blocked()).toBe(true);
+    };
+
+    /** The dialog open over a whole list with X chosen; `down` makes every later read fail until it is cleared. */
+    const openWithTick = async (error: Error = new ForbiddenError(), recipes: Recipe[] = [X, FOOD]) => {
+        const dialog = setup();
+        const service: { down?: Error } = {};
+        dialog.list.mockImplementation(() =>
+            service.down === undefined ? Promise.resolve(pageOf(recipes)) : Promise.reject(service.down),
+        );
         open();
         typePhrase();
         await vi.waitFor(() => {
@@ -343,42 +369,107 @@ describe('the erase dialog — a re-read while it stays open', () => {
         });
         tick('X');
 
-        await reread(queryClient);
+        const fail = async (): Promise<void> => {
+            service.down = error;
+            await reread(dialog.queryClient);
+            await vi.waitFor(
+                () => {
+                    expect(listQuery(dialog.queryClient)?.state.status).toBe('error');
+                },
+                { timeout: 30_000 },
+            );
+            await afterTimers();
+        };
+        const recover = (): void => {
+            delete service.down;
+        };
+
+        return { ...dialog, fail, recover };
+    };
+
+    it.each([
+        ['does not try again', new ForbiddenError()],
+        ['tries again', new Error('server down')],
+    ])('AE1: a failed re-read the client %s waits, reads again, and keeps the tick', async (_, error) => {
+        useFalseClock();
+        const { list, erase, fail, recover } = await openWithTick(error);
+
+        await fail();
+
+        nothingToChoose();
+        expect(waiting()).toBe(true);
+        fireEvent.click(confirm());
+        expect(erase).not.toHaveBeenCalled();
+
+        const calls = list.mock.calls.length;
+        recover();
+        await after(REREAD_MS);
         await vi.waitFor(() => {
-            expect(listQuery(queryClient)?.state.status).toBe('error');
+            expect(box('X')).not.toBeNull();
         });
 
+        expect(list).toHaveBeenCalledTimes(calls + 1);
         expect(ticked('X')).toBe(true);
-        expect(screen.getByText('These will be deleted')).toBeTruthy();
-        expect(screen.getByText('Recipe hidden')).toBeTruthy();
-        expect(box('hidden')).toBeNull();
-        expect(screen.queryByText(FAILED)).toBeNull();
+        expect(screen.getByLabelText<HTMLInputElement>('Confirmation phrase').value).toBe(PHRASE);
+        expect(blocked()).toBe(false);
+
+        await after(3 * REREAD_MS);
+
+        expect(list).toHaveBeenCalledTimes(calls + 1);
         expect(await sentIds(erase)).toEqual(['X']);
     });
 
-    it('AE16: the same when the second of two pages fails to be read again', async () => {
+    it('AE2: a list that grows and fails on its new page waits, then has both ticks', async () => {
+        useFalseClock();
         const { list, erase, queryClient } = setup();
-        list.mockResolvedValueOnce(pageOf([X], 1, true, 2))
-            .mockResolvedValueOnce(pageOf([W], 2, false, 2))
-            .mockResolvedValueOnce(pageOf([X], 1, true, 2))
-            .mockImplementation(refused);
+        const service = { grown: false, secondPageDown: true };
+        list.mockImplementation((params) => {
+            if (!service.grown) {
+                return Promise.resolve(pageOf([X, W]));
+            }
+
+            if (params?.page !== 2) {
+                return Promise.resolve(pageOf([NEW, X], 1, true, 3));
+            }
+
+            return service.secondPageDown ? refused() : Promise.resolve(pageOf([W], 2, false, 3));
+        });
         open();
         typePhrase();
         await vi.waitFor(() => {
             expect(box('W')).not.toBeNull();
         });
+        tick('X');
         tick('W');
+        service.grown = true;
 
         await reread(queryClient);
         await vi.waitFor(() => {
             expect(listQuery(queryClient)?.state.status).toBe('error');
         });
+        await afterTimers();
 
-        expect(screen.queryByText(FAILED)).toBeNull();
-        expect(await sentIds(erase)).toEqual(['W']);
+        // The first list, the re-read's first page, and the second page that failed.
+        expect(list).toHaveBeenCalledTimes(3);
+        nothingToChoose();
+        expect(waiting()).toBe(true);
+        fireEvent.click(confirm());
+        expect(erase).not.toHaveBeenCalled();
+
+        service.secondPageDown = false;
+        await after(REREAD_MS);
+        await vi.waitFor(() => {
+            expect(box('NEW')).not.toBeNull();
+        });
+
+        expect(ticked('X')).toBe(true);
+        expect(ticked('W')).toBe(true);
+        const ids = await sentIds(erase);
+        expect(ids).toHaveLength(2);
+        expect(ids).toEqual(expect.arrayContaining(['W', 'X']));
     });
 
-    it('E8: the button works while a re-read runs', async () => {
+    it('AE4, E8: the list, the tick and the button stay while a re-read runs', async () => {
         const { list, queryClient } = setup();
         list.mockResolvedValueOnce(pageOf([X])).mockReturnValue(held().answer);
         open();
@@ -386,77 +477,235 @@ describe('the erase dialog — a re-read while it stays open', () => {
         await vi.waitFor(() => {
             expect(box('X')).not.toBeNull();
         });
+        tick('X');
 
         await reread(queryClient);
 
         expect(listQuery(queryClient)?.state.fetchStatus).toBe('fetching');
+        expect(ticked('X')).toBe(true);
         expect(blocked()).toBe(false);
     });
 
-    it('a list that grows and fails sends no tick, and asks for nothing more', async () => {
-        const { list, erase, queryClient } = setup();
-        list.mockResolvedValueOnce(pageOf([X, W]))
-            .mockResolvedValueOnce(pageOf([NEW, X], 1, true, 3))
-            .mockImplementation(refused);
+    it('AE4: a re-read that finds the list grown waits without a count until the new page is in', async () => {
+        const second = held();
+        const { list, queryClient } = setup();
+        list.mockResolvedValueOnce(pageOf([X]))
+            .mockResolvedValueOnce(pageOf([NEW], 1, true, 2))
+            .mockReturnValueOnce(second.answer);
         open();
         typePhrase();
         await vi.waitFor(() => {
-            expect(box('W')).not.toBeNull();
+            expect(box('X')).not.toBeNull();
         });
         tick('X');
-        tick('W');
 
         await reread(queryClient);
-        await screen.findAllByText(FAILED);
-        await afterTimers();
 
-        // The first list, the re-read's first page, and the second page that failed.
-        expect(list).toHaveBeenCalledTimes(3);
-        expect(box('X')).toBeNull();
+        nothingToChoose();
+        expect(screen.queryByText(/of 2/)).toBeNull();
+
+        await second.give(pageOf([X], 2, false, 2));
+
+        await vi.waitFor(() => {
+            expect(box('NEW')).not.toBeNull();
+        });
+        expect(ticked('X')).toBe(true);
+        expect(blocked()).toBe(false);
+    });
+
+    it('AE5: after a wait, a new opening whose read fails erases with no recipe', async () => {
+        const { erase, fail } = await openWithTick();
+        await fail();
+
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        await afterTimers();
+        open();
+        typePhrase();
+        await screen.findAllByText(FAILED);
+
         expect(await sentIds(erase)).toEqual([]);
     });
 
-    it('E9: after that failure a running re-read makes the button wait, and then both ticks are sent', async () => {
-        const again = held();
-        const { list, erase, queryClient } = setup();
-        list.mockResolvedValueOnce(pageOf([X, W]))
-            .mockResolvedValueOnce(pageOf([NEW, X], 1, true, 3))
+    it('AE6: a closed dialog reads no more', async () => {
+        useFalseClock();
+        const { list, fail } = await openWithTick();
+        await fail();
+        const calls = list.mock.calls.length;
+
+        fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+        await after(3 * REREAD_MS);
+
+        expect(list).toHaveBeenCalledTimes(calls);
+    });
+
+    it('AE7: three failed tries say the wait once, and the good read says its end once', async () => {
+        useFalseClock();
+        const { list, fail, recover } = await openWithTick();
+        await fail();
+        const lines = screen.getAllByText(WAIT, { selector: HEARD });
+        const changes: MutationRecord[] = [];
+        const observer = new MutationObserver((records) => {
+            changes.push(...records);
+        });
+
+        for (const line of lines) {
+            observer.observe(line, { childList: true, characterData: true, subtree: true });
+        }
+
+        const calls = list.mock.calls.length;
+
+        for (let tries = 1; tries <= 3; tries += 1) {
+            await after(REREAD_MS);
+        }
+
+        expect(list.mock.calls.length).toBeGreaterThanOrEqual(calls + 3);
+        expect(changes).toEqual([]);
+        expect(screen.getAllByText(WAIT, { selector: HEARD })).toEqual(lines);
+
+        recover();
+        await after(REREAD_MS);
+        await vi.waitFor(() => {
+            expect(box('X')).not.toBeNull();
+        });
+        observer.disconnect();
+
+        expect(screen.getAllByText(READY, { selector: HEARD })).toHaveLength(1);
+    });
+
+    it('AE8: a press that runs keeps its choice through a failed re-read; refused, the dialog waits', async () => {
+        const refusal = Promise.withResolvers<never>();
+        const { erase, fail } = await openWithTick();
+        erase.mockReturnValue(refusal.promise);
+        expect(await sentIds(erase)).toEqual(['X']);
+
+        await fail();
+
+        expect(waiting()).toBe(false);
+        expect(erase).toHaveBeenCalledTimes(1);
+
+        refusal.reject(new ForbiddenError());
+
+        await vi.waitFor(() => {
+            expect(waiting()).toBe(true);
+        });
+        nothingToChoose();
+        expect(erase).toHaveBeenCalledTimes(1);
+    });
+
+    it('AE9: a slow try after a failure is not started again', async () => {
+        useFalseClock();
+        const slow = held();
+        const { list, queryClient } = setup();
+        list.mockResolvedValueOnce(pageOf([X]))
             .mockImplementationOnce(refused)
-            .mockReturnValueOnce(again.answer)
-            .mockResolvedValue(pageOf([W], 2, false, 3));
+            .mockReturnValue(slow.answer);
+        open();
+        typePhrase();
+        await vi.waitFor(() => {
+            expect(box('X')).not.toBeNull();
+        });
+        await reread(queryClient);
+        await vi.waitFor(() => {
+            expect(listQuery(queryClient)?.state.status).toBe('error');
+        });
+
+        await after(REREAD_MS);
+        expect(list).toHaveBeenCalledTimes(3);
+
+        await after(15_000);
+        expect(list).toHaveBeenCalledTimes(3);
+
+        await slow.give(pageOf([X]));
+        await vi.waitFor(() => {
+            expect(box('X')).not.toBeNull();
+        });
+    });
+
+    it('AE11: a re-read parked without a connection waits, and only its answer brings the list back', async () => {
+        const answer = held();
+        const { list, erase, queryClient } = await openWithTick();
+        list.mockImplementationOnce(() => {
+            onlineManager.setOnline(false);
+
+            return Promise.reject(new Error('lost'));
+        }).mockReturnValueOnce(answer.answer);
+
+        await reread(queryClient);
+        await vi.waitFor(
+            () => {
+                expect(listQuery(queryClient)?.state.fetchStatus).toBe('paused');
+            },
+            { timeout: 5000 },
+        );
+        await afterTimers();
+
+        nothingToChoose();
+        expect(waiting()).toBe(true);
+        fireEvent.click(confirm());
+        expect(queryClient.getMutationCache().getAll()).toEqual([]);
+        expect(erase).not.toHaveBeenCalled();
+        const cancel = screen.getByRole('button', { name: 'Cancel' });
+        expect(cancel.hasAttribute('disabled') || cancel.getAttribute('aria-disabled') === 'true').toBe(false);
+
+        await act(() => {
+            onlineManager.setOnline(true);
+
+            return Promise.resolve();
+        });
+        await vi.waitFor(
+            () => {
+                expect(listQuery(queryClient)?.state.fetchStatus).toBe('fetching');
+            },
+            { timeout: 5000 },
+        );
+        await afterTimers();
+
+        nothingToChoose();
+        expect(screen.queryByText(READY, { selector: HEARD })).toBeNull();
+
+        await answer.give(pageOf([X, FOOD]));
+
+        await vi.waitFor(() => {
+            expect(ticked('X')).toBe(true);
+        });
+        expect(blocked()).toBe(false);
+    });
+
+    it('AE1: the same when the second of two pages fails to be read again', async () => {
+        useFalseClock();
+        const { list, erase, queryClient } = setup();
+        const service = { secondPageDown: false };
+        list.mockImplementation((params) => {
+            if (params?.page !== 2) {
+                return Promise.resolve(pageOf([X], 1, true, 2));
+            }
+
+            return service.secondPageDown ? refused() : Promise.resolve(pageOf([W], 2, false, 2));
+        });
         open();
         typePhrase();
         await vi.waitFor(() => {
             expect(box('W')).not.toBeNull();
         });
-        tick('X');
         tick('W');
+        service.secondPageDown = true;
+
         await reread(queryClient);
-        await screen.findAllByText(FAILED);
-
-        await act(() => {
-            focusManager.setFocused(false);
-            focusManager.setFocused(true);
-
-            return Promise.resolve();
+        await vi.waitFor(() => {
+            expect(listQuery(queryClient)?.state.status).toBe('error');
         });
         await afterTimers();
 
-        expect(listQuery(queryClient)?.state.status).toBe('error');
-        expect(listQuery(queryClient)?.state.fetchStatus).toBe('fetching');
-        expect(blocked()).toBe(true);
-        expect(waiting()).toBe(true);
+        nothingToChoose();
+        fireEvent.click(confirm());
+        expect(erase).not.toHaveBeenCalled();
 
-        await again.give(pageOf([NEW, X], 1, true, 3));
-
+        service.secondPageDown = false;
+        await after(REREAD_MS);
         await vi.waitFor(() => {
-            expect(blocked()).toBe(false);
+            expect(ticked('W')).toBe(true);
         });
-        expect(ticked('X')).toBe(true);
-        expect(ticked('W')).toBe(true);
-        const ids = await sentIds(erase);
-        expect(ids).toHaveLength(2);
-        expect(ids).toEqual(expect.arrayContaining(['W', 'X']));
+        expect(await sentIds(erase)).toEqual(['W']);
     });
 });
 

@@ -571,6 +571,20 @@ describe('the native editor', () => {
         );
     });
 
+    /**
+     * The Maestro scroll step (`scrollIntoTapView.yaml`) finds the scroller that sits under the pinned header by this
+     * id and checks a target is not under the header. A screen opts in by carrying it, and the id is only a test hook:
+     * it changes nothing a person sees or hears.
+     */
+    it('names its one scroller `pinnedHeaderScroller` for the Maestro scroll step', () => {
+        render(view(makeEditorResult()));
+
+        const scroller = reveal.scroller?.current as HTMLElement;
+
+        expect(scroller.getAttribute('data-testid')).toBe('pinnedHeaderScroller');
+        expect(document.querySelectorAll('[data-testid="pinnedHeaderScroller"]')).toHaveLength(1);
+    });
+
     it('draws nothing once the editor has handed off', () => {
         const { container } = render(view(makeEditorResult({ state: { status: 'done' } })));
 

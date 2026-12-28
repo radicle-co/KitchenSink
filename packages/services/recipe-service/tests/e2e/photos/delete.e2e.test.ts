@@ -3,10 +3,10 @@
  * LocalStack S3.
  *
  * Drives `DELETE …/photos/{photoId}` through the REAL app (real DB, real S3) and proves:
- *   1. the S3 original AND its thumbnail rendition are actually removed from LocalStack (a HEAD 404s);
+ *   1. the S3 original, its small copy and its large copy are actually removed from LocalStack (a HEAD 404s);
  *   2. the photo no longer appears in the recipe's photo list;
- *   3. the app's REAL, DI-resolved {@link CdnInvalidationPort} (`PHOTOS_CDN`) is invoked with BOTH the
- *      original's and the thumbnail's CDN paths.
+ *   3. the app's REAL, DI-resolved {@link CdnInvalidationPort} (`PHOTOS_CDN`) is invoked with all three
+ *      CDN paths.
  *
  * (3) spies on the port `booted.app` actually resolves rather than injecting a fake via a testing-module
  * override: `bootRecipeApp`/`bootServiceApp` boots the real `AppModule` with no override hook, so this is
@@ -20,8 +20,8 @@
  *
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { HeadObjectCommand, NotFound, S3Client } from '@aws-sdk/client-s3';
-import { recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
+import { HeadObjectCommand, NotFound, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { recipePhotoLargeKey, recipePhotoThumbnailKey } from '@kitchensink/recipe-core';
 
 import { bootRecipeApp, type BootedRecipeApp } from '../harness.js';
 import { PHOTOS_CDN, type CdnInvalidationPort } from '../../../src/photos/photos.service.js';
@@ -118,9 +118,9 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
         await booted.close();
     });
 
-    it('deletes the S3 original + thumbnail, invalidates BOTH CDN paths, and drops the photo from the list', async () => {
+    it('deletes all three files of a photo, clears their CDN paths, and drops the photo from the list', async () => {
         // Upload + confirm a real, decodable PNG so confirm's thumbnail generation actually produces a
-        // second stored object — this test needs BOTH keys to exist so the delete path has two to clean up.
+        // second stored object — the test needs every file to exist before the delete.
         const presignRes = await fetch(`${baseUrl}/api/v1/recipes/${recipeId}/photos/upload-url`, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
@@ -147,8 +147,13 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
         expect(confirmRes.status).toBe(201);
         const photo = (await confirmRes.json()) as PhotoBody;
         const thumbnailKey = recipePhotoThumbnailKey(photo.key);
+        const largeKey = recipePhotoLargeKey(photo.key);
 
-        // Both objects genuinely exist in LocalStack before delete.
+        // Nothing writes the large copy yet, so it is put here by hand.
+        await s3.send(new PutObjectCommand({ Bucket: photosBucket, Key: largeKey, Body: REAL_PNG_BYTES }));
+
+        // All three objects genuinely exist in LocalStack before delete.
+        expect(await isDeleted(s3, photosBucket, largeKey)).toBe(false);
         expect(await isDeleted(s3, photosBucket, photo.key)).toBe(false);
         expect(await isDeleted(s3, photosBucket, thumbnailKey)).toBe(false);
 
@@ -157,13 +162,16 @@ describe('recipe photo delete lifecycle — S3 delete + CDN invalidation (integr
         const deleteRes = await fetch(`${baseUrl}/api/v1/recipes/${recipeId}/photos/${photo.id}`, { method: 'DELETE' });
         expect(deleteRes.status).toBe(204);
 
-        // 1. Both S3 objects are genuinely gone (real HEAD 404s, not a mocked assertion).
+        // 1. All three S3 objects are genuinely gone (real HEAD 404s, not a mocked assertion).
         expect(await isDeleted(s3, photosBucket, photo.key)).toBe(true);
         expect(await isDeleted(s3, photosBucket, thumbnailKey)).toBe(true);
+        expect(await isDeleted(s3, photosBucket, largeKey)).toBe(true);
 
-        // 2. The real production wiring invoked the CDN port with BOTH paths, in ONE call.
+        // 2. The real production wiring invoked the CDN port with the three paths, in ONE call.
         expect(invalidateSpy).toHaveBeenCalledTimes(1);
-        expect(invalidateSpy).toHaveBeenCalledWith(expect.arrayContaining([`/${photo.key}`, `/${thumbnailKey}`]));
+        expect(invalidateSpy).toHaveBeenCalledWith(
+            expect.arrayContaining([`/${photo.key}`, `/${thumbnailKey}`, `/${largeKey}`]),
+        );
 
         // 3. The photo no longer appears in the recipe's list.
         const listRes = await fetch(`${baseUrl}/api/v1/recipes/${recipeId}/photos`);

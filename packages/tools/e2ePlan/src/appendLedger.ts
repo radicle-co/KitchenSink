@@ -17,6 +17,17 @@ import { encodeLedgerLine, type LedgerEvent } from './runLedger.js';
 /** Who writes a ledger file: the door for device runs, the story tier for its own events. */
 export type LedgerWriter = 'door' | 'stories';
 
+const suffixOf = (writer: LedgerWriter): string => `.${writer}.jsonl`;
+
+/**
+ * Whether a file of the ledger's folder is one a writer of this kind wrote, by the name {@link ledgerFile} gives it.
+ *
+ * @param file - A file name or path.
+ * @param writer - The writer kind.
+ * @returns Whether it is. Pure.
+ */
+export const isLedgerFileOf = (file: string, writer: LedgerWriter): boolean => file.endsWith(suffixOf(writer));
+
 /**
  * The ledger file of one writer on one machine.
  *
@@ -27,7 +38,7 @@ export type LedgerWriter = 'door' | 'stories';
  * @returns The path.
  */
 export const ledgerFile = (root: string, repoKey: string, host: string, writer: LedgerWriter): string =>
-    join(root, 'e2eLedger', repoKey, `${encodeURIComponent(host).replace(/^\./u, '%2E')}.${writer}.jsonl`);
+    join(root, 'e2eLedger', repoKey, `${encodeURIComponent(host).replace(/^\./u, '%2E')}${suffixOf(writer)}`);
 
 /**
  * Appends one event.

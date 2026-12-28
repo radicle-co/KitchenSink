@@ -31,13 +31,13 @@ export interface SessionSubjectSource {
 }
 
 /**
- * A token was asked for on behalf of a cook whose session is no longer the live one. No request was sent.
+ * A token or a sign-out was asked for on behalf of a cook whose session is no longer the live one, so it was refused.
  *
  * Its message names no user: it can reach a log or an error report.
  */
 export class SessionSubjectChangedError extends Error {
     public constructor() {
-        super('The signed-in session changed since this client was built, so no token was minted for its request');
+        super('The signed-in session is no longer the one this was started for');
         this.name = 'SessionSubjectChangedError';
         Object.setPrototypeOf(this, SessionSubjectChangedError.prototype);
     }
@@ -54,7 +54,7 @@ export function isSessionSubjectChangedError(error: unknown): error is SessionSu
  * @param identity - The identity client.
  * @returns The user id, or `undefined` when no session is loaded or signed in. Pure.
  */
-function liveSubjectOf(identity: SessionSubjectSource): string | undefined {
+export function liveSubjectOf(identity: SessionSubjectSource): string | undefined {
     return identity.session?.user?.id ?? undefined;
 }
 
@@ -66,10 +66,10 @@ function liveSubjectOf(identity: SessionSubjectSource): string | undefined {
  * @returns The token.
  * @throws {TokenMintFailedError} With the mint's own rejection as its `cause`. @sideEffect Mints a token.
  */
-async function mintTranslated(
-    mint: (forceRefresh: boolean) => Promise<string>,
+async function mintTranslated<Token extends string | null>(
+    mint: (forceRefresh: boolean) => Promise<Token>,
     forceRefresh: boolean,
-): Promise<string> {
+): Promise<Token> {
     try {
         return await mint(forceRefresh);
     } catch (error) {
@@ -83,19 +83,19 @@ async function mintTranslated(
  * @param subject - The cook the client is built for (Clerk `userId`), or `undefined` when nobody was signed in.
  * @param identity - The identity client, read for its live session on every call (pass `useClerk()`).
  * @param mint - The platform's token mint; `forceRefresh` asks it to skip its cache.
- * @returns The bound mint. It rejects with {@link SessionSubjectChangedError} when the live session is not the cook's,
- *   before or after minting, and with {@link TokenMintFailedError} (the failure as its `cause`) when `mint` itself
- *   rejects.
+ * @returns The bound mint. A mint that yields `null` gets `null` back, unchecked, for the caller to read as "not signed
+ *   in". It rejects with {@link SessionSubjectChangedError} when the live session is not the cook's, before or
+ *   after minting, and with {@link TokenMintFailedError} (the failure as its `cause`) when `mint` itself rejects.
  */
-export function subjectBoundToken(
+export function subjectBoundToken<Token extends string | null>(
     subject: string | undefined,
     identity: SessionSubjectSource,
-    mint: (forceRefresh: boolean) => Promise<string>,
-): (forceRefresh: boolean) => Promise<string> {
+    mint: (forceRefresh: boolean) => Promise<Token>,
+): (forceRefresh: boolean) => Promise<Token> {
     let owner = subject;
 
     /** @sideEffect Mints a token, and claims an unclaimed client for the cook it was minted for. */
-    return async (forceRefresh: boolean): Promise<string> => {
+    return async (forceRefresh: boolean): Promise<Token> => {
         const before = liveSubjectOf(identity);
 
         // No session loaded yet is not a refusal: the mint is what waits for the identity client to load.
@@ -104,6 +104,12 @@ export function subjectBoundToken(
         }
 
         const token = await mintTranslated(mint, forceRefresh);
+
+        // No token carries no right, and the checks below would name the wrong failure.
+        if (token === null) {
+            return token;
+        }
+
         const after = liveSubjectOf(identity);
 
         if (before !== undefined && after !== before) {

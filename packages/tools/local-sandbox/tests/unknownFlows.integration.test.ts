@@ -21,7 +21,7 @@ afterEach(() => {
  *
  * @sideEffect Spawns `tsx` and writes under the OS temp directory.
  */
-function runBin(...flags: readonly string[]) {
+function runBin(platform: 'android' | 'ios', ...flags: readonly string[]) {
     const root = mkdtempSync(path.join(tmpdir(), 'unknownFlows-'));
     const bin = path.join(root, 'bin');
     const state = path.join(root, 'state');
@@ -46,7 +46,7 @@ function runBin(...flags: readonly string[]) {
     chmodSync(path.join(bin, 'gh'), 0o755);
     chmodSync(path.join(bin, 'git'), 0o755);
 
-    const result = spawnSync(process.execPath, ['--import', 'tsx', BIN, '--platform', 'ios', ...flags], {
+    const result = spawnSync(process.execPath, ['--import', 'tsx', BIN, '--platform', platform, ...flags], {
         encoding: 'utf8',
         env: {
             ...process.env,
@@ -61,22 +61,31 @@ function runBin(...flags: readonly string[]) {
 }
 
 describe('maestro:lanes --flows with an id the runner does not know (#662)', () => {
-    it("exits 2 with the guard's line, before the gate, and starts nothing, even beside a known one", () => {
-        const run = runBin('--flows', 'recipes/pasteListSettle', 'sourceStatementPaidSite', 'zzzNoSuchFlow');
+    it.each(['ios', 'android'] as const)(
+        "on %s, exits 2 with the guard's line before the gate and starts nothing",
+        (platform) => {
+            const run = runBin(
+                platform,
+                '--flows',
+                'recipes/pasteListSettle',
+                'sourceStatementPaidSite',
+                'zzzNoSuchFlow',
+            );
 
-        expect(run.status).toBe(2);
-        expect(run.stderr).toContain('no such flow: sourceStatementPaidSite, zzzNoSuchFlow. ');
-        expect(run.stderr).toContain('full flow id');
-        expect(run.stderr).not.toContain('refused (');
-        expect(
-            existsSync(path.join(run.state, 'kitchensink')) ? readdirSync(path.join(run.state, 'kitchensink')) : [],
-        ).toEqual([]);
-    });
+            expect(run.status).toBe(2);
+            expect(run.stderr).toContain('no such flow: sourceStatementPaidSite, zzzNoSuchFlow. ');
+            expect(run.stderr).toContain('full flow id');
+            expect(run.stderr).not.toContain('refused (');
+            expect(
+                existsSync(path.join(run.state, 'kitchensink')) ? readdirSync(path.join(run.state, 'kitchensink')) : [],
+            ).toEqual([]);
+        },
+    );
 });
 
 describe('maestro:lanes --flows with only known ids goes past the guard, to the gate (#662)', () => {
     it('is not refused as an unknown flow: the ready gate refuses it for having no pull request', () => {
-        const run = runBin('--flows', 'recipes/pasteListSettle');
+        const run = runBin('ios', '--flows', 'recipes/pasteListSettle');
 
         expect(run.status).toBe(2);
         expect(run.stderr).not.toContain('no such flow');

@@ -21,4 +21,11 @@ describe('the runner env carries the door marker', () => {
     it('sets it even when the caller exported something else', () => {
         expect(laneRunnerEnv({ ...input, base: { MAESTRO_DOOR_RUN: '' } })['MAESTRO_DOOR_RUN']).toBe('1');
     });
+
+    it('gives the runner a phase file in the lane state folder, beside the screen record', () => {
+        const env = laneRunnerEnv(input);
+
+        expect(env['MAESTRO_PHASE_RECORD']).toBe('/state/ios-1/phaseRecord.tsv');
+        expect(env['MAESTRO_PHASE_RECORD']).not.toBe(env['MAESTRO_SCREEN_RECORD']);
+    });
 });

@@ -1,0 +1,39 @@
+{
+    "name": "@kitchensink/wording-fingerprint",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "sideEffects": false,
+    "exports": {
+        "./comparison-words": "./src/format1/comparisonWords.ts",
+        "./script-mix": "./src/scriptMix.ts",
+        "./golden-set": "./src/format1/goldenSet.ts"
+    },
+    "scripts": {
+        "build": "tsc -p tsconfig.build.json",
+        "generate:unicode": "tsx scripts/generateUnicodeTables.ts",
+        "test": "vitest run",
+        "test:integration": "vitest run --config vitest.integration.config.ts",
+        "test:images": "node scripts/runGoldenInImages.mjs",
+        "lint": "eslint .",
+        "typecheck": "tsc --noEmit",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
+    },
+    "devDependencies": {
+        "@kitchensink/difference-check": "*",
+        "@kitchensink/eslint": "*",
+        "@kitchensink/prettier": "*",
+        "@kitchensink/typescript": "*",
+        "@kitchensink/vitest": "*",
+        "@unicode/unicode-17.0.0": "2.1.1",
+        "eslint": "^10.0.3",
+        "prettier": "^3.10.1",
+        "tsx": "^4.23.15",
+        "typescript": "^6.0.3",
+        "vitest": "^4.1.12"
+    },
+    "engines": {
+        "node": "24.x"
+    }
+}

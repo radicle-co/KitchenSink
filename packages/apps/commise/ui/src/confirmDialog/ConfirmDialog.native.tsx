@@ -9,7 +9,9 @@
  * - The screen-reader cursor opens on Keep, through the DS `Button`'s focus request, raised once per opening.
  * - The confirm is the DS `Button` in its filled `confirm` tone, which brings the spinner and the busy guard.
  * - The body scrolls and the two buttons stay pinned under it, in view at any text size (designer ruling 2026-11-11):
- *   at iOS's largest sizes a body that scrolled WITH its buttons pushed them below the fold.
+ *   at iOS's largest sizes a body that scrolled WITH its buttons pushed them below the fold. On a card too low to hold
+ *   the body and the buttons together (sideways, a keyboard up), the buttons are the last item of the scroller instead
+ *   (`DialogFrame`'s footer rule). A card that shows everything keeps them pinned.
  * - The copy is never drawn larger than the title: it grows with the system text size only to the title's ceiling
  *   (`DISPLAY_FONT_SCALE_CAP`), through the scale every design-system Text reads (`TextScaleContext`).
  * - The buttons stack full width with the destructive one on top until the dialog measures 400 pt or wider, then sit
@@ -25,7 +27,11 @@ import { YStack } from 'tamagui';
 
 import { Button } from '../button/Button.native.js';
 import { DialogActions } from '../dialogActions/DialogActions.native.js';
+import { DialogBody } from '../dialogFrame/DialogBody.native.js';
+import { DialogContent } from '../dialogFrame/DialogContent.native.js';
+import { DialogFooter } from '../dialogFrame/DialogFooter.native.js';
 import { DialogFrame } from '../dialogFrame/DialogFrame.native.js';
+import { useDialogFooterScrolls } from '../dialogFrame/useDialogFooterScrolls.native.js';
 import { LiveRegion } from '../liveRegion/LiveRegion.native.js';
 import { Text } from '../text/Text.native.js';
 import { DISPLAY_FONT_SCALE_CAP } from '../text/scaledType.js';
@@ -86,7 +92,8 @@ const Actions: FC<Pick<ConfirmDialogProps, 'confirm' | 'keep' | 'onConfirm' | 'o
     busy = false,
     unavailable,
 }) => {
-    // Asked once per opening (the actions mount with the frame), and cleared when the Keep button has taken it.
+    // Asked each time the actions mount: once per opening, and again when the footer moves into the scroller (the move
+    // destroys this Keep button and the new one holds the reading cursor). Cleared when the Keep button has taken it.
     const [keepFocusAsked, setKeepFocusAsked] = useState(true);
 
     return (
@@ -116,8 +123,36 @@ const Actions: FC<Pick<ConfirmDialogProps, 'confirm' | 'keep' | 'onConfirm' | 'o
     );
 };
 
+/**
+ * The body and the footer of one opening, placed by the frame's footer rule. ONE `footer` element is placed by one
+ * condition at each of two fixed places: after the content inside the scroller when the footer scrolls, under the body
+ * when it is pinned. Never one ternary around the body, which would remount the content.
+ *
+ * @componentKind orchestration
+ */
+const Parts: FC<Omit<ConfirmDialogProps, 'open' | 'title'>> = (props) => {
+    const footerScrolls = useDialogFooterScrolls();
+    const footer = (
+        <DialogFooter>
+            <Actions {...props} />
+        </DialogFooter>
+    );
+
+    return (
+        <>
+            <DialogBody>
+                <DialogContent>
+                    <Copy {...props} />
+                </DialogContent>
+                {footerScrolls ? footer : null}
+            </DialogBody>
+            {footerScrolls ? null : footer}
+        </>
+    );
+};
+
 export const ConfirmDialog: FC<ConfirmDialogProps> = ({ open, title, ...props }) => (
-    <DialogFrame open={open} onRequestClose={props.onKeep} title={title} role="alert" actions={<Actions {...props} />}>
-        <Copy {...props} />
+    <DialogFrame open={open} onRequestClose={props.onKeep} title={title} role="alert">
+        <Parts {...props} />
     </DialogFrame>
 );

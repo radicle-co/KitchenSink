@@ -410,10 +410,15 @@ test('P10: a taller bar, a resize and the bar leaving never cover or move a clea
     await clear.focus();
     await expectClearOfBar(clear, page);
     await expect(clear).toBeFocused();
-    const { height } = await boxOf(bar(page));
+    const { height, y } = await boxOf(bar(page));
+    const soup = await boxOf(clear);
+    // A shorter window, so the control stands just above the bar: a taller bar then covers it.
+    const short = Math.floor(667 - (y - (soup.y + soup.height + GAP_ABOVE_BAR)));
+    await page.setViewportSize({ width: 375, height: short });
+    await expectClearOfBar(clear, page);
 
     // Narrower, the message wraps and the bar grows, with focus left where it is.
-    await page.setViewportSize({ width: 320, height: 667 });
+    await page.setViewportSize({ width: 320, height: short });
     await expect.poll(async () => (await boxOf(bar(page))).height).toBeGreaterThan(height);
     await expect(clear).toBeFocused();
     await expectClearOfBar(clear, page);

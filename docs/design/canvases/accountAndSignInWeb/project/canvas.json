@@ -415,6 +415,97 @@
       "w": 600,
       "h": 6120,
       "title": "Erasure notice email, plain text"
+    },
+    "LegalSourcesSignedOutWeb1280.dc.html": {
+      "x": 0,
+      "y": 51061,
+      "w": 1280,
+      "h": 800,
+      "title": "Data sources, no account (web, 1280)"
+    },
+    "LegalSourcesSignedOutScrolledWeb1280.dc.html": {
+      "x": 1360,
+      "y": 51061,
+      "w": 1280,
+      "h": 800,
+      "title": "Data sources, no account, scrolled (web, 1280)"
+    },
+    "LegalSourcesSignedOutWeb1024.dc.html": {
+      "x": 2720,
+      "y": 51061,
+      "w": 1024,
+      "h": 768,
+      "title": "Data sources, no account (web, 1024)"
+    },
+    "LegalSourcesSignedOutLoadingWeb1280.dc.html": {
+      "x": 3824,
+      "y": 51061,
+      "w": 1280,
+      "h": 800,
+      "title": "Data sources, no account, loading (web, 1280)"
+    },
+    "LegalSourcesSignedOutFailedWeb1280.dc.html": {
+      "x": 5184,
+      "y": 51061,
+      "w": 1280,
+      "h": 800,
+      "title": "Data sources, no account, loading failed (web, 1280)"
+    },
+    "LegalSourcesSignedOutOfflineWeb1280.dc.html": {
+      "x": 6544,
+      "y": 51061,
+      "w": 1280,
+      "h": 800,
+      "title": "Data sources, no account, offline (web, 1280)"
+    },
+    "LegalSourcesSignedOutWeb768.dc.html": {
+      "x": 0,
+      "y": 52521,
+      "w": 768,
+      "h": 1024,
+      "title": "Data sources, no account (web, 768)"
+    },
+    "LegalSourcesSignedOutWeb390.dc.html": {
+      "x": 848,
+      "y": 52521,
+      "w": 390,
+      "h": 2890,
+      "title": "Data sources, no account, the whole list (web, 390)"
+    },
+    "LegalSourcesSignedOutScrolledWeb390.dc.html": {
+      "x": 1318,
+      "y": 52521,
+      "w": 390,
+      "h": 844,
+      "title": "Data sources, no account, scrolled (web, 390)"
+    },
+    "LegalSourcesSignedOutLargeTextWeb320.dc.html": {
+      "x": 1788,
+      "y": 52521,
+      "w": 320,
+      "h": 2280,
+      "title": "Data sources, no account, text at 200% (web, 320)"
+    },
+    "LegalSourcesSignedOutLoadingWeb390.dc.html": {
+      "x": 2188,
+      "y": 52521,
+      "w": 390,
+      "h": 844,
+      "title": "Data sources, no account, loading (web, 390)"
+    },
+    "LegalSourcesSignedOutFailedWeb390.dc.html": {
+      "x": 2658,
+      "y": 52521,
+      "w": 390,
+      "h": 844,
+      "title": "Data sources, no account, loading failed (web, 390)"
+    },
+    "LegalSourcesSignedOutOfflineWeb390.dc.html": {
+      "x": 3128,
+      "y": 52521,
+      "w": 390,
+      "h": 844,
+      "title": "Data sources, no account, offline (web, 390)"
     }
   },
   "order": [
@@ -475,7 +566,20 @@
     "AccountEraseLicenceStatesWeb390.dc.html",
     "ErasureNoticeEmailHtml600Web.dc.html",
     "ErasureNoticeEmailHtml320Web.dc.html",
-    "ErasureNoticeEmailTextWeb.dc.html"
+    "ErasureNoticeEmailTextWeb.dc.html",
+    "LegalSourcesSignedOutWeb1280.dc.html",
+    "LegalSourcesSignedOutScrolledWeb1280.dc.html",
+    "LegalSourcesSignedOutWeb1024.dc.html",
+    "LegalSourcesSignedOutLoadingWeb1280.dc.html",
+    "LegalSourcesSignedOutFailedWeb1280.dc.html",
+    "LegalSourcesSignedOutOfflineWeb1280.dc.html",
+    "LegalSourcesSignedOutWeb768.dc.html",
+    "LegalSourcesSignedOutWeb390.dc.html",
+    "LegalSourcesSignedOutScrolledWeb390.dc.html",
+    "LegalSourcesSignedOutLargeTextWeb320.dc.html",
+    "LegalSourcesSignedOutLoadingWeb390.dc.html",
+    "LegalSourcesSignedOutFailedWeb390.dc.html",
+    "LegalSourcesSignedOutOfflineWeb390.dc.html"
   ],
   "notes": {
     "row0": {
@@ -524,6 +628,20 @@
       "x": 0,
       "y": 34302,
       "text": "Erasure notice email: HTML 600, HTML 320, plain text",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowSourcesOpenWide": {
+      "x": 0,
+      "y": 50801,
+      "text": "Data sources without an account: web 1280, 1024",
+      "kind": "title1",
+      "maxW": 2400
+    },
+    "rowSourcesOpenNarrow": {
+      "x": 0,
+      "y": 52261,
+      "text": "Data sources without an account: web 768, 390, 320",
       "kind": "title1",
       "maxW": 2400
     }

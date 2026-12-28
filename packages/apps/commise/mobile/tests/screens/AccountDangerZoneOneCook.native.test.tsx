@@ -382,6 +382,17 @@ describe('account closure (mobile) — one cook', () => {
         await settle(0);
     }
 
+    it('opens no confirmation and sends nothing with nobody signed in', async () => {
+        session.state.cook = undefined;
+        renderZone();
+
+        fireEvent.click(closeRow());
+        await settle(0);
+
+        expect(screen.queryByText(close.title)).toBeNull();
+        expect(sent).toEqual([]);
+    });
+
     it('closes once and signs out once while the cook stays', async () => {
         await confirmClose();
         await settle();

@@ -58,6 +58,8 @@ vi.mock('@clerk/nextjs', async () => {
 });
 vi.mock('@/lib/navigation', () => ({ navigateTo: vi.fn() }));
 
+const { navigateTo } = await import('@/lib/navigation');
+
 const { RecipeProviders } = await import('@/components/recipes/RecipeProviders');
 const { AccountEraseForm } = await import('../AccountEraseForm');
 const { AccountCloseForm } = await import('../AccountCloseForm');
@@ -173,6 +175,7 @@ beforeEach(() => {
     script.recipes = [];
     script.account = [];
     script.close = [];
+    vi.mocked(navigateTo).mockReset();
     sent = [];
     bearers = [];
 });
@@ -347,12 +350,28 @@ describe('account closure (web) — one cook', () => {
         await settle(0);
     }
 
+    it('opens no confirmation and sends nothing with nobody signed in', async () => {
+        session.state.cook = undefined;
+        render(
+            <RecipeProviders>
+                <AccountCloseForm />
+            </RecipeProviders>,
+        );
+
+        fireEvent.click(closeRow());
+        await settle(0);
+
+        expect(screen.queryByText(close.title)).toBeNull();
+        expect(sent).toEqual([]);
+    });
+
     it('closes once and signs out once while the cook stays', async () => {
         await confirmClose();
         await settle();
 
         expect(sent).toEqual([['close', 'tok-user_A']]);
         expect(signOut).toHaveBeenCalledTimes(1);
+        expect(navigateTo).toHaveBeenCalledTimes(1);
     });
 
     it('lets an accepted close stand and signs nobody out when another cook signed in', async () => {
@@ -367,6 +386,7 @@ describe('account closure (web) — one cook', () => {
         expect(screen.queryByText(close.signOutFailed)).toBeNull();
         expect(screen.queryByRole('button', { name: signOutLabel })).toBeNull();
         expect(signOut).not.toHaveBeenCalled();
+        expect(navigateTo).not.toHaveBeenCalled();
         expect(session.state.cook).toBe('user_B');
         expect(screen.queryByText(close.closedLabel)).toBeNull();
         fireEvent.click(closeRow());

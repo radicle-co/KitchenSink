@@ -67,6 +67,7 @@ function AccountCloseOfCook() {
     const { close } = useMessages(accountDangerMessages);
     const client = useProfileServiceClient();
     const [open, setOpen] = useState(false);
+    const { userId } = useAuth();
     const { signOutAndLeave } = useSignOutAndLeave();
 
     const sequence = useClosureSequence({
@@ -110,7 +111,8 @@ function AccountCloseOfCook() {
             )}
             <ConfirmDialog
                 {...closeConfirmOf(close)}
-                open={open}
+                // With no cook the client has no owner: the first to sign in would take a paused close (ADR-0054).
+                open={open && typeof userId === 'string'}
                 onConfirm={handleConfirm}
                 onKeep={() => setOpen(false)}
             />

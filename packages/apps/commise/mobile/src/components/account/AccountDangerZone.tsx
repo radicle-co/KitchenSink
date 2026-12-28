@@ -181,7 +181,8 @@ function DangerZoneOfCook(): JSX.Element {
 
             <ConfirmDialog
                 {...closeConfirmOf(close)}
-                open={closeOpen}
+                // With no cook the client has no owner: the first to sign in would take a paused close (ADR-0054).
+                open={closeOpen && cook !== undefined}
                 onConfirm={() => {
                     setCloseOpen(false);
                     deleteAccount.mutate();

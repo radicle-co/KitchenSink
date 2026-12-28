@@ -162,3 +162,17 @@ export const RECIPE_PHOTO_THUMBNAIL_SUFFIX = '.thumb.jpg';
 export function recipePhotoThumbnailKey(originalPhotoKey: string): string {
     return `${originalPhotoKey}${RECIPE_PHOTO_THUMBNAIL_SUFFIX}`;
 }
+
+/** The suffix of a recipe photo's large copy. Rows and public addresses hold this name, so it never changes. */
+export const RECIPE_PHOTO_LARGE_SUFFIX = '.large.jpg';
+
+/**
+ * The key of a recipe photo's large copy, beside the original like {@link recipePhotoThumbnailKey}, so it is
+ * under the same owner erasure prefix.
+ *
+ * @param originalPhotoKey - The recipe photo's original object key.
+ * @returns The original key followed by {@link RECIPE_PHOTO_LARGE_SUFFIX}. Pure.
+ */
+export function recipePhotoLargeKey(originalPhotoKey: string): string {
+    return `${originalPhotoKey}${RECIPE_PHOTO_LARGE_SUFFIX}`;
+}

@@ -183,7 +183,7 @@ beforeEach(() => {
             throw new ForbiddenError('refused', 'NOT_OWNER');
         }
 
-        return makeRecipePage(server.recipes.slice(0, params?.pageSize));
+        return makeRecipePage(server.recipes.slice(0, params?.pageSize ?? server.recipes.length));
     });
 });
 
@@ -198,9 +198,14 @@ afterEach(() => {
 const libraryReads = (): number =>
     listRecipes.mock.calls.filter(([params]) => params?.pageSize !== HOME_PAGE_SIZE).length;
 
-const press = (name: string): void => void fireEvent.click(screen.getByRole('button', { name }));
-const tab = (name: string): void =>
-    void fireEvent.click(within(screen.getByRole('tablist', { name: 'Tabs' })).getByRole('tab', { name }));
+const press = (name: string): void => {
+    fireEvent.click(screen.getByRole('button', { name }));
+};
+
+const tab = (name: string): void => {
+    fireEvent.click(within(screen.getByRole('tablist', { name: 'Tabs' })).getByRole('tab', { name }));
+};
+
 const row = (title: string): HTMLElement | null => screen.queryByRole('link', { name: title });
 const spinner = (): HTMLElement | null => screen.queryByText('Spinner turning');
 

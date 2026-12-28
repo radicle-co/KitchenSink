@@ -584,21 +584,18 @@ describe('useDeleteRecipe: the deleted recipe leaves every stored list at once (
         const harness = renderDelete();
         const { queryClient } = harness;
         queryClient.setQueryData(LIBRARY_BY_EDIT, { pages: [page(['gone', 'kept'], 2)], pageParams: [1] });
-        let answer: (value: unknown) => void = () => undefined;
+        const resolvers: ((value: unknown) => void)[] = [];
         const oldRead = queryClient
-            .fetchQuery({
+            .query({
                 queryKey: LIBRARY_BY_EDIT,
                 staleTime: 0,
-                queryFn: () =>
-                    new Promise((resolve) => {
-                        answer = resolve;
-                    }),
+                queryFn: () => new Promise((resolve) => resolvers.push(resolve)),
             })
             .catch(() => undefined);
 
         await remove(harness, 'gone');
         await act(async () => {
-            answer({ pages: [page(['gone', 'kept'], 2)], pageParams: [1] });
+            resolvers.forEach((resolve) => resolve({ pages: [page(['gone', 'kept'], 2)], pageParams: [1] }));
             await oldRead;
         });
 
@@ -608,17 +605,13 @@ describe('useDeleteRecipe: the deleted recipe leaves every stored list at once (
     // A read with nothing stored yet, and one waiting for the network, hold no rows to edit: only the cancel stops them.
     it('cancels the FIRST read of a list that started before the delete and is still open', async () => {
         const { queryClient } = renderDelete();
-        let answer: (value: unknown) => void = () => undefined;
-        const read = queryClient.prefetchQuery({
-            queryKey: LIBRARY_BY_EDIT,
-            queryFn: () =>
-                new Promise((resolve) => {
-                    answer = resolve;
-                }),
-        });
+        const resolvers: ((value: unknown) => void)[] = [];
+        const read = queryClient
+            .query({ queryKey: LIBRARY_BY_EDIT, queryFn: () => new Promise((resolve) => resolvers.push(resolve)) })
+            .catch(() => undefined);
 
         applyRecipeDeleted(queryClient, 'gone');
-        answer(page(['gone', 'kept'], 2));
+        resolvers.forEach((resolve) => resolve(page(['gone', 'kept'], 2)));
         await read;
 
         expect(queryClient.getQueryData(LIBRARY_BY_EDIT)).toBeUndefined();
@@ -628,11 +621,12 @@ describe('useDeleteRecipe: the deleted recipe leaves every stored list at once (
         const { queryClient } = renderDelete();
         const queryFn = vi.fn(() => Promise.resolve(page(['gone', 'kept'], 2)));
         onlineManager.setOnline(false);
-        void queryClient.prefetchQuery({ queryKey: LIBRARY_BY_EDIT, queryFn });
+        const read = queryClient.query({ queryKey: LIBRARY_BY_EDIT, queryFn }).catch(() => undefined);
 
         applyRecipeDeleted(queryClient, 'gone');
         onlineManager.setOnline(true);
         await queryClient.resumePausedMutations();
+        await read;
 
         expect(queryClient.getQueryState(LIBRARY_BY_EDIT)?.fetchStatus).toBe('idle');
         expect(queryFn).not.toHaveBeenCalled();

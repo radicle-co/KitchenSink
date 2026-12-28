@@ -130,13 +130,8 @@ describe('RecipeWriteCacheObserver', () => {
     });
 
     it("keeps a deleted recipe in the stored list while its delete waits, and takes it out on the server's yes", async () => {
-        let answer: (result: SendResult) => void = () => undefined;
-        const send = vi.fn(
-            () =>
-                new Promise<SendResult>((resolve) => {
-                    answer = resolve;
-                }),
-        );
+        const resolvers: ((result: SendResult) => void)[] = [];
+        const send = vi.fn(() => new Promise<SendResult>((resolve) => resolvers.push(resolve)));
         const { client, queue } = harness(send);
         const key = [...recipeServiceKeys.recipeLists, 'mine'];
         client.setQueryData(key, { data: [{ id: 'rec_1' }, { id: 'rec_2' }], total: 2 });
@@ -152,7 +147,9 @@ describe('RecipeWriteCacheObserver', () => {
         expect(client.getQueryData(key)).toEqual({ data: [{ id: 'rec_1' }, { id: 'rec_2' }], total: 2 });
 
         await act(async () => {
-            answer({ outcome: 'ok', serverId: 'rec_1', answer: { kind: 'recipeDeleted', id: 'rec_1' } });
+            resolvers.forEach((resolve) =>
+                resolve({ outcome: 'ok', serverId: 'rec_1', answer: { kind: 'recipeDeleted', id: 'rec_1' } }),
+            );
             await sent;
         });
 

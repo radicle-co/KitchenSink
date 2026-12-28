@@ -155,7 +155,7 @@ describe('useLibraryReading while the list is covered', () => {
 
     afterEach(() => {
         cleanup();
-        focusManager.setFocused(undefined);
+        focusManager.setFocused();
         onlineManager.setOnline(true);
         vi.useRealTimers();
     });

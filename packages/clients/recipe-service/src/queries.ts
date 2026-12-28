@@ -154,7 +154,8 @@ export const recipeServiceKeys = {
      * Its own `nutrition` segment under the `recipes` prefix, so `recipeLists`/`recipe(id)` invalidation does
      * NOT stale these figures: they are derived from FOOD's data, which a recipe write does not change.
      */
-    recipeNutrition: (recipeIds: readonly string[]) => [...RECIPE_NUTRITIONS, [...recipeIds].sort()] as const,
+    recipeNutrition: (recipeIds: readonly string[]) =>
+        [...RECIPE_NUTRITIONS, [...recipeIds].sort((a, b) => a.localeCompare(b))] as const,
     /** Prefix over every `recipeNutrition(ids)` — the address for "every cached batch". */
     recipeNutritions: RECIPE_NUTRITIONS,
     /** Prefix over every `recipeSearch(params)` — the address for "every cached recipe search, whatever the terms". */

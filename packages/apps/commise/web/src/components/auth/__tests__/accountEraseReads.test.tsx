@@ -188,6 +188,17 @@ describe('the erase dialog — the first read', () => {
         expect(box('X')).not.toBeNull();
     });
 
+    it('draws the deleted block of a whole list, with no box for a recipe that goes', async () => {
+        const { list } = setup();
+        list.mockResolvedValue(pageOf([X, FOOD]));
+        open();
+
+        expect(await screen.findByText('These will be deleted')).toBeTruthy();
+        expect(screen.getByText('Recipe food')).toBeTruthy();
+        expect(box('X')).not.toBeNull();
+        expect(box('food')).toBeNull();
+    });
+
     it('AE3: a failed first page says so, and the press sends no recipe', async () => {
         const { list, erase } = setup();
         list.mockImplementation(refused);

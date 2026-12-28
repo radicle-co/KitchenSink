@@ -237,3 +237,53 @@ describe('usePinnedFooter — focus carried across a flip (SC 2.4.3)', () => {
         expect(screen.getByText('refocus: none')).toBeTruthy();
     });
 });
+
+/** A frame with a footer and NO pinned top row: the web erase dialog, whose title scrolls with its body. */
+const TopLess: FC<{ readonly frame: number; readonly footer: number; readonly option: boolean }> = ({
+    frame,
+    footer,
+    option,
+}) => {
+    const { unpinned, frameRef, footerRef } = usePinnedFooter(option ? { top: 'none' } : {});
+
+    return (
+        <div ref={frameRef} data-height={frame}>
+            <p>{unpinned ? 'unpinned' : 'pinned'}</p>
+            <div ref={footerRef} data-height={footer} />
+        </div>
+    );
+};
+
+describe('usePinnedFooter — nothing pinned above the scroll region (top: none)', () => {
+    it('unpins a 132 footer in a 250 frame, because it is taller than half of it', () => {
+        render(<TopLess frame={250} footer={132} option />);
+        reportSizes();
+
+        expect(screen.getByText('unpinned')).toBeTruthy();
+    });
+
+    it('keeps a 132 footer pinned in a 264 frame, where it is exactly half', () => {
+        render(<TopLess frame={264} footer={132} option />);
+        reportSizes();
+
+        expect(screen.getByText('pinned')).toBeTruthy();
+    });
+
+    it('pins the footer again when the frame grows', () => {
+        const { rerender } = render(<TopLess frame={250} footer={132} option />);
+        reportSizes();
+        expect(screen.getByText('unpinned')).toBeTruthy();
+
+        rerender(<TopLess frame={400} footer={132} option />);
+        reportSizes();
+
+        expect(screen.getByText('pinned')).toBeTruthy();
+    });
+
+    it('measures nothing without the option when there is no top node, so the footer stays pinned', () => {
+        render(<TopLess frame={250} footer={132} option={false} />);
+        reportSizes();
+
+        expect(screen.getByText('pinned')).toBeTruthy();
+    });
+});

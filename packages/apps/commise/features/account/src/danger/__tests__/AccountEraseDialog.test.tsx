@@ -7,7 +7,7 @@
  * callback contracts, the submitting busy state, and the B17 failure surface.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import userEvent from '@testing-library/user-event';
 
@@ -342,36 +342,143 @@ describe('AccountEraseDialog (web) — recipes that hold a private food (private
 });
 
 /**
- * The actions stay on screen (owner ruling 2026-12-13): at 200% text on a 320 px window the body outgrows the card, and
- * Cancel and "Erase my data" sat inside the scrolling box, below its edge. The box scrolls the body; the actions and
- * the status lines that answer a press sit under it, in a footer that never scrolls.
+ * The actions stay on screen (owner ruling 2026-12-13) and never take the whole card (WCAG 2.4.11, designer must-fix
+ * 2026-12-28): at 200% text on a 320 px window the body outgrows the card, and a foot over half of the card scrolls as
+ * the LAST item of the scroller instead of covering the field. Else it is `sticky` at the scroller's bottom. The foot
+ * is the same node either way, so focus stays and the error is not read out twice. The rule reads the BUTTONS' height,
+ * not the error line's, so a refused press never unpins the foot.
+ *
+ * jsdom lays nothing out, so the heights are stated: the dialog is the frame, the foot and its buttons' box each report
+ * the height their role has in the case.
  */
-describe('AccountEraseDialog (web) — the pinned footer', () => {
-    const scroller = (element: HTMLElement): Element | null => element.closest('.overflow-y-auto');
+describe('AccountEraseDialog (web) — the foot is the last item of the scroller', () => {
+    const scroller = (element: HTMLElement): HTMLElement | null => element.closest('.overflow-y-auto');
+    const foot = (): HTMLElement => screen.getByTestId('dialogFooter');
 
-    it('scrolls the phrase field with the body', () => {
+    class ResizeObserverStub {
+        private readonly report: () => void;
+
+        public constructor(callback: ResizeObserverCallback) {
+            this.report = () => callback([], this);
+            reports.add(this.report);
+        }
+
+        public observe(): void {}
+
+        public unobserve(): void {}
+
+        public disconnect(): void {
+            reports.delete(this.report);
+        }
+    }
+
+    const reports = new Set<() => void>();
+
+    /** The browser reporting sizes: the dialog is `frame` high, the buttons' box `buttons`, the whole foot `whole`. */
+    function layout(sizes: { frame: number; buttons: number; whole: number }): void {
+        vi.stubGlobal('ResizeObserver', ResizeObserverStub);
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+            const isButtonsBox =
+                this.parentElement?.getAttribute('data-testid') === 'dialogFooter' &&
+                this.querySelector('[data-dialog-actions]') !== null;
+            const height =
+                this.getAttribute('role') === 'dialog'
+                    ? sizes.frame
+                    : this.getAttribute('data-testid') === 'dialogFooter'
+                      ? sizes.whole
+                      : isButtonsBox
+                        ? sizes.buttons
+                        : 0;
+
+            return new DOMRect(0, 0, 320, height);
+        });
+    }
+
+    const report = (): void => {
+        act(() => {
+            for (const send of reports) {
+                send();
+            }
+        });
+    };
+
+    afterEach(() => {
+        reports.clear();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it('scrolls the phrase field with the body, and the field is not in the foot', () => {
         renderDialog();
 
         expect(scroller(screen.getByLabelText('Confirmation phrase'))).not.toBeNull();
+        expect(foot().contains(screen.getByLabelText('Confirmation phrase'))).toBe(false);
     });
 
-    it('keeps Cancel and Erase outside the scrolling box', () => {
-        renderDialog({ phrase: 'ERASE MY DATA' });
+    it('puts Cancel and Erase in the foot, and the foot last in the scroller, pinned in it', () => {
+        layout({ frame: 600, buttons: 132, whole: 132 });
+        renderDialog({ phrase: PHRASE });
+        report();
 
-        expect(scroller(screen.getByRole('button', { name: 'Cancel' }))).toBeNull();
-        expect(scroller(screen.getByRole('button', { name: 'Erase my data' }))).toBeNull();
+        expect(foot().contains(screen.getByRole('button', { name: 'Cancel' }))).toBe(true);
+        expect(foot().contains(screen.getByRole('button', { name: 'Erase my data' }))).toBe(true);
+        expect(scroller(foot())?.lastElementChild).toBe(foot());
+        expect(foot().className).toContain('sticky');
+        expect(foot().className).toContain('bottom-0');
     });
 
-    it('keeps the busy line outside the scrolling box', () => {
-        renderDialog({ phrase: 'ERASE MY DATA', submitting: true });
+    it('puts the busy line in the foot', () => {
+        renderDialog({ phrase: PHRASE, submitting: true });
 
-        expect(scroller(screen.getByText('Erasing…'))).toBeNull();
+        expect(foot().contains(screen.getByText('Erasing…'))).toBe(true);
     });
 
-    it('keeps the error outside the scrolling box', () => {
-        renderDialog({ phrase: 'ERASE MY DATA', submitError: true });
+    it('puts the error in the foot', () => {
+        renderDialog({ phrase: PHRASE, submitError: true });
 
-        expect(scroller(screen.getByRole('alert'))).toBeNull();
+        expect(foot().contains(screen.getByRole('alert'))).toBe(true);
+    });
+
+    it('scrolls the foot with the body when the buttons are taller than half the dialog, as the same last item', () => {
+        layout({ frame: 250, buttons: 132, whole: 132 });
+        renderDialog({ phrase: PHRASE });
+        report();
+
+        expect(foot().className).not.toContain('sticky');
+        expect(scroller(foot())?.lastElementChild).toBe(foot());
+        expect(scroller(foot())?.style.scrollPaddingBottom).toBe('');
+    });
+
+    it('keeps the foot pinned, with scroll padding of its whole height, when the buttons are exactly half', () => {
+        layout({ frame: 264, buttons: 132, whole: 180 });
+        renderDialog({ phrase: PHRASE });
+        report();
+
+        expect(foot().className).toContain('sticky');
+        expect(scroller(foot())?.style.scrollPaddingBottom).toBe('180px');
+    });
+
+    it('stays pinned when the error arrives and the whole foot is over half, because only the buttons count', () => {
+        layout({ frame: 264, buttons: 132, whole: 180 });
+        renderDialog({ phrase: PHRASE, submitError: true });
+        report();
+
+        expect(foot().className).toContain('sticky');
+    });
+
+    it('keeps Cancel focused, and the same node, when the foot starts to scroll', () => {
+        layout({ frame: 600, buttons: 132, whole: 132 });
+        const props = renderDialog({ phrase: PHRASE });
+        report();
+        const cancel = screen.getByRole('button', { name: 'Cancel' });
+        cancel.focus();
+
+        layout({ frame: 250, buttons: 132, whole: 132 });
+        report();
+
+        expect(screen.getByRole('button', { name: 'Cancel' })).toBe(cancel);
+        expect(document.activeElement).toBe(cancel);
+        expect(props.phrase).toBe(PHRASE);
     });
 });
 
@@ -435,7 +542,7 @@ describe('AccountEraseDialog (web) — offers the snackbar an outlet', () => {
     it('scrolls in an inner box, so the absolute outlet stays put while the content scrolls', () => {
         render(<WithHost open />);
         const dialog = screen.getByRole('dialog');
-        const scroller = screen.getByRole('heading', { level: 2 }).parentElement as HTMLElement;
+        const scroller = screen.getByRole('heading', { level: 2 }).closest('.overflow-y-auto') as HTMLElement;
 
         // Kills: the dialog scrolling itself, which carries an absolutely placed snackbar away with the content.
         expect(dialog.className).not.toContain('overflow-y-auto');

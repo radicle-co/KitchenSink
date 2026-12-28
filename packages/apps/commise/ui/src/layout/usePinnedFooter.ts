@@ -47,6 +47,8 @@ export interface FooterFocusCarry<Control> {
 export interface PinnedFooterOptions<Control> {
     /** `'viewport'` for a page whose pinned top row is stuck to the viewport; the frame node otherwise. */
     readonly frame?: 'element' | 'viewport';
+    /** `'none'` when nothing is pinned above the scroll region, so no top row is measured. */
+    readonly top?: 'none';
     /** Name the footer's controls to carry focus across a flip. */
     readonly focusCarry?: FooterFocusCarry<Control>;
 }

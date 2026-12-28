@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { makeRecipeDetail } from '@kitchensink/recipe-core/testing';
 
 import { hasDoublePrefix, isRoute, pathnameOf, route } from './utils/basePath';
@@ -161,6 +161,34 @@ test.describe('account danger zone — closure vs erasure (CR-002/U4b)', () => {
 });
 
 /**
+ * The field ends above the foot and starts inside the dialog. `toBeInViewport` cannot say this: a sticky foot that lies
+ * OVER the field leaves the field's ratio at 1, so the boxes are compared. The foot's top is the topmost of the error
+ * line (when there is one) and the two buttons, less the foot's 8 px top padding.
+ */
+async function expectFieldClearOfFoot(dialog: Locator, phrase: Locator): Promise<void> {
+    const tops: number[] = [];
+
+    for (const part of [
+        dialog.getByRole('button', { name: 'Erase my data' }),
+        dialog.getByRole('button', { name: 'Cancel' }),
+        dialog.getByRole('alert'),
+    ]) {
+        const box = (await part.count()) > 0 ? await part.boundingBox() : null;
+
+        if (box !== null) {
+            tops.push(box.y);
+        }
+    }
+
+    const field = await phrase.boundingBox();
+    const card = await dialog.boundingBox();
+    expect(field).not.toBeNull();
+    expect(card).not.toBeNull();
+    expect((field?.y ?? 0) + (field?.height ?? 0)).toBeLessThanOrEqual(Math.min(...tops) - 8);
+    expect(field?.y ?? 0).toBeGreaterThanOrEqual(card?.y ?? 0);
+}
+
+/**
  * The erase dialog keeps its actions on screen at 200% zoom (WCAG 1.4.4, 1.4.10; owner ruling 2026-12-13): in a short
  * window (a 1280 x 720 window at 200%, and the 320 px reflow width) the body outgrows the card, so the body scrolls and
  * Cancel and "Erase my data" stay whole in the viewport, wherever the body is scrolled to, because they sit under the
@@ -189,8 +217,9 @@ for (const { name, width, height } of ERASE_WINDOWS) {
         const cancel = dialog.getByRole('button', { name: 'Cancel' });
         const erase = dialog.getByRole('button', { name: 'Erase my data' });
 
-        await phrase.scrollIntoViewIfNeeded();
+        await phrase.focus();
         await expect(phrase).toBeInViewport({ ratio: 1 });
+        await expectFieldClearOfFoot(dialog, phrase);
         await expect(warning).not.toBeInViewport();
         await expect(cancel).toBeInViewport({ ratio: 1 });
         await expect(erase).toBeInViewport({ ratio: 1 });
@@ -200,5 +229,67 @@ for (const { name, width, height } of ERASE_WINDOWS) {
         await expect(phrase).not.toBeInViewport({ ratio: 1 });
         await expect(cancel).toBeInViewport({ ratio: 1 });
         await expect(erase).toBeInViewport({ ratio: 1 });
+    });
+}
+
+/**
+ * A window too low for the pinned foot (a 1280 px laptop at 400% zoom is a window 320 px wide and about 150 high; 200%
+ * text at 320 x 640 with a refused erase) must not let the foot take the whole card: the phrase field, the prompt, and
+ * each button can be brought whole into view, one at a time (WCAG 2.4.11), before and after a refused erase.
+ * `toBeInViewport` does not see a control that lies UNDER a sticky foot, so each check also compares boxes (the field
+ * ends above the foot's top).
+ */
+const LOW_WINDOWS = [
+    { name: '320 x 150 at default text', width: 320, height: 150, scale: 1 },
+    { name: '320 x 640 at 200% text', width: 320, height: 640, scale: 2 },
+] as const;
+
+for (const { name, width, height, scale } of LOW_WINDOWS) {
+    test(`the erase dialog lets the field, the prompt and each button be brought whole into view, before and after a refused erase, at ${name}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize({ width, height });
+        await signInWithTicket(page);
+        const viewerId = await readViewerAppId(page);
+        await mockRecipeApi(page, { viewerId, paidFeatures: 'granted' });
+        // Both erase calls are refused, so the test account is never erased.
+        await page.route('**/api/v1/account/erasure', (r) =>
+            r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+        );
+        await page.route('**/api/v1/users/me/erasure', (r) =>
+            r.fulfill({ status: 500, contentType: 'application/json', body: '{}' }),
+        );
+
+        await page.goto(route('/profile'));
+        await page.addStyleTag({ content: `html { font-size: ${String(scale * 100)}% !important; }` });
+        await page.getByRole('button', { name: 'Erase my data' }).click();
+        const dialog = page.getByRole('dialog', { name: 'Erase my data' });
+        const phrase = dialog.getByLabel('Confirmation phrase');
+        const prompt = dialog.getByText('ERASE MY DATA', { exact: false }).first();
+        const cancel = dialog.getByRole('button', { name: 'Cancel' });
+        const erase = dialog.getByRole('button', { name: 'Erase my data' });
+        await phrase.fill('ERASE MY DATA');
+
+        const checkEachWhole = async (): Promise<void> => {
+            for (const target of [phrase, prompt, erase, cancel]) {
+                await target.focus();
+                await target.scrollIntoViewIfNeeded();
+                await expect(target).toBeInViewport({ ratio: 1 });
+            }
+
+            await phrase.focus();
+            await expectFieldClearOfFoot(dialog, phrase);
+        };
+
+        await checkEachWhole();
+
+        await erase.click();
+        await expect(dialog.getByRole('alert')).toBeVisible({ timeout: 30_000 });
+        if (height >= 640) {
+            // A card with room shows the whole error without a scroll.
+            await expect(dialog.getByRole('alert')).toBeInViewport({ ratio: 1 });
+        }
+
+        await checkEachWhole();
     });
 }

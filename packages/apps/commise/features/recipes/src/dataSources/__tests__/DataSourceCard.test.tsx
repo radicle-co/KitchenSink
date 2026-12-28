@@ -163,6 +163,8 @@ describe('DataSourceCard (web)', () => {
             ]),
         );
         expect(classesOf(edition)).toEqual(expect.arrayContaining(['min-w-0', 'text-meta', 'text-ink']));
+        expect(classesOf(licence?.parentElement)).toEqual(expect.arrayContaining(['border-t', 'border-line-divider']));
+        expect(classesOf(screen.getAllByRole('definition')[2]?.parentElement)).toContain('rounded-md');
         expect(classesOf(licence)).toEqual(expect.arrayContaining(['-mt-3', '@min-[20rem]/source:mt-0']));
     });
 

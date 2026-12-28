@@ -308,8 +308,9 @@ describe('colour roles (§1.4)', () => {
 
     // The edge of a raised card shows only in the dark theme: in light it is the card's own colour.
     it('draws raisedEdge as the card in light, and as ink at 12% over the raised card in dark', () => {
-        expect(role.raisedEdge).toBe(role.paperRaised);
-        expect(roleDark.raisedEdge.toLowerCase()).toBe(mixOver(roleDark.ink, roleDark.paperRaised, 0.12));
+        expect(role.raisedEdge).toBe('#FFFFFF');
+        expect(roleDark.raisedEdge).toBe('#39434D');
+        expect(roleDark.raisedEdge.toLowerCase()).toBe(mixOver('#EBEFF2', '#212B36', 0.12));
     });
 
     it('derives attentionTint from the warning fill at 20%', () => {

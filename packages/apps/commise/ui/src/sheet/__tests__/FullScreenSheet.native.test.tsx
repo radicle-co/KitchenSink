@@ -16,8 +16,6 @@ import { AccessibilityInfo, Text, type Modal as ModalType } from 'react-native';
 
 // Explicit `.native.js` — tsc and the native config's resolver both map it to the `.native.tsx` leaf.
 import { render } from '../../testing/tamaguiTesting.native.js';
-import { rgb } from '../../testing/systemColorScheme.js';
-import { role } from '../../tokens/colors.js';
 import { useSurfaceTone } from '../../surfaceTone/surfaceToneContext.js';
 import { FullScreenSheet, SHEET_PADDING } from '../FullScreenSheet.native.js';
 
@@ -194,11 +192,11 @@ describe('FullScreenSheet (native) — tone', () => {
     });
 
     it('paints the paper surface when no tone is given', () => {
-        expect(fillOf()).toBe(rgb(role.paper));
+        expect(fillOf()).toBe('rgb(252, 253, 255)');
     });
 
     it('paints the canvas when the tone is canvas, the ground a raised card stands on', () => {
-        expect(fillOf('canvas')).toBe(rgb(role.canvas));
+        expect(fillOf('canvas')).toBe('rgb(239, 243, 246)');
     });
 
     it('paints the inverse surface when the tone is inverse', () => {

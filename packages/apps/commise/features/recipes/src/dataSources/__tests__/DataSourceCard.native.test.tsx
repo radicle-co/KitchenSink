@@ -226,6 +226,7 @@ describe('DataSourceCard (native)', () => {
         const value = rowOf('Edition').lastElementChild as Element;
 
         expect(resolvedStyle(cardOf(makeDataSource().publisher), 'borderTopLeftRadius')).toBe('24px');
+        expect(resolvedStyle(rowOf('Credit'), 'borderTopLeftRadius')).toBe('12px');
         expect(resolvedStyle(value, 'flexGrow')).toBe('1');
         expect(resolvedStyle(value, 'flexShrink')).toBe('1');
     });

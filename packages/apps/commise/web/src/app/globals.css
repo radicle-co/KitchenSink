@@ -42,6 +42,7 @@
 
     /* A page region that scrolls itself (cooking's step) takes the block and its own room for the snackbar. */
     [data-snackbar-region] {
+        --snackbar-room: 0px;
         padding-bottom: var(--snackbar-room, 0px);
         scroll-padding-bottom: var(--snackbar-block, 0px);
     }

@@ -145,6 +145,15 @@ describe('HomeChrome (web)', () => {
     // REWRITTEN for the designer ruling of 2026-11-01 (`nativeBoards/designAnswers.md`): the room for the floating
     // button is the theme's `--fab-reserved-bottom` (88: its height, its margin and 16, as on native). It was a `6.5rem`
     // literal, 104 px, which had drifted from the 88 its comments named.
+    it.each([
+        ['a page', false],
+        ['a focused task', true],
+    ])('marks <main> as the content of %s, which the snackbar makes room for', (_name, focusedTask) => {
+        renderChrome({ focusedTask });
+
+        expect(screen.getByRole('main').hasAttribute('data-snackbar-page')).toBe(true);
+    });
+
     it('keeps the foot reserved for the tab bar and the floating button on every other page', () => {
         renderChrome();
         const main = screen.getByRole('main').className.split(/\s+/u);

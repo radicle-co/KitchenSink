@@ -23,7 +23,7 @@
  *
  * ORCHESTRATION of the screen's scroll: it holds the state its chrome reads and moves the scroller.
  *
- * @pattern Mediator over the document's scroll — the chrome reads, nothing else listens
+ * @pattern Mediator over the document's scroll — the chrome reads it through this host
  * @pattern Observer — the heading watch and the scroll spy, through the one `currentSectionOf` algorithm
  */
 import { useEffect, useMemo, useState, type FC } from 'react';
@@ -247,10 +247,10 @@ export const ScrollHost: FC<ScrollHostWebProps> = ({
                 }
 
                 // `scrollIntoView` keeps it clear of the sticky chrome: it adds the heading's own `scroll-margin-top`
-                // to the document's `scroll-padding-top`, where a screen sets one. Focus follows the jump (it carries
-                // `tabIndex={-1}`), without a second scroll.
-                target.scrollIntoView({ behavior: scrollBehaviorOf(), block: 'start' });
+                // to the document's `scroll-padding-top`, where a screen sets one. Focus goes first (the target
+                // carries `tabIndex={-1}`), so a scroll that answers the focus move never cuts the jump short.
                 target.focus({ preventScroll: true });
+                target.scrollIntoView({ behavior: scrollBehaviorOf(), block: 'start' });
                 // `null` state: Next's own shallow-update path, so its router learns the hash (`__NA` would skip that).
                 window.history.replaceState(null, '', `#${id}`);
                 setHeld(id);
@@ -262,10 +262,10 @@ export const ScrollHost: FC<ScrollHostWebProps> = ({
                     return false;
                 }
 
-                // Centred: the sticky header and the action bar sit at the viewport's edges. Focus follows without a
-                // second scroll (SC 2.4.3), and no hash is recorded: a field is not an address.
-                target.scrollIntoView({ behavior: scrollBehaviorOf(), block: 'center' });
+                // Centred: the sticky header and the action bar sit at the viewport's edges. Focus goes first,
+                // without its own scroll (SC 2.4.3), and no hash is recorded: a field is not an address.
                 target.focus({ preventScroll: true });
+                target.scrollIntoView({ behavior: scrollBehaviorOf(), block: 'center' });
 
                 return true;
             },

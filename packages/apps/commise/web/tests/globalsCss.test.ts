@@ -115,7 +115,7 @@ describe('globals.css', () => {
         const compact = globalsCss.replace(/\s+/g, ' ');
 
         expect(compact).toContain(
-            '[data-snackbar-region] { padding-bottom: var(--snackbar-room, 0px); scroll-padding-bottom: var(--snackbar-block, 0px); }',
+            '[data-snackbar-region] { --snackbar-room: 0px; padding-bottom: var(--snackbar-room, 0px); scroll-padding-bottom: var(--snackbar-block, 0px); }',
         );
     });
 

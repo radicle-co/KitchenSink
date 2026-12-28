@@ -9,8 +9,9 @@
  * `nav` its foot reserves the tab bar plus the floating create button's room (`--fab-reserved-bottom`, 88 px from
  * `@commise/ui`'s theme), and the same reservation is `--foot-reserve` (`globals.css`, keyed on the bar), which the
  * document's `scroll-padding-bottom` adds, so a focused last card is never hidden (SC 2.4.11). Both branches add the
- * showing snackbar's room (`--snackbar-room`, written by `@commise/ui`'s snackbar host) to that foot.
- * `--bottom-chrome` — the tab bar's height, 0 from `nav` and on a focused task — is what the floating button, "Back to top" and the snackbar stand on.
+ * showing snackbar's room (`--snackbar-room`, written by `@commise/ui`'s snackbar host) to that foot, and
+ * `data-snackbar-page` tells the host that this is the page. `--bottom-chrome` — the tab bar's height, 0 from `nav` and
+ * on a focused task — is what the floating button, "Back to top" and the snackbar stand on.
  *
  * A pushed page (`PushedPageFrame`) pins a Back bar over the top below `nav`. `<main>` takes the bar's height as its top
  * padding on such a page (`--main-top`, `globals.css`), so the notice below sits under the bar, and it offers the frame a
@@ -119,6 +120,7 @@ export function HomeChrome({
             />
 
             <main
+                data-snackbar-page
                 ref={setMainElement}
                 className={`@container/main min-w-0 flex-1 ${
                     focusedTask

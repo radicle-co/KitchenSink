@@ -160,4 +160,23 @@ describe('snackbar placement', () => {
             expect(placement.getBottom()).toBe(80);
         });
     });
+
+    it('counts every place, and counts a page arriving or leaving apart', () => {
+        const placement = createSnackbarPlacement();
+        const listener = vi.fn();
+        placement.subscribeLooks(listener);
+
+        const withdraw = placement.register(entry('page', 1, 64));
+        const pages = placement.getPages();
+        const looks = placement.getLooks();
+        placement.place();
+
+        expect(placement.getLooks()).toBe(looks + 1);
+        expect(placement.getPages()).toBe(pages);
+        expect(listener).toHaveBeenCalledTimes(2);
+
+        withdraw();
+
+        expect(placement.getPages()).toBe(pages + 1);
+    });
 });

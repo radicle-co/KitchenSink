@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { FOCUS_RING_CLASS } from '../../focusRing/focusRingClass.js';
-import { blockOf, coveredByBar, type CoverRect } from '../snackbarCover.js';
+import { blockOf, coveredByBar, nextSnackbarRoom, type CoverRect, type SnackbarRoomInput } from '../snackbarCover.js';
 import { SNACKBAR_GAP } from '../props.js';
 
 const bar: CoverRect = { top: 500, bottom: 560, left: 16, right: 366 };
@@ -53,5 +53,73 @@ describe('coveredByBar', () => {
     it('is false for an empty bar, which covers nothing', () => {
         expect(coveredByBar(box({}), { ...bar, bottom: bar.top })).toBe(false);
         expect(coveredByBar(box({}), { top: 500, bottom: 500, left: 0, right: 0 })).toBe(false);
+    });
+});
+
+/** A short page (content 400 in a viewport of 800) with no room held and nothing covered. */
+const scroller = (over: Partial<SnackbarRoomInput> = {}): SnackbarRoomInput => ({
+    held: 0,
+    block: 88,
+    offset: 0,
+    viewport: 800,
+    contentHeight: 400,
+    controlCovered: false,
+    contentCovered: false,
+    ...over,
+});
+
+/** A page of `content` px holding 88 px of room, scrolled to `offset`; `contentHeight` includes the room. */
+const holding = (content: number, offset: number, over: Partial<SnackbarRoomInput> = {}): SnackbarRoomInput =>
+    scroller({ held: 88, block: 0, contentHeight: content + 88, offset, ...over });
+
+describe('nextSnackbarRoom: room on demand', () => {
+    it('gives a short page that the bar covers nothing of no room', () => {
+        expect(nextSnackbarRoom(scroller())).toBe(0);
+    });
+
+    it('gives a page that already overflows the block', () => {
+        expect(nextSnackbarRoom(scroller({ contentHeight: 801 }))).toBe(88);
+    });
+
+    it('does not count content that exactly fills the viewport as overflow', () => {
+        expect(nextSnackbarRoom(scroller({ contentHeight: 800 }))).toBe(0);
+    });
+
+    it('gives a short page with a covered control the block', () => {
+        expect(nextSnackbarRoom(scroller({ controlCovered: true }))).toBe(88);
+    });
+
+    it('gives a short page with covered content the block, whatever holds focus', () => {
+        expect(nextSnackbarRoom(scroller({ contentCovered: true }))).toBe(88);
+    });
+
+    it('does not let the held room itself count as overflow', () => {
+        expect(nextSnackbarRoom(holding(750, 0, { block: 88 }))).toBe(50);
+    });
+});
+
+describe('nextSnackbarRoom: release without a jump', () => {
+    it('lets all the room go once it is scrolled off screen', () => {
+        expect(nextSnackbarRoom(holding(2000, 0))).toBe(0);
+    });
+
+    it('keeps exactly the part of the room still on screen', () => {
+        // Viewport foot at 1200 + 800 = 2000 + 30: 30 px of the room shows.
+        expect(nextSnackbarRoom(holding(2000, 1230))).toBe(30);
+    });
+
+    it('keeps all of a room that is fully on screen, and no more on a bounce past the end', () => {
+        expect(nextSnackbarRoom(holding(400, 0))).toBe(88);
+        expect(nextSnackbarRoom(holding(2000, 1400))).toBe(88);
+    });
+
+    it('takes a taller replacement bar while the page still asks for room', () => {
+        expect(nextSnackbarRoom(holding(2000, 0, { block: 120 }))).toBe(120);
+    });
+
+    it.each([0, 500, 1200, 1230, 1288])('never clamps the offset (%i)', (offset) => {
+        const room = nextSnackbarRoom(holding(2000, offset));
+
+        expect(2000 + room - 800).toBeGreaterThanOrEqual(Math.min(offset, 2000 + 88 - 800));
     });
 });

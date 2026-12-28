@@ -47,3 +47,44 @@ export function coveredByBar(rect: CoverRect, bar: CoverRect): boolean {
         rect.right > bar.left
     );
 }
+
+/** One scroller as measured, for {@link nextSnackbarRoom}. */
+export interface SnackbarRoomInput {
+    /** The room the scroller holds now. */
+    readonly held: number;
+    /** The block the showing bar takes ({@link blockOf}); 0 once it is gone. */
+    readonly block: number;
+    /** The scroll offset. */
+    readonly offset: number;
+    /** The scroller's own visible height. */
+    readonly viewport: number;
+    /** The scrollable height, INCLUDING the held room. */
+    readonly contentHeight: number;
+    /** The bar covers the control that needs revealing ({@link coveredByBar}). */
+    readonly controlCovered: boolean;
+    /** The bar covers some of the scroller's content ({@link coveredByBar}). */
+    readonly contentCovered: boolean;
+}
+
+/**
+ * The room a scroller adds at its end. It is added on demand, so a page that ends above the bar never shifts (AE6), and
+ * it is never taken back while on screen, so the scroll offset never clamps and the content does not jump (AE10).
+ *
+ * @param input - The scroller as measured.
+ * @returns The block when the page overflows or the bar covers it, else 0, but never less than the held room in view.
+ */
+export function nextSnackbarRoom({
+    held,
+    block,
+    offset,
+    viewport,
+    contentHeight,
+    controlCovered,
+    contentCovered,
+}: SnackbarRoomInput): number {
+    const content = contentHeight - held;
+    const demanded = content > viewport || controlCovered || contentCovered;
+    const inView = Math.min(Math.max(offset + viewport - content, 0), held);
+
+    return Math.max(demanded ? block : 0, inView);
+}

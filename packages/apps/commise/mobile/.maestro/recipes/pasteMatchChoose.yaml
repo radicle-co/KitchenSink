@@ -49,6 +49,11 @@ appId: ${APP_ID}
 - extendedWaitUntil:
       notVisible: 'Ingredient lines'
       timeout: 30000
+# Wait for the answers before any scroll: a scroll that starts while the lines are still being checked goes past the
+# place where the choice is drawn, and never comes back (iPad, 2026-12-27).
+- extendedWaitUntil:
+      visible: '.*2 to choose.*'
+      timeout: 240000
 
 # The first open line is expanded; its default carries the tag and nothing is chosen.
 # At a large font the open line sits below the fold, where it is not in the screen's tree, so wait for it by scrolling.

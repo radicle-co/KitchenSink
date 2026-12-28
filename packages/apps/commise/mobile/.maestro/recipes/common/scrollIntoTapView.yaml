@@ -42,6 +42,15 @@ appId: ${APP_ID}
 # covered one: the tab-bar side has no failure by name, and the proof that a tap landed is the caller's own outcome
 # assert (accountErasure: the erase dialog).
 #
+# ⛔ WHY A BLOCK CLEARS THE EDITOR'S PINNED ACTION BAR. XCUITest counts a target visible while that bar covers it too, so
+# the tap lands on the bar (pastePublishOpenChoices on an iPad, 2026-12-27: "Add step" at y 1121 to 1165 under a bar
+# whose top is near 1084). The editor names the bar `pinnedActionBar` only while it is pinned. The block runs on iOS
+# alone, because Android drops what the bar covers. It looks only at targets inside the scroller, because Publish and
+# Preview sit in the bar itself. A target that is not above the bar gets one swipe from 60% to 40% of the screen, then
+# must be above it, so a swipe that cannot clear it fails by name.
+# shortcut: `above` compares top edges, so a target whose top just clears the bar is not moved. If a tap ever misses for
+# that, anchor on something above the bar.
+#
 # ⛔ WHY A HEADER BLOCK COMES LAST. The editor's sticky header covers the top of its scroller, and iOS counts a covered
 # target as visible, so the scroll above can stop with the target under the header. A screen opts in by giving its
 # scroller the testID `pinnedHeaderScroller`. The last block runs when that scroller is on screen and the target's TOP
@@ -126,6 +135,37 @@ appId: ${APP_ID}
           - runFlow: settleAfterScroll.yaml
           - assertVisible:
                 text: ${TARGET}
+- runFlow:
+      when:
+          platform: iOS
+          true: ${DIRECTION != 'UP'}
+          visible:
+              id: pinnedActionBar
+      commands:
+          - runFlow:
+                when:
+                    visible:
+                        text: ${TARGET}
+                        childOf:
+                            id: pinnedHeaderScroller
+                commands:
+                    - runFlow:
+                          when:
+                              notVisible:
+                                  text: ${TARGET}
+                                  above:
+                                      id: pinnedActionBar
+                          commands:
+                              - swipe:
+                                    start: 50%, 60%
+                                    end: 50%, 40%
+                                    duration: 500
+                              - runFlow: settleAfterScroll.yaml
+                              - assertVisible:
+                                    label: 'scrollIntoTapView: ${TARGET} is under the pinned action bar (pinnedActionBar)'
+                                    text: ${TARGET}
+                                    above:
+                                        id: pinnedActionBar
 - runFlow:
       when:
           visible:

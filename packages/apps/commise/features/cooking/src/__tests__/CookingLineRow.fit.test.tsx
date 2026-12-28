@@ -10,7 +10,7 @@ import { CookingStep } from '../CookingStep.js';
 import type { CookingLineView } from '../cookingViewProps.js';
 
 /** The row's `px-2`, both sides, in px. */
-const ROW_PADDING_PX = 16;
+const ROW_PADDING_PX = 2 * WEB_LINE_GUTTER.px;
 
 /** What a hanging row's words lose to the padding, the box and the gap, in rem. */
 const lostRem = (role: 'readingLarge' | 'readingBody'): string =>

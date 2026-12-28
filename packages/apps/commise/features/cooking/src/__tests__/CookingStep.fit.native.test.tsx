@@ -272,5 +272,6 @@ describe('CookingStep at large text (native)', () => {
 
         expect(getComputedStyle(textOf('Add Worcestershire.')).fontSize).toBe('36px');
         expect(textOf('Die Schwarzwälderkirschtorte.').textContent).toContain(SHY);
+        expect(getComputedStyle(textOf('Die Schwarzwälderkirschtorte.')).fontSize).toBe('36px');
     });
 });

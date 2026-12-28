@@ -241,6 +241,14 @@ describe('what a record covers', () => {
         expect(testChangeProblems(repo)).toEqual([]);
     });
 
+    it('takes a row that had no screens and gains one as widened', () => {
+        const repo = repoWith({ [FLOWS]: 'helper\t\n' });
+
+        commit(repo, { [FLOWS]: 'helper\tHomeScreen\n' });
+
+        expect(testChangeProblems(repo)).toEqual([]);
+    });
+
     it('takes a row that only moves to another line as unchanged', () => {
         const repo = repoWith({ [FLOWS]: ROWS });
 

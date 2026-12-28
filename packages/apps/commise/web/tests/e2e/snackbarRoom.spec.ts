@@ -1,0 +1,391 @@
+import { FAB_RESERVED_BOTTOM_PX } from '@commise/ui/create-fab-policy';
+import { FOCUS_RING_OFFSET_PX, FOCUS_RING_WIDTH_PX } from '@commise/ui/focus-ring';
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+import { signInWithTicket } from './utils/auth';
+import { route } from './utils/basePath';
+import { makeCollection, makeRecipeDetail, mockRecipeApi, readViewerAppId } from './utils/recipeApi';
+
+/**
+ * The page makes room for the snackbar (issue 642, plan 0014 U2; the rows are qse's set, decisions/CLSNACK200-qse.md).
+ * A control that holds focus sits, ring and all, the designer's 12 px gap above the bar. The component tests stub every
+ * rectangle, so only a browser can see the geometry.
+ *
+ * "200% text" is the browser's own default font size set to 32 px, which moves `rem` and the `em` in a media query. It
+ * is set through the DevTools protocol, so those rows run on Chromium only. Selectors are role and label only; no
+ * `waitForTimeout`.
+ */
+
+/** The ring's outer extent, then the house gap. */
+const GAP_ABOVE_BAR = FOCUS_RING_WIDTH_PX + FOCUS_RING_OFFSET_PX + 8;
+
+const ROAST_ID = 'c0000000-0000-4000-8000-0000000000b1';
+const SOUP_ID = 'c0000000-0000-4000-8000-0000000000b2';
+const LONG_ID = 'c0000000-0000-4000-8000-0000000000b3';
+const LONG_TITLE = 'A very long slow braise of shoulder with fennel, white beans, preserved lemon and many herbs';
+const LAST_LINE = 'Carve the chicken and serve it with the pan juices.';
+const ROAST_STEPS = ['Heat the oil in a roasting tin.', 'Roast the chicken in the tin.', LAST_LINE].map(
+    (instruction, index) => ({ stepNumber: index + 1, instruction, ...(index === 1 ? { timerSeconds: 1200 } : {}) }),
+);
+
+test.use({ viewport: { width: 375, height: 667 }, contextOptions: { reducedMotion: 'reduce' } });
+
+async function setBrowserFontSize(page: Page, px: number): Promise<void> {
+    const session = await page.context().newCDPSession(page);
+
+    await session.send('Page.setFontSizes', { fontSizes: { standard: px } });
+}
+
+/** `extra` more recipes in the collection, for a page long enough to scroll. */
+async function seed(page: Page, extra = 0): Promise<void> {
+    await signInWithTicket(page);
+    const viewerId = await readViewerAppId(page);
+    const recipe = (id: string, title: string) =>
+        makeRecipeDetail({ id, ownerId: viewerId, title, steps: ROAST_STEPS });
+    const more = Array.from({ length: extra }, (_unused, index) =>
+        recipe(`c0000000-0000-4000-8000-0000000001${String(index).padStart(2, '0')}`, `Stew ${String(index + 1)}`),
+    );
+
+    await mockRecipeApi(page, {
+        viewerId,
+        recipes: [recipe(ROAST_ID, 'Roast'), recipe(SOUP_ID, 'Soup'), recipe(LONG_ID, LONG_TITLE), ...more],
+        collections: [
+            makeCollection({
+                id: 'col_dinners',
+                ownerId: viewerId,
+                name: 'Weeknight dinners',
+                recipeIds: [ROAST_ID, SOUP_ID, LONG_ID, ...more.map(({ id }) => id)],
+            }),
+        ],
+    });
+}
+
+const undoButton = (page: Page): Locator => page.getByRole('button', { name: 'Undo' });
+/** The bar's visible box: the Undo's parent. */
+const bar = (page: Page): Locator => undoButton(page).locator('..');
+
+async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+    const rect = await locator.boundingBox();
+
+    if (rect === null) {
+        throw new Error('The element has no box.');
+    }
+
+    return rect;
+}
+
+/** The control, its ring and the house gap are all above the bar. */
+async function expectClearOfBar(control: Locator, page: Page): Promise<void> {
+    await expect
+        .poll(async () => {
+            const target = await boxOf(control);
+
+            return target.y + target.height + GAP_ABOVE_BAR - (await boxOf(bar(page))).y;
+        })
+        .toBeLessThanOrEqual(1);
+}
+
+const scrollY = (page: Page): Promise<number> => page.evaluate(() => window.scrollY);
+
+/** The computed foot scroll padding of the document. */
+const footPadding = (page: Page): Promise<string> =>
+    page.evaluate(() => getComputedStyle(document.documentElement).scrollPaddingBottom);
+
+const scrollToEnd = (page: Page): Promise<void> =>
+    page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+
+const snackbarRoom = (page: Page): Promise<string> =>
+    page.evaluate(() => document.documentElement.style.getPropertyValue('--snackbar-room'));
+
+/** Makes the window as tall as puts the bar's top across the middle of the control. */
+async function halfCover(page: Page, control: Locator): Promise<void> {
+    const target = await boxOf(control);
+    const { width, height } = page.viewportSize() ?? { width: 0, height: 0 };
+    const top = (await boxOf(bar(page))).y;
+
+    await page.setViewportSize({ width, height: Math.round(target.y + target.height / 2 + height - top) });
+}
+
+/** Presses Tab until the control has focus, as a cook's keyboard reaches it. */
+async function tabTo(page: Page, control: Locator): Promise<void> {
+    for (
+        let press = 0;
+        press < 12 && !(await control.evaluate((node) => node === document.activeElement));
+        press += 1
+    ) {
+        await page.keyboard.press('Tab');
+    }
+
+    await expect(control).toBeFocused();
+}
+
+/** Removes a recipe from the collection, which raises the Undo bar; the pointer over it pauses its timer. */
+async function remove(page: Page, title: string): Promise<void> {
+    await page.getByRole('button', { name: `More actions for ${title}` }).click();
+    await page.getByRole('menuitem', { name: 'Remove from collection' }).click();
+    await expect(undoButton(page)).toBeVisible();
+    await bar(page).hover();
+}
+
+async function openCollection(page: Page): Promise<void> {
+    await page.goto(route('/collections/col_dinners'));
+    await expect(page.getByRole('heading', { level: 1, name: 'Weeknight dinners' })).toBeVisible();
+}
+
+/** Opens step 2 and starts its timer, by keyboard: at 200% text the page's own chrome can cover a control. */
+async function startTimer(page: Page): Promise<void> {
+    await page.goto(route(`/recipes/${ROAST_ID}/cook`));
+    const time = page.getByRole('button', { name: 'Time 20 min' });
+
+    // A key press before hydration is lost, and Next step is not idempotent: press only while still on step 1.
+    await expect(async () => {
+        if (!(await time.isVisible())) {
+            await page.getByRole('button', { name: 'Next step, step 2' }).press('Enter');
+        }
+
+        await expect(time).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await time.press('Enter');
+}
+
+/** Records the free band (the bar's top less the gap) and the control's height at the head (Q-3). */
+async function logBand(page: Page, control: Locator, label: string): Promise<void> {
+    const freeBand = (await boxOf(bar(page))).y - GAP_ABOVE_BAR;
+    const { height } = await boxOf(control);
+
+    test.info().annotations.push({
+        type: label,
+        description: `free band ${String(freeBand)}, control ${String(height)}`,
+    });
+}
+
+test('P0: at a 32 px browser default the 50em query is false at 1024 and true at 1700', async ({ page }) => {
+    await setBrowserFontSize(page, 32);
+    await seed(page);
+    const query = (): Promise<boolean> => page.evaluate(() => matchMedia('(min-width: 50em)').matches);
+
+    await page.setViewportSize({ width: 1024, height: 800 });
+    expect(await query()).toBe(false);
+    await page.setViewportSize({ width: 1700, height: 900 });
+    expect(await query()).toBe(true);
+});
+
+for (const [name, size] of [
+    ['P1 (375)', { width: 375, height: 667 }],
+    ['P3 (320)', { width: 320, height: 568 }],
+] as const) {
+    test(`${name}: after Cancel the focused offer is clear of the bar, and the step's last line can be`, async ({
+        page,
+    }) => {
+        await setBrowserFontSize(page, 32);
+        await page.setViewportSize(size);
+        await seed(page);
+        await startTimer(page);
+        await page.getByRole('button', { name: /^Cancel / }).press('Enter');
+        const offer = page.getByRole('button', { name: 'Time 20 min' });
+
+        await expect(undoButton(page)).toBeVisible();
+        await expect(offer).toBeFocused();
+        await expectClearOfBar(offer, page);
+        await logBand(page, offer, name);
+        // At the end of the step's own scroll, its last thing is above the bar too.
+        const lastBottom = await offer.evaluate((node) => {
+            const region = node.closest('[data-snackbar-region]');
+            region?.scrollTo(0, region.scrollHeight);
+
+            return region?.lastElementChild?.getBoundingClientRect().bottom ?? Number.NaN;
+        });
+        expect(lastBottom).toBeLessThanOrEqual((await boxOf(bar(page))).y + 1);
+    });
+
+    test(`${name}: Done after Cancel on a page that did not overflow keeps the title clear`, async ({ page }) => {
+        await setBrowserFontSize(page, 32);
+        await page.setViewportSize(size);
+        await seed(page);
+        await startTimer(page);
+        await page.getByRole('button', { name: 'Next step, step 3' }).press('Enter');
+        await page.getByRole('button', { name: 'Finish' }).press('Enter');
+        const title = page.getByRole('heading', { name: /steps done/u });
+
+        await expect(title).toBeVisible();
+        // The page fits before the bar shows, so only room on demand can lift the title.
+        expect(
+            await title.evaluate((node) => {
+                const region = node.closest('[data-snackbar-region]') ?? document.documentElement;
+
+                return region.scrollHeight - region.clientHeight;
+            }),
+        ).toBeLessThanOrEqual(0);
+        await page.getByRole('button', { name: /^Cancel / }).press('Enter');
+        await expect(undoButton(page)).toBeVisible();
+        await expect(title).toBeFocused();
+        await expectClearOfBar(title, page);
+        await logBand(page, title, `${name} Done`);
+    });
+}
+
+test('P2: with the bar showing, Tab to a covered control reveals it', async ({ page }) => {
+    await setBrowserFontSize(page, 32);
+    await seed(page);
+    await openCollection(page);
+    await remove(page, 'Roast');
+    const last = page.getByRole('button', { name: `More actions for ${LONG_TITLE}` });
+
+    // Tab from the control before it, so the browser moves focus.
+    await page.getByRole('button', { name: 'More actions for Soup' }).focus();
+    await tabTo(page, last);
+    await expectClearOfBar(last, page);
+});
+
+test('P6: a short page whose last line the bar covers gets room, without moving', async ({ page }) => {
+    await seed(page);
+    await openCollection(page);
+    const last = page.getByRole('link', { name: LONG_TITLE, exact: true });
+    const target = await boxOf(last);
+    // The window ends just under the last card, so the bar lands on it, and the page does not overflow.
+    await page.setViewportSize({ width: 375, height: Math.ceil(target.y + target.height + 120) });
+    await remove(page, 'Roast');
+    const before = await scrollY(page);
+
+    await scrollToEnd(page);
+    await expectClearOfBar(last, page);
+    expect(before).toBe(0);
+});
+
+test('P7: the editor’s last field, reached with the bar showing, stays clear', async ({ page }) => {
+    await setBrowserFontSize(page, 32);
+    await seed(page);
+    await openCollection(page);
+    await remove(page, 'Roast');
+    // The host is above every page, so the bar follows the cook into the editor. The pointer keeps it.
+    await page.getByRole('link', { name: 'Recipes', exact: true }).press('Enter');
+    await page.getByRole('button', { name: 'New recipe' }).first().press('Enter');
+    await expect(page).toHaveURL(/\/recipes\/new/u);
+    await bar(page).hover();
+    const field = page.getByRole('textbox').last();
+
+    await field.focus();
+    await expectClearOfBar(field, page);
+});
+
+for (const size of [
+    { width: 1280, height: 800 },
+    { width: 390, height: 844 },
+] as const) {
+    test(`P8: at default text a page that ends above the bar does not move (${String(size.width)})`, async ({
+        page,
+    }) => {
+        await page.setViewportSize(size);
+        await seed(page);
+        await openCollection(page);
+        const read = () =>
+            page.evaluate(() => ({
+                width: document.documentElement.clientWidth,
+                main: document.querySelector('main')?.getBoundingClientRect().toJSON(),
+                y: window.scrollY,
+            }));
+        const before = await read();
+
+        await remove(page, LONG_TITLE);
+        const after = await read();
+
+        expect({ width: after.width, y: after.y }).toStrictEqual({ width: before.width, y: before.y });
+        expect(after.main.width).toBe(before.main.width);
+        const main = await boxOf(page.getByRole('main'));
+        const drawn = await boxOf(bar(page));
+
+        expect(drawn.x + drawn.width / 2).toBeCloseTo(main.x + main.width / 2, 0);
+    });
+}
+
+test('P9: the foot scroll padding is a length, the tab bar’s reserve plus the bar’s block', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seed(page);
+    await openCollection(page);
+    const reserve = await footPadding(page);
+
+    expect(reserve).toMatch(/^\d+(\.\d+)?px$/u);
+    // The tab bar's height, then the create button above it.
+    expect(Number.parseFloat(reserve)).toBe(64 + FAB_RESERVED_BOTTOM_PX);
+    await remove(page, 'Roast');
+    const { height } = await boxOf(bar(page));
+
+    // The bar, the 16 px gap under it and the clearance above it.
+    await expect
+        .poll(async () => Number.parseFloat(await footPadding(page)))
+        .toBeCloseTo(Number.parseFloat(reserve) + height + 16 + GAP_ABOVE_BAR, 0);
+});
+
+test('P10: a taller bar, a resize and the bar leaving never cover or move a clear control', async ({ page }) => {
+    await seed(page, 6);
+    await openCollection(page);
+    await remove(page, 'Roast');
+    const clear = page.getByRole('button', { name: 'More actions for Soup' });
+
+    await clear.focus();
+    await remove(page, LONG_TITLE);
+    await clear.focus();
+    await expectClearOfBar(clear, page);
+
+    await page.setViewportSize({ width: 667, height: 375 });
+    await clear.focus();
+    await expectClearOfBar(clear, page);
+    await page.setViewportSize({ width: 375, height: 667 });
+
+    await scrollToEnd(page);
+    const top = (await boxOf(clear)).y;
+
+    await page.mouse.move(0, 0);
+    await expect(undoButton(page)).toHaveCount(0, { timeout: 15_000 });
+    expect((await boxOf(clear)).y).toBeCloseTo(top, 0);
+    // The room is given back once a scroll shows none of it.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(() => snackbarRoom(page)).toBe('0px');
+});
+
+test('P11: a control the cook scrolled under the bar is not pulled back when the bar grows', async ({ page }) => {
+    await setBrowserFontSize(page, 32);
+    await seed(page);
+    await openCollection(page);
+    await remove(page, 'Roast');
+    const control = page.getByRole('button', { name: `More actions for ${LONG_TITLE}` });
+
+    await control.focus();
+    await expectClearOfBar(control, page);
+    const under = (await boxOf(bar(page))).y - (await boxOf(control)).y;
+
+    await page.mouse.move(10, 100);
+    await page.mouse.wheel(0, -under);
+    await expect.poll(async () => (await boxOf(control)).y).toBeGreaterThanOrEqual((await boxOf(bar(page))).y - 1);
+    const { height } = await boxOf(bar(page));
+
+    // Narrower, the message wraps to more lines.
+    await page.setViewportSize({ width: 320, height: 667 });
+    await expect.poll(async () => (await boxOf(bar(page))).height).toBeGreaterThan(height);
+    // Still under the bar: nothing pulled it back. The browser may anchor the reflow, so `scrollY` itself can move.
+    const after = await boxOf(control);
+    expect(after.y + after.height).toBeGreaterThan((await boxOf(bar(page))).y);
+});
+
+test('P12: a press on a half-covered control acts without scrolling; Tab to it reveals it', async ({ page }) => {
+    await seed(page);
+    await openCollection(page);
+    await remove(page, 'Roast');
+    const control = page.getByRole('button', { name: `More actions for ${LONG_TITLE}` });
+
+    await halfCover(page, control);
+    const covered = await boxOf(control);
+    expect(covered.y + covered.height).toBeGreaterThan((await boxOf(bar(page))).y);
+    const before = await scrollY(page);
+
+    await page.mouse.move(covered.x + covered.width / 2, covered.y + 4);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.getByRole('menuitem', { name: 'Remove from collection' })).toBeVisible();
+    expect(await scrollY(page)).toBe(before);
+
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'More actions for Soup' }).focus();
+    await tabTo(page, control);
+    await expectClearOfBar(control, page);
+});

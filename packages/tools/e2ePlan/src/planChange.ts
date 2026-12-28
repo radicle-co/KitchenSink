@@ -206,10 +206,7 @@ function selectBoth(impacts: TierImpacts, models: Models | undefined): Plan {
 
 /** A file the phone graph cannot place: the graph holds it and reaches nothing, or does not hold it at all. */
 const unplaced = (impact: FileImpact): boolean =>
-    impact.kind === 'unreached' ||
-    (impact.kind === 'reaches' &&
-        impact.tiers.mobile === undefined &&
-        impact.unattributed?.includes('mobile') === true);
+    impact.kind === 'unreached' || (impact.kind === 'reaches' && impact.unattributed?.includes('mobile') === true);
 
 /** What the phone tier runs if none of its unplaced files ships; undefined when anything else still runs it all. */
 function unbundledOf(impacts: ReadonlyMap<string, FileImpact>, models: Models): Plan['unbundled'] {

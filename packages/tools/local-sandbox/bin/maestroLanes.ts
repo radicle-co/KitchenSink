@@ -42,6 +42,7 @@ import { MAESTRO_DIR } from '@kitchensink/e2e-plan/maestroFlows';
 import { checkRecordedScreens, flowOutcomes } from '@kitchensink/e2e-plan/recordedScreens';
 import { plannedFlows } from '@kitchensink/e2e-plan/plannedFlows';
 import { selectionDigest } from '@kitchensink/e2e-plan/runLedger';
+import { mergeBaseOf } from '@kitchensink/e2e-plan/gitChangeSet';
 import { runPlan } from '@kitchensink/e2e-plan/runPlan';
 import { repoKeyOf, settleStamp, stateRoot, type Env } from '@kitchensink/e2e-plan/stampRun';
 
@@ -86,7 +87,7 @@ import {
     settingRecorders,
 } from '../src/maestroLanes/laneWiring.js';
 import { oneOffStaging } from '../src/maestroLanes/oneOffStage.js';
-import { collectReadyFacts, mergeBaseOf, readTree } from '../src/maestroLanes/readyFacts.js';
+import { collectReadyFacts, readTree } from '../src/maestroLanes/readyFacts.js';
 import { readyVerdict } from '../src/maestroLanes/readyGate.js';
 import { stampStartOf } from '../src/maestroLanes/stampStart.js';
 import { createRerunDoor } from '../src/maestroLanes/rerunDoor.js';

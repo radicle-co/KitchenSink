@@ -8,7 +8,8 @@
  * @pattern Adapter — `gh` and `git` behind one `exec` port, read into the plain facts of `readyGate.ts`
  * @sideEffect Runs `gh` and `git`, and fetches from origin.
  */
-import { isCommit } from '@kitchensink/e2e-plan/runLedger';
+import { mergeBaseOf } from '@kitchensink/e2e-plan/gitChangeSet';
+
 import { z } from 'zod';
 
 import type { GitFact, PrFact, ReadyFacts } from './readyGate.js';
@@ -128,22 +129,6 @@ async function readPr(input: ReadyFactsInput): Promise<PrRead> {
     return parsed.success
         ? { json: parsed.data }
         : { absent: { kind: 'error', detail: 'gh printed a PR this door does not understand' } };
-}
-
-/**
- * @sideEffect Asks git.
- * @returns The merge base of `ref` with `head`, or `undefined` when git cannot say.
- */
-export async function mergeBaseOf(
-    port: Pick<ReadyFactsInput, 'exec'>,
-    ref: string,
-    head: string,
-): Promise<string | undefined> {
-    const base = await port.exec('git', ['merge-base', ref, head]);
-
-    const printed = base.stdout.trim();
-
-    return base.code === 0 && isCommit(printed) ? printed : undefined;
 }
 
 /** The files the branch changes against its merge base with the PR's base commit, or `unread`. */

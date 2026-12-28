@@ -13,6 +13,8 @@ import { createHash } from 'node:crypto';
 
 import { z } from 'zod';
 
+import { COMMIT } from './commit.js';
+
 export const LEDGER_VERSION = 1;
 
 /** The most bytes one line may take. A line that cannot fit is a defect of the event, not a case to truncate. */
@@ -44,10 +46,7 @@ const at = z.iso.datetime({ precision: 3 });
 const phases = z
     .record(z.string().regex(/^[A-Za-z0-9_.-]{1,24}$/u), z.number().nonnegative())
     .refine((record) => Object.keys(record).length <= 16, 'at most 16 phases');
-const commit = z.string().regex(/^[0-9a-f]{40}$/u);
-
-/** Whether the ledger accepts `value` as a commit. */
-export const isCommit = (value: string): boolean => commit.safeParse(value).success;
+const commit = z.string().regex(COMMIT);
 const digest = z.string().regex(/^[0-9a-f]{64}$/u);
 
 /*

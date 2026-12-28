@@ -5,7 +5,8 @@
  * `mergeBase` base only when its commit is the merge base with the fetched base.
  */
 import type { BaseJson, GreenStamp } from '@kitchensink/e2e-plan/runPlan';
-import { isCommit, type LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
+import { isCommit } from '@kitchensink/e2e-plan/commit';
+import type { LedgerEvent } from '@kitchensink/e2e-plan/runLedger';
 
 /** What a `start` event says its selection was measured from. */
 export type LedgerBase = Extract<LedgerEvent, { ev: 'start' }>['base'];

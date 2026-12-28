@@ -366,6 +366,9 @@ const PACKAGE_INTERNALS_PATTERN = {
         '!@kitchensink/*/hostRoom',
         // The planner's parts the zero-list and nothing-list guards in `repoGuards` run over the real tree (SELECT-R12).
         '!@kitchensink/*/dependencyGraph',
+        // `mergeBaseOf`: the lane door and the planner compute one merge base.
+        '!@kitchensink/*/gitChangeSet',
+        '!@kitchensink/*/commit',
         '!@kitchensink/*/impactPolicy',
         '!@kitchensink/*/planChange',
         '!@kitchensink/*/repoModels',

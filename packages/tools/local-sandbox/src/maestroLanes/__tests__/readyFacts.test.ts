@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { collectReadyFacts, readTree, type ExecResult, type ReadyFactsInput, mergeBaseOf } from '../readyFacts.js';
+import { mergeBaseOf } from '@kitchensink/e2e-plan/gitChangeSet';
+import { collectReadyFacts, readTree, type ExecResult, type ReadyFactsInput } from '../readyFacts.js';
 import type { ReadyFacts } from '../readyGate.js';
 
 const HEAD = 'a'.repeat(40);

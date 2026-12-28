@@ -20,17 +20,7 @@ import { DataSourcesList } from './DataSourcesList.native.js';
 import { DataSourcesLoadError } from './DataSourcesLoadError.native.js';
 import { DataSourcesSkeleton } from './DataSourcesSkeleton.native.js';
 import { dataSourcesMessages } from './messages.js';
-import type { DataSourcesPageView } from './dataSourcesView.js';
-
-/** Props for {@link DataSourcesStates}. */
-export interface DataSourcesStatesProps {
-    /** The read's state. */
-    readonly view: DataSourcesPageView;
-    /** Failed reads so far: each moves the failure's words to the other live region, so a second one is spoken. */
-    readonly failures: number;
-    /** Reads again. */
-    readonly onRetry: () => void;
-}
+import type { DataSourcesStatesProps } from './model.js';
 
 /**
  * The read's states under a frame's intro.

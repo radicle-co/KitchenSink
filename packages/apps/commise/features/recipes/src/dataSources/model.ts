@@ -14,6 +14,7 @@ import { safeHttpUrl } from '@kitchensink/recipe-core/external-url';
 import type { ReactNode } from 'react';
 
 import { fillTemplate } from '@commise/i18n';
+import type { DataSourcesPageView } from './dataSourcesView.js';
 import type { DataSourcesMessages } from './messages.js';
 
 /** A link the page may render: a verified http(s) href and its accessible name. */
@@ -91,6 +92,16 @@ export interface DataSourcesListProps {
 export interface DataSourcesListNativeProps extends DataSourcesListProps {
     /** Passed to each card; see {@link DataSourceCardNativeProps.onOpen}. */
     readonly onOpen?: (href: string) => void;
+}
+
+/** Props for `DataSourcesStates`: the read's state under a frame's intro. */
+export interface DataSourcesStatesProps {
+    /** The read's state. */
+    readonly view: DataSourcesPageView;
+    /** Failed reads so far: each one is announced, a second one too. */
+    readonly failures: number;
+    /** Reads again. */
+    readonly onRetry: () => void;
 }
 
 /** Props for `DataSourcesLoadError`. */

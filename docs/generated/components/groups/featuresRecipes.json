@@ -5,15 +5,15 @@
     "layer": "feature",
     "coverage": {
         "components": 211,
-        "implementations": 356,
-        "props": 2456,
+        "implementations": 357,
+        "props": 2459,
         "documentedComponents": 211,
-        "implementationsWithModuleDoc": 356,
-        "implementationsWithComponentDoc": 246,
-        "documentedProps": 1889,
-        "implementationsWithKind": 281,
+        "implementationsWithModuleDoc": 357,
+        "implementationsWithComponentDoc": 247,
+        "documentedProps": 1892,
+        "implementationsWithKind": 282,
         "componentsWithPatternTag": 108,
-        "crossPlatformComponents": 145
+        "crossPlatformComponents": 146
     },
     "components": [
         {
@@ -6318,7 +6318,6 @@
             "layer": "feature",
             "dir": "packages/apps/commise/features/recipes/src/dataSources",
             "patterns": [
-                "State — the read's state, a discriminated union (`dataSourcesViewOf`), selects the one leaf that draws it",
                 "Template — the sheet and the pushed page share the read and its states and differ only in the frame"
             ],
             "platforms": [
@@ -6334,15 +6333,11 @@
                     "platform": "web",
                     "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesScreen.tsx",
                     "dir": "packages/apps/commise/features/recipes/src/dataSources",
-                    "moduleDoc": "dataSources/DataSourcesScreen — the Data sources page on its read, web (curated U25;\n`docs/design/ingredientSpecialization.md` §S16).\n\nThe orchestration component: it reads `GET /api/v1/foods/sources` straight from food-service (plan 002 S5) through\n`useDataSourcesView`, and picks the leaf for the read's state. The heading and the intro show at once, whatever the\nread is doing.",
+                    "moduleDoc": "dataSources/DataSourcesScreen — the Data sources page on its read, web (curated U25;\n`docs/design/ingredientSpecialization.md` §S16).\n\nThe orchestration component: it reads `GET /api/v1/foods/sources` straight from food-service (plan 002 S5) through\n`useDataSourcesView`, and nests `DataSourcesStates` for it. The heading and the intro show at once, whatever the\nread is doing.",
                     "moduleTags": [
                         {
                             "name": "module",
                             "text": "dataSources/DataSourcesScreen — the Data sources page on its read, web (curated U25;"
-                        },
-                        {
-                            "name": "pattern",
-                            "text": "State — the read's state, a discriminated union (`dataSourcesViewOf`), selects the one leaf that draws it"
                         }
                     ],
                     "description": "",
@@ -6500,12 +6495,79 @@
                 "State — the read's state, a discriminated union (`dataSourcesViewOf`), selects the one leaf that draws it"
             ],
             "platforms": [
+                "web",
                 "native"
             ],
-            "crossPlatform": false,
+            "crossPlatform": true,
             "propsDiverge": false,
             "documented": true,
             "implementations": [
+                {
+                    "name": "DataSourcesStates",
+                    "platform": "web",
+                    "sourcePath": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.tsx",
+                    "dir": "packages/apps/commise/features/recipes/src/dataSources",
+                    "moduleDoc": "dataSources/DataSourcesStates — the Data sources read's states, web (curated U25;\n`docs/design/ingredientSpecialization.md` §S16): the one leaf the read's state picks. The cook's page and the public\npage both nest it, so what a reader is told about the read cannot differ between them.",
+                    "moduleTags": [
+                        {
+                            "name": "module",
+                            "text": "dataSources/DataSourcesStates — the Data sources read's states, web (curated U25;"
+                        },
+                        {
+                            "name": "pattern",
+                            "text": "State — the read's state, a discriminated union (`dataSourcesViewOf`), selects the one leaf that draws it"
+                        }
+                    ],
+                    "description": "The read's states under a frame's intro.",
+                    "tags": [
+                        {
+                            "name": "param",
+                            "text": "props - The read's state, its failure count and the retry."
+                        },
+                        {
+                            "name": "returns",
+                            "text": "The state's leaf."
+                        },
+                        {
+                            "name": "componentKind",
+                            "text": "render"
+                        }
+                    ],
+                    "detectedBy": "react-docgen-typescript",
+                    "exportKind": "named",
+                    "props": [
+                        {
+                            "name": "failures",
+                            "type": "number",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Failed reads so far: each one is announced, a second one too.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/dataSources/model.ts"
+                        },
+                        {
+                            "name": "onRetry",
+                            "type": "() => void",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "Reads again.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/dataSources/model.ts"
+                        },
+                        {
+                            "name": "view",
+                            "type": "DataSourcesPageView",
+                            "typeDetail": null,
+                            "required": true,
+                            "defaultValue": null,
+                            "description": "The read's state.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/dataSources/model.ts"
+                        }
+                    ],
+                    "usesRefApi": [],
+                    "booleanPropsSelectingSubtree": [],
+                    "kind": "render"
+                },
                 {
                     "name": "DataSourcesStates",
                     "platform": "native",
@@ -6542,8 +6604,8 @@
                             "typeDetail": null,
                             "required": true,
                             "defaultValue": null,
-                            "description": "Failed reads so far: each moves the failure's words to the other live region, so a second one is spoken.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx"
+                            "description": "Failed reads so far: each one is announced, a second one too.",
+                            "declaredIn": "packages/apps/commise/features/recipes/src/dataSources/model.ts"
                         },
                         {
                             "name": "onRetry",
@@ -6552,7 +6614,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "Reads again.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/dataSources/model.ts"
                         },
                         {
                             "name": "view",
@@ -6561,7 +6623,7 @@
                             "required": true,
                             "defaultValue": null,
                             "description": "The read's state.",
-                            "declaredIn": "packages/apps/commise/features/recipes/src/dataSources/DataSourcesStates.native.tsx"
+                            "declaredIn": "packages/apps/commise/features/recipes/src/dataSources/model.ts"
                         }
                     ],
                     "usesRefApi": [],

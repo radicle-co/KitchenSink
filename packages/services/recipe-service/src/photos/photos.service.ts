@@ -38,6 +38,7 @@ import {
     cdnPathForKey,
     MAX_RECIPE_PHOTO_UPLOAD_BYTES,
     recipePhotoKeyPrefix,
+    recipePhotoLargeKey,
     recipePhotoOriginalKey,
     recipePhotoThumbnailKey,
     type CdnInvalidationPort,
@@ -396,6 +397,10 @@ export class PhotosService {
      * Remove a just-deleted photo's stored object(s) from S3 and purge their CloudFront edge paths
      * (HAZ-051/067/039).
      *
+     * A photo has three names (original, small copy, large copy) and a delete covers all three. The large
+     * name is always worked out from the original's. The small one is the row's, else worked out. Deleting a
+     * name that holds no object is a no-op in S3.
+     *
      * Deliberately best-effort with respect to the HTTP response: the DB row is ALREADY gone by the time
      * this runs, so the user-visible delete has already succeeded — there is no sane way to "roll back" a
      * DB delete just because a subsequent S3/CDN call had a transient failure, and failing the response
@@ -410,7 +415,11 @@ export class PhotosService {
      * @sideEffect Deletes the photo's S3 object(s) and, on success, issues a CloudFront invalidation.
      */
     private async invalidateDeletedPhoto(row: RecipePhotoRow): Promise<void> {
-        const keys = row.thumbnailKey !== null ? [row.s3Key, row.thumbnailKey] : [row.s3Key];
+        const keys = [
+            row.s3Key,
+            row.thumbnailKey ?? recipePhotoThumbnailKey(row.s3Key),
+            recipePhotoLargeKey(row.s3Key),
+        ];
 
         try {
             await Promise.all(keys.map((key) => this.storage.deleteObject(key)));

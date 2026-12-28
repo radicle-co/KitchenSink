@@ -24,6 +24,7 @@ import {
     ownerIdPrefix,
     recipePhotoKeyPrefix,
     recipePhotoSchema,
+    recipePhotoLargeKey,
     recipePhotoThumbnailKey,
 } from '@kitchensink/recipe-core';
 import {
@@ -364,6 +365,37 @@ describe('PhotosService.list', () => {
     });
 });
 
+/** Every object name the storage was asked to delete, order free. */
+function deletedKeys(storage: PhotoStoragePort): string[] {
+    return vi
+        .mocked(storage.deleteObject)
+        .mock.calls.map(([key]) => key)
+        .sort();
+}
+
+/** The paths of each clearing request, one entry per request. */
+function clearedPaths(cdn: CdnInvalidationPort): string[][] {
+    return vi.mocked(cdn.invalidate).mock.calls.map(([paths]) => [...paths].sort());
+}
+
+/** Delete one photo whose row holds these names, and return what was removed and cleared. */
+async function deleteRow(s3Key: string, thumbnailKey: string | null) {
+    const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key, thumbnailKey });
+    const storage = fakeStorage();
+    const cdn = fakeCdn();
+    const service = new PhotosService(
+        fakeDal({ delete: vi.fn().mockResolvedValue(row) }),
+        storage,
+        CONFIG,
+        fakeRecipes(),
+        cdn,
+    );
+
+    await service.delete(OWNER, RECIPE_ID, 'p-1');
+
+    return { deleted: deletedKeys(storage), cleared: clearedPaths(cdn) };
+}
+
 describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation)', () => {
     it('delegates to the DAL and resolves when a row was removed', async () => {
         const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID });
@@ -387,41 +419,37 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
         expect(cdn.invalidate).not.toHaveBeenCalled();
     });
 
-    it('deletes the S3 original and invalidates its CDN path when the photo has no thumbnail', async () => {
-        const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key: keyFor('orig'), thumbnailKey: null });
-        const del = vi.fn().mockResolvedValue(row);
-        const storage = fakeStorage();
-        const cdn = fakeCdn();
-        const service = new PhotosService(fakeDal({ delete: del }), storage, CONFIG, fakeRecipes(), cdn);
+    it('removes and clears all three names of a photo whose row holds no thumbnail name', async () => {
+        const s3Key = keyFor('orig');
+        const names = [s3Key, recipePhotoThumbnailKey(s3Key), recipePhotoLargeKey(s3Key)].sort();
 
-        await service.delete(OWNER, RECIPE_ID, 'p-1');
+        const { deleted, cleared } = await deleteRow(s3Key, null);
 
-        expect(storage.deleteObject).toHaveBeenCalledTimes(1);
-        expect(storage.deleteObject).toHaveBeenCalledWith(row.s3Key);
-        expect(cdn.invalidate).toHaveBeenCalledTimes(1);
-        expect(cdn.invalidate).toHaveBeenCalledWith([`/${row.s3Key}`]);
+        expect(deleted).toEqual(names);
+        // ONE clearing request: CloudFront bills and rate-limits per request, not per path.
+        expect(cleared).toEqual([names.map((name) => `/${name}`)]);
     });
 
-    it('deletes BOTH the original and the thumbnail rendition, and invalidates BOTH CDN paths', async () => {
+    it('takes the small name from the row and works the large name out of the original', async () => {
         const s3Key = keyFor('orig');
-        const thumbnailKey = recipePhotoThumbnailKey(s3Key);
-        const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key, thumbnailKey });
-        const del = vi.fn().mockResolvedValue(row);
-        const storage = fakeStorage();
-        const cdn = fakeCdn();
-        const service = new PhotosService(fakeDal({ delete: del }), storage, CONFIG, fakeRecipes(), cdn);
+        // Not the worked-out small name, so this row tells the two sources apart.
+        const stored = `${s3Key}.stored-small.jpg`;
+        const names = [s3Key, stored, recipePhotoLargeKey(s3Key)].sort();
 
-        await service.delete(OWNER, RECIPE_ID, 'p-1');
+        const { deleted, cleared } = await deleteRow(s3Key, stored);
 
-        // Both stored objects removed from S3...
-        expect(storage.deleteObject).toHaveBeenCalledTimes(2);
-        expect(storage.deleteObject).toHaveBeenCalledWith(s3Key);
-        expect(storage.deleteObject).toHaveBeenCalledWith(thumbnailKey);
-        // ...and BOTH their CDN edge paths purged in the SAME invalidation request (not two separate
-        // requests — CloudFront bills/rate-limits per invalidation call, not per path).
-        expect(cdn.invalidate).toHaveBeenCalledTimes(1);
-        expect(cdn.invalidate).toHaveBeenCalledWith(expect.arrayContaining([`/${s3Key}`, `/${thumbnailKey}`]));
-        expect((cdn.invalidate as ReturnType<typeof vi.fn>).mock.calls[0]?.[0]).toHaveLength(2);
+        expect(deleted).toEqual(names);
+        expect(cleared).toEqual([names.map((name) => `/${name}`)]);
+    });
+
+    it('gives three names for a row with a small name and no large name', async () => {
+        const s3Key = keyFor('orig');
+        const names = [s3Key, recipePhotoThumbnailKey(s3Key), recipePhotoLargeKey(s3Key)].sort();
+
+        const { deleted, cleared } = await deleteRow(s3Key, recipePhotoThumbnailKey(s3Key));
+
+        expect(deleted).toEqual(names);
+        expect(cleared).toEqual([names.map((name) => `/${name}`)]);
     });
 
     it('does NOT invalidate the CDN when the S3 delete fails — the origin object is still live', async () => {
@@ -491,7 +519,9 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
         // The origin object is genuinely gone; only the CDN edge cache may still serve it until TTL expiry
         // (the accepted HAZ-039 residual) — that must not surface as a failed delete request to the caller.
         await expect(service.delete(OWNER, RECIPE_ID, 'p-1')).resolves.toBeUndefined();
-        expect(storage.deleteObject).toHaveBeenCalledTimes(1);
+        expect(deletedKeys(storage)).toEqual(
+            [row.s3Key, recipePhotoThumbnailKey(row.s3Key), recipePhotoLargeKey(row.s3Key)].sort(),
+        );
         expect(cdn.invalidate).toHaveBeenCalledTimes(1);
     });
 });

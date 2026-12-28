@@ -2,9 +2,10 @@
  * The web Button draws one height and one label size at every viewport width (`docs/CODING_STANDARDS.md` §11.3, rule 6).
  *
  * Read: every string of the Button's web modules and of everything they import relatively, so a class composed from
- * another module is read too. An aliased (non-relative) import is NOT followed. A height or text utility may carry a state variant only: every other variant (a
- * breakpoint, a container query, a media query) is refused, so a form nobody listed here fails closed. Horizontal
- * padding may vary: width is not covered. The native leaf's rule is `buttonNativeSizeNoMedia.test.ts`.
+ * another module is read too. An aliased (non-relative) import is NOT followed. A height or text utility may carry a
+ * state variant only: every other variant (a breakpoint, a container query, a media query) is refused, so a form nobody
+ * listed here fails closed. Horizontal padding may vary: width is not covered. The native leaf's rule is
+ * `buttonNativeSizeNoMedia.test.ts`.
  *
  * @pattern Fitness Function over the source of the shared Button
  */

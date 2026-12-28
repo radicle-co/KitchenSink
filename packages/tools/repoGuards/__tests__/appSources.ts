@@ -186,5 +186,5 @@ export function importClosure(
         }
     }
 
-    return [...seen].sort();
+    return [...seen].sort((left, right) => left.localeCompare(right));
 }

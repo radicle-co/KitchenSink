@@ -130,7 +130,7 @@ function dbWithCompletedOwners(jobs: readonly (CompletedOwnerSeed & JobSeed)[]) 
         return Promise.resolve({ rows });
     });
 
-    return { db: { execute } as unknown as NodePgDatabase<Record<string, never>>, execute };
+    return { db: { execute } as unknown as NodePgDatabase, execute };
 }
 
 /**

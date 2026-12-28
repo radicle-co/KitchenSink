@@ -41,3 +41,10 @@ TEST-CHANGE: `packages/services/recipe-service/tests/e2e/photos/delete.e2e.test.
 - reason: the upload itself writes all three files, so the test no longer puts one there by hand.
 - coverage: this test. It checks that all three files exist before the delete and are gone after it.
 - reviewer: qse
+
+TEST-CHANGE: `packages/tools/repoGuards/__tests__/integrationSubjectRole.test.ts`
+
+- kind: specialCase
+- reason: the new column suite provisions its own scratch database to apply two migrations over.
+- coverage: this test, still an equality over the whole list of suites that use the stand-in master.
+- reviewer: qse

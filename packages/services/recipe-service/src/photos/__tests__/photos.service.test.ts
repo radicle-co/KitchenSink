@@ -102,6 +102,8 @@ const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
 const WEBP = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
 const HEIC = new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]);
 const GARBAGE = new Uint8Array([0x00, 0x01, 0x02, 0x03, 0x04, 0x05]);
+/** A ready answer of the picture work. */
+const COPIES: PhotoCopies = { large: PNG, small: PNG };
 /** The start of a JPEG, then nothing a decoder can use. */
 const GARBAGE_JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5]);
 
@@ -542,6 +544,8 @@ describe('PhotosService.confirm', () => {
 
     // The two limits run on the real clock: a store call that never answers must still give the lock back.
     it('gives up on a check that never answers, so the save ends', async () => {
+        // A ready picture, so real picture work cannot use up the deadline before the check is asked.
+        vi.mocked(makePhotoCopies).mockResolvedValueOnce(COPIES);
         // Measured from the stalled call, so the time of the picture work does not count.
         let askedAt = 0;
         const storage = fakeStorage({
@@ -560,6 +564,7 @@ describe('PhotosService.confirm', () => {
         const error = await catchError(serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor()));
 
         expect(isDeadlineExceededError(error)).toBe(true);
+        expect(storage.exists).toHaveBeenCalled();
         // The check's own limit of 1.5 s, not the request's deadline of 5 s.
         expect(Date.now() - askedAt).toBeLessThan(3000);
         expect(deleted(storage)).toEqual(namesOf(keyFor()));
@@ -972,8 +977,6 @@ describe('PhotosService recipe-ownership authorization', () => {
 });
 
 describe('PhotosService.confirm — the deadline and the one picture at a time', () => {
-    const COPIES: PhotoCopies = { large: PNG, small: PNG };
-
     beforeEach(() => {
         vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
     });

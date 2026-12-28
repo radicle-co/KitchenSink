@@ -501,9 +501,13 @@ describe('PhotosService.confirm', () => {
             return makeRecipePhotoRow();
         });
 
+        const startedAt = Date.now();
+
         const error = await catchError(serviceWith(fakeDal({ create }), storage).confirm(OWNER, RECIPE_ID, keyFor()));
 
         expect(isDeadlineExceededError(error)).toBe(true);
+        // The check's own limit of 1.5 s, not the request's deadline of 5 s.
+        expect(Date.now() - startedAt).toBeLessThan(3000);
         expect(deleted(storage)).toEqual(namesOf(keyFor()));
     });
 

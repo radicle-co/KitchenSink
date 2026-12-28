@@ -22,12 +22,15 @@ describe('classifyPath', () => {
         'docs/generated/components/groups/featuresCooking.json',
         'docs/generated/design/index.json',
         'docs/generated/design/tokens.json',
-    ])('says %s cannot change a test result', (path) => {
+    ])('zero list: %s cannot change a test result on either tier', (path) => {
+        expect(classifyPath(path, 'web')).toEqual({ kind: 'irrelevant' });
         expect(classifyPath(path, 'mobile')).toEqual({ kind: 'irrelevant' });
     });
 
     it('names the recipe state model value file by its path, not by a docs JSON rule', () => {
         expect(classifyPath('docs/architecture/other.json', 'web')).toBeUndefined();
+        // On the phone tier it is the nothing-list (R9) that answers, not a docs JSON rule.
+        expect(classifyPath('docs/architecture/other.json', 'mobile')).toEqual({ kind: 'irrelevant' });
     });
 
     it.each([
@@ -40,11 +43,13 @@ describe('classifyPath', () => {
         ['packages/apps/commise/mobile/turbo.json', /turbo/u],
         ['packages/apps/commise/web/playwright.config.ts', /Playwright/u],
         ['packages/apps/commise/mobile/.maestro/config.yaml', /Maestro/u],
-    ])('says %s needs the whole suite', (path, reason) => {
-        const result = classifyPath(path, 'mobile');
+    ])('says %s needs the whole suite on either tier', (path, reason) => {
+        for (const tier of ['web', 'mobile'] as const) {
+            const result = classifyPath(path, tier);
 
-        expect(result?.kind).toBe('global');
-        expect(result?.kind === 'global' ? result.reason : '').toMatch(reason);
+            expect(result?.kind, tier).toBe('global');
+            expect(result?.kind === 'global' ? result.reason : '', tier).toMatch(reason);
+        }
     });
 
     it.each([
@@ -57,7 +62,8 @@ describe('classifyPath', () => {
         'packages/apps/commise/mobile/.maestro/home.yaml',
         'packages/apps/commise/web/src/app/globals.css',
         '.github/workflows/_ci.yml',
-    ])('leaves %s to the import graph', (path) => {
+    ])('leaves %s to the import graph on either tier', (path) => {
+        expect(classifyPath(path, 'web')).toBeUndefined();
         expect(classifyPath(path, 'mobile')).toBeUndefined();
     });
 
@@ -74,6 +80,7 @@ describe('classifyPath', () => {
     });
 
     it('does not treat a folder named docs inside a package as the docs folder', () => {
+        expect(classifyPath('packages/apps/commise/web/src/docs/Panel.tsx', 'web')).toBeUndefined();
         expect(classifyPath('packages/apps/commise/web/src/docs/Panel.tsx', 'mobile')).toBeUndefined();
     });
 });

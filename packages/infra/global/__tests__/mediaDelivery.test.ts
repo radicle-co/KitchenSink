@@ -19,7 +19,9 @@
  * | 403/404 cached 10 s                                                       | 'caches a 403 or 404 for ten seconds only'     |
  * | RDS and bucket logical ids unchanged                                      | 'does NOT replace the database or the buckets' |
  * | CORS PUT-only, no `*`, refuses empty origins                              | 'bucket CORS for the browser PUT'              |
- * | noncurrent versions expire in a day (GDPR)                                | 'expires noncurrent versions after one day'    |
+ * | photos: a deleted file ends after one day (GDPR)                          | 'expires noncurrent photo versions'            |
+ * | archive: the same whole rule, and no current file expires                 | 'gives the archive exactly the photo rule'     |
+ * | archive: versions kept, public access blocked                             | 'keeps versions and blocks public access'      |
  */
 import { PREFLIGHT_MAX_AGE_SECONDS } from '@kitchensink/clerk-verify';
 import { Match, Template } from 'aws-cdk-lib/assertions';
@@ -79,6 +81,8 @@ interface ResourceProperties {
     };
     readonly CorsConfiguration?: { readonly CorsRules?: readonly TemplateCorsRule[] };
     readonly LifecycleConfiguration: { readonly Rules: unknown };
+    readonly VersioningConfiguration?: unknown;
+    readonly PublicAccessBlockConfiguration?: unknown;
 }
 
 interface Resource {
@@ -90,8 +94,11 @@ interface TemplateOutput {
     readonly Export?: { readonly Name?: string };
 }
 
+const resourcesById = (template: Template): Record<string, Resource> =>
+    template.toJSON().Resources as Record<string, Resource>;
+
 const resourcesOf = (template: Template, type: string): Resource[] =>
-    Object.values(template.toJSON().Resources as Record<string, Resource>).filter((resource) => resource.Type === type);
+    Object.values(resourcesById(template)).filter((resource) => resource.Type === type);
 
 describe.each([
     ['prod', 'media.commise.app'],
@@ -314,26 +321,41 @@ describe('bucket CORS for the browser PUT', () => {
     });
 });
 
-describe('media bucket lifecycle', () => {
-    it('expires noncurrent versions after one day and removes expired delete markers (GDPR: an erased photo is gone)', () => {
-        const [bucket] = resourcesOf(dataTemplate('prod'), 'AWS::S3::Bucket').filter(
-            (candidate) => candidate.Properties?.['CorsConfiguration'] !== undefined,
-        );
+describe.each(['prod', 'sandbox'])('bucket lifecycle on %s', (stage) => {
+    const propertiesOf = (logicalId: string): ResourceProperties | undefined =>
+        resourcesById(dataTemplate(stage))[logicalId]?.Properties;
 
-        expect(bucket?.Properties?.['LifecycleConfiguration'].Rules).toEqual([
-            expect.objectContaining({
+    it('expires noncurrent photo versions after one day and removes lone delete markers (GDPR)', () => {
+        expect(propertiesOf('MediaBucketBCBB02BA')?.LifecycleConfiguration.Rules).toEqual([
+            {
+                Id: 'ExpireNoncurrentVersions',
                 Status: 'Enabled',
                 NoncurrentVersionExpiration: { NoncurrentDays: 1 },
                 ExpiredObjectDeleteMarker: true,
-            }),
+            },
         ]);
     });
 
-    it('leaves the archive bucket on its own 30-day expiry', () => {
-        const archive = resourcesOf(dataTemplate('prod'), 'AWS::S3::Bucket').filter(
-            (candidate) => candidate.Properties?.['CorsConfiguration'] === undefined,
-        );
+    it('gives the archive exactly the photo rule, so no archived recipe version expires', () => {
+        expect(propertiesOf('ArchiveBucket9DECBF5D')?.LifecycleConfiguration.Rules).toEqual([
+            {
+                Id: 'ExpireNoncurrentVersions',
+                Status: 'Enabled',
+                NoncurrentVersionExpiration: { NoncurrentDays: 1 },
+                ExpiredObjectDeleteMarker: true,
+            },
+        ]);
+    });
 
-        expect(JSON.stringify(archive)).toContain('"ExpirationInDays":30');
+    it('keeps versions and blocks public access on the archive', () => {
+        const archive = propertiesOf('ArchiveBucket9DECBF5D');
+
+        expect(archive?.VersioningConfiguration).toEqual({ Status: 'Enabled' });
+        expect(archive?.PublicAccessBlockConfiguration).toEqual({
+            BlockPublicAcls: true,
+            BlockPublicPolicy: true,
+            IgnorePublicAcls: true,
+            RestrictPublicBuckets: true,
+        });
     });
 });

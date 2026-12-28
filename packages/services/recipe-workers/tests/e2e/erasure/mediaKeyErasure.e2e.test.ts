@@ -248,6 +248,7 @@ describe('both key forms — the real erasure handlers on the real schema', () =
 
     it('erasure removes all three files of a removed recipe’s photo, and keeps a kept photo’s copies', async () => {
         const { removed, kept, others } = await estate();
+
         const photoOf = (recipe: SeededRecipe): string[] => {
             const original = `${oldPrefix(recipe)}photos/p`;
 
@@ -255,6 +256,7 @@ describe('both key forms — the real erasure handlers on the real schema', () =
                 (key) => `media:${key}`,
             );
         };
+
         await put([...photoOf(removed), ...photoOf(kept)]);
         await insertJob(COOK, 'queued');
 

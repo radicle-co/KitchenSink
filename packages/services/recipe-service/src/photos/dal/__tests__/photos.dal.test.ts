@@ -141,10 +141,10 @@ describe('PhotosDal.create', () => {
     it('inserts nothing when the time ran out while it waited and checked', async () => {
         const controller = new AbortController();
         control.enqueue([], [{ count: 0 }]);
-        const filesPresent = async (): Promise<boolean> => {
+        const filesPresent = (): Promise<boolean> => {
             controller.abort();
 
-            return true;
+            return Promise.resolve(true);
         };
 
         await expect(dal.create(input('k'), guard({ signal: controller.signal, filesPresent }))).rejects.toThrow(

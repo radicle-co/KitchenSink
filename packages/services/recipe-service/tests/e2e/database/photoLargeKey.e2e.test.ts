@@ -68,7 +68,7 @@ describe('the large copy column over photos that already exist', () => {
                                  total_time_minutes, servings, visibility, status)
             VALUES ('01J000000000000000000PHOTO', 'A recipe', '', 1, 1, 2, 4, 'private', 'published')
             RETURNING id`);
-        recipeId = rows[0]!.id;
+        recipeId = rows[0].id;
         await pool.query(INSERT_PHOTO, [recipeId, 'old-photo']);
 
         await runMigrations({

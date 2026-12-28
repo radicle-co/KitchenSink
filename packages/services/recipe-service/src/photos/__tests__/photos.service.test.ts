@@ -94,13 +94,7 @@ const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
 // A REAL minimal 1×1 PNG (base64). file-type parses the IHDR chunk, so the bare 8-byte signature is not
 // enough — a legitimate, complete image is the honest fixture (and not hand-crafted bytes).
 //
-// ⚠️ AND IT MUST ACTUALLY DECODE, not merely claim to. This slot previously held a 70-byte string whose
-// IDAT chunk carried a WRONG CRC over a TRUNCATED zlib stream. sharp 0.34's libpng was lenient enough to
-// read it; libvips 8.18.6 (sharp 0.35) is not, and answers `vipspng: libpng read error`. The confirm path
-// treats a thumbnail failure as non-fatal, so the only symptom was `putObject` silently never being called
-// — the malformed fixture had been asserting the DEGRADE path while the comment above claimed otherwise.
-// Two malformed variants were in use across 7 files. Verify any replacement end-to-end, not by eye:
-// every chunk CRC must match and the IDAT must inflate.
+// ⚠️ It must also decode: every chunk CRC matches and the IDAT inflates.
 const PNG = new Uint8Array(
     Buffer.from(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
@@ -499,7 +493,7 @@ describe('PhotosService.confirm', () => {
     });
 
     it('tells the save whether all three files are still stored', async () => {
-        const storage = fakeStorage({ exists: vi.fn(async (name: string) => !name.endsWith('.large.jpg')) });
+        const storage = fakeStorage({ exists: vi.fn((name: string) => Promise.resolve(!name.endsWith('.large.jpg'))) });
         let present: boolean | undefined;
         const create = vi.fn<PhotosDal['create']>(async (_input, guard) => {
             present = await guard.filesPresent();
@@ -571,10 +565,18 @@ describe('PhotosService.list', () => {
     });
 });
 
-/** Delete one photo whose row holds these names, and return what was removed and cleared. */
-async function deleteRow(s3Key: string, thumbnailKey: string | null) {
+/**
+ * Delete one photo whose row holds these names, while the named CDN paths cannot be removed.
+ *
+ * @returns The names it tried to remove, the paths it cleared (one entry per request) and the faults it reported.
+ */
+async function deleteRow(s3Key: string, thumbnailKey: string | null, failing = new Map<string, Error>()) {
     const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key, thumbnailKey });
-    const deleteObject = vi.fn<PhotoStoragePort['deleteObject']>().mockResolvedValue(undefined);
+    const deleteObject = vi.fn<PhotoStoragePort['deleteObject']>((key) => {
+        const failure = failing.get(`/${key}`);
+
+        return failure === undefined ? Promise.resolve() : Promise.reject(failure);
+    });
     const invalidate = vi.fn<CdnInvalidationPort['invalidate']>().mockResolvedValue(undefined);
     const service = new PhotosService(
         fakeDal({ delete: vi.fn().mockResolvedValue(row) }),
@@ -584,12 +586,13 @@ async function deleteRow(s3Key: string, thumbnailKey: string | null) {
         fakeCdn({ invalidate }),
     );
 
-    await service.delete(OWNER, RECIPE_ID, 'p-1');
+    mockCaptureException.mockClear();
+    await expect(service.delete(OWNER, RECIPE_ID, 'p-1')).resolves.toBeUndefined();
 
-    // Names in call order (original, small, large), and one entry per clearing request.
     return {
         deleted: deleteObject.mock.calls.map(([key]) => key),
         cleared: invalidate.mock.calls.map(([paths]) => paths),
+        reported: mockCaptureException.mock.calls.map(([error]) => error),
     };
 }
 
@@ -618,11 +621,11 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
 
     it('removes and clears all three names of a photo whose row holds no thumbnail name', async () => {
         const s3Key = keyFor('orig');
-        const names = [s3Key, recipePhotoThumbnailKey(s3Key), recipePhotoLargeKey(s3Key)];
+        const names = namesOf(s3Key);
 
-        const { deleted, cleared } = await deleteRow(s3Key, null);
+        const { deleted: removed, cleared } = await deleteRow(s3Key, null);
 
-        expect(deleted).toEqual(names);
+        expect(removed).toEqual(names);
         // ONE clearing request, with all three paths.
         expect(cleared).toEqual([names.map((name) => `/${name}`)]);
     });
@@ -633,51 +636,22 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
         const stored = `${s3Key}.stored-small.jpg`;
         const names = [s3Key, stored, recipePhotoLargeKey(s3Key)];
 
-        const { deleted, cleared } = await deleteRow(s3Key, stored);
+        const { deleted: removed, cleared } = await deleteRow(s3Key, stored);
 
-        expect(deleted).toEqual(names);
+        expect(removed).toEqual(names);
         expect(cleared).toEqual([names.map((name) => `/${name}`)]);
     });
 
-    const ORIGINAL = `recipes/01J000000000000000000FREE0/00000000-0000-4000-8000-00000000a001/photos/orig`;
-    const PATHS = [`/${ORIGINAL}`, `/${ORIGINAL}.thumb.jpg`, `/${ORIGINAL}.large.jpg`] as const;
-
-    /** Delete one photo while the named files cannot be removed; returns what the network was told and reported. */
-    async function deleteWhileFailing(failing: ReadonlyMap<string, Error>) {
-        const row = makeRecipePhotoRow({ id: 'p-1', recipeId: RECIPE_ID, s3Key: ORIGINAL, thumbnailKey: null });
-        const deleteObject = vi.fn<PhotoStoragePort['deleteObject']>(async (key) => {
-            const failure = failing.get(`/${key}`);
-
-            if (failure !== undefined) {
-                throw failure;
-            }
-        });
-        const invalidate = vi.fn<CdnInvalidationPort['invalidate']>().mockResolvedValue(undefined);
-        const service = new PhotosService(
-            fakeDal({ delete: vi.fn().mockResolvedValue(row) }),
-            fakeStorage({ deleteObject }),
-            CONFIG,
-            fakeRecipes(),
-            fakeCdn({ invalidate }),
-        );
-
-        mockCaptureException.mockClear();
-        await expect(service.delete(OWNER, RECIPE_ID, 'p-1')).resolves.toBeUndefined();
-
-        return {
-            cleared: invalidate.mock.calls.map(([paths]) => paths),
-            reported: mockCaptureException.mock.calls.map(([error]) => error),
-            tried: deleteObject.mock.calls.length,
-        };
-    }
+    const NAMES = namesOf(keyFor('orig'));
+    const PATHS = NAMES.map((name) => `/${name}`);
 
     it.each(PATHS)('tells the network to forget the two files that were removed when %s stays', async (stays) => {
         const failure = new Error('S3 5xx');
 
-        const outcome = await deleteWhileFailing(new Map([[stays, failure]]));
+        const outcome = await deleteRow(keyFor('orig'), null, new Map([[stays, failure]]));
 
         expect(outcome).toEqual({
-            tried: 3,
+            deleted: NAMES,
             cleared: [PATHS.filter((path) => path !== stays)],
             reported: [failure],
         });
@@ -686,23 +660,29 @@ describe('PhotosService.delete (HAZ-051/067/039 — S3 delete + CDN invalidation
     it('tells the network nothing when no file could be removed, and reports each failure', async () => {
         const failures = [new Error('one'), new Error('two'), new Error('three')];
 
-        const outcome = await deleteWhileFailing(new Map(PATHS.map((path, index) => [path, failures[index]!])));
+        const outcome = await deleteRow(
+            keyFor('orig'),
+            null,
+            new Map(failures.map((failure, index) => [`/${String(NAMES[index])}`, failure])),
+        );
 
-        expect(outcome).toEqual({ tried: 3, cleared: [], reported: failures });
+        expect(outcome).toEqual({ deleted: NAMES, cleared: [], reported: failures });
     });
 
     it('reports both reasons when two files fail for different reasons', async () => {
         const [slow, denied] = [new Error('SlowDown'), new Error('AccessDenied')];
 
-        const outcome = await deleteWhileFailing(
+        const outcome = await deleteRow(
+            keyFor('orig'),
+            null,
             new Map([
-                [PATHS[0], slow],
-                [PATHS[2], denied],
+                [`/${keyFor('orig')}`, slow],
+                [`/${recipePhotoLargeKey(keyFor('orig'))}`, denied],
             ]),
         );
 
         expect(outcome.reported).toEqual([slow, denied]);
-        expect(outcome.cleared).toEqual([[PATHS[1]]]);
+        expect(outcome.cleared).toEqual([[`/${recipePhotoThumbnailKey(keyFor('orig'))}`]]);
     });
 
     /**
@@ -967,10 +947,10 @@ describe('PhotosService.confirm — the deadline and the one picture at a time',
     it('stores when the work ends before the deadline, and tells the save the time left', async () => {
         const pictures = handEndedPictures();
         let remaining: number | undefined;
-        const create = vi.fn<PhotosDal['create']>(async (_input, guard) => {
+        const create = vi.fn<PhotosDal['create']>((_input, guard) => {
             remaining = guard.remainingMs();
 
-            return makeRecipePhotoRow();
+            return Promise.resolve(makeRecipePhotoRow());
         });
         const storage = fakeStorage();
         start(serviceWith(fakeDal({ create }), storage), keyFor());
@@ -1006,14 +986,16 @@ describe('PhotosService.confirm — the deadline and the one picture at a time',
         const putObject = vi.fn<PhotoStoragePort['putObject']>(
             (put, signal) =>
                 new Promise((_resolve, reject) => {
-                    signal?.addEventListener('abort', () => {
+                    signal.addEventListener('abort', () => {
                         events.push(`write ended ${put.s3Key.slice(-9)}`);
                         reject(new Error('aborted'));
                     });
                 }),
         );
-        const deleteObject = vi.fn(async () => {
+        const deleteObject = vi.fn(() => {
             events.push('removal');
+
+            return Promise.resolve();
         });
         const create = vi.fn();
         start(serviceWith(fakeDal({ create }), fakeStorage({ putObject, deleteObject })), keyFor());

@@ -28,7 +28,7 @@ const OWNER = '01JPHOTO0OWNER0000000000AA';
  * confirm path validates by structure via the `file-type` library (NOT a bare 8-byte signature check), so
  * a mere PNG signature padded with zero bytes is correctly rejected (verified: `file-type` returns
  * `undefined` for it → 422). This is a genuine PNG that `file-type` recognizes AND `sharp` can decode, so
- * it drives the accept path, copies included. What a file that cannot be read gets is in `photoStore.e2e.test.ts`.
+ * it drives the accept path, copies included.
  */
 const REAL_PNG_BYTES = new Uint8Array(
     Buffer.from(

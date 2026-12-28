@@ -26,11 +26,9 @@ let booted: BootedServiceApp;
 
 /** Delete the photo, with the files named here failing. @sideEffect One HTTP request. */
 async function deletePhoto(failing: readonly string[]): Promise<Response> {
-    deleteObject.mockImplementation(async (key) => {
-        if (failing.includes(key)) {
-            throw new Error('S3 5xx');
-        }
-    });
+    deleteObject.mockImplementation((key) =>
+        failing.includes(key) ? Promise.reject(new Error('S3 5xx')) : Promise.resolve(),
+    );
 
     return asPrincipal(COOK, () =>
         fetch(`${booted.baseUrl}/api/v1/recipes/${RECIPE_ID}/photos/${PHOTO_ID}`, {
@@ -43,11 +41,12 @@ async function deletePhoto(failing: readonly string[]): Promise<Response> {
 beforeAll(async () => {
     booted = await bootMockedRecipeApp({
         doubles: [
-            { provide: RecipesService, useValue: { findOwnedRecipe: async () => ({ ownerId: COOK }) } },
+            { provide: RecipesService, useValue: { findOwnedRecipe: () => Promise.resolve({ ownerId: COOK }) } },
             {
                 provide: PHOTOS_DAL,
                 useValue: {
-                    delete: async () => makeRecipePhotoRow({ s3Key: ORIGINAL, thumbnailKey: `${ORIGINAL}.thumb.jpg` }),
+                    delete: () =>
+                        Promise.resolve(makeRecipePhotoRow({ s3Key: ORIGINAL, thumbnailKey: `${ORIGINAL}.thumb.jpg` })),
                 },
             },
             { provide: PHOTOS_STORAGE, useValue: { deleteObject } },
@@ -61,7 +60,7 @@ afterEach(() => {
 });
 
 afterAll(async () => {
-    await booted?.close();
+    await booted.close();
 });
 
 describe('deleting a photo (integration: real pipeline, mocked dependencies)', () => {

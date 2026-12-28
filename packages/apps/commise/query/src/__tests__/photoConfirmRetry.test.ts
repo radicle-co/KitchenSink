@@ -19,7 +19,9 @@ afterEach(() => {
 
 describe('confirming a photo upload through the app query client', () => {
     it('sends the last step exactly once when it is answered 500', async () => {
-        const fetchStub = vi.fn<typeof fetch>(async () => Response.json({ message: 'fault' }, { status: 500 }));
+        const fetchStub = vi.fn<typeof fetch>(() =>
+            Promise.resolve(Response.json({ message: 'fault' }, { status: 500 })),
+        );
         const client = new RecipeServiceClient({
             baseUrl: 'https://recipes.example.test',
             token: 'tok',

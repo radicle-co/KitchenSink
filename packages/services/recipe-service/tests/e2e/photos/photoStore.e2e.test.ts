@@ -99,7 +99,10 @@ async function confirm(recipeId: string, key: string): Promise<{ status: number;
 /** The names stored in a recipe's photo folder, with their change marks. @sideEffect One S3 request. */
 async function folder(recipeId: string): Promise<string[]> {
     const listed = await s3.send(
-        new ListObjectsV2Command({ Bucket: 'commise-photos', Prefix: recipePhotoKeyPrefix(OWNER, recipeId) }),
+        new ListObjectsV2Command({
+            Bucket: process.env['S3_BUCKET_PHOTOS'] ?? 'commise-photos',
+            Prefix: recipePhotoKeyPrefix(OWNER, recipeId),
+        }),
     );
 
     return (listed.Contents ?? []).map((object) => `${object.Key} ${object.ETag}`).sort();
@@ -107,7 +110,7 @@ async function folder(recipeId: string): Promise<string[]> {
 
 /** The names alone. */
 async function names(recipeId: string): Promise<string[]> {
-    return (await folder(recipeId)).map((entry) => entry.split(' ')[0]!);
+    return (await folder(recipeId)).map((entry) => entry.split(' ', 1).join(''));
 }
 
 /** The recipe's photo rows. @sideEffect One database read. */
@@ -137,7 +140,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
     await Promise.all([admin, ...pools].map((pool) => pool.end()));
-    s3?.destroy();
+    s3.destroy();
     await booted.close();
 });
 
@@ -282,6 +285,13 @@ describe('two calls for one upload, one of them failing', () => {
         );
     }
 
+    /** How a call ended. */
+    const outcomeOf = (call: Promise<unknown>): Promise<string> =>
+        call.then(
+            () => 'answered',
+            () => 'failed',
+        );
+
     /** The failing call: its large copy cannot be stored. */
     const noLarge =
         (large: string) =>
@@ -307,17 +317,9 @@ describe('two calls for one upload, one of them failing', () => {
             },
         }));
 
-        const failed = failing.confirm(OWNER, recipeId, key).then(
-            () => 'answered',
-            () => 'failed',
-        );
+        const failed = outcomeOf(failing.confirm(OWNER, recipeId, key));
         await removal.reached;
-        const good = caller(() => ({}))
-            .confirm(OWNER, recipeId, key)
-            .then(
-                () => 'answered',
-                () => 'failed',
-            );
+        const good = outcomeOf(caller(() => ({})).confirm(OWNER, recipeId, key));
         await lockWaiter();
         removal.open();
 

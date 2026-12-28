@@ -131,10 +131,13 @@ describe('makePhotoCopies — files that can never be read', () => {
     const jpeg = async (): Promise<Buffer> => plain(600, 600).jpeg().toBuffer();
 
     it.each<[string, () => Promise<Buffer>]>([
-        ['rubbish behind the start of a JPEG', async () => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5])],
+        [
+            'rubbish behind the start of a JPEG',
+            () => Promise.resolve(Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5])),
+        ],
         ['a JPEG that is cut off', async () => (await jpeg()).subarray(0, 900)],
         ['a WebP that is cut off', async () => (await plain(600, 600).webp().toBuffer()).subarray(0, 60)],
-        ['an empty file', async () => Buffer.alloc(0)],
+        ['an empty file', () => Promise.resolve(Buffer.alloc(0))],
     ])('refuses %s', async (_name, make) => {
         await expect(refusalOf(await make())).resolves.toBe('unreadable');
     });

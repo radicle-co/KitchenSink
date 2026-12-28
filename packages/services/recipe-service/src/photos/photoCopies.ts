@@ -36,7 +36,7 @@ interface PictureHeader {
 }
 
 /** How the small copy is bounded and compressed. */
-export interface SmallCopyOptions {
+interface SmallCopyOptions {
     /** The longest edge, in points. */
     readonly maxPx: number;
     /** JPEG quality, 1 to 100. */

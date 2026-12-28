@@ -123,9 +123,9 @@ export class PhotosDal {
                     and(
                         eq(recipePhotos.recipeId, recipeId),
                         or(
-                            inArray(recipePhotos.s3Key, [...names]),
-                            inArray(recipePhotos.thumbnailKey, [...names]),
-                            inArray(recipePhotos.largeKey, [...names]),
+                            inArray(recipePhotos.s3Key, names),
+                            inArray(recipePhotos.thumbnailKey, names),
+                            inArray(recipePhotos.largeKey, names),
                         ),
                     ),
                 );

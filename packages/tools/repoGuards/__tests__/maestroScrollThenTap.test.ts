@@ -29,12 +29,8 @@
 
 import { readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
-import { parseAllDocuments } from 'yaml';
-
 import {
-    FLOW_ROOT,
     callsSettleStep,
     REPO_ROOT,
     SETTLE_STEP,
@@ -44,14 +40,11 @@ import {
     namesFlow,
     parseFlow,
     textOf,
+    SHARED_STEP,
+    isSharedStep,
+    AT,
+    flow,
 } from './maestroFlowYaml.js';
-
-const SHARED_STEP = 'common/scrollIntoTapView.yaml';
-const SHARED_STEP_FILE = `${FLOW_ROOT}/recipes/${SHARED_STEP}`;
-const SHARED_STEP_NAME = 'scrollIntoTapView.yaml';
-
-/** Whether a path names the shared step, by file name (`namesFlow`). Pure. */
-const isSharedStep = (path: string): boolean => namesFlow(path, SHARED_STEP_NAME);
 
 /**
  * How many bare pairs the suite held when the shared step was introduced (136 found, 6 already centred). The floor
@@ -213,9 +206,6 @@ export function unsettledScrolls(file: string, source: string): readonly string[
     );
 }
 
-/** A flow file two levels under the flow root, so `../` and `common/` calls resolve against a real tree. */
-const AT = `${FLOW_ROOT}/recipes/a.yaml`;
-
 /**
  * Every call to the settle step that does not directly follow a scroll gesture. Pure.
  *
@@ -249,7 +239,6 @@ export function strayCalls(file: string, source: string): readonly string[] {
     );
 }
 
-const flow = (body: string): string => `appId: x\n---\n${body}`;
 const PAIR = "- scrollUntilVisible:\n    element: 'Save'\n    direction: DOWN\n- tapOn: 'Save'\n";
 
 describe('the rules themselves', () => {
@@ -495,87 +484,5 @@ describe('every scroll in the Maestro suite settles before the next command', ()
         );
 
         expect(refused).toEqual([]);
-    });
-});
-
-/**
- * The shared step scrolls ONLY when its target is not on screen yet. A target that arrives from off screen comes in at
- * the edge it was scrolled toward, so the centring pass (in the same direction) moves it toward the middle. A target
- * already on screen may sit on the FAR side of the middle, and the same pass then pushes it away: on iOS, with the
- * add-ingredient field still focused, it pushed the row under the keyboard, and the tap typed a letter instead
- * (full local iOS shard 1, 2026-10-18: ingredientGroups typed "P", ingredientRowEditor typed "F"). Leaving an
- * on-screen target where it is is what the bare `scrollUntilVisible` did, which passed there.
- */
-describe('the shared step leaves an on-screen target where it is', () => {
-    const source = readFileSync(join(REPO_ROOT, SHARED_STEP_FILE), 'utf8');
-    const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
-    const blocks = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
-        const run = isRecord(step) ? step['runFlow'] : undefined;
-
-        return isRecord(run) && Array.isArray(run['commands']) ? [run] : [];
-    });
-
-    const scrollBlocks = blocks.filter((block) => JSON.stringify(block['commands']).includes('scrollUntilVisible'));
-
-    it('has one scroll block per direction', () => {
-        expect(scrollBlocks).toHaveLength(2);
-    });
-
-    it('gates every scroll block on the target NOT being visible yet', () => {
-        const ungated = scrollBlocks.filter((block) => {
-            const when = isRecord(block['when']) ? block['when'] : {};
-            const notVisible = when['notVisible'];
-            const target = isRecord(notVisible) ? notVisible['text'] : notVisible;
-
-            return target !== '${TARGET}';
-        });
-
-        expect(ungated).toEqual([]);
-    });
-});
-
-/**
- * Scrolling DOWN also lifts the target clear of the tab bar. XCUITest counts an element visible while the tab bar covers
- * it, and Maestro's `above` compares a target's TOP edge, so no `above` anchor can say "its bottom is inside the bar"
- * (device check at 1cc473ed3, QA Private at the cap: the button at [16,752][232,808] against a bar at [0,774][402,874],
- * 752 < 774). `centerElement` cannot help either: the target is already on screen, so the scroll block never runs. So,
- * whenever the tab bar is on screen, one fixed short swipe up follows a downward step and the target must still be
- * visible after it. At a page end the swipe moves nothing. No tab bar (the editor, a keyboard) means no swipe.
- */
-describe('the shared step lifts the target clear of the tab bar', () => {
-    const source = readFileSync(join(REPO_ROOT, SHARED_STEP_FILE), 'utf8');
-    const steps = parseAllDocuments(source).at(-1)?.toJS() as unknown;
-    const clearance = (Array.isArray(steps) ? steps : []).flatMap((step: unknown) => {
-        const run = isRecord(step) ? step['runFlow'] : undefined;
-
-        return isRecord(run) && JSON.stringify(run).includes('"swipe"') ? [run] : [];
-    });
-
-    it('has one swipe block, for a downward step with the tab bar on screen', () => {
-        expect(clearance).toHaveLength(1);
-        expect(clearance[0]?.['when']).toMatchObject({ visible: { id: 'appTabBar' } });
-        expect(JSON.stringify(clearance[0]?.['when'])).toContain("DIRECTION != 'UP'");
-    });
-
-    it('swipes once, never in a loop, and asserts the target is still visible afterwards', () => {
-        const commands = JSON.stringify(clearance[0]?.['commands']);
-
-        expect(commands).not.toContain('repeat');
-        expect(commands.match(/"swipe"/gu)).toHaveLength(1);
-        expect(commands).toContain('assertVisible');
-        expect(commands).toContain('${TARGET}');
-    });
-
-    it('settles straight after the swipe, so the tap that follows is not spent stopping it', () => {
-        const commands = clearance[0]?.['commands'];
-        const swipeAt = Array.isArray(commands) ? commands.findIndex((c) => isRecord(c) && 'swipe' in c) : -1;
-        const next: unknown = Array.isArray(commands) ? commands[swipeAt + 1] : undefined;
-
-        expect(swipeAt).toBeGreaterThanOrEqual(0);
-        expect(callsSettleStep(SHARED_STEP_FILE, next)).toBe(true);
-    });
-
-    it('anchors nothing to a position, which a top-edge comparison cannot read', () => {
-        expect(JSON.stringify(clearance[0])).not.toContain('above');
     });
 });

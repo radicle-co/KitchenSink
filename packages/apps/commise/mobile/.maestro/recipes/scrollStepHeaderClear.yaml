@@ -1,0 +1,100 @@
+appId: ${APP_ID}
+---
+# AE0 FIXTURE for the shared scroll step's header block (scrollStepFix, T3): a row that a FIXED scroll puts under the
+# editor's pinned header is brought clear of it by `common/scrollIntoTapView.yaml`. The flow asserts its own
+# PRECONDITION first, so a fixed scroll that left the row clear on some lane or text size cannot make it pass before the
+# fix and after it. It also holds a page-start row: the step must leave that one alone (its commands log shows the header
+# block skipped, which is half of AE4's evidence).
+#
+# The page is the one `pasteMatchChoose` builds: two pasted lines whose first open line shows its options. The flow does
+# not trust a fixed swipe size: a size that puts the row under the header on one lane left it clear on another (the
+# 13% swipe left the row's top at 569 px, with the scroller's top at 317, on the Android lane phone). It swipes in small
+# steps, each followed by `settleAfterScroll`, for as long as the row is still below the scroller's top, up to 16 steps.
+# The precondition below stays as the check that the row really is under the header before the step runs.
+- runFlow: ../auth/signin.yaml
+
+- assertVisible: 'My recipes'
+- tapOn: 'New recipe'
+- assertVisible: 'Close editor'
+- runFlow:
+      file: common/jumpToSection.yaml
+      env:
+          SECTION: 'Ingredients'
+- scrollUntilVisible:
+      element: 'Paste a list'
+      direction: DOWN
+      timeout: 20000
+- runFlow: common/settleAfterScroll.yaml
+- swipe:
+      start: 50%,70%
+      end: 50%,58%
+      duration: 500
+- runFlow: common/settleAfterScroll.yaml
+- tapOn: 'Paste a list'
+- assertVisible: 'Ingredient lines'
+- tapOn: 'Ingredient lines'
+- inputText: '2 cups milk'
+- pressKey: Enter
+- inputText: '1 tsp salt'
+- tapOn: 'Add 2 ingredients'
+- extendedWaitUntil:
+      notVisible: 'Ingredient lines'
+      timeout: 30000
+
+# Page-start row: the first row of the page sits 16 pt below the scroller's top, so it reads as below and the step moves
+# nothing. The step's commands log must show the header block skipped.
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: '2 cups milk'
+          DIRECTION: UP
+          TIMEOUT: 20000
+- assertVisible:
+      text: '2 cups milk'
+      below:
+          id: pinnedHeaderScroller
+      label: '2 cups milk is below pinnedHeaderScroller at the page start'
+
+# The scroll: the finger moves UP by 5% of the screen per step, and the row slides up until its top is no longer below
+# the scroller's top, so it is under the pinned header.
+- repeat:
+      times: 16
+      while:
+          visible:
+              text: '2 cups milk'
+              below:
+                  id: pinnedHeaderScroller
+      commands:
+          - swipe:
+                start: 50%,60%
+                end: 50%,55%
+                duration: 500
+          - runFlow: common/settleAfterScroll.yaml
+# The precondition. A row that is clear after the scroll proves nothing, so the fixture asserts it is NOT below the
+# scroller's top before it calls the step. A row that has left the screen is "not below" too, so it asserts the row is
+# on screen first.
+- assertVisible:
+      text: '2 cups milk'
+      label: 'fixture precondition: 2 cups milk must be on screen before the step runs'
+- assertNotVisible:
+      text: '2 cups milk'
+      below:
+          id: pinnedHeaderScroller
+      label: 'fixture precondition: 2 cups milk must be under pinnedHeaderScroller before the step runs'
+
+- runFlow:
+      file: common/scrollIntoTapView.yaml
+      env:
+          TARGET: '2 cups milk'
+          DIRECTION: UP
+          TIMEOUT: 20000
+- assertVisible:
+      text: '2 cups milk'
+      below:
+          id: pinnedHeaderScroller
+      label: '2 cups milk is below pinnedHeaderScroller after the step'
+
+- runFlow:
+      file: common/discardDraft.yaml
+      env:
+          SETTLED: 'Saved on this device'

@@ -23,30 +23,25 @@
  */
 import type { FC, ReactNode } from 'react';
 import { Dialog } from '@tamagui/dialog';
-import { ScrollView, YStack } from 'tamagui';
 
+import type { LayoutReport } from './dialogFrameContext.native.js';
 import { DIALOG_CARD_MAX_WIDTH_DP } from './dialogFrameLayout.js';
 
 /** Props for {@link DialogEngine}. */
 export interface DialogEngineProps {
     /** `alert` for a confirmation that interrupts; `dialog` otherwise. Only the role changes. */
     readonly role: 'alert' | 'dialog';
-    /**
-     * The heading, first in the card. The frame draws it, because the screen-reader cursor moves onto it by a React Native
-     * node, which the frame owns.
-     */
-    readonly heading: ReactNode;
     /** The engine closed itself. */
     readonly onEngineClose: () => void;
+    /** The card's height, for the footer rule. */
+    readonly onLayout: (event: LayoutReport) => void;
     readonly children: ReactNode;
-    /** Pinned under the scrolling content, always in view (`DialogFrameProps.actions`). */
-    readonly actions?: ReactNode;
 }
 
 /**
  * @componentKind render
  */
-export const DialogEngine: FC<DialogEngineProps> = ({ role, heading, onEngineClose, children, actions }) => (
+export const DialogEngine: FC<DialogEngineProps> = ({ role, onEngineClose, onLayout, children }) => (
     <Dialog
         modal={false}
         open
@@ -58,6 +53,7 @@ export const DialogEngine: FC<DialogEngineProps> = ({ role, heading, onEngineClo
     >
         <Dialog.Content
             role={role}
+            onLayout={onLayout}
             width="100%"
             maxWidth={DIALOG_CARD_MAX_WIDTH_DP}
             maxHeight="100%"
@@ -67,19 +63,7 @@ export const DialogEngine: FC<DialogEngineProps> = ({ role, heading, onEngineClo
             backgroundColor="$background"
             overflow="hidden"
         >
-            {/* `flexGrow` 0: the card is as tall as its content until the avoided box caps it, and then the content scrolls.
-                `flexShrink` 1: pinned actions keep their height and the content gives way. */}
-            <ScrollView keyboardShouldPersistTaps="handled" flexGrow={0} flexShrink={1}>
-                <YStack padding="$5" paddingBottom={actions === undefined ? '$5' : '$3'} gap="$3">
-                    {heading}
-                    {children}
-                </YStack>
-            </ScrollView>
-            {actions === undefined ? null : (
-                <YStack paddingHorizontal="$5" paddingBottom="$5" paddingTop="$2">
-                    {actions}
-                </YStack>
-            )}
+            {children}
         </Dialog.Content>
     </Dialog>
 );

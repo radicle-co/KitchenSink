@@ -13,6 +13,7 @@
 import { ONE_OFF_DIR } from '@kitchensink/e2e-plan/maestroFlows';
 
 import { DEFAULT_ANDROID_DEVICE, type AndroidDevice } from './androidDevice.js';
+import { DEFAULT_IOS_DEVICE } from './iosLane.js';
 import type { LaneRunDeps } from './laneRun.js';
 import { readRerunHistory, writeRerunHistory } from './rerunHistoryStore.js';
 import { failuresOf, recordOutcomes, rerunDecision, rerunKey, type RerunHistory } from './rerunLimit.js';
@@ -63,7 +64,8 @@ export function createRerunDoor(ports: RerunDoorPorts): RerunDoor {
             digest: ports.digestOf(flow),
         });
         const named = platform === 'ios' ? ports.iosDevice : ports.androidDevice;
-        const device = named === DEFAULT_ANDROID_DEVICE ? '' : ` ${named}`;
+        const usual = platform === 'ios' ? DEFAULT_IOS_DEVICE : DEFAULT_ANDROID_DEVICE;
+        const device = named === usual ? '' : ` ${named}`;
         labels.set(key, `${flow} (${platform}${device})`);
 
         return key;

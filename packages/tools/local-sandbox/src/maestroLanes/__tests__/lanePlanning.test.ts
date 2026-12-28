@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { ANDROID_DEVICES, DEFAULT_ANDROID_DEVICE } from '../androidDevice.js';
+import { IOS_DEVICES, IOS_SIZED } from '../iosLane.js';
 import {
     fitLaneCount,
     flowSelector,
@@ -11,8 +13,6 @@ import {
 } from '../lanePlanning.js';
 
 const ANDROID = (index: number): string => `emulator-${5554 + 2 * index}`;
-import { ANDROID_DEVICES, DEFAULT_ANDROID_DEVICE } from '../androidDevice.js';
-import { IOS_DEVICES, IOS_SIZED } from '../iosLane.js';
 
 describe('laneSpecs — what each lane is', () => {
     it('gives lane k its device, port 7000+k and its own state folder and manifest', () => {

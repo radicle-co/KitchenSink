@@ -37,9 +37,7 @@ const ExternalLink: FC<{ readonly link: DataSourceLink; readonly children: React
             aria-label={`${link.accessibleName} ${opensInNewTab}`}
             className={`${LINK_BOX} text-action-text`}
         >
-            <span className="underline decoration-[color-mix(in_srgb,currentColor_45%,transparent)] underline-offset-4">
-                {children}
-            </span>
+            <span className="underline decoration-current/45 underline-offset-4">{children}</span>
             {/* The no-break space keeps the arrow with the last word. */}
             <span aria-hidden="true">{'\u00a0↗'}</span>
         </a>

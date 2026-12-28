@@ -70,6 +70,7 @@ export function catalogueOf(texts: readonly string[]): Catalogue {
 /** The strings of one TypeScript file; with `onlyEnglish`, those under an `en` key or variable. Pure. */
 function stringsOf(source: string, onlyEnglish: boolean): readonly string[] {
     const found: string[] = [];
+
     const walk = (node: ts.Node, inside: boolean): void => {
         const english =
             inside ||

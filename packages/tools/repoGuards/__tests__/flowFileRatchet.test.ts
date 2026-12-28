@@ -21,6 +21,7 @@ const catalogue: Catalogue = catalogueOf([
     'This cannot be undone.',
     'iPhone 15 case',
     'Lamb',
+    'Copied from {owner}',
 ]);
 
 const check = (yaml: string, file = `${FLOW_ROOT}/a.yaml`) =>
@@ -37,6 +38,7 @@ describe('checkFlow', () => {
         ['a regex over a catalogue text', "- assertVisible: '.*cannot be undone.*'"],
         ['inline flags before the text', "- assertVisible: '(?s).*cannot be undone.*'"],
         ['a digit class in place of a count', "- assertVisible: '\\d+ added.*|Done · \\d+ added'"],
+        ['a value a placeholder holds', "- tapOn: 'Copied from Ana'"],
         ['a seed variable', "- tapOn: '${E2E_RECIPE_LAMB}${E2E_ROW_SUFFIX}'"],
         ['a digit the catalogue holds', "- assertVisible: 'iPhone 15 case'"],
         ['a text the flow typed', "- inputText: 'Maestro box'\n- assertVisible: 'Maestro box.*'"],

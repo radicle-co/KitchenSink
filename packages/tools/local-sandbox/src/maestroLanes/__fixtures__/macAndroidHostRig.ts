@@ -1,3 +1,4 @@
+import { androidAvdOf } from '../androidDevice.js';
 import type { AndroidHost } from '../androidHost.js';
 import { createMacAndroidHost, type MacAndroidHostOptions } from '../macAndroidHost.js';
 import type { MacShell } from '../macSession.js';
@@ -26,6 +27,16 @@ export const makeSettings = (overrides: Partial<MacAndroidHostOptions['settings'
         'sdcard.size=512 MB',
         'vm.heapSize=228M',
     ],
+    sizedAvds: {
+        'phone-320x568': {
+            name: 'ks_size_320x568',
+            config: ['hw.lcd.width=640', 'hw.lcd.height=1136', 'hw.lcd.density=320'],
+        },
+        'phone-360x640': {
+            name: 'ks_size_360x640',
+            config: ['hw.lcd.width=720', 'hw.lcd.height=1280', 'hw.lcd.density=320'],
+        },
+    },
     avdImage: (abi: string) => `image;from;settings;${abi}`,
     macRecipePort: 14000,
     ...overrides,
@@ -69,7 +80,9 @@ export interface MacAndroidRig {
  * @param options - `failing`: a text whose command line the shell rejects.
  * @returns The host and what its shell saw. Impure only through the arrays it fills.
  */
-export function makeMacAndroidRig(options: { failing?: string } = {}): MacAndroidRig {
+export function makeMacAndroidRig(
+    options: { failing?: string; avd?: MacAndroidHostOptions['avd'] } = {},
+): MacAndroidRig {
     const lines: string[] = [];
     const tunnels: string[][] = [];
     const links: [string, string][] = [];
@@ -116,6 +129,7 @@ export function makeMacAndroidRig(options: { failing?: string } = {}): MacAndroi
         repoRoot: '/repo',
         hostPorts: HOST_PORTS,
         settings: makeSettings(),
+        avd: options.avd ?? androidAvdOf('phone', makeSettings()),
         readFile: (file) => (file.endsWith('testApp.manifest') ? MANIFEST : undefined),
     });
 

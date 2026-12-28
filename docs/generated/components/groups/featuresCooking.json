@@ -925,7 +925,7 @@
                             "text": "CookingLineRow — one line of a cooking step, as the web checkbox the cook ticks."
                         }
                     ],
-                    "description": "The web cooking line row. The wrapper is the size container, set in the line's unstepped role, so the hanging indent\nis kept only when the column beside the box holds 8 em. Below that the box floats at the start of the first line and\nlater lines run under it.",
+                    "description": "The web cooking line row. The wrapper is the size container, set in the line's unstepped role, so the hanging indent\nis kept only when the column beside the box holds 8 em. `break-words` is the last resort on every line, for a word\nwider than estimated (text above 200%, the fallback font): an unmarked break is better than text past the edge. Below that the box floats at the start of the first line and\nlater lines run under it.",
                     "tags": [
                         {
                             "name": "componentKind",

@@ -215,6 +215,7 @@ const EditorScreen: FC<RecipeEditorViewProps & { readonly bind: ScrollBind }> = 
                         <ScrollerDragContext.Provider value={drag.subscribe}>
                             <ScrollView
                                 {...bind}
+                                testID="pinnedHeaderScroller"
                                 onScrollBeginDrag={onScrollBeginDrag}
                                 style={styles.scroll}
                                 contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}

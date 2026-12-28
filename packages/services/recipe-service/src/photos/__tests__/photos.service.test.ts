@@ -21,7 +21,7 @@ vi.mock('@sentry/nestjs', () => ({
     logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 import {
-    ownerMediaPrefix,
+    ownerIdPrefix,
     recipePhotoKeyPrefix,
     recipePhotoSchema,
     recipePhotoThumbnailKey,
@@ -310,7 +310,7 @@ describe('PhotosService.confirm', () => {
         // Adversarial: a caller supplies a recipeId containing `../` in an attempt to escape its own media
         // space (e.g. reach into another owner's prefix). S3 keys are LITERAL strings — `../` is not path
         // normalization — and the confirm-time prefix is always TOKEN-OWNER-prefixed, so the persisted key
-        // is necessarily under ownerMediaPrefix(tokenOwner) regardless of the recipeId's contents. That is
+        // is necessarily under ownerIdPrefix(tokenOwner) regardless of the recipeId's contents. That is
         // the verticals-8 containment guarantee at the photos layer: a right-to-erasure sweep of the token
         // owner's prefix still reaches this object, and it never lands under a DIFFERENT owner's prefix.
         const craftedRecipeId = `../${OTHER}/hijack`;
@@ -326,9 +326,9 @@ describe('PhotosService.confirm', () => {
 
         const persisted = create.mock.calls[0]?.[0] as { s3Key: string };
         // Contained under the TOKEN owner's erasure prefix...
-        expect(persisted.s3Key.startsWith(ownerMediaPrefix(OWNER))).toBe(true);
+        expect(persisted.s3Key.startsWith(ownerIdPrefix(OWNER))).toBe(true);
         // ...and never under the impersonated owner's prefix, despite the `../{OTHER}` in the path.
-        expect(persisted.s3Key.startsWith(ownerMediaPrefix(OTHER))).toBe(false);
+        expect(persisted.s3Key.startsWith(ownerIdPrefix(OTHER))).toBe(false);
     });
 
     it('rejects a key that is not scoped to the owner+recipe prefix (no reads, no insert)', async () => {

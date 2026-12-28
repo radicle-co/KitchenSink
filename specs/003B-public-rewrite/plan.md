@@ -37,19 +37,19 @@ unreadable paid, opt-out or signature signal is `unknown` and takes the rewrite 
 
 ## Constitution Check
 
-| Principle                  | Status | Note                                                                                                                                                                                                                        |
-| -------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| I Correctness / types      | PASS   | Classification and job state are discriminated unions. Wire types in-service zod (DD15).                                                                                                                                    |
-| II JSDoc                   | PASS   | `@pattern` on the Specification, the Command, the statechart module and the adapter.                                                                                                                                        |
-| III Imports / organisation | PASS   | No barrels. Subpath exports for the engine modules, as `parsing/parse-prompt` already does.                                                                                                                                 |
-| IV Testing pyramid         | PASS   | Tier matrix below. The fact check, the fingerprint and the classifier each get a mutation suite.                                                                                                                            |
-| V Monorepo                 | PASS   | No new package: the job-expiry function lives in recipe-core, which recipe-workers already depends on. `@commise/i18n` declares recipe-core for the route locales (003A U12); recipe-service never imports `@commise/i18n`. |
-| VII Accessibility / UX     | PASS   | Every state keyed (spec table). `staff-ux-engineer` SPECIFY done, EVALUATE owed (T117). One radio group, never disabled.                                                                                                    |
-| VIII Cross-platform        | PASS   | Web and mobile in one release (FR-091).                                                                                                                                                                                     |
-| IX Patterns / seams        | PASS   | Register below.                                                                                                                                                                                                             |
-| ADR-0024 layer 4b          | PASS   | Runs under the one verification role. New `SPEND_CALL_SITES` member `import-public-rewrite`.                                                                                                                                |
-| ADR-0004 NAT list          | AMEND  | The new VPC Lambda adds a `nat-consumers` row (`natEgressConsumers.test.ts`).                                                                                                                                               |
-| ADR-0093                   | PASS   | Amended ADR-0082 §5 and §6 already. This feature builds what it rules.                                                                                                                                                      |
+| Principle                  | Status | Note                                                                                                                                                                                                                                                                                                                             |
+| -------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| I Correctness / types      | PASS   | Classification and job state are discriminated unions. Wire types in-service zod (DD15).                                                                                                                                                                                                                                         |
+| II JSDoc                   | PASS   | `@pattern` on the Specification, the Command, the statechart module and the adapter.                                                                                                                                                                                                                                             |
+| III Imports / organisation | PASS   | No barrels. Subpath exports for the engine modules, as `parsing/parse-prompt` already does.                                                                                                                                                                                                                                      |
+| IV Testing pyramid         | PASS   | Tier matrix below. The fact check, the fingerprint and the classifier each get a mutation suite.                                                                                                                                                                                                                                 |
+| V Monorepo                 | PASS   | One new server-only package, `@kitchensink/wording-fingerprint` (ADR-0112), so no client bundles its Unicode tables. The job-expiry function lives in recipe-core, which recipe-workers already depends on. `@commise/i18n` declares recipe-core for the route locales (003A U12); recipe-service never imports `@commise/i18n`. |
+| VII Accessibility / UX     | PASS   | Every state keyed (spec table). `staff-ux-engineer` SPECIFY done, EVALUATE owed (T117). One radio group, never disabled.                                                                                                                                                                                                         |
+| VIII Cross-platform        | PASS   | Web and mobile in one release (FR-091).                                                                                                                                                                                                                                                                                          |
+| IX Patterns / seams        | PASS   | Register below.                                                                                                                                                                                                                                                                                                                  |
+| ADR-0024 layer 4b          | PASS   | Runs under the one verification role. New `SPEND_CALL_SITES` member `import-public-rewrite`.                                                                                                                                                                                                                                     |
+| ADR-0004 NAT list          | AMEND  | The new VPC Lambda adds a `nat-consumers` row (`natEgressConsumers.test.ts`).                                                                                                                                                                                                                                                    |
+| ADR-0093                   | PASS   | Amended ADR-0082 §5 and §6 already. This feature builds what it rules.                                                                                                                                                                                                                                                           |
 
 ## Engine ownership (decision)
 
@@ -57,7 +57,8 @@ unreadable paid, opt-out or signature signal is `unknown` and takes the rewrite 
 
 | Part                                                                                                                                                                        | Owner | Built by                                      |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- | --------------------------------------------- |
-| `recipe-core/src/stepWriting/*`: facts sheet, prompt, answer parser, fact check, shingle measure, `rewriteSteps`                                                            | 027   | 003B, first (027 build step 1)                |
+| `recipe-core/src/stepWriting/*`: facts sheet, prompt, answer parser, fact check, `rewriteSteps`                                                                             | 027   | 003B, first (027 build step 1)                |
+| `wording-fingerprint/src/wordShingles.ts`: the shingle measure                                                                                                              | 027   | 003B, first (027 build step 1)                |
 | `recipe-workers/src/stepWriting/gatedStepWriter.ts` (the adapter half of 027 step 4)                                                                                        | 027   | 003B, first                                   |
 | The bake-off, the pinned model id, the measured thresholds (027 step 5)                                                                                                     | 027   | 003B, first. 003B cannot launch without them. |
 | Import classification, the choice, the public-version job, the worker handler, the review, Publish, the every-save wording guard, the rate alarm, the title builder, all UI | 003B  | 003B                                          |
@@ -69,10 +70,10 @@ cost and needs no ledger.
 **Edits made to 027 in the same PR:**
 
 1. `027-FR-045` and its plan: spec 003B builds the engine first (`027-FR-045`).
-2. `wordShingles.ts`: the measure takes shingle SETS, not text. `fingerprint(text, size, hash) → { formatVersion, hashes }`
+2. `wordShingles.ts`, in `packages/shared/wording-fingerprint` (ADR-0112): the measure takes shingle SETS, not text. `fingerprint(text, size, hash) → { formatVersion, hashes }`
    uses an injected, keyed, versioned hash, with `jaccard(a, b)` and `containment(part, whole)`. 027's in-memory check, 003B's stored
    check and 020's copy check run through one function. The per-sentence check is containment, not Jaccard. The text
-   fold in front of the shingles is defined in 027 research R3.
+   fold in front of the shingles is defined in ADR-0112.
 3. `027-FR-032`: no gate. A 027 replace never changes the rights label, and an imported recipe goes public only through 003B-FR-015's two doors. Otherwise "private copy, replace, set public" is a back door.
 4. `027-FR-044`: the banned-word list is one module both guards import (003B FR-064).
 5. `027-FR-043`: no credit key of its own for a public version of an imported recipe. 027 uses 003B's.
@@ -156,6 +157,7 @@ specs/003B-public-rewrite/
 
 ```text
 packages/shared/recipe-core/src/stepWriting/                  # 027's engine (built once, by 003B first: 027-FR-045)
+packages/shared/wording-fingerprint/                           # server only: comparison words, script check, fingerprint (ADR-0112)
 packages/shared/recipe-core/src/copy/bannedWords.ts            # the one banned-word list (FR-064)
 packages/shared/recipe-core/src/publicVersion/jobExpiry.ts  # subpath ./public-version/job-expiry: the shared job-expiry function (T381)
 packages/services/recipe-service/src/import/domain/sourceClassification.ts

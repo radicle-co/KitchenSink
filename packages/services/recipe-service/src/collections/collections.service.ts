@@ -302,7 +302,7 @@ export class CollectionsService {
         // Report it as not-found (not 403) so a private recipe's existence is never disclosed to a
         // non-owner. Read-side `listRecipes` re-checks viewability too, so a recipe that goes private
         // AFTER being added is also hidden — this is the fail-fast half of that defense in depth.
-        if (!recipe || !isRecipeViewableBy(recipe, ownerId)) {
+        if (!recipe || !isRecipeViewableBy(recipe, { kind: 'user', id: ownerId })) {
             throw recipeNotFoundError(recipeId);
         }
 

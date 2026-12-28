@@ -233,6 +233,12 @@ const PACKAGE_INTERNALS_PATTERN = {
         // corpus, and the state model is not a wire shape. `recipe-state/planned` is read only by the doc generator.
         '!@kitchensink/*/recipe-state',
         '!@kitchensink/*/recipe-state/planned',
+        // `wording-fingerprint` publishes its entry points and no barrel.
+        '!@kitchensink/*/comparison-words',
+        '!@kitchensink/*/script-mix',
+        '!@kitchensink/*/golden-set',
+        // `difference-check`'s parser for Unicode's confusables file.
+        '!@kitchensink/*/parse-confusables',
         // `deadClassSelectors` (board-css): the dead-selector detector the repo guards read.
         '!@kitchensink/*/deadClassSelectors',
         '!@kitchensink/*/scaling',

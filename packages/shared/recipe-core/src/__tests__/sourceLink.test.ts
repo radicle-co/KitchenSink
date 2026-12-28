@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { SOURCE_LINK_MAX_LENGTH, extractSourceLink, parseSourceLink } from '../sourceLink.js';
+import {
+    SOURCE_LINK_INPUT_MAX_LENGTH,
+    SOURCE_LINK_MAX_LENGTH,
+    extractSourceLink,
+    parseSourceLink,
+} from '../sourceLink.js';
+
+const ADDRESS = 'https://example.com/a';
 
 /**
  * ADR-0089: a pasted http(s) link is the recipe's web source. These pin the PURE reading of that link: which text is a
@@ -92,29 +99,33 @@ describe('parseSourceLink', () => {
     });
 });
 
-// A hostile citation is read on the request path of POST, PATCH and the import route, and in the editor on every keystroke. Its
-// cost must be linear in the text: a regex over a long run of trailing punctuation was quadratic (a 99k-character citation
-// took about 2 s). The bound is generous, because a correct reader returns in about a millisecond.
-describe('parseSourceLink — a hostile length costs next to nothing', () => {
-    const FAST_MS = 50;
-
-    const timed = (text: string) => {
-        const started = performance.now();
+// A hostile citation is read on the request path of POST, PATCH and the import route, and in the editor on every keystroke. A
+// pattern over a long run of trailing punctuation takes quadratic time, so the length is refused before any pattern runs.
+// Proved without a clock: `test`, `replace`, `match` and `split` all go through `exec`, so the spy sees every pattern.
+describe('parseSourceLink — a hostile length is refused before the text is scanned', () => {
+    const readCountingPatterns = (text: string) => {
+        const exec = vi.spyOn(RegExp.prototype, 'exec');
         const result = parseSourceLink(text);
+        const patternsRun = exec.mock.calls.length;
+        exec.mockRestore();
 
-        return { result, ms: performance.now() - started };
+        return { result, patternsRun };
     };
 
     it.each([
+        ['an address padded one character past the input cap', ADDRESS.padEnd(SOURCE_LINK_INPUT_MAX_LENGTH + 1, '!')],
         ['a 1 MB run of "!"', '!'.repeat(1_000_000)],
-        ['an address followed by a 1 MB run of "!"', `https://example.com/a${'!'.repeat(1_000_000)}`],
-        ['a 1 MB run of mixed trailing punctuation', `https://example.com/a${'.,;:!?)]}>\'"'.repeat(100_000)}`],
-        ['an address, 1 MB of spaces, then more text', `https://example.com/a${' '.repeat(1_000_000)}b`],
-    ])('refuses %s as invalid, fast', (_name, text) => {
-        const { result, ms } = timed(text);
+        ['a 1 MB run of mixed trailing punctuation', `${ADDRESS}${'.,;:!?)]}>\'"'.repeat(100_000)}`],
+        ['an address, 1 MB of spaces, then more text', `${ADDRESS}${' '.repeat(1_000_000)}b`],
+    ])('refuses %s as invalid, and runs no pattern', (_name, text) => {
+        expect(readCountingPatterns(text)).toEqual({ result: { ok: false, reason: 'invalid' }, patternsRun: 0 });
+    });
 
-        expect(result).toEqual({ ok: false, reason: 'invalid' });
-        expect(ms).toBeLessThan(FAST_MS);
+    it('reads the same address padded up to the input cap, and the spy sees its patterns', () => {
+        const { result, patternsRun } = readCountingPatterns(ADDRESS.padEnd(SOURCE_LINK_INPUT_MAX_LENGTH, '!'));
+
+        expect(result).toMatchObject({ ok: true, link: { url: ADDRESS } });
+        expect(patternsRun).toBeGreaterThan(0);
     });
 
     it('still reads an address at the length cap followed by sentence punctuation', () => {
@@ -123,13 +134,11 @@ describe('parseSourceLink — a hostile length costs next to nothing', () => {
         expect(parseSourceLink(`${url}.`)).toMatchObject({ ok: true });
     });
 
-    it('extractSourceLink also leaves a hostile long line alone, fast', () => {
-        const line = `Source: https://example.com/a${'!'.repeat(1_000_000)}`;
-        const started = performance.now();
-        const result = extractSourceLink(line);
+    // The spaces are what the link-line pattern would trim, so the link comes out unless the length kept the line from it.
+    it('extractSourceLink leaves a hostile long line as text', () => {
+        const line = `Source: ${ADDRESS}${' '.repeat(SOURCE_LINK_INPUT_MAX_LENGTH * 2)}`;
 
-        expect(performance.now() - started).toBeLessThan(FAST_MS);
-        expect(result).toEqual({ ownSiteLeftOut: false, remaining: line });
+        expect(extractSourceLink(line)).toEqual({ ownSiteLeftOut: false, remaining: line });
     });
 });
 

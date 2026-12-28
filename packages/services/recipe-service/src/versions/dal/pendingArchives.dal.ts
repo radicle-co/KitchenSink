@@ -38,7 +38,7 @@ export interface EnqueueArchiveInput {
      * The client-facing version number.
      *
      * Carried on the row because it is what the archive object is KEYED by (ARCH-BE-3,
-     * `recipeVersionArchiveKey`), so the worker can build the key without re-reading the version row.
+     * `versionArchiveKeyUnder`), so the worker can build the key without re-reading the version row.
      */
     readonly versionNumber: number;
 }

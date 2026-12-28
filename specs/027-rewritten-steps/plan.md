@@ -94,18 +94,18 @@ the same fact).
 
 ## Where the engine lives (FR-045)
 
-| Part                                                                          | Location                                                                |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Fact sheet (digits, fractions and unit symbols only, no word lexicons)        | `packages/shared/recipe-core/src/stepWriting/factsSheet.ts`             |
-| Prompt builder + pinned system prompt                                         | `…/stepWriting/stepPrompt.ts`                                           |
-| Answer parser (zod, data only)                                                | `…/stepWriting/stepAnswer.ts`                                           |
-| Two-way fact check                                                            | `…/stepWriting/factCheck.ts`                                            |
-| Hashed fingerprint and the shingle measure (each consumer owns its threshold) | `…/stepWriting/wordShingles.ts` (020's copy check reuses it)            |
-| Content digest                                                                | `…/stepWriting/contentDigest.ts` (pure; used by service and worker)     |
-| Engine `rewriteSteps(sheet, writer, wording) → Outcome`                       | `…/stepWriting/rewriteSteps.ts`                                         |
-| Bedrock writer adapter                                                        | `packages/services/recipe-workers/src/stepWriting/gatedStepWriter.ts`   |
-| Worker handler                                                                | `packages/services/recipe-workers/src/handlers/rewrittenStepsWorker.ts` |
-| API, tables, eligibility, apply                                               | `packages/services/recipe-service/src/recipes/rewrittenSteps/`          |
+| Part                                                                          | Location                                                                  |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Fact sheet (digits, fractions and unit symbols only, no word lexicons)        | `packages/shared/recipe-core/src/stepWriting/factsSheet.ts`               |
+| Prompt builder + pinned system prompt                                         | `…/stepWriting/stepPrompt.ts`                                             |
+| Answer parser (zod, data only)                                                | `…/stepWriting/stepAnswer.ts`                                             |
+| Two-way fact check                                                            | `…/stepWriting/factCheck.ts`                                              |
+| Hashed fingerprint and the shingle measure (each consumer owns its threshold) | `packages/shared/wording-fingerprint/src/wordShingles.ts` (020 reuses it) |
+| Content digest                                                                | `…/stepWriting/contentDigest.ts` (pure; used by service and worker)       |
+| Engine `rewriteSteps(sheet, writer, wording) → Outcome`                       | `…/stepWriting/rewriteSteps.ts`                                           |
+| Bedrock writer adapter                                                        | `packages/services/recipe-workers/src/stepWriting/gatedStepWriter.ts`     |
+| Worker handler                                                                | `packages/services/recipe-workers/src/handlers/rewrittenStepsWorker.ts`   |
+| API, tables, eligibility, apply                                               | `packages/services/recipe-service/src/recipes/rewrittenSteps/`            |
 
 Amounts reuse `readCooksMeasure` in `@kitchensink/recipe-core/parsing/measure-reader`; the temperature reader is new, inside the engine. Durations come from `@kitchensink/cooking-core`
 `duration.ts`, which depends on `recipe-core`, so the fact sheet takes a duration reader as an INJECTED input
@@ -114,7 +114,8 @@ the sheet with the real reader. A second reader would break the "same reader eve
 
 The fingerprint functions take no key and no clock of their own. The keyed hash is an injected
 `KeyedHash = (shingle: string) => bigint`, and `jaccard(a, b)` and `containment(part, whole)` take fingerprint sets. The
-wording limits arrive as the `wording` argument of `rewriteSteps`: `{ source: Fingerprint, hash, limits }`.
+wording check arrives as a function in the `wording` argument of `rewriteSteps`, so recipe-core does not import the
+server-only wording package (ADR-0112).
 
 ## Key decisions (detail in research.md)
 

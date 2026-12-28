@@ -40,6 +40,7 @@
  */
 import { randomUUID } from 'node:crypto';
 
+import { dataSourcesResponseSchema, type DataSourceView } from '@kitchensink/schema-food';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -288,7 +289,7 @@ describe('⛔ every protected route refuses a FORGED bearer, so the deployed bui
  * @returns The listed sources.
  * @sideEffect One request to the deployed food service.
  */
-async function readSources(path: string, headers: Readonly<Record<string, string>>): Promise<unknown[]> {
+async function readSources(path: string, headers: Readonly<Record<string, string>>): Promise<DataSourceView[]> {
     const url = `${FOOD_URL}${path}?probe=${randomUUID()}`;
     const response = await fetch(url, {
         headers: { accept: 'application/json', ...headers },
@@ -299,14 +300,7 @@ async function readSources(path: string, headers: Readonly<Record<string, string
     expect(response.status, url).toBe(200);
     expect(response.headers.get('x-cache') ?? '', url).not.toContain('Hit');
 
-    const body: unknown = await response.json();
-    const sources: unknown = typeof body === 'object' && body !== null ? Reflect.get(body, 'sources') : undefined;
-
-    expect(Array.isArray(sources), url).toBe(true);
-
-    const list: unknown[] = Array.isArray(sources) ? sources : [];
-
-    return list;
+    return dataSourcesResponseSchema.parse(await response.json()).sources;
 }
 
 /**

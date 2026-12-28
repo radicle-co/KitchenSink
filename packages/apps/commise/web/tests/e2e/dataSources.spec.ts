@@ -223,3 +223,52 @@ test.describe('the Data sources page: the pinned back bar', () => {
         });
     });
 });
+
+/**
+ * 003A-DATASOURCES2: the frame is right in the page as it is sent, before any script runs. A `page.request` read is the
+ * server's HTML, with the context's cookies.
+ */
+test.describe('the Data sources page as it is sent', () => {
+    test('to a cook, it has the app navigation and no way to sign in', async ({ page }) => {
+        await signInWithTicket(page);
+
+        const html = await (await page.request.get(route('/legal/sources'))).text();
+
+        expect(html).toContain('<nav');
+        expect(html).not.toContain('Create account');
+    });
+
+    test.describe('to a reader without a session', () => {
+        test.use({ storageState: { cookies: [], origins: [] } });
+
+        test('it has the public header and no app navigation', async ({ page }) => {
+            const html = await (await page.request.get(route('/legal/sources'))).text();
+
+            expect(html).toContain('Create account');
+            expect(html).not.toContain('<nav');
+        });
+
+        test('it lists USDA and Ciqual at the same address, asked for with no credential', async ({ page }) => {
+            const credentials: (string | undefined)[] = [];
+            await page.route('**/api/v1/foods/sources', (request) => {
+                credentials.push(request.request().headers()['authorization']);
+
+                return request.fulfill({ json: SOURCES });
+            });
+
+            await page.goto(route('/legal/sources'));
+
+            await expect(page.getByRole('heading', { level: 1, name: 'Data sources' })).toBeVisible();
+            await expect(
+                page.getByRole('link', { name: 'CC0 1.0 Universal, license for USDA (opens in a new tab)' }),
+            ).toBeVisible();
+            await expect(page.getByRole('region', { name: 'Anses' })).toBeVisible();
+            await expect(page).toHaveURL(/\/legal\/sources$/u);
+            await expect(page.getByRole('navigation')).toHaveCount(0);
+            await expect(page.getByRole('link', { name: /^Back/u })).toHaveCount(0);
+            await expect(page.getByRole('button', { name: /^Back/u })).toHaveCount(0);
+            expect(credentials.length).toBeGreaterThan(0);
+            expect(credentials.every((credential) => credential === undefined)).toBe(true);
+        });
+    });
+});

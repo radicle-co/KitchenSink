@@ -44,6 +44,8 @@ const layOut = (): void => {
     });
 };
 
+const blockNow = (): string => document.documentElement.style.getPropertyValue('--snackbar-block');
+
 const tree = (windowOpen: boolean): JSX.Element => (
     <SnackbarHost>
         <Screen />
@@ -58,11 +60,16 @@ describe('SnackbarHost (web): the clearance under an open window', () => {
         layOut();
 
         expect(screen.getByRole('button').textContent).toBe('clearance 52');
+        // 52 px of bar, the 16 px gap under it and the 12 px clearance above it.
+        expect(blockNow()).toBe('80px');
 
         rerender(tree(true));
         layOut();
 
         expect(screen.getByRole('button').textContent).toBe('clearance 0');
         expect(screen.getAllByText('Saved')).toHaveLength(1);
+        // A window's snackbar takes no page room.
+        expect(blockNow()).toBe('0px');
+        expect(document.documentElement.style.getPropertyValue('--snackbar-room')).toBe('0px');
     });
 });
